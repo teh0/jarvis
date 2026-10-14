@@ -310,12 +310,15 @@ export function mergeProgress(stored, a, at) {
   if (a.pr) out.pr = { url: '', merged: false, ...(out.pr ?? {}), ...a.pr }
   for (const part of a.parts ?? []) {
     const i = out.parts.findIndex((x) => x.name === part.name)
+    // A part named wrongly, or that the plan dropped, leaves the screen.
+    if (part.state === 'removed') {
+      out.parts = out.parts.filter((x) => x.name !== part.name)
+      continue
+    }
     const merged = { when: 'after', line: '', ...(i >= 0 ? out.parts[i] : {}), ...part }
     out.parts = i >= 0 ? out.parts.map((x, k) => (k === i ? merged : x)) : [...out.parts, merged]
   }
   if (a.shipping) out.shipping = a.shipping
-  if (a.irreversible) out.irreversible = a.irreversible
-  if (typeof a.compatibility === 'string') out.compatibility = a.compatibility
   if (typeof a.release_notes === 'string') out.releaseNotes = a.release_notes
   if (typeof a.left_by_hand === 'string') out.leftByHand = a.left_by_hand
   return out
@@ -697,7 +700,7 @@ const TOOLS = [
             properties: {
               name: { type: 'string', description: 'as people say it: "Back-office", "Supabase database"' },
               when: { type: 'string', enum: ['before', 'after'], description: 'shipped from the release branch before the merge, or from main after' },
-              state: { type: 'string', enum: ['pending', 'active', 'done', 'unchanged', 'error'] },
+              state: { type: 'string', enum: ['pending', 'active', 'done', 'unchanged', 'error', 'removed'], description: '`removed` takes a part off the screen (a wrong name, a part the plan dropped)' },
               line: { type: 'string', description: 'one short line: what ships, the run you watch, what failed' },
             },
             required: ['name', 'state'],
@@ -714,8 +717,6 @@ const TOOLS = [
             additionalProperties: false,
           },
         },
-        irreversible: { type: 'array', items: { type: 'string' }, description: "what can't be undone once shipped, one line each (a migration: what it does)" },
-        compatibility: { type: 'string', description: 'what breaks for versions already installed, or that nothing does' },
         release_notes: { type: 'string', description: 'the release notes, ready to paste, at the end' },
         left_by_hand: { type: 'string', description: 'what the person still has to do by hand, or "nothing", at the end' },
       },

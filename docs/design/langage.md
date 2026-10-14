@@ -578,10 +578,11 @@ parties « avant la fusion », puis la PR de release monte sur `main`, qui envoi
 lien fait est vert et se trace une fois, un lien qui travaille coule (`trajet-flux`), une partie
 que la livraison ne touche pas reste en pointillés, à demi effacée. À la fusion, la carte de la
 PR passe en attention (« À toi : fusionne-la », un bouton vers la PR) : c'est le seul geste
-demandé. Dessous, **Ce qui part** — une phrase par ticket pour ceux qui utilisent le produit, ce
-qui ne se défait pas en encadré d'attention, la rétrocompatibilité. À la fin, la **fiche
-Livrée** en tête : depuis quand c'est en ligne, combien de temps, les notes de version à copier,
-ce qui reste à la main. La session est à droite, en chat. Tout vient de `release_progress` : la
+demandé. La carte d'un ticket dit ce qu'il change pour ceux qui utilisent le produit. Une fin
+tient sur **une ligne** en tête — Livrée (depuis quand, combien de temps) ou Échouée (sa première
+ligne) —, les notes de version et ce qui reste à la main dépliables : le récit complet est dans
+le chat, pas en double. Le schéma rétrécit d'un bloc quand la place manque, il n'est jamais coupé.
+La session est à droite, en chat. Tout vient de `release_progress` : la
 vue ne calcule rien.
 
 ## Rédaction

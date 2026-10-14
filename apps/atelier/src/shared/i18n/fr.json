@@ -438,8 +438,6 @@
     "prMerged": "Fusionnée",
     "unchanged": "Inchangée",
     "noParts": "Les parties apparaissent quand la session a fait son plan.",
-    "whatShips": "Ce qui part",
-    "irreversible": "Ne se défait pas",
     "shipped": "Livrée",
     "shippedLine": "En ligne depuis {{time}} · {{tickets}} · {{duration}}",
     "tickets_one": "{{count}} ticket",

@@ -93,12 +93,8 @@ export type ReleaseProgress = {
   branch: string
   pr: { number: number; url: string; merged: boolean } | null
   parts: ReleasePart[]
-  /** what each ticket changes, for the people who use the product */
+  /** what each ticket changes, for the people who use the product: shown on its card in the journey */
   shipping: { ticket: string; change: string }[]
-  /** what can't be undone once shipped: a migration, a forced update */
-  irreversible: string[]
-  /** what breaks for versions already installed, or that nothing does */
-  compatibility: string
   /** the release notes, ready to paste */
   releaseNotes: string
   leftByHand: string
@@ -112,8 +108,6 @@ export const EMPTY_PROGRESS: ReleaseProgress = {
   pr: null,
   parts: [],
   shipping: [],
-  irreversible: [],
-  compatibility: '',
   releaseNotes: '',
   leftByHand: '',
 }
@@ -123,8 +117,14 @@ export function progressOf(json: string | null | undefined): ReleaseProgress {
   if (!json) return EMPTY_PROGRESS
   try {
     const p = JSON.parse(json) as Partial<ReleaseProgress>
-    return { ...EMPTY_PROGRESS, ...p, at: p.at ?? {}, notes: p.notes ?? {}, parts: p.parts ?? [], shipping: p.shipping ?? [], irreversible: p.irreversible ?? [] }
+    return { ...EMPTY_PROGRESS, ...p, at: p.at ?? {}, notes: p.notes ?? {}, parts: p.parts ?? [], shipping: p.shipping ?? [] }
   } catch {
     return EMPTY_PROGRESS
   }
+}
+
+/** A ticket's number in an id however it is written: "BAS-3", "bas-3", "#3", "3" → 3. */
+export function ticketNumberOf(id: string): number | null {
+  const m = /(\d+)\s*$/.exec(id.trim())
+  return m ? Number(m[1]) : null
 }

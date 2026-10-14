@@ -37,8 +37,8 @@ on its way to production. They don't read your terminal, so the screen must neve
   waits on their merge), `ship` (what goes out after it), with a few words in `note` ("build · 44
   tests", "watching deploy-bo").
 - **When the plan is written**, every part, once: `when` before or after the merge, `pending`, and
-  the parts the release doesn't touch as `unchanged`. With it, `shipping` (what each ticket changes,
-  one sentence for the people who use the product), `irreversible` and `compatibility`.
+  the parts the release doesn't touch as `unchanged`. With it, `shipping`: what each ticket changes,
+  one sentence for the people who use the product. Keep each part's name from then on.
 - **Each part as it moves**: `active` with what you watch, then `done`, or `error` with what you saw.
 - **At the end**, before `release_finish`: `release_notes`, ready to paste, and `left_by_hand`.
 

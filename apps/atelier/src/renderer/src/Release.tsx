@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Box, Check, Copy, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, RotateCcw, Server, Smartphone, Square, X, Zap } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
@@ -11,6 +11,7 @@ import {
   type ReleaseProgress,
   type ReleaseRow,
   type ReleaseStage,
+  ticketNumberOf,
 } from '../../shared/release'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
@@ -114,18 +115,12 @@ export default function Release({
 
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-auto">
-          <div className="mx-auto flex max-w-[1000px] flex-col gap-10 px-8 pt-8 pb-12">
-            {l.state === 'done' && <Sheet l={l} count={shipping.length} />}
-            {l.state === 'failed' && l.reason && (
-              <section className="flex flex-col gap-1.5 rounded-xl border border-etat-danger/40 bg-etat-danger/[0.06] p-5">
-                <StateLabel state="error" label={t('releaseView.failedTitle')} large />
-                <p className="whitespace-pre-wrap text-ui text-muted-foreground">{l.reason}</p>
-              </section>
-            )}
-            <div className="overflow-x-auto pt-7">
+          <div className="mx-auto flex max-w-[1100px] flex-col gap-8 px-8 pt-6 pb-12">
+            {l.state !== 'running' && <Outcome l={l} count={shipping.length} />}
+            {/* A release from before release_progress has nothing to draw: its chat tells it. */}
+            {(l.state === 'running' || l.progress.stage) && (
               <Journey l={l} tickets={shipping} projectName={projectName} waiting={pendingAsk !== null} />
-            </div>
-            <WhatShips p={l.progress} tickets={shipping} projectName={projectName} />
+            )}
           </div>
         </div>
 
@@ -234,11 +229,17 @@ function partIcon(name: string): typeof Box {
   return Box
 }
 
-const W = 940
-const COL = { ticket: 0, release: 250, main: 500, parts: 730 }
-const CARD = { ticket: 196, release: 196, main: 170, parts: 210 }
 const PART_ROW = 70
 const TICKET_ROW = 104
+
+/** The four columns, spread over the width there is: the cards keep their size, the edges stretch. */
+function geometry(width: number): { W: number; COL: Record<'ticket' | 'release' | 'main' | 'parts', number>; CARD: Record<'ticket' | 'release' | 'main' | 'parts', number> } {
+  const W = Math.max(760, width)
+  const CARD = { ticket: 210, release: 190, main: 170, parts: 220 }
+  const gap = (W - CARD.ticket - CARD.release - CARD.main - CARD.parts) / 3
+  const COL = { ticket: 0, release: CARD.ticket + gap, main: CARD.ticket + CARD.release + 2 * gap, parts: W - CARD.parts }
+  return { W, COL, CARD }
+}
 
 const curve = (x1: number, y1: number, x2: number, y2: number): string => {
   const dx = (x2 - x1) * 0.5
@@ -266,6 +267,19 @@ function Journey({
   projectName: string
   waiting: boolean
 }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(940)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth))
+    ro.observe(el)
+    setWidth(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+  // Narrower than the journey needs: it shrinks whole rather than being cut.
+  const scale = Math.min(1, width / 760)
+  const { W, COL, CARD } = geometry(width / scale)
   const p = l.progress
   const parts = p.parts
   const H = Math.max(parts.length * PART_ROW, tickets.length * TICKET_ROW, 220)
@@ -297,7 +311,8 @@ function Journey({
   )
   const before = parts.some((x) => x.when === 'before')
   return (
-    <div className="relative mx-auto" style={{ width: W, height: H }}>
+    <div ref={box} className="w-full pt-7" style={{ height: H * scale + 28 }}>
+    <div className="relative origin-top-left" style={{ width: W, height: H, transform: scale < 1 ? `scale(${scale})` : undefined }}>
       <svg width={W} height={H} className="absolute inset-0 overflow-visible">
         {tickets.map((ticket, i) => edge(curve(COL.ticket + CARD.ticket, ticketY(i), COL.release, releaseY), reached('gather') ? 'done' : 'idle', ticket.id))}
         {edge(curve(rx, releaseY + 8, COL.main, mainY), merged ? 'done' : yourMerge || (waiting && p.stage === 'merge') ? 'wait' : 'idle', 'r-m')}
@@ -331,9 +346,12 @@ function Journey({
             <StateIcon state={reached('gather') ? 'done' : 'pending'} />
             <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
             <TicketTypeLabel type={ticket.type} />
+            <span className="flex-1" />
+            {ticket.pr && <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
           </span>
-          <span className="line-clamp-2 text-ui leading-[18px]">{ticket.title.trim() || t('tickets.untitled')}</span>
-          {ticket.pr && <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+          <span className="line-clamp-3 text-ui leading-[18px]">
+            {p.shipping.find((x) => ticketNumberOf(x.ticket) === ticket.number)?.change || ticket.title.trim() || t('tickets.untitled')}
+          </span>
         </Node>
       ))}
 
@@ -367,7 +385,7 @@ function Journey({
       </Node>
 
       {parts.length === 0 && (
-        <span className="absolute text-note text-muted-foreground" style={{ left: COL.parts, top: H / 2 - 8, width: CARD.parts }}>
+        <span className="absolute -translate-y-1/2 text-note text-muted-foreground" style={{ left: COL.parts, top: H / 2, width: CARD.parts }}>
           {t('releaseView.noParts')}
         </span>
       )}
@@ -386,6 +404,7 @@ function Journey({
           </Node>
         )
       })}
+    </div>
     </div>
   )
 }
@@ -428,93 +447,60 @@ function Node({
   )
 }
 
-// ── What ships, for people ─────────────────────────────────────────────────
+// ── How it ended ───────────────────────────────────────────────────────────
 
-function WhatShips({ p, tickets, projectName }: { p: ReleaseProgress; tickets: TicketRow[]; projectName: string }): React.JSX.Element {
-  const side = p.irreversible.length > 0 || p.compatibility
-  return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-ui font-semibold">{t('releaseView.whatShips')}</h3>
-      <div className={cn('grid gap-3', side ? 'grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : 'grid-cols-1')}>
-        <div className="flex flex-col gap-2">
-          {tickets.map((ticket) => {
-            const ident = shortId(projectName, ticket.number)
-            const change = p.shipping.find((x) => x.ticket === ident)?.change
-            return (
-              <div key={ticket.id} className="flex flex-col gap-2 rounded-lg border p-4">
-                <span className="flex items-center gap-2 text-note text-muted-foreground">
-                  <span className="font-mono">{ident}</span>
-                  <TicketTypeLabel type={ticket.type} />
-                  <span className="flex-1" />
-                  {ticket.pr_url && (
-                    <a href={ticket.pr_url} target="_blank" rel="noreferrer" className="font-mono hover:text-foreground">
-                      #{ticket.pr}
-                    </a>
-                  )}
-                </span>
-                <p className="text-[15px] leading-[22px] font-medium">{change || ticket.title.trim() || t('tickets.untitled')}</p>
-                {change && <p className="text-ui text-muted-foreground">{ticket.title}</p>}
-              </div>
-            )
-          })}
-        </div>
-        {side && (
-          <div className="flex flex-col gap-2">
-            {p.irreversible.length > 0 && (
-              <div className="flex flex-col gap-1 rounded-lg border border-etat-attention/40 bg-etat-attention-fond/60 p-3">
-                <span className="text-note font-semibold text-etat-attention-texte">{t('releaseView.irreversible')}</span>
-                {p.irreversible.map((x) => (
-                  <span key={x} className="text-ui">
-                    {x}
-                  </span>
-                ))}
-              </div>
-            )}
-            {p.compatibility && (
-              <div className="flex items-start gap-2 rounded-lg border p-3">
-                <StateIcon state="done" muted className="mt-0.5" />
-                <span className="text-ui text-muted-foreground">{p.compatibility}</span>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
-// ── The release sheet, at the end ──────────────────────────────────────────
-
-function Sheet({ l, count }: { l: ReleaseView; count: number }): React.JSX.Element {
+/**
+ * How it ended, in one line: shipped (since when, how long) or failed (its first line). What the
+ * session said in full is in its chat; the release notes and what's left by hand unfold below.
+ */
+function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Element {
   const p = l.progress
   const [copied, setCopied] = useState(false)
+  const [open, setOpen] = useState(false)
+  const done = l.state === 'done'
   const ended = l.ended_at ?? ''
-  const live = p.at.done ?? ended
+  const more = done && (p.releaseNotes || p.leftByHand)
   return (
-    <section className="flex gap-6 rounded-xl border border-etat-succes/40 bg-etat-succes/[0.06] p-5">
-      <span className="anim-pop flex size-11 shrink-0 items-center justify-center rounded-full bg-etat-succes text-background">
-        <Check className="size-6" strokeWidth={3} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div>
-          <h2 className="text-[17px] leading-6 font-semibold">{t('releaseView.shipped')}</h2>
-          <p className="text-ui text-muted-foreground">
-            {t('releaseView.shippedLine', {
-              time: clock(live),
-              tickets: t('releaseView.tickets', { count }),
-              duration: ended ? formatDuration(Date.parse(ended) - Date.parse(l.created_at)) : '',
-            })}
-          </p>
-        </div>
-        {p.releaseNotes && (
-          <div className="flex flex-col gap-1.5 rounded-lg border bg-background p-3">
-            <span className="flex items-center text-note font-medium text-muted-foreground">
-              {t('releaseView.releaseNotes')}
-              <span className="flex-1" />
+    <section
+      className={cn(
+        'flex flex-col rounded-lg border',
+        done ? 'border-etat-succes/40 bg-etat-succes/[0.06]' : 'border-etat-danger/40 bg-etat-danger/[0.06]',
+      )}
+    >
+      <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">
+        {done ? (
+          <span className="anim-pop flex size-6 shrink-0 items-center justify-center rounded-full bg-etat-succes text-background">
+            <Check className="size-3.5" strokeWidth={3} />
+          </span>
+        ) : (
+          <StateIcon state="error" size={18} />
+        )}
+        <span className="text-ui font-semibold">{done ? t('releaseView.shipped') : t('releaseView.failedTitle')}</span>
+        <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">
+          {done
+            ? t('releaseView.shippedLine', {
+                time: clock(p.at.done ?? ended),
+                tickets: t('releaseView.tickets', { count }),
+                duration: ended ? formatDuration(Date.parse(ended) - Date.parse(l.created_at)) : '',
+              })
+            : l.reason.split('\n')[0]}
+        </span>
+        {more && (
+          <Button variant="ghost" size="sm" className="h-7 gap-1 px-2 text-note text-muted-foreground" onClick={() => setOpen(!open)}>
+            {t('releaseView.releaseNotes')}
+            <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
+          </Button>
+        )}
+      </div>
+      {open && more && (
+        <div className="flex flex-col gap-3 border-t border-etat-succes/20 px-4 py-3">
+          {p.releaseNotes && (
+            <div className="flex items-start gap-3">
+              <p className="min-w-0 flex-1 whitespace-pre-wrap text-ui">{p.releaseNotes}</p>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-6 gap-1 px-2 text-note"
+                className="h-6 shrink-0 gap-1 px-2 text-note"
                 onClick={() => {
                   void navigator.clipboard.writeText(p.releaseNotes)
                   setCopied(true)
@@ -524,15 +510,15 @@ function Sheet({ l, count }: { l: ReleaseView; count: number }): React.JSX.Eleme
                 {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
                 {copied ? t('releaseView.copied') : t('releaseView.copy')}
               </Button>
-            </span>
-            <p className="whitespace-pre-wrap text-ui">{p.releaseNotes}</p>
-          </div>
-        )}
-        <p className="text-ui">
-          <span className="font-medium">{t('releaseView.leftByHand')}</span>{' '}
-          <span className="whitespace-pre-wrap text-muted-foreground">{p.leftByHand || l.reason}</span>
-        </p>
-      </div>
+            </div>
+          )}
+          {p.leftByHand && (
+            <p className="text-ui">
+              <span className="font-medium">{t('releaseView.leftByHand')}</span> <span className="text-muted-foreground">{p.leftByHand}</span>
+            </p>
+          )}
+        </div>
+      )}
     </section>
   )
 }

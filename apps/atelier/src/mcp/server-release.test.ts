@@ -91,7 +91,8 @@ describe('the MCP server, for a release session', () => {
       shipping: [{ ticket: 'BAS-44', change: 'Le minuteur repart.' }],
     })
     await callTool('release_progress', { stage: 'ship', parts: [{ name: 'API', state: 'done', line: 'deployed' }] })
-    await callTool('release_progress', { stage: 'plan' })
+    await callTool('release_progress', { stage: 'plan', parts: [{ name: 'Web', state: 'pending' }] })
+    await callTool('release_progress', { parts: [{ name: 'Web', state: 'removed' }] })
     const p = JSON.parse(String((db.prepare('select progress from releases where id = 1').get() as { progress: string }).progress))
     expect(p.stage).toBe('plan')
     expect(Object.keys(p.at)).toEqual(['plan', 'ship'])
