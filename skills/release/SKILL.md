@@ -50,11 +50,9 @@ on its way to production. They don't read your terminal, so the screen must neve
 1. **The release**: with Jarvis's tools, `release_read` (the project, the tickets, their PR and its
    state, the way to ship and the guardrails). Without them, the user names the tickets or PRs.
 2. **`.jarvis/release.md`** and **`.jarvis/guardrails.md`**. If `release.md` is missing or silent on
-   a part being shipped, read the repo (CI, release scripts, `codemagic.yaml`, GitHub workflows,
-   version file, tags, README) and **propose** it: per part, what "in production" means, how it
-   ships, what it depends on, how it's checked, where the version lives. If the repo says nothing
-   about production, ask instead. Show the full draft and wait. Approved: it becomes a commit of the
-   release branch (`docs(jarvis): release`). Refused: stop, the release failed.
+   a part being shipped, write it with **REQUIRED:** `jarvis:foundation-release`, show the full draft
+   and wait. Approved: it becomes a commit of the release branch (`docs(jarvis): release`). Refused:
+   stop, the release failed.
 3. **Read the guardrails against the release.** One that contradicts it ("never change the
    version" when the release bumps it): propose the corrected line, the release named as the only
    one allowed, and wait.

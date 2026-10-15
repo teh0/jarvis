@@ -44,7 +44,7 @@ Go down this list. Each hit needs evidence from step 1.
 | Named a concept of the domain that `glossary.md` lacks, or split a domain | `glossary.md`: the term with its meaning and what to avoid; a new domain with where it lives |
 | Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | `architecture.md`: one rule, with its why |
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
-| Changed the test account, the way to sign in, or the way to ship | `sign-in.md`, `release.md` |
+| Changed the test account, the way to sign in, or the way to ship | `sign-in.md` (`jarvis:foundation-sign-in`), `release.md` (`jarvis:foundation-release`) |
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |
 | Cost a step a long detour that one written line would have saved | a **lesson**: one line in the piece it corrects. Rare by principle: at most one per ticket, usually none |
 | Made a written line false | that line, corrected or removed |

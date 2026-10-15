@@ -53,8 +53,8 @@ rechecked, its source named.
 | Technique | `architecture.md` | **REQUIRED:** `jarvis:foundation-architecture` |
 | Créer (nothing yet) | the starting code | not yet written — show the commands, run them on a yes |
 | Faire tourner | commands in `jarvis.yaml`, proven | **REQUIRED:** `jarvis:foundation-run` |
-| Se connecter | `sign-in.md` | not yet written — `templates/sign-in.md` |
-| Livrer | `release.md` | not yet written — `templates/release.md` |
+| Se connecter | `sign-in.md` | **REQUIRED:** `jarvis:foundation-sign-in` |
+| Livrer | `release.md` | **REQUIRED:** `jarvis:foundation-release` |
 | Rangement, then the door | `cleanup.md`, `AGENTS.md` | **REQUIRED:** `jarvis:foundation-tidy-up`, last |
 
 The chapters are yours to choose and name for this project; drop what it doesn't need. A chapter
