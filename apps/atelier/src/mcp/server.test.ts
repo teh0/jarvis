@@ -172,7 +172,6 @@ describe('the MCP server, for a cleanup', () => {
         ].join('\n'),
       },
     })) as { content: { text: string }[]; isError?: boolean }
-    expect(r.content[0]?.text).not.toContain('inconnue')
-    expect(r.isError).not.toBe(true)
+        expect(r.isError).not.toBe(true)
   })
 })

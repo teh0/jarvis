@@ -208,45 +208,16 @@ const waitForAnswer = async (qid) => {
 /**
  * What a ticket lacks to be readable. Null when it's fine.
  *
- * Only two rules, and they're enough: a title, and sections. A ticket you
- * can't skim forces you to reread everything to find "when does it happen".
+ * Two rules, no more: a title, and at least one section. The headings are the writer's — in the
+ * ticket's language, named for what is under them (Theo, 2026-10-15: no closed list of titles).
+ * A wall of text without a single heading is still refused: that one was seen.
  */
-const SECTION_TITLES = [
-  'Le besoin',
-  'Le symptôme',
-  'Quand ça arrive',
-  "Quand c'est réglé",
-  "Ce qui a été dit d'autre",
-  'Pièces jointes',
-]
-
-/** The curly and the straight apostrophe are equivalent: the AI writes either. */
-const normalizeApostrophes = (t) => t.replace(/’/g, "'")
-
 function whatIsMissing(body) {
   const lines = body.split('\n')
   const title = (lines[0] ?? '').trim()
-  if (!title.startsWith('# ') || title.length < 4) {
-    return "la première ligne doit être le titre, au format « # mon titre »."
-  }
-  const sections = lines.filter((l) => /^##\s+\S/.test(l))
-  if (sections.length === 0) {
-    return (
-      'le ticket n’a aucune section. Range le texte sous des titres de niveau 2, ' +
-      `pris dans cette liste et dans cet ordre : ${SECTION_TITLES.map((t) => `« ## ${t} »`).join(', ')}. ` +
-      'Prends ceux qui ont vraiment quelque chose dessous et saute les autres — deux suffisent souvent.'
-    )
-  }
-  const unknownSections = sections
-    .map((l) => l.replace(/^##\s+/, '').trim())
-    .filter((t) => !SECTION_TITLES.includes(normalizeApostrophes(t)))
-  if (unknownSections.length > 0) {
-    return (
-      `section${unknownSections.length > 1 ? 's' : ''} inconnue${unknownSections.length > 1 ? 's' : ''} : ` +
-      `${unknownSections.map((t) => `« ${t} »`).join(', ')}. ` +
-      `Les titres possibles sont : ${SECTION_TITLES.map((t) => `« ${t} »`).join(', ')}.`
-    )
-  }
+  if (!title.startsWith('# ') || title.length < 4) return 'the first line must be the title, as "# my title".'
+  if (!lines.some((l) => /^##\s+\S/.test(l)))
+    return 'the ticket has no section. Put the text under level-2 headings ("## …") named for what is under them, in the ticket\'s language; two are often enough.'
   return null
 }
 
@@ -1382,7 +1353,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
          always ends up not being. Here it becomes a write condition: the
          refusal says what's missing, and the agent fixes it instead of moving on. */
       const missing = whatIsMissing(body)
-      if (missing) return textResult(`Refusé : ${missing}`, true)
+      if (missing) return textResult(`Refused: ${missing}`, true)
       /* The type is judged from the request, and the cleanup reads it first:
          a bug created as a "feature" changed the session's instructions (a bug
          is decided alone, a feature keeps the interview). */
