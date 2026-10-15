@@ -155,7 +155,6 @@ import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
 import { purgeableTickets, sizeOf, type Purgeable } from './purge.js'
 import { activityOfFiles } from './home.js'
-import { placeOfTimeZone } from '../shared/sun.js'
 import type { HomeData, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable, redact, redactDeep } from '../shared/redact.js'
@@ -2473,29 +2472,6 @@ app.whenReady().then(() => {
    * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
    * releases, what waits on you, discussions, the last fortnight's activity.
    */
-  /**
-   * The weather outside, for the forest of the home page (Theo, 2026-10-14): Open-Meteo, free and
-   * keyless, asked for the place of the time zone (a city's coordinates, nothing finer), kept a
-   * quarter of an hour. Offline: the last reading, or none — the island then just follows the sun.
-   */
-  let weather: { at: number; data: unknown } | null = null
-  ipcMain.handle('weather:read', async () => {
-    if (weather && Date.now() - weather.at < 15 * 60_000) return weather.data
-    const place = placeOfTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone)
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,cloud_cover,precipitation,wind_speed_10m&timezone=auto`
-      const r = (await (await fetch(url, { signal: AbortSignal.timeout(8000) })).json()) as {
-        current?: { temperature_2m: number; weather_code: number; cloud_cover: number; precipitation: number; wind_speed_10m: number }
-      }
-      const c = r.current
-      const data = { ...place, temperature: c?.temperature_2m ?? null, code: c?.weather_code ?? null, cloud: c?.cloud_cover ?? null, precipitation: c?.precipitation ?? 0, wind: c?.wind_speed_10m ?? 0 }
-      weather = { at: Date.now(), data }
-      return data
-    } catch {
-      return weather?.data ?? { ...place, temperature: null, code: null, cloud: null, precipitation: 0, wind: 0 }
-    }
-  })
-
   /**
    * The footer (Theo, 2026-10-14, after Orca): the Claude plan's windows, the sessions at work, and
    * the memory Jarvis and its sessions hold — itself and every process it started.

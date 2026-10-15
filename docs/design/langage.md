@@ -663,7 +663,7 @@ chose ; En cours ; Livrés · 7 j ; Délai médian demande → prod ; Tokens et 
 à gauche : À toi ; Quand Jarvis travaille (14 jours × 24 h, une teinte en cinq pas, survol = jour,
 heure, nombre) ; Le poids de chaque ticket (une barre, sa session en encre, ses sous-agents en
 encre claire) ; Le chemin de chaque ticket (de la demande à la prod sur 7 jours). À droite :
-Discussions récentes (en tête), En cours, Livraisons (avec le logo du projet). Chaque ligne mène là où ça se traite :
+Discussions récentes (en tête), En cours, Livraisons (avec le logo du projet). La page prend toute la largeur (la forêt essayée à droite est retirée, 2026-10-15). Chaque ligne mène là où ça se traite :
 rien ici n'est un second board. La palette des phases ne sert pas à distinguer des séries (elle
 échoue au contrôle daltonien) : les graphiques s'en passent.
 
@@ -672,29 +672,6 @@ rien ici n'est un second board. La palette des phases ne sert pas à distinguer 
 pourcentage et le temps avant sa remise à zéro, colorés comme le serveur les classe (normal, attention,
 critique) ; à droite les sessions ouvertes, la mémoire vive de Jarvis et de ses sessions, et la
 version de Jarvis avec son commit. Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
-
-**La forêt** — la moitié droite de l'accueil, sur toute la hauteur, sans fondu (Theo, 2026-10-14) :
-un monde en low poly fait d'une graine, comme Minecraft — collines, lacs, bois serrés et prairies,
-sapins en hauteur et arbres ronds en bas, une chaîne de montagnes enneigées au loin ; « Graine
-846 619 » et son dé en tirent un autre. Vu d'en haut, en isométrique comme Age of Empires (caméra
-orthographique à 45°, qui ne tourne pas ; on fait glisser le terrain à la souris, la molette zoome,
-sans sortir du monde). Unité de jeu assumée, pas un bilan : 1 arbre
-= 100 000 tokens ; chaque ticket coupe ses arbres — une souche, le tronc couché à côté — en une
-clairière au centre, le plus ancien d'abord ; une session au travail fait trembler l'arbre suivant
-et voler des copeaux. Le ciel est le vrai : le soleil de la ville du fuseau horaire à l'heure
-qu'il est, la météo d'Open-Meteo. Au centre, le village : un bâtiment par ticket, construit avec son bois — une maison au toit rouge
-pour une feature, un atelier au toit d'ardoise et sa cheminée pour un bug, plus grand quand le
-ticket a pesé —, fondations et tas de bois quand il est à faire, murs à mi-hauteur et échafaudages
-en cours, toit posé à la relecture ou à la démo, fini (porte, fenêtres) une fois livré ; un clic
-l'ouvre. Les villageois sont les sessions : chacune va et vient entre la forêt et son chantier, un
-de plus par sous-agent ; celle qui t'attend reste à sa porte sous un « ! » orange ; les discussions
-ouvertes flânent sur la place. La nuit, les fenêtres s'allument. Les saisons suivent le mois
-(printemps en fleurs, été, automne roux, hiver sous la neige : lacs gelés, neige sur les sapins,
-arbres ronds nus, flocons au lieu de la pluie) ; un bouton en fait le tour. En haut, la barre de
-ressources d'un jeu de stratégie : 🪵 bois (arbres coupés), 🪙 or (valeur API), 👥 population (sessions
-au travail), 🌾 réserves (ce qui reste du forfait de la semaine) ; en bas, Saison, Graine, Voir la journée, Pluie, Son. Léger : formes partagées, chaque image
-pendant qu'on bouge la vue, 30 images/s quand quelque chose bouge, une par seconde sinon, rien quand la fenêtre est cachée, et la
-scène détruite (contexte WebGL rendu) dès qu'on quitte l'accueil.
 
 ## Rédaction
 

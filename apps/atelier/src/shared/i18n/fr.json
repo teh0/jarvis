@@ -1466,36 +1466,6 @@
     "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
     "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite"
   },
-  "forest": {
-    "unit": "1 arbre = {{tokens}} tokens",
-    "day": "Voir la journée",
-    "rainToggle": "Pluie",
-    "sound": "Son",
-    "alive": "Un arbre encore debout",
-    "hint": "Une unité de jeu, pas un bilan carbone",
-    "cuttingNow": "en train d'être coupé",
-    "cutBy": "coupé",
-    "seed": "Graine {{seed}}",
-    "res": {
-      "wood": "Bois : les arbres coupés (1 arbre = {{tokens}} tokens)",
-      "gold": "Or : la valeur API des tokens",
-      "people": "Population : les sessions au travail, sous-agents compris",
-      "reserve": "Réserves : ce qui reste du forfait de la semaine"
-    },
-    "seasons": {
-      "spring": "Printemps",
-      "summer": "Été",
-      "autumn": "Automne",
-      "winter": "Hiver"
-    },
-    "stage": {
-      "foundation": "fondations",
-      "walls": "en chantier",
-      "roof": "toit posé, à finir",
-      "done": "bâti"
-    },
-    "openHint": "Cliquer pour ouvrir le ticket"
-  },
   "tunnel": {
     "next": "Continuer",
     "failed": "Le projet n’a pas pu être ajouté.",

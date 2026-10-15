@@ -361,9 +361,6 @@ const atelier = {
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
   footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),
-  /** The weather outside (Open-Meteo), for the home page's forest. */
-  weather: (): Promise<{ lat: number; lon: number; name: string; temperature: number | null; code: number | null; cloud: number | null; precipitation: number; wind: number }> =>
-    ipcRenderer.invoke('weather:read'),
   /** The home page: every project's work in one read. */
   home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),
   /** A capture just taken (macOS's screenshot folder): offered to the conversation. */
