@@ -284,6 +284,9 @@
     "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
     "seeChanges": "Voir les modifs",
     "helpers": "En lecture :",
+    "skeleton": {
+      "title": "Le socle se pose"
+    },
     "applyChanges": "Appliquer ces changements",
     "applyConfirm_one": "{{count}} commit part sur main ; il touche {{folders}}. Un push sur main peut déployer : release.md dit quoi.",
     "applyConfirm_other": "{{count}} commits partent sur main ; ils touchent {{folders}}. Un push sur main peut déployer : release.md dit quoi.",

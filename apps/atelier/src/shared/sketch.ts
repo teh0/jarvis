@@ -8,7 +8,11 @@
 export type SketchChapter = { name: string; state: 'pending' | 'active' | 'done' | 'skipped'; note: string }
 export type SketchStake = { label: string; from: string; decided: string }
 export type SketchPart = { name: string; role: string; stacks: string[]; decided: boolean }
-export type SketchLine = { path: string; note: string }
+/**
+ * A line of the repo's tree. `planned`: the repo as it will be; `building` then `done` while the
+ * skeleton is laid (scaffold) — the screen then shows the tree being built at its centre.
+ */
+export type SketchLine = { path: string; note: string; state: 'planned' | 'building' | 'done' }
 
 export type ProjectSketch = {
   chapters: SketchChapter[]
@@ -56,10 +60,18 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
       stacks: Array.isArray(p.stacks) ? p.stacks.filter((x): x is string => typeof x === 'string') : [],
       decided: p.decided === true,
     })),
-    tree: list(raw.tree).map((l) => ({ path: text(l.path), note: text(l.note) })),
+    tree: list(raw.tree).map((l) => ({
+      path: text(l.path),
+      note: text(l.note),
+      state: (['planned', 'building', 'done'].includes(text(l.state)) ? l.state : 'planned') as SketchLine['state'],
+    })),
     todo: Array.isArray(raw.todo) ? raw.todo.filter((x): x is string => typeof x === 'string') : [],
   }
 }
+
+/** Whether the skeleton is being laid: a line of the tree is under way, or some laid and some not yet. */
+export const skeletonLaying = (s: ProjectSketch): boolean =>
+  s.tree.some((l) => l.state === 'building') || (s.tree.some((l) => l.state === 'done') && s.tree.some((l) => l.state === 'planned'))
 
 /** Whether the session declared anything yet: before that, the map shows where it will draw. */
 export const sketchStarted = (s: ProjectSketch): boolean =>

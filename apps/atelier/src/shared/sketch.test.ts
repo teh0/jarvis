@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { sketchOf, sketchStarted } from './sketch'
+import { sketchOf, skeletonLaying } from './sketch.js'
 
-describe('the project sketch', () => {
-  it('reads as empty when missing or malformed', () => {
-    expect(sketchOf('').parts).toEqual([])
-    expect(sketchOf('{nope').product.name).toBe('')
-    expect(sketchStarted(sketchOf(''))).toBe(false)
+describe("the project's sketch", () => {
+  it("reads a tree line's state, planned when none or unknown", () => {
+    const s = sketchOf(JSON.stringify({ tree: [{ path: 'app/' }, { path: '  lib/', state: 'building' }, { path: 'x', state: 'weird' }] }))
+    expect(s.tree.map((l) => l.state)).toEqual(['planned', 'building', 'planned'])
   })
 
-  it('keeps what the session declared, and nothing it did not', () => {
-    const s = sketchOf(JSON.stringify({ chapters: [{ name: 'Produit', state: 'weird' }], parts: [{ name: 'App', stacks: ['Flutter', 3], decided: true }] }))
-    expect(s.chapters).toEqual([{ name: 'Produit', state: 'pending', note: '' }])
-    expect(s.parts[0]).toEqual({ name: 'App', role: '', stacks: ['Flutter'], decided: true })
-    expect(sketchStarted(s)).toBe(true)
+  it('sees the skeleton being laid while a line is under way, or some laid and some not yet', () => {
+    const tree = (...states: string[]): string => JSON.stringify({ tree: states.map((state, i) => ({ path: `p${i}`, state })) })
+    expect(skeletonLaying(sketchOf(tree('planned', 'planned')))).toBe(false)
+    expect(skeletonLaying(sketchOf(tree('done', 'building', 'planned')))).toBe(true)
+    expect(skeletonLaying(sketchOf(tree('done', 'planned')))).toBe(true)
+    expect(skeletonLaying(sketchOf(tree('done', 'done')))).toBe(false)
   })
 })

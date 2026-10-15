@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
-import { EMPTY_SKETCH, sketchStarted, type ProjectSketch } from '../../shared/sketch'
+import { EMPTY_SKETCH, sketchStarted, skeletonLaying, type ProjectSketch } from '../../shared/sketch'
 import { stackInfo } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
 import { PropertyGroup } from '@/components/design/properties'
@@ -149,6 +149,7 @@ export default function SetupView({
             cwd={session.cwd}
             folder={session.folder}
             ask={asks[0] ?? null}
+            sketch={sketch}
             alive={session.alive}
             done={done}
             onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
@@ -239,6 +240,7 @@ function Interview({
   cwd,
   folder,
   ask,
+  sketch,
   alive,
   done,
   onSent,
@@ -251,6 +253,7 @@ function Interview({
   cwd: string
   folder: string
   ask: Ask | null
+  sketch: ProjectSketch
   alive: boolean
   done: boolean
   onSent: (qid: string) => void
@@ -315,6 +318,8 @@ function Interview({
               }}
             />
           </>
+        ) : skeletonLaying(sketch) ? (
+          <SkeletonTree s={sketch} doing={s.busy ? doing : ''} />
         ) : done ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.ready')}</p>
@@ -562,5 +567,58 @@ function ApplyBar({
         </>
       )}
     </footer>
+  )
+}
+
+/**
+ * The skeleton being laid (Theo, 2026-10-15: « voir la base se poser »): the repo's tree at the
+ * centre, each line as the session declares it — still to come, under way, laid — with what it is
+ * for. Nothing of the product: the base everything else will rest on.
+ */
+function SkeletonTree({ s, doing }: { s: ProjectSketch; doing: string }): React.JSX.Element {
+  const laid = s.tree.filter((l) => l.state === 'done').length
+  return (
+    <div className="flex w-full flex-col gap-4">
+      <div className="flex items-baseline gap-3">
+        <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.skeleton.title')}</p>
+        <span className="font-mono text-note text-muted-foreground tabular-nums">
+          {laid}/{s.tree.length}
+        </span>
+      </div>
+      <div className="flex flex-col rounded-lg border bg-surface-panneau/60 py-2">
+        {s.tree.map((l, i) => {
+          const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
+          const name = l.path.trim()
+          const folder = name.endsWith('/')
+          return (
+            <div
+              key={`${i}:${l.path}`}
+              className={cn('flex h-8 items-center gap-2 pr-3 text-ui transition-opacity duration-500', l.state === 'planned' && 'opacity-35')}
+              style={{ paddingLeft: 12 + depth * 18 }}
+            >
+              <span className="flex size-4 shrink-0 items-center justify-center">
+                {l.state === 'building' ? (
+                  <StateIcon state="active" size={12} />
+                ) : l.state === 'done' ? (
+                  <Check className="anim-pop size-3.5 text-etat-succes" />
+                ) : folder ? (
+                  <Folder className="size-3.5 text-trait" />
+                ) : (
+                  <FileText className="size-3.5 text-trait" />
+                )}
+              </span>
+              <span className={cn('min-w-0 shrink-0 truncate font-mono', l.state === 'building' && 'text-etat-actif-texte')}>{name}</span>
+              {l.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.note}</span>}
+            </div>
+          )
+        })}
+      </div>
+      {doing && (
+        <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
+          <StateIcon state="active" muted size={12} />
+          <span className="min-w-0 truncate">{doing}</span>
+        </span>
+      )}
+    </div>
   )
 }

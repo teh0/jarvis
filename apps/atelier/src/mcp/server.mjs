@@ -768,10 +768,15 @@ const TOOLS = [
         },
         tree: {
           type: 'array',
-          description: 'the repo as it will be, a line per folder or file that matters (replaced whole); indent with two spaces',
+          description:
+            "the repo as it will be, a line per folder or file that matters (replaced whole); indent with two spaces. While you lay the skeleton (scaffold), send it again as you go: each line `building` as you create it, `done` once it exists — the person watches the tree being built at the centre of the screen",
           items: {
             type: 'object',
-            properties: { path: { type: 'string' }, note: { type: 'string' } },
+            properties: {
+              path: { type: 'string' },
+              note: { type: 'string', description: 'what it is for, a few words: "les règles métier, sans Flutter"' },
+              state: { type: 'string', enum: ['planned', 'building', 'done'], description: 'planned by default' },
+            },
             required: ['path'],
             additionalProperties: false,
           },
