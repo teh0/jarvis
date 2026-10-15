@@ -122,6 +122,7 @@ import Budget from './Budget'
 import ProjectTunnel from './ProjectTunnel'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
+import MiniPlayer from './MiniPlayer'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
@@ -424,6 +425,7 @@ export default function App(): React.JSX.Element {
           >
             <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
           </Button>
+          <MiniPlayer />
           <ThemeToggle />
           <Button
             variant="ghost"

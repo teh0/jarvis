@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cpu, ListTodo, MessagesSquare, Pause, Play, Rocket, SkipBack, SkipForward, Sparkles, SquareTerminal } from 'lucide-react'
+import { Cpu, ListTodo, MessagesSquare, Rocket, Sparkles, SquareTerminal } from 'lucide-react'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -64,7 +64,6 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
         ))
       )}
       <span className="flex-1" />
-      <MiniPlayer />
       {/* The sessions at work; a click lists every open one, each a way back to it. */}
       <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
@@ -144,67 +143,3 @@ function resetIn(iso: string | null): string {
 const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1024 ** 2)} Mo`
 
-type Playing = Awaited<ReturnType<Window['atelier']['spotify']['state']>>
-
-/**
- * The Spotify app of the Mac, if it plays or pauses a track (main/spotify.ts): its cover, the track
- * and the artist, and three buttons. Closed or stopped, nothing shows. Read every five seconds.
- */
-function MiniPlayer(): React.JSX.Element | null {
-  const [p, setP] = useState<Playing>(null)
-  useEffect(() => {
-    // A Jarvis started before the player has no `spotify` yet.
-    if (typeof window.atelier.spotify?.state !== 'function') return
-    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [])
-  if (!p) return null
-  const send = (c: 'playpause' | 'next' | 'previous'): void => void window.atelier.spotify.command(c).then(setP)
-  const button = 'flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground'
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      {/* A click: the track up close — its cover, its album, how far it has played. */}
-      <Popover>
-        <PopoverTrigger asChild>
-          <button type="button" className="flex min-w-0 items-center gap-2 rounded px-1 hover:bg-accent" title={`${p.track} — ${p.artist}`}>
-            {p.artwork && <img src={p.artwork} alt="" className="size-4 shrink-0 rounded-sm" />}
-            <span className="max-w-[220px] truncate">
-              <span className="text-foreground/80">{p.track}</span> · {p.artist}
-            </span>
-          </button>
-        </PopoverTrigger>
-        <PopoverContent side="top" align="end" className="w-[280px] p-3">
-          {p.artwork && <img src={p.artwork} alt="" className="mb-3 aspect-square w-full rounded-md object-cover" />}
-          <div className="truncate text-ui font-medium">{p.track}</div>
-          <div className="truncate text-note text-muted-foreground">{p.artist}</div>
-          {p.album && <div className="truncate text-note text-muted-foreground">{p.album}</div>}
-          {p.duration > 0 && (
-            <div className="mt-3 flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
-              <span>{clockOf(p.position)}</span>
-              <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
-                <span className="absolute inset-y-0 left-0 rounded-full bg-foreground/55" style={{ width: `${Math.min(100, (p.position / p.duration) * 100)}%` }} />
-              </span>
-              <span>{clockOf(p.duration)}</span>
-            </div>
-          )}
-        </PopoverContent>
-      </Popover>
-      <span className="flex items-center">
-        <button type="button" className={button} onClick={() => send('previous')} aria-label={t('footer.previous')}>
-          <SkipBack className="size-3" />
-        </button>
-        <button type="button" className={button} onClick={() => send('playpause')} aria-label={p.playing ? t('footer.pause') : t('footer.play')}>
-          {p.playing ? <Pause className="size-3" /> : <Play className="size-3" />}
-        </button>
-        <button type="button" className={button} onClick={() => send('next')} aria-label={t('footer.next')}>
-          <SkipForward className="size-3" />
-        </button>
-      </span>
-    </span>
-  )
-}
-
-/** « 2:07 »: a track's time. */
-const clockOf = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`

@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react'
+import { Music, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { t } from '../../shared/i18n'
+import type { SpotifyState } from '../../shared/types'
+import { Button } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+
+/**
+ * The Spotify app of the Mac, as a small icon in the title bar (Theo, 2026-10-15): the track's cover,
+ * and on a click the track up close — its cover, title, artist, album, how far it has played — with
+ * its three buttons (main/spotify.ts). Closed or stopped, nothing shows. Read every five seconds,
+ * every second while open.
+ */
+export default function MiniPlayer(): React.JSX.Element | null {
+  const [p, setP] = useState<SpotifyState>(null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    // A Jarvis started before the player has no `spotify` yet.
+    if (typeof window.atelier.spotify?.state !== 'function') return
+    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
+    read()
+    const timer = setInterval(read, open ? 1000 : 5000)
+    return () => clearInterval(timer)
+  }, [open])
+  if (!p) return null
+  const send = (c: 'playpause' | 'next' | 'previous'): void => void window.atelier.spotify.command(c).then(setP)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" className="size-7" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
+          {p.artwork ? <img src={p.artwork} alt="" className="size-4 rounded-sm" /> : <Music className="size-4" />}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-[280px] p-3">
+        {p.artwork && <img src={p.artwork} alt="" className="mb-3 aspect-square w-full rounded-md object-cover" />}
+        <div className="truncate text-ui font-medium">{p.track}</div>
+        <div className="truncate text-note text-muted-foreground">{p.artist}</div>
+        {p.album && <div className="truncate text-note text-muted-foreground">{p.album}</div>}
+        {p.duration > 0 && (
+          <div className="mt-3 flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
+            <span>{clockOf(p.position)}</span>
+            <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
+              <span className="absolute inset-y-0 left-0 rounded-full bg-foreground/55" style={{ width: `${Math.min(100, (p.position / p.duration) * 100)}%` }} />
+            </span>
+            <span>{clockOf(p.duration)}</span>
+          </div>
+        )}
+        <div className="mt-2 flex items-center justify-center gap-1">
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => send('previous')} aria-label={t('miniPlayer.previous')}>
+            <SkipBack className="size-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="size-9" onClick={() => send('playpause')} aria-label={p.playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+            {p.playing ? <Pause className="size-5" /> : <Play className="size-5" />}
+          </Button>
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => send('next')} aria-label={t('miniPlayer.next')}>
+            <SkipForward className="size-4" />
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** « 2:07 »: a track's time. */
+const clockOf = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`

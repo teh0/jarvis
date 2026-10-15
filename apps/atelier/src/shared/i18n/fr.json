@@ -1472,6 +1472,13 @@
     },
     "today": "auj."
   },
+  "miniPlayer": {
+    "title": "Ce que joue Spotify",
+    "previous": "Morceau précédent",
+    "next": "Morceau suivant",
+    "play": "Lecture",
+    "pause": "Pause"
+  },
   "footer": {
     "planTitle": "Ton forfait Claude : ce qui est utilisé de chaque fenêtre, et quand elle repart à zéro",
     "planUnavailable": "forfait indisponible",
@@ -1490,10 +1497,6 @@
       "setup": "Fondation"
     },
     "openSessions": "Sessions ouvertes",
-    "previous": "Morceau précédent",
-    "next": "Morceau suivant",
-    "play": "Lecture",
-    "pause": "Pause",
     "noSession": "Aucune session ouverte.",
     "working": "au travail",
     "idle": "en attente",
