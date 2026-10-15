@@ -135,6 +135,7 @@ export default function SetupView({
             alive={session.alive}
             done={done}
             onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
+            onRecap={() => setSide('project')}
             onResume={start}
             onClose={onClose}
           />
@@ -148,7 +149,7 @@ export default function SetupView({
         )}
         {side === 'project' && (
           <aside className="anim-arrive w-[340px] shrink-0 border-l bg-surface-panneau">
-            <ProjectMap s={sketch} root={session?.cwd ?? project.path} />
+            {session ? <ProjectSide chatKey={session.key} project={project.path} s={sketch} root={session.cwd} /> : <ProjectMap s={sketch} root={project.path} answers={[]} />}
           </aside>
         )}
       </div>
@@ -171,6 +172,26 @@ function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } 
   return { said: said?.kind === 'ai' ? said.text : '', doing }
 }
 
+type Answered = { header: string; question: string; answer: string }
+
+/**
+ * Every question asked and its answer, in order: the recap that builds up as the interview goes.
+ * A round's answer comes back as one text, a « Réponse : » line per question.
+ */
+function answersOf(items: ChatItem[]): Answered[] {
+  return items.flatMap((i) => {
+    if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
+    const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
+    return i.questions.map((q, k) => ({ header: q.header, question: q.question, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
+  })
+}
+
+/** The project panel, with the session's answers: it reads the conversation for them. */
+function ProjectSide({ chatKey, project, s, root }: { chatKey: string; project: string; s: ProjectSketch; root: string }): React.JSX.Element {
+  const { s: chat } = useChat(chatKey, project)
+  return <ProjectMap s={s} root={root} answers={answersOf(chat.items)} />
+}
+
 /** The last answer given: a line at the foot, the thread you came along. */
 function lastAnswer(items: ChatItem[]): string {
   const q = [...items].reverse().find((i) => i.kind === 'question' && i.call.status !== 'running' && i.call.result)
@@ -189,6 +210,7 @@ function Interview({
   alive,
   done,
   onSent,
+  onRecap,
   onResume,
   onClose,
 }: {
@@ -200,6 +222,7 @@ function Interview({
   alive: boolean
   done: boolean
   onSent: (qid: string) => void
+  onRecap: () => void
   onResume: () => void
   onClose: () => void
 }): React.JSX.Element {
@@ -291,10 +314,15 @@ function Interview({
 
       {thread && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
-          <span className="flex max-w-[80%] items-center gap-2 truncate text-note text-muted-foreground/70">
+          <button
+            type="button"
+            onClick={onRecap}
+            title={t('setupView.map.answers')}
+            className="pointer-events-auto flex max-w-[80%] items-center gap-2 truncate rounded-md px-2 py-1 text-note text-muted-foreground/70 hover:bg-accent hover:text-muted-foreground"
+          >
             <Check className="size-3 shrink-0" />
             <span className="truncate">{thread}</span>
-          </span>
+          </button>
         </div>
       )}
     </main>
@@ -325,14 +353,14 @@ const known = (stacks: string[]): string[] => stacks.filter((x) => stackInfo(x) 
  * propriétés »): the product, its stakes, its parts, the structure in 32 px rows as the setup's tree,
  * what's left to complete.
  */
-function ProjectMap({ s, root }: { s: ProjectSketch; root: string }): React.JSX.Element {
+function ProjectMap({ s, root, answers }: { s: ProjectSketch; root: string; answers: Answered[] }): React.JSX.Element {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-9 shrink-0 items-center gap-1.5 border-b px-4 text-note">
         <span className="shrink-0 font-medium text-foreground">{t('setupView.map.title')}</span>
         <span className="min-w-0 truncate font-mono text-muted-foreground">{root.replace(/^\/Users\/[^/]+/, '~')}</span>
       </div>
-      {!sketchStarted(s) ? (
+      {!sketchStarted(s) && answers.length === 0 ? (
         <EmptyRow>{t('setupView.map.empty')}</EmptyRow>
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -382,6 +410,20 @@ function ProjectMap({ s, root }: { s: ProjectSketch; root: string }): React.JSX.
                   </div>
                 )
               })}
+            </PropertyGroup>
+          )}
+          {answers.length > 0 && (
+            <PropertyGroup title={t('setupView.map.answers')}>
+              {answers.map((a, k) => (
+                <div key={k} className="flex flex-col gap-0.5 px-1 py-1.5" title={a.question}>
+                  <span className="text-note text-muted-foreground">
+                    <Inline text={a.header || a.question} />
+                  </span>
+                  <span className="text-ui">
+                    <Inline text={a.answer || '—'} />
+                  </span>
+                </div>
+              ))}
             </PropertyGroup>
           )}
           {s.todo.length > 0 && (
