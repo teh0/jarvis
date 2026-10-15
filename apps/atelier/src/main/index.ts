@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
-import { join, extname, basename } from 'node:path'
+import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -8,7 +8,7 @@ import { survey, trackedByGit } from './inventory.js'
 import { catalogueForSessions, type McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
-  record, declaredProjects, projectSketch, clearProjectSketch, declareProject, forgetProject, setting, setSetting,
+  record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting,
   scopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, writeBody,
@@ -28,7 +28,7 @@ import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
-import { jarvisRole, jarvisKickoff, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf, commandsOf } from './foundation.js'
@@ -53,6 +53,7 @@ import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
 import { sketchOf } from '../shared/sketch.js'
+import { ensureRepo, localRepos, newRepo, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
   demoFacts,
@@ -145,7 +146,7 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {
-  read, DEFAULT_ROOT, detectedScopes, addedScope, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
+  read, DEFAULT_ROOT, scopes, detectedScopes, addedScope, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
   githubSlug,
 } from './projects.js'
 import { foundRows, keptScopes, subProjectsRole, type FoundRow } from '../shared/setup.js'
@@ -534,6 +535,54 @@ app.whenReady().then(() => {
     return projectOf(path, slug)
   })
 
+  // ── The tunnel: bringing a project in, its repositories first (Theo, 2026-10-15) ──
+  // Local first: the repos on this Mac, under the roots and beside the projects already here.
+  let reposCache: { at: number; list: LocalRepo[] } | null = null
+  ipcMain.handle('tunnel:repos', () => {
+    if (!reposCache || Date.now() - reposCache.at > 60_000) {
+      const beside = declaredProjects().map((d) => dirname(d.path))
+      reposCache = { at: Date.now(), list: localRepos([...new Set([...roots(), ...beside])], [worktreesRoot()]) }
+    }
+    const declared = declaredProjects()
+    const attached = new Map(declared.flatMap((d) => projectRepos(d.path).map((r) => [r, d.name] as const)))
+    return reposCache.list.map((r) => ({ ...r, inJarvis: declared.find((d) => d.path === r.path)?.name ?? attached.get(r.path) ?? null }))
+  })
+  /** A chosen repo's stacks, as the project page would show them: the main ones, a few. */
+  ipcMain.handle('tunnel:stacks', (_e, path: string) => [...new Set(scopes(path).flatMap((x) => x.stacks.map((h) => h.stack)))].slice(0, 4))
+  /** « Un autre dossier… »: a repo, or the repos inside it, or a folder to make one. */
+  ipcMain.handle('tunnel:pick', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return null
+    const path = r.filePaths[0]
+    const isRepo = existsSync(join(path, '.git'))
+    return { path, isRepo, inside: isRepo ? [] : reposIn(path) }
+  })
+  ipcMain.handle('tunnel:makeRepo', (_e, path: string) => {
+    ensureRepo(path)
+    reposCache = null
+  })
+  /** « Un dossier neuf »: under the first root, a repo with its first commit. */
+  ipcMain.handle('tunnel:newFolder', (_e, name: string) => {
+    try {
+      const path = newRepo(roots()[0] ?? DEFAULT_ROOT, name)
+      reposCache = null
+      return { ok: true as const, path }
+    } catch (err) {
+      return { ok: false as const, reason: err instanceof Error ? err.message : String(err) }
+    }
+  })
+  /** The project, made: its primary declared, its secondaries attached. */
+  ipcMain.handle('tunnel:create', (_e, primary: string, secondaries: string[]) => {
+    ensureRepo(primary)
+    const slug = slugOf(primary)
+    declareProject(primary, slug, basename(primary))
+    setProjectRepos(primary, secondaries)
+    reposCache = null
+    return projectOf(primary, slug)
+  })
+
   // ── The folder of a project to add ──────────────────────────────────────
   ipcMain.handle('setup:pickFolder', async (e) => {
     const win = BrowserWindow.fromWebContents(e.sender)
@@ -889,6 +938,9 @@ app.whenReady().then(() => {
    * are set up, with the same rights and tools. What differs is passed in: where it works, what it
    * is attached to, and what it's told first.
    */
+  /** The jobs that work across the project's repositories, for now: tickets keep to the primary. */
+  const SEES_REPOS = ['discussion', 'setup']
+
   const jarvisSpec = (d: JarvisLaunch): chat.ChatSpec => {
     // Its designs: Framelink for their accounts, and which server reads which file.
     const figma = figmaForSession(projectDesigns(d.project, d.figmaLink ?? ''))
@@ -898,7 +950,7 @@ app.whenReady().then(() => {
       cwd: d.cwd,
       session: d.session,
       resuming: d.resuming,
-      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), figma.note]
+      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), SEES_REPOS.includes(d.job.kind) ? reposRole(d.project, projectRepos(d.project)) : '', figma.note]
         .filter(Boolean)
         .join('\n\n'),
       // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
@@ -919,7 +971,8 @@ app.whenReady().then(() => {
       plugin: pluginDir(),
       // One subagent type per phase, with the model and effort set in Réglages › Agents.
       agents: agentDefinitions(phaseAgents()),
-      addDirs: [draft.folderOf(d.folderId)],
+      // A discussion and the setup see the project's other repositories, as a dev with both open.
+      addDirs: [draft.folderOf(d.folderId), ...(SEES_REPOS.includes(d.job.kind) ? projectRepos(d.project) : [])],
       // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
       // and the project's secrets go to this process's environment, and only there.
       env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(d.project) },

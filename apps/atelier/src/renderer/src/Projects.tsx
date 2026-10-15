@@ -1,6 +1,6 @@
 import { gitMoves } from '../../shared/format'
 import { useState } from 'react'
-import { ChevronRight, FolderPlus, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from 'lucide-react'
 import type { Project, RepoLink, GhState } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
@@ -13,15 +13,13 @@ import { ProjectIcon } from '@/components/design/projectIcon'
 export default function Projects({
   projects,
   openAdd,
-  openCreate,
   remove,
   repoLinks,
   gh,
 }: {
   projects: Project[]
+  /** the tunnel: a project's code on this Mac, or a new folder, then the interview */
   openAdd: () => void
-  /** create a project from scratch with the AI */
-  openCreate: () => void
   remove: (path: string) => void
   repoLinks: Map<string, RepoLink>
   gh: GhState | null
@@ -42,18 +40,12 @@ export default function Projects({
       />
     )
 
-  // Two ways in: create a project from scratch with the AI, or add one from the disk.
+  // One way in (Theo, 2026-10-15): the tunnel, whether the code exists or not.
   const addButton = (
-    <span className="flex items-center gap-2">
-      <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openCreate}>
-        <FolderPlus />
-        {t('creation.open')}
-      </Button>
-      <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openAdd}>
-        <Plus />
-        {t('projects.add')}
-      </Button>
-    </span>
+    <Button size="sm" variant="outline" className="h-7 text-ui" onClick={openAdd}>
+      <Plus />
+      {t('projects.add')}
+    </Button>
   )
 
   return (

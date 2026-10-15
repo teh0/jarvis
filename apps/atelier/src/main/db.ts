@@ -940,6 +940,20 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'project: the sketch its setup session declares',
     run: (d) => addColumn(d, 'project', 'sketch', "text not null default ''"),
   },
+  {
+    // A project can span several repositories (Theo, 2026-10-15): its own folder is the primary,
+    // the others are attached here, each a folder on this Mac.
+    name: 'project: its secondary repositories',
+    run: (d) =>
+      d.exec(`
+        create table if not exists project_repo (
+          project  text not null,
+          path     text not null,
+          added_at text not null,
+          primary key (project, path)
+        );
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1113,9 +1127,26 @@ export function declareProject(path: string, slug: string, name: string): void {
     .run(path, slug, name, new Date().toISOString())
 }
 
+/** A project's secondary repositories: folders on this Mac, in the order they were attached. */
+export function projectRepos(project: string): string[] {
+  return (open(dbPath()).prepare('select path from project_repo where project = ? order by added_at, path').all(project) as { path: string }[]).map(
+    (r) => r.path,
+  )
+}
+
+/** The secondary repositories of a project, as a whole: what was there and isn't listed leaves. */
+export function setProjectRepos(project: string, paths: string[]): void {
+  const d = open(dbPath())
+  d.prepare('delete from project_repo where project = ?').run(project)
+  const at = new Date().toISOString()
+  const add = d.prepare('insert or ignore into project_repo (project, path, added_at) values (?, ?, ?)')
+  paths.filter((x) => x && x !== project).forEach((x, i) => add.run(project, x, `${at}#${String(i).padStart(3, '0')}`))
+}
+
 export function forgetProject(path: string): void {
   const d = open(dbPath())
   d.prepare('delete from project where path = ?').run(path)
+  d.prepare('delete from project_repo where project = ?').run(path)
   d.prepare('delete from project_setup where project = ?').run(path)
   d.prepare('delete from project_scope where project = ?').run(path)
   // Rows an older Jarvis wrote (« Les workflows »): nothing reads them, they go with the project.

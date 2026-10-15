@@ -106,3 +106,14 @@ export function jarvisKickoff(job: JarvisJob, projectName: string): string {
       return ''
   }
 }
+
+/** A project made of several repositories: where they are, and how to treat them. */
+export function reposRole(primary: string, secondaries: string[]): string {
+  if (secondaries.length === 0) return ''
+  return [
+    `This project spans several repositories. Its primary is ${primary}: its foundation (.jarvis/) lives there,`,
+    'and the .jarvis/jarvis.yaml `repos` section lists the others. Its secondaries, open to you beside it:',
+    ...secondaries.map((x) => `  - ${x}`),
+    'Each keeps its own rules (its AGENTS.md): read them before changing anything there.',
+  ].join('\n')
+}

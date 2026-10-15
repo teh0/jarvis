@@ -167,7 +167,7 @@ export async function setupState(
         commands: (['install', 'verify', 'run'] as const).filter((k) => p[k]),
       }))
     : null
-  const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), env, foundation.parts) : []
+  const checks = foundation ? checksFor(d.cwd, readFileSync(yaml, 'utf8'), env, foundation.parts.filter((p) => !p.repo)) : []
   const t = d.session ? readTranscript(d.session, d.cwd) : { paths: [], activity: [] }
   return {
     ...d,

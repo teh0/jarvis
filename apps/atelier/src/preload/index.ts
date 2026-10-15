@@ -247,6 +247,16 @@ const atelier = {
     ipcRenderer.invoke('discussion:mode', project, mode),
   stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
     ipcRenderer.invoke('projectSession:stop', project, kind),
+  /** The tunnel that brings a project in: the repositories on this Mac, then the project made. */
+  tunnel: {
+    repos: (): Promise<{ path: string; name: string; touchedAt: number; inJarvis: string | null }[]> => ipcRenderer.invoke('tunnel:repos'),
+    stacks: (path: string): Promise<string[]> => ipcRenderer.invoke('tunnel:stacks', path),
+    pick: (): Promise<{ path: string; isRepo: boolean; inside: string[] } | null> => ipcRenderer.invoke('tunnel:pick'),
+    makeRepo: (path: string): Promise<void> => ipcRenderer.invoke('tunnel:makeRepo', path),
+    newFolder: (name: string): Promise<{ ok: true; path: string } | { ok: false; reason: string }> => ipcRenderer.invoke('tunnel:newFolder', name),
+    create: (primary: string, secondaries: string[]): Promise<import('../shared/types').Project | null> =>
+      ipcRenderer.invoke('tunnel:create', primary, secondaries),
+  },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   setupView: {
     state: (project: string): Promise<import('../shared/setupPieces').SetupState | null> =>

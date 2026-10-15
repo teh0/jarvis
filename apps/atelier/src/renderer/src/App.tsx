@@ -63,7 +63,7 @@ const gigabytes = (bytes: number): string =>
 import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
 import Projects from './Projects'
 import Budget from './Budget'
-import Creation from './Creation'
+import ProjectTunnel from './ProjectTunnel'
 import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
@@ -169,14 +169,6 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
-  const importProject = async (): Promise<void> => {
-    const f = await window.atelier.setup.pickFolder()
-    if (!f) return
-    if (!f.isRepo) await window.atelier.setup.initGit(f.path)
-    const p = await window.atelier.addProject(f.path)
-    setProjects(await window.atelier.projects())
-    if (p) setSettingUp(p)
-  }
   // An OPEN ticket. It always exists: we no longer open it to create it.
   const [capture, setCapture] = useState<{
     id: string
@@ -429,8 +421,7 @@ export default function App(): React.JSX.Element {
             <PageContainer>
               <Projects
                 projects={projects ?? []}
-                openAdd={() => void importProject()}
-                openCreate={() => setCreating(true)}
+                openAdd={() => setCreating(true)}
                 repoLinks={repoLinks}
                 gh={gh}
                 remove={(path) => {
@@ -518,6 +509,17 @@ export default function App(): React.JSX.Element {
               )}
               {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
               {settingUp && <SetupView project={settingUp} onClose={() => setSettingUp(null)} />}
+              {/* The one way to bring a project in: its code first, then the interview. */}
+              {creating && (
+                <ProjectTunnel
+                  onClose={() => setCreating(false)}
+                  onDone={(p) => {
+                    setCreating(false)
+                    reload()
+                    setSettingUp(p)
+                  }}
+                />
+              )}
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </SidebarInset>
@@ -545,14 +547,6 @@ export default function App(): React.JSX.Element {
         onSettings={() => setSettingsOpen(true)}
       />
 
-      {creating && (
-        <Creation
-          onClose={() => {
-            setCreating(false)
-            reload()
-          }}
-        />
-      )}
 
     </div>
   )

@@ -100,6 +100,16 @@ and the parts of `jarvis.yaml`, Faire tourner → the commands, Livrer → `rele
 `.mcp.json` and `sign-in.md`). Say in one sentence what you wrote and where; commit it alone
 (`docs(jarvis): <piece>`). A correction arrives in the conversation: rewrite, commit again.
 
+## Several repositories
+
+A project can span several repos: the session says so, with their folders. The one you start from
+is the **primary**: the foundation lives there, and its `jarvis.yaml` lists the others under
+`repos` (a short name, the GitHub `owner/repo` read from its remote, its role) — never a local path,
+it changes from one Mac to the next. A part of a secondary says `repo: <name>`, its `path` from that
+repo's root. Read each secondary as you read the primary; ask what the code can't say about why it
+is apart. Each secondary keeps a short `AGENTS.md` of its own (its two or three rules, then « the
+project's foundation is in <primary> »): write it on a branch `jarvis/setup` there, and say so.
+
 ## 3. `jarvis.yaml`, and the proof
 
 The parts: each folder that runs on its own. Leave out tools, examples, abandoned code; say what you

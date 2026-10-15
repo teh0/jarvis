@@ -12,6 +12,8 @@ import { parse } from 'yaml'
 export type See = 'simulator' | 'browser' | 'terminal' | 'none'
 
 export type Part = {
+  /** the secondary repo it belongs to (a name from `repos`); '' for the primary */
+  repo: string
   path: string
   role: string
   see: See
@@ -22,8 +24,12 @@ export type Part = {
   verify: string
 }
 
+/** A secondary repository of the project: never a local path, it changes from one Mac to the next. */
+export type FoundationRepo = { name: string; github: string; role: string }
+
 export type Foundation = {
   name: string
+  repos: FoundationRepo[]
   parts: Part[]
   figma: { name: string; url: string }[]
 }
@@ -38,13 +44,18 @@ export function parseFoundation(text: string): Foundation {
   if (!name) throw new Error('jarvis.yaml : « name » manque')
   const raw = Array.isArray(d['parts']) ? (d['parts'] as Record<string, unknown>[]) : []
   if (raw.length === 0) throw new Error('jarvis.yaml : « parts » est vide')
+  const repos = (Array.isArray(d['repos']) ? (d['repos'] as Record<string, unknown>[]) : [])
+    .map((r) => ({ name: str(r['name']), github: str(r['github']), role: str(r['role']) }))
+    .filter((r) => r.name)
   const parts = raw.map((p, i): Part => {
     const path = str(p['path'])
     if (!path) throw new Error(`jarvis.yaml : la partie ${i + 1} n'a pas de « path »`)
     const see = (str(p['see']) || 'none') as See
     if (!SEES.includes(see)) throw new Error(`jarvis.yaml : ${path}.see « ${see} » inconnu (${SEES.join(', ')})`)
     const needs = Array.isArray(p['needs']) ? (p['needs'] as unknown[]).map(str).filter(Boolean) : []
-    return { path, role: str(p['role']), see, url: str(p['url']), needs, install: str(p['install']), run: str(p['run']), verify: str(p['verify']) }
+    const repo = str(p['repo'])
+    if (repo && !repos.some((r) => r.name === repo)) throw new Error(`jarvis.yaml : ${path}.repo cite « ${repo} », qui n'est pas dans « repos »`)
+    return { repo, path, role: str(p['role']), see, url: str(p['url']), needs, install: str(p['install']), run: str(p['run']), verify: str(p['verify']) }
   })
   const known = new Set(parts.map((p) => p.path))
   for (const p of parts)
@@ -53,7 +64,7 @@ export function parseFoundation(text: string): Foundation {
   const figma = (Array.isArray(d['figma']) ? (d['figma'] as Record<string, unknown>[]) : [])
     .map((f) => ({ name: str(f['name']), url: str(f['url']) }))
     .filter((f) => f.url)
-  return { name, parts, figma }
+  return { name, repos, parts, figma }
 }
 
 /** The foundation of a repo (or a worktree). Null without one; an error if it's broken. */
@@ -72,7 +83,10 @@ export function foundationOf(repo: string): { foundation: Foundation | null; err
   }
 }
 
-/** The commands of one kind, each with the folder it runs in (relative to the repo). */
+/**
+ * The commands of one kind, each with the folder it runs in (relative to the repo). The primary's
+ * parts only: a secondary's run in that repo's own folder, not here.
+ */
 export function commandsOf(f: Foundation, kind: 'install' | 'verify'): { path: string; command: string }[] {
-  return f.parts.filter((p) => p[kind]).map((p) => ({ path: p.path, command: p[kind] }))
+  return f.parts.filter((p) => p[kind] && !p.repo).map((p) => ({ path: p.path, command: p[kind] }))
 }

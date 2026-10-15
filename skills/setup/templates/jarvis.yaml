@@ -1,6 +1,11 @@
 # What Jarvis itself runs. Nothing the code already says (no stack, no versions, no MCP).
 name: Basta                      # shown in Jarvis
 
+repos:                           # only when the project spans several repos; this one is the primary
+  - name: infra                  # a short name, used by the parts below
+    github: Les-Ignobles/basta-infra
+    role: Terraform and the Kubernetes manifests   # one sentence
+
 parts:                           # one per folder that runs on its own; a part left out isn't listed
   - path: backend                # from the repo root; "." for a single-part repo
     role: The API and the database   # one sentence, shown on screen and given to agents
@@ -22,6 +27,12 @@ parts:                           # one per folder that runs on its own; a part l
     install: npm ci
     run: npm run dev
     verify: npm run lint && npm test
+
+  - repo: infra                  # a part of a secondary repo: its path is from that repo's root
+    path: k8s
+    role: The staging and prod manifests
+    see: none
+    verify: kustomize build k8s/overlays/staging
 
 figma:                           # optional; the account each link uses stays in Jarvis, not here
   - name: App
