@@ -166,7 +166,9 @@ export type Journey = {
  * from before keeps its fixed stages and its way, the release branch then the PR into main, each
  * part shipped from one or the other.
  */
-export function journeyOf(p: ReleaseProgress, label: (stage: ReleaseStage) => string): Journey {
+export function journeyOf(progress: ReleaseProgress, label: (stage: ReleaseStage) => string): Journey {
+  // Read leniently: a progress built by an older Jarvis lacks the newer fields.
+  const p = { ...progress, stages: progress.stages ?? [], path: progress.path ?? [], at: progress.at ?? {}, notes: progress.notes ?? {}, parts: progress.parts ?? [] }
   const legacy = p.stages.length === 0 && p.path.length === 0
   const keys: string[] = p.stages.length > 0 ? p.stages : [...RELEASE_STAGES]
   const stages = keys.map((key) => ({

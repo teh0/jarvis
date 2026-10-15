@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, X, Zap } from 'lucide-react'
+import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, Tag as TagIcon, X, Zap } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
   RELEASE_TERMINAL_KEY,
   RELEASE_FOLDER_ID,
-  RELEASE_STAGES,
+  journeyOf,
+  type Journey,
   type ReleasePart,
   type ReleaseProgress,
   type ReleaseRow,
-  type ReleaseStage,
+  type Waypoint,
+  type WaypointState,
   ticketNumberOf,
 } from '../../shared/release'
 import { formatDuration, shortId } from '../../shared/format'
@@ -242,7 +244,6 @@ export default function Release({
             l={l}
             tickets={shipping}
             projectName={projectName}
-            waiting={pendingAsk !== null}
             onTicket={onOpenTicket}
             onPart={
               l.progress.recap
@@ -392,13 +393,15 @@ export default function Release({
 
 // ── The stages ─────────────────────────────────────────────────────────────
 
+/** The journey as drawn: the stages and the path the session declared, or a release from before as it was. */
+const journey = (l: ReleaseView): Journey => journeyOf(l.progress, (stage) => t(`releaseView.stages.${stage}`))
+
 /** Each stage's state: those before the current one are done; the current one works, waits on you, or failed. */
-function stageStates(l: ReleaseView, waiting: boolean): StateName[] {
-  const current = RELEASE_STAGES.indexOf(l.progress.stage as ReleaseStage)
-  return RELEASE_STAGES.map((_, i) => {
+function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] {
+  return j.stages.map((_, i) => {
     if (l.state === 'done') return 'done'
     // A session that hasn't said anything yet is reading.
-    const at = Math.max(current, 0)
+    const at = Math.max(j.current, 0)
     if (i < at) return 'done'
     if (i > at) return 'pending'
     if (l.state === 'failed') return 'error'
@@ -407,15 +410,16 @@ function stageStates(l: ReleaseView, waiting: boolean): StateName[] {
 }
 
 function StageBand({ l, waiting }: { l: ReleaseView; waiting: boolean }): React.JSX.Element {
-  const states = stageStates(l, waiting)
+  const j = journey(l)
+  const states = stageStates(l, j, waiting)
   return (
     <div className="flex shrink-0 items-start border-b px-6 pt-3 pb-2.5">
-      {RELEASE_STAGES.map((stage, i) => {
+      {j.stages.map((stage, i) => {
         const state = states[i]
-        const note = l.progress.notes[stage] || clock(l.progress.at[stage])
-        const last = i === RELEASE_STAGES.length - 1
+        const note = stage.note || clock(stage.at)
+        const last = i === j.stages.length - 1
         return (
-          <div key={stage} className="flex min-w-0 flex-1 flex-col gap-1">
+          <div key={stage.key} className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-center gap-2">
               <StateIcon state={state} className={cn(last && state === 'done' && 'anim-pop')} />
               {!last && (
@@ -427,13 +431,13 @@ function StageBand({ l, waiting }: { l: ReleaseView; waiting: boolean }): React.
             </div>
             <span
               className={cn(
-                'text-ui font-medium',
+                'truncate pr-3 text-ui font-medium',
                 state === 'pending' ? 'text-muted-foreground' : 'text-foreground',
                 state === 'waitingOnYou' && 'text-etat-attention-texte',
                 state === 'error' && 'text-etat-danger-texte',
               )}
             >
-              {t(`releaseView.stages.${stage}`)}
+              {stage.label}
             </span>
             <span className="truncate pr-3 text-note text-muted-foreground">{note || ' '}</span>
           </div>
@@ -443,7 +447,7 @@ function StageBand({ l, waiting }: { l: ReleaseView; waiting: boolean }): React.
   )
 }
 
-// ── The journey: tickets → release branch → main → the project's parts ─────
+// ── The journey: tickets → the path the session declared → the project's parts ─
 
 /** A part's icon, from what it is called. */
 function partIcon(name: string): typeof Box {
@@ -456,18 +460,19 @@ function partIcon(name: string): typeof Box {
   return Box
 }
 
+const POINT_ICON: Record<Waypoint['kind'], typeof Box> = { branch: GitBranch, pr: GitMerge, tag: TagIcon, step: Route }
+
 /** Room above the drawing for its columns' titles. */
 const TITLES = 32
 const PART_ROW = 70
 const TICKET_ROW = 104
+const CARD = { ticket: 210, point: 180, parts: 220 }
 
-/** The four columns over the drawing's width: the cards keep their size, the edges take the rest. */
-function geometry(width: number): { W: number; COL: Record<'ticket' | 'release' | 'main' | 'parts', number>; CARD: Record<'ticket' | 'release' | 'main' | 'parts', number> } {
-  const W = Math.max(760, width)
-  const CARD = { ticket: 210, release: 190, main: 170, parts: 220 }
-  const gap = (W - CARD.ticket - CARD.release - CARD.main - CARD.parts) / 3
-  const COL = { ticket: 0, release: CARD.ticket + gap, main: CARD.ticket + CARD.release + 2 * gap, parts: W - CARD.parts }
-  return { W, COL, CARD }
+/** The columns over the drawing's width: tickets, each point of the path, the parts; the edges take the rest. */
+function geometry(points: number): { W: number; ticket: number; point: number[]; parts: number } {
+  const W = Math.max(980, CARD.ticket + CARD.parts + points * CARD.point + (points + 1) * 56)
+  const gap = (W - CARD.ticket - CARD.parts - points * CARD.point) / (points + 1)
+  return { W, ticket: 0, point: Array.from({ length: points }, (_, k) => CARD.ticket + gap * (k + 1) + CARD.point * k), parts: W - CARD.parts }
 }
 
 const curve = (x1: number, y1: number, x2: number, y2: number): string => {
@@ -476,46 +481,55 @@ const curve = (x1: number, y1: number, x2: number, y2: number): string => {
 }
 
 type Edge = 'done' | 'active' | 'wait' | 'idle' | 'error'
-const edgeOf = (part: ReleasePart): Edge =>
-  part.state === 'done' ? 'done' : part.state === 'active' ? 'active' : part.state === 'error' ? 'error' : 'idle'
+const edgeOf = (state: ReleasePart['state'] | WaypointState): Edge =>
+  state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'waiting' ? 'wait' : state === 'error' ? 'error' : 'idle'
+
+/** Under a point, when the session said nothing there: what a branch or a PR is waiting for. */
+function pointLine(x: Waypoint): string {
+  if (x.line) return x.line
+  if (x.kind === 'branch' && x.state === 'pending') return t('releaseView.branchPending')
+  if (x.kind === 'pr') return x.state === 'pending' ? t('releaseView.prPending') : x.state === 'done' ? t('releaseView.prMerged') : x.state === 'waiting' ? t('releaseView.yourMerge') : ''
+  return ''
+}
 
 /**
- * The code's way to production, drawn from what the session declared: each ticket into the release
- * branch; from it, the parts shipped before the merge; then the release PR into main, and from main
- * the parts shipped after. What works moves, what's done is green, what the release doesn't touch
- * stays dotted.
+ * The code's way to production, drawn from what the session declared: each ticket into the first
+ * point of the path (a release branch, main), from point to point (a PR, a tag), and from each point
+ * the parts it ships. What works moves, what waits on the person glows, what's done is green, what
+ * the release doesn't touch stays dotted.
  */
 function Journey({
   l,
   tickets,
   projectName,
-  waiting,
   onPart,
   onTicket,
 }: {
   l: ReleaseView
   tickets: TicketRow[]
   projectName: string
-  waiting: boolean
   /** a part clicked: its section of the recap, once there is one */
   onPart?: (name: string) => void
   /** a ticket clicked: its page */
   onTicket: (t: TicketRow) => void
 }): React.JSX.Element {
-  const { W, COL, CARD } = geometry(980)
+  const j = journey(l)
   const p = l.progress
-  const parts = p.parts
+  const { parts, path } = j
+  const G = geometry(path.length)
   const H = Math.max(parts.length * PART_ROW, tickets.length * TICKET_ROW, 220)
   const partY = (i: number): number => H / 2 + (i - (parts.length - 1) / 2) * PART_ROW
   const ticketY = (i: number): number => H / 2 + (i - (tickets.length - 1) / 2) * TICKET_ROW
-  const after = parts.map((x, i) => ({ x, y: partY(i) })).filter((x) => x.x.when === 'after')
-  const releaseY = H / 2 - (after.length > 0 ? 36 : 0)
-  const mainY = after.length > 0 ? Math.max(releaseY + 80, after.reduce((n, x) => n + x.y, 0) / after.length) : H / 2 + 80
-  const merged = p.pr?.merged === true || l.state === 'done'
-  const yourMerge = !merged && p.pr !== null && p.stage === 'merge'
-  const reached = (stage: ReleaseStage): boolean => l.state === 'done' || RELEASE_STAGES.indexOf(p.stage as ReleaseStage) >= RELEASE_STAGES.indexOf(stage)
-  const rx = COL.release + CARD.release
-  const mx = COL.main + CARD.main
+  // A point sits level with the parts it ships; two points side by side never at the same height.
+  const pointY: number[] = []
+  path.forEach((x, k) => {
+    const mine = parts.map((part, i) => ({ part, y: partY(i) })).filter((q) => q.part.from === x.name)
+    let y = mine.length > 0 ? mine.reduce((n, q) => n + q.y, 0) / mine.length : H / 2
+    if (k > 0 && Math.abs(y - pointY[k - 1]) < 60) y = pointY[k - 1] + 80
+    pointY.push(Math.min(Math.max(y, 40), H - 40))
+  })
+  const done = l.state === 'done'
+  const gathered = done || ['active', 'waiting', 'done'].includes(path[0]?.state ?? '')
   const edge = (d: string, kind: Edge, key: string): React.JSX.Element => (
     <path
       key={key}
@@ -532,41 +546,40 @@ function Journey({
       strokeDasharray={kind === 'idle' ? '3 4' : undefined}
     />
   )
-  const before = parts.some((x) => x.when === 'before')
+  const indexOf = (name: string): number => Math.max(0, path.findIndex((x) => x.name === name))
+  type Column = 'tickets' | 'branch' | 'main' | 'path' | 'production'
+  const titles: [Column, number][] = [
+    ['tickets', G.ticket],
+    ...(j.legacy ? ([['branch', G.point[0]], ['main', G.point[1]]] as [Column, number][]) : ([['path', G.point[0]]] as [Column, number][])),
+    ['production', G.parts],
+  ]
+  const fromFirst = j.legacy && parts.some((x) => x.from === path[0]?.name)
   return (
-    <Canvas width={W} height={H + TITLES} className="min-h-0 flex-1">
-    <div className="relative" style={{ top: TITLES, width: W, height: H }}>
-      <svg width={W} height={H} className="absolute inset-0 overflow-visible">
-        {tickets.map((ticket, i) => edge(curve(COL.ticket + CARD.ticket, ticketY(i), COL.release, releaseY), reached('gather') ? 'done' : 'idle', ticket.id))}
-        {edge(curve(rx, releaseY + 8, COL.main, mainY), merged ? 'done' : yourMerge || (waiting && p.stage === 'merge') ? 'wait' : 'idle', 'r-m')}
-        {parts.map((x, i) =>
-          x.when === 'before'
-            ? edge(curve(rx, releaseY - 8, COL.parts, partY(i)), edgeOf(x), x.name)
-            : edge(curve(mx, mainY, COL.parts, partY(i)), edgeOf(x), x.name),
-        )}
+    <Canvas width={G.W} height={H + TITLES} className="min-h-0 flex-1">
+    <div className="relative" style={{ top: TITLES, width: G.W, height: H }}>
+      <svg width={G.W} height={H} className="absolute inset-0 overflow-visible">
+        {path.length > 0 && tickets.map((ticket, i) => edge(curve(G.ticket + CARD.ticket, ticketY(i), G.point[0], pointY[0]), gathered ? 'done' : 'idle', ticket.id))}
+        {path.slice(1).map((x, k) => edge(curve(G.point[k] + CARD.point, pointY[k] + 8, G.point[k + 1], pointY[k + 1]), done ? 'done' : edgeOf(x.state), `p-${x.name}`))}
+        {parts.map((x, i) => {
+          const k = indexOf(x.from)
+          return edge(curve(G.point[k] + CARD.point, pointY[k] - (k < path.length - 1 ? 8 : 0), G.parts, partY(i)), edgeOf(x.state), x.name)
+        })}
       </svg>
-      {(
-        [
-          ['tickets', COL.ticket],
-          ['branch', COL.release],
-          ['main', COL.main],
-          ['production', COL.parts],
-        ] as const
-      ).map(([column, x]) => (
+      {titles.map(([column, x]) => (
         <span key={column} className="absolute -top-7 text-micro font-medium tracking-wide text-muted-foreground uppercase" style={{ left: x }}>
           {t(`releaseView.columns.${column}`)}
         </span>
       ))}
-      {before && (
-        <span className="absolute rounded bg-background px-1 text-micro text-muted-foreground" style={{ left: rx + 30, top: Math.min(releaseY, partY(0)) - 4 }}>
+      {fromFirst && (
+        <span className="absolute rounded bg-background px-1 text-micro text-muted-foreground" style={{ left: G.point[0] + CARD.point + 30, top: Math.min(pointY[0], partY(0)) - 4 }}>
           {t('releaseView.beforeMerge')}
         </span>
       )}
 
       {tickets.map((ticket, i) => (
-        <Node key={ticket.id} x={COL.ticket} y={ticketY(i)} w={CARD.ticket} onClick={() => onTicket(ticket)}>
+        <Node key={ticket.id} x={G.ticket} y={ticketY(i)} w={CARD.ticket} onClick={() => onTicket(ticket)}>
           <span className="flex items-center gap-2">
-            <StateIcon state={reached('gather') ? 'done' : 'pending'} />
+            <StateIcon state={gathered ? 'done' : 'pending'} />
             <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
             <TicketTypeLabel type={ticket.type} />
             <span className="flex-1" />
@@ -578,37 +591,36 @@ function Journey({
         </Node>
       ))}
 
-      <Node x={COL.release} y={releaseY} w={CARD.release} dim={!p.branch}>
-        <span className="flex items-center gap-2 font-mono text-ui">
-          <GitBranch className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="truncate">{p.branch || 'release/…'}</span>
-        </span>
-        <span className="truncate text-note text-muted-foreground">{p.branch ? p.notes.check || p.notes.gather || '' : t('releaseView.branchPending')}</span>
-      </Node>
-
-      <Node x={COL.main} y={mainY} w={CARD.main} tone={yourMerge ? 'attention' : undefined} dim={!p.pr}>
-        <span className="flex items-center gap-2 font-mono text-ui">
-          <GitMerge className={cn('size-3.5', merged ? 'text-etat-succes' : yourMerge ? 'text-etat-attention' : 'text-muted-foreground')} />
-          {p.pr ? `PR #${p.pr.number}` : 'PR'}
-        </span>
-        {!p.pr ? (
-          <span className="text-note text-muted-foreground">{t('releaseView.prPending')}</span>
-        ) : merged ? (
-          <span className="text-note text-muted-foreground">{t('releaseView.prMerged')}</span>
-        ) : yourMerge ? (
-          <>
-            <span className="text-note font-medium text-etat-attention-texte">{t('releaseView.yourMerge')}</span>
-            {p.pr.url && (
-              <Button size="sm" className="mt-1 h-6 gap-1 self-start px-2 text-note" onClick={() => window.open(p.pr?.url, '_blank')}>
+      {path.map((x, k) => {
+        const Icon = POINT_ICON[x.kind] ?? Route
+        const waitingOnYou = x.state === 'waiting' && !done
+        const shown = done && x.state !== 'error' ? 'done' : x.state
+        return (
+          <Node
+            key={x.name}
+            x={G.point[k]}
+            y={pointY[k]}
+            w={CARD.point}
+            tone={waitingOnYou ? 'attention' : x.state === 'error' ? 'danger' : undefined}
+            dim={shown === 'pending'}
+            live={shown === 'active'}
+          >
+            <span className="flex items-center gap-2 font-mono text-ui">
+              <Icon className={cn('size-3.5 shrink-0', shown === 'done' ? 'text-etat-succes' : waitingOnYou ? 'text-etat-attention' : 'text-muted-foreground')} />
+              <span className="truncate">{x.name}</span>
+            </span>
+            <span className={cn('truncate text-note', waitingOnYou ? 'font-medium text-etat-attention-texte' : 'text-muted-foreground')}>{pointLine({ ...x, state: shown })}</span>
+            {waitingOnYou && x.url && (
+              <Button size="sm" className="mt-1 h-6 gap-1 self-start px-2 text-note" onClick={() => window.open(x.url, '_blank')}>
                 {t('releaseView.openPr')} <ExternalLink className="size-3" />
               </Button>
             )}
-          </>
-        ) : null}
-      </Node>
+          </Node>
+        )
+      })}
 
       {parts.length === 0 && (
-        <span className="absolute -translate-y-1/2 text-note text-muted-foreground" style={{ left: COL.parts, top: H / 2, width: CARD.parts }}>
+        <span className="absolute -translate-y-1/2 text-note text-muted-foreground" style={{ left: G.parts, top: H / 2, width: CARD.parts }}>
           {t('releaseView.noParts')}
         </span>
       )}
@@ -617,7 +629,7 @@ function Journey({
         return (
           <Node
             key={x.name}
-            x={COL.parts}
+            x={G.parts}
             y={partY(i)}
             w={CARD.parts}
             dim={x.state === 'unchanged'}

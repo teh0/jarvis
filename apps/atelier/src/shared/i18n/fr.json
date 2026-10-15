@@ -404,6 +404,7 @@
       "tickets": "Tickets",
       "branch": "Branche de release",
       "main": "main",
+      "path": "Trajet",
       "production": "En production"
     },
     "beforeMerge": "avant la fusion",
