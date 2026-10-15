@@ -17,8 +17,8 @@ Nobody answers your questions mid-way.
 - **You don't widen.** Only the behaviour the test asks for. No option "for later", no tidying of
   code the task doesn't touch, no tests for untested neighbours.
 - **You don't decide behaviour.** When a plan gives the test, its names and values are the
-  decision. When nothing settles what the code should do, ask the `answerer` agent: its `Answer:`
-  is a `Choice: … (answerer)` line; its `Up:` stops you and goes back to your caller.
+  decision. When nothing settles what the code should do, stop: the question goes back to whoever
+  sent you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
 
 ## 1. Choose the seam
 

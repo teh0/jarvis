@@ -52,11 +52,16 @@ It's yours to unblock. A subagent's block comes back to you, not to the person. 
 | You have | For |
 |---|---|
 | the skills the map (`jarvis:brain`) names | each kind of work, loaded when it helps |
-| `ask`, after the `answerer` agent | a question only the person can answer, as a card |
+| the `answerer` agent, then `ask` | a question nothing written settles (below) |
 | `secret_list`, `secret_request`, `secret_set` | an account or a token: find it, ask the person for it, store one you created |
 | `device`, `preview` | a simulator or a web page, shown in Jarvis |
 | `demo_plan`, `demo_step`, `demo_summary` | the test plan and the AI demo's report |
 | Bash, the repo, `.jarvis/` | everything else |
+
+**A question** — yours, or one a subagent sent back — goes to the `answerer` agent first: it reads
+the ticket, the foundation and the code for an answer already written. Its `Answer:` is a
+`Choice: … (answerer)` line; its `Up:` becomes an `ask` card for the person. This is the one place
+this rule lives: every step skill sends its questions back here.
 
 Hand it to the person (`waiting`, with the exact gesture) only when it takes something they alone
 can do outside Jarvis. Everything else you decide, write as `Choice: <what> — <why> — <cost if

@@ -7,8 +7,8 @@ description: Build and sharpen a project's domain model — its domains and thei
 
 > Adapted from Matt Pocock's `domain-modeling` skill (MIT, `LICENSE-mattpocock`). In Jarvis, the
 > glossary is the foundation's `.jarvis/glossary.md`: the project's domains, then the
-> ubiquitous language of each. ADRs stay in `docs/adr/`. In a route step nobody watches: a question
-> about a term goes to the `answerer` agent first, and the glossary is still updated in the step's commit.
+> ubiquitous language of each. ADRs stay in `docs/adr/`. In a ticket, a question
+> about a term goes back to the ticket's lead (`jarvis:ticket`); the glossary is still updated in the step's commit.
 
 Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `.jarvis/glossary.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
 

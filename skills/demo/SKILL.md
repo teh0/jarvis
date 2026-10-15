@@ -52,9 +52,7 @@ gesture, never to drop or soften a line of the ticket.
 
 Read `.jarvis/jarvis.yaml`. Pick the parts the ticket touches, and look by their `see`:
 
-- **`simulator`**: call `device` (`ios` or `android`) **before anything else**, or the Simulator
-  window opens on top of the person's work. It returns the device id. Then drive it with the
-  `simulator` skill: read the tree before each tap, tap by label.
+- **`simulator`**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
 - **`browser`**: start the part, wait until its `url` answers, then `preview` with that `url`.
 - **`terminal`**: run the command and keep its output.
 - **`none`**: nothing to show; say so in the steps it concerns.
@@ -132,6 +130,4 @@ Sign-in: <unchanged, or ".jarvis/sign-in.md written, to accept">
 | "It's a one-line bug, I'll fix it" | Never. Report `failed` with what you saw; the code step fixes it. |
 | "I can't get in, I'll mark ok on what I guess" | `blocked`, with the reason. Unchecked isn't green. |
 | "Step 2 failed, I'll stop" | Report it and go on: the other steps say whether the rest holds. |
-| "I'll boot the simulator and show it after" | `device` first, or the Simulator window lands on the person's work. |
-| "I'll tap where I saw it on the screenshot" | Read the tree and tap by label: the `simulator` skill. |
 | "I'll put the password in sign-in.md, it's simpler" | The file says where the secret is, never the secret. |

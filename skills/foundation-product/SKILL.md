@@ -7,7 +7,7 @@ description: Use when a project's foundation needs its product piece (`.jarvis/p
 
 What the code can't say: who the product is for, what they come to do, what would make them
 leave. Every trade-off an agent makes later is ranked by it. The shape is `product.md` next to
-this file. `foundation` holds the rules every piece follows (English, no secret, « À compléter »).
+this file. `foundation` holds the rules every piece follows (English, where secrets live, « À compléter »).
 
 ## The design first
 

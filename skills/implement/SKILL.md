@@ -21,8 +21,8 @@ fills your context.
 - **You name with the glossary.** A new domain word: the `domain-modeling` skill adds it to
   `.jarvis/glossary.md` in the task's commit.
 - **You don't ask mid-way.** What the plan doesn't settle, you decide and record. When it's more
-  than a detail of how to build (what a user sees, data, a contract), ask the `answerer` agent
-  first: its `Answer:` is your `Choice: … (answerer)`; its `Up:` stops the task (verdict
+  than a detail of how to build (what a user sees, data, a contract), it's a question for the
+  ticket (`jarvis:ticket`, "When something blocks"); unanswered, it stops the task (verdict
   "stopped", the question in the hand-back).
 - **You don't push, merge or open a PR.** Commits on the current branch. Nothing leaves it.
 - **You don't call it done on a test nobody ran.** Every "green" in your hand-back is output seen

@@ -73,6 +73,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  notify          a notification on their Mac, when long work ends or something needs them',
     '  ask             ask the person a question, as a card on their screen',
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets, never shown",
+    '  A secret\'s value never goes in a file, a ticket or a message: say where it lives.',
     "  setup_open      open the project's setup screen in Jarvis",
     'On the ticket this session carries:',
     '  ticket_read, ticket_write (the WHOLE ticket), plan_write, ticket_state (working, to_test, waiting, ready)',

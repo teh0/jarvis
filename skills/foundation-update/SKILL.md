@@ -58,14 +58,11 @@ ticket per domain to file.
 A rule that matters and can be checked (a lint rule, a test, a CI step) is better checked than
 written: write the rule, and propose a ticket for the check.
 
-Never copy into `.jarvis/` what is already said elsewhere in it, or in `AGENTS.md`. No secret,
-ever: say where to find it.
+Never copy into `.jarvis/` what is already said elsewhere in it, or in `AGENTS.md`.
 
 ## 3. Prove the commands
 
-A command you add or change in `jarvis.yaml` runs once before you commit it. If Jarvis gave you a
-tool to run it, use it. After it, `git status`: a file the command rewrote is reverted, not
-committed. A command that fails isn't written; say so in the hand-back.
+A command you add or change in `jarvis.yaml` is written and proven by **REQUIRED:** `jarvis:foundation-run`.
 
 ## 4. Commit
 

@@ -16,8 +16,8 @@ Nobody answers your questions mid-way.
 - **You don't fix a symptom.** A guard where the error shows, a retry, a longer wait: none of
   them is a cause. Trace back to where the wrong value or state is born.
 - **You don't guess.** No hypothesis before a loop that goes red. No change that tests two ideas.
-- **You don't ask the person.** A question the code and the docs don't settle goes to the
-  `answerer` agent. Its `Answer:` is a `Choice: … (answerer)` line; its `Up:` stops you (below).
+- **A question goes back.** One the code and the docs don't settle stops you (below) and goes back to
+  whoever sent you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
 
 ## 1. Read
 

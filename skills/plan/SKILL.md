@@ -13,10 +13,9 @@ person watches the plan appear, but nobody answers your questions mid-way.
 
 - **You don't build.** No fix, no feature code, no commit. One exception: for a bug, the test that
   reproduces it (below).
-- **You don't ask the person mid-way.** A question you can't settle from the ticket, the code and
-  the project's docs goes first to the `answerer` agent (it reads them for you, with fresh eyes).
-  Its `Answer:` becomes a `Choice: … (answerer)` line under the plan; its `Up:` becomes the
-  verdict "missing information", with the question written out.
+- **A question goes back.** One you can't settle from the ticket, the code and the project's docs
+  is the verdict "missing information", the question written so it can be answered in a sentence;
+  the ticket's lead takes it (`jarvis:ticket`).
 - **You don't decide the product.** A behaviour the request doesn't settle and the code doesn't
   imply is a question, not a guess.
 - **You don't rewrite the request.** `cleanup` did. Your plan goes in its own place when the

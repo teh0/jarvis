@@ -17,7 +17,7 @@ has its own screen in Jarvis and call `setup_open`.
 
 - **Prescribe, never describe.** Stacks, libraries, folders: agents read them in the repo. A piece
   says what must be, and why.
-- **English**, short, every line useful to an agent. **No secret**: say where it lives
+- **English**, short, every line useful to an agent. A secret is named by where it lives
   (`TEST_PASSWORD in app/.env.local`); ask for one with `secret_request`.
 - **Every fact checked**, against the code and the other answers. **What nobody knows is
   « À compléter »**, in the piece and in the sketch's `todo`: the ticket that first needs it asks.

@@ -14,12 +14,11 @@ No interview. Everything you need was said; synthesise it. The only question you
 
 ## What the ticket carries
 
-**In the language of the conversation.** A title, then the headings that have something under them,
-in this order:
+**In the language of the conversation.** The title and the type follow `jarvis:cleanup` ("What you
+write", "The type"). Then the headings that have something under them, in this order:
 
 | Heading (in the conversation's language) | What goes under it |
 |---|---|
-| `# title` | what happens, not what it's about ("A portion at 0 still offers a recipe", not "Counter bug") |
 | The need, or **The symptom** for a bug | what is wanted, or what doesn't work, from the user's side. Always there. |
 | When it happens | conditions, path, device, the cases where it doesn't happen |
 | **What we decided** | each choice settled in the conversation, one line, with why. Mark who settled it: the user's call, or yours that they accepted. This is the heading the next steps can't rebuild. |
@@ -38,17 +37,12 @@ Skip any heading with nothing under it. Whole sentences; one idea per paragraph.
   goes under "Still open".
 - **The plan.** No task list, no files to change, no test to write: that's `plan`'s job, with the
   code in front of it.
-- **Secrets.** Where to find one, never the value.
 
 ## One ticket or several
 
 One ticket gives one PR. If the conversation covered two things that would ship apart (a bug and an
 unrelated feature, two screens with no shared change), say so in one message: the titles, one line
 each, and "two tickets, or one?". Recommend one; split only what really ships apart. Then write.
-
-## The type
-
-Something that worked and no longer does, or wrong behaviour → `bug`; something new → `feature`.
 
 ## Handing back
 
