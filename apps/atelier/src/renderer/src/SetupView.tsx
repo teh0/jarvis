@@ -163,7 +163,10 @@ function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } 
   let doing = ''
   if (tools?.kind === 'tools') {
     const c = tools.calls.find((x) => x.status === 'running') ?? tools.calls.at(-1)
-    if (c) doing = [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
+    // A command says what it's for in its own words (Claude Code's `description`): that, rather than
+    // the command itself, which can run for lines.
+    const why = String((c?.input as Record<string, unknown> | undefined)?.description ?? '').trim()
+    if (c) doing = why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
   } else if (tools?.kind === 'agent') doing = String((tools.call.input as Record<string, unknown>).description ?? '')
   return { said: said?.kind === 'ai' ? said.text : '', doing }
 }
@@ -267,11 +270,13 @@ function Interview({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 text-center">
-            <p className="max-w-[60ch] text-[17px] leading-[26px] font-medium whitespace-pre-line">{first || t('setupView.reading')}</p>
+            <p className="max-w-[60ch] text-[17px] leading-[26px] font-medium whitespace-pre-line">
+              <Inline text={first || t('setupView.reading')} />
+            </p>
             {s.busy && doing && (
-              <span className="flex items-center gap-2 text-ui text-muted-foreground">
+              <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
                 <StateIcon state="active" muted size={12} />
-                <span className="truncate">{doing}</span>
+                <span className="min-w-0 truncate">{doing}</span>
               </span>
             )}
             {!alive && (
