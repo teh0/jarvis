@@ -73,11 +73,6 @@ export const windowSizeOf = (largest: number, models: Iterable<string>): number 
 /** The folder Claude Code files a working folder's sessions under: every character not a letter or digit becomes « - ». */
 export const claudeProjectDir = (cwd: string): string => join(homedir(), '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
 
-/**
- * A project's memory: the one Claude Code keeps for the project's own folder. Every Jarvis session of
- * the project is pointed at it (`autoMemoryDirectory`), wherever it works.
- */
-export const projectMemoryDir = (project: string): string => join(claudeProjectDir(project), 'memory')
 
 /** A session's file, wherever it is stored. */
 export function transcriptPath(session: string): string | null {

@@ -38,6 +38,20 @@ const git = async (cwd: string, args: string[]): Promise<string> => {
   return stdout
 }
 
+/**
+ * Some files committed alone, whatever else is staged: a remark corrected from the project page.
+ * False when there is nothing to commit, or no repo.
+ */
+export async function commitOnly(cwd: string, paths: string[], message: string): Promise<boolean> {
+  try {
+    await git(cwd, ['add', '-A', '--', ...paths])
+    await git(cwd, ['commit', '-m', message, '--only', '--', ...paths])
+    return true
+  } catch {
+    return false
+  }
+}
+
 export async function state(cwd: string): Promise<RepoState | null> {
   try {
     const branch = (await git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()

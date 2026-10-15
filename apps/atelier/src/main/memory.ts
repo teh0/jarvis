@@ -3,13 +3,18 @@ import { basename, join } from 'node:path'
 import type { Memory } from '../shared/types.js'
 
 /**
- * A project's memory, as Claude Code keeps it (Theo, 2026-10-14): one Markdown file per remark,
+ * A project's memory, in Claude Code's shape (Theo, 2026-10-14): one Markdown file per remark,
  * with a front matter (name, description, type), and `MEMORY.md`, the index it loads first — one
- * line per file. Every Jarvis session of the project writes here (`autoMemoryDirectory`); the
- * project page reads it, corrects it, removes from it.
+ * line per file. It lives in the repo, `.jarvis/memory/` (Theo, 2026-10-15: a memory common to
+ * every dev, through git): each session writes in its own folder's copy (`autoMemoryDirectory`)
+ * and commits it; a ticket's remarks reach the others when its PR merges. The project page reads
+ * it, corrects it, removes from it.
  */
 
 const INDEX = 'MEMORY.md'
+
+/** Where a folder of the project (the person's, or a ticket's worktree) keeps its memory. */
+export const memoryDirOf = (folder: string): string => join(folder, '.jarvis', 'memory')
 
 /** A field of the front matter, at any depth (`type` is under `metadata`). */
 function field(front: string, key: string): string {

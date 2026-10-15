@@ -17,6 +17,11 @@ intelligents aujourd'hui. » (Theo)
 - **Ce que l'IA apprend en faisant** (une commande, un piège, un détour) va dans la **mémoire du
   projet**, partagée par toutes ses sessions. Elle la vérifie avant de s'y fier et la corrige quand
   elle est fausse. C'est la règle du rôle de toute session.
+- **La mémoire vit dans le dépôt**, `.jarvis/memory/` (Theo, 2026-10-15 : « le but, c'était une
+  mémoire commune à tous les devs ») : chaque session écrit dans la copie de son dossier et commite
+  chaque remarque à part ; une correction faite depuis la page du projet est commitée aussi. Il n'y a
+  pas de mémoire par skill : une remarque sur la façon de faire une démo de basta est une remarque de
+  basta.
 - **La fondation ne garde que ce qui est décidé avec la personne** : le produit, les règles,
   l'architecture, la livraison. `jarvis.yaml` ne garde que ce que le dépôt ne peut pas dire : les
   autres dépôts du projet et les maquettes.
@@ -29,6 +34,8 @@ intelligents aujourd'hui. » (Theo)
 - Une session peut chercher un peu la première fois qu'elle lance une partie. La mémoire lui évite de
   chercher la deuxième.
 - Un ancien `jarvis.yaml` qui liste encore des parties est lu sans être exigé ni refusé.
+- Une remarque apprise pendant un ticket n'atteint les autres sessions qu'à la fusion de sa PR : un
+  ticket ne reste jamais longtemps avant la prod.
 
 ## La question à se poser ensuite
 Devant toute config, tout fichier ou toute règle : l'IA pourrait-elle le trouver ou l'apprendre seule ?

@@ -184,7 +184,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
 }
 
 /** Claude Code's memory folder: `~/.claude/projects/<folder>/memory/<remark>.md`. */
-const MEMORY_FILE = /\/\.claude\/projects\/[^/]+\/memory\/([^/]+\.md)$/
+const MEMORY_FILE = /\/(?:\.jarvis|\.claude\/projects\/[^/]+)\/memory\/([^/]+\.md)$/
 
 /**
  * A write to the project's memory: what the remark says (its description, else its name), '' for

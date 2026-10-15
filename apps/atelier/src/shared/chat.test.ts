@@ -111,6 +111,7 @@ describe('a remark kept in the memory', () => {
     expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/ask_first.md`, new_string: 'x' } })).toBe('ask first')
     expect(memoryWrite({ name: 'Edit', input: { file_path: `${dir}/MEMORY.md`, new_string: '- [A](a.md)' } })).toBe('')
     expect(memoryWrite({ name: 'Write', input: { file_path: '/repo/docs/memory/notes.md', content: '' } })).toBeNull()
+    expect(memoryWrite({ name: 'Write', input: { file_path: '/wt/basta/BAS-4/.jarvis/memory/trap.md', content: 'description: A trap\n' } })).toBe('A trap')
   })
 })
 
