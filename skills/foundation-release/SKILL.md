@@ -16,6 +16,12 @@ hosting CLI, a store console), the steps those files run, where the version live
 went before (`git log`, tags, commit messages that say « applied », « deployed »). Each step you
 write carries where you read it.
 
+**Several repositories** (the project's `repos`): each secondary gets its own section — what in it
+reaches production, and how a release involves it: by itself (a CI of the primary updates it, a
+release only checks it went through), or by hand (a PR there to merge, before or after the primary,
+and why). Jarvis tracks one repository per ticket and per release; this section is how the rest
+follows.
+
 ## 2. Ask what the files don't show
 
 What happens by hand leaves no file. Ask, in rounds (`foundation`, « How you ask »):

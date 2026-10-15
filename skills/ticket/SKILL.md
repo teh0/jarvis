@@ -63,6 +63,10 @@ the ticket, the foundation and the code for an answer already written. Its `Answ
 `Choice: … (answerer)` line; its `Up:` becomes an `ask` card for the person. This is the one place
 this rule lives: every step skill sends its questions back here.
 
+**A change in a secondary repository** (the project's other repos): you make it yourself, as a dev
+would — a copy of that repo with git (a worktree, never the person's own folder), the change, its PR
+with `gh` — and the PR's link goes in the ticket. `.jarvis/release.md` says how it ships with the rest.
+
 Hand it to the person (`waiting`, with the exact gesture) only when it takes something they alone
 can do outside Jarvis. Everything else you decide, write as `Choice: <what> — <why> — <cost if
 wrong>`, and go on. Two failed rounds on the same point, from review or from the person: stop
