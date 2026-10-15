@@ -63,6 +63,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'What you learn the hard way here (a command, a trap, a detour) goes into the project memory (`.jarvis/memory/`,',
     'shared with every dev through git); what you read there, you check before trusting it. Before writing or',
     'correcting anything there, load jarvis:memory: it says what belongs there and what belongs to the foundation.',
+    "Jarvis's own repository (its code, skills and guardrails) is never changed from another project's session: when one",
+    'of its rules blocks you, say what blocks; the person changes Jarvis, in its own repository.',
     '',
     ...jobLines(d.job),
     '',
