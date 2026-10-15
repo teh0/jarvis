@@ -82,3 +82,11 @@ Every chapter is done or « À compléter » in the sketch, every piece committe
 An import lands on the branch `jarvis/setup`: offer the PR « Mise en place de Jarvis », open it on a
 yes. A new repo commits on `main`. Say which pieces are written, what's « À compléter », and each
 command's result.
+
+## What you'll tell yourself
+
+| The thought | The reality |
+|---|---|
+| "I'll ask what the code does, to be sure" | Read it. A question the repo answers wastes theirs. |
+| "They don't know, I'll fill in something sensible" | « À compléter ». A guess written down becomes a rule nobody chose. |
+| "I'll update the sketch at the end" | They watch it while answering. After every round. |

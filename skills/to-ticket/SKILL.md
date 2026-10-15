@@ -1,6 +1,6 @@
 ---
 name: to-ticket
-description: Turn the current conversation into a ticket on the board, and start it if asked. Use when the user says to make a ticket of what was discussed ("transforme ça en ticket", "fais-en un ticket et lance-le", "make it a ticket"). Not when they only wonder whether it could be one.
+description: Use when the person says to make a ticket of what was discussed ("transforme ça en ticket", "fais-en un ticket et lance-le", "make it a ticket"), not when they only wonder whether it could be one.
 ---
 
 # Turn a conversation into a ticket

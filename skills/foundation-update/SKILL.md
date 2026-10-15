@@ -1,6 +1,6 @@
 ---
 name: foundation-update
-description: At the end of a ticket, once review accepted it, bring the project's foundation (`.jarvis/`) in line with what the ticket changed — a new part or command, a rule that became true, a rare lesson — as one `docs(jarvis)` commit that ships in the ticket's PR. Use after review, in the ticket's worktree. Says "nothing" when nothing changed.
+description: Use when review has accepted a ticket and what it changed may concern the project's foundation (`.jarvis/`): a new part or command, a rule that became true, a lesson.
 ---
 
 # Update the foundation after a ticket

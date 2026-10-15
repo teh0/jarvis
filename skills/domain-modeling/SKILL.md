@@ -1,6 +1,6 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model — its domains and their ubiquitous language in .jarvis/glossary.md, and its ADRs. Use when a domain word appears, is unclear or disputed, when naming a new concept, or when recording a hard-to-reverse decision.
+description: Use when a domain word appears, is unclear or disputed, when naming a new concept, or when a hard-to-reverse decision deserves an ADR.
 ---
 
 # Domain Modeling

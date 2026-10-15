@@ -1,6 +1,6 @@
 ---
 name: ticket
-description: Carry one ticket from its plan to "to test", then through the person's feedback until it's ready for its PR — in this one session, with every tool and skill you have, and fresh subagents for every judgement on your own work. Use in a ticket's session, as soon as Jarvis says the ticket is ready, and again on every message the person sends about it.
+description: Use in a ticket's session: as soon as Jarvis says the ticket is ready, and on every message the person sends about it.
 ---
 
 # Carry a ticket

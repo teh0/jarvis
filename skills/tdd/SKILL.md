@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Build a change test-first, in red, green, refactor, with each step proved by output seen. Use when writing any production code, feature or bug fix; the implementer follows it for every task, `plan` for a bug's red test. Proves behaviour; doesn't decide it.
+description: Use when writing any production code, feature or bug fix, and when a bug's cause needs its red test.
 ---
 
 # Test first

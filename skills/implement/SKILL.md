@@ -1,6 +1,6 @@
 ---
 name: implement
-description: Build a planned ticket, task by task, each by a fresh subagent, and commit it. Use after plan, when the verdict is "ready for the AI". You hand out the tasks, tick the plan's checklist, rule on what the plan didn't settle; you don't write the code.
+description: Use when a ticket's plan is ready for the AI and its tasks are to be built.
 ---
 
 # Implement a ticket

@@ -1,6 +1,6 @@
 ---
 name: brain
-description: Jarvis's map — which path a request takes and which skill each step loads, whatever the session (discussion, ticket, release, setup). Load it first in every Jarvis session, and again whenever you don't know which path you're on or what comes next. A map, not a method: it names the skill; the skill holds the method.
+description: Use at the start of every Jarvis session, and whenever it's unclear which path a request takes or what comes next.
 ---
 
 # The brain

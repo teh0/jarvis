@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Use when a design choice is settled neither by the request nor by the code, before writing anything — an interview with the person, in numbered rounds of questions, each with its recommendation.
+description: Use when a design choice is settled neither by the request nor by the code, before writing anything.
 ---
 
 # Grill the request before writing it

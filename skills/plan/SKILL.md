@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Turn a clean ticket into work an AI can build alone — situated in the code, with what "done" means, a verdict, and the tasks as vertical slices someone can see working. Use after cleanup, on every ticket, bug or feature. Reads the code; doesn't build.
+description: Use when a clean ticket, bug or feature, needs its plan before any code.
 ---
 
 # Plan a ticket

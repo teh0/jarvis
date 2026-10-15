@@ -1,6 +1,6 @@
 ---
 name: retro
-description: After a ticket that went wrong — a step looped, a verdict was wrong, the AI did something it shouldn't — read its transcripts and ticket, find the root cause in Jarvis's own system (a skill's wording, a missing foundation rule, a missing tool or check), and propose the smallest correction as a diff, with the evidence. Use when the user asks why a ticket went wrong. Never patches the product's code.
+description: Use when the person asks why a ticket went wrong: a step looped, a verdict was wrong, the AI did something it shouldn't.
 ---
 
 # Find why a ticket went wrong

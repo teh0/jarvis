@@ -1,6 +1,6 @@
 ---
 name: release
-description: Take one project's tickets waiting to ship ("à livrer") to production through one release branch and one release PR — gather their branches, check the whole, show one plan for one yes, ship what goes before the merge, open the release PR for the person to merge, ship what goes after, report. Follows `.jarvis/release.md`. Use when the user starts a release. Nothing ships without a written, approved way to ship.
+description: Use when the person starts a release: one project's tickets waiting to ship ("à livrer") go to production.
 ---
 
 # Ship a release

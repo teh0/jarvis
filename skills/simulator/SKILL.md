@@ -1,6 +1,6 @@
 ---
 name: simulator
-description: Use when a behaviour must be seen really working on an iOS simulator or an Android emulator, not only its tests passing — reading the interface, tapping, typing, capturing from the command line.
+description: Use when a behaviour must be seen really working on an iOS simulator or an Android emulator, not only its tests passing.
 ---
 
 # Drive the device

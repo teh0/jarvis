@@ -1,6 +1,6 @@
 ---
 name: debug
-description: Find the cause of a bug, a failing test or a performance regression, and prove it with a test that goes red because of it. Use when something is broken, throwing, failing or slow; `plan` calls it on a bug, the implementer when a test breaks unexpectedly. Proves the cause; doesn't fix it.
+description: Use when something is broken, throwing, failing or slow and its cause isn't proven yet — a bug ticket being planned, or a test that breaks unexpectedly.
 ---
 
 # Debug

@@ -1,6 +1,6 @@
 ---
 name: demo
-description: Replay the user's path on a built ticket, in the real app (simulator, browser or terminal), and leave a screenshot as proof for each step — verified, failed or blocked. Use after review, in a fresh session. Watches; never touches the code.
+description: Use when a built ticket needs its test scenario written, or when the person sends the AI to play it in the real app (simulator, browser or terminal).
 ---
 
 # Demo a ticket

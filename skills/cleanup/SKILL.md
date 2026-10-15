@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: Turn a raw request (typed in a hurry, pasted from a client, or only screenshots) into a clean ticket, fast. Use as the first step of every ticket, before any plan. Rewrites, never decides.
+description: Use when a ticket arrives raw — typed in a hurry, pasted from a client, or only screenshots — before any plan.
 ---
 
 # Clean up a request

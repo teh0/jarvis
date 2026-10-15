@@ -1,6 +1,6 @@
 ---
 name: review
-description: Read a built ticket's whole diff against its plan and the project's rules, and give a verdict — accepted, to fix (the list), or to rule on. Use after implement. Reads; never changes the code.
+description: Use when a ticket has been built and its whole diff needs judging against its plan and the project's rules.
 ---
 
 # Review a ticket
