@@ -34,6 +34,7 @@
     "./skills/simulator",
     "./skills/demo",
     "./skills/foundation-update",
+    "./skills/memory",
     "./skills/release",
     "./skills/retro",
     "./skills/domain-modeling",

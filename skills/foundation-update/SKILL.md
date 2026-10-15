@@ -1,6 +1,6 @@
 ---
 name: foundation-update
-description: Use when review has accepted a ticket and what it changed may concern the project's foundation (`.jarvis/`): a new part or command, a rule that became true, a lesson.
+description: Use when review has accepted a ticket and what it changed may concern the project's foundation (`.jarvis/`): a rule that became true, a decision the ticket took, a written line it made false.
 ---
 
 # Update the foundation after a ticket
@@ -46,7 +46,7 @@ Go down this list. Each hit needs evidence from step 1.
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md` (`jarvis:foundation-sign-in`), `release.md` (`jarvis:foundation-release`) |
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |
-| Cost a step a long detour that one written line would have saved | a **lesson**: one line in the piece it corrects. Rare by principle: at most one per ticket, usually none |
+| Cost a step a long detour that one written line would have saved | not the foundation: the memory (`jarvis:memory`), if the session didn't already write it there |
 | Made a written line false | that line, corrected or removed |
 
 A rule that matters and can be checked (a lint rule, a test, a CI step) is better checked than
@@ -79,7 +79,7 @@ Revision: <piece> — <why> | none
 | The thought | The reality |
 |---|---|
 | "I'll note what the ticket built, it helps the next agent" | The code says it. Write only what must hold, and why. |
-| "Every ticket teaches something, I'll add a lesson" | A lesson is rare. No detour, no lesson. |
+| "Every ticket teaches something, I'll add a lesson" | A lesson found by doing is the memory's, not a piece's. |
 | "This piece is outdated, I'll rewrite it while I'm here" | That's a setup in revision. Recommend it. |
 | "The old code breaks this new rule, I'll fix it" | You don't touch code. Propose a ticket. |
 | "Nothing changed, I'll add something to show I worked" | "Nothing changed" is the answer most tickets deserve. |

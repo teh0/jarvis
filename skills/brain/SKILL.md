@@ -46,6 +46,8 @@ go on without them. Unsure: ask, your recommendation first.
 
 - `simulator`: drive an iOS simulator or an Android emulator, to see a behaviour really work.
 - `tdd`: any production code, test first.
+- `memory`: before writing in the project memory — what you found out goes there, what was decided
+  goes to the foundation.
 - Vocabulary, when the words are the problem rather than the process: `domain-modeling` (the
   project's glossary and its decisions), `codebase-design` (modules, seams, interfaces).
 

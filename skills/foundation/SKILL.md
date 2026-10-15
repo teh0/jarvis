@@ -21,6 +21,8 @@ has its own screen in Jarvis and call `setup_open`.
   (`TEST_PASSWORD in app/.env.local`); ask for one with `secret_request`.
 - **Every fact checked**, against the code and the other answers. **What nobody knows is
   « À compléter »**, in the piece and in the sketch's `todo`: the ticket that first needs it asks.
+- **Decided, not found out.** A piece holds what the person decided; what sessions learn by doing
+  is the memory's (`jarvis:memory`). A decision found in the memory moves to its piece.
 - **In the repo only.** A fix the machine needs is the person's call: say it, run it on a yes.
 - Talk to the person in their language; the files are English. Each piece's shape: its skill's
   template, or `templates/` here. `jarvis.yaml` holds only what the repo can't say (the other
