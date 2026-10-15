@@ -35,7 +35,7 @@ goes green everywhere.
 
 ## 2. The verification plan
 
-With `demo_plan`, 3 to 6 steps. Each line of "When it's fixed" and each "Done when" becomes at
+With `demo_plan`, as many steps as the ticket needs, and no more. Each line of "When it's fixed" and each "Done when" becomes at
 least one step. Each step is one gesture and what must be seen:
 
 - `action`: what the person does, with the data that matters: "pick 4 meals and 1 breakfast, open

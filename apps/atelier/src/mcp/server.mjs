@@ -541,17 +541,12 @@ const TOOLS = [
   {
     name: 'ticket_state',
     description:
-      "Say where the ticket you carry stands (jarvis:ticket skill). Jarvis shows it as is on the board: nothing else computes it. working: you are at it; to_test: the hand-off is written, the person tests (give the parts to launch); waiting: you can't go on without the person (say the exact gesture); ready: everything worked, the person can open the PR. Call it on every change, and always before you stop.",
+      "Say where the ticket you carry stands (jarvis:ticket skill). Jarvis shows it as is on the board, its column and your note: nothing else computes it. working: you are at it; to_test: the hand-off is written, the person tests (with the scenario of demo_plan when there is one to play; otherwise your note says how they check it); waiting: you can't go on without the person (say the exact gesture); ready: everything worked, the person can open the PR. Call it on every change, and always before you stop.",
     inputSchema: {
       type: 'object',
       properties: {
         state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
         note: { type: 'string', description: "one sentence for the person, in the ticket's language: where you are, or what you need from them" },
-        parts: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'for to_test: the parts of the project the ticket touches, to launch for testing (app, bo…)',
-        },
       },
       required: ['state', 'note'],
       additionalProperties: false,
@@ -830,14 +825,13 @@ const TOOLS = [
   {
     name: 'demo_plan',
     description:
-      "Écrire le plan de vérification de la démo : 3 à 6 étapes tirées du TICKET, chacune un geste du client et ce qu'il doit voir à l'écran. Avant de toucher à l'app. Se réécrit tant qu'aucune étape n'est rapportée.",
+      "Write the ticket's test scenario: the steps a person follows to see it work, each a gesture and what must be seen on screen, as many as the ticket needs and no more. Before touching the app. It can be rewritten until a step is reported. The person sees it in the ticket's Test tab, and ticks it.",
     inputSchema: {
       type: 'object',
       properties: {
         steps: {
           type: 'array',
-          minItems: 3,
-          maxItems: 6,
+          minItems: 1,
           items: {
             type: 'object',
             properties: {
@@ -1609,13 +1603,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult('Refused: state is working, to_test, waiting or ready.', true)
       const note = String(a.note ?? '').trim()
       if (!note) return textResult('Refused: one sentence for the person.', true)
-      const parts = (Array.isArray(a.parts) ? a.parts : []).map((x) => String(x).trim()).filter(Boolean)
       if (state === 'to_test') {
         // The person tests the latest plan: an attempt to test, with its steps.
         const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
         const steps = latest ? db.prepare('select n, action, expected from demo_step where demo = ? order by n').all(latest.id) : []
-        if (steps.length === 0) return textResult('Refused: no test plan. A fresh subagent writes it first (demo_plan).', true)
-        if (latest.state !== 'toTest') {
+        if (steps.length > 0 && latest.state !== 'toTest') {
           const id = db
             .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
             .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid
@@ -1626,7 +1618,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.prepare('update ticket set life_state = ?, life_note = ?, life_parts = ?, life_at = ? where id = ?').run(
         state,
         note,
-        parts.join(','),
+        '',
         now(),
         TICKET,
       )
@@ -1667,7 +1659,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const d = runningDemo() ?? (PHASE === 'ticket' ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET) : null)
       if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
-      if (steps.length < 3 || steps.length > 6) return textResult('Refusé : un plan de vérification tient en 3 à 6 étapes.', true)
+      if (steps.length === 0) return textResult('Refused: at least one step.', true)
       const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
       if (cleanSteps.some((e) => !e.action || !e.expected))
         return textResult('Refusé : chaque étape a une action ET un attendu observable.', true)

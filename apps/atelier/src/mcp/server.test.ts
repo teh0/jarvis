@@ -60,8 +60,9 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
     for (const n of ['project_sheet_read', 'project_sheet_write', 'project_sheet_propose', 'workflow_read']) expect(names).not.toContain(n)
   })
 
-  it('the plan: 3 to 6 steps, each an action and an expected result', async () => {
-    expect((await callTool('demo_plan', { steps: [{ action: 'a', expected: 'b' }] })).isError).toBe(true)
+  it('the plan: as many steps as the ticket needs, each an action and an expected result', async () => {
+    expect((await callTool('demo_plan', { steps: [] })).isError).toBe(true)
+    expect((await callTool('demo_plan', { steps: [{ action: 'a', expected: '' }] })).isError).toBe(true)
     const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `écran ${n}` }))
     expect((await callTool('demo_plan', { steps: steps })).isError).toBe(false)
     expect(db.prepare('select count(*) as n from demo_step').get()).toEqual({ n: 3 })
