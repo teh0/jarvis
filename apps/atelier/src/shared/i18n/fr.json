@@ -1769,7 +1769,6 @@
       "title": "Où est le code du projet ?",
       "lead": "Choisis son dossier sur ton Mac, ou ses dossiers s’il a plusieurs dépôts. Rien encore ? On le crée.",
       "primary": "Principal",
-      "secondary": "Secondaire",
       "makePrimary": "Rendre principal",
       "remove": "Retirer",
       "roles": "Le principal porte la fondation (.jarvis/) et les sessions partent de lui ; elles voient aussi les secondaires, qui gardent leurs propres règles.",

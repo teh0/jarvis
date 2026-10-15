@@ -102,7 +102,7 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
                   <div className="flex items-center gap-2.5">
                     <Folder className="size-4 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 truncate text-page font-semibold">{c.name}</span>
-                    {i === 0 ? <Badge>{t('tunnel.code.primary')}</Badge> : <Badge variant="outline" className="text-muted-foreground">{t('tunnel.code.secondary')}</Badge>}
+                    {i === 0 && <Badge>{t('tunnel.code.primary')}</Badge>}
                     <span className="flex-1" />
                     {i > 0 && (
                       <Button
