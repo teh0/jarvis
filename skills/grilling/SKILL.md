@@ -78,8 +78,7 @@ Each round of answers redraws the tree: what's settled pushes the frontier furth
 depended on it. You recompute, you ask the next round.
 
 The interview is done when the frontier is empty: every branch visited, nothing assumed in silence.
-**Write nothing while an open question can change it** — a deliverable written then redone costs more
-than a question asked in time.
+Then the gate below holds: a deliverable written then redone costs more than a question asked in time.
 
 When you finally write, say what reading settled for you: the choices the code made, with the file
 and line that prove it. What you thought you had to ask and was already written belongs there, not
