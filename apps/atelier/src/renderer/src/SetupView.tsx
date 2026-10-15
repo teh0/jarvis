@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, FileText, Folder, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
+import { Check, FileText, Folder, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -13,6 +13,7 @@ import { StateIcon } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
+import Changes from './Changes'
 import { AskView, Inline, optionLabel, questionParts } from './AskView'
 import StackLogo from './StackLogo'
 import { useChat } from './useChat'
@@ -38,7 +39,17 @@ export default function SetupView({
   const [failure, setFailure] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
-  const [side, setSide] = useState<'conversation' | 'project' | null>(null)
+  const [side, setSide] = useState<'conversation' | 'project' | 'changes' | null>(null)
+  // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
+  const [changed, setChanged] = useState(0)
+  useEffect(() => {
+    if (!session?.cwd) return
+    const read = (): void =>
+      void window.atelier.repoBranchDiff(session.cwd).then((r) => setChanged(r ? r.commits.length + r.uncommitted.length : 0)).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [session?.cwd])
 
   const readSession = (): void =>
     void window.atelier.projectSession(project.path, 'setup').then((d) => d && setSession({ key: d.key, folder: d.folder, cwd: d.cwd, alive: d.alive }))
@@ -105,6 +116,11 @@ export default function SetupView({
           <MessageSquare className="size-3.5" />
           {t('setupView.conversation')} <Shortcut keys="⌘J" className="text-muted-foreground" />
         </Button>
+        <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'changes' ? null : 'changes'))}>
+          <GitCompare className="size-3.5" />
+          {t('setupView.changes')}
+          {changed > 0 && <span className="font-mono text-foreground/80">{changed}</span>}
+        </Button>
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'project' ? null : 'project'))}>
           <PanelRight className="size-3.5" />
           {t('setupView.map.title')}
@@ -147,12 +163,28 @@ export default function SetupView({
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
           </aside>
         )}
+        {session && side === 'changes' && (
+          <aside className="anim-arrive flex w-[720px] shrink-0 flex-col border-l bg-surface-panneau">
+            <Changes cwd={session.cwd} />
+          </aside>
+        )}
         {side === 'project' && (
           <aside className="anim-arrive w-[340px] shrink-0 border-l bg-surface-panneau">
             {session ? <ProjectSide chatKey={session.key} project={project.path} s={sketch} root={session.cwd} /> : <ProjectMap s={sketch} root={project.path} answers={[]} />}
           </aside>
         )}
       </div>
+
+      {/* What the setup changed in the repo, always in sight: to read, then to apply. */}
+      {changed > 0 && (
+        <footer className="flex h-12 shrink-0 items-center gap-3 border-t bg-surface-panneau px-4 text-ui">
+          <GitCompare className="size-4 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{t('setupView.changedCount', { count: changed })}</span>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setSide('changes')}>
+            {t('setupView.seeChanges')}
+          </Button>
+        </footer>
+      )}
     </div>
   )
 }

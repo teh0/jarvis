@@ -279,6 +279,10 @@
       "answers": "Tes réponses"
     },
     "conversation": "Conversation",
+    "changes": "Modifs",
+    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
+    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
+    "seeChanges": "Voir les modifs",
     "reading": "Je lis le dépôt avant la première question…",
     "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet"
@@ -428,6 +432,9 @@
       "journey": "Trajet",
       "tickets": "Tickets",
       "changes": "Modifs",
+    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
+    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
+    "seeChanges": "Voir les modifs",
       "recap": "Récap",
       "session": "Session"
     },
@@ -1162,6 +1169,9 @@
       "ticket": "Ticket",
       "plan": "Plan",
       "changes": "Modifs",
+    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
+    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
+    "seeChanges": "Voir les modifs",
       "demo": "Démo"
     }
   },
