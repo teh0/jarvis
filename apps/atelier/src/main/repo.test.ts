@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { applyPreview, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -140,5 +140,27 @@ describe('linkEnvs', () => {
     writeFileSync(join(d, 'apps', 'api', '.env'), 'A=2')
     expect(readFileSync(join(wt, 'apps', 'api', '.env'), 'utf8')).toBe('A=2')
     expect(await linkEnvs(d, wt)).toEqual({ linked: 0, kept: ['.env'], errors: [] })
+  })
+})
+
+describe('applyPreview', () => {
+  it('says what a branch would send to main: its commits, the top folders it touches, and work left uncommitted', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'apply-'))
+    const git = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8' })
+    git('init', '-q', '-b', 'main')
+    writeFileSync(join(dir, 'README.md'), 'x\n')
+    git('add', '-A')
+    git('commit', '-qm', 'base')
+    git('checkout', '-qb', 'jarvis/setup')
+    execFileSync('mkdir', ['-p', join(dir, 'bo'), join(dir, 'backend')])
+    writeFileSync(join(dir, 'bo', 'a.sql'), 'a\n')
+    writeFileSync(join(dir, 'backend', 'b.sql'), 'b\n')
+    git('add', '-A')
+    git('commit', '-qm', 'move')
+    return applyPreview(dir).then(async (p) => {
+      expect(p).toEqual({ commits: 1, folders: ['backend/', 'bo/'], dirty: false })
+      writeFileSync(join(dir, 'README.md'), 'y\n')
+      expect((await applyPreview(dir)).dirty).toBe(true)
+    })
   })
 })

@@ -242,6 +242,10 @@ const atelier = {
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
+    /** what applying the setup's changes would send to main */
+    applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
+    /** the person's click: the setup's branch pushed, its PR merged */
+    apply: (project: string): Promise<{ ok: boolean; reason: string; url: string }> => ipcRenderer.invoke('setup:apply', project),
   },
   /** A project's secrets: names only on the screen; values go in, never come back. */
   secrets: {

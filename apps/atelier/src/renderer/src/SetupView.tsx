@@ -42,6 +42,7 @@ export default function SetupView({
   const [side, setSide] = useState<'conversation' | 'project' | 'changes' | null>(null)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
   const [changed, setChanged] = useState(0)
+  const [applied, setApplied] = useState<string | null>(null)
   useEffect(() => {
     if (!session?.cwd) return
     const read = (): void =>
@@ -176,14 +177,8 @@ export default function SetupView({
       </div>
 
       {/* What the setup changed in the repo, always in sight: to read, then to apply. */}
-      {changed > 0 && (
-        <footer className="flex h-12 shrink-0 items-center gap-3 border-t bg-surface-panneau px-4 text-ui">
-          <GitCompare className="size-4 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate">{t('setupView.changedCount', { count: changed })}</span>
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setSide('changes')}>
-            {t('setupView.seeChanges')}
-          </Button>
-        </footer>
+      {(changed > 0 || applied !== null) && (
+        <ApplyBar project={project.path} changed={changed} applied={applied} onApplied={setApplied} onSee={() => setSide('changes')} />
       )}
     </div>
   )
@@ -471,5 +466,88 @@ function ProjectMap({ s, root, answers }: { s: ProjectSketch; root: string; answ
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * The setup's changes, applied by the person (Theo, 2026-10-15): what changed, a look at it, then one
+ * click — the branch pushed, its PR merged. Before it, what goes to main: the folders it touches, since
+ * a push there may deploy (the project's release.md says what).
+ */
+function ApplyBar({
+  project,
+  changed,
+  applied,
+  onApplied,
+  onSee,
+}: {
+  project: string
+  changed: number
+  applied: string | null
+  onApplied: (url: string) => void
+  onSee: () => void
+}): React.JSX.Element {
+  const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
+  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean } | null>(null)
+  const [failure, setFailure] = useState('')
+  const confirm = (): void => {
+    setFailure('')
+    void window.atelier.setupView.applyPreview(project).then((p) => {
+      setPreview(p)
+      setStep('confirm')
+    })
+  }
+  const apply = (): void => {
+    setStep('applying')
+    void window.atelier.setupView.apply(project).then((r) => {
+      setStep('idle')
+      if (r.ok) onApplied(r.url)
+      else setFailure(r.reason)
+    })
+  }
+  return (
+    <footer className="flex min-h-12 shrink-0 items-center gap-3 border-t bg-surface-panneau px-4 py-2 text-ui">
+      {applied !== null && changed === 0 ? (
+        <>
+          <StateIcon state="done" size={14} />
+          <span className="min-w-0 flex-1">{t('setupView.applied')}</span>
+          {applied && (
+            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => window.open(applied, '_blank')}>
+              {t('setupView.openPr')}
+            </Button>
+          )}
+        </>
+      ) : step === 'confirm' && preview ? (
+        <>
+          <GitCompare className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">
+            {preview.dirty
+              ? t('setupView.applyDirty')
+              : t('setupView.applyConfirm', { count: preview.commits, folders: preview.folders.join(', ') })}
+          </span>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setStep('idle')}>
+            {t('common.cancel')}
+          </Button>
+          {!preview.dirty && (
+            <Button size="sm" className="h-7 text-ui" onClick={apply}>
+              {t('setupView.apply')}
+            </Button>
+          )}
+        </>
+      ) : (
+        <>
+          <GitCompare className="size-4 shrink-0 text-muted-foreground" />
+          <span className={cn('min-w-0 flex-1', failure && 'text-etat-danger-texte')}>
+            {step === 'applying' ? t('setupView.applying') : failure || t('setupView.changedCount', { count: changed })}
+          </span>
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onSee}>
+            {t('setupView.seeChanges')}
+          </Button>
+          <Button size="sm" className="h-7 text-ui" disabled={step === 'applying'} onClick={confirm}>
+            {t('setupView.applyChanges')}
+          </Button>
+        </>
+      )}
+    </footer>
   )
 }

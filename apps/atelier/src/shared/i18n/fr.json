@@ -283,6 +283,14 @@
     "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
     "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
     "seeChanges": "Voir les modifs",
+    "applyChanges": "Appliquer ces changements",
+    "applyConfirm_one": "{{count}} commit part sur main ; il touche {{folders}}. Un push sur main peut déployer : release.md dit quoi.",
+    "applyConfirm_other": "{{count}} commits partent sur main ; ils touchent {{folders}}. Un push sur main peut déployer : release.md dit quoi.",
+    "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
+    "apply": "Appliquer",
+    "applying": "Application : la branche part sur GitHub, sa PR est fusionnée…",
+    "applied": "Appliqué : les changements sont sur main.",
+    "openPr": "Voir la PR",
     "reading": "Je lis le dépôt avant la première question…",
     "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet"
@@ -432,9 +440,6 @@
       "journey": "Trajet",
       "tickets": "Tickets",
       "changes": "Modifs",
-    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
-    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
-    "seeChanges": "Voir les modifs",
       "recap": "Récap",
       "session": "Session"
     },
@@ -1169,9 +1174,6 @@
       "ticket": "Ticket",
       "plan": "Plan",
       "changes": "Modifs",
-    "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
-    "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
-    "seeChanges": "Voir les modifs",
       "demo": "Démo"
     }
   },
@@ -1202,6 +1204,8 @@
   "main": {
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
+    "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
+    "setupPrTitle": "Mise en place de Jarvis",
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
     "noBranch": "Le dossier de travail n’est sur aucune branche.",

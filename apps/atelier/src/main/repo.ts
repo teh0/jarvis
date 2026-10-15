@@ -690,3 +690,49 @@ export async function prOfBranch(cwd: string, branch: string): Promise<number | 
     return null
   }
 }
+
+/**
+ * What applying a branch would send to main (the setup's, Theo 2026-10-15: « un historique de diff
+ * et un bouton appliquer »): its commits, the top folders its files touch — what a push to main may
+ * deploy — and whether work is left uncommitted.
+ */
+export async function applyPreview(path: string): Promise<{ commits: number; folders: string[]; dirty: boolean }> {
+  const base = await baseRef(path)
+  const commits = Number((await git(path, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')).trim()) || 0
+  const files = (await git(path, ['diff', '--name-only', `${base}...HEAD`]).catch(() => '')).split('\n').filter(Boolean)
+  const folders = [...new Set(files.map((f) => (f.includes('/') ? `${f.split('/')[0]}/` : f)))].sort()
+  const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
+  return { commits, folders, dirty }
+}
+
+/**
+ * A branch applied, on the person's click: pushed, its PR opened if it has none, merged with a merge
+ * commit, then the person's own folder brought up to date when it sits clean on the main branch.
+ * Nothing is forced: a refused push or merge is said, as GitHub said it.
+ */
+export async function applyBranch(
+  path: string,
+  personFolder: string,
+  branch: string,
+  title: string,
+): Promise<{ ok: boolean; reason: string; url: string }> {
+  const say = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
+  try {
+    if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
+    const base = await baseRef(path)
+    const main = base.replace(/^origin\//, '')
+    const body = (await git(path, ['log', '--reverse', '--format=- %s', `${base}..HEAD`])).trim()
+    await git(path, ['push', '-u', 'origin', branch])
+    const open = JSON.parse((await run('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'url'], { cwd: path })).stdout) as { url: string }[]
+    const url = open[0]?.url ?? (await run('gh', ['pr', 'create', '--base', main, '--head', branch, '--title', title, '--body', body || title], { cwd: path })).stdout.trim()
+    await run('gh', ['pr', 'merge', url, '--merge'], { cwd: path })
+    // The person's folder follows, only when nothing of theirs is in the way.
+    const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => '')).trim()
+    const clean = (await git(personFolder, ['status', '--porcelain']).catch(() => 'x')).trim() === ''
+    if (here === main && clean) await git(personFolder, ['pull', '-q', '--ff-only']).catch(() => undefined)
+    await git(path, ['fetch', '-q', 'origin']).catch(() => undefined)
+    return { ok: true, reason: '', url }
+  } catch (e) {
+    return { ok: false, reason: say(e), url: '' }
+  }
+}

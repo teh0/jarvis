@@ -1553,6 +1553,20 @@ app.whenReady().then(() => {
     return existsSync(f) ? readFileSync(f, 'utf8') : null
   })
 
+  /** What the setup changed, to apply from its screen: a preview, then the person's click (main/repo.ts). */
+  const setupDirOf = (project: string): string => {
+    const p = declaredProjects().find((x) => x.path === project)
+    return p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
+  }
+  ipcMain.handle('setup:applyPreview', (_e, project: string) =>
+    existsSync(setupDirOf(project)) ? repo.applyPreview(setupDirOf(project)) : { commits: 0, folders: [], dirty: false },
+  )
+  ipcMain.handle('setup:apply', (_e, project: string) =>
+    existsSync(setupDirOf(project))
+      ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'))
+      : { ok: false, reason: tr('main.unknownProject'), url: '' },
+  )
+
   /** A project session: its key, its folder, and whether it runs. */
   ipcMain.handle('projectSession:read', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
