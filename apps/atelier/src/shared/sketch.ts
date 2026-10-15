@@ -12,7 +12,7 @@ export type SketchPart = { name: string; role: string; stacks: string[]; decided
  * A line of the repo's tree. `planned`: the repo as it will be; `building` then `done` while the
  * skeleton is laid (scaffold) — the screen then shows the tree being built at its centre.
  */
-export type SketchLine = { path: string; note: string; state: 'planned' | 'building' | 'done' }
+export type SketchLine = { path: string; note: string; state: 'planned' | 'building' | 'done'; stack: string }
 
 export type ProjectSketch = {
   chapters: SketchChapter[]
@@ -64,6 +64,7 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
       path: text(l.path),
       note: text(l.note),
       state: (['planned', 'building', 'done'].includes(text(l.state)) ? l.state : 'planned') as SketchLine['state'],
+      stack: text(l.stack),
     })),
     todo: Array.isArray(raw.todo) ? raw.todo.filter((x): x is string => typeof x === 'string') : [],
   }

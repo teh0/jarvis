@@ -776,6 +776,7 @@ const TOOLS = [
               path: { type: 'string' },
               note: { type: 'string', description: 'what it is for, a few words: "les règles métier, sans Flutter"' },
               state: { type: 'string', enum: ['planned', 'building', 'done'], description: 'planned by default' },
+              stack: { type: 'string', description: 'on a part\'s folder, its stack, drawn as its logo: "Flutter", "Supabase", "Next.js"' },
             },
             required: ['path'],
             additionalProperties: false,

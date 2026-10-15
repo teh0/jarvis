@@ -637,6 +637,8 @@ function StructurePanel({ s }: { s: ProjectSketch }): React.JSX.Element {
                 )}
               </span>
               <span className={cn('min-w-0 shrink-0 truncate font-mono', l.state === 'building' && 'text-etat-actif-texte')}>{name}</span>
+              {/* A part's stack, as its logo; an unknown one is said in words. */}
+              {l.stack && (stackInfo(l.stack) ? <StackLogo stack={l.stack} size={14} /> : <span className="shrink-0 text-note text-muted-foreground">{l.stack}</span>)}
               {l.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.note}</span>}
             </div>
           )
