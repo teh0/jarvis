@@ -55,7 +55,7 @@ usually breaks neighbours (another category, another screen). For a feature, the
 meet that nobody wrote down: empty, zero, one, the maximum, going back, doing it twice. Its
 silence on one isn't permission for it to break.
 
-Keep the five most likely to bite a person, most likely first. Each one becomes a "Done when"
+Keep the ones most likely to bite a person, most likely first: a handful, not a catalogue. Each one becomes a "Done when"
 line and gets its test in the task that owns the code. None found is an answer, once you looked.
 
 ## 5. Write the brief
@@ -72,7 +72,7 @@ No account of your search, no restating of the request.
 
 ## 6. The verdict
 
-One of four, with its reason in one line:
+Say it plainly, with its reason in one line; usually one of these:
 
 - **Ready for the AI.** Everything above is settled.
 - **Missing information.** The questions, written to the person who asked, in their words, no

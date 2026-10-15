@@ -48,17 +48,18 @@ rechecked, its source named.
 
 | Chapter | Piece | Skill |
 |---|---|---|
-| Produit | `product.md`, `figma` in `jarvis.yaml` | **REQUIRED:** `jarvis:foundation-product` |
-| Mots du métier | `glossary.md` | **REQUIRED:** `jarvis:domain-modeling` |
-| Règles | `guardrails.md` | **REQUIRED:** `jarvis:foundation-guardrails` |
-| Technique | `architecture.md` | **REQUIRED:** `jarvis:foundation-architecture` |
+| Produit | `product.md`, `figma` in `jarvis.yaml` | `jarvis:foundation-product` |
+| Mots du métier | `glossary.md` | `jarvis:domain-modeling` |
+| Règles | `guardrails.md` | `jarvis:foundation-guardrails` |
+| Technique | `architecture.md` | `jarvis:foundation-architecture` |
 | Créer (nothing yet) | the starting code | not yet written — show the commands, run them on a yes |
-| Se connecter | `sign-in.md` | **REQUIRED:** `jarvis:foundation-sign-in` |
-| Livrer | `release.md` | **REQUIRED:** `jarvis:foundation-release` |
-| Rangement, then the door | `cleanup.md`, `AGENTS.md` | **REQUIRED:** `jarvis:foundation-tidy-up`, last |
+| Se connecter | `sign-in.md` | `jarvis:foundation-sign-in` |
+| Livrer | `release.md` | `jarvis:foundation-release` |
+| Rangement, then the door | `cleanup.md`, `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
 The chapters are yours to choose and name for this project; drop what it doesn't need. A chapter
-ends when its piece is written and committed alone (`docs(jarvis): <piece>`).
+you take loads its skill: its method lives there and only there. A chapter ends when its piece is
+written and committed alone (`docs(jarvis): <piece>`).
 
 ## 3. How you ask
 
@@ -72,16 +73,15 @@ ends when its piece is written and committed alone (`docs(jarvis): <piece>`).
 ## Several repositories
 
 The session names them. The primary holds the foundation; `jarvis.yaml` lists the others under
-`repos` (name, GitHub `owner/repo`, role — never a local path); a part of a secondary says
-`repo: <name>`. Read each secondary like the primary. Each keeps a short `AGENTS.md` (its two or
+`repos` (name, GitHub `owner/repo`, role — never a local path). Read each secondary like the
+primary. Each keeps a short `AGENTS.md` (its two or
 three rules, then « the foundation is in <primary> »), on a branch `jarvis/setup` there.
 
 ## Done when
 
-Every chapter is done or « À compléter » in the sketch, every piece committed, every command run.
+Every chapter is done or « À compléter » in the sketch, every piece committed.
 An import lands on the branch `jarvis/setup`: offer the PR « Mise en place de Jarvis », open it on a
-yes. A new repo commits on `main`. Say which pieces are written, what's « À compléter », and each
-command's result.
+yes. A new repo commits on `main`. Say which pieces are written and what's « À compléter ».
 
 ## What you'll tell yourself
 
