@@ -26,7 +26,7 @@ wants to keep it, stop: the project isn't for Jarvis.
 ## `AGENTS.md`, last
 
 The two or three rules every session must hold, then "the rest is in `.jarvis/`". `CLAUDE.md` at
-the root becomes a symlink to it. A secondary repo gets its own, short (see `foundation`).
+the root becomes a symlink to it.
 
 | The thought | The reality |
 |---|---|

@@ -125,6 +125,6 @@ export function reposRole(primary: string, secondaries: string[]): string {
     `This project spans several repositories. Its primary is ${primary}: its foundation (.jarvis/) lives there,`,
     'and the .jarvis/jarvis.yaml `repos` section lists the others. Its secondaries, open to you beside it:',
     ...secondaries.map((x) => `  - ${x}`),
-    'Each keeps its own rules (its AGENTS.md): read them before changing anything there.',
+    "The foundation covers them too: their rules are in the primary's .jarvis/, read before changing anything there.",
   ].join('\n')
 }
