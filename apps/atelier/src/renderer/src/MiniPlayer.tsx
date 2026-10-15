@@ -28,7 +28,20 @@ export default function MiniPlayer(): React.JSX.Element | null {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="size-7" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
-          {p.artwork ? <img src={p.artwork} alt="" className="size-4 rounded-sm" /> : <Music className="size-4" />}
+          {p.artwork ? (
+            // A record: round, a hole in its middle, turning while it plays, still where it stopped on pause.
+            <span className="relative flex size-[18px] items-center justify-center">
+              <img
+                src={p.artwork}
+                alt=""
+                className="size-[18px] rounded-full ring-1 ring-foreground/20"
+                style={{ animation: 'spin 4s linear infinite', animationPlayState: p.playing ? 'running' : 'paused' }}
+              />
+              <span className="absolute size-1 rounded-full bg-background ring-1 ring-foreground/30" />
+            </span>
+          ) : (
+            <Music className="size-4" />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[280px] p-3">
