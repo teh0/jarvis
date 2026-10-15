@@ -4,6 +4,7 @@ import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
   CLEANUP,
+  TICKET,
   termKey,
   type TicketRow,
   type TicketPhase,
@@ -81,8 +82,9 @@ export default function Tickets({
   // at the prompt. The spinner only spins for the former — otherwise it spins
   // for an agent doing nothing, and you think work is in progress.
   const busy = useMemo(() => new Set(running.filter((e) => e.busy).map((e) => e.id)), [running])
+  // Its session at work, whatever the column: one « à vérifier » still builds the app for the person.
   const works = (t: TicketRow): boolean =>
-    busy.has(termKey(t.id, CLEANUP)) || boardStates[t.id]?.state === 'inProgress'
+    busy.has(termKey(t.id, CLEANUP)) || busy.has(termKey(t.id, TICKET)) || boardStates[t.id]?.state === 'inProgress'
   const [filter, setFilter] = useState('Tous')
   // Running releases, and tickets already shipped (they leave "À livrer").
   const [releases, setReleases] = useState<{
