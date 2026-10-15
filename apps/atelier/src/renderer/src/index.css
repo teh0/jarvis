@@ -654,3 +654,14 @@
 .prose code:not(pre code)::before,
 .prose code:not(pre code)::after { content: none; }
 .prose a code:not(pre code) { color: inherit; }
+
+/* The track in the title bar, scrolling when it doesn't fit (MiniPlayer): two copies side by side,
+   moved by one copy's width, so the loop never jumps. */
+@keyframes defile {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

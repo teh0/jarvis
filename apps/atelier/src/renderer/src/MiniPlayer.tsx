@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Music, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { t } from '../../shared/i18n'
 import type { SpotifyState } from '../../shared/types'
@@ -60,7 +60,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" className="h-7 max-w-[260px] gap-2 px-1.5 text-note font-normal text-muted-foreground" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
+        <Button variant="ghost" className="h-7 gap-2 px-1.5 text-note font-normal text-muted-foreground" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
           {p.artwork ? (
             // A record: round, a hole in its middle, turning while it plays, still where it stopped on pause.
             <span className="relative flex size-[18px] items-center justify-center">
@@ -75,10 +75,10 @@ export default function MiniPlayer(): React.JSX.Element | null {
           ) : (
             <Music className="size-4" />
           )}
-          {/* What plays, at a glance: the track, then who. */}
-          <span className="min-w-0 truncate">
+          {/* What plays, at a glance: the track, then who, scrolling in a narrow strip while it plays. */}
+          <Scrolling playing={p.playing}>
             <span className="text-foreground/80">{p.track}</span> · {p.artist}
-          </span>
+          </Scrolling>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[280px] p-3">
@@ -113,3 +113,32 @@ export default function MiniPlayer(): React.JSX.Element | null {
 
 /** « 2:07 »: a track's time. */
 const clockOf = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+
+/**
+ * A narrow strip whose text scrolls in a loop, like a car radio: two copies side by side, gaps
+ * between them, moved at a reading pace. Short enough to fit, it stays still; on pause, it stops where
+ * it is, as the record does.
+ */
+function Scrolling({ playing, children }: { playing: boolean; children: React.ReactNode }): React.JSX.Element {
+  const box = useRef<HTMLSpanElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    // The copy carries its gap (32 px): it fits if its words alone do.
+    const fits = (box.current?.clientWidth ?? 0) >= (text.current?.scrollWidth ?? 0) - 32
+    setWidth(fits ? 0 : (text.current?.scrollWidth ?? 0))
+  })
+  return (
+    <span ref={box} className="relative w-[150px] overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)]">
+      <span
+        className="inline-flex"
+        style={width ? { animation: `defile ${Math.max(8, width / 25)}s linear infinite`, animationPlayState: playing ? 'running' : 'paused' } : undefined}
+      >
+        <span ref={text} className="pr-8">
+          {children}
+        </span>
+        {width > 0 && <span className="pr-8" aria-hidden>{children}</span>}
+      </span>
+    </span>
+  )
+}
