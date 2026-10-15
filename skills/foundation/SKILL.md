@@ -100,8 +100,8 @@ primary. The whole foundation lives in the primary, the secondaries' rules inclu
 
 Every chapter is done or « À compléter » in the sketch, every piece committed, `jarvis: <current>`
 written, nothing left uncommitted.
-An import lands on the branch `jarvis/setup`; the person applies it from the setup screen
-(« Appliquer ces changements »): you never push, open or merge its PR. A new repo commits on `main`.
+Everything lands on the branch `jarvis/setup`, a new repo's skeleton included; the person applies it
+from the setup screen (« Appliquer ces changements »): you never push, open or merge its PR.
 End by saying, piece by piece, what you wrote or found holding, what's « À compléter », and every
 change outside `.jarvis/` (a file moved, a fix) with its commit: the screen shows the diffs, your
 message says why.

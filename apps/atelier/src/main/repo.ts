@@ -721,6 +721,14 @@ export async function applyBranch(
     if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
     const base = await baseRef(path)
     const main = base.replace(/^origin\//, '')
+    // A project with no remote yet (a new one): applied by merging into the person's main, on their Mac.
+    if (!(await git(path, ['remote'])).trim()) {
+      const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
+      const clean = (await git(personFolder, ['status', '--porcelain'])).trim() === ''
+      if (here !== main || !clean) return { ok: false, reason: t('main.applyLocalBlocked', { main }), url: '' }
+      await git(personFolder, ['merge', '--ff-only', '--quiet', branch])
+      return { ok: true, reason: '', url: '' }
+    }
     const body = (await git(path, ['log', '--reverse', '--format=- %s', `${base}..HEAD`])).trim()
     await git(path, ['push', '-u', 'origin', branch])
     const open = JSON.parse((await run('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'url'], { cwd: path })).stdout) as { url: string }[]

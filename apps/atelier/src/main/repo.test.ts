@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { applyPreview, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { applyBranch, applyPreview, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -162,5 +162,21 @@ describe('applyPreview', () => {
       writeFileSync(join(dir, 'README.md'), 'y\n')
       expect((await applyPreview(dir)).dirty).toBe(true)
     })
+  })
+})
+
+describe('applyBranch', () => {
+  it('applies a project with no remote by merging its branch into the person\'s main', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'local-'))
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    git(dir, 'init', '-q', '-b', 'main')
+    git(dir, 'commit', '-q', '--allow-empty', '-m', 'Départ')
+    const wt = join(mkdtempSync(join(tmpdir(), 'wt-')), 'jarvis-setup')
+    git(dir, 'worktree', 'add', '-q', '-b', 'jarvis/setup', wt)
+    writeFileSync(join(wt, 'app.ts'), 'x\n')
+    git(wt, 'add', '-A')
+    git(wt, 'commit', '-qm', 'socle')
+    expect(await applyBranch(wt, dir, 'jarvis/setup', 'Mise en place')).toEqual({ ok: true, reason: '', url: '' })
+    expect(existsSync(join(dir, 'app.ts'))).toBe(true)
   })
 })
