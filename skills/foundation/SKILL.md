@@ -99,9 +99,12 @@ primary. The whole foundation lives in the primary, the secondaries' rules inclu
 ## Done when
 
 Every chapter is done or « À compléter » in the sketch, every piece committed, `jarvis: <current>`
-written.
-An import lands on the branch `jarvis/setup`: offer the PR « Mise en place de Jarvis », open it on a
-yes. A new repo commits on `main`. Say which pieces are written and what's « À compléter ».
+written, nothing left uncommitted.
+An import lands on the branch `jarvis/setup`; the person applies it from the setup screen
+(« Appliquer ces changements »): you never push, open or merge its PR. A new repo commits on `main`.
+End by saying, piece by piece, what you wrote or found holding, what's « À compléter », and every
+change outside `.jarvis/` (a file moved, a fix) with its commit: the screen shows the diffs, your
+message says why.
 
 ## What you'll tell yourself
 
@@ -110,3 +113,4 @@ yes. A new repo commits on `main`. Say which pieces are written and what's « À
 | "I'll ask what the code does, to be sure" | Read it. A question the repo answers wastes theirs. |
 | "They don't know, I'll fill in something sensible" | « À compléter ». A guess written down becomes a rule nobody chose. |
 | "I'll update the sketch at the end" | They watch it while answering. After every round. |
+| "I'll open the PR, so it's done" | Applying is theirs, from the screen. Commit, and say what changed and why. |
