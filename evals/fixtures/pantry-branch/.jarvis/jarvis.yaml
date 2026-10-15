@@ -1,0 +1,5 @@
+jarvis: 3
+repos:
+  - name: pantry-infra
+    github: pantry-app/pantry-infra
+    role: Terraform for the Supabase and Firebase projects

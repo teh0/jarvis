@@ -35,3 +35,4 @@ tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le pl
 | `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
 | `plan` | 5/5 (deux passes) | 1/5 | 2026-10-15 |
 | `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |
+| `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |

@@ -26,7 +26,7 @@ idea ─► ticket ─► plan ─► yes on the cut ─► code ─► review �
 3. **A ticket's session** carries it with `ticket`, from the plan to "ready" and through the
    person's feedback: that skill holds the steps, and loads each step's skill.
 4. **Tickets waiting to ship**, the person starts a release: `release`, the project's way to ship
-   (`.jarvis/release.md`), one release PR the person merges.
+   (`.jarvis/release.md`), integrated into main by the person.
 
 **Do it here, or make it a ticket?** Here, in the discussion, when it's small, the person is
 there, and nothing needs fresh eyes: a fix of a few lines, a question, a file to read, a command

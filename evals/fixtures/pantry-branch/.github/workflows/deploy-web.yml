@@ -1,0 +1,13 @@
+name: deploy-web
+on:
+  push:
+    branches: [main]
+    paths: ['web/**']
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: web } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx vercel deploy --prod --token ${{ secrets.VERCEL_TOKEN }}
