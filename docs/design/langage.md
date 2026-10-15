@@ -521,20 +521,16 @@ existants, **un point à la fois**, Jarvis toujours à côté :
   le dossier n'existe pas, l'`IconeEtat` de son étape en rappel). Pas de `+` vert : le vert et le
   rouge restent au diff.
 
-**Entretien de mise en place** — `SetupView.tsx`, `Blob.tsx` (Theo, 2026-10-15). La mise en place d'un
-projet est un entretien, une question à la fois, sur **fond noir plein cadre** : au centre **le blob**,
-une sphère que du bruit 3D fait bouger — calme et chaude quand il t'écoute, agitée et bleue quand
-Jarvis travaille, verte à l'arrivée ; il glisse d'un état à l'autre, ne dessine rien fenêtre cachée ni
-écran fermé. **C'est l'exception** à « rien qui signale l'IA » : ce moment seulement, comme la forêt
-pour l'accueil. Sous lui, la question en grand (22 px), son pourquoi en une phrase, puis ses
-réponses telles qu'`AskView` les pose — ou **son champ**, quand elle demande une information
-(le lien Figma : `input` de l'outil `ask`), ses options devenant les autres sorties en boutons
-discrets. Un tour arrive entier et se montre question par question. Entre deux questions, ce que
-Jarvis dit (son premier paragraphe) et ce qu'il fait, en une ligne. En haut, à 12 px : la sortie,
-les chapitres que la session a déclarés (le courant en clair, les faits cochés), **Conversation ⌘J**
-et **Le projet**, qui s'ouvrent sur le côté (le chat ; le panneau de propriétés de `project_sketch`).
-En bas, la dernière réponse en une ligne grise. Tout le reste garde les motifs : boutons, icônes
-d'état, lignes libellé / valeur.
+**Entretien de mise en place** — `SetupView.tsx` (Theo, 2026-10-15). La mise en place d'un projet
+est un entretien, une question à la fois, sur **fond noir plein cadre** : la question en grand
+(22 px), son pourquoi en une phrase, puis ses réponses telles qu'`AskView` les pose — ou **son
+champ**, quand elle demande une information (le lien Figma : `input` de l'outil `ask`), ses options
+devenant les autres sorties en boutons discrets. Un tour arrive entier et se montre question par
+question. Entre deux questions, ce que Jarvis dit (son premier paragraphe) et ce qu'il fait, en une
+ligne. En haut, à 12 px : la sortie, les chapitres que la session a déclarés (le courant en clair, les
+faits cochés), **Conversation ⌘J** et **Le projet**, qui s'ouvrent sur le côté (le chat ; le panneau
+de propriétés de `project_sketch`). En bas, la dernière réponse en une ligne grise. Le blob essayé à
+droite est retiré (Theo, 2026-10-15) : l'écran sera repris dans une refonte d'ensemble.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,
 puis un titre et une description sans cadre, les captures collées ou glissées n'importe où dans la

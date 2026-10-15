@@ -14,13 +14,12 @@ import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
 import { AskView, Inline, optionLabel, questionParts } from './AskView'
-import Blob from './Blob'
 import StackLogo from './StackLogo'
 import { useChat } from './useChat'
 
 /**
- * The setup of a project, as an interview (Theo, 2026-10-15): a black screen, a living blob, one
- * question at a time — a question that wants a piece of information (the Figma link) has its field.
+ * The setup of a project, as an interview (Theo, 2026-10-15): a black screen, one question at a
+ * time — a question that wants a piece of information (the Figma link) has its field.
  * The chapters run along the top; the conversation (⌘J) and the project as it takes shape open at
  * the side. The questions come by rounds and show one by one; the project is what the session
  * declares with project_sketch: Jarvis decides nothing of what is drawn.
@@ -157,14 +156,6 @@ export default function SetupView({
   )
 }
 
-/** The blob's mood, from what Jarvis does: it listens, it works, it waits, it's done. */
-const MOODS = {
-  listen: { energy: 0.15, tint: '#d9a35b' },
-  work: { energy: 0.7, tint: '#6f8cff' },
-  idle: { energy: 0.25, tint: '#8a8f98' },
-  done: { energy: 0.1, tint: '#4fbf7f' },
-} as const
-
 /** The last thing Jarvis said, and what it does right now. */
 function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } {
   const said = [...items].reverse().find((i) => i.kind === 'ai')
@@ -230,18 +221,13 @@ function Interview({
     onSent(ask.qid)
   }
 
-  const mood = done ? 'done' : q ? 'listen' : s.busy ? 'work' : alive ? 'idle' : 'idle'
   const { said, doing } = nowOf(s.items, cwd)
   const first = said.split(/\n\s*\n/)[0] ?? ''
   const thread = lastAnswer(s.items)
 
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto">
-      <div className="mt-[3vh] h-[34vh] w-[34vh] shrink-0">
-        <Blob energy={MOODS[mood].energy} tint={MOODS[mood].tint} />
-      </div>
-
-      <div key={q ? `${ask?.qid}:${i}` : 'now'} className="anim-arrive flex w-full max-w-[640px] flex-col gap-5 px-6 pb-16">
+      <div key={q ? `${ask?.qid}:${i}` : 'now'} className="anim-arrive my-auto flex w-full max-w-[640px] flex-col gap-5 px-6 py-16">
         {q ? (
           <>
             <div className="flex flex-col items-center gap-2 text-center">
