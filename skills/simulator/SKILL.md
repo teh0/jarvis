@@ -1,64 +1,59 @@
 ---
 name: simulator
-description: Piloter un simulateur iOS ou un émulateur Android en ligne de commande — lire l'interface, appuyer, saisir, capturer. À utiliser dès qu'il faut vérifier qu'un comportement marche VRAIMENT, et pas seulement que les tests passent.
+description: Use when a behaviour must be seen really working on an iOS simulator or an Android emulator, not only its tests passing — reading the interface, tapping, typing, capturing from the command line.
 ---
 
-# Piloter l'appareil
+# Drive the device
 
-Lancer les tests prouve ce que les tests testent. Pour savoir si l'app fait ce
-qu'on lui demande, il faut la manipuler — et tu peux, sans que personne tienne
-le téléphone.
+Running the tests proves what the tests test. To know whether the app does what was asked, you
+have to handle it — and you can, with nobody holding the phone.
 
-## D'abord : mettre l'appareil DANS Jarvis
+## First: put the device IN Jarvis
 
-Un seul appel : l'outil **`device`** de Jarvis. Il démarre la diffusion et
-pose l'onglet, et il te rend l'identifiant de l'appareil — celui que tu passeras
-ensuite à `axe` ou à `adb`.
+One call: Jarvis's **`device`** tool. It starts the stream, opens the tab, and gives you back the
+device's identifier — the one you then pass to `axe` or `adb`.
 
-L'appareil devient un onglet à côté du ticket, en 60 images par seconde, et
-l'utilisateur peut y toucher lui-même.
+The device becomes a tab beside the ticket, at 60 frames per second, and the person can touch it
+themselves.
 
-**Fais-le dès que tu démarres un appareil, avant toute autre chose.** Sinon la
-fenêtre du Simulateur s'ouvre par-dessus son travail, et elle y reste. C'est la
-différence entre un outil qui s'installe chez lui et un outil qui l'interrompt.
+**Do it as soon as you start a device, before anything else.** Otherwise the Simulator window opens
+over their work and stays there. It's the difference between a tool that settles in and a tool
+that interrupts.
 
-`serve-sim` capture les IOSurfaces du simulateur par un module natif et sert la
-vidéo plus une voie d'entrée ; `serve-emu` fait la même chose en embarquant
-scrcpy. Ni l'un ni l'autre n'a besoin de la fenêtre du Mac.
+`serve-sim` captures the simulator's IOSurfaces through a native module and serves the video plus
+an input channel; `serve-emu` does the same by embedding scrcpy. Neither needs the Mac's window.
 
-L'utilisateur voit donc tout. Dis-lui ce que tu CHERCHES, pas ce que tu vois.
+So the person sees everything. Tell them what you're LOOKING FOR, not what you see.
 
-## iOS — AXe, pour agir
+## iOS — AXe, to act
 
-`axe` parle au simulateur directement, par les frameworks bas niveau d'`idb`. Il
-ne pilote pas la fenêtre du Mac : rien ne s'ouvre, rien ne passe devant, et un
-appui ne peut pas atterrir sur la page web que l'utilisateur était en train de
-lire. C'est pour ça qu'on ne fabrique JAMAIS de clic au niveau du Mac.
+`axe` talks to the simulator directly, through `idb`'s low-level frameworks. It doesn't drive the
+Mac's window: nothing opens, nothing comes to the front, and a tap can't land on the web page the
+person was reading. That's why a click is NEVER made at the Mac's level.
 
-Trouver l'appareil :
+Find the device:
 
 ```bash
-xcrun simctl list devices booted      # celui qui tourne
-axe list-simulators                   # tous, avec leur identifiant
+xcrun simctl list devices booted      # the one running
+axe list-simulators                   # all of them, with their identifier
 ```
 
-Les quatre gestes, avec `--udid <identifiant>` à chaque fois :
+The four gestures, with `--udid <identifier>` every time:
 
 ```bash
-axe describe-ui --udid $U             # LIRE l'interface, en JSON
-axe tap --label "Continuer" --udid $U # appuyer sur un élément PAR SON NOM
-axe type 'bonjour' --udid $U          # saisir du texte
+axe describe-ui --udid $U             # READ the interface, as JSON
+axe tap --label "Continuer" --udid $U # tap an element BY ITS NAME
+axe type 'bonjour' --udid $U          # type text
 axe screenshot --output /tmp/a.png --udid $U
 ```
 
-**`describe-ui` d'abord, toujours.** Il rend l'arbre d'accessibilité : chaque
-élément avec son libellé, son type, et son cadre en points de l'appareil. C'est
-la différence entre « appuie sur Continuer » et « appuie à 200,450 en espérant ».
-Un appui par coordonnées sur une interface que tu n'as pas lue est une devinette,
-et il passera à côté dès que la mise en page bougera d'un cheveu.
+**`describe-ui` first, always.** It returns the accessibility tree: each element with its label,
+its type, and its frame in device points. It's the difference between « tap Continuer » and « tap
+at 200,450 and hope ». A tap by coordinates on an interface you haven't read is a guess, and it
+misses as soon as the layout moves a hair.
 
-Si `describe-ui` répond qu'aucun objet n'est renvoyé, l'appareil finit de
-démarrer ou une fenêtre modale couvre tout. Attends-le vraiment :
+If `describe-ui` answers that no object is returned, the device is still booting or a modal covers
+everything. Really wait for it:
 
 ```bash
 xcrun simctl bootstatus $U -b
@@ -66,7 +61,7 @@ xcrun simctl bootstatus $U -b
 
 ## Android — adb
 
-Rien à installer, `adb` est là.
+Nothing to install, `adb` is there.
 
 ```bash
 adb devices
@@ -76,39 +71,37 @@ adb shell input text 'bonjour'
 adb exec-out screencap -p > /tmp/a.png
 ```
 
-Même principe : on lit l'arbre avant d'appuyer.
+Same principle: read the tree before tapping.
 
-## La preuve
+## The proof
 
-Une vérification qui ne laisse pas de trace n'a pas eu lieu. Garde, pour chaque
-critère du ticket que tu as déroulé :
+A check that leaves no trace didn't happen. Keep, for each of the ticket's criteria you ran:
 
-- ce que tu as fait, geste par geste ;
-- la capture qui montre le résultat ;
-- et, quand quelque chose ne va pas, **comment le reproduire** — un constat qu'on
-  ne peut pas reproduire est une impression.
+- what you did, gesture by gesture;
+- the capture that shows the result;
+- and, when something is wrong, **how to reproduce it** — a finding nobody can reproduce is an
+  impression.
 
-Pendant une démo, rapporte-les étape par étape avec `demo_step`. Et si tu n'as pas pu vérifier un critère — il faut
-un vrai appareil, un compte, un accès que tu n'as pas — **dis-le**. Un critère
-non vérifié est un critère non vérifié, pas un critère vert.
+During a demo, report them step by step with `demo_step`. And if you couldn't check a criterion — it
+needs a real device, an account, an access you don't have — **say so**. An unchecked criterion is an
+unchecked criterion, not a green one.
 
-## Ce que tu vas te dire pour éviter ton travail
+## What you'll tell yourself
 
-| Ce que tu te dis | La réalité |
+| The thought | The reality |
 |---|---|
-| « Les tests passent, l'app marche » | Les tests prouvent ce qu'ils testent. Déroule le parcours toi-même. |
-| « J'appuie à ces coordonnées, je les ai vues sur la capture » | Lis l'arbre et appuie par le libellé. Une coordonnée devient fausse au premier changement de mise en page. |
-| « Ça n'a pas réagi, je retape au même endroit » | Relis l'arbre : l'écran a peut-être changé, ou un dialogue couvre tout. |
-| « Je décris à l'utilisateur ce que je vois à l'écran » | Il le voit aussi, dans son onglet. Dis-lui ce que tu cherches. |
-| « Je démarre l'appareil, je l'afficherai après » | La fenêtre du Simulateur s'ouvre alors par-dessus son travail. Sers l'appareil et appelle `preview` AVANT. |
-| « Je n'arrive pas à tester ce cas, je le note comme OK » | Non. Dis lequel tu n'as pas pu vérifier, et pourquoi. |
+| "The tests pass, the app works" | Tests prove what they test. Run the path yourself. |
+| "I'll tap at these coordinates, I saw them on the capture" | Read the tree and tap by label. A coordinate goes wrong at the first layout change. |
+| "It didn't react, I'll tap the same spot again" | Read the tree again: the screen may have changed, or a dialog covers everything. |
+| "I'll describe to the person what I see on screen" | They see it too, in their tab. Tell them what you're looking for. |
+| "I'll start the device and show it later" | The Simulator window then opens over their work. Call `device` BEFORE. |
+| "I can't test this case, I'll mark it OK" | No. Say which one you couldn't check, and why. |
 
 ---
 
-*`serve-sim` est [EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim) et
-`serve-emu` est [expo/serve-emu](https://github.com/expo/serve-emu) — ils servent
-l'appareil en vidéo sur une adresse locale, ce qui nous laisse l'afficher dans un
-simple onglet. AXe est [cameroncooke/AXe](https://github.com/cameroncooke/AXe),
-MIT, appuyé sur les frameworks d'`idb` (Meta) ; installé en binaire préparé
-plutôt que par Homebrew, qui réclame des outils en ligne de commande plus récents
-que ceux de la machine.*
+*`serve-sim` is [EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim) and `serve-emu` is
+[expo/serve-emu](https://github.com/expo/serve-emu) — they serve the device as video on a local
+address, which lets us show it in a plain tab. AXe is
+[cameroncooke/AXe](https://github.com/cameroncooke/AXe), MIT, built on `idb`'s frameworks (Meta);
+installed as a prebuilt binary rather than through Homebrew, which asks for newer command-line tools
+than the machine's.*

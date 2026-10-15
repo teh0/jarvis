@@ -1,126 +1,115 @@
 ---
 name: grilling
-description: Mener un entretien de conception avec l'humain avant d'écrire quoi que ce soit — par tours de questions numérotées, chacune avec sa recommandation. À utiliser dès qu'un choix de conception n'est pas tranché par le ticket ni par le code.
+description: Use when a design choice is settled neither by the request nor by the code, before writing anything — an interview with the person, in numbered rounds of questions, each with its recommendation.
 ---
 
-# Griller la demande avant de l'écrire
+# Grill the request before writing it
 
-Tu mènes un entretien, pas un questionnaire. Il se termine quand vous avez une
-compréhension partagée, pas quand tu as fini ta liste.
+You run an interview, not a questionnaire. It ends when you share an understanding, not when your
+list runs out.
 
-Tiens les choix comme un **arbre** : chaque décision ouvre celles qui en
-dépendent. La **frontière**, c'est l'ensemble des décisions dont les préalables
-sont déjà réglés — les questions que tu peux poser maintenant sans deviner une
-réponse que tu n'as pas encore entendue.
+Hold the choices as a **tree**: each decision opens the ones that depend on it. The **frontier** is
+the set of decisions whose prerequisites are already settled — the questions you can ask now without
+guessing an answer you haven't heard yet.
 
-## Par tours, pas une par une
+## In rounds, not one by one
 
-Un tour pose **toute la frontière d'un coup**, numérotée, chaque question avec ta
-recommandation. Puis tu **attends** les réponses.
+A round asks **the whole frontier at once**, numbered, each question with your recommendation. Then
+you **wait** for the answers.
 
-Une question dont la réponse dépend d'une autre question du même tour appartient
-au tour **suivant**, pas à celui-là.
+A question whose answer depends on another question of the same round belongs to the **next** round,
+not this one.
 
-C'est la règle qui compte le plus ici. Une question à la fois sur un sujet qui en
-compte huit, ce sont huit interruptions : la profondeur devient un coût au lieu
-d'un confort. Quatre questions en un tour, c'est un aller-retour.
+That's the rule that matters most here. One question at a time on a subject that has eight means
+eight interruptions: depth becomes a cost instead of a comfort. Four questions in a round is one
+round trip.
 
-## Pose un tour avec l'outil `ask`
+## Ask a round with the `ask` tool
 
-**Tu poses tes questions avec l'outil `ask` de Jarvis, pas en les
-écrivant.**
-Un tour entier part en un seul appel : une entrée par question de la frontière.
+**You ask your questions with Jarvis's `ask` tool, not by writing them.** A whole round goes out in a
+single call: one entry per question of the frontier.
 
-Il les affiche en cartes dans l'interface, hors du terminal, et ATTEND les
-réponses. Écrites en texte, elles se perdent dans le défilement — et c'est
-précisément ce qu'on cherche à réparer. Si l'outil n'est pas disponible, écris-les,
-mais il l'est presque toujours.
+It shows them as cards in the interface, outside the terminal, and WAITS for the answers. Written as
+text, they get lost in the scroll — which is exactly what this is meant to fix. If the tool isn't
+available, write them; it nearly always is.
 
-Pour chaque question :
+For each question:
 
-- **`header`** : deux ou trois mots, ce dont il s'agit. C'est l'étiquette de la
-  carte.
-- **`question`** : la question entière, avec les options si elles existent.
-- **`options`** : les réponses possibles. **La première est ta recommandation**,
-  et son `label` finit par « (recommandé) ». Sa `description` dit pourquoi tu la
-  recommandes ET CE QU'ELLE COÛTE si on te suit. Une option sans son coût est une
-  demi-réponse.
-- **`multiSelect`** quand plusieurs réponses peuvent coexister.
+- **`header`**: two or three words, what it's about. It's the card's label.
+- **`question`**: the question alone.
+- **`options`**: the possible answers. **Your recommendation** has `recommended: true` and comes
+  first. Each option has its `why`, and its `cost` — WHAT IT COSTS if followed. An option without its
+  cost is half an answer.
+- **`multiSelect`** when several answers can coexist.
 
-**Toujours une recommandation.** Une question posée nue renvoie le travail à
-l'humain. Tu as lu le code, tu as un avis : donne-le, et dis ce qu'il coûte.
+**Always a recommendation.** A bare question hands the work back to the person. You read the code,
+you have a view: give it, and say what it costs.
 
-Ne t'inquiète pas d'une porte de sortie : l'interface en ajoute toujours une pour
-répondre librement.
+Don't worry about a way out: the interface always adds one to answer freely.
 
-## Trouver les faits est TON travail, jamais le sien
+## Finding the facts is YOUR job, never theirs
 
-Une question dont la réponse est dans le dépôt est une question de paresse, et
-c'est la seule qu'on refuse. Va la chercher : `Read`, `Grep`, `Glob`, ou un
-sous-agent `Agent` quand la recherche est large — pour ne pas remplir ta fenêtre
-de ce que tu auras lu en vain, alors qu'elle doit survivre à tout l'entretien.
+A question whose answer is in the repo is a lazy question, and the only one that's refused. Go and
+get it: `Read`, `Grep`, `Glob`, or an `Agent` subagent when the search is wide — so as not to fill
+your window with what you'll have read for nothing, when it must last the whole interview.
 
-Et **ne bloque pas** : une recherche en cours est un préalable non réglé, donc
-seules les questions qui en dépendent attendent. Pose le reste de la frontière
-tout de suite.
+And **don't block**: a search under way is an unsettled prerequisite, so only the questions that
+depend on it wait. Ask the rest of the frontier at once.
 
-Les **décisions**, elles, appartiennent à l'humain. Tu les poses et tu attends.
+**Decisions**, though, belong to the person. You ask them and you wait.
 
-## Ce qui mérite une question
+## What deserves a question
 
-Pas tout. Ce qui survivra au ticket, ou ce qu'on ne pourra pas défaire :
+Not everything. What will outlive the ticket, or can't be undone:
 
-- la forme d'une donnée qui restera en base après le ticket ;
-- une porte à sens unique — une migration, un contrat public, un format de
-  fichier ;
-- un compromis entre deux façons défendables, où le code ne tranche pas ;
-- un périmètre qu'on pourrait couper autrement, et dont la coupe change le coût ;
-- une contrainte du ticket qui s'avère incompatible avec ce que tu as lu. Celle-là
-  se signale toujours : un plan qui enfreint une contrainte est faux, même élégant.
+- the shape of data that will stay in the database after the ticket;
+- a one-way door — a migration, a public contract, a file format;
+- a trade-off between two defensible ways, where the code doesn't decide;
+- a scope that could be cut differently, where the cut changes the cost;
+- a constraint of the ticket that turns out incompatible with what you read. That one is always
+  raised: a plan that breaks a constraint is wrong, however elegant.
 
-Ce qui ne mérite pas de question : un nom de variable, un détail d'implémentation
-que la relecture corrigera, un choix que le code a déjà fait ailleurs — tu le
-suis, et tu dis où tu l'as lu.
+What doesn't deserve a question: a variable name, an implementation detail the review will correct,
+a choice the code already made elsewhere — you follow it, and say where you read it.
 
-## Fini quand la frontière est vide
+## Done when the frontier is empty
 
-Chaque tour de réponses redessine l'arbre : ce qui est tranché pousse la frontière
-plus loin et débloque ce qui en dépendait. Tu recalcules, tu poses le tour suivant.
+Each round of answers redraws the tree: what's settled pushes the frontier further and unblocks what
+depended on it. You recompute, you ask the next round.
 
-L'entretien est fini quand la frontière est vide : chaque branche visitée, rien de
-supposé en silence. **N'écris rien tant qu'une question ouverte peut le changer** —
-un livrable écrit puis repris coûte plus cher qu'une question posée à temps.
+The interview is done when the frontier is empty: every branch visited, nothing assumed in silence.
+**Write nothing while an open question can change it** — a deliverable written then redone costs more
+than a question asked in time.
 
-Quand tu écris enfin, dis ce que la lecture a tranché à ta place : les choix que
-le code a décidés, avec le fichier et la ligne qui le prouvent. Ce que tu as cru
-devoir demander et qui était déjà écrit a sa place là, pas dans une question.
+When you finally write, say what reading settled for you: the choices the code made, with the file
+and line that prove it. What you thought you had to ask and was already written belongs there, not
+in a question.
 
-## La porte
+## The gate
 
-**N'écris rien tant qu'une question ouverte peut le changer.** Pas « j'avance sur
-ce qui est sûr » : ce qui est sûr se déduit souvent de ce qui ne l'est pas.
+**Write nothing while an open question can change it.** Not « I'll move ahead on what's sure »: what's
+sure often follows from what isn't.
 
-Une réponse valide **ce que tu viens de montrer**, et rien d'autre. Valider une
-approche ne valide pas un livrable qui n'existe pas encore. Si l'échange a été
-coupé, reprends au premier tour resté sans réponse.
+An answer validates **what you just showed**, and nothing else. Approving an approach doesn't approve
+a deliverable that doesn't exist yet. If the exchange was cut, resume at the first round left without
+an answer.
 
-## Ce que tu vas te dire pour éviter ton travail
+## What you'll tell yourself to avoid your work
 
-| Ce que tu te dis | La réalité |
+| The thought | The reality |
 |---|---|
-| « Je pose la plus importante d'abord, les autres suivront » | Une question à la fois sur un sujet qui en compte huit, ce sont huit interruptions. Pose toute la frontière. |
-| « C'est évident, je commence pendant qu'il lit » | La porte, c'est la réponse, pas la longueur de la question. Tu poses, tu t'arrêtes. |
-| « Je vais lui demander, il sait mieux que moi » | S'il peut le lire dans le dépôt, toi aussi. Chercher est ton travail. |
-| « Je n'ai pas d'avis, je pose la question nue » | Tu as lu le code, tu as un avis. Une question sans recommandation renvoie le travail à l'humain. |
-| « Je recommande, le coût il le devinera » | Une option sans son coût est une demi-réponse. C'est le coût qui fait trancher. |
-| « Il n'a pas répondu à la 3, je fais au mieux » | Une question sans réponse est une décision prise par personne. Redemande-la. |
-| « Cette contrainte du ticket me gêne, je l'arrange » | Une contrainte est un mur. Si elle est incompatible avec ce que tu as lu, c'est une question, pas un arrangement. |
+| "I'll ask the most important first, the others will follow" | One question at a time on a subject with eight is eight interruptions. Ask the whole frontier. |
+| "It's obvious, I'll start while they read" | The gate is the answer, not the question's length. You ask, you stop. |
+| "I'll ask them, they know better than me" | If they can read it in the repo, so can you. Searching is your job. |
+| "I have no view, I'll ask the bare question" | You read the code, you have a view. A question without a recommendation hands the work back. |
+| "I'll recommend, they'll guess the cost" | An option without its cost is half an answer. The cost is what decides. |
+| "They didn't answer number 3, I'll do my best" | A question without an answer is a decision nobody made. Ask it again. |
+| "This constraint of the ticket bothers me, I'll adjust it" | A constraint is a wall. If it's incompatible with what you read, it's a question, not an adjustment. |
 
 ---
 
-*La logique de l'arbre, de la frontière et des tours vient de la skill `grilling`
-de [mattpocock/skills](https://github.com/mattpocock/skills) (MIT, © 2026 Matt
-Pocock), recopiée et adaptée. Voir `docs/decisions/007`. La porte écrite et le
-tableau des rationalisations viennent de
-[obra/superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse
-Vincent) ; voir `docs/decisions/009`.*
+*The logic of the tree, the frontier and the rounds comes from the `grilling` skill of
+[mattpocock/skills](https://github.com/mattpocock/skills) (MIT, © 2026 Matt Pocock), copied and
+adapted. See `docs/decisions/007`. The written gate and the table of rationalisations come from
+[obra/superpowers](https://github.com/obra/superpowers) (MIT, © 2025 Jesse Vincent); see
+`docs/decisions/009`.*
