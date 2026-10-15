@@ -15,7 +15,7 @@ Your method: the jarvis:demo skill, from section 3. Load it first (Skill tool) a
 [THE STEPS, n. gesture → expected]
 
   Play it as it is with demo_step. You rewrite it with demo_plan only to ADD a step.
-- The parts to start, how and where to look: .jarvis/jarvis.yaml. How to sign in:
+- The parts to start, how and where to look: the repo and the project memory. How to sign in:
   .jarvis/sign-in.md, and the secrets in secret_list (used as $NAME, never shown). A test account
   you must create: create it, store it with secret_set, project scope.
 - Screenshots go in [SCREENSHOT_DIR], one PNG per step.

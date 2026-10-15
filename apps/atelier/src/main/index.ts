@@ -31,7 +31,8 @@ import { skillMessages, runCommands } from './route.js'
 import { jarvisRole, jarvisKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
-import { foundationOf, commandsOf } from './foundation.js'
+import { foundationOf } from './foundation.js'
+import { installsOf } from './installs.js'
 import { setupState } from './setupView.js'
 import * as secrets from './secrets.js'
 import {
@@ -868,11 +869,10 @@ app.whenReady().then(() => {
       // step runs with nobody to answer. The project was added on purpose: its
       // worktree is trusted like it.
       trustFolder(path)
-      // The project's own `install` (jarvis.yaml), so no step starts on missing
-      // dependencies. A failure doesn't block: it's recorded, the plan sees it.
+      // The dependencies, installed the way the repo says today (installs.ts: its lockfiles), so no
+      // step starts on missing ones. A failure doesn't block: it's recorded, the session sees it.
       // One command at a time, so the screen can say which one runs.
-      const { foundation } = foundationOf(path)
-      const install = foundation ? commandsOf(foundation, 'install') : []
+      const install = installsOf(path)
       if (install.length > 0) {
         prep = withInstalls(prep, install)
         preparations.set(id, prep)

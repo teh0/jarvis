@@ -40,7 +40,7 @@ Go down this list. Each hit needs evidence from step 1.
 
 | What the ticket did | What changes, where |
 |---|---|
-| Added a folder that runs on its own, or changed how one installs, runs or is checked | `jarvis.yaml`: the part, or its `install` / `run` / `verify` / `url` / `needs` |
+| Added a repo to the project, or a mockup | `jarvis.yaml`: `repos`, `figma` |
 | Named a concept of the domain that `glossary.md` lacks, or split a domain | `glossary.md`: the term with its meaning and what to avoid; a new domain with where it lives |
 | Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | `architecture.md`: one rule, with its why |
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
@@ -54,11 +54,7 @@ written: write the rule, and propose a ticket for the check.
 
 Never copy into `.jarvis/` what is already said elsewhere in it, or in `AGENTS.md`.
 
-## 3. Prove the commands
-
-A command you add or change in `jarvis.yaml` is written and proven by **REQUIRED:** `jarvis:foundation-run`.
-
-## 4. Commit
+## 3. Commit
 
 Everything in **one** commit on the ticket's branch:
 `docs(jarvis): <what became true, in a few words>`. Nothing else in that commit.
@@ -87,4 +83,3 @@ Revision: <piece> — <why> | none
 | "This piece is outdated, I'll rewrite it while I'm here" | That's a setup in revision. Recommend it. |
 | "The old code breaks this new rule, I'll fix it" | You don't touch code. Propose a ticket. |
 | "Nothing changed, I'll add something to show I worked" | "Nothing changed" is the answer most tickets deserve. |
-| "The new `verify` looks right" | Run it. A command never run is a guess. |

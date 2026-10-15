@@ -25,7 +25,7 @@ recopie les ADR.
 | `glossary.md` | `domain-modeling` | la mise en place, le plan |
 | `guardrails.md` | `foundation-guardrails` | la mise en place, `foundation-update` |
 | `architecture.md` | `foundation-architecture` | la mise en place, `foundation-update` |
-| `jarvis.yaml` (parties, commandes) | `foundation-run` | la mise en place, `foundation-update` |
+| `jarvis.yaml` (les autres dépôts, les maquettes) | `foundation`, `foundation-product` | la mise en place, `foundation-update` |
 | `sign-in.md` | `foundation-sign-in` | la mise en place, `demo` |
 | `release.md` | `foundation-release` | la mise en place, `release` |
 | le ménage, `AGENTS.md` | `foundation-tidy-up` | la mise en place, en dernier |

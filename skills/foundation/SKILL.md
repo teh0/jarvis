@@ -23,7 +23,8 @@ has its own screen in Jarvis and call `setup_open`.
   « À compléter »**, in the piece and in the sketch's `todo`: the ticket that first needs it asks.
 - **In the repo only.** A fix the machine needs is the person's call: say it, run it on a yes.
 - Talk to the person in their language; the files are English. Each piece's shape: its skill's
-  template, or `templates/` here. `jarvis.yaml`'s whole shape is `templates/jarvis.yaml`.
+  template, or `templates/` here. `jarvis.yaml` holds only what the repo can't say (the other
+  repos, the mockups): `templates/jarvis.yaml`. Commands and stacks are read in the repo.
 
 ## 1. Read where the project stands
 
@@ -33,7 +34,7 @@ and `CLAUDE.md` (root and sub-folders), README, `docs/adr/`, manifests, CI, `.mc
 `.env.example`. A large repo: a subagent reads, your window stays for the interview. Say what you
 found in five lines, before any question.
 
-- **`.jarvis/jarvis.yaml` exists**: list the pieces this map expects that it lacks, and write only
+- **`.jarvis/` exists**: list the pieces this map expects that it lacks, and write only
   those. A revision (the session says so): reread each piece against today's code; one that holds,
   one line; one that changed, ask, then rewrite it.
 - **No foundation**: where the project stands decides the chapters — **nothing yet** (an empty repo,
@@ -52,7 +53,6 @@ rechecked, its source named.
 | Règles | `guardrails.md` | **REQUIRED:** `jarvis:foundation-guardrails` |
 | Technique | `architecture.md` | **REQUIRED:** `jarvis:foundation-architecture` |
 | Créer (nothing yet) | the starting code | not yet written — show the commands, run them on a yes |
-| Faire tourner | commands in `jarvis.yaml`, proven | **REQUIRED:** `jarvis:foundation-run` |
 | Se connecter | `sign-in.md` | **REQUIRED:** `jarvis:foundation-sign-in` |
 | Livrer | `release.md` | **REQUIRED:** `jarvis:foundation-release` |
 | Rangement, then the door | `cleanup.md`, `AGENTS.md` | **REQUIRED:** `jarvis:foundation-tidy-up`, last |

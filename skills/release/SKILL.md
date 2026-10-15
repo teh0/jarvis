@@ -30,7 +30,7 @@ The user's own project folder is never touched.
 ## Say where you are
 
 The person follows the release on a screen drawn from what you declare with `release_progress`
-(with Jarvis's tools): the stage, the release branch and PR, and each part of `.jarvis/jarvis.yaml`
+(with Jarvis's tools): the stage, the release branch and PR, and each part of the project
 on its way to production. They don't read your terminal, so the screen must never lag behind:
 
 - **Each stage as you enter it**: `read`, `gather`, `check`, `plan`, `merge` (the PR is open and
@@ -75,7 +75,7 @@ on its way to production. They don't read your terminal, so the screen must neve
      release, to be redone on top of the other.
 4. **A ticket that blocks the batch** (a conflict you can't settle, a red check of its own): ask to
    take it out. Yes: rebuild the branch from main without it.
-5. **Check the whole**: each shipped part's `verify` from `.jarvis/jarvis.yaml`, on the branch. Red:
+5. **Check the whole**: each shipped part's checks, as its CI runs them, on the branch. Red:
    stop and ask; nothing has gone to production.
 
 ## 3. Plan, one yes
@@ -136,7 +136,7 @@ Failed at: <step, what you saw, what is live, what isn't> (failed only)
 | "The plan was approved, I'll add this small step" | Not in the plan, not approved. Ask. |
 | "This guardrail is in my way, I'll skip it" | Guardrails hold for you too. Propose to change it. |
 | "The PR says the old app breaks, but that's rare" | You stop and ask. |
-| "Each PR was green, the merged branch is fine" | A green run proves only the tree it ran on. Run `verify` on the branch. |
+| "Each PR was green, the merged branch is fine" | A green run proves only the tree it ran on. Run the checks on the branch. |
 | "Both tickets changed the glossary, I'll keep the newer file" | Additions are kept from both sides. Only a real disagreement goes up. |
 | "Two tickets changed this function, I'll merge the two by eye" | Same logic changed twice: you ask which ticket comes out. |
 | "It failed halfway, I'll roll back what shipped" | You undo nothing. You say what is live, and ask. |

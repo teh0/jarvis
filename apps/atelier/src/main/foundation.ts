@@ -37,34 +37,37 @@ export type Foundation = {
 const SEES: See[] = ['simulator', 'browser', 'terminal', 'none']
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 
-/** Reads and checks a `jarvis.yaml`. A refusal says which field is wrong. */
+/**
+ * Reads a `jarvis.yaml`, leniently (Theo, 2026-10-15): it holds only what the repo can't say — the
+ * other repos, the mockups. Commands, stacks and parts are read in the repo by the AI and learned in
+ * the project's memory; an older file that still lists parts is read, never required, never refused.
+ */
 export function parseFoundation(text: string): Foundation {
   const d = (parse(text) ?? {}) as Record<string, unknown>
-  const name = str(d['name'])
-  if (!name) throw new Error('jarvis.yaml : « name » manque')
-  const raw = Array.isArray(d['parts']) ? (d['parts'] as Record<string, unknown>[]) : []
-  if (raw.length === 0) throw new Error('jarvis.yaml : « parts » est vide')
   const repos = (Array.isArray(d['repos']) ? (d['repos'] as Record<string, unknown>[]) : [])
     .map((r) => ({ name: str(r['name']), github: str(r['github']), role: str(r['role']) }))
     .filter((r) => r.name)
-  const parts = raw.map((p, i): Part => {
-    const path = str(p['path'])
-    if (!path) throw new Error(`jarvis.yaml : la partie ${i + 1} n'a pas de « path »`)
-    const see = (str(p['see']) || 'none') as See
-    if (!SEES.includes(see)) throw new Error(`jarvis.yaml : ${path}.see « ${see} » inconnu (${SEES.join(', ')})`)
-    const needs = Array.isArray(p['needs']) ? (p['needs'] as unknown[]).map(str).filter(Boolean) : []
-    const repo = str(p['repo'])
-    if (repo && !repos.some((r) => r.name === repo)) throw new Error(`jarvis.yaml : ${path}.repo cite « ${repo} », qui n'est pas dans « repos »`)
-    return { repo, path, role: str(p['role']), see, url: str(p['url']), needs, install: str(p['install']), run: str(p['run']), verify: str(p['verify']) }
-  })
-  const known = new Set(parts.map((p) => p.path))
-  for (const p of parts)
-    for (const n of p.needs)
-      if (!known.has(n)) throw new Error(`jarvis.yaml : ${p.path}.needs cite « ${n} », qui n'est pas une partie`)
+  const parts = (Array.isArray(d['parts']) ? (d['parts'] as Record<string, unknown>[]) : [])
+    .filter((p) => str(p['path']))
+    .map((p): Part => {
+      const see = str(p['see']) as See
+      const needs = Array.isArray(p['needs']) ? (p['needs'] as unknown[]).map(str).filter(Boolean) : []
+      return {
+        repo: str(p['repo']),
+        path: str(p['path']),
+        role: str(p['role']),
+        see: SEES.includes(see) ? see : 'none',
+        url: str(p['url']),
+        needs,
+        install: str(p['install']),
+        run: str(p['run']),
+        verify: str(p['verify']),
+      }
+    })
   const figma = (Array.isArray(d['figma']) ? (d['figma'] as Record<string, unknown>[]) : [])
     .map((f) => ({ name: str(f['name']), url: str(f['url']) }))
     .filter((f) => f.url)
-  return { name, repos, parts, figma }
+  return { name: str(d['name']), repos, parts, figma }
 }
 
 /** The foundation of a repo (or a worktree). Null without one; an error if it's broken. */
@@ -81,12 +84,4 @@ export function foundationOf(repo: string): { foundation: Foundation | null; err
   } catch (e) {
     return { foundation: null, error: e instanceof Error ? e.message : String(e) }
   }
-}
-
-/**
- * The commands of one kind, each with the folder it runs in (relative to the repo). The primary's
- * parts only: a secondary's run in that repo's own folder, not here.
- */
-export function commandsOf(f: Foundation, kind: 'install' | 'verify'): { path: string; command: string }[] {
-  return f.parts.filter((p) => p[kind] && !p.repo).map((p) => ({ path: p.path, command: p[kind] }))
 }

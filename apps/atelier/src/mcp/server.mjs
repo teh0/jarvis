@@ -579,7 +579,7 @@ const TOOLS = [
         parts: {
           type: 'array',
           items: { type: 'string' },
-          description: 'for to_test: the parts of .jarvis/jarvis.yaml the ticket touches, to launch for testing (app, bo…)',
+          description: 'for to_test: the parts of the project the ticket touches, to launch for testing (app, bo…)',
         },
       },
       required: ['state', 'note'],
@@ -823,7 +823,7 @@ const TOOLS = [
         },
         parts: {
           type: 'array',
-          description: 'the parts of .jarvis/jarvis.yaml, all of them once the plan is known (the untouched ones as `unchanged`)',
+          description: 'the parts of the project, all of them once the plan is known (the untouched ones as `unchanged`)',
           items: {
             type: 'object',
             properties: {

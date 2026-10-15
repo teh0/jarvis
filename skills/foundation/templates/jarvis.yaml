@@ -1,39 +1,11 @@
-# What Jarvis itself runs. Nothing the code already says (no stack, no versions, no MCP).
-name: Basta                      # shown in Jarvis
+# What the repo can't say. Commands, stacks and folders are read in the repo, and what an agent
+# learns about them goes in the project's memory: nothing here would follow the repo when it moves.
 
 repos:                           # only when the project spans several repos; this one is the primary
-  - name: infra                  # a short name, used by the parts below
+  - name: infra                  # a short name
     github: Les-Ignobles/basta-infra
-    role: Terraform and the Kubernetes manifests   # one sentence
+    role: Terraform and the Kubernetes manifests   # one sentence: why it is apart
 
-parts:                           # one per folder that runs on its own; a part left out isn't listed
-  - path: backend                # from the repo root; "." for a single-part repo
-    role: The API and the database   # one sentence, shown on screen and given to agents
-    see: terminal                # which tab shows the result: simulator | browser | terminal | none
-    run: npm run dev             # long-running; Jarvis starts it for demos
-
-  - path: app
-    role: The customers' mobile app
-    see: simulator
-    needs: [backend]             # parts Jarvis starts before this one
-    install: flutter pub get     # run when a ticket's worktree is created
-    run: flutter run
-    verify: flutter test         # run by Jarvis before "Accepted" and before the PR
-
-  - path: bo
-    role: The back-office
-    see: browser
-    url: http://localhost:3000   # browser only: where to go, and what must answer before the demo
-    install: npm ci
-    run: npm run dev
-    verify: npm run lint && npm test
-
-  - repo: infra                  # a part of a secondary repo: its path is from that repo's root
-    path: k8s
-    role: The staging and prod manifests
-    see: none
-    verify: kustomize build k8s/overlays/staging
-
-figma:                           # optional; the account each link uses stays in Jarvis, not here
+figma:                           # the mockups; the account each link uses stays in Jarvis, not here
   - name: App
     url: https://www.figma.com/design/<key>/<name>

@@ -50,16 +50,16 @@ gesture, never to drop or soften a line of the ticket.
 
 ## 3. Get the app in front of you
 
-Read `.jarvis/jarvis.yaml`. Pick the parts the ticket touches, and look by their `see`:
+Pick the parts the ticket touches. How each starts, and where it shows, is read in the repo (its
+scripts, README, CI) and in the project memory; what you find out the hard way goes back there.
 
-- **`simulator`**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
-- **`browser`**: start the part, wait until its `url` answers, then `preview` with that `url`.
-- **`terminal`**: run the command and keep its output.
-- **`none`**: nothing to show; say so in the steps it concerns.
+- **A mobile app**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
+- **A web part**: start it, wait until its address answers, then `preview` with that address.
+- **A part with nothing to see**: run the command and keep its output.
 
-Start each part with its `run`, from its `path`, after the parts in its `needs`. A part that already
-answers on its `url` is already running: use it, don't start a second one. A ticket touching an app
-and its back-office shows both, in the order of the path.
+Start what a part needs before it (the API before the app that calls it). A part that already
+answers is already running: use it, don't start a second one. A ticket touching an app and its
+back-office shows both, in the order of the path.
 
 **Signing in**: follow `.jarvis/sign-in.md` for that part. Missing or silent on that part: write it
 with **REQUIRED:** `jarvis:foundation-sign-in`, and name it in your hand-back: the person accepts or
