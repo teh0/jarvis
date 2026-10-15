@@ -275,18 +275,11 @@ export default function TicketCapture({
     return () => ro.disconnect()
   }, [workArea])
   // The ticket's Figma screen and the project's Figma files decide the tools
-  // at the bottom of the bar. The foundation gives the Browser its first
-  // address: the `url` of the part seen in the browser (jarvis.yaml).
+  // at the bottom of the bar. The Browser's address is the one the session opens (`preview`).
   const [figmaLink, setFigmaLink] = useState('')
   const [browserAddress, setBrowserAddress] = useState('')
   const projectFigmaFiles = useFigmaFiles(onResume.project)
   const figmaAccounts = useFigmaAccounts()
-  useEffect(() => {
-    void window.atelier
-      .foundation(onResume.project)
-      .then((r) => setBrowserAddress(r.foundation?.parts.find((p) => p.see === 'browser' && p.url)?.url ?? ''))
-      .catch(() => setBrowserAddress(''))
-  }, [onResume.project])
   // Bumped when the agent writes — and only the agent. That is what tells
   // « it just arrived » from « I am typing ».
   const [writing, setWriting] = useState(false)

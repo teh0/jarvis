@@ -261,8 +261,6 @@ const atelier = {
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   setupView: {
-    state: (project: string): Promise<import('../shared/setupPieces').SetupState | null> =>
-      ipcRenderer.invoke('setupView:state', project),
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
   },

@@ -33,7 +33,6 @@ import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import { installsOf } from './installs.js'
-import { setupState } from './setupView.js'
 import * as secrets from './secrets.js'
 import {
   PROJECT_SESSION_FOLDER_ID,
@@ -1671,10 +1670,6 @@ app.whenReady().then(() => {
       cwd: join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup'),
     }
   }
-  ipcMain.handle('setupView:state', async (_e, project: string) => {
-    const s = setupSessionOf(project)
-    return s && existsSync(s.cwd) ? redactDeep(await setupState(s, projectSecrets(project)), secretMask(project)) : null
-  })
   ipcMain.handle('setupView:sketch', (_e, project: string) => sketchOf(projectSketch(project)))
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)

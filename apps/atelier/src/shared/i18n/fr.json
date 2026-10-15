@@ -264,12 +264,6 @@
     },
     "resume": "Reprendre",
     "stopped": "La mise en place est arrêtée. Reprends-la : Jarvis repart de ce qui est déjà écrit.",
-    "see": {
-      "simulator": "simulateur",
-      "browser": "navigateur",
-      "terminal": "terminal",
-      "none": "rien à voir"
-    },
     "map": {
       "title": "Le projet",
       "empty": "Jarvis remplit ce panneau au fil de tes réponses.",
@@ -310,10 +304,10 @@
   },
   "projectBanner": {
     "none": "Pas encore de fondation",
-    "noneDetail": "Jarvis ne sait ni quoi lancer ni quoi vérifier sur ce projet.",
+    "noneDetail": "Jarvis ne connaît encore ni le produit, ni ses règles, ni comment il se livre.",
     "start": "Commencer la mise en place",
     "underway": "Mise en place commencée",
-    "underwayDetail": "{{done}} pièces sur {{total}} · sur la branche jarvis/setup, pas encore fusionnée",
+    "underwayDetail": "Sur la branche jarvis/setup, pas encore fusionnée.",
     "resume": "Reprendre",
     "revise": "Réviser la fondation",
     "reviseHint": "L’IA relit chaque pièce contre le code d’aujourd’hui et ne te montre que ce qui a changé."

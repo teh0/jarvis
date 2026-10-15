@@ -16,12 +16,11 @@ import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'
 import McpSection from './McpSection'
-import ProjectParts from './ProjectParts'
 import ProjectPiece from './ProjectPiece'
 import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
-import { PIECES, SETUP_PIECES, type SetupState } from '../../shared/setupPieces'
+import { PIECES } from '../../shared/setupPieces'
 import { Sparkles } from 'lucide-react'
 import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
@@ -68,20 +67,18 @@ export default function ProjectPage({
   const [tab, setTab] = useState<Tab>('scopes')
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
-  const [setupState, setSetupState] = useState<SetupState | null>(null)
   const [setupOpen, setSetupOpen] = useState<{ revision: boolean } | null>(null)
   useEffect(() => {
     const read = (): void => {
       void window.atelier.foundation(project.path).then(setF)
-      void window.atelier.setupView.state(project.path).then(setSetupState)
     }
     read()
     const timer = setInterval(read, 4000)
     return () => clearInterval(timer)
   }, [project.path])
   const inRepo = f?.source === 'repo'
-  const done = setupState?.statuses.filter((x) => x === 'done').length ?? 0
-  const underway = !inRepo && (setupState?.statuses.some((x) => x !== 'todo') ?? false)
+  // A foundation on the setup's branch, not merged yet.
+  const underway = f?.source === 'setup'
   const [decisions, setDecisions] = useState<number | null>(null)
   useEffect(() => {
     void window.atelier.decisions(project.path).then((l) => setDecisions(l.length))
@@ -223,7 +220,7 @@ export default function ProjectPage({
         <div className="mt-4 overflow-hidden rounded-md border">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
-            detail={underway ? t('projectBanner.underwayDetail', { done, total: SETUP_PIECES.length }) : t('projectBanner.noneDetail')}
+            detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
             action={
               <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
                 <Sparkles className="size-3.5" />
@@ -237,8 +234,8 @@ export default function ProjectPage({
       <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b">
         {(
           [
-            ['scopes', t('projectPage.tabs.scopes'), f?.foundation?.parts.length ?? project.scopes.length],
-            ...PIECES.filter((p) => !['parts', 'tidy', 'agents'].includes(p.id)).map(
+            ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+            ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map(
               (p) => [p.id as Tab, p.name, null] as const,
             ),
             ['decisions', t('projectDocs.decisionsTab'), decisions],
@@ -268,9 +265,8 @@ export default function ProjectPage({
         ))}
       </nav>
 
-      {tab === 'scopes' && f?.foundation && <ProjectParts parts={f.foundation.parts} />}
-
-      {tab === 'scopes' && !f?.foundation && (
+      {/* The parts as the repo shows them today: detected, never kept in a config. */}
+      {tab === 'scopes' && (
         <RowGroup>
           {project.scopes.length === 0 && <EmptyRow>{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
@@ -290,14 +286,7 @@ export default function ProjectPage({
                 <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-3">
-                {/* Stack skills are set aside (« Skills, MCP et architecture »): the
-                    row says what the folder is for, and an installed skill as a reminder. */}
                 <span className="text-note text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
-                {x.stacks
-                  .filter((h) => h.skill !== '—' && h.skillInstalled)
-                  .map((h) => (
-                    <span key={h.stack} className="font-mono text-note text-muted-foreground">{h.skill}</span>
-                  ))}
               </span>
               <span className="truncate text-right font-mono text-note text-muted-foreground">
                 {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
