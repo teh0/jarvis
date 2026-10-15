@@ -2512,8 +2512,38 @@ app.whenReady().then(() => {
    * The footer (Theo, 2026-10-14, after Orca): the Claude plan's windows, the sessions at work, and
    * the memory Jarvis and its sessions hold — itself and every process it started.
    */
+  /**
+   * Every open session, for the footer's list (Theo, 2026-10-15: « un aperçu des sessions en cours,
+   * avec la possibilité de cliquer sur l'une d'elles »): what it is, where it leads, whether it works
+   * right now — an open session may only be waiting for the person.
+   */
+  const openSessions = (): import('../shared/types.js').FooterSession[] =>
+    sessions.alive().flatMap((key): import('../shared/types.js').FooterSession[] => {
+      const busy = chat.isOpen(key)
+        ? chat.isBusy(key)
+        : (() => {
+            const own = sessionFor(termTicket(key), termPhase(key))
+            return own !== null && busySessionsOf(termTicket(key)).has(own.id)
+          })()
+      const release = releaseIdFromKey(key)
+      if (release !== null) {
+        const l = releases.release(release)
+        return l ? [{ key, kind: 'release', target: String(release), project: l.project, label: releaseName(l.created_at), busy }] : []
+      }
+      for (const p of declaredProjects()) {
+        if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
+        if (key === PROJECT_SESSION_KEY('discussion', p.slug))
+          return [{ key, kind: 'discussion', target: projectSessions.get(key) ?? '', project: p.path, label: tr('footer.discussionOf', { name: p.name }), busy }]
+      }
+      const t = localTicket(termTicket(key))
+      if (!t) return []
+      const name = declaredProjects().find((p) => p.path === t.project)?.name ?? ''
+      return [{ key, kind: 'ticket', target: t.id, project: t.project, label: `${shortId(name, t.number ?? 0)} · ${t.title.trim()}`, busy }]
+    })
+
   ipcMain.handle('footer:read', async () => {
-    const working = sessions.alive().length
+    const open = openSessions()
+    const working = open.filter((s) => s.busy).length
     let rss = 0
     try {
       const rows = execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss='], { encoding: 'utf8' })
@@ -2533,7 +2563,7 @@ app.whenReady().then(() => {
     }
     // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
     const c = updateState.current
-    return { plan: await chat.planUsage(), sessions: working, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
+    return { plan: await chat.planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
   })
 
   ipcMain.handle('home:read', (): HomeData => {

@@ -3,6 +3,9 @@ import { Cpu, SquareTerminal } from 'lucide-react'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
+import type { FooterSession } from '../../shared/types'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { StateIcon } from '@/components/design/state'
 
 type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
 
@@ -12,7 +15,8 @@ type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
  * time left before it resets, coloured as the server grades it; on the right the sessions at work
  * and the memory Jarvis and its sessions hold. Read every ten seconds; the plan, every minute.
  */
-export default function Footer(): React.JSX.Element | null {
+export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSession) => void }): React.JSX.Element | null {
+  const [listOpen, setListOpen] = useState(false)
   const [d, setD] = useState<FooterData | null>(null)
   const [, tick] = useState(0)
   useEffect(() => {
@@ -60,11 +64,38 @@ export default function Footer(): React.JSX.Element | null {
         ))
       )}
       <span className="flex-1" />
-      <span className="flex items-center gap-1.5" title={t('footer.sessionsTitle')}>
-        <SquareTerminal className="size-3.5" />
-        <span className="font-mono tabular-nums text-foreground/80">{d.sessions}</span>
-        {t('footer.sessions', { count: d.sessions })}
-      </span>
+      {/* The sessions at work; a click lists every open one, each a way back to it. */}
+      <Popover open={listOpen} onOpenChange={setListOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" className="flex items-center gap-1.5 rounded px-1 hover:bg-accent hover:text-foreground" title={t('footer.sessionsTitle')}>
+            <SquareTerminal className="size-3.5" />
+            <span className="font-mono tabular-nums text-foreground/80">{d.sessions}</span>
+            {t('footer.sessions', { count: d.sessions })}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent side="top" align="end" className="w-[360px] p-1">
+          <div className="px-2 py-1.5 text-note font-medium text-muted-foreground">{t('footer.openSessions')}</div>
+          {(d.open ?? []).length === 0 ? (
+            <div className="px-2 pb-2 text-ui text-muted-foreground">{t('footer.noSession')}</div>
+          ) : (
+            (d.open ?? []).map((s) => (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => {
+                  setListOpen(false)
+                  onOpenSession(s)
+                }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui hover:bg-accent"
+              >
+                <StateIcon state={s.busy ? 'active' : 'pending'} muted={!s.busy} size={12} />
+                <span className="min-w-0 flex-1 truncate">{s.label}</span>
+                <span className="shrink-0 text-note text-muted-foreground">{s.busy ? t('footer.working') : t('footer.idle')}</span>
+              </button>
+            ))
+          )}
+        </PopoverContent>
+      </Popover>
       <span className="flex items-center gap-1.5" title={t('footer.memoryTitle')}>
         <Cpu className="size-3.5" />
         <span className="font-mono tabular-nums text-foreground/80">{gigabytes(d.memoryBytes)}</span>

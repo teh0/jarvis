@@ -626,7 +626,21 @@ export default function App(): React.JSX.Element {
         )}
       </div>
 
-      <Footer />
+      <Footer
+        onOpenSession={(s) => {
+          if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
+          if (s.kind === 'release') return setPage('releases')
+          if (s.kind === 'setup') {
+            const p = (projects ?? []).find((x) => x.path === s.target)
+            if (p) setSettingUp(p)
+            return
+          }
+          void window.atelier.localTickets().then((l) => {
+            const x = l.find((y) => y.id === s.target)
+            if (x) openTicket(x)
+          })
+        }}
+      />
 
       {/* Above the footer (32 px), not over it. */}
       <Toaster offset={{ bottom: 44, right: 16 }} />

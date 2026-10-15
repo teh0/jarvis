@@ -175,3 +175,15 @@ export type Memory = {
   /** its last change (ms): when it was learned, or last corrected */
   updated: number
 }
+
+/** An open Jarvis session, as the footer lists it: what it is, where a click leads, whether it works now. */
+export type FooterSession = {
+  key: string
+  kind: 'ticket' | 'release' | 'setup' | 'discussion'
+  /** where a click leads: the ticket's id, the release's id, the project's path, the discussion's session */
+  target: string
+  project: string
+  label: string
+  /** working right now; open but idle, it waits for the person */
+  busy: boolean
+}
