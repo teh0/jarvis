@@ -1490,6 +1490,10 @@
       "setup": "Fondation"
     },
     "openSessions": "Sessions ouvertes",
+    "previous": "Morceau précédent",
+    "next": "Morceau suivant",
+    "play": "Lecture",
+    "pause": "Pause",
     "noSession": "Aucune session ouverte.",
     "working": "au travail",
     "idle": "en attente",

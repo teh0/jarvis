@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cpu, ListTodo, MessagesSquare, Rocket, Sparkles, SquareTerminal } from 'lucide-react'
+import { Cpu, ListTodo, MessagesSquare, Pause, Play, Rocket, SkipBack, SkipForward, Sparkles, SquareTerminal } from 'lucide-react'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -64,6 +64,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
         ))
       )}
       <span className="flex-1" />
+      <MiniPlayer />
       {/* The sessions at work; a click lists every open one, each a way back to it. */}
       <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
@@ -142,3 +143,43 @@ function resetIn(iso: string | null): string {
 
 const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1024 ** 2)} Mo`
+
+type Playing = Awaited<ReturnType<Window['atelier']['spotify']['state']>>
+
+/**
+ * The Spotify app of the Mac, if it plays or pauses a track (main/spotify.ts): its cover, the track
+ * and the artist, and three buttons. Closed or stopped, nothing shows. Read every five seconds.
+ */
+function MiniPlayer(): React.JSX.Element | null {
+  const [p, setP] = useState<Playing>(null)
+  useEffect(() => {
+    // A Jarvis started before the player has no `spotify` yet.
+    if (typeof window.atelier.spotify?.state !== 'function') return
+    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [])
+  if (!p) return null
+  const send = (c: 'playpause' | 'next' | 'previous'): void => void window.atelier.spotify.command(c).then(setP)
+  const button = 'flex size-5 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground'
+  return (
+    <span className="flex min-w-0 items-center gap-2" title={`${p.track} — ${p.artist}`}>
+      {p.artwork && <img src={p.artwork} alt="" className="size-4 shrink-0 rounded-sm" />}
+      <span className="max-w-[220px] truncate">
+        <span className="text-foreground/80">{p.track}</span> · {p.artist}
+      </span>
+      <span className="flex items-center">
+        <button type="button" className={button} onClick={() => send('previous')} aria-label={t('footer.previous')}>
+          <SkipBack className="size-3" />
+        </button>
+        <button type="button" className={button} onClick={() => send('playpause')} aria-label={p.playing ? t('footer.pause') : t('footer.play')}>
+          {p.playing ? <Pause className="size-3" /> : <Play className="size-3" />}
+        </button>
+        <button type="button" className={button} onClick={() => send('next')} aria-label={t('footer.next')}>
+          <SkipForward className="size-3" />
+        </button>
+      </span>
+    </span>
+  )
+}

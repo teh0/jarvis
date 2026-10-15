@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { spotifyCommand, spotifyState } from './spotify.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -2540,6 +2541,9 @@ app.whenReady().then(() => {
       const name = declaredProjects().find((p) => p.path === t.project)?.name ?? ''
       return [{ key, kind: 'ticket', target: t.id, project: t.project, label: `${shortId(name, t.number ?? 0)} · ${t.title.trim()}`, busy }]
     })
+
+  ipcMain.handle('spotify:state', () => spotifyState())
+  ipcMain.handle('spotify:command', (_e, c: 'playpause' | 'next' | 'previous') => spotifyCommand(c))
 
   ipcMain.handle('footer:read', async () => {
     const open = openSessions()
