@@ -43,9 +43,6 @@ export type StackHit = {
   stack: string
   /** the file that produced this verdict — nothing is guessed */
   evidence: string
-  skill: string
-  /** is the skill actually installed on this machine? we don't promise a missing tool */
-  skillInstalled: boolean
 }
 
 /**

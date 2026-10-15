@@ -1,10 +1,9 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
-vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
 import { findRepos, initRepo, pickedFolder, read, scopes } from './projects.js'
 

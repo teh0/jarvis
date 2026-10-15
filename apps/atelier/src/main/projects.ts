@@ -2,8 +2,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
-import { skillInstalled } from './skills.js'
-import { skillOf, type Stack } from '../shared/stacks.js'
+import type { Stack } from '../shared/stacks.js'
 import type { Scope, ScopeKind, Project, GitState, PickedFolder } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
@@ -217,10 +216,7 @@ function detect(dir: string, path: string): Found | null {
  */
 const toScope = (path: string, f: Found): Scope => ({
   path,
-  stacks: f.hits.map((h) => {
-    const skill = skillOf(h.stack)
-    return { ...h, skill, skillInstalled: skill !== '—' && skillInstalled(skill) }
-  }),
+  stacks: f.hits,
   kind: f.kind,
   kindEvidence: f.kindEvidence,
 })
