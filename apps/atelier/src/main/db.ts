@@ -1,16 +1,13 @@
 import { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
-import type { Inventory, ScopeKind } from '../shared/types.js'
+import type { Inventory } from '../shared/types.js'
 import type {
   ProjectRow,
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
-import type { ScopeChoice } from '../shared/setup.js'
-import type { CreationRow, Decision } from '../shared/creation.js'
-import type { CreationStepRow, CreationTodoRow, PlanStep, Todo } from '../shared/creationPlan.js'
 
 /**
  * What the database keeps: what the app OBSERVES, and since 2026-10-07 what it
@@ -954,6 +951,25 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // Projects are added through their setup session now (Theo, 2026-10-15): the old creation
+    // flow (its draft, decisions, run steps and boxes), the old project sheet and its history,
+    // the set-up tunnel's step, workflows and sub-project choices — nothing reads them any more.
+    // A project's sub-projects are what the detection sees in its repo.
+    name: 'drop the old creation flow and project sheets',
+    run: (d) =>
+      d.exec(`
+        drop table if exists creation_todo;
+        drop table if exists creation_step;
+        drop table if exists creation_decision;
+        drop table if exists creation;
+        drop table if exists sheet_history;
+        drop table if exists project_sheet;
+        drop table if exists project_workflow;
+        drop table if exists project_scope;
+        drop table if exists project_setup;
+      `),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1147,179 +1163,6 @@ export function forgetProject(path: string): void {
   const d = open(dbPath())
   d.prepare('delete from project where path = ?').run(path)
   d.prepare('delete from project_repo where project = ?').run(path)
-  d.prepare('delete from project_setup where project = ?').run(path)
-  d.prepare('delete from project_scope where project = ?').run(path)
-  // Rows an older Jarvis wrote (« Les workflows »): nothing reads them, they go with the project.
-  d.prepare('delete from project_workflow where project = ?').run(path)
-}
-
-/** What was decided at « Ce qu'on a trouvé ». */
-export function scopeChoices(project: string): ScopeChoice[] {
-  const rows = open(dbPath())
-    .prepare('select path, kept, kind, added from project_scope where project = ? order by rowid')
-    .all(project) as { path: string; kept: number; kind: string; added: number }[]
-  return rows.map((r) => ({ path: r.path, kept: !!r.kept, kind: r.kind as ScopeKind, added: !!r.added }))
-}
-
-export function setScopeChoices(project: string, choices: ScopeChoice[]): void {
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from project_scope where project = ?').run(project)
-    const row = d.prepare('insert or replace into project_scope (project, path, kept, kind, added) values (?, ?, ?, ?, ?)')
-    for (const c of choices) row.run(project, c.path, c.kept ? 1 : 0, c.kind, c.added ? 1 : 0)
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
-// ── Creating a project with the AI (ticket 15) ───────────────────────────
-
-/**
- * The open creation draft, made if there is none: one at a time, found again
- * when you come back.
- */
-export function openCreation(): CreationRow {
-  const d = open(dbPath())
-  // A creation being run, or created and not yet closed, stays on screen.
-  const found = d
-    .prepare("select * from creation where state in ('open', 'creating', 'created') and mode = 'create' order by id desc limit 1")
-    .get() as CreationRow | undefined
-  if (found) return found
-  const now = new Date().toISOString()
-  const { lastInsertRowid } = d
-    .prepare("insert into creation (state, mode, session, folder, created_at, updated_at) values ('open', 'create', '', '', ?, ?)")
-    .run(now, now)
-  return d.prepare('select * from creation where id = ?').get(lastInsertRowid) as CreationRow
-}
-
-export function creation(id: number): CreationRow | null {
-  return (open(dbPath()).prepare('select * from creation where id = ?').get(id) as CreationRow | undefined) ?? null
-}
-
-export function setCreationSession(id: number, session: string, folder: string): void {
-  open(dbPath())
-    .prepare('update creation set session = ?, folder = ?, updated_at = ? where id = ?')
-    .run(session, folder, new Date().toISOString(), id)
-}
-
-export function abandonCreation(id: number): void {
-  open(dbPath())
-    .prepare("update creation set state = 'abandoned', updated_at = ? where id = ? and state = 'open'")
-    .run(new Date().toISOString(), id)
-}
-
-/** A proposal you accepted as it is: kept, still the AI's, its why intact. */
-export function acceptDecision(id: number, key: string): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.prepare("update creation_decision set state = 'kept', updated_at = ? where creation = ? and key = ?").run(now, id, key)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-}
-
-/** A draft's decisions, in the order they were first written. */
-export function creationDecisions(id: number): Decision[] {
-  return open(dbPath())
-    .prepare('select key, label, value, why, state, by, position, updated_at, data, proof from creation_decision where creation = ? order by position, key')
-    .all(id) as Decision[]
-}
-
-/** A value you corrected: kept, by you; the AI's why no longer holds. */
-export function keepDecision(id: number, key: string, value: string): void {
-  const now = new Date().toISOString()
-  const d = open(dbPath())
-  d.prepare(
-    "update creation_decision set value = ?, state = 'kept', by = 'you', why = '', updated_at = ? where creation = ? and key = ?",
-  ).run(value, now, id, key)
-  d.prepare('update creation set updated_at = ? where id = ?').run(now, id)
-}
-
-// ── Creating the project for real (ticket 16) ───────────────────────────
-
-/** The draft moves on: creating, back to open on a failure, created, closed. */
-export function setCreationState(id: number, state: CreationRow['state'], run?: { project: string; github: boolean }): void {
-  const d = open(dbPath())
-  const now = new Date().toISOString()
-  d.prepare('update creation set state = ?, updated_at = ? where id = ?').run(state, now, id)
-  if (run) d.prepare('update creation set project = ?, github = ? where id = ?').run(run.project, run.github ? 1 : 0, id)
-}
-
-/** A new run replaces the last one: its steps, all to do, and the boxes left to you. */
-export function saveCreationRun(id: number, steps: PlanStep[], todos: Todo[]): void {
-  const d = open(dbPath())
-  d.exec('begin')
-  try {
-    d.prepare('delete from creation_step where creation = ?').run(id)
-    d.prepare('delete from creation_todo where creation = ?').run(id)
-    const step = d.prepare("insert into creation_step (creation, position, spec, state) values (?, ?, ?, 'todo')")
-    steps.forEach((s, i) => step.run(id, i, JSON.stringify(s)))
-    const todo = d.prepare('insert into creation_todo (creation, id, label, command, position) values (?, ?, ?, ?, ?)')
-    todos.forEach((x, i) => todo.run(id, x.id, x.label, x.command, i))
-    d.exec('commit')
-  } catch (e) {
-    d.exec('rollback')
-    throw e
-  }
-}
-
-export function setCreationStep(
-  id: number,
-  position: number,
-  r: Pick<CreationStepRow, 'state' | 'code' | 'output'> & Partial<Pick<CreationStepRow, 'started_at' | 'ended_at'>>,
-): void {
-  open(dbPath())
-    .prepare(
-      `update creation_step set state = ?, code = ?, output = ?,
-         started_at = coalesce(?, started_at), ended_at = ? where creation = ? and position = ?`,
-    )
-    .run(r.state, r.code, r.output, r.started_at ?? null, r.ended_at ?? null, id, position)
-}
-
-/** The last run of a draft; null before the first. */
-export function creationRun(id: number): { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null {
-  const d = open(dbPath())
-  const rows = d
-    .prepare('select position, spec, state, code, output, started_at, ended_at from creation_step where creation = ? order by position')
-    .all(id) as { position: number; spec: string; state: CreationStepRow['state']; code: number | null; output: string; started_at: string | null; ended_at: string | null }[]
-  if (rows.length === 0) return null
-  const todos = d
-    .prepare('select id, label, command, done from creation_todo where creation = ? order by position')
-    .all(id) as { id: string; label: string; command: string; done: number }[]
-  return {
-    steps: rows.map(({ spec, ...r }) => ({ ...(JSON.parse(spec) as PlanStep), ...r })),
-    todos: todos.map((x) => ({ ...x, done: !!x.done })),
-  }
-}
-
-export function setCreationTodo(id: number, todo: string, done: boolean): void {
-  open(dbPath()).prepare('update creation_todo set done = ? where creation = ? and id = ?').run(done ? 1 : 0, id, todo)
-}
-
-/** The decisions now exist: created, each with its proof. Those without one stay as they were. */
-export function markDecisionsCreated(id: number, proofs: Record<string, string>): void {
-  const d = open(dbPath())
-  const now = new Date().toISOString()
-  const row = d.prepare("update creation_decision set state = 'created', proof = ?, updated_at = ? where creation = ? and key = ?")
-  for (const [key, proof] of Object.entries(proofs)) row.run(proof, now, id, key)
-}
-
-/**
- * At launch, a run left « creating » lost its process with the previous
- * Jarvis: its running step failed, interrupted, and the draft is open again.
- */
-export function recoverInterruptedCreations(reason: string): void {
-  const d = open(dbPath())
-  const ids = (d.prepare("select id from creation where state = 'creating'").all() as { id: number }[]).map((r) => r.id)
-  for (const id of ids) {
-    d.prepare("update creation_step set state = 'failed', output = output || ?, ended_at = ? where creation = ? and state = 'running'").run(
-      reason,
-      new Date().toISOString(),
-      id,
-    )
-    setCreationState(id, 'open')
-  }
 }
 
 export function setting(key: string, fallback: string): string {
@@ -1632,21 +1475,6 @@ export function addFigmaAccount(name: string): FigmaAccount[] {
     .run(clean, slug, new Date().toISOString())
   if (rows.length === 0) db.prepare('update figma_file set account = ? where account is null').run(lastInsertRowid as number)
   return figmaAccounts()
-}
-
-/**
- * The account a creation draft's Figma link was attached to: its `data` carries
- * the account's slug (`{"account":"basta"}`, written by creation_figma_set).
- * Null without one, or for an account removed since.
- */
-export function figmaAccountOfData(data: string): number | null {
-  let slug = ''
-  try {
-    slug = String((JSON.parse(data || '{}') as { account?: unknown }).account ?? '')
-  } catch {
-    return null
-  }
-  return slug ? (accountRows().find((r) => r.slug === slug)?.id ?? null) : null
 }
 
 /** Remove an account and its token; its links go back to « no account » (the first one). */

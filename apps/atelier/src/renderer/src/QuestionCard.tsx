@@ -4,7 +4,7 @@ import { t } from '../../shared/i18n'
 import { AskView, optionLabel } from './AskView'
 
 /**
- * The question that waits, in the conversation where you act (the chat, the creation): the round
+ * The question that waits, in the conversation where you act (the chat): the round
  * one question at a time, laid out as everywhere (AskView); « Passer » takes the recommendation.
  * The round goes out whole, as for a ticket.
  */

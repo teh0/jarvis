@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, FolderNode, ScreenRequest } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -14,27 +14,6 @@ import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseProgress, ReleaseRow } from '../shared/release.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
-import type { CreationRow, Decision } from '../shared/creation.js'
-import type { ConversationLine } from '../shared/conversation.js'
-import type { CreationStepRow, CreationTodoRow } from '../shared/creationPlan.js'
-
-/** The creation screen's facts: the draft, its decisions, its session and its conversation. */
-export type CreationStatus = {
-  creation: CreationRow
-  decisions: Decision[]
-  alive: boolean
-  busy: boolean
-  asks: Ask[]
-  lines: ConversationLine[]
-  workedMs: number
-  tokens: number
-  /** the last run of « Créer »; null before */
-  run: { steps: CreationStepRow[]; todos: CreationTodoRow[] } | null
-  /** the project is in Jarvis already */
-  declared: boolean
-  /** its GitHub repo, `owner/repo`; null without one */
-  github: string | null
-}
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -319,29 +298,6 @@ const atelier = {
   /** Stop a running release: marked failed, its session cut. */
   stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
 
-  /** Creating a project with the AI: the open draft and its session, made on first read. */
-  creation: (): Promise<CreationStatus> => ipcRenderer.invoke('creation:read'),
-  /** Your message to the creation session; the first one starts it. */
-  creationSend: (text: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:send', text),
-  /** A value corrected on screen: kept, and the session hears of it. */
-  creationEdit: (key: string, value: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('creation:edit', key, value),
-  /** Interrupt the creation session's turn. */
-  creationStop: (): Promise<void> => ipcRenderer.invoke('creation:stop'),
-  /** « Créer »: runs the plan you read, exactly; refused if it changed meanwhile. */
-  creationCreate: (github: boolean, commands: string[]): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('creation:create', github, commands),
-  /** Resume the run at the step that failed. */
-  creationResume: (): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('creation:resume'),
-  creationTodo: (id: string, done: boolean): Promise<void> => ipcRenderer.invoke('creation:todo', id, done),
-  /** Close a created project's screen. */
-  creationClose: (): Promise<void> => ipcRenderer.invoke('creation:close'),
-  /** Abandon the draft and its session; the next read starts a new one. */
-  creationRestart: (): Promise<void> => ipcRenderer.invoke('creation:restart'),
-  /** A proposal accepted as it is. */
-  creationAccept: (key: string): Promise<void> => ipcRenderer.invoke('creation:accept', key),
-  /** The project's folders, as Jarvis makes them. */
-  creationFolders: (): Promise<FolderNode[]> => ipcRenderer.invoke('creation:folders'),
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),

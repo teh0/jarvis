@@ -105,9 +105,6 @@ export type RepoLink = {
 /** An editor installed on the machine. `opensAtLine`: it can open at a given line. */
 export type Editor = { id: string; name: string; path: string; opensAtLine: boolean }
 
-/** A folder of a project, for the tree of « Ce qu'on a trouvé »: `path` ends with '/'. */
-export type FolderNode = { path: string; name: string; children: FolderNode[] }
-
 /** A folder picked in the Finder at « Le dossier ». */
 export type PickedFolder = {
   path: string

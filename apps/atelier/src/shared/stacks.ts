@@ -1,4 +1,3 @@
-import type { Scope } from './types.js'
 
 /**
  * The stack catalogue. A single table that gives, for each stack: its logo,
@@ -60,5 +59,3 @@ export const stackInfo = (stack: string): StackInfo | null =>
 /** A stack's skill, or '—' if it has none. */
 export const skillOf = (stack: string): string => stackInfo(stack)?.skill ?? '—'
 
-/** Tools and examples are shown unchecked: the human keeps them in one click. */
-export const checkedByDefault = (scope: Scope): boolean => scope.kind === 'app' || scope.kind === 'library'

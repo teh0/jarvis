@@ -5,11 +5,10 @@ import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
-import { catalogueForSessions, type McpContext } from '../shared/mcp.js'
+import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting,
-  scopeChoices,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, writeBody,
   setRequest, takeRequest,
@@ -17,13 +16,8 @@ import {
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
   recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests,
-  openCreation, creation, setCreationSession, abandonCreation, creationDecisions, keepDecision,
-  setCreationState, saveCreationRun, setCreationStep, creationRun, setCreationTodo, recoverInterruptedCreations,
-  acceptDecision,
   setDriver, setLife, takePendingSecrets,
 } from './db.js'
-import { planOf } from '../shared/creationPlan.js'
-import { execute, spawnRunner, declareCreated, createFirstTickets, type StepOutcome } from './creationRun.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
@@ -81,25 +75,22 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
-  figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView, figmaAccountOfData,
+  figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
-import { accountOfLink, figmaChoices, fileKeyOf, isFigmaLink, nodeIdOf } from '../shared/figma.js'
+import { figmaChoices, fileKeyOf, nodeIdOf } from '../shared/figma.js'
 
 /**
  * What a session gets of Figma: one Framelink per account concerned that has
  * an MCP access (in its MCP file, the token as `${VAR}`), the tokens in the
  * `claude` process environment only, and the note saying which server reads
- * which file. `everyAccount`: the init, which reads the design as soon as a
- * link is attached, before Jarvis can know its account.
+ * which file.
  */
 function figmaForSession(
   files: { name: string; link: string; account: number | null }[],
-  everyAccount = false,
 ): { servers: Record<string, unknown>; env: Record<string, string>; note: string } {
-  const accounts = figmaAccounts()
-  const wanted = everyAccount ? accounts.map((a) => a.id) : files.flatMap((f) => (f.account == null ? [] : [f.account]))
+  const wanted = files.flatMap((f) => (f.account == null ? [] : [f.account]))
   if (wanted.length === 0 && files.length === 0) return { servers: {}, env: {}, note: '' }
   const s = sessionFigma(wanted, electronCipher)
   const note = figmaNote(files, s.slugs)
@@ -147,10 +138,9 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {
-  read, DEFAULT_ROOT, scopes, detectedScopes, addedScope, slugOf, pickedFolder, initRepo, isMonorepo, folderTree,
-  githubSlug,
+  read, DEFAULT_ROOT, scopes, slugOf, pickedFolder, initRepo,
 } from './projects.js'
-import { foundRows, keptScopes, subProjectsRole, type FoundRow } from '../shared/setup.js'
+import { subProjectsRole } from '../shared/setup.js'
 import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
@@ -171,43 +161,19 @@ import { maskable, redact, redactDeep } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
 import { cleanupRole, CLEANUP_KICKOFF } from './cleanup.js'
-import { creationRole, CREATION_ALLOWED_TOOLS, CREATION_DENIED_TOOLS } from './creation.js'
-import {
-  applyEdit, tokenVarsOf, creationIdFromKey, CREATION_FOLDER_ID, CREATION_KICKOFF, CREATION_TERMINAL_KEY,
-  type CreationRow,
-} from '../shared/creation.js'
 import { setStudioGuardrails } from '../shared/demo.js'
-import { ingestConversation, newConversation, type ConversationState } from '../shared/conversation.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 
-/**
- * A project's sub-projects: what the detection sees now, corrected by the
- * choices stored for it, plus the folders added by hand.
- */
-const foundOf = (project: string): FoundRow[] => {
-  const choices = scopeChoices(project)
-  const added = choices.filter((c) => c.added).map((c) => addedScope(project, c.path))
-  return foundRows(detectedScopes(project), choices, added)
-}
-
-/** A declared project's sub-projects, the ones kept at « Ce qu'on a trouvé ». */
+/** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
   const d = declaredProjects().find((x) => x.path === path)
   return (d && projectOf(d.path, d.slug)?.scopes) || []
 }
 
-/**
- * A declared project, read on disk. The choices stored for it drive its
- * sub-projects; a project without choices keeps what the detection sees.
- */
-const projectOf = (path: string, slug: string): Project | null => {
-  const p = read(path, slug)
-  if (!p) return null
-  const scopes = scopeChoices(path).length > 0 ? keptScopes(foundOf(path)) : p.scopes
-  return { ...p, scopes, monorepo: isMonorepo(scopes) }
-}
+/** A declared project, read on disk: its sub-projects are what the detection sees now. */
+const projectOf = (path: string, slug: string): Project | null => read(path, slug)
 
 /** A project's secrets, for a session's or a command's environment (never shown, never written in the repo). */
 const projectSecrets = (project: string): Record<string, string> => {
@@ -1305,9 +1271,6 @@ app.whenReady().then(() => {
     }
     // Nor a discussion: its button starts it. The screen only reattaches.
     if (isProjectSessionKey(key)) return { session: projectSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }
-    // Nor a creation: your first message starts it. The screen only reattaches.
-    const creationId = creationIdFromKey(key)
-    if (creationId !== null) return { session: creation(creationId)?.session ?? '', kickoff: '', worktree: '', branch: '' }
     return openTerminal(toScreen(e), key, d)
   })
 
@@ -2255,289 +2218,6 @@ app.whenReady().then(() => {
       toAllWindows('term:onExit', key, 0)
     }
   }, 1500)
-
-  // ── Creating a project with the AI (.scratch/onboarding-tickets/issues/15) ─
-
-  /**
-   * The creation session's conversation, read from its transcript where we
-   * left it. The screen gets it whole on every poll: it's a conversation, not
-   * a ticket session's thousands of events.
-   */
-  const creationConversations = new Map<string, { path: string | null; offset: number; state: ConversationState }>()
-  const conversationOf = (session: string): ConversationState => {
-    let c = creationConversations.get(session)
-    if (!c) {
-      c = { path: null, offset: 0, state: newConversation() }
-      creationConversations.set(session, c)
-    }
-    c.path ??= transcript.transcriptPath(session)
-    if (c.path) {
-      const r = thread.newLines(c.path, c.offset)
-      // Rewritten: `newLines` reread it from the start, so do we.
-      if (r.restarted) c.state = newConversation()
-      for (const l of r.lines) ingestConversation(c.state, l)
-      c.offset = r.offset
-    }
-    return c.state
-  }
-
-  /** A repo's GitHub slug, read at most every half-minute: the screen polls. */
-  const slugCache = new Map<string, { at: number; slug: string | null }>()
-  const cachedSlug = (path: string): string | null => {
-    const hit = slugCache.get(path)
-    if (hit && Date.now() - hit.at < 30_000) return hit.slug
-    const slug = githubSlug(path)
-    slugCache.set(path, { at: Date.now(), slug })
-    return slug
-  }
-
-  /** Everything the creation screen shows, read from the facts. */
-  const creationStatus = (c: CreationRow) => {
-    const key = CREATION_TERMINAL_KEY(c.id)
-    const folderId = CREATION_FOLDER_ID(c.id)
-    const alive = sessions.alive().includes(key)
-    // A session whose terminal is dead no longer answers nor waits.
-    const closed = new Set(alive || !c.session ? [] : [c.session])
-    const conversation = c.session ? conversationOf(c.session) : null
-    return {
-      creation: c,
-      decisions: creationDecisions(c.id),
-      alive,
-      busy: alive && draft.busySessions(folderId, closed).includes(c.session),
-      asks: draft.pendingAsks(folderId, closed),
-      lines: conversation?.lines ?? [],
-      workedMs: conversation?.workedMs ?? 0,
-      tokens: c.session ? (transcript.consumption(c.session)?.total ?? 0) : 0,
-      run: creationRun(c.id),
-      // What « Prêt pour un premier ticket » reads beyond the draft (ticket 17).
-      declared: c.project !== '' && declaredProjects().some((x) => x.path === c.project),
-      github: c.project ? cachedSlug(c.project) : null,
-    }
-  }
-
-  /**
-   * Start (or resume) the creation session ON YOUR MESSAGE: it goes as the
-   * command's last argument, like every kickoff here — typing it into a TUI
-   * not yet ready was a gamble. Same machinery as the other sessions:
-   * terminal, role in the system prompt, the atelier's MCP server alone,
-   * hooks. Its folder is empty and belongs to Jarvis: it creates nothing.
-   */
-  const startCreationSession = (c: CreationRow, message: string): void => {
-    const key = CREATION_TERMINAL_KEY(c.id)
-    const folderId = CREATION_FOLDER_ID(c.id)
-    mkdirSync(draft.folderOf(folderId), { recursive: true })
-    // The MCP server reads the catalogue there: it can't import it.
-    writeFileSync(join(draft.folderOf(folderId), 'mcp-catalogue.json'), JSON.stringify(catalogueForSessions()), 'utf8')
-    // It runs in an empty folder of Jarvis's.
-    const cwd = c.folder || join(app.getPath('userData'), 'creations', folderId)
-    mkdirSync(cwd, { recursive: true })
-    // A new folder of Jarvis's: without this, Claude Code waits on « Do you trust this folder? ».
-    if (cwd.startsWith(join(app.getPath('userData'), 'creations'))) trustFolder(cwd)
-    // A session killed before its first turn has nothing to resume.
-    const resuming = c.session !== '' && transcript.transcriptExists(c.session)
-    const session = resuming ? c.session : randomUUID()
-    setCreationSession(c.id, session, cwd)
-    const note = resuming ? draft.takeResumeNote(folderId, session) : null
-    const prompt = resuming
-      ? [note, message].filter(Boolean).join('\n\n')
-      : `${CREATION_KICKOFF}\n\n${message}`
-    const plugin = pluginDir()
-    // Figma first (methods/creation.md): every account with an MCP access is
-    // there from the start, so the design is read as soon as its link is
-    // attached, before the parts are proposed.
-    const accounts = figmaAccounts()
-    const drafted = creationDecisions(c.id)
-      .filter((x) => x.key.startsWith('figma.') && isFigmaLink(x.value))
-      .map((x) => ({ name: x.label || x.value, link: x.value, account: figmaAccountOfData(x.data) ?? accountOfLink(null, accounts) }))
-    const already = projectDesigns('').filter((f) => !drafted.some((d) => d.link === f.link))
-    const figma = figmaForSession([...drafted, ...already], true)
-    terminal.open(
-      key,
-      {
-        cwd,
-        command: 'claude',
-        args: [
-          ...(resuming ? ['--resume', session] : ['--session-id', session]),
-          '--append-system-prompt', [creationRole(), figma.note].filter(Boolean).join('\n\n'),
-          '--allowedTools', CREATION_ALLOWED_TOOLS,
-          // It creates nothing: no writing, no shell, removed from its context.
-          '--disallowedTools', CREATION_DENIED_TOOLS,
-          '--settings', draft.settingsFile(folderId, false, 'creation'),
-          '--mcp-config',
-          draft.mcpConfig(
-            folderId,
-            cwd,
-            {
-              phase: 'creation',
-              session,
-              server: mcpServerPath(),
-              dbPath: process.env['ATELIER_BASE'] ?? '',
-            },
-            figma.servers,
-          ),
-          '--strict-mcp-config',
-          '--setting-sources', 'project',
-          ...(plugin ? ['--plugin-dir', plugin] : []),
-          '--dangerously-skip-permissions',
-          // Last: `--disallowedTools` is variadic (see openTerminal).
-          prompt,
-        ],
-        cols: 120,
-        rows: 32,
-        env: { ...draft.SESSION_ENV, ...figma.env },
-      },
-      (text) => toAllWindows('term:onData', key, text),
-      (code) => {
-        draft.clearBusy(folderId, session)
-        draft.clearAsks(folderId, session)
-        toAllWindows('term:onExit', key, code)
-      },
-    )
-  }
-
-  /** The open draft and its session, as the screen shows them; opening the screen makes the draft. */
-  ipcMain.handle('creation:read', () => creationStatus(openCreation()))
-
-  /** Your message: to the running session, or starting (resuming) it. */
-  ipcMain.handle('creation:send', (_e, text: string) => {
-    const message = String(text ?? '').trim()
-    if (!message) return { ok: false, reason: '' }
-    const c = openCreation()
-    const key = CREATION_TERMINAL_KEY(c.id)
-    try {
-      if (sessions.alive().includes(key)) sessions.send(key, message)
-      else startCreationSession(c, message)
-      return { ok: true, reason: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
-    }
-  })
-
-  /**
-   * A value corrected on the right: kept, by you, and the session hears of it
-   * as a message — now if it runs, otherwise when it resumes.
-   */
-  ipcMain.handle('creation:edit', (_e, key: string, value: string) => {
-    const c = openCreation()
-    const r = applyEdit(creationDecisions(c.id), key, value)
-    if (!r.ok) return r
-    keepDecision(c.id, key, r.decision.value)
-    const termKey = CREATION_TERMINAL_KEY(c.id)
-    const folderId = CREATION_FOLDER_ID(c.id)
-    if (sessions.alive().includes(termKey)) sessions.send(termKey, r.message)
-    else if (c.session) draft.setResumeNote(folderId, c.session, [draft.takeResumeNote(folderId, c.session), r.message].filter(Boolean).join('\n\n'))
-    return { ok: true, reason: '' }
-  })
-
-  /** Interrupt the session's turn, as Esc does in its terminal. */
-  ipcMain.handle('creation:stop', () => terminal.interrupt(CREATION_TERMINAL_KEY(openCreation().id)))
-
-  /** Start over: the session stops, the draft is abandoned; nothing was created. */
-  ipcMain.handle('creation:restart', () => {
-    const c = openCreation()
-    const key = CREATION_TERMINAL_KEY(c.id)
-    sessions.close(key)
-    if (c.session) {
-      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
-      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
-    }
-    abandonCreation(c.id)
-    toAllWindows('term:onExit', key, 0)
-  })
-
-  // ── Creating the project for real (.scratch/onboarding-tickets/issues/16) ─
-
-  // A run cut off with the previous Jarvis: its step failed, the draft is open again.
-  recoverInterruptedCreations(`\n${tr('creation.run.interrupted')}`)
-
-  /**
-   * Run a draft's plan from a step: the main process does it, never the
-   * session. Each step lands in the database as it starts and ends; the
-   * screen reads it like the rest.
-   */
-  const runCreation = (id: number, from: number): void => {
-    const c = creation(id)
-    const run = creationRun(id)
-    if (!c || !run) return
-    const steps = run.steps.map(({ position: _p, state: _s, code: _c, output: _o, started_at: _a, ended_at: _e, ...spec }) => spec)
-    // What already went through, for the proofs (the commit, the repo).
-    const previous: Record<string, StepOutcome> = {}
-    for (const x of run.steps.slice(0, from))
-      if (x.state === 'done' || x.state === 'skipped') previous[x.id] = { state: x.state, code: x.code, output: x.output }
-    setCreationState(id, 'creating')
-    void execute(steps, c.project, from, {
-      run: spawnRunner,
-      decisions: () => creationDecisions(id),
-      declare: (outputs) => declareCreated(id, c.project, creationDecisions(id), steps, outputs),
-      tickets: () => createFirstTickets(id, c.project, creationDecisions(id)),
-      report: (i, x) => {
-        const now = new Date().toISOString()
-        setCreationStep(id, i, x.state === 'running' ? { ...x, started_at: now, ended_at: null } : { ...x, ended_at: now })
-      },
-    }, previous)
-      .then(({ failed }) => setCreationState(id, failed === null ? 'created' : 'open'))
-      .catch(() => setCreationState(id, 'open'))
-  }
-
-  /**
-   * « Créer »: the dialog was the only authorization. The plan is read again
-   * from the draft; if it is not the list you just read (the session wrote
-   * meanwhile), nothing runs.
-   */
-  ipcMain.handle('creation:create', (_e, github: boolean, shownCommands: string[]) => {
-    const c = openCreation()
-    if (c.state !== 'open') return { ok: false, reason: 'state' }
-    const decisions = creationDecisions(c.id)
-    const env = Object.fromEntries(tokenVarsOf(decisions).map((v) => [v, Boolean(process.env[v])]))
-    const plan = planOf(decisions, { github: !!github, home: homedir(), env })
-    if (plan.missing.length > 0) return { ok: false, reason: 'missing' }
-    const commands = plan.steps.map((x) => x.command)
-    if (JSON.stringify(commands) !== JSON.stringify(shownCommands)) return { ok: false, reason: 'changed' }
-    saveCreationRun(c.id, plan.steps, plan.todos)
-    setCreationState(c.id, 'creating', { project: plan.root, github: !!github })
-    // The session's tools refuse while it runs: nothing changes under the run.
-    runCreation(c.id, 0)
-    return { ok: true, reason: '' }
-  })
-
-  /** Resume at the step that failed, once you fixed its cause. */
-  ipcMain.handle('creation:resume', () => {
-    const c = openCreation()
-    const failed = creationRun(c.id)?.steps.find((x) => x.state === 'failed')
-    if (c.state !== 'open' || !failed) return { ok: false, reason: 'state' }
-    runCreation(c.id, failed.position)
-    return { ok: true, reason: '' }
-  })
-
-  /** A box you checked: done by you. */
-  ipcMain.handle('creation:todo', (_e, todo: string, done: boolean) => setCreationTodo(openCreation().id, todo, !!done))
-
-  /** Close a created project's screen: the next « Nouveau projet » starts empty. */
-  ipcMain.handle('creation:close', () => {
-    const c = openCreation()
-    if (c.state !== 'created') return
-    const key = CREATION_TERMINAL_KEY(c.id)
-    sessions.close(key)
-    if (c.session) {
-      draft.clearBusy(CREATION_FOLDER_ID(c.id), c.session)
-      draft.clearAsks(CREATION_FOLDER_ID(c.id), c.session)
-    }
-    setCreationState(c.id, 'closed')
-    toAllWindows('term:onExit', key, 0)
-  })
-
-  /** The project's folders once Jarvis starts making them. */
-  ipcMain.handle('creation:folders', () => {
-    const c = openCreation()
-    if (c.state !== 'creating' && c.state !== 'created') return []
-    return c.project ? folderTree(c.project) : []
-  })
-
-  /** A proposal accepted as it is. */
-  ipcMain.handle('creation:accept', (_e, key: string) => {
-    const c = openCreation()
-    if (creationDecisions(c.id).some((x) => x.key === key)) acceptDecision(c.id, key)
-  })
 
   setInterval(() => {
     closeDeadDemo()

@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import { skillInstalled } from './skills.js'
 import { skillOf, type Stack } from '../shared/stacks.js'
-import type { Scope, ScopeKind, Project, GitState, PickedFolder, FolderNode } from '../shared/types.js'
+import type { Scope, ScopeKind, Project, GitState, PickedFolder } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
@@ -327,52 +327,6 @@ export function read(path: string, declaredSlug = ''): Project | null {
     scopes: p,
     monorepo: isMonorepo(p),
   }
-}
-
-/** What the detection sees in a repo now, before any choice. */
-export const detectedScopes = (repo: string): Scope[] => scopes(repo)
-
-/**
- * A folder added by hand at « Ce qu'on a trouvé », read on disk. When the
- * detection recognizes nothing, it is still a sub-project, without a stack:
- * we say it was added by hand rather than invent one.
- */
-export function addedScope(repo: string, path: string): Scope {
-  const f = detect(join(repo, path), path) ?? {
-    hits: [{ stack: '—' as Stack, evidence: t('setup.found.addedByHand') }],
-    kind: 'app' as const,
-    kindEvidence: null,
-  }
-  return toScope(path, f)
-}
-
-/**
- * The project's folders, `depth` levels down, the same ones the detection walks
- * (dependencies, build output and hidden folders left out), sorted by name.
- * « Ce qu'on a trouvé » shows them as a tree, so a missed sub-project can be seen.
- */
-export function folderTree(repo: string, depth = 4, relative = ''): FolderNode[] {
-  if (depth === 0) return []
-  let entries: string[]
-  try {
-    entries = readdirSync(join(repo, relative))
-  } catch {
-    return []
-  }
-  return entries
-    .filter((e) => !skipped(e))
-    .filter((e) => {
-      try {
-        return statSync(join(repo, relative, e)).isDirectory()
-      } catch {
-        return false
-      }
-    })
-    .sort((a, b) => a.localeCompare(b))
-    .map((e) => {
-      const path = `${relative}${e}/`
-      return { path, name: e, children: folderTree(repo, depth - 1, path) }
-    })
 }
 
 /** The slug a folder takes as a project: its GitHub repo, otherwise its name. */

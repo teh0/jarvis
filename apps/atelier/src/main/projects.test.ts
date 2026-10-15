@@ -6,8 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 vi.mock('./skills.js', () => ({ skillInstalled: () => false }))
 
-import { addedScope, findRepos, folderTree, initRepo, pickedFolder, read, scopes } from './projects.js'
-import { checkedByDefault } from '../shared/stacks.js'
+import { findRepos, initRepo, pickedFolder, read, scopes } from './projects.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
 function tree(files: Record<string, string | object>): string {
@@ -296,36 +295,7 @@ describe('scopes: the studio repos', () => {
   })
 })
 
-describe('checkedByDefault', () => {
-  it('leaves tools and examples unchecked, apps and libraries checked', () => {
-    const root = tree({
-      'apps/web/package.json': nextApp,
-      'packages/ui/package.json': { main: 'index.js' },
-      'labs/x/package.json': {},
-      'examples/demo/package.json': nextApp,
-    })
-    expect(scopes(root).map((s) => [s.path, checkedByDefault(s)])).toEqual([
-      ['apps/web/', true],
-      ['examples/demo/', false],
-      ['labs/x/', false],
-      ['packages/ui/', true],
-    ])
-  })
-})
-
 const folder = (): string => mkdtempSync(join(tmpdir(), 'atelier-projects-'))
-
-describe('a folder added by hand', () => {
-  it('takes the detected stack, or says it was added by hand', () => {
-    const repo = folder()
-    mkdirSync(join(repo, 'app', 'lib'), { recursive: true })
-    writeFileSync(join(repo, 'app', 'pubspec.yaml'), 'name: app')
-    writeFileSync(join(repo, 'app', 'lib', 'main.dart'), '')
-    mkdirSync(join(repo, 'docs'))
-    expect(addedScope(repo, 'app/')).toMatchObject({ path: 'app/', kind: 'app', stacks: [{ stack: 'Flutter', evidence: 'pubspec.yaml' }] })
-    expect(addedScope(repo, 'docs/')).toMatchObject({ path: 'docs/', stacks: [{ stack: '—', evidence: 'ajouté à la main', skill: '—' }] })
-  })
-})
 
 describe('a folder picked in the Finder', () => {
   it('says whether it is a git repo, and becomes one once initialized', () => {
@@ -340,21 +310,5 @@ describe('a folder picked in the Finder', () => {
     initRepo(dir)
     expect(read(dir)).toBeNull()
     expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet' })
-  })
-})
-
-describe('the folder tree of « Ce qu\'on a trouvé »', () => {
-  it('lists the folders, sorted, without dependencies nor hidden folders', () => {
-    const root = tree({
-      'services/auth/package.json': {},
-      'services/billing/package.json': {},
-      'apps/web/node_modules/x/package.json': {},
-      '.git/HEAD': 'ref',
-    })
-    const t = folderTree(root, 3)
-    expect(t.map((n) => n.path)).toEqual(['apps/', 'services/'])
-    expect(t[0].children.map((n) => n.path)).toEqual(['apps/web/'])
-    expect(t[0].children[0].children).toEqual([])
-    expect(t[1].children.map((n) => n.name)).toEqual(['auth', 'billing'])
   })
 })

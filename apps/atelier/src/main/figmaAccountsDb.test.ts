@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addFigmaAccount, addFigmaFile, figmaAccountOfData, figmaAccounts, figmaFiles, figmaTokenCipher, figmaView, removeFigmaAccount,
+  addFigmaAccount, addFigmaFile, figmaAccounts, figmaFiles, figmaTokenCipher, figmaView, removeFigmaAccount,
   setFigmaFileAccount, setFigmaToken, setFigmaTokenState, setFigmaView,
 } from './db.js'
 
@@ -42,15 +42,6 @@ describe('Figma accounts in the base', () => {
     expect(figmaAccounts().find((x) => x.id === a.id)!.token?.state).toBe('redo')
     setFigmaToken(a.id, { cipher: '', handle: '', addedAt: '', expiresAt: '' })
     expect(figmaAccounts().find((x) => x.id === a.id)!.token).toBeNull()
-  })
-
-  it('find the account of a creation draft’s link by its slug', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const a = addFigmaAccount('Draft Account').at(-1)!
-    expect(figmaAccountOfData(JSON.stringify({ account: a.slug }))).toBe(a.id)
-    expect(figmaAccountOfData(JSON.stringify({ account: 'gone' }))).toBeNull()
-    expect(figmaAccountOfData('')).toBeNull()
-    expect(figmaAccountOfData('not json')).toBeNull()
   })
 
   it('keep the screen looked at, one per ticket', () => {

@@ -2,16 +2,19 @@ import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import {
   STEP_NAMES, localTickets, migrate, viewAsSentence, withAddress, takeRequest, putTicket, setRequest,
-  declareProject, forgetProject, scopeChoices, setScopeChoices,
-  openCreation, setCreationSession, creationDecisions, keepDecision, abandonCreation, open, dbPath,
-  saveCreationRun, setCreationStep, creationRun, setCreationTodo, setCreationState, recoverInterruptedCreations,
+  declareProject, declaredProjects, forgetProject,
 } from './db.js'
 
 /**
  * The historical steps already ran on every real base; what can still break is
  * the last one. A base is rebuilt as it was just before it, filled the old way,
  * then migrated.
+ *
+ * The old creation flow, project sheet and set-up tables are dropped by a later
+ * step: their own steps are checked up to it.
  */
+const BEFORE_DROP = STEP_NAMES.indexOf('drop the old creation flow and project sheets')
+
 describe('the English migration', () => {
   it('renames tables, columns and stored values, and keeps the data', () => {
     const d = new DatabaseSync(':memory:')
@@ -33,7 +36,7 @@ describe('the English migration', () => {
     d.prepare("insert into livraison_ticket (livraison, ticket) values (1, 't1')").run()
     d.prepare("insert or replace into setting (key, value) values ('demo_depuis', '2026'), ('editeur', 'zed')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare('select phase, number, pr_state, pr_ci from ticket order by id').all()).toEqual([
       { phase: 'raw', number: 7, pr_state: 'OPEN', pr_ci: 'red' },
@@ -129,7 +132,7 @@ describe('the sheet in free-text parts', () => {
               ('/basta', 'launch', '', 'flutter run', 'demo', 't1', '', '2026-10-10')`,
     ).run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare("select * from project_sheet where project = '/basta'").get()).toMatchObject({
       view: 'Simulateur iOS et navigateur',
@@ -187,7 +190,7 @@ describe('the set-up migration', () => {
     migrate(d, STEP_NAMES.indexOf('project set-up: step reached, choices on sub-projects'))
     d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare('select path from project').all()).toEqual([{ path: '/basta' }])
     expect(d.prepare('select * from project_setup').all()).toEqual([])
@@ -201,7 +204,7 @@ describe('the step renamed mcp', () => {
     migrate(d, STEP_NAMES.indexOf('set-up step connections renamed mcp'))
     d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'connections', ''), ('/b', 'found', '')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare('select project, step from project_setup order by project').all()).toEqual([
       { project: '/a', step: 'mcp' },
@@ -216,7 +219,7 @@ describe('the step renamed workflows', () => {
     migrate(d, STEP_NAMES.indexOf('set-up step tools renamed workflows'))
     d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'tools', ''), ('/b', 'mcp', '')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare('select project, step from project_setup order by project').all()).toEqual([
       { project: '/a', step: 'workflows' },
@@ -225,122 +228,55 @@ describe('the step renamed workflows', () => {
   })
 })
 
-describe("a project's sub-projects", () => {
-  it('stores the choices on sub-projects, replaced as a whole', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    setScopeChoices('/p', [
-      { path: 'apps/mobile/', kept: true, kind: 'app', added: false },
-      { path: 'packages/ui/', kept: false, kind: 'library', added: false },
-    ])
-    setScopeChoices('/p', [{ path: 'tools/', kept: true, kind: 'app', added: true }])
-    expect(scopeChoices('/p')).toEqual([{ path: 'tools/', kept: true, kind: 'app', added: true }])
-  })
-
-  it('is forgotten with its project', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    declareProject('/gone', 'o/gone', 'gone')
-    setScopeChoices('/gone', [{ path: 'a/', kept: true, kind: 'app', added: false }])
-    forgetProject('/gone')
-    expect(scopeChoices('/gone')).toEqual([])
-  })
-})
-
-describe('the project creation draft', () => {
-  it('adds its tables to an existing base, empty', () => {
+describe('the creation flow and project sheet tables', () => {
+  it('add the creation tables to an existing base, empty', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project creation draft: decisions and their state'))
     d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
     expect(d.prepare('select path from project').all()).toEqual([{ path: '/basta' }])
     expect(d.prepare('select * from creation').all()).toEqual([])
     expect(d.prepare('select * from creation_decision').all()).toEqual([])
   })
 
-  it('keeps one open draft, found again when you come back', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const a = openCreation()
-    expect(a).toMatchObject({ state: 'open', session: '', folder: '' })
-    expect(openCreation().id).toBe(a.id)
-    setCreationSession(a.id, 's1', '/data/creations/creation-1')
-    expect(openCreation()).toMatchObject({ id: a.id, session: 's1', folder: '/data/creations/creation-1' })
-  })
-
-  it('keeps a decision you corrected, by you, without the AI’s why', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation()
-    open(dbPath())
-      .prepare(
-        `insert into creation_decision (creation, key, label, value, why, state, by, position, updated_at)
-         values (?, 'project.name', '', 'fitcoach', 'tiré de ta description', 'proposed', 'ai', 1, ''),
-                (?, 'part.mobile', 'App mobile', 'apps/mobile', 'les clients', 'proposed', 'ai', 2, '')`,
-      )
-      .run(c.id, c.id)
-    expect(creationDecisions(c.id).map((x) => x.key)).toEqual(['project.name', 'part.mobile'])
-    keepDecision(c.id, 'project.name', 'coachfit')
-    expect(creationDecisions(c.id)[0]).toMatchObject({ value: 'coachfit', state: 'kept', by: 'you', why: '' })
-  })
-
-  it('is abandoned, and the next one starts empty', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation()
-    abandonCreation(c.id)
-    const next = openCreation()
-    expect(next.id).not.toBe(c.id)
-    expect(creationDecisions(next.id)).toEqual([])
-  })
-})
-
-describe('the project creation run', () => {
-  it('adds its tables and columns to an existing base, keeping the drafts', () => {
+  it('add the run columns, then the import mode, keeping the drafts', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('project creation run: steps, boxes and proofs'))
     d.prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', 's', '', '', '')").run()
     d.prepare("insert into creation_decision (creation, key, value, updated_at) values (1, 'project.name', 'x', '')").run()
 
-    migrate(d)
+    migrate(d, BEFORE_DROP)
 
-    expect(d.prepare('select project, github from creation').all()).toEqual([{ project: '', github: 1 }])
+    expect(d.prepare('select project, github, mode from creation').all()).toEqual([{ project: '', github: 1, mode: 'create' }])
     expect(d.prepare('select proof from creation_decision').all()).toEqual([{ proof: '' }])
   })
 
-  it('keeps each step with its state and code, and the boxes left to you', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation()
-    const step = { id: 'git-init', kind: 'run' as const, label: 'git', command: 'git init', argv: ['git', 'init'], cwd: '.', paths: [] }
-    saveCreationRun(c.id, [step, { ...step, id: 'commit' }], [{ id: 'sheet', label: 'La fiche', command: '' }])
-    setCreationStep(c.id, 0, { state: 'done', code: 0, output: 'ok', started_at: 'a', ended_at: 'b' })
-    setCreationTodo(c.id, 'sheet', true)
-    const r = creationRun(c.id)!
-    expect(r.steps.map((x) => [x.id, x.state, x.code])).toEqual([['git-init', 'done', 0], ['commit', 'todo', null]])
-    expect(r.todos).toEqual([{ id: 'sheet', label: 'La fiche', command: '', done: true }])
-  })
-
-  it('stays the screen’s draft while creating and once created, until closed', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const c = openCreation()
-    setCreationState(c.id, 'creating', { project: '/p', github: false })
-    expect(openCreation()).toMatchObject({ id: c.id, state: 'creating', project: '/p', github: 0 })
-    setCreationStep(c.id, 0, { state: 'running', code: null, output: '' })
-    recoverInterruptedCreations('interrompue')
-    expect(openCreation()).toMatchObject({ id: c.id, state: 'open' })
-    setCreationState(c.id, 'created')
-    expect(openCreation().id).toBe(c.id)
-    setCreationState(c.id, 'closed')
-    expect(openCreation().id).not.toBe(c.id)
-  })
-})
-
-describe('the import draft (ticket 17)', () => {
-  it('adds the mode and the folder to drafts already there, as creations', () => {
+  it('are dropped, the projects and their Figma files kept', () => {
     const d = new DatabaseSync(':memory:')
-    migrate(d, STEP_NAMES.indexOf('creation draft: import mode and its folder'))
-    d.prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', 's1', '', '', '')").run()
+    migrate(d, BEFORE_DROP)
+    d.prepare("insert into project (path, slug, name, added_at) values ('/basta', 'Acme/basta', 'basta', '')").run()
+    d.prepare("insert into project_scope (project, path, kept, kind) values ('/basta', 'app/', 1, 'app')").run()
+    d.prepare("insert into creation (state, session, folder, created_at, updated_at) values ('open', 's', '', '', '')").run()
+
     migrate(d)
-    expect(d.prepare('select mode, project from creation').all()).toEqual([{ mode: 'create', project: '' }])
+
+    const tables = (d.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]).map((r) => r.name)
+    for (const gone of [
+      'creation', 'creation_decision', 'creation_step', 'creation_todo', 'project_sheet', 'sheet_history',
+      'project_workflow', 'project_scope', 'project_setup',
+    ])
+      expect(tables).not.toContain(gone)
+    expect(d.prepare('select path from project').all()).toEqual([{ path: '/basta' }])
   })
 
+  it('are no longer touched when a project is forgotten', () => {
+    process.env['ATELIER_BASE'] = ':memory:'
+    declareProject('/gone', 'o/gone', 'gone')
+    forgetProject('/gone')
+    expect(declaredProjects().map((p) => p.path)).not.toContain('/gone')
+  })
 })
 
 describe('Figma accounts (ticket 18)', () => {

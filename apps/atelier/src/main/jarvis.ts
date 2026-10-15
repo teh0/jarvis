@@ -5,8 +5,7 @@ import { guardrailsRole } from '../shared/demo.js'
  * setup are the same agent, with the same rights and the same tools. The skill it follows makes
  * the job; Jarvis only says where it works, what it is attached to, and how it starts.
  *
- * Two sessions stay apart: the cleanup (a few seconds of formatting, in the background) and the
- * project creation (it writes decisions, in an empty folder).
+ * One session stays apart: the cleanup (a few seconds of formatting, in the background).
  */
 
 /** What a session is attached to: its job. */
