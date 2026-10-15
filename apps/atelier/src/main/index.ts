@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { spotifyCommand, spotifyState } from './spotify.js'
+import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './spotify.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -2544,6 +2544,8 @@ app.whenReady().then(() => {
 
   ipcMain.handle('spotify:state', () => spotifyState())
   ipcMain.handle('spotify:command', (_e, c: 'playpause' | 'next' | 'previous') => spotifyCommand(c))
+  ipcMain.handle('spotify:installed', () => spotifyInstalled())
+  ipcMain.handle('spotify:open', () => spotifyOpen())
 
   ipcMain.handle('footer:read', async () => {
     const open = openSessions()

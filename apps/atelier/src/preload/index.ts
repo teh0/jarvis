@@ -369,6 +369,8 @@ const atelier = {
   spotify: {
     state: (): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:state'),
     command: (c: 'playpause' | 'next' | 'previous'): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:command', c),
+    installed: (): Promise<boolean> => ipcRenderer.invoke('spotify:installed'),
+    open: (): Promise<void> => ipcRenderer.invoke('spotify:open'),
   },
   /** The home page: every project's work in one read. */
   home: (): Promise<HomeData> => ipcRenderer.invoke('home:read'),

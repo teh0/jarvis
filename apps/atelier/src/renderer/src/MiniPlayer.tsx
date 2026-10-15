@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Music, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { t } from '../../shared/i18n'
 import type { SpotifyState } from '../../shared/types'
+import { siSpotify } from 'simple-icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
@@ -14,6 +15,12 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 export default function MiniPlayer(): React.JSX.Element | null {
   const [p, setP] = useState<SpotifyState>(null)
   const [open, setOpen] = useState(false)
+  // Shown as long as the Mac has Spotify, even closed: one click opens it.
+  const [installed, setInstalled] = useState(false)
+  useEffect(() => {
+    if (typeof window.atelier.spotify?.installed !== 'function') return
+    void window.atelier.spotify.installed().then(setInstalled)
+  }, [])
   useEffect(() => {
     // A Jarvis started before the player has no `spotify` yet.
     if (typeof window.atelier.spotify?.state !== 'function') return
@@ -22,7 +29,33 @@ export default function MiniPlayer(): React.JSX.Element | null {
     const timer = setInterval(read, open ? 1000 : 5000)
     return () => clearInterval(timer)
   }, [open])
-  if (!p) return null
+  if (!p) {
+    if (!installed) return null
+    return (
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label={t('miniPlayer.title')}>
+            <svg viewBox="0 0 24 24" className="size-4" role="img" aria-hidden>
+              <path d={siSpotify.path} fill="currentColor" />
+            </svg>
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent align="end" className="flex w-[240px] flex-col items-start gap-2 p-3">
+          <span className="text-ui text-muted-foreground">{t('miniPlayer.nothing')}</span>
+          <Button
+            size="sm"
+            className="h-7 text-ui"
+            onClick={() => {
+              setOpen(false)
+              void window.atelier.spotify.open()
+            }}
+          >
+            {t('miniPlayer.open')}
+          </Button>
+        </PopoverContent>
+      </Popover>
+    )
+  }
   const send = (c: 'playpause' | 'next' | 'previous'): void => void window.atelier.spotify.command(c).then(setP)
   return (
     <Popover open={open} onOpenChange={setOpen}>
