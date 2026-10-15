@@ -22,9 +22,10 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [019](019-les-skills-sont-les-etapes.md) | Les skills sont les étapes, Jarvis est le chef d'orchestre et l'écran | les skills tiennent ; le chef d'orchestre devient la session (023) |
 | [020](020-le-developpement-sur-le-ddd.md) | Le développement repose sur le DDD : des domaines, un langage omniprésent | adoptée |
 | [021](021-une-session-par-ticket.md) | Une session par ticket, des sous-agents pour les yeux neufs | adoptée, remplace la session par étape de 017 |
-| [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | adoptée, allège 018 et 020 |
+| [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | remplacée en partie par 025 |
 | [023](023-la-session-porte-le-ticket.md) | La session porte le ticket, Jarvis montre et garde tes gestes | adoptée, remplace 017, 019 (orchestre) et la démo de 015 |
 | [024](024-un-seul-jarvis.md) | Un seul Jarvis, le skill fait le métier | adoptée |
+| [025](025-une-piece-un-skill.md) | Une pièce, un skill : la mise en place interroge, chaque pièce a son skill | adoptée, remplace 022 en partie |
 
 ## Avant la base
 

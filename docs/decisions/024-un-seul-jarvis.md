@@ -13,7 +13,7 @@ ticket).
 ## La décision
 **Quoi qu'on lui demande — discussion, ticket, livraison, mise en place — c'est le même Jarvis** :
 le même rôle court, les mêmes droits (`main/jarvis.ts`), tous les outils de l'atelier, le même
-modèle. **Le skill fait le métier** : `jarvis:ticket`, `jarvis:release`, `jarvis:setup`, aucun pour
+modèle. **Le skill fait le métier** : `jarvis:ticket`, `jarvis:release`, `jarvis:foundation` (anciennement `jarvis:setup`), aucun pour
 une discussion libre.
 
 Il reste trois choses propres à chaque session, qui sont son contexte et pas ses droits :

@@ -1,6 +1,6 @@
 # 022 · La fondation s'écrit les mains dans le code
 
-**Adoptée.** 2026-10-13. Allège la mise en place de [018](018-lia-deduit-la-fondation-prescrit.md)
+**Remplacée en partie par [025](025-une-piece-un-skill.md)** (2026-10-15) : la mise en place interroge dès le départ, chaque pièce a son skill. **Adoptée** le 2026-10-13. Allège la mise en place de [018](018-lia-deduit-la-fondation-prescrit.md)
 et rend l'architecture et le glossaire de [020](020-le-developpement-sur-le-ddd.md) progressifs.
 
 ## Le problème
