@@ -365,6 +365,8 @@ const atelier = {
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
   footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),
+  /** The small being's life: its birth, and the minutes spent with Jarvis (shared/creature.ts). */
+  creature: (): Promise<import('../shared/creature').CreatureLife> => ipcRenderer.invoke('creature:read'),
   /** The footer's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
   spotify: {
     state: (): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:state'),

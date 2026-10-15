@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './spotify.js'
+import type { CreatureLife } from '../shared/creature.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
@@ -2541,6 +2542,28 @@ app.whenReady().then(() => {
       const name = declaredProjects().find((p) => p.path === t.project)?.name ?? ''
       return [{ key, kind: 'ticket', target: t.id, project: t.project, label: `${shortId(name, t.number ?? 0)} · ${t.title.trim()}`, busy }]
     })
+
+  /**
+   * The small being's life (shared/creature.ts): born the first time Jarvis counts, it ages one minute
+   * for each minute a Jarvis window is in front — time spent with Jarvis, not time it stays open.
+   */
+  const creatureLife = (): CreatureLife => {
+    try {
+      const l = JSON.parse(setting('creature', '')) as Partial<CreatureLife>
+      if (l.born) return { born: l.born, minutes: Number(l.minutes) || 0 }
+    } catch {
+      /* none yet */
+    }
+    const l = { born: new Date().toISOString(), minutes: 0 }
+    setSetting('creature', JSON.stringify(l))
+    return l
+  }
+  setInterval(() => {
+    if (!BrowserWindow.getAllWindows().some((w) => w.isFocused())) return
+    const l = creatureLife()
+    setSetting('creature', JSON.stringify({ ...l, minutes: l.minutes + 1 }))
+  }, 60_000)
+  ipcMain.handle('creature:read', () => creatureLife())
 
   ipcMain.handle('spotify:state', () => spotifyState())
   ipcMain.handle('spotify:command', (_e, c: 'playpause' | 'next' | 'previous') => spotifyCommand(c))

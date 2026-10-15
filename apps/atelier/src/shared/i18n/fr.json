@@ -1472,6 +1472,15 @@
     },
     "today": "auj."
   },
+  "creature": {
+    "title": "Ton petit être",
+    "stage": "stade {{stage}}",
+    "born": "Né le",
+    "together": "Ensemble",
+    "alive": "Cellules",
+    "generation": "génération {{n}}",
+    "next": "Prochain stade dans {{time}} passées ensemble"
+  },
   "miniPlayer": {
     "title": "Ce que joue Spotify",
     "nothing": "Rien ne joue sur Spotify.",

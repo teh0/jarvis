@@ -123,6 +123,7 @@ import ProjectTunnel from './ProjectTunnel'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
 import MiniPlayer from './MiniPlayer'
+import Creature from './Creature'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
@@ -614,6 +615,7 @@ export default function App(): React.JSX.Element {
         )}
       </div>
 
+      <Creature />
       <Footer
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
