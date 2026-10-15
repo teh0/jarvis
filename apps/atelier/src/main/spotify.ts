@@ -13,7 +13,7 @@ const osa = (script: string): Promise<string> =>
 const READ = `if application "Spotify" is running then
   tell application "Spotify"
     if player state is stopped then return ""
-    return (player state as string) & linefeed & (name of current track) & linefeed & (artist of current track) & linefeed & (artwork url of current track)
+    return (player state as string) & linefeed & (name of current track) & linefeed & (artist of current track) & linefeed & (artwork url of current track) & linefeed & (album of current track) & linefeed & (player position as string) & linefeed & ((duration of current track) as string)
   end tell
 end if
 return ""`
@@ -22,8 +22,10 @@ return ""`
 export async function spotifyState(): Promise<SpotifyState> {
   const out = await osa(READ)
   if (!out) return null
-  const [state, track = '', artist = '', artwork = ''] = out.split('\n')
-  return { playing: state === 'playing', track, artist, artwork }
+  const [state, track = '', artist = '', artwork = '', album = '', position = '0', duration = '0'] = out.split('\n')
+  // AppleScript writes decimals the Mac's way (« 12,5 » in French); the duration is in milliseconds.
+  const seconds = (x: string): number => Number(x.replace(',', '.')) || 0
+  return { playing: state === 'playing', track, artist, artwork, album, position: seconds(position), duration: seconds(duration) / 1000 }
 }
 
 const COMMANDS = { playpause: 'playpause', next: 'next track', previous: 'previous track' } as const

@@ -189,4 +189,13 @@ export type FooterSession = {
 }
 
 /** What the Spotify app of the Mac plays, for the footer's mini player (main/spotify.ts); null: closed or stopped. */
-export type SpotifyState = { playing: boolean; track: string; artist: string; artwork: string } | null
+export type SpotifyState = {
+  playing: boolean
+  track: string
+  artist: string
+  artwork: string
+  album: string
+  /** where the track is, and how long it lasts, in seconds */
+  position: number
+  duration: number
+} | null
