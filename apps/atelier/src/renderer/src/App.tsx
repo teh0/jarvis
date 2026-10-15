@@ -116,7 +116,7 @@ const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
-import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-react'
+import { AlertTriangle, PanelLeft, PanelRight, Search } from 'lucide-react'
 import Projects from './Projects'
 import Budget from './Budget'
 import ProjectTunnel from './ProjectTunnel'
@@ -171,7 +171,6 @@ export default function App(): React.JSX.Element {
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   // Creating a project with the AI: a full screen, its session lives on when it closes.
   const [creating, setCreating] = useState(false)
@@ -310,7 +309,6 @@ export default function App(): React.JSX.Element {
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
 
   const reload = (): void => {
-    setBusy(true)
     setError(null)
     Promise.all([window.atelier.survey(), window.atelier.projects()])
       .then(([r, p]) => {
@@ -318,7 +316,6 @@ export default function App(): React.JSX.Element {
         setProjects(p)
       })
       .catch((e: Error) => setError(e.message))
-      .finally(() => setBusy(false))
 
     // GitHub is queried separately: it's network, the disk doesn't wait.
     window.atelier.gh().then(setGh)
@@ -414,17 +411,6 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            onClick={reload}
-            disabled={busy}
-            title={t('app.reload')}
-            aria-label={t('app.reload')}
-          >
-            <RefreshCw className={busy ? 'size-4 animate-spin' : 'size-4'} />
-          </Button>
           <MiniPlayer />
           <ThemeToggle />
           <Button
