@@ -150,6 +150,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { stepOfSkill } from '../../shared/phases'
 import { Button } from '@/components/ui/button'
+import { ProjectIcon } from '@/components/design/projectIcon'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1101,6 +1102,8 @@ export default function TicketCapture({
         >
           <X className="size-4" />
         </Button>
+        {/* The project's icon, as on a release: which app this ticket is for, at a glance. */}
+        <ProjectIcon project={onResume.project} name={project?.name ?? onResume.project.split('/').pop() ?? ''} size={16} />
         <Ident className="text-ui" title={t('ticketCapture.header.ticketId')}>
           {shortId(project?.name ?? onResume.project.split('/').pop() ?? '', ticketNumber)}
         </Ident>
