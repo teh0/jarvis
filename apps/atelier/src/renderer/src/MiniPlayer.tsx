@@ -106,6 +106,21 @@ export default function MiniPlayer(): React.JSX.Element | null {
             <SkipForward className="size-4" />
           </Button>
         </div>
+        {/* Spotify itself, brought to the front: for what the player doesn't do (a playlist, a search). */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="mt-1 h-7 w-full gap-2 text-ui text-muted-foreground"
+          onClick={() => {
+            setOpen(false)
+            void window.atelier.spotify.open()
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="size-3.5" role="img" aria-hidden>
+            <path d={siSpotify.path} fill="currentColor" />
+          </svg>
+          {t('miniPlayer.inSpotify')}
+        </Button>
       </PopoverContent>
     </Popover>
   )
