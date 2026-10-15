@@ -3,12 +3,12 @@ import { cn } from 'cn'
 import type { SkillNode } from '../../shared/skillMap'
 import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 
 /**
  * Jarvis's skills as a tree to move around in (Theo, 2026-10-15): brain on the left, the skills it
  * names in a column, and to the right of each the skills it holds — on the same board as a
- * release's journey (Canvas). A click opens the skill, whole, at the side.
+ * release's journey (Canvas). A click opens the skill, whole, in a dialog.
  */
 const NODE = { w: 200, h: 34 }
 const ROW = 46
@@ -60,8 +60,8 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
     if (picked) void window.atelier.skillText(picked.name).then((t) => setText(t ?? ''))
   }, [picked?.name])
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-[480px] flex-col overflow-hidden rounded-lg border bg-surface-panneau">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-panneau">
         <Canvas width={width} height={height} className="min-h-0 flex-1">
           <div className="relative" style={{ width, height }}>
             <svg width={width} height={height} className="absolute inset-0 overflow-visible">
@@ -91,15 +91,15 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
           </div>
         </Canvas>
       </div>
-      <Sheet open={picked !== null} onOpenChange={(o) => !o && setPicked(null)}>
-        <SheetContent className="w-[min(720px,92vw)] max-w-none overflow-y-auto sm:max-w-none">
-          <SheetHeader>
-            <SheetTitle className="font-mono">{picked?.name}</SheetTitle>
-            <SheetDescription>{picked?.description}</SheetDescription>
-          </SheetHeader>
-          <div className="px-4 pb-8">{text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} />}</div>
-        </SheetContent>
-      </Sheet>
+      <Dialog open={picked !== null} onOpenChange={(o) => !o && setPicked(null)}>
+        <DialogContent className="max-h-[86vh] w-[min(820px,94vw)] max-w-none grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-none">
+          <DialogHeader>
+            <DialogTitle className="font-mono">{picked?.name}</DialogTitle>
+            <DialogDescription>{picked?.description}</DialogDescription>
+          </DialogHeader>
+          {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} />}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

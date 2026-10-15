@@ -102,6 +102,12 @@ export default function Settings({
         ))}
       </nav>
 
+      {/* The skills' organigram takes the whole room: a board to move around in, not a page. */}
+      {section === 'skills' ? (
+        <main className="flex min-h-0 flex-1 flex-col">
+          <SkillsSection />
+        </main>
+      ) : (
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* The page container every page shares; a data page (the MCP inventory) gets the wide one. */}
         <PageContainer wide={FULL_WIDTH_SECTIONS.includes(section)}>
@@ -119,7 +125,6 @@ export default function Settings({
             </SettingsSection>
           )}
           {section === 'agents' && <AgentsSection />}
-          {section === 'skills' && <SkillsSection />}
           {section === 'prompts' && <Prompts />}
           {section === 'folders' && (
             <>
@@ -131,6 +136,7 @@ export default function Settings({
           {section === 'jarvis' && <JarvisSection />}
         </PageContainer>
       </main>
+      )}
     </div>
   )
 }
@@ -280,19 +286,16 @@ function SkillMapSection(): React.JSX.Element {
     void window.atelier.skillMap().then(setMap)
   }, [])
   return (
-    <SettingsSection title={t('settings.skills.mapTitle')}>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <h2 className="flex h-12 shrink-0 items-center border-b px-5 text-page font-semibold">{t('settings.skills.mapTitle')}</h2>
       {map === undefined ? (
-        <RowGroup>
-          <EmptyRow>{t('settings.reading')}</EmptyRow>
-        </RowGroup>
+        <EmptyRow>{t('settings.reading')}</EmptyRow>
       ) : map === null ? (
-        <RowGroup>
-          <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow>
-        </RowGroup>
+        <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow>
       ) : (
         <SkillTree root={map} />
       )}
-    </SettingsSection>
+    </div>
   )
 }
 
