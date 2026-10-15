@@ -4,12 +4,14 @@ import type { Components } from 'react-markdown'
 import type { SkillNode } from '../../shared/skillMap'
 import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ArrowLeft } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { t } from '../../shared/i18n'
 
 /**
  * Jarvis's skills as a tree to move around in (Theo, 2026-10-15): brain on the left, the skills it
  * names in a column, and to the right of each the skills it holds — on the same board as a
- * release's journey (Canvas). A click opens the skill, whole, in a dialog.
+ * release's journey (Canvas). A click opens the skill, whole, on the left; ← goes back.
  */
 const NODE = { w: 200, h: 34 }
 const ROW = 46
@@ -54,7 +56,11 @@ const curve = (a: Placed, b: Placed): string => {
 
 export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Element {
   const { placed, edges, width, height } = layout(root)
-  const [picked, setPicked] = useState<SkillNode | null>(null)
+  // What's read on the left, and the way back: a history, like a browser's.
+  const [trail, setTrail] = useState<SkillNode[]>([root])
+  const picked = trail[trail.length - 1] ?? root
+  const open = (n: SkillNode): void => setTrail((t) => (t[t.length - 1]?.name === n.name ? t : [...t, n]))
+  const back = (): void => setTrail((t) => (t.length > 1 ? t.slice(0, -1) : t))
   const [text, setText] = useState<string | null>(null)
   // Every skill of the tree, by name: a skill named in another's text opens on a click.
   const all = new Map<string, SkillNode>()
@@ -71,7 +77,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
       return (
         <button
           type="button"
-          onClick={() => setPicked(target)}
+          onClick={() => open(target)}
           className="rounded bg-muted px-1 py-0.5 font-mono text-note text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 hover:decoration-foreground"
         >
           {said}
@@ -81,11 +87,24 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
   }
   useEffect(() => {
     setText(null)
-    if (picked) void window.atelier.skillText(picked.name).then((t) => setText(t ?? ''))
-  }, [picked?.name])
+    void window.atelier.skillText(picked.name).then((x) => setText(x ?? ''))
+  }, [picked.name])
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface-panneau">
+    <div className="flex min-h-0 flex-1">
+      {/* The skill being read, on the left; ← goes back to the one before. */}
+      <section className="flex w-[min(560px,46%)] shrink-0 flex-col border-r">
+        <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" disabled={trail.length < 2} onClick={back} aria-label={t('settings.skills.back')}>
+            <ArrowLeft className="size-4" />
+          </Button>
+          <span className="font-mono text-ui font-semibold">{picked.name}</span>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+          <p className="mb-4 text-note text-muted-foreground">{picked.description}</p>
+          {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} components={links} wrapped />}
+        </div>
+      </section>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panneau">
         <Canvas width={width} height={height} className="min-h-0 flex-1">
           <div className="relative" style={{ width, height }}>
             <svg width={width} height={height} className="absolute inset-0 overflow-visible">
@@ -97,7 +116,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
               <button
                 key={`${p.depth}:${p.node.name}`}
                 type="button"
-                onClick={() => setPicked(p.node)}
+                onClick={() => open(p.node)}
                 title={p.node.description}
                 style={{ left: p.x, top: p.y, width: NODE.w, height: NODE.h }}
                 className={cn(
@@ -105,7 +124,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
                   p.depth === 0 && 'bg-foreground font-semibold text-background',
                   p.depth === 1 && (p.node.children.length ? 'bg-card font-semibold' : 'bg-card font-medium'),
                   p.depth === 2 && 'bg-surface-travail text-foreground/85',
-                  picked?.name === p.node.name && 'ring-2 ring-foreground/40',
+                  picked.name === p.node.name && 'ring-2 ring-foreground/40',
                 )}
               >
                 <span className="truncate">{p.node.name}</span>
@@ -115,15 +134,6 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
           </div>
         </Canvas>
       </div>
-      <Dialog open={picked !== null} onOpenChange={(o) => !o && setPicked(null)}>
-        <DialogContent className="max-h-[86vh] w-[min(820px,94vw)] max-w-none grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-none">
-          <DialogHeader>
-            <DialogTitle className="font-mono">{picked?.name}</DialogTitle>
-            <DialogDescription>{picked?.description}</DialogDescription>
-          </DialogHeader>
-          {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} components={links} />}
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

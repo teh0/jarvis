@@ -541,7 +541,8 @@
     },
     "skills": {
       "mapTitle": "Les skills de Jarvis",
-      "mapNone": "Le plugin de Jarvis est introuvable : ses skills ne sont pas lus."
+      "mapNone": "Le plugin de Jarvis est introuvable : ses skills ne sont pas lus.",
+      "back": "Revenir au skill précédent"
     },
     "folders": {
       "title": "Où chercher les dépôts",

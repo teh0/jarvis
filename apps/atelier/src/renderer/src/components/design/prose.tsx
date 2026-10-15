@@ -7,7 +7,18 @@ import { cn } from 'cn'
  * Text the AI wrote, read as it meant it: its Markdown — code in mono, lists,
  * bold — at the reading size (`text-lecture`).
  */
-export function Prose({ text, className, components }: { text: string; className?: string; components?: Components }): React.JSX.Element {
+export function Prose({
+  text,
+  className,
+  components,
+  wrapped = false,
+}: {
+  text: string
+  className?: string
+  components?: Components
+  /** a text wrapped by hand at a fixed width (a skill): its line breaks join, as Markdown says */
+  wrapped?: boolean
+}): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -15,7 +26,7 @@ export function Prose({ text, className, components }: { text: string; className
         className,
       )}
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...components }}>{withBreaks(text)}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...components }}>{wrapped ? text : withBreaks(text)}</Markdown>
     </div>
   )
 }
