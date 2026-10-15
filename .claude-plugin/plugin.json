@@ -24,6 +24,8 @@
     "./skills/review",
     "./skills/foundation",
     "./skills/foundation-product",
+    "./skills/foundation-architecture",
+    "./skills/foundation-guardrails",
     "./skills/foundation-run",
     "./skills/foundation-tidy-up",
     "./skills/to-ticket",

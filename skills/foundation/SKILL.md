@@ -49,8 +49,8 @@ rechecked, its source named.
 |---|---|---|
 | Produit | `product.md`, `figma` in `jarvis.yaml` | **REQUIRED:** `jarvis:foundation-product` |
 | Mots du métier | `glossary.md` | **REQUIRED:** `jarvis:domain-modeling` |
-| Règles | `guardrails.md` | not yet written — `templates/guardrails.md` |
-| Technique | parts in `jarvis.yaml`, `architecture.md` | not yet written — `templates/architecture.md`; studio defaults: one repo, a monorepo from two parts |
+| Règles | `guardrails.md` | **REQUIRED:** `jarvis:foundation-guardrails` |
+| Technique | `architecture.md` | **REQUIRED:** `jarvis:foundation-architecture` |
 | Créer (nothing yet) | the starting code | not yet written — show the commands, run them on a yes |
 | Faire tourner | commands in `jarvis.yaml`, proven | **REQUIRED:** `jarvis:foundation-run` |
 | Se connecter | `sign-in.md` | not yet written — `templates/sign-in.md` |
