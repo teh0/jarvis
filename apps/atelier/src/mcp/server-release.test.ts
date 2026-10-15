@@ -80,26 +80,36 @@ describe('the MCP server, for a release session', () => {
     expect(r.text).not.toContain('Pas de projet')
   })
 
-  it('records where the release stands, field by field, parts matched by name', async () => {
+  it('records where the release stands, field by field, points and parts matched by name', async () => {
     await callTool('release_progress', {
-      stage: 'plan',
+      stages: ['Lire', 'Plan validé', 'Stores'],
+      stage: 'Plan validé',
       note: 'build · 44 tests',
+      path: [
+        { name: 'main', kind: 'branch', state: 'done' },
+        { name: 'app-v1.4.0', kind: 'tag', state: 'pending' },
+      ],
       parts: [
-        { name: 'API', when: 'before', state: 'pending' },
-        { name: 'App', state: 'unchanged' },
+        { name: 'API', from: 'main', state: 'pending' },
+        { name: 'App', from: 'app-v1.4.0', state: 'unchanged' },
       ],
       shipping: [{ ticket: 'BAS-44', change: 'Le minuteur repart.' }],
     })
-    await callTool('release_progress', { stage: 'ship', parts: [{ name: 'API', state: 'done', line: 'deployed' }] })
-    await callTool('release_progress', { stage: 'plan', parts: [{ name: 'Web', state: 'pending' }] })
-    await callTool('release_progress', { parts: [{ name: 'Web', state: 'removed' }] })
+    await callTool('release_progress', { stage: 'Stores', path: [{ name: 'app-v1.4.0', state: 'active', line: 'build 102' }], parts: [{ name: 'API', state: 'done', line: 'deployed' }] })
+    await callTool('release_progress', { stage: 'Plan validé', path: [{ name: 'oops', state: 'pending' }], parts: [{ name: 'Web', state: 'pending' }] })
+    await callTool('release_progress', { path: [{ name: 'oops', state: 'removed' }], parts: [{ name: 'Web', state: 'removed' }] })
     const p = JSON.parse(String((db.prepare('select progress from releases where id = 1').get() as { progress: string }).progress))
-    expect(p.stage).toBe('plan')
-    expect(Object.keys(p.at)).toEqual(['plan', 'ship'])
-    expect(p.notes).toEqual({ plan: 'build · 44 tests' })
+    expect(p.stages).toEqual(['Lire', 'Plan validé', 'Stores'])
+    expect(p.stage).toBe('Plan validé')
+    expect(Object.keys(p.at)).toEqual(['Plan validé', 'Stores'])
+    expect(p.notes).toEqual({ 'Plan validé': 'build · 44 tests' })
+    expect(p.path).toEqual([
+      { name: 'main', kind: 'branch', state: 'done', line: '', url: '' },
+      { name: 'app-v1.4.0', kind: 'tag', state: 'active', line: 'build 102', url: '' },
+    ])
     expect(p.parts).toEqual([
-      { name: 'API', when: 'before', state: 'done', line: 'deployed' },
-      { name: 'App', when: 'after', state: 'unchanged', line: '' },
+      { name: 'API', from: 'main', state: 'done', line: 'deployed' },
+      { name: 'App', from: 'app-v1.4.0', state: 'unchanged', line: '' },
     ])
     expect(p.shipping).toEqual([{ ticket: 'BAS-44', change: 'Le minuteur repart.' }])
   })

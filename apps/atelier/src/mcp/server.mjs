@@ -271,7 +271,8 @@ export function mergeProgress(stored, a, at) {
   } catch {
     p = {}
   }
-  const out = { at: {}, notes: {}, parts: [], ...p }
+  const out = { at: {}, notes: {}, parts: [], path: [], ...p }
+  if (Array.isArray(a.stages)) out.stages = a.stages
   if (a.stage) {
     out.stage = a.stage
     if (!out.at[a.stage]) out.at = { ...out.at, [a.stage]: at }
@@ -279,6 +280,15 @@ export function mergeProgress(stored, a, at) {
   if (typeof a.note === 'string' && (a.stage || out.stage)) out.notes = { ...out.notes, [a.stage || out.stage]: a.note }
   if (typeof a.branch === 'string') out.branch = a.branch
   if (a.pr) out.pr = { url: '', merged: false, ...(out.pr ?? {}), ...a.pr }
+  for (const point of a.path ?? []) {
+    const i = out.path.findIndex((x) => x.name === point.name)
+    if (point.state === 'removed') {
+      out.path = out.path.filter((x) => x.name !== point.name)
+      continue
+    }
+    const merged = { kind: 'step', state: 'pending', line: '', url: '', ...(i >= 0 ? out.path[i] : {}), ...point }
+    out.path = i >= 0 ? out.path.map((x, k) => (k === i ? merged : x)) : [...out.path, merged]
+  }
   for (const part of a.parts ?? []) {
     const i = out.parts.findIndex((x) => x.name === part.name)
     // A part named wrongly, or that the plan dropped, leaves the screen.
@@ -286,7 +296,7 @@ export function mergeProgress(stored, a, at) {
       out.parts = out.parts.filter((x) => x.name !== part.name)
       continue
     }
-    const merged = { when: 'after', line: '', ...(i >= 0 ? out.parts[i] : {}), ...part }
+    const merged = { line: '', ...(i >= 0 ? out.parts[i] : {}), ...part }
     out.parts = i >= 0 ? out.parts.map((x, k) => (k === i ? merged : x)) : [...out.parts, merged]
   }
   if (a.shipping) out.shipping = a.shipping
@@ -774,15 +784,38 @@ const TOOLS = [
   {
     name: 'release_progress',
     description:
-      "Tell Jarvis where YOUR release stands, as you go: the screen draws it for the person (the stages, the code's way from the tickets to production, what ships). Call it at each stage, and each time a part changes state. Every field is optional and only what you pass changes; `parts` are matched by name.",
+      "Tell Jarvis where YOUR release stands, as you go: the screen draws it for the person — your stages along the top; then a drawing from the tickets, along the path, to each part in production. Declare `stages` and `path` once you know how this project ships (its release.md), then call again at each stage and each time a point or a part changes state. Every field is optional and only what you pass changes; `path` points and `parts` are matched by name.",
     inputSchema: {
       type: 'object',
       properties: {
-        stage: { type: 'string', enum: ['read', 'gather', 'check', 'plan', 'merge', 'ship', 'done'], description: 'the stage you are in now (the release skill\'s order)' },
+        stages: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'your stages, in order, a word or two each in the person\'s language, as this project ships ("Lire", "Plan validé", "Migrations", "Fusion", "Stores"); declared once, replaced whole',
+        },
+        stage: { type: 'string', description: 'the stage you are in now: one of `stages`' },
         note: { type: 'string', description: 'a few words under the stage: "build · 44 tests · tsc", "watching deploy-bo"' },
-        branch: { type: 'string', description: 'the release branch' },
+        path: {
+          type: 'array',
+          description:
+            'the code\'s way from the tickets to production, in order, as release.md ships it: e.g. the release branch, then its PR into main; or main, then the tag `app-v1.4.0`. A point the person must act on (a PR to merge) is `waiting`, with its `url`.',
+          items: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', description: 'as it is called: "release/2026-10-15", "PR #41", "app-v1.4.0", "main"' },
+              kind: { type: 'string', enum: ['branch', 'pr', 'tag', 'step'] },
+              state: { type: 'string', enum: ['pending', 'active', 'waiting', 'done', 'error', 'removed'], description: '`removed` takes a point off the screen' },
+              line: { type: 'string', description: 'a few words under it: "build · 44 tests", "à toi : fusionne-la"' },
+              url: { type: 'string', description: 'where the person opens it (a PR)' },
+            },
+            required: ['name', 'state'],
+            additionalProperties: false,
+          },
+        },
+        branch: { type: 'string', description: 'the release branch, if the path has one: the Changes tab reads it' },
         pr: {
           type: 'object',
+          description: 'the release PR, if the path has one: the Changes tab shows its diff',
           properties: { number: { type: 'number' }, url: { type: 'string' }, merged: { type: 'boolean' } },
           required: ['number'],
           additionalProperties: false,
@@ -794,7 +827,7 @@ const TOOLS = [
             type: 'object',
             properties: {
               name: { type: 'string', description: 'as people say it: "Back-office", "Supabase database"' },
-              when: { type: 'string', enum: ['before', 'after'], description: 'shipped from the release branch before the merge, or from main after' },
+              from: { type: 'string', description: 'the point of `path` it ships from (its name)' },
               state: { type: 'string', enum: ['pending', 'active', 'done', 'unchanged', 'error', 'removed'], description: '`removed` takes a part off the screen (a wrong name, a part the plan dropped)' },
               line: { type: 'string', description: 'one short line: what ships, the run you watch, what failed' },
             },
