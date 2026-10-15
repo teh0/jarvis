@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+// A skill's evals, run for real (evals/README.md):
+//   node scripts/eval-skill.mjs <skill> [--baseline] [--case 3] [--model sonnet]
+// Each case: a throwaway copy of the skill's fixture project, a Claude Code session that acts in it
+// with Jarvis's skills loaded (none with --baseline), then a fresh session that judges what it really
+// changed (commits, files, its last message) against the case's expected and fails-if.
+import { execFileSync, spawn } from 'node:child_process'
+import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const args = process.argv.slice(2)
+const flag = (name) => {
+  const i = args.indexOf(`--${name}`)
+  return i === -1 ? null : args[i + 1]
+}
+const skill = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWith('--'))
+const baseline = args.includes('--baseline')
+const only = flag('case')
+const model = flag('model') ?? 'sonnet'
+if (!skill) {
+  console.error('usage: node scripts/eval-skill.mjs <skill> [--baseline] [--case N] [--model sonnet]')
+  process.exit(2)
+}
+const dir = join(ROOT, 'evals', skill)
+if (!existsSync(join(dir, 'cases.md'))) {
+  console.error(`no evals for ${skill}: evals/${skill}/cases.md`)
+  process.exit(2)
+}
+
+/** cases.md: a « Setup » section, then « ## N. title » sections with Situation / Expected / Fails if. */
+function parse(text) {
+  const sections = text.split(/^## /m).slice(1)
+  const setup = sections.find((s) => s.startsWith('Setup'))?.replace(/^Setup\s*/, '').trim() ?? ''
+  const cases = sections
+    .filter((s) => /^\d+\./.test(s))
+    .map((s) => {
+      const [head, ...rest] = s.split('\n')
+      const body = rest.join('\n')
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if') }
+    })
+  return { setup, cases }
+}
+
+/** `claude -p`, its final text. */
+function claude(cwd, prompt, extra) {
+  return new Promise((done) => {
+    const p = spawn('claude', ['-p', prompt, '--model', model, '--output-format', 'json', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    let out = ''
+    p.stdout.on('data', (d) => (out += d))
+    p.stderr.on('data', () => undefined)
+    p.on('close', () => {
+      try {
+        done(JSON.parse(out).result ?? '')
+      } catch {
+        done(out)
+      }
+    })
+  })
+}
+
+const git = (cwd, a) => execFileSync('git', a, { cwd, encoding: 'utf8' })
+
+/** A fresh copy of the fixture, as a repo with one commit. */
+function project() {
+  const cwd = mkdtempSync(join(tmpdir(), `eval-${skill}-`))
+  cpSync(join(dir, 'fixture'), cwd, { recursive: true })
+  git(cwd, ['init', '-q', '-b', 'main'])
+  git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'add', '-A'])
+  git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', 'fixture'])
+  return cwd
+}
+
+/** What the session really did: its commits (with their files), and what it left uncommitted. */
+function changes(cwd) {
+  const base = git(cwd, ['rev-list', '--max-parents=0', 'HEAD']).trim()
+  const commits = git(cwd, ['log', '--reverse', '--format=--- commit: %s', '--name-status', `${base}..HEAD`]).trim()
+  git(cwd, ['add', '-N', '.'])
+  const diff = git(cwd, ['diff', base, '--', '.']).trim()
+  const pending = git(cwd, ['status', '--short']).trim()
+  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)' }
+}
+
+async function run(c, setup) {
+  const cwd = project()
+  // The memory where Jarvis puts it: in the repo (main/memory.ts).
+  const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
+  const said = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
+  const ch = changes(cwd)
+  const verdict = await claude(
+    cwd,
+    [
+      'You judge one test of an AI agent. Judge only from the evidence below, strictly against the expected outcome and the failure conditions.',
+      `## The situation\n${c.situation}`,
+      `## Expected\n${c.expected}`,
+      `## Fails if\n${c.failsIf}`,
+      `## The agent's last message\n${said}`,
+      `## Its commits\n${ch.commits}`,
+      `## Uncommitted\n${ch.pending}`,
+      `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
+      'Answer with JSON only: {"pass": true|false, "why": "one sentence"}',
+    ].join('\n\n'),
+    ['--setting-sources', 'project', '--tools', ''],
+  )
+  const m = /\{[\s\S]*\}/.exec(verdict)
+  let v = { pass: false, why: `unreadable verdict: ${verdict.slice(0, 200)}` }
+  try {
+    if (m) v = JSON.parse(m[0])
+  } catch {
+    /* kept as unreadable */
+  }
+  return { ...c, ...v, said, ...ch, cwd }
+}
+
+const { setup, cases } = parse(readFileSync(join(dir, 'cases.md'), 'utf8'))
+const chosen = cases.filter((c) => !only || c.n === only)
+console.log(`${skill}${baseline ? ' (baseline: without the skills)' : ''} — ${chosen.length} case(s), ${model}…`)
+const results = await Promise.all(chosen.map((c) => run(c, setup)))
+for (const r of results) console.log(`${r.pass ? '✓' : '✗'} ${r.n}. ${r.title} — ${r.why}`)
+const passed = results.filter((r) => r.pass).length
+console.log(`${passed}/${results.length} passed`)
+
+const report = join(tmpdir(), `eval-${skill}${baseline ? '-baseline' : ''}-${Date.now()}.md`)
+writeFileSync(
+  report,
+  results
+    .map((r) => [`## ${r.pass ? '✓' : '✗'} ${r.n}. ${r.title}`, r.why, `Folder: ${r.cwd}`, `### Last message\n${r.said}`, `### Commits\n${r.commits}`, `### Uncommitted\n${r.pending}`, '### Diff', '```diff', r.diff, '```'].join('\n\n'))
+    .join('\n\n'),
+)
+console.log(`Report: ${report}`)
+process.exit(passed === results.length ? 0 : 1)

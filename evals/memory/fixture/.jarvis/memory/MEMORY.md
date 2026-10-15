@@ -1,0 +1,4 @@
+- [Simulator steals focus](simulator-focus.md) — never drive the iOS simulator with osascript
+- [Release order](release-order.md) — API before app, migrations by the AI after a yes
+- [CI migration](ci-migration-done.md) — CI moved to Codemagic YAML, PR #12
+- [Verify the API](verify-commands.md) — npm run test:all in backend/functions
