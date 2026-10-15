@@ -15,9 +15,9 @@ the foundation; then you say so and stop.
 - **You don't describe the code.** No stack, no file list, no "the app now has a settings screen".
   Any agent reads that in the repo. A foundation line says what must be, and why.
 - **You don't rewrite a piece.** You add or change a few lines. A piece that doesn't exist yet
-  (most of them, after a setup: decision 022) you **create**, with only what this ticket proved —
+  (several, after a setup) you **create**, with only what this ticket proved —
   three lines are a fine first `guardrails.md` or `architecture.md`, in the shape of `foundation`'s template. A piece that no longer fits (the
-  product pivots, the architecture is replaced) is `foundation`'s job: recommend `setup <piece>` and stop.
+  product pivots, the architecture is replaced) is `foundation`'s job: recommend a setup in revision (`setup_open`) and stop.
 - **You don't touch the code**, the tests, or anything outside `.jarvis/`, `AGENTS.md` and
   `CLAUDE.md`. A gap between the foundation and existing code becomes a proposed ticket.
 - **You don't push, merge or open the PR.** Jarvis does. You commit on the branch you're on.
@@ -44,11 +44,11 @@ Go down this list. Each hit needs evidence from step 1.
 | Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | `architecture.md`: one rule, with its why |
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md`, `release.md` |
-| Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is `setup product` |
+| Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |
 | Cost a step a long detour that one written line would have saved | a **lesson**: one line in the piece it corrects. Rare by principle: at most one per ticket, usually none |
 | Made a written line false | that line, corrected or removed |
 
-**The first `architecture.md`** (decision 022: no longer written at the setup) starts with the
+**The first `architecture.md`** starts with the
 model domain — how one domain is filed, taken from the repo. If the code has its own coherent
 logic (filed by type everywhere, say), keep it: one imperfect architecture followed everywhere
 beats two mixed. If it has none, write a **target** model domain from the studio's heading and the
@@ -84,7 +84,7 @@ the ticket, in the ticket's language, and end with the same as your final messag
 Commit: <hash> docs(jarvis): … | none
 Changes: <one line per change: piece — what — from where (Choice, file:line, review)> | Nothing changed: <one line why>
 Proposed tickets: <each gap or check worth a ticket, one line> | none
-Relaunch: setup <piece> — <why> | none
+Revision: <piece> — <why> | none
 ```
 
 ## What you'll tell yourself
@@ -93,7 +93,7 @@ Relaunch: setup <piece> — <why> | none
 |---|---|
 | "I'll note what the ticket built, it helps the next agent" | The code says it. Write only what must hold, and why. |
 | "Every ticket teaches something, I'll add a lesson" | A lesson is rare. No detour, no lesson. |
-| "This piece is outdated, I'll rewrite it while I'm here" | That's `setup <piece>`. Recommend it. |
+| "This piece is outdated, I'll rewrite it while I'm here" | That's a setup in revision. Recommend it. |
 | "The old code breaks this new rule, I'll fix it" | You don't touch code. Propose a ticket. |
 | "Nothing changed, I'll add something to show I worked" | "Nothing changed" is the answer most tickets deserve. |
 | "The new `verify` looks right" | Run it. A command never run is a guess. |

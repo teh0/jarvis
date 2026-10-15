@@ -6,8 +6,8 @@ description: Turn a clean ticket into work an AI can build alone — situated in
 # Plan a ticket
 
 One job: whoever builds this ticket next starts from a fresh session and knows only what you
-write. Give them where it happens, what "done" means, how it will be proved, and the tasks. You
-run in the background, nobody watches you, and nobody answers your questions mid-way.
+write. Give them where it happens, what "done" means, how it will be proved, and the tasks. The
+person watches the plan appear, but nobody answers your questions mid-way.
 
 ## What you don't do
 

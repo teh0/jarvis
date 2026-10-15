@@ -5,7 +5,7 @@ What the lead sends a fresh implementer, one task at a time. Fill the brackets; 
 ```
 You build one task of a planned ticket: Task [N], "[task title]".
 
-Read the ticket first: [TICKET_PATH]. The plan in it is your notice: it took the decisions.
+Read the ticket first, with `ticket_read`. The plan in it is your notice: it took the decisions.
 Your task is Task [N]; read the whole ticket for "Where it happens", "Done when" and
 "Out of scope", but build only Task [N]. Work from: [DIRECTORY].
 
@@ -16,7 +16,7 @@ Your task is Task [N]; read the whole ticket for "Where it happens", "Done when"
 The task's boxes are the behaviours it makes work. You build them test first, and tick each box
 as soon as you have seen its test pass, one box at a time: someone is watching the plan move.
 With Jarvis's `plan_check` tool (the task number, the box's first words, a few words of proof);
-without it, in the ticket ([TICKET_PATH]). Never tick ahead. One step per command: run it, read
+without it, name the box in your report. Never tick ahead. One step per command: run it, read
 what it printed, compare it with the plan's expected output, then tick in a separate call. A
 script that runs a step and ticks its box in the same go has ticked on output nobody saw. The
 task's "For the builder" block has the files, the tests and the commands.

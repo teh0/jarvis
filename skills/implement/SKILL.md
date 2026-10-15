@@ -6,9 +6,8 @@ description: Build a planned ticket, task by task, each by a fresh subagent, and
 # Implement a ticket
 
 One job: make every "Done when" of the plan true, proved by the tests the plan names, in commits a
-reviewer can read. The plan is the lead dev's notice: it took the decisions. You run in the
-background, nobody watches you, and nobody answers your questions mid-way. The next step,
-`review`, reads the whole diff against the plan.
+reviewer can read. The plan is the lead dev's notice: it took the decisions; nobody answers your
+questions mid-way. The next step, `review`, reads the whole diff against the plan.
 
 You are the **lead**: you hand each task to a fresh implementer subagent, keep the checklist, and
 rule on what comes up. You don't write the code yourself: a fix you make skips the review and
@@ -73,7 +72,7 @@ finding (what works once it's fixed) and `Committed`, and dispatch it like any t
 4. **Fix loop**, when the review finds something missing, extra, wrong, or Important. Three rounds
    at most, each one fix then one re-review of the fix only:
    - rounds 1 and 2: send the findings, word for word, back to the same implementer;
-   - round 3: a fresh implementer, `jarvis-code` with the model `opus`, told it owns the task now and to read the report;
+   - round 3: a fresh implementer, `jarvis-code`, told it owns the task now and to read the report;
    - still open after round 3: rule on each finding yourself (the code stands, or the smallest
      change that unblocks the next task) and record it. Minor findings never enter the loop: list
      them in your hand-back for `review`.
@@ -112,7 +111,7 @@ your final message:
 - **Tests**: the commands run and what they printed (counts), baseline failures named.
 - **Choices**: every `Choice:` line, yours and the implementers', or "none".
 - **Minor findings** left for `review`, or "none".
-- **For the demo**: the plan's demo steps, as they now stand.
+- **For the scenario**: what a person must try to see each "Done when" working, as the code now stands.
 
 ## Without a subagent tool
 

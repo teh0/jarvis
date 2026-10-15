@@ -35,7 +35,8 @@ question, your guess first. Nothing else starts before this statement.
   its subagents' and any `continued-in` file. Jarvis knows each session's id. A transcript
   line can be huge: measure first (`wc -lc`), find line numbers with `grep -n` or `jq`, then read
   only the fields you need from those lines. Never `cat` one whole.
-- **What the session was given**: the skills it ran (`skills/ticket/SKILL.md`, `skills/<step>/SKILL.md`),
+- **What the session was given**: the skills it ran — Jarvis's own, in its repo (the plugin it loads):
+  `skills/ticket/SKILL.md`, `skills/<step>/SKILL.md` —
   `.jarvis/` and `AGENTS.md` as they were then (`git show <commit>:<path>`).
 
 Tell the user's words apart from tool output, hook output and injected text. In a subagent's

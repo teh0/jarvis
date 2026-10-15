@@ -6,7 +6,7 @@ description: Build and sharpen a project's domain model — its domains and thei
 # Domain Modeling
 
 > Adapted from Matt Pocock's `domain-modeling` skill (MIT, `LICENSE-mattpocock`). In Jarvis, the
-> glossary is the foundation's `.jarvis/glossary.md` (decision 020): the project's domains, then the
+> glossary is the foundation's `.jarvis/glossary.md`: the project's domains, then the
 > ubiquitous language of each. ADRs stay in `docs/adr/`. In a route step nobody watches: a question
 > about a term goes to the `answerer` agent first, and the glossary is still updated in the step's commit.
 

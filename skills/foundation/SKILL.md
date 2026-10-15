@@ -1,6 +1,6 @@
 ---
 name: foundation
-description: Use when a project comes into Jarvis or its foundation (`.jarvis/`, `AGENTS.md`) is missing, incomplete or wrong — a setup session, « setup product », or a piece to rewrite after the product or the architecture changed.
+description: Use when a project comes into Jarvis or its foundation (`.jarvis/`, `AGENTS.md`) is missing, incomplete or wrong — a setup session, or a setup in revision after the product or the architecture changed.
 ---
 
 # The foundation
