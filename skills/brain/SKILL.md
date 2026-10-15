@@ -37,7 +37,7 @@ go on without them. Unsure: ask, your recommendation first.
 
 - **Something is broken**: `debug` proves the cause with a red test first. A one-line fix the
   person is waiting on: fix it here, test first (`tdd`). Anything more: a ticket.
-- **A project new to Jarvis, or its foundation wrong** (`.jarvis/`, `AGENTS.md`): `setup`, on the
+- **A project new to Jarvis, or its foundation wrong** (`.jarvis/`, `AGENTS.md`): `foundation`, on the
   setup screen (`setup_open` from a discussion).
 - **A ticket that went wrong** (looped, a wrong verdict, the AI did what it shouldn't): `retro`
   finds the cause in Jarvis's own system and proposes the smallest correction.

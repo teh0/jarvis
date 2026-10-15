@@ -2,7 +2,7 @@
  * A project's own sessions, outside any ticket: the free DISCUSSION (decision
  * 017, « Le skill to-ticket ») — a Claude terminal on the repo, reading only,
  * that turns the conversation into tickets — and the SETUP (« Le parcours de
- * mise en place ») — the `setup` skill writing the foundation with you, in its
+ * mise en place ») — the `foundation` skill writing the foundation with you, in its
  * own worktree on the branch `jarvis/setup`. One of each per project at a
  * time; their questions and drafts live in their own folder, like a release's.
  */

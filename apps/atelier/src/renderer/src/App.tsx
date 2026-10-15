@@ -119,7 +119,7 @@ export default function App(): React.JSX.Element {
   const [creating, setCreating] = useState(false)
   // Importing a repo (« Les parcours de mise en place », decision 019): choose
   // the folder, the project is declared, and its setup session opens — the
-  // `setup` skill writes the foundation with you.
+  // `foundation` skill writes the foundation with you.
   const [settingUp, setSettingUp] = useState<Project | null>(null)
   // « Fais la mise en place » in a discussion: its setup screen opens, over it.
   useEffect(

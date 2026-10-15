@@ -1,7 +1,7 @@
 {
   "name": "jarvis",
   "version": "0.3.0",
-  "description": "Les skills de Jarvis : cleanup, plan, implement, review, setup…",
+  "description": "Les skills de Jarvis : cleanup, plan, implement, review, foundation…",
   "author": {
     "name": "Theo",
     "url": "https://github.com/teh0"
@@ -22,7 +22,10 @@
     "./skills/debug",
     "./skills/tdd",
     "./skills/review",
-    "./skills/setup",
+    "./skills/foundation",
+    "./skills/foundation-product",
+    "./skills/foundation-run",
+    "./skills/foundation-tidy-up",
     "./skills/to-ticket",
     "./skills/grilling",
     "./skills/simulator",

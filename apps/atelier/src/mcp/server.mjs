@@ -474,7 +474,7 @@ const TOOLS = [
   {
     name: 'setup_open',
     description:
-      "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill setup y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
+      "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill foundation y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

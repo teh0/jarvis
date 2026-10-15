@@ -16,8 +16,8 @@ the foundation; then you say so and stop.
   Any agent reads that in the repo. A foundation line says what must be, and why.
 - **You don't rewrite a piece.** You add or change a few lines. A piece that doesn't exist yet
   (most of them, after a setup: decision 022) you **create**, with only what this ticket proved —
-  three lines are a fine first `guardrails.md` or `architecture.md`, in the shape of `setup`'s template. A piece that no longer fits (the
-  product pivots, the architecture is replaced) is `setup`'s job: recommend `setup <piece>` and stop.
+  three lines are a fine first `guardrails.md` or `architecture.md`, in the shape of `foundation`'s template. A piece that no longer fits (the
+  product pivots, the architecture is replaced) is `foundation`'s job: recommend `setup <piece>` and stop.
 - **You don't touch the code**, the tests, or anything outside `.jarvis/`, `AGENTS.md` and
   `CLAUDE.md`. A gap between the foundation and existing code becomes a proposed ticket.
 - **You don't push, merge or open the PR.** Jarvis does. You commit on the branch you're on.

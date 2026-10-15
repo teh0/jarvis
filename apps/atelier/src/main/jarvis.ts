@@ -41,7 +41,7 @@ function jobLines(job: JarvisJob): string[] {
         "This session sets the project up with the person: an interview, then its foundation (.jarvis/ and AGENTS.md),",
         'in its own folder on the branch jarvis/setup; you push and open the PR only after their yes. Beside the',
         'conversation, the screen draws the project from what you declare with project_sketch.',
-        'Your method: the jarvis:setup skill. Load it after the map and follow it. The foundation is written in English.',
+        'Your method: the jarvis:foundation skill. Load it after the map and follow it. The foundation is written in English.',
       ]
     case 'discussion':
       return [
@@ -101,7 +101,7 @@ export function jarvisKickoff(job: JarvisJob, projectName: string): string {
     case 'release':
       return `Ship release ${job.id} of ${projectName}. Load the jarvis:release skill, then release_read.`
     case 'setup':
-      return 'Load the jarvis:setup skill and run it on this project.'
+      return 'Load the jarvis:foundation skill and run it on this project.'
     case 'discussion':
       return ''
   }

@@ -4,12 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { commandsOf, parseFoundation } from './foundation'
 
 const template = readFileSync(
-  join(import.meta.dirname, '../../../../skills/setup/templates/jarvis.yaml'),
+  join(import.meta.dirname, '../../../../skills/foundation/templates/jarvis.yaml'),
   'utf8',
 )
 
 describe('parseFoundation', () => {
-  it("reads the setup skill's example", () => {
+  it("reads the foundation skill's example", () => {
     const f = parseFoundation(template)
     expect(f.name).toBe('Basta')
     expect(f.parts.map((p) => p.path)).toEqual(['backend', 'app', 'bo', 'k8s'])
