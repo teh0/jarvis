@@ -610,8 +610,6 @@ app.whenReady().then(() => {
   })
   /** The models the account offers, as Claude Code lists them. */
   ipcMain.handle('settings:models', () => chat.availableModels())
-  ipcMain.handle('settings:graft', () => setting('graft', ''))
-  ipcMain.handle('settings:setGraft', (_e, v: string) => setSetting('graft', v.trim()))
   ipcMain.handle('settings:setWorktrees', (_e, v: string) => {
     setSetting('worktrees', v.trim())
     return worktreesRoot()
@@ -817,17 +815,10 @@ app.whenReady().then(() => {
       move(0, 'running')
       await repo.worktree(t.project, path, branch)
       move(0, 'done')
-      // What git doesn't provide: environment variables and dependencies.
-      // Without them, the agent inherits a folder that doesn't compile.
+      // What git doesn't provide: the `.env` files, linked from the project's folder. Any other ignored
+      // file a part needs, the session copies when it misses it, and remembers (decision 026).
       move(1, 'running')
-      const graft = await repo.graft(
-        t.project,
-        path,
-        setting('graft', '')
-          .split(/[\n,]/)
-          .map((x) => x.trim())
-          .filter(Boolean),
-      )
+      const graft = await repo.graft(t.project, path)
       move(1, graft.errors.length > 0 ? 'failed' : 'done')
       setTicketWorktree(id, path, branch)
       // Claude Code asks « do you trust this folder? » for a new folder, and a

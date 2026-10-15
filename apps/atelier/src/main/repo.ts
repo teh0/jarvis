@@ -502,8 +502,6 @@ export async function removeWorktree(
  * ask someone for it. The rest is added by hand in the settings, per project,
  * for whoever really needs it.
  */
-const DEPENDENCIES = new Set<string>()
-
 export type GraftResult = { files: number; dirs: number; errors: string[] }
 
 /** The repo's own `.env` files, ignored by git, at any depth: what `linkEnvs` points to. */
@@ -554,44 +552,10 @@ export async function linkEnvs(cwd: string, wt: string): Promise<{ linked: numbe
   return out
 }
 
-export async function graft(cwd: string, wt: string, extras: string[] = []): Promise<GraftResult> {
-  const result: GraftResult = { files: 0, dirs: 0, errors: [] }
-  let list = ''
-  try {
-    list = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
-  } catch (e) {
-    result.errors.push(e instanceof Error ? e.message : String(e))
-    return result
-  }
-
-  // The `.env` files are linked, not copied (`linkEnvs`).
+/** What a ticket's folder gets from the project's own folder that git doesn't carry: its `.env` files. */
+export async function graft(cwd: string, wt: string): Promise<GraftResult> {
   const env = await linkEnvs(cwd, wt)
-  result.files += env.linked
-  result.errors.push(...env.errors)
-  const shouldCarry = (base: string): boolean => !base.startsWith('.env') && (extras.includes(base) || DEPENDENCIES.has(base))
-
-  for (const raw of list.split('\n')) {
-    const rel = raw.trim().replace(/\/$/, '')
-    if (!rel) continue
-    const base = rel.split('/').pop() ?? ''
-    if (!shouldCarry(base)) continue
-
-    const from = join(cwd, rel)
-    const to = join(wt, rel)
-    if (!existsSync(from) || existsSync(to)) continue
-
-    try {
-      mkdirSync(dirname(to), { recursive: true })
-      const isDir = statSync(from).isDirectory()
-      // `-c` asks for the APFS clone; without it this would be a real copy.
-      await run('cp', isDir ? ['-cR', from, to] : ['-c', from, to])
-      if (isDir) result.dirs += 1
-      else result.files += 1
-    } catch (e) {
-      result.errors.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-  return result
+  return { files: env.linked, dirs: 0, errors: env.errors }
 }
 
 /**

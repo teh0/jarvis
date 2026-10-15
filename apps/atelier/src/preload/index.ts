@@ -470,8 +470,6 @@ const atelier = {
     ipcRenderer.invoke('settings:setWorktrees', v),
 
   /** What a new worktree takes along besides tracked files. */
-  graft: (): Promise<string> => ipcRenderer.invoke('settings:graft'),
-  setGraft: (v: string): Promise<void> => ipcRenderer.invoke('settings:setGraft', v),
 
 
   /** Keep the original request, for the session that will take it. */

@@ -369,15 +369,12 @@ function WorktreesSection(): React.JSX.Element {
   const [value, setValue] = useState('')
   const [effective, setEffective] = useState('')
   const [dirty, setDirty] = useState(false)
-  const [carryOver, setCarryOver] = useState('')
-  const [carryOverDirty, setCarryOverDirty] = useState(false)
 
   useEffect(() => {
     void window.atelier.worktreesRoot().then((r) => {
       setValue(r.value)
       setEffective(r.effective)
     })
-    void window.atelier.graft().then(setCarryOver)
   }, [])
 
   return (
@@ -412,31 +409,6 @@ function WorktreesSection(): React.JSX.Element {
             className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
           />
           <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!dirty}>
-            {t('settings.save')}
-          </Button>
-        </form>
-        <SettingsRow
-          label={t('settings.worktrees.carryOver')}
-          description={t('settings.worktrees.carryOverHelp')}
-        />
-        <form
-          className="flex items-center gap-2 px-3 pb-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            void window.atelier.setGraft(carryOver).then(() => setCarryOverDirty(false))
-          }}
-        >
-          <Input
-            value={carryOver}
-            onChange={(e) => {
-              setCarryOver(e.target.value)
-              setCarryOverDirty(true)
-            }}
-            placeholder="serviceAccount.json, .npmrc"
-            aria-label={t('settings.worktrees.carryOverFiles')}
-            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
-          />
-          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!carryOverDirty}>
             {t('settings.save')}
           </Button>
         </form>

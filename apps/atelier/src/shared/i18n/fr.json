@@ -549,10 +549,7 @@
       "title": "Worktrees",
       "folder": "Dossier des worktrees",
       "used": "Utilisé :",
-      "pathPattern": "/<dépôt>/<ticket>",
-      "carryOver": "Emporter en plus",
-      "carryOverHelp": "Ce qu'aucune commande ne régénère. Les .env* le sont toujours.",
-      "carryOverFiles": "Fichiers à emporter"
+      "pathPattern": "/<dépôt>/<ticket>"
     },
     "editors": {
       "noLineOpening": "sans ouverture à la ligne",
