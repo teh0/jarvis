@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { SkillNode } from '../../shared/skillMap'
 import { Canvas } from '@/components/design/canvas'
+import { Prose } from '@/components/design/prose'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
 /**
  * Jarvis's skills as a tree to move around in (Theo, 2026-10-15): brain on the left, the skills it
  * names in a column, and to the right of each the skills it holds — on the same board as a
- * release's journey (Canvas). A click shows what a skill is for, under the board.
+ * release's journey (Canvas). A click opens the skill, whole, at the side.
  */
 const NODE = { w: 200, h: 34 }
 const ROW = 46
@@ -52,6 +54,11 @@ const curve = (a: Placed, b: Placed): string => {
 export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Element {
   const { placed, edges, width, height } = layout(root)
   const [picked, setPicked] = useState<SkillNode | null>(null)
+  const [text, setText] = useState<string | null>(null)
+  useEffect(() => {
+    setText(null)
+    if (picked) void window.atelier.skillText(picked.name).then((t) => setText(t ?? ''))
+  }, [picked?.name])
   return (
     <div className="flex flex-col gap-2">
       <div className="flex h-[480px] flex-col overflow-hidden rounded-lg border bg-surface-panneau">
@@ -84,11 +91,15 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
           </div>
         </Canvas>
       </div>
-      {picked && (
-        <p className="px-1 text-ui text-muted-foreground">
-          <span className="font-medium text-foreground">{picked.name}</span> — {picked.description}
-        </p>
-      )}
+      <Sheet open={picked !== null} onOpenChange={(o) => !o && setPicked(null)}>
+        <SheetContent className="w-[min(720px,92vw)] max-w-none overflow-y-auto sm:max-w-none">
+          <SheetHeader>
+            <SheetTitle className="font-mono">{picked?.name}</SheetTitle>
+            <SheetDescription>{picked?.description}</SheetDescription>
+          </SheetHeader>
+          <div className="px-4 pb-8">{text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} />}</div>
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

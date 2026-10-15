@@ -540,10 +540,6 @@
       "system": "Système"
     },
     "skills": {
-      "missingTitle": "Stacks sans skill",
-      "installedTitle": "Skills posés",
-      "none": "Aucun skill posé.",
-      "yours": "Les tiens",
       "mapTitle": "Les skills de Jarvis",
       "mapNone": "Le plugin de Jarvis est introuvable : ses skills ne sont pas lus."
     },
@@ -1260,9 +1256,6 @@
   },
   "repo": {
     "binaryFile": "Fichier binaire"
-  },
-  "skills": {
-    "personal": "personnel"
   },
   "setup": {
     "found": {

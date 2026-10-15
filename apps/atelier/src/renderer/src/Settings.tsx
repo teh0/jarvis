@@ -3,15 +3,12 @@ import { ArrowLeft, Brain, Check, ChevronDown, ChevronRight, PenLine } from 'luc
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
-import { STACKS } from '../../shared/stacks'
-import { skillGroups } from '../../shared/skills'
 import type { SkillNode } from '../../shared/skillMap'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import FigmaAccounts from './FigmaAccounts'
 import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
-import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme } from '@/components/theme'
 import { Button } from '@/components/ui/button'
@@ -19,7 +16,6 @@ import { Input } from '@/components/ui/input'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { cn } from 'cn'
 import { PageContainer } from '@/components/design/page'
-import { StateLabel } from '@/components/design/state'
 import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
@@ -301,75 +297,7 @@ function SkillMapSection(): React.JSX.Element {
 }
 
 function SkillsSection(): React.JSX.Element {
-  const [installedSkills, setInstalledSkills] = useState<{ name: string; origin: string }[] | null>(null)
-  useEffect(() => {
-    window.atelier.installedSkills().then(setInstalledSkills)
-  }, [])
-
-  const [tab, setTab] = useState<string | null>(null)
-  const personal = t('skills.personal')
-  const groups = skillGroups(installedSkills ?? [], personal)
-  const current = groups.find((g) => g.id === tab) ?? groups[0]
-  const installedNames = new Set((installedSkills ?? []).map((s) => s.name))
-  const missing = Object.entries(STACKS).filter(([, f]) => f.skill !== '—' && !installedNames.has(f.skill))
-
-  return (
-    <>
-      <SkillMapSection />
-      {missing.length > 0 && (
-        <SettingsSection title={t('settings.skills.missingTitle')}>
-          <RowGroup>
-            {missing.map(([stack, f]) => (
-              <SettingsRow
-                key={stack}
-                label={
-                  <span className="flex items-center gap-2">
-                    <StackLogo stack={stack} size={14} />
-                    {stack}
-                  </span>
-                }
-                description={<span className="font-mono">{f.skill}</span>}
-              >
-                <StateLabel state="error" label={t('settings.absent')} />
-              </SettingsRow>
-            ))}
-          </RowGroup>
-        </SettingsSection>
-      )}
-      <SettingsSection title={t('settings.skills.installedTitle')}>
-        {/* One tab per origin: yours, then each plugin, the largest first. */}
-        {groups.length > 1 && (
-          <nav className="mb-3 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b [scrollbar-width:none]">
-            {groups.map((g) => (
-              <div key={g.id} className={cn('-mb-px flex shrink-0 items-center border-b-2', current?.id === g.id ? 'border-foreground' : 'border-transparent')}>
-                <button
-                  type="button"
-                  aria-current={current?.id === g.id}
-                  onClick={() => setTab(g.id)}
-                  className={cn(
-                    'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
-                    current?.id === g.id ? 'font-medium text-foreground' : 'text-muted-foreground',
-                  )}
-                >
-                  {g.id === personal ? t('settings.skills.yours') : g.id}
-                  <span className="font-mono text-note font-normal text-muted-foreground">{g.skills.length}</span>
-                </button>
-              </div>
-            ))}
-          </nav>
-        )}
-        <RowGroup>
-          {(current?.skills ?? []).map((s) => (
-            <SettingsRow key={s.name} label={s.name} mono>
-              {s.origin !== current?.id && <span className="text-note text-muted-foreground">{s.origin}</span>}
-            </SettingsRow>
-          ))}
-          {installedSkills && installedSkills.length === 0 && <EmptyRow>{t('settings.skills.none')}</EmptyRow>}
-          {!installedSkills && <EmptyRow>{t('settings.reading')}</EmptyRow>}
-        </RowGroup>
-      </SettingsSection>
-    </>
-  )
+  return <SkillMapSection />
 }
 
 function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): React.JSX.Element {

@@ -153,7 +153,6 @@ import {
 import { foundRows, keptScopes, subProjectsRole, type FoundRow } from '../shared/setup.js'
 import type { DiffRange, Project, Scope } from '../shared/types.js'
 import * as projectIcons from './projectIcon.js'
-import { installedSkills } from './skills.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import * as draft from './draft.js'
@@ -607,7 +606,13 @@ app.whenReady().then(() => {
     setSetting('roots', JSON.stringify(list.filter(Boolean)))
     return roots()
   })
-  ipcMain.handle('settings:skills', () => installedSkills())
+  /** One of Jarvis's skills, whole: what the organigram opens on a click. */
+  ipcMain.handle('settings:skillText', (_e, name: string) => {
+    const dir = pluginDir()
+    if (!dir || !/^[a-z][a-z-]*$/.test(name)) return null
+    const file = join(dir, 'skills', name, 'SKILL.md')
+    return existsSync(file) ? readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '') : null
+  })
   /** Jarvis's own skills in layers, from brain (Réglages › Skills): read from the skills, never kept by hand. */
   ipcMain.handle('settings:skillMap', () => {
     const dir = pluginDir()
