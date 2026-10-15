@@ -22,7 +22,8 @@ import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
-import { jarvisRole, jarvisKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
@@ -1451,7 +1452,9 @@ app.whenReady().then(() => {
       recordDiscussion(session, project)
     }
     const kickoff =
-      kind === 'setup' && revisions.delete(project) ? tr('main.setup.revision') : message.trim() || jarvisKickoff({ kind }, p.name)
+      kind === 'setup' && revisions.delete(project)
+        ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
+        : message.trim() || jarvisKickoff({ kind }, p.name)
     const ended = (): void => {
       // A terminal ends after a short while: by then another session may hold the key.
       if (projectSessions.get(key) === session) projectSessions.delete(key)

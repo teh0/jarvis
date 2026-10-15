@@ -104,6 +104,13 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     .trim()
 }
 
+/** How a setup in revision starts: the foundation's version, Jarvis's, and only what changed between. */
+export function revisionKickoff(from: number, to: number): string {
+  return from < to
+    ? `Load the jarvis:foundation skill, as a revision: this project's foundation was written for version ${from}, Jarvis now expects version ${to}. Go through what changed since version ${from} (its "Versions" section), and only that; then reread each piece against today's code, one line for each that holds. End with \`jarvis: ${to}\` in .jarvis/jarvis.yaml.`
+    : 'Load the jarvis:foundation skill, as a revision: reread each piece against today\'s code. One that holds: say so in one line. One that changed: ask me, then rewrite it.'
+}
+
 /** How a session of this job starts when Jarvis opens it fresh, with nothing from the person. */
 export function jarvisKickoff(job: JarvisJob, projectName: string): string {
   switch (job.kind) {

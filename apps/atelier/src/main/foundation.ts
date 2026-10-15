@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { foundationVersionOf } from '../shared/foundationVersion.js'
 import { parse } from 'yaml'
 
 /**
@@ -29,6 +30,8 @@ export type FoundationRepo = { name: string; github: string; role: string }
 
 export type Foundation = {
   name: string
+  /** the version of Jarvis's expectations it was written for (`jarvis:`), 1 when unsaid */
+  version: number
   repos: FoundationRepo[]
   parts: Part[]
   figma: { name: string; url: string }[]
@@ -67,7 +70,7 @@ export function parseFoundation(text: string): Foundation {
   const figma = (Array.isArray(d['figma']) ? (d['figma'] as Record<string, unknown>[]) : [])
     .map((f) => ({ name: str(f['name']), url: str(f['url']) }))
     .filter((f) => f.url)
-  return { name: str(d['name']), repos, parts, figma }
+  return { name: str(d['name']), version: foundationVersionOf(d['jarvis']), repos, parts, figma }
 }
 
 /** The foundation of a repo (or a worktree). Null without one; an error if it's broken. */

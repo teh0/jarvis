@@ -1026,7 +1026,10 @@
     "purgeLine_one": "{{count}} ticket livré · rien n'est perdu",
     "purgeLine_other": "{{count}} tickets livrés · rien n'est perdu",
     "purging": "Libération…",
-    "purgeLater": "Plus tard"
+    "purgeLater": "Plus tard",
+    "versionTitle": "La fondation de {{name}} date d'une ancienne version",
+    "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
+    "versionRun": "Lancer l'analyse"
   },
   "appSidebar": {
     "chat": "Discussion",
@@ -1186,9 +1189,6 @@
   "main": {
     "ticketNotFound": "Ticket introuvable.",
     "unknownProject": "Projet inconnu.",
-    "setup": {
-      "revision": "Lance le skill jarvis:foundation en révision : la fondation existe déjà. Relis chaque pièce contre le code d'aujourd'hui. Ce qui tient : dis-le en une ligne. Ce qui a changé : demande-moi, puis réécris."
-    },
     "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
     "noWorktree": "Le ticket n'a pas de dossier de travail.",
     "noBranch": "Le dossier de travail n’est sur aucune branche.",

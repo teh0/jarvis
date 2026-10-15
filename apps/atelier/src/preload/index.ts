@@ -270,6 +270,7 @@ const atelier = {
     source: 'repo' | 'setup' | null
     foundation: {
       name: string
+      version: number
       parts: { path: string; role: string; see: string; url: string; needs: string[]; install: string; run: string; verify: string }[]
       figma: { name: string; url: string }[]
     } | null

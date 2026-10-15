@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import type { BoardSummary } from '../../shared/board'
@@ -55,6 +55,62 @@ function PurgeCard({ id, count, bytes }: { id: string | number; count: number; b
   )
 }
 
+/** « Plus tard » on the version card, remembered per project for the version it was said for. */
+const LATER = 'jarvis.foundationVersion.later'
+const laterFor = (path: string): number => {
+  try {
+    return Number((JSON.parse(localStorage.getItem(LATER) ?? '{}') as Record<string, number>)[path] ?? 0)
+  } catch {
+    return 0
+  }
+}
+const rememberLater = (path: string): void => {
+  try {
+    const m = JSON.parse(localStorage.getItem(LATER) ?? '{}') as Record<string, number>
+    localStorage.setItem(LATER, JSON.stringify({ ...m, [path]: FOUNDATION_VERSION }))
+  } catch {
+    /* nothing to remember */
+  }
+}
+
+/** A project's foundation is older than what Jarvis expects now: analyse it again. */
+function VersionCard({ id, name, onAnalyse, onLater }: { id: string | number; name: string; onAnalyse: () => void; onLater: () => void }): React.JSX.Element {
+  return (
+    <div className="flex w-[356px] items-start gap-3 rounded-lg border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-xl ring-1 ring-black/20">
+      <StateIcon state="waitingOnYou" size={16} className="mt-0.5" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div>
+          <p className="text-ui font-semibold">{t('app.versionTitle', { name })}</p>
+          <p className="text-note text-muted-foreground">{t('app.versionLine')}</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            className="h-7 text-ui"
+            onClick={() => {
+              toast.dismiss(id)
+              onAnalyse()
+            }}
+          >
+            {t('app.versionRun')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-ui text-muted-foreground"
+            onClick={() => {
+              onLater()
+              toast.dismiss(id)
+            }}
+          >
+            {t('app.purgeLater')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
 const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
@@ -64,6 +120,7 @@ import { AlertTriangle, PanelLeft, PanelRight, RefreshCw, Search } from 'lucide-
 import Projects from './Projects'
 import Budget from './Budget'
 import ProjectTunnel from './ProjectTunnel'
+import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
@@ -121,6 +178,8 @@ export default function App(): React.JSX.Element {
   // the folder, the project is declared, and its setup session opens — the
   // `foundation` skill writes the foundation with you.
   const [settingUp, setSettingUp] = useState<Project | null>(null)
+  // A setup in revision: a foundation written for an older version of what Jarvis expects.
+  const [revising, setRevising] = useState(false)
   // « Fais la mise en place » in a discussion: its setup screen opens, over it.
   useEffect(
     () =>
@@ -132,6 +191,36 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
+  // A foundation written for an older version of what Jarvis expects (shared/foundationVersion.ts):
+  // a card offers to analyse the project again, once per project and per version — « Plus tard »
+  // is remembered for that version.
+  const versionChecked = useRef(new Set<string>())
+  useEffect(() => {
+    for (const p of projects ?? []) {
+      if (versionChecked.current.has(p.path)) continue
+      versionChecked.current.add(p.path)
+      void window.atelier.foundation(p.path).then((r) => {
+        const v = r.foundation?.version ?? 0
+        if (r.source !== 'repo' || !r.foundation || v >= FOUNDATION_VERSION) return
+        if (laterFor(p.path) >= FOUNDATION_VERSION) return
+        toast.custom(
+          (id) => (
+            <VersionCard
+              id={id}
+              name={p.name}
+              onAnalyse={() => {
+                setRevising(true)
+                setSettingUp(p)
+              }}
+              onLater={() => rememberLater(p.path)}
+            />
+          ),
+          { duration: Infinity },
+        )
+      })
+    }
+  }, [projects])
+
   // The board at a glance, beside « Tickets » in the rail.
   const [boardSummary, setBoardSummary] = useState<BoardSummary | null>(null)
   useEffect(() => {
@@ -508,7 +597,16 @@ export default function App(): React.JSX.Element {
                 />
               )}
               {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
-              {settingUp && <SetupView project={settingUp} onClose={() => setSettingUp(null)} />}
+              {settingUp && (
+                <SetupView
+                  project={settingUp}
+                  revision={revising}
+                  onClose={() => {
+                    setSettingUp(null)
+                    setRevising(false)
+                  }}
+                />
+              )}
               {/* The one way to bring a project in: its code first, then the interview. */}
               {creating && (
                 <ProjectTunnel

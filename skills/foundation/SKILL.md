@@ -61,6 +61,23 @@ The chapters are yours to choose and name for this project; drop what it doesn't
 you take loads its skill: its method lives there and only there. A chapter ends when its piece is
 written and committed alone (`docs(jarvis): <piece>`).
 
+## Versions
+
+A foundation is written for a version of what Jarvis expects: `jarvis: <n>` in `.jarvis/jarvis.yaml`
+says which (none written: 1). Write the current one when a setup or a revision ends. A revision for
+an older version goes through what changed since that version, and only that:
+
+- **v1** — the first foundations: the setup's pieces, `jarvis.yaml` listing the parts and their
+  commands.
+- **v2** — one piece, one skill (decision 025): rules, architecture, signing in and shipping are
+  asked at the setup; what nobody knows is « À compléter ».
+- **v3** — Jarvis learns (decision 026): no parts nor commands in `jarvis.yaml`, which keeps only
+  `jarvis`, `repos` and `figma`; a secondary repository's rules live in the primary's foundation;
+  `release.md` says how each secondary ships.
+
+Changing what a foundation must hold means a new line here and the same number in Jarvis's code
+(`FOUNDATION_VERSION`), together.
+
 ## 3. How you ask
 
 - **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — the
@@ -79,7 +96,8 @@ primary. The whole foundation lives in the primary, the secondaries' rules inclu
 
 ## Done when
 
-Every chapter is done or « À compléter » in the sketch, every piece committed.
+Every chapter is done or « À compléter » in the sketch, every piece committed, `jarvis: <current>`
+written.
 An import lands on the branch `jarvis/setup`: offer the PR « Mise en place de Jarvis », open it on a
 yes. A new repo commits on `main`. Say which pieces are written and what's « À compléter ».
 
