@@ -96,6 +96,19 @@ describe('the chat, from transcript or live records', () => {
     expect(a.kind === 'agent' && a.call.result).toBe('Two functions.\n- add')
   })
 
+  it('keeps a background subagent at work from its start to its end, though its call returned at once', () => {
+    const s = chatOf([
+      ai([{ type: 'tool_use', id: 'bg', name: 'Agent', input: { description: 'Relire les pièces' } }]),
+      result('bg', 'Async agent launched successfully.'),
+      { type: 'system', subtype: 'task_started', task_id: 't1', tool_use_id: 'bg', description: 'Relire les pièces' },
+      { type: 'system', subtype: 'task_progress', task_id: 't1', tool_use_id: 'bg', description: 'Relire les pièces', last_tool_name: 'Grep', usage: { tool_uses: 3 } },
+    ])
+    const a = s.items.find((i) => i.kind === 'agent')
+    expect(a?.kind === 'agent' && [a.working, a.progress?.lastTool]).toEqual([true, 'Grep'])
+    reduceChat(s, { type: 'system', subtype: 'task_notification', task_id: 't1', tool_use_id: 'bg', status: 'completed', summary: 'done' })
+    expect(a?.kind === 'agent' && a.working).toBe(false)
+  })
+
   it("drops Claude Code's trailer from a report", async () => {
     const { reportOf } = await import('./chat.js')
     expect(reportOf("Done.\n- calc.js agentId: ae51 (use SendMessage with to: 'ae51', summary: '<5-10 word recap>' to continue this agent)\n<usage>subagent_tokens: 1 tool_uses: 3</usage>")).toBe('Done.\n- calc.js')

@@ -33,7 +33,8 @@ export type ChatItem =
   /** tool calls in a row, between two things said */
   | { kind: 'tools'; id: string; calls: ToolCall[] }
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null }
+  /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
@@ -264,9 +265,16 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     }
     case 'system': {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
+      // A subagent's end: one in the background ends long after its call returned.
+      if (r.subtype === 'task_notification') {
+        const agent = s.agents.get(String(r.tool_use_id ?? ''))
+        if (agent) agent.working = false
+        return s
+      }
       if (r.subtype === 'task_progress' || r.subtype === 'task_started') {
         const agent = s.agents.get(String(r.tool_use_id ?? ''))
         const u = (r.usage as Json | undefined) ?? {}
+        if (agent) agent.working = true
         if (agent)
           agent.progress = {
             tools: Number(u.tool_uses ?? agent.progress?.tools ?? 0),

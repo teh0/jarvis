@@ -184,9 +184,14 @@ export default function SetupView({
   )
 }
 
-/** The last thing Jarvis said, and what it does right now. */
-function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } {
+/** The last thing Jarvis said, and what it does right now — itself, or the subagents working for it. */
+function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string; helpers: string } {
   const said = [...items].reverse().find((i) => i.kind === 'ai')
+  // Subagents run in the background: the session waits, they read. Their own words, and their last tool.
+  const working = items.filter((i): i is Extract<ChatItem, { kind: 'agent' }> => i.kind === 'agent' && i.working === true)
+  const helpers = working
+    .map((a) => [String((a.call.input as Record<string, unknown>).description ?? ''), a.progress?.lastTool ? verbOf(a.progress.lastTool) : ''].filter(Boolean).join(' · '))
+    .join('  ·  ')
   const tools = [...items].reverse().find((i) => i.kind === 'tools' || i.kind === 'agent')
   let doing = ''
   if (tools?.kind === 'tools') {
@@ -196,7 +201,7 @@ function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string } 
     const why = String((c?.input as Record<string, unknown> | undefined)?.description ?? '').trim()
     if (c) doing = why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' ')
   } else if (tools?.kind === 'agent') doing = String((tools.call.input as Record<string, unknown>).description ?? '')
-  return { said: said?.kind === 'ai' ? said.text : '', doing }
+  return { said: said?.kind === 'ai' ? said.text : '', doing, helpers }
 }
 
 type Answered = { header: string; question: string; answer: string }
@@ -274,7 +279,7 @@ function Interview({
     onSent(ask.qid)
   }
 
-  const { said, doing } = nowOf(s.items, cwd)
+  const { said, doing, helpers } = nowOf(s.items, cwd)
   const first = said.split(/\n\s*\n/)[0] ?? ''
   const thread = lastAnswer(s.items)
 
@@ -327,6 +332,14 @@ function Interview({
               <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
                 <StateIcon state="active" muted size={12} />
                 <span className="min-w-0 truncate">{doing}</span>
+              </span>
+            )}
+            {helpers && (
+              <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
+                <StateIcon state="active" muted size={12} />
+                <span className="min-w-0 truncate" title={helpers}>
+                  {t('setupView.helpers')} {helpers}
+                </span>
               </span>
             )}
             {!alive && (
