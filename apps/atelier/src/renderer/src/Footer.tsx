@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Cpu, SquareTerminal } from 'lucide-react'
+import { Cpu, ListTodo, MessagesSquare, Rocket, Sparkles, SquareTerminal } from 'lucide-react'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -88,9 +88,20 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
                 }}
                 className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui hover:bg-accent"
               >
-                <StateIcon state={s.busy ? 'active' : 'pending'} muted={!s.busy} size={12} />
-                <span className="min-w-0 flex-1 truncate">{s.label}</span>
-                <span className="shrink-0 text-note text-muted-foreground">{s.busy ? t('footer.working') : t('footer.idle')}</span>
+                {(() => {
+                  const Icon = KIND_ICON[s.kind]
+                  return <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-label={t(`footer.kinds.${s.kind}`)} />
+                })()}
+                <span className="min-w-0 flex-1 truncate">
+                  {/* « Livraison du 15 octobre » already says what it is. */}
+                  {s.kind !== 'release' && <span className="text-muted-foreground">{t(`footer.kinds.${s.kind}`)} · </span>}
+                  {/* A Jarvis started before the kinds were shown names them in its label too. */}
+                  {s.label.replace(/^(Discussion|Mise en place) · /, '')}
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5 text-note text-muted-foreground">
+                  <StateIcon state={s.busy ? 'active' : 'pending'} muted={!s.busy} size={11} />
+                  {s.busy ? t('footer.working') : t('footer.idle')}
+                </span>
               </button>
             ))
           )}
@@ -108,6 +119,9 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
     </footer>
   )
 }
+
+/** Each kind of session with the icon of its page in the sidebar; the setup with its « Réviser la fondation » one. */
+const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, ticket: ListTodo, release: Rocket, setup: Sparkles }
 
 /** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
 function nameOf(w: FooterData['plan'][number]): string {

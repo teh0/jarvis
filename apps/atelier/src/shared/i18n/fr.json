@@ -1481,8 +1481,14 @@
     "sessions_one": "session",
     "sessions_other": "sessions",
     "sessionsTitle": "Les sessions de Jarvis au travail en ce moment ; un clic pour toutes les voir",
-    "setupOf": "Mise en place · {{name}}",
-    "discussionOf": "Discussion · {{name}}",
+    "setupOf": "{{name}}",
+    "discussionOf": "{{name}}",
+    "kinds": {
+      "discussion": "Discussion",
+      "ticket": "Ticket",
+      "release": "Livraison",
+      "setup": "Fondation"
+    },
     "openSessions": "Sessions ouvertes",
     "noSession": "Aucune session ouverte.",
     "working": "au travail",
