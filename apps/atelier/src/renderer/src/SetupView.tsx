@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, FileText, Folder, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
+import { Check, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -39,7 +39,10 @@ export default function SetupView({
   const [failure, setFailure] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
-  const [side, setSide] = useState<'conversation' | 'project' | 'changes' | null>(null)
+  const [side, setSide] = useState<'conversation' | 'project' | 'changes' | 'structure' | null>(null)
+  // The structure stays in sight at the right from its first line (Theo, 2026-10-15: « l'aperçu du
+  // tree sur la droite, l'IA le fait évoluer au fil de la conversation »), unless closed.
+  const [structureClosed, setStructureClosed] = useState(false)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
   const [changed, setChanged] = useState(0)
   const [applied, setApplied] = useState<string | null>(null)
@@ -89,6 +92,7 @@ export default function SetupView({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
+  const shown = side ?? (sketch.tree.length > 0 && !structureClosed ? 'structure' : null)
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
@@ -117,6 +121,22 @@ export default function SetupView({
           <MessageSquare className="size-3.5" />
           {t('setupView.conversation')} <Shortcut keys="⌘J" className="text-muted-foreground" />
         </Button>
+        {sketch.tree.length > 0 && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 gap-1.5 text-ui text-muted-foreground"
+            onClick={() => {
+              if (shown === 'structure') {
+                setSide(null)
+                setStructureClosed(true)
+              } else setSide('structure')
+            }}
+          >
+            <FolderTree className="size-3.5" />
+            {t('setupView.structure')}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'changes' ? null : 'changes'))}>
           <GitCompare className="size-3.5" />
           {t('setupView.changes')}
@@ -160,17 +180,22 @@ export default function SetupView({
         ) : null}
 
         {/* The two doors open at the side, over the interview. */}
-        {session && side === 'conversation' && (
+        {shown === 'structure' && (
+          <aside className="anim-arrive flex w-[420px] shrink-0 flex-col border-l bg-surface-panneau">
+            <StructurePanel s={sketch} />
+          </aside>
+        )}
+        {session && shown === 'conversation' && (
           <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
           </aside>
         )}
-        {session && side === 'changes' && (
+        {session && shown === 'changes' && (
           <aside className="anim-arrive flex w-[720px] shrink-0 flex-col border-l bg-surface-panneau">
             <Changes cwd={session.cwd} />
           </aside>
         )}
-        {side === 'project' && (
+        {shown === 'project' && (
           <aside className="anim-arrive w-[340px] shrink-0 border-l bg-surface-panneau">
             {session ? <ProjectSide chatKey={session.key} project={project.path} s={sketch} root={session.cwd} /> : <ProjectMap s={sketch} root={project.path} answers={[]} />}
           </aside>
@@ -319,7 +344,7 @@ function Interview({
             />
           </>
         ) : skeletonLaying(sketch) ? (
-          <SkeletonTree s={sketch} doing={s.busy ? doing : ''} />
+          <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
         ) : done ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.ready')}</p>
@@ -439,24 +464,6 @@ function ProjectMap({ s, root, answers }: { s: ProjectSketch; root: string; answ
               ))}
             </PropertyGroup>
           )}
-          {s.tree.length > 0 && (
-            <PropertyGroup title={t('setupView.map.structure')}>
-              {s.tree.map((l, i) => {
-                const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
-                const name = l.path.trim()
-                const folder = name.endsWith('/')
-                return (
-                  <div key={`${i}:${l.path}`} className="flex h-8 items-center gap-1.5 pr-1 text-ui" style={{ paddingLeft: 4 + depth * 16 }}>
-                    <span className="flex size-3.5 shrink-0 items-center justify-center text-trait">
-                      {folder ? <Folder className="size-3.5" /> : <FileText className="size-3.5" />}
-                    </span>
-                    <span className="min-w-0 shrink-0 truncate font-mono">{name}</span>
-                    {l.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.note}</span>}
-                  </div>
-                )
-              })}
-            </PropertyGroup>
-          )}
           {answers.length > 0 && (
             <PropertyGroup title={t('setupView.map.answers')}>
               {answers.map((a, k) => (
@@ -570,31 +577,53 @@ function ApplyBar({
   )
 }
 
-/**
- * The skeleton being laid (Theo, 2026-10-15: « voir la base se poser »): the repo's tree at the
- * centre, each line as the session declares it — still to come, under way, laid — with what it is
- * for. Nothing of the product: the base everything else will rest on.
- */
-function SkeletonTree({ s, doing }: { s: ProjectSketch; doing: string }): React.JSX.Element {
+/** While the skeleton is laid: where it stands at the centre; the structure ticks itself at the right. */
+function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): React.JSX.Element {
   const laid = s.tree.filter((l) => l.state === 'done').length
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex items-baseline gap-3">
-        <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.skeleton.title')}</p>
-        <span className="font-mono text-note text-muted-foreground tabular-nums">
-          {laid}/{s.tree.length}
+    <div className="flex flex-col items-center gap-2 text-center">
+      <p className="text-[22px] leading-[30px] font-semibold">
+        {t('setupView.skeleton.title')} <span className="font-mono text-[17px] text-muted-foreground tabular-nums">{laid}/{s.tree.length}</span>
+      </p>
+      {doing && (
+        <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
+          <StateIcon state="active" muted size={12} />
+          <span className="min-w-0 truncate">{doing}</span>
         </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * The repo's structure as the session draws it (Theo, 2026-10-15): through the interview, the repo
+ * as it will be, growing with each decision — a new line arrives with a small animation; while the
+ * skeleton is laid (scaffold), each line ticks itself: still to come, under way, laid.
+ */
+function StructurePanel({ s }: { s: ProjectSketch }): React.JSX.Element {
+  const laying = s.tree.some((l) => l.state !== 'planned')
+  const laid = s.tree.filter((l) => l.state === 'done').length
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b px-4 text-note">
+        <span className="font-medium text-foreground">{t('setupView.structure')}</span>
+        {laying && (
+          <span className="font-mono text-muted-foreground tabular-nums">
+            {laid}/{s.tree.length}
+          </span>
+        )}
       </div>
-      <div className="flex flex-col rounded-lg border bg-surface-panneau/60 py-2">
-        {s.tree.map((l, i) => {
+      <div className="min-h-0 flex-1 overflow-y-auto py-2">
+        {s.tree.map((l) => {
           const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
           const name = l.path.trim()
           const folder = name.endsWith('/')
           return (
+            // Keyed by its path: a line that appears animates in, the others stay put.
             <div
-              key={`${i}:${l.path}`}
-              className={cn('flex h-8 items-center gap-2 pr-3 text-ui transition-opacity duration-500', l.state === 'planned' && 'opacity-35')}
-              style={{ paddingLeft: 12 + depth * 18 }}
+              key={l.path}
+              className={cn('anim-arrive flex min-h-8 items-center gap-2 py-1 pr-3 text-ui transition-opacity duration-500', laying && l.state === 'planned' && 'opacity-40')}
+              style={{ paddingLeft: 12 + depth * 16 }}
             >
               <span className="flex size-4 shrink-0 items-center justify-center">
                 {l.state === 'building' ? (
@@ -613,12 +642,6 @@ function SkeletonTree({ s, doing }: { s: ProjectSketch; doing: string }): React.
           )
         })}
       </div>
-      {doing && (
-        <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
-          <StateIcon state="active" muted size={12} />
-          <span className="min-w-0 truncate">{doing}</span>
-        </span>
-      )}
     </div>
   )
 }

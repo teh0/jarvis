@@ -769,7 +769,7 @@ const TOOLS = [
         tree: {
           type: 'array',
           description:
-            "the repo as it will be, a line per folder or file that matters (replaced whole); indent with two spaces. While you lay the skeleton (scaffold), send it again as you go: each line `building` as you create it, `done` once it exists — the person watches the tree being built at the centre of the screen",
+            "the repo as it will be, a line per folder or file that matters (replaced whole); indent with two spaces. It stays in sight at the right of the screen: through the interview, grow it with each decision that shapes the repo (a part, a stack, a folder); while you lay the skeleton (scaffold), send it again as you go, each line `building` as you create it and `done` once it exists",
           items: {
             type: 'object',
             properties: {
