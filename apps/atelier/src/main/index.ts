@@ -917,8 +917,6 @@ app.whenReady().then(() => {
    * are set up, with the same rights and tools. What differs is passed in: where it works, what it
    * is attached to, and what it's told first.
    */
-  /** The jobs that work across the project's repositories, for now: tickets keep to the primary. */
-  const SEES_REPOS = ['discussion', 'setup']
 
   const jarvisSpec = (d: JarvisLaunch): chat.ChatSpec => {
     // Its designs: Framelink for their accounts, and which server reads which file.
@@ -929,7 +927,7 @@ app.whenReady().then(() => {
       cwd: d.cwd,
       session: d.session,
       resuming: d.resuming,
-      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation, language: setting('language', 'French') }), subProjectsRole(scopesOf(d.project)), SEES_REPOS.includes(d.job.kind) ? reposRole(d.project, projectRepos(d.project)) : '', figma.note]
+      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation, language: setting('language', 'French') }), subProjectsRole(scopesOf(d.project)), reposRole(d.project, projectRepos(d.project)), figma.note]
         .filter(Boolean)
         .join('\n\n'),
       // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.
@@ -950,8 +948,8 @@ app.whenReady().then(() => {
       plugin: pluginDir(),
       // One subagent type per phase, with the model and effort set in Réglages › Agents.
       agents: agentDefinitions(phaseAgents()),
-      // A discussion and the setup see the project's other repositories, as a dev with both open.
-      addDirs: [draft.folderOf(d.folderId), ...(SEES_REPOS.includes(d.job.kind) ? projectRepos(d.project) : [])],
+      // Every session sees the project's other repositories, as a dev with both open.
+      addDirs: [draft.folderOf(d.folderId), ...projectRepos(d.project)],
       // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
       // and the project's secrets go to this process's environment, and only there.
       env: { ...draft.SESSION_ENV, ...figma.env, ...projectSecrets(d.project) },
