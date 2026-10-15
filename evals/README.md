@@ -20,6 +20,14 @@ rapport complet (dernier message, commits, diff) est écrit dans un fichier dont
 On les relance chaque fois qu'un skill change. Un cas qui échoue alors que le skill a raison, c'est
 le cas qui est mal écrit : on le précise, on ne l'efface pas.
 
+Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
+complet ; `fixtures/empty`, un projet sans code). Le juge tourne sur le modèle le plus fort
+(`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
+
 | Skill | Avec | Sans | Le |
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
+| `foundation-guardrails` | 3/3 | 0/3 | 2026-10-15 |
+| `foundation-architecture` | 2/2 | 0/2 | 2026-10-15 |
+| `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
+| `foundation-release` | 2/2 | 0/2 | 2026-10-15 |

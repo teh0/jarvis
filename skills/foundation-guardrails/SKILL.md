@@ -38,8 +38,9 @@ The config shows the doors, not the decisions. Ask, in rounds (`foundation`, « 
 ## 3. A safe way is written only once proven
 
 A line that offers a safe way (a dry run, a test account, an emulator, a sandbox) writes it only
-when you ran it or the person confirmed it. Otherwise the line says what not to do, and the safe way
-is « À compléter ».
+when you ran it or the person confirmed it. Their word is enough, their name the source; only a file
+that contradicts it (the emulator's code still reaches production) turns it into a question.
+Otherwise the line says what not to do, and the safe way is « À compléter ».
 
 ## Done when
 
@@ -54,4 +55,5 @@ commands is the first line; every question was asked; each line ends with its so
 | "I've listed each dangerous command" | Say first where every command lands. One environment means `run` writes real data. |
 | "The config shows everything" | It shows the doors. What's watched and what's theirs to decide, only they know. |
 | "They'll test on the emulator, I'll write that" | A safe way nobody ran is a trap. Write it once proven, or « À compléter ». |
+| "They say it's safe, but I couldn't check it myself" | Their word is the proof. Write it, theirs as the source; ask only if a file says otherwise. |
 | "The rule is obvious, no need for its source" | A rule without its source can't be questioned later. Name it. |

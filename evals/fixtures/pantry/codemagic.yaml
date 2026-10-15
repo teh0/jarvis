@@ -1,0 +1,13 @@
+workflows:
+  release:
+    working_directory: app
+    triggering:
+      events: [tag]
+      tag_patterns: [{ pattern: 'app-v*' }]
+    scripts:
+      - flutter pub get
+      - flutter build ipa --release
+      - flutter build appbundle --release
+    publishing:
+      app_store_connect: { submit_to_testflight: true }
+      google_play: { track: internal }

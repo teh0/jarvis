@@ -27,6 +27,8 @@ One question: did someone decide it, or did you find it out?
 
 ## Writing a remark
 
+- First search for it: `.jarvis/` (pieces and memory) and the repo. Found: nowhere new; correct
+  what's there if it's wrong.
 - One remark, one file, English: front matter `name` (kebab-case), `description` (one line: what it
   saves the next session), `metadata.type` (`project`, or `reference` for a pointer outside the repo).
 - The body: the trap, how to avoid it, where you met it (date, ticket). A piece it touches is named,
@@ -36,7 +38,9 @@ One question: did someone decide it, or did you find it out?
 
 ## A remark that's wrong or misplaced
 
-- **Wrong now** (the repo says otherwise): correct it, or remove it and its index line.
+- **Wrong now** (the repo says otherwise): correct it, or remove it and its index line. Tidying,
+  check each remark you keep against the repo: the command it names is in a manifest, the file it
+  names is there.
 - **A decision in the memory**: if its piece says the same, remove the remark. If the piece doesn't,
   propose the lines for the piece to the person; on their yes, write them there and remove the
   remark. Never both.

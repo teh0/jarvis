@@ -22,7 +22,8 @@ Every candidate rule lands in one of three piles:
 - **A habit** — seen in one file, two ways living side by side, or a rule read from an absence
   (« no other state library, so none allowed ») (`domain/` in nine features,
   `domains/` in three). A habit is a question for the person, with your recommendation; often the
-  answer is « follow the folder of the feature you touch ».
+  answer is « follow the folder of the feature you touch ». Until they answer, the piece doesn't
+  carry it: its line is « À compléter », your recommendation stays in the question.
 - **A tool's claim** — a check script, a lint rule, a CI step the rule would lean on. Run it first.
   One that doesn't run is written as such (« points at an old path and doesn't run: check by hand »).
   Afterwards, the repo as you found it: a file the check rewrote is restored, what it installed is
@@ -51,14 +52,16 @@ A habit nobody can settle, and a question with no answer, stay « À compléter 
 
 A decision already in an ADR, `product.md` or `guardrails.md` is pointed to, never summarised: one
 line at most, the topic and the reference (« session generation: ADR-0004 »). What it decides is
-read there; written here too, the two drift apart.
+read there; written here too, the two drift apart. What could hurt production or real people (a
+script that writes everything, a held migration) is `guardrails.md`'s, even when you meet it here.
 
 ## 4. A new project
 
 Nothing to read: the structure is decided with the person. Propose two or three ways, the studio's
 first (one repo; a monorepo from two parts; a studio recipe when there is one), each as an `ask`
 option with its `stacks`, its why and its cost. The model domain is the one the scaffold will
-create.
+create. Until they choose, the piece is « À compléter »: the template's examples are examples, never
+defaults.
 
 ## Done when
 
@@ -74,5 +77,7 @@ asked; every tool a rule leans on ran; every part with code has its section. Com
 | "There's a script that checks translations" | Run it. A check that doesn't run, written as a rule, is a lie agents trust. |
 | "I've read the code, I know how they work" | The code doesn't say where a bug is fixed or what tests may touch. Ask. |
 | "ADR-0005 matters, I'll copy it in" | It lives in the ADR. One line: the topic, the reference. |
+| "I'll write my recommendation and ask them to confirm" | Written, it reads as decided. « À compléter » until they answer. |
+| "This script is dangerous, I'll warn about it here too" | Danger is `guardrails.md`'s. This piece says how code is filed. |
 | "Nobody uses another library, so it's forbidden" | An absence is a habit. Ask whether it's a rule. |
 | "Three lines feel thin, I'll describe the stack" | Agents read the stack in the repo. A rule says what must be, and why. |

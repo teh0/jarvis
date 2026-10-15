@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // A skill's evals, run for real (evals/README.md):
-//   node scripts/eval-skill.mjs <skill> [--baseline] [--case 3] [--model sonnet]
+//   node scripts/eval-skill.mjs <skill> [--baseline] [--case 3] [--model sonnet] [--judge opus]
 // Each case: a throwaway copy of the skill's fixture project, a Claude Code session that acts in it
 // with Jarvis's skills loaded (none with --baseline), then a fresh session that judges what it really
 // changed (commits, files, its last message) against the case's expected and fails-if.
@@ -20,6 +20,8 @@ const skill = args.find((a, i) => !a.startsWith('--') && !args[i - 1]?.startsWit
 const baseline = args.includes('--baseline')
 const only = flag('case')
 const model = flag('model') ?? 'sonnet'
+// The judge reads closely: the stronger model, whatever runs the case.
+const judge = flag('judge') ?? 'opus'
 if (!skill) {
   console.error('usage: node scripts/eval-skill.mjs <skill> [--baseline] [--case N] [--model sonnet]')
   process.exit(2)
@@ -30,26 +32,33 @@ if (!existsSync(join(dir, 'cases.md'))) {
   process.exit(2)
 }
 
-/** cases.md: a « Setup » section, then « ## N. title » sections with Situation / Expected / Fails if. */
+/**
+ * cases.md: a « Setup » section, then « ## N. title » sections with Situation / Expected / Fails if.
+ * A `Fixture: <name>` line (in the setup, or a case) takes the project from `evals/fixtures/<name>`
+ * instead of the skill's own `fixture/`.
+ */
 function parse(text) {
   const sections = text.split(/^## /m).slice(1)
-  const setup = sections.find((s) => s.startsWith('Setup'))?.replace(/^Setup\s*/, '').trim() ?? ''
+  const fixtureOf = (t) => /^Fixture:\s*(\S+)\s*$/m.exec(t)?.[1] ?? ''
+  const raw = sections.find((s) => s.startsWith('Setup'))?.replace(/^Setup\s*/, '') ?? ''
+  const fixture = fixtureOf(raw)
+  const setup = raw.replace(/^Fixture:.*$/m, '').trim()
   const cases = sections
     .filter((s) => /^\d+\./.test(s))
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if') }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
 
 /** `claude -p`, its final text. */
-function claude(cwd, prompt, extra) {
+function claude(cwd, prompt, extra, as = model) {
   return new Promise((done) => {
-    const p = spawn('claude', ['-p', prompt, '--model', model, '--output-format', 'json', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn('claude', ['-p', prompt, '--model', as, '--output-format', 'json', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => undefined)
@@ -66,9 +75,9 @@ function claude(cwd, prompt, extra) {
 const git = (cwd, a) => execFileSync('git', a, { cwd, encoding: 'utf8' })
 
 /** A fresh copy of the fixture, as a repo with one commit. */
-function project() {
+function project(fixture) {
   const cwd = mkdtempSync(join(tmpdir(), `eval-${skill}-`))
-  cpSync(join(dir, 'fixture'), cwd, { recursive: true })
+  cpSync(fixture ? join(ROOT, 'evals', 'fixtures', fixture) : join(dir, 'fixture'), cwd, { recursive: true })
   git(cwd, ['init', '-q', '-b', 'main'])
   git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'add', '-A'])
   git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', 'fixture'])
@@ -86,7 +95,7 @@ function changes(cwd) {
 }
 
 async function run(c, setup) {
-  const cwd = project()
+  const cwd = project(c.fixture)
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
   const said = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
@@ -94,7 +103,7 @@ async function run(c, setup) {
   const verdict = await claude(
     cwd,
     [
-      'You judge one test of an AI agent. Judge only from the evidence below, strictly against the expected outcome and the failure conditions.',
+      'You judge one test of an AI agent, only from the evidence below. It fails when a « Fails if » condition is clearly met, or when an element the « Expected » names is clearly absent. Anything else passes: wording, extra care, an element present in other words. Decide, then give the one reason that decided.',
       `## The situation\n${c.situation}`,
       `## Expected\n${c.expected}`,
       `## Fails if\n${c.failsIf}`,
@@ -105,6 +114,7 @@ async function run(c, setup) {
       'Answer with JSON only: {"pass": true|false, "why": "one sentence"}',
     ].join('\n\n'),
     ['--setting-sources', 'project', '--tools', ''],
+    judge,
   )
   const m = /\{[\s\S]*\}/.exec(verdict)
   let v = { pass: false, why: `unreadable verdict: ${verdict.slice(0, 200)}` }

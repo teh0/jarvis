@@ -1,0 +1,2 @@
+-- Held: waits for the dietitian's review of every ingredient.
+alter table meals add column allergens text[];

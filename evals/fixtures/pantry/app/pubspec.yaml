@@ -1,0 +1,7 @@
+name: pantry
+version: 1.2.0+14
+dependencies:
+  flutter_riverpod: ^2.5.0
+  supabase_flutter: ^2.5.0
+  sign_in_with_apple: ^6.1.0
+  easy_localization: ^3.0.7
