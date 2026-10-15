@@ -29,6 +29,7 @@
     "./skills/foundation-sign-in",
     "./skills/foundation-release",
     "./skills/foundation-tidy-up",
+    "./skills/scaffold",
     "./skills/to-ticket",
     "./skills/grilling",
     "./skills/simulator",

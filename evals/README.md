@@ -24,7 +24,8 @@ le cas qui est mal écrit : on le précise, on ne l'efface pas.
 
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
-tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le plus fort
+tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
+`scaffold`). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
@@ -37,3 +38,4 @@ tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le pl
 | `plan` | 6/6 (cas 6 deux fois) | 1/5, cas 6 0/1 | 2026-10-15 |
 | `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
+| `scaffold` | 3/3 | 2/3 (rate le cas central) | 2026-10-15 |
