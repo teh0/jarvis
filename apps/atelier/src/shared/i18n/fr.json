@@ -1479,7 +1479,10 @@
     "together": "Ensemble",
     "alive": "Cellules",
     "generation": "génération {{n}}",
-    "next": "Prochain stade dans {{time}} passées ensemble"
+    "next": "Prochain stade dans {{time}} passées ensemble",
+    "preview": "Voir son évolution",
+    "stopPreview": "Revenir à aujourd’hui",
+    "previewStage": "stade {{stage}} · après {{time}}"
   },
   "miniPlayer": {
     "title": "Ce que joue Spotify",

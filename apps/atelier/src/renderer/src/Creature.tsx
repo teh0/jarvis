@@ -14,6 +14,33 @@ import { Button } from '@/components/ui/button'
 export default function Creature(): React.JSX.Element | null {
   const [life, setLife] = useState<CreatureLife | null>(null)
   const [open, setOpen] = useState(false)
+  // A preview of what it will become: its stages one after another, sped up; its real life untouched.
+  const [preview, setPreview] = useState<number | null>(null)
+  const shown = useRef<{ grid: Uint8Array; n: number; stage: number; rebirth: number; oneAgo: Uint8Array | null } | null>(null)
+  useEffect(() => {
+    if (preview === null || !life) return
+    shown.current = { grid: seedOf(preview, life.born), n: sizeOf(preview), stage: preview, rebirth: 0, oneAgo: null }
+    const live = setInterval(() => {
+      const v = shown.current
+      if (!v) return
+      const next = step(v.grid, v.n)
+      if (settled(next, v.oneAgo)) {
+        v.rebirth += 1
+        v.grid = seedOf(v.stage, life.born, v.rebirth)
+        v.oneAgo = null
+      } else {
+        v.oneAgo = v.grid
+        v.grid = next
+      }
+      redraw((x) => x + 1)
+    }, 80)
+    // Each stage a few seconds, then the next; after the last, the preview ends.
+    const nextStage = setTimeout(() => setPreview((x) => (x === null || x >= 10 ? null : x + 1)), 3500)
+    return () => {
+      clearInterval(live)
+      clearTimeout(nextStage)
+    }
+  }, [preview, life])
   const [, redraw] = useState(0)
   const being = useRef<{ grid: Uint8Array; n: number; stage: number; rebirth: number; generation: number; twoAgo: Uint8Array | null; oneAgo: Uint8Array | null } | null>(null)
 
@@ -83,9 +110,17 @@ export default function Creature(): React.JSX.Element | null {
               <X className="size-3.5" />
             </Button>
           </div>
-          <div className="flex justify-center rounded-lg border bg-background p-3">
-            <Cells grid={b.grid} n={b.n} size={352} />
+          <div className="relative flex justify-center rounded-lg border bg-background p-3">
+            {preview !== null && shown.current ? <Cells grid={shown.current.grid} n={shown.current.n} size={352} /> : <Cells grid={b.grid} n={b.n} size={352} />}
+            {preview !== null && (
+              <span className="absolute top-2 left-2 rounded bg-surface-panneau/90 px-1.5 py-0.5 font-mono text-note text-muted-foreground">
+                {t('creature.previewStage', { stage: preview, time: hours(minutesOfStage(preview)) })}
+              </span>
+            )}
           </div>
+          <Button variant="outline" size="sm" className="h-7 self-start text-ui" onClick={() => setPreview((x) => (x === null ? 0 : null))}>
+            {preview === null ? t('creature.preview') : t('creature.stopPreview')}
+          </Button>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
             <dt className="text-muted-foreground">{t('creature.born')}</dt>
             <dd>{new Date(life.born).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
