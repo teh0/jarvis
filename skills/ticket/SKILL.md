@@ -25,8 +25,8 @@ helps. Nothing in Jarvis chains the steps for you.
 
 ## The usual path
 
-Plan (a fresh subagent with [plan-brief.md](plan-brief.md)) → **the person says yes to the cut** → code (`jarvis:implement`) → review →
-foundation update and test scenario, sent together → **to test**.
+Plan (`jarvis:plan`, a fresh subagent with [plan-brief.md](plan-brief.md)) → **the person says yes to the cut** → code (`jarvis:implement`) →
+review (`jarvis:review`) → foundation update (`jarvis:foundation-update`) and test scenario (`jarvis:demo`), sent together → **to test**.
 
 **The cut, before any code.** Once the plan is written, one `ask` card: the tasks, numbered, each
 with its title and what the person will see working — nothing else. "Shall we build it this
