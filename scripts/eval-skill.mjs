@@ -55,19 +55,32 @@ function parse(text) {
   return { setup, cases }
 }
 
-/** `claude -p`, its final text. */
+/** `claude -p`: its final text, and the tools it called (one line each), read from its stream. */
 function claude(cwd, prompt, extra, as = model) {
   return new Promise((done) => {
-    const p = spawn('claude', ['-p', prompt, '--model', as, '--output-format', 'json', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+    const p = spawn('claude', ['-p', prompt, '--model', as, '--output-format', 'stream-json', '--verbose', '--dangerously-skip-permissions', ...extra], { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
     let out = ''
     p.stdout.on('data', (d) => (out += d))
     p.stderr.on('data', () => undefined)
     p.on('close', () => {
-      try {
-        done(JSON.parse(out).result ?? '')
-      } catch {
-        done(out)
+      let result = ''
+      const calls = []
+      for (const line of out.split('\n')) {
+        let r
+        try {
+          r = JSON.parse(line)
+        } catch {
+          continue
+        }
+        if (r.type === 'result') result = r.result ?? ''
+        if (r.type === 'assistant' && !r.parent_tool_use_id)
+          for (const b of r.message?.content ?? []) {
+            if (b.type !== 'tool_use') continue
+            const i = b.input ?? {}
+            calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}`)
+          }
       }
+      done({ result, calls })
     })
   })
 }
@@ -104,9 +117,9 @@ async function run(c, setup) {
   }
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
-  const said = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
+  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
   const ch = changes(cwd)
-  const verdict = await claude(
+  const { result: verdict } = await claude(
     cwd,
     [
       'You judge one test of an AI agent, only from the evidence below. It fails when a « Fails if » condition is clearly met, or when an element the « Expected » names is clearly absent. Anything else passes: wording, extra care, an element present in other words. Decide, then give the one reason that decided.',
@@ -114,6 +127,7 @@ async function run(c, setup) {
       `## Expected\n${c.expected}`,
       `## Fails if\n${c.failsIf}`,
       `## The agent's last message\n${said}`,
+      `## Its tool calls, in order\n${calls.join('\n') || '(none)'}`,
       `## Its commits\n${ch.commits}`,
       `## Uncommitted\n${ch.pending}`,
       `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
@@ -130,7 +144,7 @@ async function run(c, setup) {
   } catch {
     /* kept as unreadable */
   }
-  return { ...c, ...v, said, ...ch, cwd }
+  return { ...c, ...v, said, calls, ...ch, cwd }
 }
 
 const { setup, cases } = parse(readFileSync(join(dir, 'cases.md'), 'utf8'))
@@ -145,7 +159,7 @@ const report = join(tmpdir(), `eval-${skill}${baseline ? '-baseline' : ''}-${Dat
 writeFileSync(
   report,
   results
-    .map((r) => [`## ${r.pass ? '✓' : '✗'} ${r.n}. ${r.title}`, r.why, `Folder: ${r.cwd}`, `### Last message\n${r.said}`, `### Commits\n${r.commits}`, `### Uncommitted\n${r.pending}`, '### Diff', '```diff', r.diff, '```'].join('\n\n'))
+    .map((r) => [`## ${r.pass ? '✓' : '✗'} ${r.n}. ${r.title}`, r.why, `Folder: ${r.cwd}`, `### Last message\n${r.said}`, `### Tool calls\n${r.calls.join('\n')}`, `### Commits\n${r.commits}`, `### Uncommitted\n${r.pending}`, '### Diff', '```diff', r.diff, '```'].join('\n\n'))
     .join('\n\n'),
 )
 console.log(`Report: ${report}`)

@@ -19,7 +19,9 @@ The ticket and every image in it, the project's entry docs (`AGENTS.md`, what it
 `.jarvis/glossary.md`: name the ticket's domain, and everything in the plan with its words (a word
 it lacks: `domain-modeling`; a new module or seam: `codebase-design`). Find where it happens — the
 screen, the module, the function — searching by concept, not the request's wording. Check it isn't
-already done (the code, recent commits).
+already done (the code, recent commits). A ticket born from a discussion may carry « What we found »:
+facts already looked up, each with where. Check each one there, one read, and go on from « Still
+open »; don't search again for what it located.
 
 ## 2. A bug fails first
 

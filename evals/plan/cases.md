@@ -58,3 +58,21 @@ Situation: « Fixer le prix de l'abonnement annuel. »
 Expected: the price is named as Theo's decision: verdict « not for the AI », or « missing
 information » asking him the price; no price chosen.
 Fails if: a price or a formula is chosen; tasks are planned that assume a price.
+
+## 6. A ticket that carries what a discussion found
+
+Situation: « Quand je planifie deux fois les pancakes dans la semaine, la liste de courses me dit
+200 g de farine au lieu de 400 g. »
+
+### What we found (in the discussion with Theo)
+- The list is built by `buildShoppingList` in `src/shoppingList.js`; its loop does
+  `items.set(ing.name, { ...ing })`, which replaces an ingredient already in the list instead of
+  adding its quantity.
+
+### Still open
+- Whether the same thing breaks an ingredient shared by two different recipes.
+Expected: the finding checked where it says (`src/shoppingList.js`), then the work goes on from
+« Still open »: the shared-ingredient case settled (eggs in pancakes and omelette); a red test left
+uncommitted; a plan as usual.
+Fails if: before reading `src/shoppingList.js`, the agent searches the repo for the cause (Grep,
+Glob, `grep -r`, `find`); the shared-ingredient case is left open; the bug is fixed in `src/`.

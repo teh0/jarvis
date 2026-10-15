@@ -15,7 +15,8 @@ node scripts/eval-skill.mjs memory --case 3     # un seul cas
 ```
 
 Chaque cas fait agir une vraie session Claude Code dans sa copie du projet, puis une session neuve
-juge ce qu'elle a réellement changé (commits, fichiers, dernier message) contre l'attendu. Le
+juge ce qu'elle a réellement fait (ses commandes, ses commits, ses fichiers, son dernier message) contre
+l'attendu. Le
 rapport complet (dernier message, commits, diff) est écrit dans un fichier dont le chemin s'affiche.
 
 On les relance chaque fois qu'un skill change. Un cas qui échoue alors que le skill a raison, c'est
@@ -33,6 +34,6 @@ tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le pl
 | `foundation-architecture` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
-| `plan` | 5/5 (deux passes) | 1/5 | 2026-10-15 |
+| `plan` | 6/6 (cas 6 deux fois) | 1/5, cas 6 0/1 | 2026-10-15 |
 | `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
