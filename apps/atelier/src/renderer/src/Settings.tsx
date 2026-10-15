@@ -5,6 +5,7 @@ import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
 import { STACKS } from '../../shared/stacks'
 import { skillGroups } from '../../shared/skills'
+import type { SkillNode } from '../../shared/skillMap'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import FigmaAccounts from './FigmaAccounts'
@@ -272,6 +273,37 @@ function AgentChoice({
   )
 }
 
+/**
+ * Jarvis's skills in layers, from brain (Theo, 2026-10-15): what brain names, then what each of
+ * them has under it — read from the skills, so it says what they really load. A doc, not a setting.
+ */
+function SkillMapSection(): React.JSX.Element {
+  const [map, setMap] = useState<SkillNode | null | undefined>(undefined)
+  useEffect(() => {
+    void window.atelier.skillMap().then(setMap)
+  }, [])
+  const row = (n: SkillNode, depth: number): React.JSX.Element => (
+    <div key={`${depth}:${n.name}`}>
+      <div className="flex min-h-9 items-start gap-3 py-1.5 pr-3" style={{ paddingLeft: 12 }} title={n.description}>
+        <span className={cn('shrink-0 font-mono text-ui', depth === 0 ? 'font-semibold' : depth === 1 ? 'font-medium' : 'text-foreground/85')}>{n.name}</span>
+        <span className="min-w-0 truncate pt-px text-note text-muted-foreground">{n.description.replace(/^Use when\s*/i, '')}</span>
+      </div>
+      {n.children.length > 0 && (
+        <div className="ml-[18px] border-l">
+          {n.children.map((c) => row(c, depth + 1))}
+        </div>
+      )}
+    </div>
+  )
+  return (
+    <SettingsSection title={t('settings.skills.mapTitle')}>
+      <RowGroup className="py-1">
+        {map === undefined ? <EmptyRow>{t('settings.reading')}</EmptyRow> : map === null ? <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow> : row(map, 0)}
+      </RowGroup>
+    </SettingsSection>
+  )
+}
+
 function SkillsSection(): React.JSX.Element {
   const [installedSkills, setInstalledSkills] = useState<{ name: string; origin: string }[] | null>(null)
   useEffect(() => {
@@ -287,6 +319,7 @@ function SkillsSection(): React.JSX.Element {
 
   return (
     <>
+      <SkillMapSection />
       {missing.length > 0 && (
         <SettingsSection title={t('settings.skills.missingTitle')}>
           <RowGroup>

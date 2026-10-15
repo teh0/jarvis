@@ -94,6 +94,8 @@ const atelier = {
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),
   installedSkills: (): Promise<{ name: string; origin: string }[]> => ipcRenderer.invoke('settings:skills'),
+  /** Jarvis's skills in layers, from brain. */
+  skillMap: (): Promise<import('../shared/skillMap').SkillNode | null> => ipcRenderer.invoke('settings:skillMap'),
   gh: (): Promise<GhState> => ipcRenderer.invoke('github:state'),
   ghScopes: (): Promise<{ name: string; reason: string; required: boolean }[]> =>
     ipcRenderer.invoke('github:scopes'),

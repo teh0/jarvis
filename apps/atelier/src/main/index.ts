@@ -53,6 +53,7 @@ import * as demos from './demo.js'
 import * as releases from './release.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
 import { sketchOf } from '../shared/sketch.js'
+import { refsOf, skillMap } from '../shared/skillMap.js'
 import { ensureRepo, localRepos, newRepo, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
@@ -607,6 +608,20 @@ app.whenReady().then(() => {
     return roots()
   })
   ipcMain.handle('settings:skills', () => installedSkills())
+  /** Jarvis's own skills in layers, from brain (Réglages › Skills): read from the skills, never kept by hand. */
+  ipcMain.handle('settings:skillMap', () => {
+    const dir = pluginDir()
+    if (!dir) return null
+    const root = join(dir, 'skills')
+    const names = readdirSync(root).filter((n) => existsSync(join(root, n, 'SKILL.md')))
+    const facts = names.map((name) => {
+      const text = readFileSync(join(root, name, 'SKILL.md'), 'utf8')
+      const description = /^description:\s*(.+)$/m.exec(text)?.[1]?.trim() ?? ''
+      const body = text.replace(/^---[\s\S]*?---/, '')
+      return { name, description, refs: refsOf(body, names, name) }
+    })
+    return skillMap(facts)
+  })
   ipcMain.handle('settings:worktrees', () => ({
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
