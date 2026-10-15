@@ -62,6 +62,13 @@ export type DiscussionTarget = { project: string; session: string | null; fresh:
  * (Discussions.tsx). The discussion session reads the code, turns an idea into
  * a ticket when asked, opens the setup when the foundation is the subject.
  */
+/**
+ * The « nouvelle discussion » already started, by its request's number: coming back to the page
+ * mounts the screen again with the same request, which must resume the discussion, not start
+ * another (Theo, 2026-10-15: « quand je change de page, ça coupe la conv »).
+ */
+let freshStarted = -1
+
 export default function Chat({
   projects,
   target,
@@ -89,7 +96,10 @@ export default function Chat({
       if (!r.ok) setFailure(r.reason)
     }
     const path = project.path
-    if (target?.fresh) void window.atelier.newDiscussion(path).then(() => window.atelier.startProjectSession(path, 'discussion').then(done))
+    if (target?.fresh && target.n !== freshStarted) {
+      freshStarted = target.n
+      void window.atelier.newDiscussion(path).then(() => window.atelier.startProjectSession(path, 'discussion').then(done))
+    }
     else if (target?.session) void window.atelier.openDiscussion(path, target.session).then(done)
     else void window.atelier.startProjectSession(path, 'discussion').then(done)
     const read = (): void => void window.atelier.projectSession(path, 'discussion').then(setD)
