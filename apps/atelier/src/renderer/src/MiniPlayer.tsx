@@ -60,7 +60,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
+        <Button variant="ghost" className="h-7 max-w-[260px] gap-2 px-1.5 text-note font-normal text-muted-foreground" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
           {p.artwork ? (
             // A record: round, a hole in its middle, turning while it plays, still where it stopped on pause.
             <span className="relative flex size-[18px] items-center justify-center">
@@ -75,6 +75,10 @@ export default function MiniPlayer(): React.JSX.Element | null {
           ) : (
             <Music className="size-4" />
           )}
+          {/* What plays, at a glance: the track, then who. */}
+          <span className="min-w-0 truncate">
+            <span className="text-foreground/80">{p.track}</span> · {p.artist}
+          </span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[280px] p-3">
