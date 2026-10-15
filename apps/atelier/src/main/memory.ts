@@ -18,7 +18,7 @@ function field(front: string, key: string): string {
 }
 
 /** A memory file read: its front matter's fields, and its body. */
-export function parseMemory(file: string, text: string): Memory {
+export function parseMemory(file: string, text: string, updated = 0): Memory {
   const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text)
   const front = m?.[1] ?? ''
   return {
@@ -28,22 +28,20 @@ export function parseMemory(file: string, text: string): Memory {
     type: field(front, 'type'),
     text,
     body: (m?.[2] ?? text).trim(),
+    updated,
   }
 }
 
 /** A file name the folder may hold: no path, no index. */
 const safe = (file: string): boolean => file === basename(file) && file.endsWith('.md') && file !== INDEX
 
-/** The remarks, in the index's order, then those it doesn't list. */
+/** The remarks, the last learned first: a register reads by date. */
 export function readMemories(dir: string): Memory[] {
   if (!existsSync(dir)) return []
   const files = readdirSync(dir).filter(safe)
-  const index = existsSync(join(dir, INDEX)) ? readFileSync(join(dir, INDEX), 'utf8') : ''
-  const rank = (f: string): number => {
-    const i = index.indexOf(`(${f})`)
-    return i === -1 ? Number.MAX_SAFE_INTEGER : i
-  }
-  return files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b)).map((f) => parseMemory(f, readFileSync(join(dir, f), 'utf8')))
+  return files
+    .map((f) => parseMemory(f, readFileSync(join(dir, f), 'utf8'), statSync(join(dir, f)).mtimeMs))
+    .sort((a, b) => b.updated - a.updated || a.file.localeCompare(b.file))
 }
 
 /** A remark corrected: its whole file, as written. */

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, existsSync, utimesSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -21,8 +21,13 @@ describe("a project's memory", () => {
     expect(m).toMatchObject({ name: 'a', description: 'about a', type: 'project', body: 'Prod only.' })
   })
 
-  it('lists the remarks in the index order, never the index itself', () => {
-    expect(readMemories(folder()).map((m) => m.file)).toEqual(['b.md', 'a.md'])
+  it('lists the remarks the last learned first, each with its date, never the index itself', () => {
+    const dir = folder()
+    utimesSync(join(dir, 'b.md'), new Date('2026-10-01'), new Date('2026-10-01'))
+    utimesSync(join(dir, 'a.md'), new Date('2026-10-10'), new Date('2026-10-10'))
+    const l = readMemories(dir)
+    expect(l.map((m) => m.file)).toEqual(['a.md', 'b.md'])
+    expect(l[0].updated).toBe(new Date('2026-10-10').getTime())
   })
 
   it('corrects a remark in place, and refuses a path outside the folder', () => {

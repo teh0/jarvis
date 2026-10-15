@@ -172,4 +172,6 @@ export type Memory = {
   text: string
   /** the remark itself, without its front matter */
   body: string
+  /** its last change (ms): when it was learned, or last corrected */
+  updated: number
 }

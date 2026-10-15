@@ -367,6 +367,7 @@
     "memoryTab": "Mémoire",
     "noMemory": "Rien de mémorisé pour l'instant. Ce que les sessions retiennent en travaillant sur ce projet apparaîtra ici.",
     "memoryHint": "Ce que les sessions ont retenu en travaillant sur ce projet. Toutes le lisent au démarrage : corrige ce qui est faux, supprime ce qui ne sert plus.",
+    "memoryUpdated": "écrit le {{date}}",
     "memoryTypes": {
       "user": "Toi",
       "feedback": "Consigne",

@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown'
 import { cn } from 'cn'
 import type { Memory, Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
+import { fullDate, relativeTime } from '../../shared/format'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
@@ -132,14 +133,20 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
               {/* Its description reads as a sentence; its name is an identifier. */}
               <span className="flex items-start gap-2">
                 <span className="line-clamp-2 min-w-0 flex-1 text-ui leading-snug">{m.description || m.name}</span>
-                {MEMORY_TYPES[m.type] && <span className="mt-0.5 shrink-0 text-micro text-muted-foreground">{MEMORY_TYPES[m.type]}</span>}
+                <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-micro text-muted-foreground">
+                  {MEMORY_TYPES[m.type] && <span>{MEMORY_TYPES[m.type]}</span>}
+                  {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}
+                </span>
               </span>
             </button>
           ))}
         </RowGroup>
         <article className="min-w-0 rounded-md border bg-card px-6 py-5">
           <div className="mb-3 flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{shown.file}</span>
+            <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
+              <span className="font-mono">{shown.file}</span>
+              {shown.updated > 0 && <> · {t('projectDocs.memoryUpdated', { date: fullDate(shown.updated) })}</>}
+            </span>
             {editing === null ? (
               <>
                 <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => setEditing(shown.text)}>
@@ -191,7 +198,8 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
           {editing === null ? (
             <>
               {shown.description && <h3 className="mb-3 text-[15px] leading-[22px] font-semibold">{shown.description}</h3>}
-              <Prose text={shown.body} />
+              {/* Sessions wrap their remarks by hand: the breaks join, as Markdown says. */}
+              <Prose text={shown.body} wrapped />
             </>
           ) : (
             <Textarea value={editing} onChange={(e) => setEditing(e.target.value)} rows={18} className="font-mono text-note" autoFocus />
