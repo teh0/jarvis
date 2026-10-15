@@ -282,24 +282,42 @@ function SkillMapSection(): React.JSX.Element {
   useEffect(() => {
     void window.atelier.skillMap().then(setMap)
   }, [])
-  const row = (n: SkillNode, depth: number): React.JSX.Element => (
-    <div key={`${depth}:${n.name}`}>
-      <div className="flex min-h-9 items-start gap-3 py-1.5 pr-3" style={{ paddingLeft: 12 }} title={n.description}>
-        <span className={cn('shrink-0 font-mono text-ui', depth === 0 ? 'font-semibold' : depth === 1 ? 'font-medium' : 'text-foreground/85')}>{n.name}</span>
-        <span className="min-w-0 truncate pt-px text-note text-muted-foreground">{n.description.replace(/^Use when\s*/i, '')}</span>
-      </div>
-      {n.children.length > 0 && (
-        <div className="ml-[18px] border-l">
-          {n.children.map((c) => row(c, depth + 1))}
-        </div>
-      )}
-    </div>
-  )
+  // The skills that hold others first: they are the map's structure; the single ones after.
+  const top = map ? [...map.children].sort((x, y) => Number(y.children.length > 0) - Number(x.children.length > 0)) : []
   return (
     <SettingsSection title={t('settings.skills.mapTitle')}>
-      <RowGroup className="py-1">
-        {map === undefined ? <EmptyRow>{t('settings.reading')}</EmptyRow> : map === null ? <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow> : row(map, 0)}
-      </RowGroup>
+      {map === undefined ? (
+        <RowGroup>
+          <EmptyRow>{t('settings.reading')}</EmptyRow>
+        </RowGroup>
+      ) : map === null ? (
+        <RowGroup>
+          <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow>
+        </RowGroup>
+      ) : (
+        <div className="flex flex-col items-center gap-3">
+          <span className="rounded-md border bg-card px-3 py-1.5 text-ui font-semibold" title={map.description}>
+            {map.name}
+          </span>
+          <span className="h-3 w-px bg-border" />
+          <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
+            {top.map((n) => (
+              <div key={n.name} className={cn('rounded-md border px-3 py-2', n.children.length > 0 && 'row-span-2 bg-card')} title={n.description}>
+                <span className="text-ui font-medium">{n.name}</span>
+                {n.children.length > 0 && (
+                  <ul className="mt-1.5 flex flex-col gap-0.5 border-l pl-2.5">
+                    {n.children.map((c) => (
+                      <li key={c.name} className="text-ui text-muted-foreground" title={c.description}>
+                        {c.name}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </SettingsSection>
   )
 }
