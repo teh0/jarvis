@@ -67,14 +67,15 @@ export default function Creature(): React.JSX.Element | null {
         title={t('creature.title')}
         aria-label={t('creature.title')}
         className={cn(
-          'fixed right-4 bottom-11 z-40 flex size-9 items-center justify-center rounded-lg border bg-card shadow-md hover:border-foreground/40',
+          'fixed right-4 bottom-11 z-50 flex size-9 items-center justify-center rounded-lg border bg-card shadow-md hover:border-foreground/40',
           open && 'border-foreground/40',
         )}
       >
         <Cells grid={b.grid} n={b.n} size={28} crop={9} />
       </button>
       {open && (
-        <div className="anim-arrive fixed right-4 bottom-[88px] z-40 flex w-[340px] flex-col gap-3 rounded-xl border bg-surface-panneau p-4 shadow-xl">
+        // A panel down the whole right side, from under the title bar to the footer, over the page.
+        <div className="anim-arrive fixed top-10 right-0 bottom-8 z-40 flex w-[420px] flex-col gap-4 overflow-y-auto border-l bg-surface-panneau p-5 shadow-2xl">
           <div className="flex items-center gap-2">
             <span className="flex-1 text-ui font-medium">{t('creature.title')}</span>
             <span className="font-mono text-note text-muted-foreground">{t('creature.stage', { stage })}</span>
@@ -82,8 +83,8 @@ export default function Creature(): React.JSX.Element | null {
               <X className="size-3.5" />
             </Button>
           </div>
-          <div className="flex justify-center rounded-lg border bg-background p-2">
-            <Cells grid={b.grid} n={b.n} size={300} />
+          <div className="flex justify-center rounded-lg border bg-background p-3">
+            <Cells grid={b.grid} n={b.n} size={352} />
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
             <dt className="text-muted-foreground">{t('creature.born')}</dt>
