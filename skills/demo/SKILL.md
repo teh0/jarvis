@@ -61,10 +61,8 @@ Start each part with its `run`, from its `path`, after the parts in its `needs`.
 answers on its `url` is already running: use it, don't start a second one. A ticket touching an app
 and its back-office shows both, in the order of the path.
 
-**Signing in**: follow `.jarvis/sign-in.md` for that part. No secret in what you write: it says
-where the secret lives. If the file is missing or says nothing for that part, find the way in from
-the repo (`README`, `.env.example`, seeds, test fixtures), try it, then write `.jarvis/sign-in.md`
-in the template's form (Account, Secret, Steps) and name it in your hand-back: the person accepts or
+**Signing in**: follow `.jarvis/sign-in.md` for that part. Missing or silent on that part: write it
+with **REQUIRED:** `jarvis:foundation-sign-in`, and name it in your hand-back: the person accepts or
 rewrites it. If you can't get in, the steps behind the login are `blocked`.
 
 ## 4. Play and report, one step at a time
@@ -130,4 +128,3 @@ Sign-in: <unchanged, or ".jarvis/sign-in.md written, to accept">
 | "It's a one-line bug, I'll fix it" | Never. Report `failed` with what you saw; the code step fixes it. |
 | "I can't get in, I'll mark ok on what I guess" | `blocked`, with the reason. Unchecked isn't green. |
 | "Step 2 failed, I'll stop" | Report it and go on: the other steps say whether the rest holds. |
-| "I'll put the password in sign-in.md, it's simpler" | The file says where the secret is, never the secret. |
