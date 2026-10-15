@@ -96,36 +96,40 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
 
         {chosen.length > 0 && (
           <div className="flex flex-col gap-2">
-            <div className="flex flex-col divide-y rounded-lg border">
+            <div className="flex flex-col gap-2.5">
               {chosen.map((c, i) => (
-                <div key={c.path} className="group/row anim-arrive flex min-h-16 items-center gap-3 px-4 py-3">
-                  <Folder className="size-4 shrink-0 text-muted-foreground" />
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex items-center gap-2 text-ui font-medium">
-                      {c.name}
-                      {i === 0 ? <Badge>{t('tunnel.code.primary')}</Badge> : <Badge variant="outline" className="text-muted-foreground">{t('tunnel.code.secondary')}</Badge>}
-                    </span>
-                    <span className="truncate font-mono text-note text-muted-foreground">{home(c.path)}</span>
-                  </span>
-                  {i > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="hidden h-7 text-note text-muted-foreground group-hover/row:inline-flex"
-                      onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}
-                    >
-                      {t('tunnel.code.makePrimary')}
+                <div key={c.path} className="group/row anim-arrive flex flex-col gap-2 rounded-lg border px-5 py-4">
+                  <div className="flex items-center gap-2.5">
+                    <Folder className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 truncate text-page font-semibold">{c.name}</span>
+                    {i === 0 ? <Badge>{t('tunnel.code.primary')}</Badge> : <Badge variant="outline" className="text-muted-foreground">{t('tunnel.code.secondary')}</Badge>}
+                    <span className="flex-1" />
+                    {i > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-note text-muted-foreground opacity-0 group-hover/row:opacity-100"
+                        onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}
+                      >
+                        {t('tunnel.code.makePrimary')}
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))} aria-label={t('tunnel.code.remove')}>
+                      <X className="size-3.5" />
                     </Button>
+                  </div>
+                  <span className="truncate pl-[26px] font-mono text-note text-muted-foreground">{home(c.path)}</span>
+                  {/* Its stacks, named: a logo alone says little to whoever doesn't know it. */}
+                  {c.stacks.length > 0 && (
+                    <span className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-[26px] text-note text-muted-foreground">
+                      {c.stacks.map((st) => (
+                        <span key={st} className="flex items-center gap-1.5">
+                          <StackLogo stack={st} size={14} />
+                          {st}
+                        </span>
+                      ))}
+                    </span>
                   )}
-                  {/* The logos in a column of their own: aligned from one row to the next. */}
-                  <span className="flex w-[84px] shrink-0 items-center justify-end gap-1.5">
-                    {c.stacks.map((s) => (
-                      <StackLogo key={s} stack={s} size={16} />
-                    ))}
-                  </span>
-                  <Button variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))} aria-label={t('tunnel.code.remove')}>
-                    <X className="size-3.5" />
-                  </Button>
                 </div>
               ))}
             </div>
