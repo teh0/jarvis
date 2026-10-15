@@ -10,6 +10,7 @@ import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import FigmaAccounts from './FigmaAccounts'
 import McpInventory from './McpInventory'
+import SkillTree from './SkillTree'
 import StackLogo from './StackLogo'
 import PathChip from './PathChip'
 import { useTheme, type Theme } from '@/components/theme'
@@ -282,8 +283,6 @@ function SkillMapSection(): React.JSX.Element {
   useEffect(() => {
     void window.atelier.skillMap().then(setMap)
   }, [])
-  // The skills that hold others first: they are the map's structure; the single ones after.
-  const top = map ? [...map.children].sort((x, y) => Number(y.children.length > 0) - Number(x.children.length > 0)) : []
   return (
     <SettingsSection title={t('settings.skills.mapTitle')}>
       {map === undefined ? (
@@ -295,28 +294,7 @@ function SkillMapSection(): React.JSX.Element {
           <EmptyRow>{t('settings.skills.mapNone')}</EmptyRow>
         </RowGroup>
       ) : (
-        <div className="flex flex-col items-center gap-3">
-          <span className="rounded-md border bg-card px-3 py-1.5 text-ui font-semibold" title={map.description}>
-            {map.name}
-          </span>
-          <span className="h-3 w-px bg-border" />
-          <div className="grid w-full grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
-            {top.map((n) => (
-              <div key={n.name} className={cn('rounded-md border px-3 py-2', n.children.length > 0 && 'row-span-2 bg-card')} title={n.description}>
-                <span className="text-ui font-medium">{n.name}</span>
-                {n.children.length > 0 && (
-                  <ul className="mt-1.5 flex flex-col gap-0.5 border-l pl-2.5">
-                    {n.children.map((c) => (
-                      <li key={c.name} className="text-ui text-muted-foreground" title={c.description}>
-                        {c.name}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
+        <SkillTree root={map} />
       )}
     </SettingsSection>
   )
