@@ -2,7 +2,8 @@
 
 Un skill qui change peut casser sans que personne ne le voie. Chaque skill testé a ici son dossier :
 
-- `cases.md` : la mise en situation commune (« Setup »), puis 5 à 7 cas, chacun avec sa situation,
+- `cases.md` : la mise en situation commune (« Setup »), puis 5 à 7 cas, chacun avec sa situation
+  (et, pour un skill qui part d’un ticket, « Ticket: » : le ticket écrit dans `TICKET.md`, hors git),
   ce qui est attendu (« Expected ») et ce qui le fait échouer (« Fails if »). En anglais : c'est
   l'IA qui les lit.
 - `fixture/` : un petit projet d'exemple, copié à neuf pour chaque cas.
@@ -33,3 +34,4 @@ tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le pl
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
 | `plan` | 5/5 (deux passes) | 1/5 | 2026-10-15 |
+| `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |

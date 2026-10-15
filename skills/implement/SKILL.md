@@ -5,125 +5,96 @@ description: Use when a ticket's plan is ready for the AI and its tasks are to b
 
 # Implement a ticket
 
-One job: make every "Done when" of the plan true, proved by the tests the plan names, in commits a
-reviewer can read. The plan is the lead dev's notice: it took the decisions; nobody answers your
-questions mid-way. The next step, `review`, reads the whole diff against the plan.
+Make every « Done when » of the plan true, proved by the tests the plan names, in commits a reviewer
+can read. The plan took the decisions; nobody answers questions mid-way; `review` reads the whole
+diff next.
 
-You are the **lead**: you hand each task to a fresh implementer subagent, keep the checklist, and
-rule on what comes up. You don't write the code yourself: a fix you make skips the review and
-fills your context.
+You are the **lead**: each task goes to a fresh implementer subagent; you keep the checklist and
+rule on what comes up. You don't write the code: a fix you make skips the review and fills your
+context.
 
-## What you don't do
-
-- **You don't re-plan.** A detail the plan got wrong is a choice you record; a cause it got wrong
-  stops you (below).
-- **You don't widen.** "Out of scope" is binding. A neighbour you notice goes in your notes.
-- **You name with the glossary.** A new domain word: the `domain-modeling` skill adds it to
-  `.jarvis/glossary.md` in the task's commit.
-- **You don't ask mid-way.** What the plan doesn't settle, you decide and record. When it's more
-  than a detail of how to build (what a user sees, data, a contract), it's a question for the
-  ticket (`jarvis:ticket`, "When something blocks"); unanswered, it stops the task (verdict
-  "stopped", the question in the hand-back).
-- **You don't push, merge or open a PR.** Commits on the current branch. Nothing leaves it.
-- **You don't call it done on a test nobody ran.** Every "green" in your hand-back is output seen
-  in this run, by you or in a report you read.
+**You don't re-plan** (a detail the plan got wrong is a recorded choice; a wrong cause stops you).
+**You don't widen**: « Out of scope » binds; a neighbour you notice goes in the hand-back. **You name
+with the glossary** (a new word: `domain-modeling`, in the task's commit). **You don't ask
+mid-way**: what the plan doesn't settle, you decide and record; what a user sees, data or a contract
+is a question for the ticket (`jarvis:ticket`), and unanswered it stops the task. **Nothing leaves
+the branch**: no push, merge or PR. **No green you didn't see**: every pass you report is output read
+in this run.
 
 ## 1. Set up
 
-Read the ticket with its plan, then the project's entry docs (`AGENTS.md`, `CLAUDE.md`, whatever
-they point to). Run `git status`: the plan may have left a red test in the working tree. That is
-task 1's starting point.
+Read the ticket with its plan and the project's entry docs. `git status`: a red test the plan left is
+task 1's start. Run the plan's check command once: what already fails (apart from that test) is the
+baseline, not yours; what the run changed on its own (a lock file), put back.
 
-**The checklist is your memory.** It lives in the plan: each task's boxes are its behaviours,
-then `Committed`. A box is ticked when its test passes and someone saw it. With Jarvis's tools,
-with `plan_check` (task, the box's first words, the proof) — the implementer ticks its own as it
-goes, you tick `Committed` once the task is reviewed — and the plan is rewritten with `plan_write`
-only to add a task, never in the ticket. Without them, you tick in place (`- [ ]` → `- [x]`,
-nothing else changed). A task without boxes: write its behaviours under it before starting, from
-the plan's "Done when", then `Committed`.
+**The checklist is the plan's boxes.** One is ticked when its test passed and someone saw it: with
+`plan_check` (task, the box's first words, the proof) — the implementer ticks its behaviours, you
+tick `Committed` once the task is reviewed — or in place (`- [ ]` → `- [x]`) without the tool.
+`plan_write` only adds a task. A task without boxes gets them first, from « Done when ». Boxes already
+ticked: the work is done up to the first empty one; resume there.
 
-A box is ticked only on output someone saw. If you start on a ticket where boxes are already
-ticked, the work is done up to the first empty box: `git log` has the commits. Resume there; never
-redo a ticked step.
+Read the tasks against each other: a name one produces and another consumes, a file two touch. A
+mismatch is a ruling now, carried into both dispatches.
 
-Run the plan's check command once before any dispatch. Anything already failing, apart from the
-plan's red test, is the baseline: note it, it's not yours to fix. Anything that run changed on its
-own (a lock file), put it back now, or the implementer will take it for a change of its own.
+**Back from `review`** with « To fix »: its findings are your next task, `Task N: fixes from review
+(round R)`, one box per finding plus `Committed`. Fix only those.
 
-Read the tasks once against each other: a name one produces that another consumes, a file two of
-them touch. A mismatch is a ruling you make now, recorded, and carried into both dispatches.
+## 2. Each task, one at a time
 
-**Back from `review`.** If the ticket's last review says "To fix", its numbered findings are your
-next task: write it under the review as `Task N: fixes from review (round R)`, one box per
-finding (what works once it's fixed) and `Committed`, and dispatch it like any task. Fix only those findings.
-
-## 2. Each task, in order, one at a time
-
-1. **Dispatch** a fresh implementer with [implementer-prompt.md](implementer-prompt.md), on
-   **`jarvis-code`** (outside Jarvis: Sonnet, named explicitly). Note the commit before it (`BASE`). Give pointers, not
-   copies: the ticket path, the task number, your rulings that touch this task, and the report
-   path. Never two implementers at once.
-2. **Read its status.** `DONE`: go on. `DONE_WITH_CONCERNS`: read them; a doubt on correctness or
-   scope is settled before review. `BLOCKED` or `NEEDS_CONTEXT`: give what's missing, or rule, and
-   dispatch again; never the same dispatch unchanged.
-3. **Review**, when the plan has two tasks or more: write the diff `BASE..HEAD` to a file and
-   dispatch a fresh reviewer with [reviewer-prompt.md](reviewer-prompt.md), as `jarvis-code` too. With one
-   task, skip it: `review` reads the same diff right after.
-4. **Fix loop**, when the review finds something missing, extra, wrong, or Important. Three rounds
-   at most, each one fix then one re-review of the fix only:
-   - rounds 1 and 2: send the findings, word for word, back to the same implementer;
-   - round 3: a fresh implementer, `jarvis-code`, told it owns the task now and to read the report;
-   - still open after round 3: rule on each finding yourself (the code stands, or the smallest
-     change that unblocks the next task) and record it. Minor findings never enter the loop: list
-     them in your hand-back for `review`.
-5. **Tick** `Committed` once the task is reviewed and its commit is there, and go on.
+1. **Dispatch** a fresh implementer with [implementer-prompt.md](implementer-prompt.md), as
+   `jarvis-code` (outside Jarvis: Sonnet, named). Note `BASE`. Pointers, not copies: the ticket, the
+   task number, your rulings for it, the report path.
+2. **Its status.** `DONE`: on. `DONE_WITH_CONCERNS`: a doubt on correctness or scope is settled
+   first. `BLOCKED` / `NEEDS_CONTEXT`: give what's missing or rule, then dispatch again — never
+   unchanged.
+3. **Review**, from two tasks up: the diff `BASE..HEAD` to a file, a fresh reviewer with
+   [reviewer-prompt.md](reviewer-prompt.md), as `jarvis-code`. One task: `review` reads it next.
+4. **Fix loop** on missing, extra, wrong or Important findings, three rounds at most: the findings
+   word for word to the same implementer twice, then a fresh one that owns the task; still open,
+   you rule on each and record it. Minor findings go to `review` in your hand-back.
+5. **Tick** `Committed`, and on.
 
 ## 3. When the plan is wrong
 
 | What comes up | What you do |
 |---|---|
-| A name, a path, a signature that doesn't match the code | Use what the code has. Record it. |
-| An expected result the code can't honestly meet, while the cause holds | Record it with what was used and why. |
-| A file the task must touch that the plan doesn't name | Allowed if the task can't pass otherwise and it's not "Out of scope". Record it. |
-| The cause doesn't hold: the red test goes green for another reason, or the fix breaks a "Done when" | Stop. No more commits. Hand back what was found. |
-| "Out of scope" has to be crossed, or a step is irreversible | Stop. Hand back why. |
+| A name, path or signature that doesn't match the code | Use the code's. Record it. |
+| An expected result the code can't honestly meet, the cause holding | Record what was used and why. |
+| A file the plan doesn't name, needed to pass, not out of scope | Allowed. Record it. |
+| The cause doesn't hold (the red test goes green for another reason, the fix breaks a « Done when ») | Stop. No more commits. Hand back what you found. |
+| « Out of scope » must be crossed, or a step is irreversible | Stop. Hand back why. |
 
-Each record is one line under the task it concerns:
-`Choice: <what was decided> — <why> — <what it costs if wrong>`. The implementer writes its own;
-you write yours.
+A record is one line under its task: `Choice: <what was decided> — <why> — <what it costs if wrong>`.
 
 ## 4. Finish
 
-- The full test suite once. Compare with the baseline: no new failure.
-- Read the plan's "Done when" one by one, and for each, the test or line of code that makes it
-  true. A sentence with neither is not done.
-- Every box ticked, or you stopped and say where.
-- `git status` clean, apart from what was there before you started.
+The full suite once, against the baseline: no new failure. Each « Done when », with the test or line
+that makes it true; one with neither isn't done. Every box ticked, or where you stopped. `git status`
+as you found it.
 
 ## Handing back
 
-Inside a ticket session, write the result in the ticket with `ticket_write`: your account goes
-in the ticket, not the plan. Otherwise, add to the ticket after the plan, in the ticket's language, and end with the same as
-your final message:
+With Jarvis, in the ticket with `ticket_write`; otherwise after the plan, in the ticket's language,
+and as your final message:
 
-- **Outcome**: done, or stopped (and the one-line reason).
+- **Outcome**: done, or stopped and why in a line.
 - **Commits**: hash and message.
-- **Tests**: the commands run and what they printed (counts), baseline failures named.
-- **Choices**: every `Choice:` line, yours and the implementers', or "none".
-- **Minor findings** left for `review`, or "none".
-- **For the scenario**: what a person must try to see each "Done when" working, as the code now stands.
+- **Tests**: the commands and what they printed (counts), baseline failures named.
+- **Choices**: every `Choice:` line, or « none ».
+- **Seen, out of scope**: what you noticed and left alone, or « none ».
+- **Minor findings** for `review`, or « none ».
+- **For the scenario**: what a person tries to see each « Done when » work.
 
-## Without a subagent tool
+**Without a subagent tool**, do each task yourself through the same steps and say so; `review` is
+then the fresh eyes.
 
-Do each task yourself, in this session, through the same steps and the same checklist, and say so
-in the hand-back. The per-task review is then skipped: `review` is the fresh eyes.
-
-## What you'll tell yourself to dodge the work
+## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
-| "It's one line, I'll fix it myself" | Then it skipped the implementer's red test and the review. Dispatch. |
-| "I'll paste the plan into the dispatch, it's faster" | The subagent reads the ticket. You give pointers and your rulings. |
+| "It's one line, I'll fix it myself" | It skipped the implementer's red test and the review. Dispatch. |
+| "I'll paste the plan into the dispatch" | The subagent reads the ticket. Pointers and rulings. |
 | "One more round will converge" | After three, it's structural. Rule and move on. |
-| "This finding is wrong, I'll drop it" | You rule only after round 3, and every ruling is a `Choice:` line. |
-| "Tests pass, so it's done" | Check each "Done when" against what makes it true. |
+| "This finding is wrong, I'll drop it" | You rule only after round 3, each ruling a `Choice:` line. |
+| "Tests pass, so it's done" | Check each « Done when » against what makes it true. |
+| "That neighbour bug is out of scope, so not my business" | Leave it, and say you saw it. |

@@ -53,5 +53,6 @@ Then answer with only, under 10 lines:
 - Commit: short hash and message
 - Tests: one line (e.g. "4/4 pass, analyzer clean")
 - Concerns or the blocker, if any
+- Seen out of scope: what you noticed and left alone, if anything
 - The report path
 ```

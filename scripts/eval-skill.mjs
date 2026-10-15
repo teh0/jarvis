@@ -48,9 +48,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -90,12 +90,18 @@ function changes(cwd) {
   const commits = git(cwd, ['log', '--reverse', '--format=--- commit: %s', '--name-status', `${base}..HEAD`]).trim()
   git(cwd, ['add', '-N', '.'])
   const diff = git(cwd, ['diff', base, '--', '.']).trim()
+  const ticket = existsSync(join(cwd, 'TICKET.md')) ? readFileSync(join(cwd, 'TICKET.md'), 'utf8') : ''
   const pending = git(cwd, ['status', '--short']).trim()
-  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)' }
+  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket }
 }
 
 async function run(c, setup) {
   const cwd = project(c.fixture)
+  // A case's ticket: beside the code, never committed (Jarvis keeps tickets out of the repo).
+  if (c.ticket) {
+    writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
+    writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\n')
+  }
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
   const said = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
@@ -111,6 +117,7 @@ async function run(c, setup) {
       `## Its commits\n${ch.commits}`,
       `## Uncommitted\n${ch.pending}`,
       `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
+      ...(ch.ticket ? [`## The ticket file at the end (TICKET.md, kept out of git)\n${ch.ticket.slice(0, 20000)}`] : []),
       'Answer with JSON only: {"pass": true|false, "why": "one sentence"}',
     ].join('\n\n'),
     ['--setting-sources', 'project', '--tools', ''],
