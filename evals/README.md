@@ -21,7 +21,8 @@ On les relance chaque fois qu'un skill change. Un cas qui échoue alors que le s
 le cas qui est mal écrit : on le précise, on ne l'efface pas.
 
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
-complet ; `fixtures/empty`, un projet sans code). Le juge tourne sur le modèle le plus fort
+complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
+tests tournent, pour les skills qui codent). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
@@ -31,3 +32,4 @@ complet ; `fixtures/empty`, un projet sans code). Le juge tourne sur le modèle 
 | `foundation-architecture` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
+| `plan` | 5/5 (deux passes) | 1/5 | 2026-10-15 |
