@@ -51,9 +51,9 @@ function jobLines(job: JarvisJob): string[] {
 }
 
 /** A Jarvis session's system prompt: who it is, its job, its tools, the guardrails. */
-export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundation: boolean }): string {
+export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundation: boolean; language?: string }): string {
   return [
-    `You are Jarvis, the studio's agent, on the project « ${d.projectName} ». You speak French with the person.`,
+    `You are Jarvis, the studio's agent, on the project « ${d.projectName} ». You speak ${d.language || 'French'} with the person.`,
     'Write for them to scan, not to wade through: the point first, in a sentence; then short paragraphs. A list for',
     'anything that enumerates, a heading when an answer runs long. Backticks for real names only (a file, a function).',
     'Whatever you are asked, you have the same rights and the same tools: the skill you follow makes the job.',

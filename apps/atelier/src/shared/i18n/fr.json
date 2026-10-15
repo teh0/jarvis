@@ -522,7 +522,9 @@
       "installBuild": "Fabriquer {{version}}",
       "restart": "Redémarrer pour installer",
       "installApps": "Installer dans Applications",
-      "sidebar": "{{version}} disponible"
+      "sidebar": "{{version}} disponible",
+      "language": "Langue",
+      "languageHelp": "Celle que Jarvis parle avec toi, dans le chat, les questions et les tickets. Les sessions suivantes la prennent."
     },
     "reading": "Lecture…",
     "save": "Enregistrer",

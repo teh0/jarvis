@@ -464,6 +464,9 @@ const atelier = {
     ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range),
 
   /** Where worktrees go: what's configured, and what applies. */
+  /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */
+  language: (): Promise<string> => ipcRenderer.invoke('settings:language'),
+  setLanguage: (v: string): Promise<void> => ipcRenderer.invoke('settings:setLanguage', v),
   worktreesRoot: (): Promise<{ value: string; effective: string }> =>
     ipcRenderer.invoke('settings:worktrees'),
   setWorktreesRoot: (v: string): Promise<string> =>

@@ -593,6 +593,9 @@ app.whenReady().then(() => {
     })
     return skillMap(facts)
   })
+  // The language Jarvis speaks with the person (Réglages › Jarvis), French by default.
+  ipcMain.handle('settings:language', () => setting('language', 'French'))
+  ipcMain.handle('settings:setLanguage', (_e, v: string) => setSetting('language', v === 'English' ? 'English' : 'French'))
   ipcMain.handle('settings:worktrees', () => ({
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
@@ -926,7 +929,7 @@ app.whenReady().then(() => {
       cwd: d.cwd,
       session: d.session,
       resuming: d.resuming,
-      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation }), subProjectsRole(scopesOf(d.project)), SEES_REPOS.includes(d.job.kind) ? reposRole(d.project, projectRepos(d.project)) : '', figma.note]
+      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation, language: setting('language', 'French') }), subProjectsRole(scopesOf(d.project)), SEES_REPOS.includes(d.job.kind) ? reposRole(d.project, projectRepos(d.project)) : '', figma.note]
         .filter(Boolean)
         .join('\n\n'),
       // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.

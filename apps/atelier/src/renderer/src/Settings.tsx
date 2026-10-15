@@ -427,6 +427,10 @@ function WorktreesSection(): React.JSX.Element {
  */
 function JarvisSection(): React.JSX.Element {
   const u = useUpdateState()
+  const [language, setLanguage] = useState('French')
+  useEffect(() => {
+    void window.atelier.language().then(setLanguage)
+  }, [])
   if (!u) return <SettingsSection title={t('settings.sections.jarvis')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
   const available = u.latest !== null && (u.dev || newer(u.latest, u.current.version))
   const v = u.latest ? `v${u.latest}` : ''
@@ -453,6 +457,20 @@ function JarvisSection(): React.JSX.Element {
   return (
     <SettingsSection title={t('settings.sections.jarvis')}>
       <RowGroup>
+        <SettingsRow label={t('settings.jarvis.language')} description={t('settings.jarvis.languageHelp')}>
+          <Segments
+            label={t('settings.jarvis.language')}
+            value={language}
+            options={[
+              { id: 'French', name: 'Français' },
+              { id: 'English', name: 'English' },
+            ]}
+            onChoose={(v) => {
+              setLanguage(v)
+              void window.atelier.setLanguage(v)
+            }}
+          />
+        </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.version')}
           description={
