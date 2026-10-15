@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
+import type { Components } from 'react-markdown'
 import type { SkillNode } from '../../shared/skillMap'
 import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
@@ -55,6 +56,29 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
   const { placed, edges, width, height } = layout(root)
   const [picked, setPicked] = useState<SkillNode | null>(null)
   const [text, setText] = useState<string | null>(null)
+  // Every skill of the tree, by name: a skill named in another's text opens on a click.
+  const all = new Map<string, SkillNode>()
+  const walk = (n: SkillNode): void => {
+    all.set(n.name, n)
+    n.children.forEach(walk)
+  }
+  walk(root)
+  const links: Components = {
+    code: ({ children }) => {
+      const said = String(children)
+      const target = all.get(said.replace(/^jarvis:/, ''))
+      if (!target) return <code>{children}</code>
+      return (
+        <button
+          type="button"
+          onClick={() => setPicked(target)}
+          className="rounded bg-muted px-1 py-0.5 font-mono text-note text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 hover:decoration-foreground"
+        >
+          {said}
+        </button>
+      )
+    },
+  }
   useEffect(() => {
     setText(null)
     if (picked) void window.atelier.skillText(picked.name).then((t) => setText(t ?? ''))
@@ -97,7 +121,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
             <DialogTitle className="font-mono">{picked?.name}</DialogTitle>
             <DialogDescription>{picked?.description}</DialogDescription>
           </DialogHeader>
-          {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} />}
+          {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} components={links} />}
         </DialogContent>
       </Dialog>
     </div>

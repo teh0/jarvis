@@ -1,4 +1,4 @@
-import Markdown from 'react-markdown'
+import Markdown, { type Components } from 'react-markdown'
 import { codeComponents } from './code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
@@ -7,7 +7,7 @@ import { cn } from 'cn'
  * Text the AI wrote, read as it meant it: its Markdown — code in mono, lists,
  * bold — at the reading size (`text-lecture`).
  */
-export function Prose({ text, className }: { text: string; className?: string }): React.JSX.Element {
+export function Prose({ text, className, components }: { text: string; className?: string; components?: Components }): React.JSX.Element {
   return (
     <div
       className={cn(
@@ -15,7 +15,7 @@ export function Prose({ text, className }: { text: string; className?: string })
         className,
       )}
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{withBreaks(text)}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...components }}>{withBreaks(text)}</Markdown>
     </div>
   )
 }
