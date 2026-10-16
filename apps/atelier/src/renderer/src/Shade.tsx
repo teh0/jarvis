@@ -365,7 +365,7 @@ export default function Shade({
     // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
     /** How much of the terrain stays around the body: the rest poured into it. */
-    const RESIDUAL = 0.3
+    const RESIDUAL = 0.5
     // The mouse over it, in the canvas's pixels (Theo, 2026-10-16: « quand on passe la souris dessus,
     // il se divise à l'emplacement pour se reconstituer, comme une forme organique »): the cells near
     // it part, and come back together once it has gone.
@@ -707,9 +707,9 @@ export default function Shade({
       style={
         clearCentre
           ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }
-          : // In volume the words sit at the left: behind them, a third of itself.
+          : // In volume the words sit at the left: behind them, under half of itself, fading in toward the right.
             depth
-            ? { maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0.35) 45%, black 68%)' }
+            ? { maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0.45) 40%, black 70%)' }
             : undefined
       }
     />
