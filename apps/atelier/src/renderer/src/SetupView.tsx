@@ -703,7 +703,8 @@ function ApplyBar({
       {applied !== null && changed === 0 ? (
         <>
           <StateIcon state="done" size={14} />
-          <span className="min-w-0 flex-1">{t('setupView.applied')}</span>
+          {/* Merged on the Mac (no remote): no pull request to speak of. */}
+          <span className="min-w-0 flex-1">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
           {applied && (
             <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => window.open(applied, '_blank')}>
               {t('setupView.openPr')}

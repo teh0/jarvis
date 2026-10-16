@@ -302,6 +302,7 @@
     "apply": "Ouvrir la pull request",
     "applying": "Ouverture de la pull request…",
     "applied": "Pull request ouverte : relis-la et fusionne-la sur GitHub.",
+    "appliedLocal": "Appliqué : la mise en place est fusionnée dans ton dossier, sur ta branche principale. Rien n'est parti sur GitHub.",
     "openPr": "Voir la PR",
     "reading": "Je lis le dépôt avant la première question…",
     "ready": "Le projet est prêt.",
