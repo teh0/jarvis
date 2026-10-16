@@ -379,7 +379,8 @@ export default function App(): React.JSX.Element {
           <Button
             variant="ghost"
             size="icon"
-            className="size-7"
+            // A pixel lower: level with the window's buttons, which the OS draws.
+            className="size-7 translate-y-px"
             onClick={() => setRailOpen((v) => !v)}
             title={railOpen ? t('app.collapseMenu') : t('app.expandMenu')}
             aria-label={t('app.toggleMenu')}
