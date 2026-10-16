@@ -36,6 +36,7 @@ import {
 import { StateIcon } from '@/components/design/state'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { ProjectIcon, notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 /**
  * A project's page. A single level of tabs: what must be seen at a glance is in
@@ -231,39 +232,28 @@ export default function ProjectPage({
         </div>
       )}
 
-      <nav className="mt-4 mb-4 flex h-9 items-stretch gap-0.5 overflow-x-auto border-b">
-        {(
-          [
-            ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
-            ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map(
-              (p) => [p.id as Tab, p.name, null] as const,
-            ),
-            ['decisions', t('projectDocs.decisionsTab'), decisions],
-            ['memory', t('projectDocs.memoryTab'), memories],
-            ['secrets', t('projectSecrets.tab'), null],
-            ['mcp', t('projectPage.tabs.mcp'), servers],
-            ['figma', t('projectPage.tabs.figma'), figmas],
-          ] as const
-        ).map(([id, label, n]) => (
-          <div
-            key={id}
-            className={cn('-mb-px flex items-center border-b-2', tab === id ? 'border-foreground' : 'border-transparent')}
-          >
-            <button
-              type="button"
-              aria-current={tab === id}
-              onClick={() => setTab(id)}
-              className={cn(
-                'flex h-7 items-center gap-1.5 rounded px-2 text-ui hover:bg-accent',
-                tab === id ? 'font-medium text-foreground' : 'text-muted-foreground',
-              )}
-            >
+      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4 mb-4">
+        <TabsList>
+          {(
+            [
+              ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+              ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map(
+                (p) => [p.id as Tab, p.name, null] as const,
+              ),
+              ['decisions', t('projectDocs.decisionsTab'), decisions],
+              ['memory', t('projectDocs.memoryTab'), memories],
+              ['secrets', t('projectSecrets.tab'), null],
+              ['mcp', t('projectPage.tabs.mcp'), servers],
+              ['figma', t('projectPage.tabs.figma'), figmas],
+            ] as const
+          ).map(([id, label, n]) => (
+            <TabsTrigger key={id} value={id}>
               {label}
               {n !== null && <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>}
-            </button>
-          </div>
-        ))}
-      </nav>
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       {/* The parts as the repo shows them today: detected, never kept in a config. */}
       {tab === 'scopes' && (
