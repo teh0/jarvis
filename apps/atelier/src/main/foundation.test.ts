@@ -11,7 +11,7 @@ const template = readFileSync(
 describe('parseFoundation', () => {
   it("reads the foundation skill's example: what the repo can't say", () => {
     const f = parseFoundation(template)
-    expect(f.repos).toEqual([{ name: 'infra', github: 'Les-Ignobles/basta-infra', role: 'Terraform and the Kubernetes manifests' }])
+    expect(f.repos).toEqual([{ name: 'infra', github: '<owner>/<repo>', role: 'Terraform and the Kubernetes manifests' }])
     expect(f.figma).toEqual([{ name: 'App', url: 'https://www.figma.com/design/<key>/<name>' }])
     expect(f.parts).toEqual([])
   })
