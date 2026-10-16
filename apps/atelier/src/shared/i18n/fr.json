@@ -305,7 +305,13 @@
     "openPr": "Voir la PR",
     "reading": "Je lis le dépôt avant la première question…",
     "ready": "Le projet est prêt.",
-    "toProject": "Ouvrir le projet"
+    "toProject": "Ouvrir le projet",
+    "phase": {
+      "current": "Cette phase",
+      "done": "Phase terminée",
+      "nothing": "Rien de décidé encore.",
+      "answer": "Ta réponse…"
+    }
   },
   "projectPiece": {
     "missing": "{{title}} : pas encore écrit",

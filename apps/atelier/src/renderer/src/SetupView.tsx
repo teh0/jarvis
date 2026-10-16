@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, X, Stop } from '@/components/design/icons'
+import { ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -11,11 +11,11 @@ import { EmptyRow } from '@/components/design/settings'
 import { StateIcon } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
+import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
-import { AskView, Inline, questionParts, skippedAnswer } from './AskView'
+import { AskView, Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
-import LivingField from './LivingField'
+import Shade, { useMotif } from './Shade'
 import { useChat } from './useChat'
 
 /**
@@ -40,6 +40,8 @@ export default function SetupView({
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
   const [side, setSide] = useState<'conversation' | 'project' | 'changes' | 'structure' | null>(null)
+  // The phase whose summary shows at the right: the current one, unless a phase done is picked below.
+  const [picked, setPicked] = useState<string | null>(null)
   // The structure stays in sight at the right from its first line (Theo, 2026-10-15: « l'aperçu du
   // tree sur la droite, l'IA le fait évoluer au fil de la conversation »), unless closed.
   const [structureClosed, setStructureClosed] = useState(false)
@@ -92,8 +94,9 @@ export default function SetupView({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // The folder's files, open from the start (Theo, 2026-10-16: « comme si on l'ouvrait dans VS Code »).
-  const shown = side ?? (!structureClosed ? 'structure' : null)
+  // At the right from the start, the summary of the phase (Theo, 2026-10-16: « un aperçu du résumé de
+  // chaque phase », rather than the whole project); the files and the rest open in its place.
+  const shown = side ?? (!structureClosed ? 'summary' : null)
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
@@ -105,28 +108,7 @@ export default function SetupView({
         <span className="min-w-0 truncate text-ui text-muted-foreground">
           {t('setupSession.title')} · {project.name}
         </span>
-        <nav className="mx-auto flex min-w-0 items-center gap-4 overflow-hidden text-note">
-          {sketch.chapters.map((c, i) => {
-            // Declared done, but its piece isn't committed: said, not proven.
-            const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
-            return (
-              <span
-                key={`${i}:${c.name}`}
-                className={cn(
-                  'flex shrink-0 items-center gap-1.5',
-                  c.state === 'active' ? 'text-foreground' : c.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/50',
-                  unproven && 'text-etat-attention-texte',
-                  c.state === 'skipped' && 'line-through',
-                )}
-                title={unproven ? t('setupView.unproven') : c.note || undefined}
-              >
-                {c.state === 'active' && <StateIcon state="active" muted size={11} />}
-                {c.state === 'done' && (unproven ? <StateIcon state="waitingOnYou" size={11} /> : <Check className="size-3" />)}
-                {c.name}
-              </span>
-            )
-          })}
-        </nav>
+        <span className="flex-1" />
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'conversation' ? null : 'conversation'))}>
           <MessageSquare className="size-3.5" />
           {t('setupView.conversation')} <Shortcut keys="⌘J" className="text-muted-foreground" />
@@ -136,12 +118,7 @@ export default function SetupView({
             variant="ghost"
             size="sm"
             className="h-7 gap-1.5 text-ui text-muted-foreground"
-            onClick={() => {
-              if (shown === 'structure') {
-                setSide(null)
-                setStructureClosed(true)
-              } else setSide('structure')
-            }}
+            onClick={() => setSide((x) => (x === 'structure' ? null : 'structure'))}
           >
             <FolderTree className="size-3.5" />
             {t('setupView.files')}
@@ -183,13 +160,22 @@ export default function SetupView({
             alive={session.alive}
             done={done}
             onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
-            onRecap={() => setSide('project')}
             onResume={start}
             onClose={onClose}
           />
         ) : null}
 
-        {/* The two doors open at the side, over the interview. */}
+        {/* At the side: the phase's summary by default, the doors in its place. */}
+        {session && shown === 'summary' && (
+          <aside className="anim-arrive relative z-10 flex w-[380px] shrink-0 flex-col border-l border-white/[0.06]">
+            <PhaseSummary
+              chatKey={session.key}
+              project={project.path}
+              sketch={sketch}
+              picked={picked}
+            />
+          </aside>
+        )}
         {shown === 'structure' && (
           <aside className="anim-arrive flex w-[420px] shrink-0 flex-col border-l bg-surface-panneau">
             <Explorer project={project.path} s={sketch} />
@@ -211,6 +197,21 @@ export default function SetupView({
           </aside>
         )}
       </div>
+
+      {/* The chapters as a game's level map, the one place they show: done, current, to come. A
+          phase done shows its summary at the right on a click. */}
+      {sketch.chapters.length > 0 && (
+        <Levels
+          chapters={sketch.chapters}
+          proven={sketch.proven}
+          picked={picked}
+          onPick={(name) => {
+            setPicked(name)
+            setStructureClosed(false)
+            setSide(null)
+          }}
+        />
+      )}
 
       {/* What the setup changed in the repo, always in sight: to read, then to apply. */}
       {(changed > 0 || applied !== null) && (
@@ -260,13 +261,31 @@ function ProjectSide({ chatKey, project, s, root }: { chatKey: string; project: 
   return <ProjectMap s={s} root={root} answers={answersOf(chat.items)} />
 }
 
-/** The last answer given: a line at the foot, the thread you came along. */
-function lastAnswer(items: ChatItem[]): string {
-  const q = [...items].reverse().find((i) => i.kind === 'question' && i.call.status !== 'running' && i.call.result)
-  if (!q || q.kind !== 'question') return ''
-  const header = q.questions.at(-1)?.header ?? ''
-  const answer = answerOf(q.call.result).split(' · ').at(-1) ?? ''
-  return header ? `${header} : ${answer}` : answer
+/**
+ * Which phase each answer belongs to: the phase active when the answer first showed, kept by project
+ * in the browser's storage — the session declares its chapters, not which question was for which.
+ */
+function usePhases(project: string, answers: Answered[], active: string): Record<string, string> {
+  const key = `jarvis.setup.phases:${project}`
+  const [map, setMap] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, string>
+    } catch {
+      return {}
+    }
+  })
+  const missing = active ? answers.filter((a) => !map[a.question]) : []
+  useEffect(() => {
+    if (missing.length === 0) return
+    const next = { ...map, ...Object.fromEntries(missing.map((a) => [a.question, active])) }
+    setMap(next)
+    try {
+      localStorage.setItem(key, JSON.stringify(next))
+    } catch {
+      // the summary falls back to the current phase
+    }
+  }, [missing.length, active])
+  return map
 }
 
 function Interview({
@@ -279,7 +298,6 @@ function Interview({
   alive,
   done,
   onSent,
-  onRecap,
   onResume,
   onClose,
 }: {
@@ -292,7 +310,6 @@ function Interview({
   alive: boolean
   done: boolean
   onSent: (qid: string) => void
-  onRecap: () => void
   onResume: () => void
   onClose: () => void
 }): React.JSX.Element {
@@ -318,85 +335,95 @@ function Interview({
   }
 
   const { said, doing, helpers } = nowOf(s.items, cwd)
-  // What the living tissue reacts to: each thing Jarvis does, whether it works, waits, which phase.
+  // What the living terrain reacts to: each thing Jarvis does, whether it works, whether it waits.
   const activity = s.items.reduce((n, x) => n + (x.kind === 'tools' ? x.calls.length : x.kind === 'agent' ? 1 + (x.progress?.tools ?? 0) : 0), 0)
-  const phase = sketch.chapters.findIndex((c) => c.state === 'active')
-  // A new phase is a moment: the words step aside while the tissue draws its shape, then come back.
-  const [shaping, setShaping] = useState(false)
-  const seenPhase = useRef(phase)
-  useEffect(() => {
-    if (phase === seenPhase.current) return
-    seenPhase.current = phase
-    if (phase < 0) return
-    setShaping(true)
-    const timer = setTimeout(() => setShaping(false), 2600)
-    return () => clearTimeout(timer)
-  }, [phase])
   const first = said.split(/\n\s*\n/)[0] ?? ''
-  const thread = lastAnswer(s.items)
+  const motif = useMotif()
+  const ctx = { cwd, links: {}, chatKey, project }
+  // The interview so far, the answers of this round included: what was asked, what you said.
+  const past: Answered[] = [
+    ...answersOf(s.items),
+    ...(ask?.questions ?? []).flatMap((x, k) => (k < i && answers[k] ? [{ header: x.header, question: x.question, answer: answers[k] }] : [])),
+  ]
+  usePhases(project, answersOf(s.items), sketch.chapters.find((c) => c.state === 'active')?.name ?? '')
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [past.length, q?.question, first])
 
   return (
-    <main className="relative flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-y-auto">
-      <LivingField activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} phase={phase} />
-      {/* The fade sits on its own wrapper: the arrival's animation would hold the opacity otherwise. */}
-      <div className={cn('relative z-10 my-auto flex w-full justify-center transition-opacity duration-700', shaping && 'pointer-events-none opacity-0')}>
-        <div key={q ? `${ask?.qid}:${i}` : 'now'} className="anim-arrive flex w-full max-w-[640px] flex-col gap-5 px-6 py-16">
+    <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
+      <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} />
+      {/* The interview as a conversation (Theo, 2026-10-16): Jarvis asks on the left, word by word,
+          your answers on the right, the history going up; a question's choices right there. */}
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-4 px-10 pt-16 pb-8">
+          {past.slice(-8).map((a, k) => (
+            <div key={`${a.question}:${k}`} className="flex flex-col gap-2 opacity-45">
+              <p className="max-w-[86%] text-[16px] leading-snug">
+                <Inline text={questionParts({ question: a.question, header: a.header } as AskQuestion).question} />
+              </p>
+              <p className="max-w-[75%] self-end text-right text-[16px] leading-snug text-foreground/65">
+                <Inline text={a.answer || '—'} />
+              </p>
+            </div>
+          ))}
+
           {q ? (
-            <>
-              <div className="flex flex-col items-center gap-2 text-center">
-                <span className="font-mono text-note text-muted-foreground">
-                  {[q.header, ask && ask.questions.length > 1 ? `${i + 1}/${ask.questions.length}` : ''].filter(Boolean).join(' · ')}
-                </span>
-                <p className="text-[22px] leading-[30px] font-semibold">
-                  <Inline text={questionParts(q).question} />
-                </p>
-                {questionParts(q).lead && (
-                  <p className="text-lecture text-muted-foreground">
-                    <Inline text={questionParts(q).lead} />
-                  </p>
-                )}
+            <div key={`${ask?.qid}:${i}`} className="flex flex-col gap-3">
+              <span className="font-mono text-note text-muted-foreground">
+                {[q.header, ask && ask.questions.length > 1 ? `${i + 1}/${ask.questions.length}` : ''].filter(Boolean).join(' · ')}
+              </span>
+              <div className="max-w-[86%]">
+                <Words text={questionParts(q).question} size={20} reveal="stagger" ctx={ctx} />
               </div>
-              <AskView
-                key={`${ask?.qid}:${i}`}
-                bare
-                q={q}
-                position={i + 1}
-                total={ask?.questions.length ?? 1}
-                initial={answers[i] ?? ''}
-                onAnswer={answer}
-                secondary={{
-                  label: t('creation.question.skip'),
-                  run: () => answer(skippedAnswer(q)),
-                }}
-              />
-            </>
+              {questionParts(q).lead && (
+                <p className="anim-arrive max-w-[86%] text-lecture text-muted-foreground">
+                  <Inline text={questionParts(q).lead} />
+                </p>
+              )}
+              <div className="anim-arrive mt-1">
+                <AskView
+                  key={`${ask?.qid}:${i}`}
+                  bare
+                  q={q}
+                  position={i + 1}
+                  total={ask?.questions.length ?? 1}
+                  initial={answers[i] ?? ''}
+                  onAnswer={answer}
+                  secondary={{
+                    label: t('creation.question.skip'),
+                    run: () => answer(skippedAnswer(q)),
+                  }}
+                />
+              </div>
+            </div>
           ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
             <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
           ) : done ? (
-            <div className="flex flex-col items-center gap-3 text-center">
-              <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.ready')}</p>
+            <div className="flex flex-col gap-3">
+              <p className="text-[20px] leading-[28px] font-semibold">{t('setupView.ready')}</p>
               {first && (
                 <p className="max-w-[72ch] text-lecture text-muted-foreground">
                   <Inline text={first} />
                 </p>
               )}
-              <Button size="sm" className="mt-2" onClick={onClose}>
+              <Button size="sm" className="mt-2 self-start" onClick={onClose}>
                 {t('setupView.toProject')}
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 text-center">
-              <p className="max-w-[60ch] text-[17px] leading-[26px] font-medium whitespace-pre-line">
-                <Inline text={first || t('setupView.reading')} />
-              </p>
+            <div className="flex flex-col gap-2">
+              <div key={first} className="max-w-[86%]">
+                <Words text={first || t('setupView.reading')} size={17} reveal="stagger" ctx={ctx} />
+              </div>
               {s.busy && doing && (
-                <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
                   <StateIcon state="active" muted size={12} />
                   <span className="min-w-0 truncate">{doing}</span>
                 </span>
               )}
               {helpers && (
-                <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
+                <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
                   <StateIcon state="active" muted size={12} />
                   <span className="min-w-0 truncate" title={helpers}>
                     {t('setupView.helpers')} {helpers}
@@ -404,30 +431,115 @@ function Interview({
                 </span>
               )}
               {!alive && (
-                <Button size="sm" variant="outline" className="mt-3 gap-1.5" onClick={onResume}>
+                <Button size="sm" variant="outline" className="mt-3 gap-1.5 self-start" onClick={onResume}>
                   <RotateCcw className="size-3.5" />
                   {t('setupView.resume')}
                 </Button>
               )}
             </div>
           )}
+          <div ref={end} />
         </div>
       </div>
-
-      {thread && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
-          <button
-            type="button"
-            onClick={onRecap}
-            title={t('setupView.map.answers')}
-            className="pointer-events-auto flex max-w-[80%] items-center gap-2 truncate rounded-md px-2 py-1 text-note text-muted-foreground/70 hover:bg-accent hover:text-muted-foreground"
-          >
-            <Check className="size-3 shrink-0" />
-            <span className="truncate">{thread}</span>
-          </button>
-        </div>
-      )}
     </main>
+  )
+}
+
+/**
+ * One phase's summary at the right (Theo, 2026-10-16: « un aperçu du résumé de chaque phase »): the
+ * current one, or the one picked in the map below — its note, then what was decided in it. The list of
+ * phases is the map below, never repeated here.
+ */
+function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; project: string; sketch: ProjectSketch; picked: string | null }): React.JSX.Element {
+  const { s } = useChat(chatKey, project)
+  const active = sketch.chapters.find((c) => c.state === 'active')
+  const name = picked ?? active?.name ?? sketch.chapters.findLast((c) => c.state === 'done')?.name ?? ''
+  const chapter = sketch.chapters.find((c) => c.name === name)
+  const all = answersOf(s.items)
+  const phases = usePhases(project, all, active?.name ?? '')
+  const lines = all.filter((a) => (phases[a.question] ?? active?.name) === name)
+  return (
+    <div className="flex h-full flex-col gap-3 overflow-y-auto px-7 py-6">
+      <span className="font-display text-micro tracking-tight text-muted-foreground">
+        {chapter?.state === 'active' ? t('setupView.phase.current') : t('setupView.phase.done')}
+      </span>
+      <span key={name} className="anim-arrive text-[20px] font-medium">
+        {name}
+      </span>
+      {chapter?.note && (
+        <p className="text-ui text-muted-foreground">
+          <Inline text={chapter.note} />
+        </p>
+      )}
+      {lines.length === 0 ? (
+        <span className="text-ui text-muted-foreground">{t('setupView.phase.nothing')}</span>
+      ) : (
+        lines.map((a) => (
+          <div key={a.question} className="anim-arrive flex gap-2.5 text-[15px] leading-snug">
+            <span className="mt-[8px] size-1 shrink-0 bg-foreground/50" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              {a.header && <span className="text-note text-muted-foreground">{a.header}</span>}
+              <span className="text-foreground/85">
+                <Inline text={a.answer || '—'} />
+              </span>
+            </span>
+          </div>
+        ))
+      )}
+    </div>
+  )
+}
+
+/**
+ * The chapters as a game's level map, at the foot: done, current, to come, linked by a line. A phase
+ * done or current shows its summary at the right on a click.
+ */
+function Levels({
+  chapters,
+  proven,
+  picked,
+  onPick,
+}: {
+  chapters: ProjectSketch['chapters']
+  proven?: Record<string, boolean>
+  picked: string | null
+  onPick: (name: string | null) => void
+}): React.JSX.Element {
+  const current = chapters.findIndex((c) => c.state === 'active')
+  return (
+    <nav className="relative z-10 flex h-[60px] shrink-0 items-center overflow-x-auto border-t border-white/[0.06] px-6">
+      {chapters.map((c, k) => {
+        const reached = c.state === 'done' || c.state === 'active' || c.state === 'skipped'
+        const doneButUnproven = c.state === 'done' && proven?.[c.name] === false
+        return (
+          <div key={c.name} className={cn('flex items-center gap-2', k < chapters.length - 1 && 'flex-1')}>
+            <button
+              type="button"
+              disabled={!reached}
+              title={doneButUnproven ? t('setupView.unproven') : c.note || undefined}
+              onClick={() => onPick(c.state === 'active' ? null : c.name)}
+              className={cn(
+                'flex items-center gap-2 rounded-md px-1.5 py-1',
+                reached && 'hover:bg-white/[0.05]',
+                (picked ? picked === c.name : c.state === 'active') && 'bg-white/[0.07]',
+              )}
+            >
+              <StateIcon state={c.state === 'skipped' ? 'done' : c.state} size={14} muted={!reached || doneButUnproven} />
+              <span
+                className={cn(
+                  'text-ui whitespace-nowrap',
+                  c.state === 'active' ? 'text-foreground' : reached ? 'text-foreground/70' : 'text-muted-foreground/60',
+                  c.state === 'skipped' && 'line-through',
+                )}
+              >
+                {c.name}
+              </span>
+            </button>
+            {k < chapters.length - 1 && <span className={cn('mx-2 h-px min-w-4 flex-1', current > k ? 'bg-foreground/40' : 'bg-white/[0.08]')} />}
+          </div>
+        )
+      })}
+    </nav>
   )
 }
 

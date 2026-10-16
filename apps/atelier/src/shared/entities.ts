@@ -160,6 +160,8 @@ export type Ask = {
     lead?: string
     /** what you need to know to decide, in Markdown. Optional. */
     context?: string
+    /** an emoji the AI chose for the subject: its silhouette, in living cells, behind the question */
+    figure?: string
     header: string
     multiSelect?: boolean
     /** a field for the answer, when it is a piece of information (a link) */

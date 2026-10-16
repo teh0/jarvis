@@ -392,6 +392,11 @@ const TOOLS = [
                 description:
                   'Optional, in Markdown: the detail behind the lead, shown on demand — what ships, the code or SQL, the constraints. A list rather than a paragraph; code in fenced blocks.',
               },
+              figure: {
+                type: 'string',
+                description:
+                  'Optional: ONE emoji that evokes the subject of the question (🍳 a cooking product, 👥 who uses it, 📱 the screens, ⚖️ a rule, 🧱 the technique, 🔐 auth, 💳 payment). The screen draws its silhouette in living cells behind the question. A simple, recognisable shape; no flags, no composite people.',
+              },
               multiSelect: {
                 type: 'boolean',
                 description:

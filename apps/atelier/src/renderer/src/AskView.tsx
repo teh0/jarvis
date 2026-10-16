@@ -17,6 +17,8 @@ export type AskQuestion = {
   /** why it's asked, in one sentence (Jarvis's ask tool) */
   lead?: string
   context?: string
+  /** an emoji the AI chose for the subject, drawn in cells behind the question */
+  figure?: string
   header: string
   multiSelect?: boolean
   /** a field for the answer, when it is a piece of information (a link) */
