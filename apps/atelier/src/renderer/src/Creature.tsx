@@ -175,7 +175,7 @@ export default function Creature(): React.JSX.Element | null {
               <World grid={b.grid} n={b.n} />
             )}
             {preview !== null && (
-              <span className="absolute top-3 left-3 rounded bg-surface-panneau/90 px-1.5 py-0.5 font-mono text-note text-muted-foreground">
+              <span className="absolute top-3 left-3 rounded-none bg-surface-panneau/90 px-1.5 py-0.5 font-mono text-note text-muted-foreground">
                 {t("creature.previewStage", {
                   stage: preview,
                   time: hours(minutesOfStage(preview)),

@@ -90,7 +90,7 @@ export function questionParts(q: AskQuestion): { question: string; lead: string 
 }
 
 const PROSE =
-  'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
+  'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
 /** The recommended choice, marked. */
 function RecommendedPill(): React.JSX.Element {
@@ -108,7 +108,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
       remarkPlugins={[remarkGfm]}
       components={{
         p: ({ children }) => <>{children}</>,
-        code: ({ children }) => <code className="rounded bg-muted px-1 py-0.5 font-mono text-note">{children}</code>,
+        code: ({ children }) => <code className="rounded-none bg-muted px-1 py-0.5 font-mono text-note">{children}</code>,
       }}
     >
       {text}

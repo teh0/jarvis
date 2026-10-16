@@ -135,7 +135,7 @@ export default function Demo({
               <img
                 src={`atelier://demo/${zoomed.id}?v=${encodeURIComponent(zoomed.ended_at ?? '')}`}
                 alt={tr('demo.screenshotAlt', { n: zoomed.n })}
-                className="max-h-[72vh] w-full rounded border bg-muted object-contain"
+                className="max-h-[72vh] w-full rounded-none border bg-muted object-contain"
               />
             </>
           )}

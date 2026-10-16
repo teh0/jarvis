@@ -52,7 +52,7 @@ export default function StackLogo({ stack, size = 16 }: { stack: string; size?: 
       <span
         aria-hidden
         style={{ width: size, height: size }}
-        className="inline-block shrink-0 rounded-[3px] bg-muted-foreground/40"
+        className="inline-block shrink-0 rounded-none bg-muted-foreground/40"
       />
     )
 

@@ -56,7 +56,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
       {/* The sessions at work; a click lists every open one, each a way back to it. */}
       <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
-          <button type="button" className="flex items-center gap-1.5 rounded px-1 hover:bg-accent hover:text-foreground" title={t('footer.sessionsTitle')}>
+          <button type="button" className="flex items-center gap-1.5 rounded-none px-1 hover:bg-accent hover:text-foreground" title={t('footer.sessionsTitle')}>
             <SquareTerminal className="size-3.5" />
             <span className="font-mono tabular-nums text-foreground/80">{d.sessions}</span>
             {t('footer.sessions', { count: d.sessions })}
@@ -75,7 +75,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
                   setListOpen(false)
                   onOpenSession(s)
                 }}
-                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui hover:bg-accent"
+                className="flex w-full items-center gap-2 rounded-none px-2 py-1.5 text-left text-ui hover:bg-accent"
               >
                 {(() => {
                   const Icon = KIND_ICON[s.kind]
@@ -175,7 +175,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex min-w-0 items-center gap-1.5 rounded px-1 text-foreground/80 hover:bg-accent hover:text-foreground"
+          className="flex min-w-0 items-center gap-1.5 rounded-none px-1 text-foreground/80 hover:bg-accent hover:text-foreground"
           title={t('footer.planTitle')}
         >
           <svg viewBox="0 0 24 24" className="size-3.5" role="img" aria-label="Claude">
@@ -188,7 +188,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
       <PopoverContent side="top" align="start" className="w-[320px] p-1">
         <div className="px-2 py-1.5 text-note font-medium text-muted-foreground">{t('footer.accounts.title')}</div>
         {list.map((a) => (
-          <div key={a.slug} className="group flex items-center rounded hover:bg-accent">
+          <div key={a.slug} className="group flex items-center rounded-none hover:bg-accent">
             <button
               type="button"
               disabled={!a.loggedIn}
@@ -224,7 +224,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
                 type="button"
                 title={t('footer.accounts.remove')}
                 onClick={() => void window.atelier.claude.remove(a.slug).then(() => (load(), onChanged()))}
-                className="mr-1 hidden rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:block"
+                className="mr-1 hidden rounded-none p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:block"
               >
                 <X className="size-3.5" />
               </button>
@@ -251,7 +251,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
                 type="button"
                 disabled={!code.trim()}
                 onClick={() => void window.atelier.claude.code(code)}
-                className="rounded border px-2 text-note hover:bg-accent disabled:opacity-50"
+                className="rounded-none border px-2 text-note hover:bg-accent disabled:opacity-50"
               >
                 {t('footer.accounts.send')}
               </button>
@@ -261,7 +261,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
                   void window.atelier.claude.cancel()
                   setAdding(false)
                 }}
-                className="rounded px-2 text-note text-muted-foreground hover:bg-accent"
+                className="rounded-none px-2 text-note text-muted-foreground hover:bg-accent"
               >
                 {t('footer.accounts.cancel')}
               </button>
@@ -274,7 +274,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               setAdding(true)
               void window.atelier.claude.add()
             }}
-            className="flex h-8 w-full items-center gap-2 rounded px-2 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex h-8 w-full items-center gap-2 rounded-none px-2 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <Plus className="size-3.5" />
             {t('footer.accounts.add')}

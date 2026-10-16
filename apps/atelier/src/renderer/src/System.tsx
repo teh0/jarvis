@@ -318,7 +318,7 @@ function Board(): React.JSX.Element {
       <Panel icon={MessagesSquare} title="Discussion" count="basta" className="min-h-0" fill>
         <div className="flex h-full flex-col">
           <div className="flex items-center gap-1 self-start rounded-md border border-foreground/15 p-0.5 text-ui">
-            <span className="rounded-[4px] bg-foreground/[0.08] px-2.5 py-0.5 text-foreground">Session</span>
+            <span className="rounded-none bg-foreground/[0.08] px-2.5 py-0.5 text-foreground">Session</span>
             <span className="px-2.5 py-0.5 text-muted-foreground">Modifs</span>
           </div>
           <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col justify-end gap-4 pt-4">
@@ -417,7 +417,7 @@ function Field({ label, className, children }: { label: string; className?: stri
 
 /** A project's logo, as the sidebar shows it: a small square of its colour with its letter. */
 function ProjectBadge({ letter }: { letter: string }): React.JSX.Element {
-  return <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-violet-600 font-display text-[9px] text-white">{letter}</span>
+  return <span className="flex size-4 shrink-0 items-center justify-center rounded-none bg-violet-600 font-display text-[9px] text-white">{letter}</span>
 }
 
 /** Puts a motif in the discussion, to judge it there, with Jarvis at work. */

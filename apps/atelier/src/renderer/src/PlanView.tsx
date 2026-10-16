@@ -243,7 +243,7 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
         role="img"
         aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}
         className={cn(
-          'mt-[3px] flex size-4 items-center justify-center rounded-[4px] border transition-colors',
+          'mt-[3px] flex size-4 items-center justify-center rounded-none border transition-colors',
           step.checked ? 'anim-coche border-transparent bg-etat-succes text-background' : 'border-muted-foreground/40',
         )}
         key={step.checked ? 'on' : 'off'}

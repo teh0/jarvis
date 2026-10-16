@@ -571,7 +571,7 @@ function Journey({
         </span>
       ))}
       {fromFirst && (
-        <span className="absolute rounded bg-background px-1 text-micro text-muted-foreground" style={{ left: G.point[0] + CARD.point + 30, top: Math.min(pointY[0], partY(0)) - 4 }}>
+        <span className="absolute rounded-none bg-background px-1 text-micro text-muted-foreground" style={{ left: G.point[0] + CARD.point + 30, top: Math.min(pointY[0], partY(0)) - 4 }}>
           {t('releaseView.beforeMerge')}
         </span>
       )}

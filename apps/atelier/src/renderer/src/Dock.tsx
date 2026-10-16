@@ -350,7 +350,7 @@ export function TabPane({
                 )}
               >
                 {dropIndex === k && (
-                  <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded bg-foreground/60" />
+                  <span aria-hidden className="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-none bg-foreground/60" />
                 )}
                 {/* The active tab is underlined, as in an editor (Theo, 2026-10-14): read at a glance. */}
                 {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
@@ -384,7 +384,7 @@ export function TabPane({
                         close(v)
                       }}
                       className={cn(
-                        'rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/onglet:opacity-100',
+                        'rounded-none p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover/onglet:opacity-100',
                         'opacity-0',
                       )}
                     >
@@ -397,7 +397,7 @@ export function TabPane({
             )
           })}
           {dropIndex === pane.tabs.length && (
-            <span aria-hidden className="my-1.5 w-[2px] shrink-0 rounded bg-foreground/60" />
+            <span aria-hidden className="my-1.5 w-[2px] shrink-0 rounded-none bg-foreground/60" />
           )}
         </div>
 
@@ -407,7 +407,7 @@ export function TabPane({
           <DropdownMenuTrigger
             title={t('dock.openView')}
             aria-label={t('dock.openView')}
-            className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
+            className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded-none text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent"
           >
             <Plus className="size-3.5" />
           </DropdownMenuTrigger>
@@ -449,7 +449,7 @@ export function TabPane({
           disabled={!isSplit && openViews.size < 2}
           title={`${isSplit ? t('dock.mergeTabs') : t('dock.splitRight')}  ⌘\\`}
           aria-label={isSplit ? t('dock.mergeTabs') : t('dock.splitRight')}
-          className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
+          className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded-none text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-40"
         >
           {isSplit ? <Square className="size-3.5" /> : <Columns2 className="size-3.5" />}
         </button>

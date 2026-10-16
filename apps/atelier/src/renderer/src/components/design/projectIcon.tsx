@@ -73,7 +73,7 @@ export function ProjectIcon({
         alt={name}
         title={name}
         style={style}
-        className={cn('shrink-0 rounded-[4px] object-cover', className)}
+        className={cn('shrink-0 rounded-none object-cover', className)}
         draggable={false}
       />
     )
@@ -84,7 +84,7 @@ export function ProjectIcon({
       title={name}
       style={{ ...style, fontSize: Math.max(9, Math.round(size * 0.55)) }}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-[4px] bg-muted font-medium uppercase leading-none text-muted-foreground',
+        'inline-flex shrink-0 items-center justify-center rounded-none bg-muted font-medium uppercase leading-none text-muted-foreground',
         className,
       )}
     >

@@ -1218,7 +1218,7 @@ export default function TicketCapture({
                 }
                 aria-pressed={shown}
                 className={cn(
-                  'flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent',
+                  'flex size-6 items-center justify-center rounded-none text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent',
                   shown && 'bg-accent text-foreground',
                 )}
               >
@@ -2218,7 +2218,7 @@ function FigmaLinkField({
       {link ? (
         <button
           onClick={onOpen}
-          className="-mx-1 min-w-0 truncate rounded px-1 text-left hover:bg-accent"
+          className="-mx-1 min-w-0 truncate rounded-none px-1 text-left hover:bg-accent"
           title={t('ticketCapture.figmaField.openTab')}
         >
           {nameFromLink(link)}
@@ -2317,7 +2317,7 @@ function SessionTab({
               onClose()
             }}
             title={closeTitle}
-            className="rounded p-0.5 text-muted-foreground opacity-0 hover:bg-background hover:text-foreground group-hover/onglet:opacity-100"
+            className="rounded-none p-0.5 text-muted-foreground opacity-0 hover:bg-background hover:text-foreground group-hover/onglet:opacity-100"
           >
             <X className="size-3" />
           </span>
@@ -2340,7 +2340,7 @@ function TypeMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="-mx-1 flex shrink-0 items-center gap-1 rounded px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+        className="-mx-1 flex shrink-0 items-center gap-1 rounded-none px-1 text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
         title={
           type !== initial
             ? t('ticketCapture.typeMenu.changeFrom', { type: model(initial).name.toLowerCase() })

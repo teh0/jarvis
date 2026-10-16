@@ -33,7 +33,7 @@ function TabsTrigger({ className, children, ...props }: React.ComponentProps<typ
       )}
       {...props}
     >
-      <span className="flex h-7 items-center gap-1.5 rounded px-2 text-ui text-muted-foreground group-hover/tab:bg-accent group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-ring/50 group-data-[state=active]/tab:font-medium group-data-[state=active]/tab:text-foreground">
+      <span className="flex h-7 items-center gap-1.5 rounded-none px-2 text-ui text-muted-foreground group-hover/tab:bg-accent group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-ring/50 group-data-[state=active]/tab:font-medium group-data-[state=active]/tab:text-foreground">
         {children}
       </span>
     </TabsPrimitive.Trigger>

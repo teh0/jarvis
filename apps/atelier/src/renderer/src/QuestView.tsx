@@ -262,7 +262,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
           onClick={toggleFlat}
           aria-pressed={!flat}
           title={flat ? t('quest.timeOn') : t('quest.timeOff')}
-          className={cn('absolute left-3.5 -translate-y-1/2 rounded p-0.5 hover:bg-accent', flat ? 'text-trait' : 'text-muted-foreground')}
+          className={cn('absolute left-3.5 -translate-y-1/2 rounded-none p-0.5 hover:bg-accent', flat ? 'text-trait' : 'text-muted-foreground')}
           style={{ top: MAIN_Y }}
         >
           <Clock className="size-3" />

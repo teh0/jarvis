@@ -266,7 +266,7 @@ function LinkCard({
     f()
     onClose()
   }
-  const row = 'flex h-8 w-full items-center gap-2 rounded px-2 text-left text-ui hover:bg-accent'
+  const row = 'flex h-8 w-full items-center gap-2 rounded-none px-2 text-left text-ui hover:bg-accent'
   return (
     <div
       ref={card}

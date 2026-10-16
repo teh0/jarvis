@@ -74,7 +74,7 @@ const GLIDER: [number, number][][] = [
   [[0, 0], [1, 1], [1, 2], [2, 0], [2, 1]],
 ]
 
-/** 3 cells of 4 with 1 between: the 14-unit square. Barely rounded: cells, not pixels. */
+/** 3 cells of 4 with 1 between: the 14-unit square. Barely rounded-none: cells, not pixels. */
 const cell = (r: number, c: number, lit: boolean, key: string): React.JSX.Element => (
   <rect key={key} x={c * 5} y={r * 5} width="4" height="4" rx="0.8" fill="currentColor" opacity={lit ? 1 : 0.16} />
 )

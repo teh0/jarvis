@@ -113,7 +113,7 @@ export default function ProjectPage({
           <button
             type="button"
             onClick={back}
-            className="-mx-1 rounded px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="-mx-1 rounded-none px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             {t('appSidebar.projects')}
           </button>
@@ -127,7 +127,7 @@ export default function ProjectPage({
               void uploadIcon(e.dataTransfer.files[0])
             }}
             title={t('projectPage.chooseImage')}
-            className="mx-0.5 rounded-[4px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="mx-0.5 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             <ProjectIcon project={project.path} name={project.name} size={20} />
           </button>

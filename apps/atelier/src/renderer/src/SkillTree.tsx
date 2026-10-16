@@ -78,7 +78,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
         <button
           type="button"
           onClick={() => open(target)}
-          className="rounded bg-muted px-1 py-0.5 font-mono text-note text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 hover:decoration-foreground"
+          className="rounded-none bg-muted px-1 py-0.5 font-mono text-note text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 hover:decoration-foreground"
         >
           {said}
         </button>

@@ -27,7 +27,7 @@ export default function ServiceMark({
       <span
         aria-hidden
         style={{ width: size, height: size }}
-        className="inline-block shrink-0 rounded-[3px] bg-muted-foreground/30"
+        className="inline-block shrink-0 rounded-none bg-muted-foreground/30"
       />
     )
   const n = parseInt(b.hex, 16)

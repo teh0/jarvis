@@ -232,7 +232,7 @@ export default function Shade({
     /** Where a mover stands, to pair old places with new ones without crossing too much: around the centre. */
     const order = (w: number, h: number) => (p: { x: number; y: number }): number => Math.atan2(p.y - h / 2, p.x - w / 2) * 10000 + Math.hypot(p.x - w / 2, p.y - h / 2)
     /**
-     * The body in volume: the silhouette swollen into a rounded thickness — as thick as a point is far
+     * The body in volume: the silhouette swollen into a rounded-none thickness — as thick as a point is far
      * from the edge —, a front and a back, each point with the direction its surface faces.
      */
     const toneAt = (x: number, y: number): number => {

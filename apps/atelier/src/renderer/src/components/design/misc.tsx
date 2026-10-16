@@ -90,7 +90,7 @@ export function Shortcut({
       {keyList.map((t, i) => (
         <kbd
           key={i}
-          className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[4px] border border-current/15 bg-current/[0.06] px-1 font-sans text-micro leading-none opacity-80"
+          className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-none border border-current/15 bg-current/[0.06] px-1 font-sans text-micro leading-none opacity-80"
         >
           {t}
         </kbd>
@@ -127,7 +127,7 @@ export function Copyable({
       }}
       title={title ?? t('design.misc.copy', { text })}
       className={cn(
-        'group/copie inline-flex min-w-0 items-center gap-1 rounded px-1 font-mono text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
+        'group/copie inline-flex min-w-0 items-center gap-1 rounded-none px-1 font-mono text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
         className,
       )}
     >

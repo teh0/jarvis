@@ -62,7 +62,7 @@ export default function McpProposals({
                 {p.entry.vars.map((v) => (
                   <span key={v} className="flex items-center gap-2 text-note text-muted-foreground">
                     {/(TOKEN|KEY|SECRET)/.test(v) ? t('mcpProposals.inVariable') : t('mcpProposals.valueIn')}
-                    <code className="rounded-[4px] border bg-muted px-1 font-mono text-note text-foreground">{v}</code>
+                    <code className="rounded-none border bg-muted px-1 font-mono text-note text-foreground">{v}</code>
                     <StateLabel
                       state={env[v] ? 'done' : 'pending'}
                       label={env[v] ? t('mcpProposals.set') : t('mcpProposals.toSet')}
