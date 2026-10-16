@@ -41,7 +41,7 @@ export default function SetupView({
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
   // In place of the chapters at the right: the conversation (⌘J), or the changes from the « Prêt » screen.
-  const [side, setSide] = useState<'conversation' | 'changes' | null>(null)
+  const [side, setSide] = useState<'conversation' | 'changes' | `file:${string}` | null>(null)
   // The chapter open at the right: the current one, unless a done one is picked there.
   const [picked, setPicked] = useState<string | null>(null)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
@@ -128,6 +128,7 @@ export default function SetupView({
           <p className="m-auto max-w-[600px] text-ui text-etat-danger-texte">{failure}</p>
         ) : session ? (
           <Interview
+            onOpenFile={(path) => setSide(`file:${path}`)}
             chatKey={session.key}
             project={project.path}
             projectName={project.name}
@@ -161,6 +162,13 @@ export default function SetupView({
           <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
             <SideHead title={t('setupView.conversation')} onClose={() => setSide(null)} />
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
+          </aside>
+        )}
+        {/* A file of the project, read at the right as it's being built (Theo, 2026-10-17). */}
+        {session && shown.startsWith('file:') && (
+          <aside className="anim-arrive flex w-[640px] shrink-0 flex-col border-l bg-surface-panneau/95 backdrop-blur-md">
+            <SideHead title={shown.slice(5)} onClose={() => setSide(null)} />
+            <FileReader key={shown} cwd={session.cwd} path={shown.slice(5)} />
           </aside>
         )}
         {session && shown === 'changes' && (
@@ -263,7 +271,9 @@ function Interview({
   onClose,
   finish,
   projectName,
+  onOpenFile,
 }: {
+  onOpenFile: (path: string) => void
   chatKey: string
   project: string
   projectName: string
@@ -408,7 +418,7 @@ function Interview({
                   où on voit le projet se construire »): its tree from the disk, each file as it's
                   written, the last ones lit. */}
               <Card className="anim-arrive h-[62vh] overflow-hidden">
-                <Explorer project={project} s={sketch} />
+                <Explorer project={project} s={sketch} onOpen={onOpenFile} />
               </Card>
             </div>
           ) : done ? (
@@ -736,7 +746,7 @@ type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number }
  * last touched lit a moment; folders fold. The session's words come beside: a folder it described
  * has its note and its stack's logo. The files themselves are the disk's, never declared.
  */
-function Explorer({ project, s }: { project: string; s: ProjectSketch }): React.JSX.Element {
+function Explorer({ project, s, onOpen }: { project: string; s: ProjectSketch; onOpen?: (path: string) => void }): React.JSX.Element {
   const [files, setFiles] = useState<FolderFile[]>([])
   const [folded, setFolded] = useState<Set<string>>(new Set())
   const [, tick] = useState(0)
@@ -806,16 +816,18 @@ function Explorer({ project, s }: { project: string; s: ProjectSketch }): React.
         const name = f.path.split('/').pop() ?? f.path
         const fresh = now - f.changedAt < 6000
         return (
-          <div
+          <button
+            type="button"
             key={`f:${f.path}`}
-            className={cn('anim-arrive flex h-7 items-center gap-1.5 pr-3 text-ui transition-colors duration-1000', fresh && 'bg-etat-actif/15')}
+            onClick={() => onOpen?.(f.path)}
+            className={cn('anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-ui transition-colors duration-1000 hover:bg-accent/50', fresh && 'bg-etat-actif/15')}
             style={{ paddingLeft: 8 + depth * 14 + 15 }}
             title={f.path}
           >
             <FileText className="size-3.5 shrink-0 text-trait" />
             <span className={cn('min-w-0 flex-1 truncate', f.mark === 'U' && 'text-etat-succes-texte', f.mark === 'M' && 'text-etat-attention-texte')}>{name}</span>
             {f.mark && <span className={cn('shrink-0 font-mono text-note', f.mark === 'U' ? 'text-etat-succes-texte' : 'text-etat-attention-texte')}>{f.mark}</span>}
-          </div>
+          </button>
         )
       }),
   ]
@@ -830,6 +842,45 @@ function Explorer({ project, s }: { project: string; s: ProjectSketch }): React.
       <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
         {files.length === 0 ? <p className="px-4 py-2 text-ui text-muted-foreground">{t('setupView.emptyFolder')}</p> : rows(root, 0)}
       </div>
+    </div>
+  )
+}
+
+/**
+ * A file of the project as it is on the disk, read in the setup: its lines, numbered — or, for a file
+ * changed since its last commit, what changed (git's diff, added lines green, removed red).
+ */
+function FileReader({ cwd, path }: { cwd: string; path: string }): React.JSX.Element {
+  const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)
+  useEffect(() => {
+    const read = (): void => void window.atelier.repoFileDiff(cwd, path, 'travail').then(setD).catch(() => setD({ text: '', truncated: false }))
+    read()
+    // The session may still be writing it.
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [cwd, path])
+  if (!d) return <p className="p-4 text-ui text-muted-foreground">{t('setupView.reading')}</p>
+  const lines = d.text.split('\n')
+  // A new or unchanged file comes as one hunk of added lines: shown as the file itself.
+  const body = lines.filter((l) => !l.startsWith('@@'))
+  const whole = body.length > 0 && body.every((l) => l.startsWith('+') || l === '\\ No newline at end of file')
+  return (
+    <div className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.65]">
+      {(whole ? body.filter((l) => l.startsWith('+')).map((l) => l.slice(1)) : lines).map((l, k) => (
+        <div
+          key={k}
+          className={cn(
+            'flex min-w-max gap-4 px-4',
+            !whole && l.startsWith('+') && 'bg-etat-succes/10 text-etat-succes-texte',
+            !whole && l.startsWith('-') && 'bg-etat-danger/10 text-etat-danger-texte',
+            !whole && l.startsWith('@@') && 'text-muted-foreground',
+          )}
+        >
+          {whole && <span className="w-8 shrink-0 text-right text-muted-foreground/50 select-none">{k + 1}</span>}
+          <span className="whitespace-pre">{l || ' '}</span>
+        </div>
+      ))}
+      {d.truncated && <p className="px-4 py-2 text-muted-foreground">…</p>}
     </div>
   )
 }
