@@ -33,7 +33,14 @@ export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée
  * What « Passer » answers: the recommendation — every recommended choice when several can be picked
  * (only the first went back before, Theo 2026-10-16), else the first choice.
  */
-export function skippedAnswer(q: AskQuestion): string {
+/**
+ * The question with its options always a list: an open question comes with its field and may have
+ * none (the ask tool no longer requires them), and an older Jarvis passes it as it came.
+ */
+export const withOptions = (q: AskQuestion): AskQuestion => (Array.isArray(q.options) ? q : { ...q, options: [] })
+
+export function skippedAnswer(given: AskQuestion): string {
+  const q = withOptions(given)
   const recommended = q.options.filter((o) => o.recommended).map((o) => optionLabel(o.label))
   const picked = q.multiSelect ? recommended.join(' · ') : recommended[0]
   // An open question has nothing to recommend: it stays to complete.
@@ -115,7 +122,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
  * answer of one's own. 1–4 picks, ⌘↵ answers. The same in the dialog and in the chat.
  */
 export function AskView({
-  q,
+  q: given,
   position,
   total,
   initial = '',
@@ -136,6 +143,7 @@ export function AskView({
   /** without its header and its lead: the screen says them its own way (the setup's interview) */
   bare?: boolean
 }): React.JSX.Element {
+  const q = withOptions(given)
   // The recommended choice: the one the agent marked, else the first (the older convention).
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
   const [chosen, setChosen] = useState(initial || optionLabel(q.options[recommended]?.label ?? ''))

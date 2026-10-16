@@ -39,7 +39,8 @@ export default function QuestionCard({
   const skip = (): void =>
     answer(skippedAnswer(q))
   // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
-  if (bare && !q.options.some((o) => (o.stacks ?? []).length > 0) && !(q.options.length > 6 && q.options.some((o) => o.group)))
+  const options = q.options ?? []
+  if (bare && !options.some((o) => (o.stacks ?? []).length > 0) && !(options.length > 6 && options.some((o) => o.group)))
     return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
   return (
     <div className={cn(!bare && cardClass, !bare && 'p-4')}>

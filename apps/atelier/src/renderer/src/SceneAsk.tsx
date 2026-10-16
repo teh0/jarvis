@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion } from './AskView'
+import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 
 /**
@@ -24,7 +24,7 @@ import StackLogo, { hasLogo } from './StackLogo'
 const CELL_MARK =
   'mt-[0.45em] size-3 rounded-none border-foreground/30 shadow-none transition-colors duration-300 group-hover:border-foreground/60 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground dark:bg-transparent dark:data-[state=checked]:bg-foreground [&_svg]:hidden'
 export default function SceneAsk({
-  q,
+  q: given,
   position,
   total,
   onAnswer,
@@ -42,6 +42,7 @@ export default function SceneAsk({
   onAnswer: (answer: string) => void
   onSkip: () => void
 }): React.JSX.Element {
+  const q = withOptions(given)
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
   const multi = q.multiSelect === true && !q.input
   const field = q.input
