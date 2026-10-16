@@ -321,6 +321,11 @@ function Interview({
   }
 
   const { said, doing, helpers } = nowOf(s.items, cwd)
+  // Whether Jarvis is at work: its turn running, a command or a subagent still going.
+  const working =
+    s.busy ||
+    helpers !== '' ||
+    s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   // What the living terrain reacts to: each thing Jarvis does, whether it works, whether it waits.
   const activity = s.items.reduce((n, x) => n + (x.kind === 'tools' ? x.calls.length : x.kind === 'agent' ? 1 + (x.progress?.tools ?? 0) : 0), 0)
   const first = said.split(/\n\s*\n/)[0] ?? ''
@@ -359,7 +364,7 @@ function Interview({
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
-      <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
+      <Shade activity={activity} busy={working} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
       {/* The interview, one question at a time (Theo, 2026-10-16), its choices right there; the ones
           already sent are behind « Précédente ». */}
       {stage && (
@@ -437,10 +442,11 @@ function Interview({
               <div key={first} className="max-w-[86%]">
                 <Words text={first || t('setupView.reading')} size={17} reveal="stagger" ctx={ctx} />
               </div>
-              {s.busy && doing && (
+              {/* At work, always said: what it does, or that it works. */}
+              {working && !helpers && (
                 <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
-                  <StateIcon state="active" muted size={12} />
-                  <span className="min-w-0 truncate">{doing}</span>
+                  <StateIcon state="active" size={12} />
+                  <span className="min-w-0 truncate">{doing || t('chatView.working')}</span>
                 </span>
               )}
               {helpers && (

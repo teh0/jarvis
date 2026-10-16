@@ -412,11 +412,22 @@ export default function Shade({
     }
     let landed = new Float32Array(0)
     let landedCols = 0
+    // While Jarvis works, a wave of light leaves the centre every couple of seconds and crosses the
+    // terrain, a heartbeat (Theo, 2026-10-16: « je ne sais pas que Jarvis travaille »). `work` rises
+    // and falls smoothly; the wave's radius is set each frame.
+    let work = 0
+    const wave = { x: 0, y: 0, r: 0 }
+    const beat = (x: number, y: number, t: number): number => {
+      if (work < 0.01) return t
+      const d = Math.hypot(x - wave.x, y - wave.y)
+      const ring = Math.exp(-(((d - wave.r) / 80) ** 2))
+      return Math.min(1, t + ring * work * (0.45 + 0.6 * t))
+    }
     const raw = (x: number, y: number): number => {
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
-      return Math.min(1, Math.max(0, (n - level) / 0.22))
+      return beat(x, y, Math.min(1, Math.max(0, (n - level) / 0.22)))
     }
     const field = (x: number, y: number): number => {
       if (depth) {
@@ -433,7 +444,7 @@ export default function Shade({
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
-      const t = Math.min(1, Math.max(0, (n - level) / 0.22))
+      const t = beat(x, y, Math.min(1, Math.max(0, (n - level) / 0.22)))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
       // poured into the body, and comes back as the body goes.
       return t * (1 - 0.7 * gather)
@@ -459,8 +470,13 @@ export default function Shade({
       g.setTransform(ratio, 0, 0, ratio, 0, 0)
       const dt = Math.min(0.1, (now - before) / 1000)
       before = now
+      work += ((s.busy && !still ? 1 : 0) - work) * Math.min(1, dt * 1.5)
+      wave.x = w / 2
+      wave.y = h * 0.4
+      wave.r = (((now / 1000) % 2.4) / 2.4) * Math.hypot(w, h) * 0.7
       pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
-      swell += ((s.busy ? 0.12 : 0) - swell) * dt
+      // At work it stirs, but stays airy: a terrain that fills everything reads as nothing happening.
+      swell += ((s.busy ? 0.04 : 0) - swell) * dt
       if (!still) clock += dt * pace
       s.pulses = s.pulses.filter((p) => now - p < 1800)
       const pulse = still ? 0 : s.pulses.reduce((n, p) => n + 0.06 * Math.sin(((now - p) / 1800) * Math.PI), 0)
@@ -562,7 +578,9 @@ export default function Shade({
       // On a Retina screen the same cells, drawn finer, read paler (Theo, from an external screen to
       // his Mac's): half as much light again there.
       const dense = ratio >= 2 ? 1.5 : 1
-      const top = (s.busy ? 0.14 : 0.09) * strength * dense
+      // The whole terrain breathes with the wave while it works: brighter as each wave leaves.
+      const heartbeat = 1 + 0.8 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
+      const top = (s.busy ? 0.14 : 0.09) * strength * dense * heartbeat
       if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
