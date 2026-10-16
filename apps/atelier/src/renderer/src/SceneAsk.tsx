@@ -6,7 +6,7 @@ import { t } from '../../shared/i18n'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
+import { type AskQuestion, Inline, RecommendedPill, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import LinkField from './LinkField'
 
@@ -183,7 +183,7 @@ export default function SceneAsk({
                       </span>
                     ))}
                     <Inline text={name} />
-                    {o.recommended && <span className="ml-3 align-middle font-display text-micro tracking-tight text-muted-foreground">{t('questionDialog.recommended')}</span>}
+                    {o.recommended && <RecommendedPill className="ml-3" />}
                   </span>
                   {why && (
                     <span className="text-[14px] leading-relaxed text-muted-foreground/80">

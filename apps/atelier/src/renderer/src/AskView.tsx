@@ -93,9 +93,19 @@ const PROSE =
   'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
 /** The recommended choice, marked. */
-function RecommendedPill(): React.JSX.Element {
+/**
+ * Jarvis's recommendation on a choice, the same everywhere a question shows: a small square badge,
+ * in the success green, a cell before the word (Theo, 2026-10-17: « pas très distinct »).
+ */
+export function RecommendedPill({ className }: { className?: string }): React.JSX.Element {
   return (
-    <span className="shrink-0 font-display text-micro tracking-tight text-muted-foreground">
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-1.5 border border-etat-succes/40 bg-etat-succes/10 px-1.5 py-[1px] align-middle font-display text-micro tracking-tight text-etat-succes-texte',
+        className,
+      )}
+    >
+      <span aria-hidden className="size-[5px] bg-etat-succes" />
       {t('questionDialog.recommended')}
     </span>
   )
