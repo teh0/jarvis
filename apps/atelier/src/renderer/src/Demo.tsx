@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
+import { cardClass } from '@/components/ui/card'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -259,7 +260,7 @@ function Attempt({
             </p>
           )}
           {mark && beforeTest && (
-            <div className="mesure mx-4 mt-3 rounded-md border bg-card px-3 py-2.5">
+            <div className={cn(cardClass, 'mesure mx-4 mt-3 px-3 py-2.5')}>
               <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
               <p className="text-lecture">{beforeTest}</p>
             </div>
@@ -430,7 +431,7 @@ function OpenStep({
           <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.do')}</p>
           <p className="text-lecture">{x.action}</p>
         </div>
-        <div className="rounded-md border bg-card px-3 py-2.5">
+        <div className={cn(cardClass, 'px-3 py-2.5')}>
           <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.see')}</p>
           <p className="text-lecture">{x.expected}</p>
         </div>

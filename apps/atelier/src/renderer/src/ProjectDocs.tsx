@@ -9,6 +9,7 @@ import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Pencil, Trash2 } from '@/components/design/icons'
+import { cardClass } from '@/components/ui/card'
 
 type Decision = Awaited<ReturnType<typeof window.atelier.decisions>>[number]
 
@@ -53,7 +54,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           </button>
         ))}
       </RowGroup>
-      <article className="doc min-w-0 rounded-md border bg-card px-6 py-5 text-[14px] leading-[23px]">
+      <article className={cn(cardClass, 'doc min-w-0 px-6 py-5 text-[14px] leading-[23px]')}>
         <div className="mb-3 font-mono text-note text-muted-foreground">{shown.file}</div>
         <ReactMarkdown>{shown.body}</ReactMarkdown>
       </article>
@@ -76,7 +77,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
       </RowGroup>
     )
   return (
-    <article className="doc max-w-[820px] rounded-md border bg-card px-6 py-5 text-[14px] leading-[23px]">
+    <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-[14px] leading-[23px]')}>
       <div className="mb-3 font-mono text-note text-muted-foreground">{g.file}</div>
       <ReactMarkdown>{g.text}</ReactMarkdown>
     </article>
@@ -141,7 +142,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
             </button>
           ))}
         </RowGroup>
-        <article className="min-w-0 rounded-md border bg-card px-6 py-5">
+        <article className={cn(cardClass, 'min-w-0 px-6 py-5')}>
           <div className="mb-3 flex items-center gap-2">
             <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
               <span className="font-mono">{shown.file}</span>

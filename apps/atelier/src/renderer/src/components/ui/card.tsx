@@ -6,14 +6,15 @@ import { cn } from "cn"
  * what lives beneath (the tissue, the shape) shows through. No shadow, no big radius: the structure
  * is felt, it doesn't show (langage.md, « Densité »).
  */
+/** The glass itself, for what must stay its own element (a clickable card, an article). */
+const cardClass =
+  "rounded-md border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]"
+
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        "flex flex-col rounded-md border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]",
-        className
-      )}
+      className={cn("flex flex-col", cardClass, className)}
       {...props}
     />
   )
@@ -35,4 +36,4 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="card-content" className={cn("flex flex-col pb-2", className)} {...props} />
 }
 
-export { Card, CardHeader, CardTitle, CardDescription, CardContent }
+export { cardClass, Card, CardHeader, CardTitle, CardDescription, CardContent }

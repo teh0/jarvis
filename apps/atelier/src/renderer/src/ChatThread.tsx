@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import Shade from './Shade'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -237,7 +238,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
     case 'you':
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
-          <div className="whitespace-pre-wrap rounded-lg border bg-card px-3.5 py-2.5 text-lecture">
+          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture')}>
             {item.images > 0 && <div className="mb-1 text-note text-muted-foreground">{t('chatView.images', { count: item.images })}</div>}
             {item.text}
           </div>
@@ -604,7 +605,7 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : ''] : []
   return (
-    <div className="rounded-lg border bg-card">
+    <div className={cn(cardClass, '')}>
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left">
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">

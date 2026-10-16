@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { cn } from 'cn'
 import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rows3, Trash2 } from '@/components/design/icons'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
@@ -40,6 +41,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * The board only reads the database. No network calls: a ticket lives in the
@@ -466,7 +468,7 @@ export default function Tickets({
                     key={l.id}
                     type="button"
                     onClick={() => setOpenRelease(l.id)}
-                    className="flex flex-col rounded-md border bg-card text-left outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
+                    className={cn(cardClass, 'flex flex-col text-left outline-none hover:border-input dark:hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50')}
                   >
                     <span className="flex h-8 items-center gap-2 px-2.5">
                       <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.waitingOnYou') : t('tickets.releaseRunning')} />
@@ -802,7 +804,7 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
       tabIndex={0}
       onClick={l.open}
       onKeyDown={(e) => e.key === 'Enter' && l.open()}
-      className="group flex flex-col gap-1.5 rounded-md border bg-card px-2.5 py-2 outline-none hover:border-input focus-visible:ring-2 focus-visible:ring-ring/50"
+      className={cn(cardClass, 'group flex flex-col gap-1.5 px-2.5 py-2 outline-none hover:border-input dark:hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50')}
     >
       <div className="flex h-5 items-center gap-2">
         {selection && (

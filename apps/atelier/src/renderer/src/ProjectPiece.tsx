@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
+import { cn } from 'cn'
 import ReactMarkdown from 'react-markdown'
 import type { Project } from '../../shared/types'
 import type { Piece } from '../../shared/setupPieces'
 import { t } from '../../shared/i18n'
 import { RowGroup } from '@/components/design/settings'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * One piece of a project's foundation, as its own tab (Garde-fous, Produit,
@@ -53,7 +55,7 @@ export default function ProjectPiece({
       </RowGroup>
     )
   return (
-    <article className="doc max-w-[820px] rounded-md border bg-card px-6 py-5 text-[14px] leading-[23px]">
+    <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-[14px] leading-[23px]')}>
       <div className="mb-3 font-mono text-note text-muted-foreground">{piece.file}</div>
       <ReactMarkdown>{text.replace(/<!--[\s\S]*?-->/g, '')}</ReactMarkdown>
     </article>

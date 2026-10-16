@@ -4,6 +4,7 @@ import type { Ask } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 import { AskView, skippedAnswer } from './AskView'
 import SceneAsk from './SceneAsk'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * The question that waits, in the conversation where you act (the chat): the round
@@ -41,7 +42,7 @@ export default function QuestionCard({
   if (bare && !q.options.some((o) => (o.stacks ?? []).length > 0) && !(q.options.length > 6 && q.options.some((o) => o.group)))
     return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
   return (
-    <div className={cn(!bare && 'rounded-xl border bg-card p-4 shadow-sm')}>
+    <div className={cn(!bare && cardClass, !bare && 'p-4')}>
       <AskView
         key={`${ask.qid}:${i}`}
         q={q}
