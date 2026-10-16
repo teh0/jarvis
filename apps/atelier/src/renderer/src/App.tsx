@@ -119,6 +119,7 @@ const gigabytes = (bytes: number): string =>
 import { AlertTriangle, PanelLeft, PanelRight, Search } from 'lucide-react'
 import Projects from './Projects'
 import Budget from './Budget'
+import System from './System'
 import ProjectTunnel from './ProjectTunnel'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
@@ -494,6 +495,7 @@ export default function App(): React.JSX.Element {
               <Budget />
             </PageContainer>
           )}
+          {page === 'system' && <System />}
           {page === 'projects' && (
             <PageContainer>
               <Projects

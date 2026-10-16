@@ -2,7 +2,8 @@
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:is(.dark *));
+/* Le sombre, sauf dans une zone forcée en clair (`.light`, la page Système montre les deux côte à côte). */
+@custom-variant dark (&:is(.dark *):not(:is(.light *)));
 
 /* ───────────────────────────────────────────────────────────────────────────
    Les tokens de l'atelier. Le langage est dans docs/design/langage.md.
@@ -15,7 +16,8 @@
      réussi », le rouge « échec », le gris « en attente / arrêté ».
    Le violet n'a plus de rôle : il disait « IA », pas un état.
    ─────────────────────────────────────────────────────────────────────────── */
-:root {
+:root,
+.light {
   color-scheme: light;
   --radius: 0.375rem;            /* 6px — serré, comme un outil */
 

@@ -1,4 +1,4 @@
-import { FolderGit2, House, ListTodo, MessagesSquare, Settings, Wallet, Rocket } from 'lucide-react'
+import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Settings, Wallet, Rocket } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -17,7 +17,7 @@ import { t } from '../../shared/i18n'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'projects' | 'budget'
+export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'projects' | 'budget' | 'system'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
@@ -28,6 +28,9 @@ const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
   { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
   { id: 'budget', label: t('appSidebar.budget'), Icon: Wallet },
+  // The design system, while Jarvis is being built (System.tsx): not in a built app, which reads its
+  // files (file:) where the dev window is served (http:).
+  ...(window.location.protocol.startsWith('http') ? [{ id: 'system' as const, label: t('appSidebar.system'), Icon: Palette }] : []),
 ]
 
 // 28 px entries in 13 px type: a tool's density (Linear, VS Code).

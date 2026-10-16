@@ -188,7 +188,7 @@ export default function ChatThread({
   )
 }
 
-type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
+export type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
 
 /**
  * A step (shared/chat.ts `stepsOf`): a dot in the margin — at work while one of its tools runs, at
@@ -1094,7 +1094,7 @@ const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
  * Jarvis's words in the scene, at a size: Markdown, each word fading in with a slight rise — one after
  * another for a message that lands whole (`stagger`), as they come for one being written (`stream`).
  */
-function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
+export function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
   const plan = useRef<Plan>({ delays: [], last: 0, first: 0 })
   return (
     <div
