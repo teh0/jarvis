@@ -173,7 +173,7 @@ export default function Shade({
         }
       }
       // A logo is of one colour: its cells all as light.
-      const tone = high - low < 0.1 ? light.map(() => 1) : light.map((l) => 0.45 + 1.1 * ((l - low) / Math.max(0.15, high - low)))
+      const tone = high - low < 0.1 ? light.map(() => 1) : light.map((l) => 0.55 + 0.7 * ((l - low) / Math.max(0.15, high - low)))
       shape = { key, w: off.width, h: off.height, alpha, tone }
     }
     // The figure's cells, which travel: when the figure changes, each goes from its place in the old
@@ -555,7 +555,7 @@ export default function Shade({
           const facing = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])
           const shine = Math.pow(Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), 24)
           // The shadow side stays readable: a third of the light at least.
-          m.lum = (0.32 + 0.75 * Math.pow(facing, 1.4) + 0.9 * shine) * m.tone
+          m.lum = (0.32 + 0.7 * Math.pow(facing, 1.4) + 0.45 * shine) * m.tone
           seen.set(m, { z: z2, lum: m.lum })
         }
       const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
@@ -685,7 +685,8 @@ export default function Shade({
           }
         }
         for (const [k, v] of near) {
-          g.globalAlpha = Math.min(1, top * 1.3 * v.lum)
+          // In the half-dark behind the words (Theo: « plus discret »): no brighter than the terrain's best.
+          g.globalAlpha = Math.min(1, top * 0.9 * v.lum)
           g.fillRect((k % cols) * CELL + GAP / 2, Math.floor(k / cols) * CELL + GAP / 2, CELL - GAP, CELL - GAP)
         }
       } else
