@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
-import StackLogo from './StackLogo'
-import { stackInfo } from '../../shared/stacks'
+import StackLogo, { hasLogo } from './StackLogo'
 import { t } from '../../shared/i18n'
 
 export type AskQuestion = {
@@ -447,7 +446,7 @@ function Catalogue({
                       picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
                     )}
                   >
-                    {(o.stacks ?? []).length > 0 && stackInfo(o.stacks![0]) ? (
+                    {(o.stacks ?? []).length > 0 && hasLogo(o.stacks![0]) ? (
                       <StackLogo stack={o.stacks![0]} size={16} />
                     ) : (
                       <span className={cn('size-3.5 shrink-0 border', multi ? 'rounded-[3px]' : 'rounded-full', picked && 'border-transparent bg-foreground')} />

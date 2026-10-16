@@ -424,7 +424,7 @@ const TOOLS = [
                     stacks: {
                       type: 'array',
                       items: { type: 'string' },
-                      description: 'when the choice is a technology: its stacks by name ("Flutter", "Supabase"); the screen shows their logos and lays the choices out as cards',
+                      description: 'when the choice is a technology: its stacks by their brand name ("Flutter", "Supabase", "Vercel", "Svelte" for SvelteKit); the screen finds their logos among 3,000 brands and lays the choices out as cards',
                     },
                     description: { type: 'string', description: 'legacy: why and cost in one text; prefer why and cost' },
                   },

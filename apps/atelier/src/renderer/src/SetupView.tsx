@@ -5,7 +5,6 @@ import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
 import { EMPTY_SKETCH, sketchStarted, skeletonLaying, type ProjectSketch } from '../../shared/sketch'
-import { stackInfo } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
 import { PropertyGroup } from '@/components/design/properties'
 import { EmptyRow } from '@/components/design/settings'
@@ -15,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
 import { AskView, Inline, optionLabel, questionParts } from './AskView'
-import StackLogo from './StackLogo'
+import StackLogo, { hasLogo } from './StackLogo'
 import { useChat } from './useChat'
 
 /**
@@ -416,7 +415,7 @@ function Row({ name, done, children }: { name: string; done?: boolean; children:
 }
 
 /** A part's stacks that have a logo: an unknown one is said in words, never a blank chip. */
-const known = (stacks: string[]): string[] => stacks.filter((x) => stackInfo(x) !== null).slice(0, 3)
+const known = (stacks: string[]): string[] => stacks.filter((x) => hasLogo(x)).slice(0, 3)
 
 /**
  * The project as the session declared it, in the properties panel's shape (« Panneau de
@@ -638,7 +637,7 @@ function StructurePanel({ s }: { s: ProjectSketch }): React.JSX.Element {
               </span>
               <span className={cn('min-w-0 shrink-0 truncate font-mono', l.state === 'building' && 'text-etat-actif-texte')}>{name}</span>
               {/* A part's stack, as its logo; an unknown one is said in words. */}
-              {l.stack && (stackInfo(l.stack) ? <StackLogo stack={l.stack} size={14} /> : <span className="shrink-0 text-note text-muted-foreground">{l.stack}</span>)}
+              {l.stack && (hasLogo(l.stack) ? <StackLogo stack={l.stack} size={14} /> : <span className="shrink-0 text-note text-muted-foreground">{l.stack}</span>)}
               {l.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.note}</span>}
             </div>
           )
