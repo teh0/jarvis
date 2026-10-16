@@ -21,7 +21,7 @@ import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
 import { PIECES } from '../../shared/setupPieces'
-import { Sparkles } from '@/components/design/icons'
+import { Box } from '@/components/design/icons'
 import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
@@ -152,7 +152,7 @@ export default function ProjectPage({
             title={t('projectBanner.reviseHint')}
             onClick={() => setSetupOpen({ revision: true })}
           >
-            <Sparkles className="size-3.5" />
+            <Box className="size-3.5" />
             {t('projectBanner.revise')}
           </Button>
         )}
@@ -224,7 +224,7 @@ export default function ProjectPage({
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
             action={
               <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
-                <Sparkles className="size-3.5" />
+                <Box className="size-3.5" />
                 {underway ? t('projectBanner.resume') : t('projectBanner.start')}
               </Button>
             }

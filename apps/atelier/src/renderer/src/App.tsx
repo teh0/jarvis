@@ -22,7 +22,7 @@ import { toast } from 'sonner'
 function PurgeCard({ id, count, bytes }: { id: string | number; count: number; bytes: number }): React.JSX.Element {
   const [freeing, setFreeing] = useState(false)
   return (
-    <div className="flex w-[356px] items-start gap-3 rounded-lg border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-xl ring-1 ring-black/20">
+    <div className="flex w-[356px] items-start gap-3 rounded-md border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-haute">
       <StateIcon state="waitingOnYou" size={16} className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div>
@@ -76,7 +76,7 @@ const rememberLater = (path: string): void => {
 /** A project's foundation is older than what Jarvis expects now: analyse it again. */
 function VersionCard({ id, name, onAnalyse, onLater }: { id: string | number; name: string; onAnalyse: () => void; onLater: () => void }): React.JSX.Element {
   return (
-    <div className="flex w-[356px] items-start gap-3 rounded-lg border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-xl ring-1 ring-black/20">
+    <div className="flex w-[356px] items-start gap-3 rounded-md border border-etat-attention/50 bg-surface-elevee p-3.5 shadow-haute">
       <StateIcon state="waitingOnYou" size={16} className="mt-0.5" />
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
         <div>

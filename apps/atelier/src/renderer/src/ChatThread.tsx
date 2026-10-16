@@ -18,7 +18,6 @@ import {
   ListChecks,
   Pencil,
   Search,
-  Sparkles,
   SquareTerminal,
   Wrench,
   X,
@@ -405,7 +404,7 @@ function categoryOf(name: string): Category {
   return 'other'
 }
 
-const ICONS: Record<Category, typeof FileText> = { read: FileText, edit: Pencil, bash: SquareTerminal, search: Search, web: Globe, jarvis: Sparkles, other: Wrench }
+const ICONS: Record<Category, typeof FileText> = { read: FileText, edit: Pencil, bash: SquareTerminal, search: Search, web: Globe, jarvis: Bot, other: Wrench }
 
 /** A call's verb, in French when we know it. */
 export function verbOf(name: string): string {
@@ -710,7 +709,7 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }): React
   }, [onClose])
   return (
     <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/75 p-8" onClick={onClose}>
-      <img src={url} alt="" className="max-h-full max-w-full rounded-lg shadow-2xl ring-1 ring-white/25" />
+      <img src={url} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-white/25" />
     </div>
   )
 }
@@ -871,11 +870,11 @@ function Composer({
           )}
           <span className="flex-1" />
           {busy && !ready ? (
-            <Button size="icon" variant="outline" className="size-7 rounded-full" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+            <Button size="icon" variant="outline" className="size-7" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
               <Stop className="size-3" />
             </Button>
           ) : (
-            <Button size="icon" className="size-7 rounded-full" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+            <Button size="icon" className="size-7" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
               <ArrowUp className="size-3.5" />
             </Button>
           )}

@@ -150,7 +150,7 @@ function TaskCard({
       <div className="flex w-7 shrink-0 flex-col items-center">
         <span
           className={cn(
-            'z-10 flex size-7 items-center justify-center rounded-full border font-mono text-note tabular-nums',
+            'z-10 flex size-7 items-center justify-center rounded-sm border font-mono text-note tabular-nums',
             done
               ? 'border-transparent bg-etat-succes text-background'
               : current

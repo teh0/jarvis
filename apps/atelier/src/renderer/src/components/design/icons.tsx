@@ -57,7 +57,6 @@ import {
   Link as CLink,
   ListChecked as CListChecked,
   MachineLearningModel as CMachineLearningModel,
-  MagicWand as CMagicWand,
   Maximize as CMaximize,
   Merge as CMerge,
   Mobile as CMobile,
@@ -236,7 +235,6 @@ export const Settings = icon(CSettings)
 export const SkipBack = icon(CSkipBack)
 export const SkipForward = icon(CSkipForward)
 export const Smartphone = icon(CMobile)
-export const Sparkles = icon(CMagicWand)
 export const Square = icon(CCheckbox)
 export const SquareArrowOutUpRight = icon(CLaunch)
 /** Stop a run: a full square, not the empty one Carbon calls a checkbox. */

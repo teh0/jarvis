@@ -766,7 +766,7 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
     >
       <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">
         {done ? (
-          <span className="anim-pop flex size-6 shrink-0 items-center justify-center rounded-full bg-etat-succes text-background">
+          <span className="anim-pop flex size-6 shrink-0 items-center justify-center rounded-sm bg-etat-succes text-background">
             <Check className="size-3.5" strokeWidth={3} />
           </span>
         ) : (

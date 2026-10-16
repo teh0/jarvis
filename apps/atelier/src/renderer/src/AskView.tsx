@@ -83,7 +83,7 @@ const PROSE =
 /** The recommended choice, marked. */
 function RecommendedPill(): React.JSX.Element {
   return (
-    <span className="shrink-0 rounded-full bg-etat-succes/15 px-2 py-0.5 text-micro font-medium capitalize text-etat-succes-texte">
+    <span className="shrink-0 font-display text-micro tracking-tight text-muted-foreground">
       {t('questionDialog.recommended')}
     </span>
   )
@@ -321,7 +321,7 @@ export function AskView({
                   className={cn(
                     // Several answers: a square to tick; one: a round to pick.
                     'mt-[2px] flex size-4 shrink-0 items-center justify-center border',
-                    multi ? 'rounded-[4px]' : 'rounded-full',
+                    'rounded-none',
                     picked ? 'border-transparent bg-foreground text-background' : 'border-muted-foreground/50',
                   )}
                 >
@@ -461,7 +461,7 @@ function Catalogue({
                     {(o.stacks ?? []).length > 0 && hasLogo(o.stacks![0]) ? (
                       <StackLogo stack={o.stacks![0]} size={16} />
                     ) : (
-                      <span className={cn('size-3.5 shrink-0 border', multi ? 'rounded-[3px]' : 'rounded-full', picked && 'border-transparent bg-foreground')} />
+                      <span className={cn('size-3.5 shrink-0 border', picked && 'border-transparent bg-foreground')} />
                     )}
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-ui font-medium">{name}</span>
