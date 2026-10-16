@@ -1112,6 +1112,8 @@
     "cellHint": "vide, pâle, qui respire (seulement quand ça tourne), pleine",
     "wordsLabel": "Les mots de Jarvis",
     "replay": "Rejouer",
+    "useInChat": "Mettre dans la discussion",
+    "inChat": "Dans la discussion ✓",
     "sampleWords": "Je ne trouve rien qui s'appelle « JEV » dans basta. Tu parles d'un client, d'un outil, ou d'une faute de frappe ?",
     "components": "Composants",
     "buttons": "Les boutons, posés sur le tissu",

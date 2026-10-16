@@ -31,7 +31,7 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
-import Shade from './Shade'
+import Shade, { useMotif } from './Shade'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -941,6 +941,7 @@ function Scene({
   scroll: { ref: React.RefObject<HTMLDivElement | null>; onScroll: (e: React.UIEvent<HTMLDivElement>) => void; onWheel: (e: React.WheelEvent) => void }
   composer: React.ReactNode
 }): React.JSX.Element {
+  const motif = useMotif()
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
@@ -1016,7 +1017,7 @@ function Scene({
 
   return (
     <div className="relative flex h-full min-h-0 overflow-hidden bg-white text-foreground dark:bg-black">
-      <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} />
+      <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} motif={motif} />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* The words scroll up into the dark: the top of the column fades out. */}
         <div

@@ -7,7 +7,7 @@ import { Progress } from '@/components/ui/progress'
 import { Card } from '@/components/ui/card'
 import { STATES, StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import LivingField from './LivingField'
-import Shade from './Shade'
+import Shade, { chooseMotif, useMotif, type Motif } from './Shade'
 import SceneAsk from './SceneAsk'
 import { Words } from './ChatThread'
 import { JarvisMark } from '@/components/design/jarvisMark'
@@ -104,17 +104,17 @@ export default function System(): React.JSX.Element {
             </div>
           </Pair>
           {/* Shown brighter than in the discussion (×3), to be judged in a small box. */}
-          <Pair label={t('system.shade')}>
+          <Pair label={t('system.shade')} tools={<UseInChat motif="cells" />}>
             <div className="relative h-56 overflow-hidden border bg-white dark:bg-black">
               <Shade activity={seeds} busy={busy} waiting={waiting} strength={3} clearCentre={false} />
             </div>
           </Pair>
-          <Pair label={t('system.shadeLeds')}>
+          <Pair label={t('system.shadeLeds')} tools={<UseInChat motif="leds" />}>
             <div className="relative h-56 overflow-hidden border bg-white dark:bg-black">
               <Shade activity={seeds} busy={busy} waiting={waiting} motif="leds" strength={3} clearCentre={false} />
             </div>
           </Pair>
-          <Pair label={t('system.shadeBars')}>
+          <Pair label={t('system.shadeBars')} tools={<UseInChat motif="bars" />}>
             <div className="relative h-56 overflow-hidden border bg-white dark:bg-black">
               <Shade activity={seeds} busy={busy} waiting={waiting} motif="bars" strength={3} clearCentre={false} />
             </div>
@@ -397,4 +397,16 @@ function Field({ label, className, children }: { label: string; className?: stri
 /** A project's logo, as the sidebar shows it: a small square of its colour with its letter. */
 function ProjectBadge({ letter }: { letter: string }): React.JSX.Element {
   return <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-violet-600 font-display text-[9px] text-white">{letter}</span>
+}
+
+/** Puts a motif in the discussion, to judge it there, with Jarvis at work. */
+function UseInChat({ motif }: { motif: Motif }): React.JSX.Element {
+  const current = useMotif()
+  return current === motif ? (
+    <span className="text-note text-muted-foreground">{t('system.inChat')}</span>
+  ) : (
+    <button type="button" onClick={() => chooseMotif(motif)} className="text-note text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
+      {t('system.useInChat')}
+    </button>
+  )
 }

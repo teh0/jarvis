@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 /**
  * A shape in the half-dark, behind a discussion (Theo, 2026-10-16: « un fond noir avec du texte qui
@@ -29,6 +29,36 @@ const BLOBS = [
  * Jarvis works; the shape is the cells lighting up as it passes.
  */
 export type Motif = 'cells' | 'bars' | 'leds'
+
+/** The motif the discussion draws, chosen from the System page while it's being decided (Theo, 2026-10-16). */
+const MOTIF_KEY = 'jarvis.shade.motif'
+const MOTIFS: Motif[] = ['cells', 'bars', 'leds']
+export function readMotif(): Motif {
+  try {
+    const m = localStorage.getItem(MOTIF_KEY) as Motif | null
+    return m && MOTIFS.includes(m) ? m : 'cells'
+  } catch {
+    return 'cells'
+  }
+}
+export function chooseMotif(m: Motif): void {
+  try {
+    localStorage.setItem(MOTIF_KEY, m)
+  } catch {
+    /* not kept */
+  }
+  window.dispatchEvent(new CustomEvent('jarvis:shade-motif', { detail: m }))
+}
+/** The motif chosen, followed live: the discussion changes as soon as the System page picks another. */
+export function useMotif(): Motif {
+  const [m, setM] = useState<Motif>(readMotif)
+  useEffect(() => {
+    const on = (): void => setM(readMotif())
+    window.addEventListener('jarvis:shade-motif', on)
+    return () => window.removeEventListener('jarvis:shade-motif', on)
+  }, [])
+  return m
+}
 
 /** The LEDs' colours while Jarvis works, after Theo's reference: each cell keeps its own. */
 const LED_COLOURS = ['#22d3ee', '#f472b6', '#facc15', '#fb923c', '#a78bfa', '#ffffff']
@@ -121,26 +151,36 @@ export default function Shade({
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
           }
       else if (motif === 'leds') {
+        // Matter (Theo: « plus de matière »): every cell of the body shows, hollow, faint at its rim; its
+        // light, a dot at its centre, comes up toward the heart, each at its own pace; at work the
+        // deepest take their colour and glow a little.
         const L = 12
         for (let y = 0; y < h; y += L)
           for (let x = 0; x < w; x += L) {
             const depth = field(x, y, centres)
-            if (depth < 0.04) continue
+            if (depth < 0.02) continue
             const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
             const own = seed - Math.floor(seed)
-            // At work, a cell takes its colour once deep enough; flickering a little, each at its pace.
-            const lit = s.busy && depth > 0.35
-            const flicker = still ? 1 : 0.75 + 0.25 * Math.sin(clock * (2 + own * 3) + own * 30)
-            const ink2 = lit ? LED_COLOURS[Math.floor(own * LED_COLOURS.length)] : ink
-            const a = Math.min(1, top * (lit ? 9 : 3.2) * depth * flicker)
-            g.globalAlpha = a * 0.55
-            g.strokeStyle = ink2
+            const flicker = still ? 1 : 0.6 + 0.4 * Math.sin(clock * (1.5 + own * 3) + own * 30)
+            const lit = s.busy && depth > 0.3 && own > 0.25
+            const colour = lit ? LED_COLOURS[Math.floor(own * LED_COLOURS.length)] : ink
+            // The cell itself: a hollow square, always there inside the body.
+            g.globalAlpha = Math.min(1, top * 2.2 * (0.25 + depth))
+            g.strokeStyle = colour
             g.lineWidth = 1
             g.strokeRect(x + 1.5, y + 1.5, L - 4, L - 4)
-            g.globalAlpha = a
-            g.fillStyle = ink2
-            const dot = depth > 0.6 ? 3 : 2
+            // Its light: a dot, brighter and bigger toward the heart.
+            const light = depth * flicker
+            if (light < 0.12) continue
+            g.globalAlpha = Math.min(1, top * (lit ? 11 : 6) * light)
+            g.fillStyle = colour
+            const dot = light > 0.55 ? 4 : light > 0.3 ? 3 : 2
+            if (lit && light > 0.5 && !still) {
+              g.shadowColor = colour
+              g.shadowBlur = 6
+            }
             g.fillRect(x + (L - 1 - dot) / 2, y + (L - 1 - dot) / 2, dot, dot)
+            g.shadowBlur = 0
           }
         g.fillStyle = ink
       } else
