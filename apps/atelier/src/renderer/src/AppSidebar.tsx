@@ -1,4 +1,4 @@
-import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Settings, Wallet, Rocket } from '@/components/design/icons'
+import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Wallet, Rocket } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,
@@ -11,6 +11,9 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { t } from '../../shared/i18n'
+import { JarvisMark } from '@/components/design/jarvisMark'
+import { Shortcut } from '@/components/design/misc'
+import { cn } from 'cn'
 
 /**
  * « Les décisions » left the rail: the page was empty, a placeholder until
@@ -42,6 +45,7 @@ export default function AppSidebar({
   badges,
   summaries = {},
   onSettings,
+  onSearch,
   ticketOpen,
   update,
   children,
@@ -56,6 +60,8 @@ export default function AppSidebar({
   /** beside an entry, in place of its count: the board at a glance (« Tickets ») */
   summaries?: Partial<Record<Page, React.ReactNode>>
   onSettings: () => void
+  /** opens the palette (⌘K) */
+  onSearch: () => void
   /** a ticket is open: clicking its page closes it */
   ticketOpen: boolean
 }): React.JSX.Element {
@@ -65,6 +71,25 @@ export default function AppSidebar({
        and you have to reopen it to move around. */
     <Sidebar collapsible="icon" className="border-r">
       <SidebarContent>
+        {/* Jarvis first, then the search, as entries of the rail (Theo, 2026-10-16, after Conductor). */}
+        <SidebarGroup className="px-2 pt-1 pb-0">
+          <SidebarMenu className="gap-px">
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={() => go('home')} tooltip={t('app.appName')} className={cn(MENU_BUTTON_CLASS, 'font-semibold text-sidebar-foreground')}>
+                {/* Its weight sits low (two cells at the bottom): raised a pixel to look level with the word. */}
+                <JarvisMark size={16} className="-translate-y-px" />
+                <span>{t('app.appName')}</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton onClick={onSearch} tooltip={t('app.searchHint')} className={MENU_BUTTON_CLASS}>
+                <Search />
+                <span>{t('appSidebar.search')}</span>
+                <Shortcut keys="⌘K" className="ml-auto group-data-[collapsible=icon]:hidden" />
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
         <SidebarGroup className="px-2 py-2">
           <SidebarGroupContent>
             <SidebarMenu className="gap-px">

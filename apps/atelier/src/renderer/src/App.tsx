@@ -116,7 +116,7 @@ const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
-import { AlertTriangle, PanelLeft, PanelRight, Search } from '@/components/design/icons'
+import { AlertTriangle, PanelLeft, PanelRight } from '@/components/design/icons'
 import Projects from './Projects'
 import Budget from './Budget'
 import System from './System'
@@ -133,11 +133,9 @@ import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
-import { Shortcut } from '@/components/design/misc'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
-import { JarvisMark } from '@/components/design/jarvisMark'
 
 export default function App(): React.JSX.Element {
   // A newer Jarvis.app to install: said beside Réglages, where the update lives.
@@ -374,7 +372,7 @@ export default function App(): React.JSX.Element {
           bar is the drag zone — handled by the OS, so anything placed on it
           must explicitly opt out, or it loses its clicks. */}
       <header
-        className="relative flex h-10 shrink-0 items-center gap-1 border-b bg-sidebar pl-[84px] pr-1.5"
+        className="relative flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5"
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
@@ -390,26 +388,9 @@ export default function App(): React.JSX.Element {
           </Button>
         </div>
 
-        <span className="ml-1.5 flex select-none items-center gap-2 text-ui font-medium text-muted-foreground">
-          {/* Its weight sits low (two cells at the bottom): raised a pixel to look level with the word. */}
-          <JarvisMark size={14} className="-translate-y-px text-foreground" />
-          {t('app.appName')}
-        </span>
-
+        {/* Jarvis's name and the search moved into the sidebar, as its first entries (Theo, after
+            Conductor): this bar keeps the window's buttons, the panel toggles and the player. */}
         <span className="flex-1" />
-
-        {/* The palette's front door, in the center, with its shortcut: you
-            learn ⌘K by seeing it (Linear, VS Code). */}
-        <button
-          type="button"
-          onClick={() => setPalette(true)}
-          className="absolute left-1/2 flex h-6 w-[min(360px,40vw)] -translate-x-1/2 items-center gap-2 rounded-md border bg-background px-2 text-note text-muted-foreground hover:border-input hover:text-foreground"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-        >
-          <Search className="size-3.5" />
-          <span className="flex-1 text-left">{t('app.searchHint')}</span>
-          <Shortcut keys="⌘K" />
-        </button>
 
         <div
           className="flex items-center gap-1"
@@ -462,6 +443,7 @@ export default function App(): React.JSX.Element {
               badges={{}}
               summaries={{ tickets: <BoardSummaryBadge s={boardSummary} /> }}
               onSettings={() => setSettingsOpen(true)}
+              onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
             >
               <Discussions
