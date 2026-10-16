@@ -9,6 +9,7 @@ import { Segments } from '@/components/design/settings'
 import { StateIcon } from '@/components/design/state'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 /** Markdown at the document's typography (`.doc`). */
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
@@ -103,17 +104,17 @@ export default function PlanView({
           {writing && <Writing />}
 
           {plan.brief && (
-            <section className="rounded-lg border">
-              <button
-                onClick={() => setBriefOpen(!briefOpen)}
-                aria-expanded={briefOpen}
-                className="flex h-9 w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground hover:text-foreground"
-              >
-                <ChevronRight className={cn('size-3.5 transition-transform', briefOpen && 'rotate-90')} />
-                {t('planView.brief')}
-              </button>
-              {briefOpen && <Md text={plan.brief} className="border-t px-4 pb-3" />}
-            </section>
+            <Collapsible asChild open={briefOpen} onOpenChange={setBriefOpen}>
+              <section className="rounded-lg border">
+                <CollapsibleTrigger className="flex h-9 w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground hover:text-foreground">
+                  <ChevronRight className={cn('size-3.5 transition-transform', briefOpen && 'rotate-90')} />
+                  {t('planView.brief')}
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <Md text={plan.brief} className="border-t px-4 pb-3" />
+                </CollapsibleContent>
+              </section>
+            </Collapsible>
           )}
           {plan.after && <Md text={plan.after} />}
         </>
@@ -163,13 +164,15 @@ function TaskCard({
         {!last && <span className={cn('-mb-3 w-px flex-1', done ? 'bg-etat-succes/50' : 'bg-border')} />}
       </div>
 
-      <div
+      <Collapsible
+        open={open}
+        onOpenChange={toggle}
         className={cn(
           'min-w-0 flex-1 rounded-lg border transition-colors',
           current ? 'border-etat-actif/40 bg-card shadow-sm' : done ? 'border-transparent' : 'bg-card',
         )}
       >
-        <button onClick={toggle} aria-expanded={open} className="flex w-full items-start gap-3 px-3.5 pt-2.5 pb-2 text-left">
+        <CollapsibleTrigger className="flex w-full items-start gap-3 px-3.5 pt-2.5 pb-2 text-left">
           <span className="min-w-0 flex-1">
             <span className={cn('block text-[15px] leading-[22px] font-medium', done && 'text-muted-foreground')}>
               {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
@@ -178,8 +181,8 @@ function TaskCard({
           <span className="mt-0.5 shrink-0 font-mono text-note tabular-nums text-muted-foreground">
             {x.done}/{x.total}
           </span>
-        </button>
-        {open && (
+        </CollapsibleTrigger>
+        <CollapsibleContent>
           <div className="flex flex-col gap-3 px-3.5 pb-3">
             {x.shows && (
               <p className="flex gap-2 text-ui text-muted-foreground">
@@ -199,8 +202,8 @@ function TaskCard({
             )}
             {x.builder && <Builder text={x.builder} />}
           </div>
-        )}
-      </div>
+        </CollapsibleContent>
+      </Collapsible>
     </li>
   )
 }
@@ -219,17 +222,15 @@ function Writing(): React.JSX.Element {
 function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
-    <div>
-      <button
-        onClick={() => setOpen(!open)}
-        aria-expanded={open}
-        className="flex h-7 items-center gap-1.5 text-note text-muted-foreground hover:text-foreground"
-      >
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger className="flex h-7 items-center gap-1.5 text-note text-muted-foreground hover:text-foreground">
         <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
         {t('planView.builder')}
-      </button>
-      {open && <Md text={text} className="pl-[18px] text-ui text-muted-foreground [&_pre]:my-1.5" />}
-    </div>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <Md text={text} className="pl-[18px] text-ui text-muted-foreground [&_pre]:my-1.5" />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
