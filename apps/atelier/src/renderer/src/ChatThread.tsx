@@ -902,7 +902,8 @@ function Composer({
  * organique en fond, dans la pénombre »): behind, a shape in the half-dark that stirs while Jarvis
  * works (Shade.tsx); the words scroll up and fade into the dark at the top. In front, what is said:
  * Jarvis's words in this turn large, word by word as they come — a fade and a slight rise, their size
- * never changing; yours smaller, on the right; what was said before, smaller and fainter. What Jarvis does
+ * never changing; yours smaller, on the right; what was said before, just the same — a message never
+ * changes once said. What Jarvis does
  * folds into one line under what it said, opened in place (a panel on the right was tried: removed).
  */
 function Scene({
@@ -958,7 +959,7 @@ function Scene({
       b.kind === 'step'
         ? [...(b.text ? [said(b.text, size)] : []), ...work(b)]
         : b.item.kind === 'you'
-          ? [<You key={b.id} text={b.item.text} size={14} />]
+          ? [<You key={b.id} text={b.item.text} />]
           : b.item.kind === 'ai'
             ? [said(b.item, size)]
             : [<Item key={b.id} item={b.item} ctx={ctx} />],
@@ -978,10 +979,10 @@ function Scene({
         >
           <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-end gap-5 px-10 pt-[30vh] pb-8">
             {s.items.length === 0 && !s.streaming && <p className="font-display text-[30px] leading-tight tracking-tight text-muted-foreground">{t('chatView.empty')}</p>}
-            {/* What was said before: smaller, fainter — there to scroll back to, not to read now. */}
-            {before.length > 0 && <div className="flex flex-col gap-4 opacity-55 transition-opacity hover:opacity-100">{blocks(before, 15)}</div>}
-            {/* The turn being lived: your words, then Jarvis's, the last ones large. */}
-            {you && <You key={you.id} text={you.text} size={19} fresh={!known.has(you.id)} />}
+            {/* What was said before keeps its look: a message never changes once said (Theo); only the
+                fade into the dark at the top gives depth. */}
+            {blocks(before, 22)}
+            {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
             {[...blocks(turn, 22), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
@@ -994,9 +995,9 @@ function Scene({
 }
 
 /** Your words in the scene: on the right, smaller than Jarvis's, no bubble. */
-function You({ text, size, fresh = false }: { text: string; size: number; fresh?: boolean }): React.JSX.Element {
+function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('ml-24 self-end whitespace-pre-wrap text-right leading-snug text-muted-foreground', fresh && 'anim-arrive')} style={{ fontSize: size }}>
+    <p className={cn('ml-24 self-end whitespace-pre-wrap text-right text-[19px] leading-snug text-muted-foreground', fresh && 'anim-arrive')}>
       {text}
     </p>
   )
