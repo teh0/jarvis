@@ -66,7 +66,7 @@ export default function TicketStory({
   drawerContent: React.ReactNode
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
-  const { said, doing, helpers } = nowOf(s.items, cwd)
+  const { said } = nowOf(s.items, cwd)
   const working =
     s.busy || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   const activity = s.items.reduce((n, x) => n + (x.kind === 'tools' ? x.calls.length : x.kind === 'agent' ? 1 + (x.progress?.tools ?? 0) : 0), 0)
@@ -153,8 +153,12 @@ export default function TicketStory({
               </Beat>
             ))}
 
-            {/* The present: the story's end. */}
-            <div ref={end} className="mt-6 flex flex-col gap-4 border-t border-white/[0.06] pt-8">
+            {/* The present, only when it has something to say (Theo, 2026-10-17: « elle sert à quoi ? »):
+                a question, the test to do, the ticket in prod, or Jarvis's own words to you. While it
+                works, the phase at work already says so, live. */}
+            <div ref={end} />
+            {(ask || shipped || toTest || first) && (
+            <div className="mt-6 flex flex-col gap-4 border-t border-white/[0.06] pt-8">
               {ask ? (
                 <QuestionCard ask={ask} folderId={folder} bare />
               ) : shipped ? (
@@ -176,30 +180,12 @@ export default function TicketStory({
                   </Button>
                 </>
               ) : (
-                <>
-                  <div key={first} className="max-w-[92%]">
-                    {/* Without words yet (the work is with a subagent), say who works on what, not « se prépare ». */}
-                    <Words
-                      text={first || (working ? t('ticketStory.workingOn', { phase: phases.find((x) => x.state === 'active')?.label ?? '' }) : t('ticketStage.idle'))}
-                      size={20}
-                      reveal="stagger"
-                      ctx={ctx}
-                    />
-                  </div>
-                  {working && (
-                    <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
-                      <StateIcon state="active" size={12} />
-                      <span className="min-w-0 truncate" title={helpers || doing}>
-                        {helpers ? `${t('ticketStory.helper')} · ${helpers}` : doing || t('chatView.working')}
-                      </span>
-                    </span>
-                  )}
-                </>
+                <div key={first} className="max-w-[92%]">
+                  <Words text={first} size={20} reveal="stagger" ctx={ctx} />
+                </div>
               )}
-              <button type="button" onClick={() => onDrawer('session')} className="flex items-center gap-1.5 self-start text-ui text-muted-foreground hover:text-foreground">
-                {t('ticketStory.write')} <span className="font-mono text-micro">⌘J</span>
-              </button>
             </div>
+            )}
           </div>
         </main>
       </div>
