@@ -1532,7 +1532,21 @@
     "working": "au travail",
     "idle": "en attente",
     "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
-    "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite"
+    "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite",
+    "accounts": {
+      "title": "Comptes Claude",
+      "unknown": "Compte de ce Mac",
+      "loggedOut": "déconnecté",
+      "remove": "Oublier ce compte",
+      "add": "Ajouter un compte",
+      "waiting": "Connecte-toi au compte dans ton navigateur…",
+      "openLink": "Le navigateur ne s’est pas ouvert ? Ouvrir la page de connexion",
+      "codePlaceholder": "Code affiché après la connexion, si demandé",
+      "send": "Envoyer",
+      "cancel": "Annuler",
+      "failed": "La connexion n’a pas abouti.",
+      "note": "Les sessions lancées ou reprises ensuite partent sur le compte coché ; celles en cours gardent le leur."
+    }
   },
   "tunnel": {
     "next": "Continuer",

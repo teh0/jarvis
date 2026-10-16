@@ -369,6 +369,16 @@ const atelier = {
     ipcRenderer.invoke('footer:read'),
   /** The small being's life: its birth, and the minutes spent with Jarvis (shared/creature.ts). */
   creature: (): Promise<import('../shared/creature').CreatureLife> => ipcRenderer.invoke('creature:read'),
+  /** The Claude accounts, one picked in the footer (main/claudeAccounts.ts). */
+  claude: {
+    accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null } }> =>
+      ipcRenderer.invoke('claude:accounts'),
+    use: (slug: string): Promise<void> => ipcRenderer.invoke('claude:use', slug),
+    add: (): Promise<void> => ipcRenderer.invoke('claude:add'),
+    code: (code: string): Promise<void> => ipcRenderer.invoke('claude:code', code),
+    cancel: (): Promise<void> => ipcRenderer.invoke('claude:cancel'),
+    remove: (slug: string): Promise<void> => ipcRenderer.invoke('claude:remove', slug),
+  },
   /** The footer's mini player: the Spotify app of the Mac, if it plays (main/spotify.ts). */
   spotify: {
     state: (): Promise<import('../shared/types').SpotifyState> => ipcRenderer.invoke('spotify:state'),

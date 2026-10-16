@@ -1,4 +1,5 @@
 import { redact } from '../shared/redact.js'
+import { accountEnv } from './claudeAccounts.js'
 import * as pty from 'node-pty'
 // Both xterm packages are CommonJS; the main process is ESM, so named exports
 // don't come through. We go through the default export.
@@ -45,6 +46,8 @@ function cleanEnv(): Record<string, string> {
     // inherited CLAUDE_CODE_CHILD_SESSION marker". The atelier's sessions
     // descend from no one.
     if (k.startsWith('CLAUDE_CODE')) continue
+    // The account's folder comes from the footer's pick only (claudeAccounts.ts).
+    if (k === 'CLAUDE_CONFIG_DIR') continue
     env[k] = v
   }
   // A terminal without these two renders wrong colors and broken frames.
@@ -95,7 +98,8 @@ export function open(
     cwd: d.cwd,
     cols: d.cols,
     rows: d.rows,
-    env: { ...cleanEnv(), ...d.env },
+    // The Claude account picked in the footer when the session (re)starts.
+    env: { ...cleanEnv(), ...accountEnv(), ...d.env },
   })
   const mirror = new Mirror({ cols: d.cols, rows: d.rows, allowProposedApi: true })
   const serializer = new SerializeAddon()

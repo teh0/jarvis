@@ -189,6 +189,16 @@ export type FooterSession = {
 }
 
 /** What the Spotify app of the Mac plays, for the footer's mini player (main/spotify.ts); null: closed or stopped. */
+/** A Claude account in the footer's list: '' is the Mac's own login; its plan's windows when logged in. */
+export type ClaudeAccountView = {
+  slug: string
+  email: string
+  plan: string
+  loggedIn: boolean
+  active: boolean
+  windows: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]
+}
+
 export type SpotifyState = {
   playing: boolean
   track: string

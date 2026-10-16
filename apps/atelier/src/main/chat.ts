@@ -1,4 +1,5 @@
 import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
+import { accountEnv, activeAccount } from './claudeAccounts.js'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -100,7 +101,7 @@ export async function availableModels(): Promise<ModelChoice[]> {
   if (models && Date.now() - models.at < 3_600_000) return models.list
   const bin = claudePath()
   const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
-  const q = query({ prompt: silent, options: { cwd: process.env.HOME, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv() }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
   try {
     const list = (await q.supportedModels())
       .filter((m) => m.value !== 'default')
@@ -117,7 +118,7 @@ export async function availableModels(): Promise<ModelChoice[]> {
 /** One window of the Claude plan, as the usage endpoint gives it (`/usage`): its share used, when it resets. */
 export type PlanWindow = { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }
 
-let plan: { at: number; list: PlanWindow[] } | null = null
+const plans = new Map<string, { at: number; list: PlanWindow[] }>()
 
 /**
  * The Claude plan's windows — the session's five hours, the week, a model's own week (Fable) — for
@@ -125,11 +126,12 @@ let plan: { at: number; list: PlanWindow[] } | null = null
  * Jarvis touching the account's token; kept a minute. EXPERIMENTAL in the SDK: a failure gives the last
  * reading, or nothing.
  */
-export async function planUsage(): Promise<PlanWindow[]> {
+export async function planUsage(account = activeAccount()): Promise<PlanWindow[]> {
+  const plan = plans.get(account)
   if (plan && Date.now() - plan.at < 60_000) return plan.list
   const bin = claudePath()
   const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
-  const q = query({ prompt: silent, options: { cwd: process.env.HOME, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv(account) }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
   try {
     // Its declared type lags what it sends: the server's rows (`limits`) are read as they come.
     type Row = { kind: string; percent: number; resets_at: string | null; severity: string; scope?: { model?: { display_name: string } | null; surface?: { display_name: string } | null } | null }
@@ -143,10 +145,10 @@ export async function planUsage(): Promise<PlanWindow[]> {
       resetsAt: l.resets_at,
       severity: l.severity,
     }))
-    plan = { at: Date.now(), list }
+    plans.set(account, { at: Date.now(), list })
     return list
   } catch {
-    return plan?.list ?? []
+    return plans.get(account)?.list ?? []
   } finally {
     q.close()
   }
@@ -183,7 +185,8 @@ function start(key: string, c: Live): void {
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,
       includePartialMessages: true,
-      env: { ...(process.env as Record<string, string>), ...s.env },
+      // The Claude account picked in the footer when the session (re)starts.
+      env: { ...(process.env as Record<string, string>), ...accountEnv(), ...s.env },
     },
   })
   c.q = q

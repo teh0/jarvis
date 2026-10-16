@@ -168,6 +168,7 @@ import { setStudioGuardrails } from '../shared/demo.js'
 import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
+import * as accounts from './claudeAccounts.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -2582,6 +2583,21 @@ app.whenReady().then(() => {
   }, 60_000)
   ipcMain.handle('creature:read', () => creatureLife())
 
+  // The Claude accounts, picked from the footer (main/claudeAccounts.ts): each with its plan's windows.
+  let loginEnded: boolean | null = null
+  ipcMain.handle('claude:accounts', async () => {
+    const list = await accounts.listAccounts()
+    const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await chat.planUsage(a.slug) : [] })))
+    return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded } }
+  })
+  ipcMain.handle('claude:use', (_e, slug: string) => accounts.useAccount(slug))
+  ipcMain.handle('claude:add', () => {
+    loginEnded = null
+    accounts.addAccount((ok) => (loginEnded = ok))
+  })
+  ipcMain.handle('claude:code', (_e, code: string) => accounts.loginCode(code))
+  ipcMain.handle('claude:cancel', () => accounts.cancelLogin())
+  ipcMain.handle('claude:remove', (_e, slug: string) => accounts.removeAccount(slug))
   ipcMain.handle('spotify:state', () => spotifyState())
   ipcMain.handle('spotify:command', (_e, c: 'playpause' | 'next' | 'previous') => spotifyCommand(c))
   ipcMain.handle('spotify:installed', () => spotifyInstalled())
