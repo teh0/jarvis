@@ -3,6 +3,9 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion } from './AskView'
 
 /**
@@ -11,8 +14,14 @@ import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQu
  * as large as Jarvis's words; each choice a line of large text after a square cell — empty, or full
  * once picked —, its why and its cost small and grey beneath, no frame; the recommendation in one quiet
  * word; your own answer on a bare line. 1–9 pick, ↵ answers. Same behaviour as AskView: one choice or
- * several, a field when it asks for a piece of information, your own words over any choice.
+ * several, a field when it asks for a piece of information, your own words over any choice. Built on
+ * shadcn's radio group, checkbox and input — their keyboard and screen-reader behaviour —, dressed as
+ * cells: the components are shadcn's, the look is Jarvis's.
  */
+
+/** A choice's mark, the radio or the checkbox: a square cell, empty, full once picked. */
+const CELL_MARK =
+  'mt-[0.45em] size-3 rounded-none border-foreground/30 shadow-none transition-colors duration-300 group-hover:border-foreground/60 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground dark:bg-transparent dark:data-[state=checked]:bg-foreground [&_svg]:hidden'
 export default function SceneAsk({
   q,
   position,
@@ -99,20 +108,24 @@ export default function SceneAsk({
       </div>
 
       {!field && (
-        <div className="flex flex-col">
+        <RadioGroup
+          // Several answers: checkboxes in the same rows; one: the group, arrows move through it.
+          value={multi || own.trim() ? '' : chosen}
+          onValueChange={pick}
+          className="flex flex-col gap-0"
+        >
           {q.options.map((o, k) => {
             const name = optionLabel(o.label)
             const on = picked(name)
+            const id = `scene-ask-${k}`
             const { why, cost } = o.cost ? { why: o.why ?? o.description ?? '', cost: o.cost } : splitCost(o.why ?? o.description ?? '')
             return (
-              <button key={o.label} type="button" onClick={() => pick(name)} className="group flex items-start gap-4 py-3 text-left">
-                {/* A cell: empty, full once picked. */}
-                <span
-                  className={cn(
-                    'mt-[0.45em] size-3 shrink-0 border transition-colors duration-300',
-                    on ? 'border-foreground bg-foreground' : 'border-foreground/30 group-hover:border-foreground/60',
-                  )}
-                />
+              <label key={o.label} htmlFor={id} className="group flex cursor-pointer items-start gap-4 py-3">
+                {multi ? (
+                  <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CELL_MARK} />
+                ) : (
+                  <RadioGroupItem id={id} value={name} className={CELL_MARK} />
+                )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn('text-[20px] leading-snug transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/55 group-hover:text-foreground/85')}>
                     <Inline text={name} />
@@ -130,18 +143,18 @@ export default function SceneAsk({
                   )}
                 </span>
                 {k < 9 && <span className="mt-[0.5em] font-mono text-micro text-muted-foreground/60">{k + 1}</span>}
-              </button>
+              </label>
             )
           })}
-        </div>
+        </RadioGroup>
       )}
 
       {/* Your own words: a bare line, over any choice. */}
-      <input
+      <Input
         value={own}
         onChange={(e) => setOwn(e.target.value)}
         placeholder={field?.placeholder ?? t('questionDialog.freeText')}
-        className="w-full border-b border-foreground/15 bg-transparent py-2 text-[18px] outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-foreground/50"
+        className="h-auto rounded-none border-0 border-b border-foreground/15 bg-transparent px-0 py-2 text-[18px] shadow-none placeholder:text-muted-foreground/70 focus-visible:border-foreground/50 focus-visible:ring-0 md:text-[18px] dark:bg-transparent"
       />
 
       <div className="flex items-center gap-6">
