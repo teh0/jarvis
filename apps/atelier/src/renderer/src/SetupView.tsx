@@ -186,7 +186,7 @@ function SideHead({ title, onClose }: { title: string; onClose: () => void }): R
 }
 
 /** The last thing Jarvis said, and what it does right now — itself, or the subagents working for it. */
-function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string; helpers: string } {
+export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string; helpers: string } {
   const said = [...items].reverse().find((i) => i.kind === 'ai')
   // Subagents run in the background: the session waits, they read. Their own words, and their last tool.
   const working = items.filter((i): i is Extract<ChatItem, { kind: 'agent' }> => i.kind === 'agent' && i.working === true)

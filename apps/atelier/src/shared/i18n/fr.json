@@ -1387,6 +1387,23 @@
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
+  "ticketStage": {
+    "toTestEyebrow": "À toi",
+    "shippedEyebrow": "Livré",
+    "shipped": "Le ticket est en prod.",
+    "toTest": "Prêt à tester.",
+    "openDemo": "Ouvrir la démo",
+    "idle": "La session se prépare…",
+    "layoutJarvis": "Vue Jarvis",
+    "layoutBench": "Vue détaillée",
+    "see": {
+      "plan": "Voir le plan",
+      "implement": "Voir le plan",
+      "review": "Voir les modifs",
+      "demo": "Voir la démo",
+      "ticket": "Voir le ticket"
+    }
+  },
   "chatView": {
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
