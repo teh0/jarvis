@@ -2,7 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 
 /** `bare`: no frame of its own, as Input's — the message box, a ticket's description. */
-const BARE = "min-h-0 rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
+const BARE = "min-h-0 resize-none rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus-visible:border-0 focus-visible:ring-0 dark:bg-transparent"
 
 function Textarea({ className, variant = "field", ...props }: React.ComponentProps<"textarea"> & { variant?: "field" | "bare" }) {
   return (
