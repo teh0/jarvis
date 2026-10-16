@@ -185,13 +185,19 @@ export default function TicketStory({
               ) : (
                 <>
                   <div key={first} className="max-w-[92%]">
-                    <Words text={first || t('ticketStage.idle')} size={20} reveal="stagger" ctx={ctx} />
+                    {/* Without words yet (the work is with a subagent), say who works on what, not « se prépare ». */}
+                    <Words
+                      text={first || (working ? t('ticketStory.workingOn', { phase: phases.find((x) => x.state === 'active')?.label ?? '' }) : t('ticketStage.idle'))}
+                      size={20}
+                      reveal="stagger"
+                      ctx={ctx}
+                    />
                   </div>
                   {working && (
                     <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
                       <StateIcon state="active" size={12} />
                       <span className="min-w-0 truncate" title={helpers || doing}>
-                        {helpers ? `${t('setupView.helpers')} ${helpers}` : doing || t('chatView.working')}
+                        {helpers ? `${t('ticketStory.helper')} · ${helpers}` : doing || t('chatView.working')}
                       </span>
                     </span>
                   )}

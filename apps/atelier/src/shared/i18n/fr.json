@@ -1404,6 +1404,7 @@
     "tasksDone": "{{done}} tâches sur {{total}}",
     "write": "Écrire à Jarvis",
     "helper": "sous-agent",
+    "workingOn": "Jarvis travaille sur l'étape {{phase}}.",
     "toBench": "Revenir à l'établi",
     "toStory": "Essayer le fil"
   },
@@ -1487,6 +1488,9 @@
       "WebSearch": "Recherche web",
       "Skill": "Skill",
       "ToolSearch": "Outils chargés",
+      "Agent": "Lance un sous-agent",
+      "Task": "Lance un sous-agent",
+      "TodoWrite": "Liste de tâches",
       "board_read": "Tableau lu",
       "ticket_create": "Ticket créé",
       "ticket_start": "Ticket lancé",
