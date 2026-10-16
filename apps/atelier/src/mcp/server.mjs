@@ -368,7 +368,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default), in everyday words: « les types d'utilisateurs », not « les publics », « les personas » or « les parties prenantes » — a word the person would have to translate stops them from deciding.",
+      "Ask the person one or more questions and WAIT for the answers. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
