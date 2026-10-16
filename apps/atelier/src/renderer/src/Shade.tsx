@@ -360,11 +360,22 @@ export default function Shade({
     // Whether the terrain has poured into a body: it is gone while it's there. `landed`, each terrain
     // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
+    // Where the mouse is, from -1 to 1 across the canvas, followed with a little delay (Theo,
+    // 2026-10-16: « en fonction de mon déplacement de souris, que ça fasse bouger Jarvis »): the
+    // terrain slides a few pixels with it, the body turns toward it.
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+    const onMove = (e: PointerEvent): void => {
+      const b = canvas.getBoundingClientRect()
+      if (!b.width || !b.height) return
+      pointer.tx = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (b.width / 2)))
+      pointer.ty = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / (b.height / 2)))
+    }
+    window.addEventListener('pointermove', onMove)
     let landed = new Float32Array(0)
     let landedCols = 0
     const raw = (x: number, y: number): number => {
-      const X = x / 230
-      const Y = y / 230
+      const X = (x + pointer.x * 28) / 230
+      const Y = (y + pointer.y * 18) / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       return Math.min(1, Math.max(0, (n - level) / 0.22))
     }
@@ -374,8 +385,8 @@ export default function Shade({
         const k = Math.floor(y / CELL) * landedCols + Math.floor(x / CELL)
         return raw(x, y) * (landed[k] ?? 1)
       }
-      const X = x / 230
-      const Y = y / 230
+      const X = (x + pointer.x * 28) / 230
+      const Y = (y + pointer.y * 18) / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
@@ -403,6 +414,10 @@ export default function Shade({
       g.setTransform(ratio, 0, 0, ratio, 0, 0)
       const dt = Math.min(0.1, (now - before) / 1000)
       before = now
+      if (!still) {
+        pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 2.5)
+        pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5)
+      }
       pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
       swell += ((s.busy ? 0.12 : 0) - swell) * dt
       if (!still) clock += dt * pace
@@ -433,8 +448,9 @@ export default function Shade({
       }
       // The body turns slowly, leans a little, and its outline ripples: where each of its points
       // stands this frame, seen in perspective, and how much light it catches.
-      const yaw = still ? 0.35 : 0.55 * Math.sin(clock * 0.22)
-      const pitch = still ? -0.12 : 0.14 * Math.sin(clock * 0.17 + 1)
+      // Turning toward the mouse: its front to the right when it's right, down when it's below.
+      const yaw = still ? 0.35 : 0.55 * Math.sin(clock * 0.22) + pointer.x * 0.35
+      const pitch = still ? -0.12 : 0.14 * Math.sin(clock * 0.17 + 1) - pointer.y * 0.25
       const cy = Math.cos(yaw)
       const sy = Math.sin(yaw)
       const cp = Math.cos(pitch)
@@ -604,7 +620,10 @@ export default function Shade({
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('pointermove', onMove)
+    }
   }, [motif, strength, depth])
 
   return (
