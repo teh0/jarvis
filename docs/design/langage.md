@@ -132,25 +132,28 @@ catégories ordonnées de Linear [5]) :
 
 | État | Icône | Ton | Condition (`shared/board.ts`) |
 |---|---|---|---|
-| À faire | cercle pointillé | neutre | pas de session de workflow |
-| En cours | cercle à moitié plein | actif | la session vit et travaille, ou un sous-agent travaille |
-| T'attend | disque plein, « ! » | attention | une question attend, ou la session est au repos ou en pause |
-| À vérifier | cercle aux trois quarts | succès | la session est close, ou toutes les tâches du plan sont finies |
+| À faire | la graine (une case) | neutre | pas de session de workflow |
+| En cours | la ligne (trois cases) | actif | la session vit et travaille, ou un sous-agent travaille |
+| T'attend | le « + » | attention | une question attend, ou la session est au repos ou en pause |
+| À vérifier | l'anneau | succès | la session est close, ou toutes les tâches du plan sont finies |
 
 **Session, étape ou agent** — calqué sur les six états de session de Linear [7] :
 
 | État | Icône | Ton | Linear |
 |---|---|---|---|
-| En attente | cercle pointillé | neutre | `pending` |
-| Actif | arc qui tourne | actif | `active` |
-| T'attend | disque plein, « ! » | attention | `awaitingInput` |
-| Erreur | disque plein, croix | danger | `error` |
-| Fini | disque plein, coche | succès | `complete` |
-| Arrêté | cercle barré | neutre | (arrêt demandé) |
+| En attente | la graine | neutre | `pending` |
+| Actif | le planeur, vivant | actif | `active` |
+| T'attend | le « + » | attention | `awaitingInput` |
+| Erreur | le X | danger | `error` |
+| Fini | le bloc plein | succès | `complete` |
+| Arrêté | la diagonale | neutre | (arrêt demandé) |
 
-Toutes les icônes partagent le même cercle de 14 px : c'est la forme intérieure qui distingue,
-pour qu'on les lise sans la couleur. **Seul « Actif » s'anime** ; le reste est fixe (Geist [15],
-VS Code [16]). Pas de halo ni de pulsation au repos.
+Depuis le 2026-10-16, les icônes sont des **cases sur une grille de 3 × 3** (14 px), dans le monde
+du jeu de la vie : une colonie qui se remplit — la graine (à faire, en attente), la ligne (en cours),
+l'anneau (à vérifier), le bloc plein (fini) ; le « + » (t'attend), le X (erreur), la diagonale
+(arrêté). Les cases éteintes restent à peine visibles. C'est la forme qui distingue, pour qu'on les
+lise sans la couleur. **Seul « Actif » s'anime** : un planeur qui vit sur place ; le reste est fixe
+(Geist [15], VS Code [16]). Pas de halo ni de pulsation au repos.
 
 ## Typographie
 

@@ -605,6 +605,18 @@
 .anim-coche { animation: coche 0.32s ease-out; }
 .anim-tache-faite { animation: tache-faite 0.9s ease-out; }
 
+/* L'icône « Actif » : un planeur du jeu de la vie qui vit sur place, ses quatre phases tour à tour.
+ * Immobile (sa première phase) pour qui a coupé le mouvement. */
+@keyframes planeur {
+  0%, 24.99% { opacity: 1; }
+  25%, 100%  { opacity: 0; }
+}
+.etat-planeur { animation: planeur 0.72s steps(1, end) infinite; opacity: 0; }
+.etat-planeur:first-child { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .etat-planeur { animation: none; }
+}
+
 /* L'heure en cours, dans la grille de l'accueil, tant que quelque chose tourne : une case qui vit, lentement. */
 @keyframes case-vit {
   0%, 100% { opacity: 1; }

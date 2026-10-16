@@ -26,17 +26,18 @@ export type StateName =
   | 'stopped'
 
 type Tone = 'neutral' | 'active' | 'attention' | 'success' | 'danger'
-type Shape = 'dotted' | 'half' | 'threeQuarters' | 'spinning' | 'alert' | 'check' | 'cross' | 'slash'
-
+/** Each state's cells on a 3 × 3 grid (Theo, 2026-10-16: icons « organiques, minimalistes,
+ *  futuristes », in Jarvis's world of cells): a colony filling up — a seed, a row, a ring, a block. */
+type Shape = 'seed' | 'row' | 'ring' | 'glider' | 'signal' | 'block' | 'cross' | 'slash'
 export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
-  todo: { word: t('design.state.todo'), tone: 'neutral', shape: 'dotted' },
-  inProgress: { word: t('design.state.inProgress'), tone: 'active', shape: 'half' },
-  waitingOnYou: { word: t('design.state.waitingOnYou'), tone: 'attention', shape: 'alert' },
-  toReview: { word: t('design.state.toReview'), tone: 'success', shape: 'threeQuarters' },
-  pending: { word: t('design.state.pending'), tone: 'neutral', shape: 'dotted' },
-  active: { word: t('design.state.active'), tone: 'active', shape: 'spinning' },
+  todo: { word: t('design.state.todo'), tone: 'neutral', shape: 'seed' },
+  inProgress: { word: t('design.state.inProgress'), tone: 'active', shape: 'row' },
+  waitingOnYou: { word: t('design.state.waitingOnYou'), tone: 'attention', shape: 'signal' },
+  toReview: { word: t('design.state.toReview'), tone: 'success', shape: 'ring' },
+  pending: { word: t('design.state.pending'), tone: 'neutral', shape: 'seed' },
+  active: { word: t('design.state.active'), tone: 'active', shape: 'glider' },
   error: { word: t('design.state.error'), tone: 'danger', shape: 'cross' },
-  done: { word: t('design.state.done'), tone: 'success', shape: 'check' },
+  done: { word: t('design.state.done'), tone: 'success', shape: 'block' },
   stopped: { word: t('design.state.stopped'), tone: 'neutral', shape: 'slash' },
 }
 
@@ -56,11 +57,34 @@ const TEXT_TONE: Record<Tone, string> = {
   danger: 'text-etat-danger-texte',
 }
 
+/** The lit cells of each shape, as [row, column]; the glider's four phases, living on the spot. */
+const CELLS: Record<Exclude<Shape, 'glider'>, [number, number][]> = {
+  seed: [[1, 1]],
+  row: [[1, 0], [1, 1], [1, 2]],
+  ring: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]],
+  signal: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]],
+  block: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
+  cross: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
+  slash: [[0, 2], [1, 1], [2, 0]],
+}
+const GLIDER: [number, number][][] = [
+  [[0, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
+  [[0, 0], [0, 2], [1, 1], [1, 2], [2, 1]],
+  [[0, 2], [1, 0], [1, 2], [2, 1], [2, 2]],
+  [[0, 0], [1, 1], [1, 2], [2, 0], [2, 1]],
+]
+
+/** 3 cells of 4 with 1 between: the 14-unit square. Barely rounded: cells, not pixels. */
+const cell = (r: number, c: number, lit: boolean, key: string): React.JSX.Element => (
+  <rect key={key} x={c * 5} y={r * 5} width="4" height="4" rx="0.8" fill="currentColor" opacity={lit ? 1 : 0.16} />
+)
+const grid = (lit: [number, number][], key = ''): React.JSX.Element[] =>
+  [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => cell(r, c, lit.some(([a, b]) => a === r && b === c), `${key}${r}${c}`)))
+
 /**
- * A state's icon, drawn here rather than taken from Lucide: all nine share the
- * same 14 px circle, and only the inner shape changes. So states stay
- * distinguishable without color (color blindness, black-and-white screenshot).
- * Only "active" animates — Geist only animates what is working.
+ * A state's icon: a 3 × 3 grid of cells, the state in which ones are lit — read without color (color
+ * blindness, black-and-white screenshot). Only « active » lives: a glider churning on the spot — Geist
+ * only animates what is working; still for whoever turned motion off.
  */
 export function StateIcon({
   state,
@@ -76,97 +100,15 @@ export function StateIcon({
 }): React.JSX.Element {
   const { shape } = STATES[state]
   const tone: Tone = muted ? 'neutral' : STATES[state].tone
-  const ring = <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
-  const disc = <circle cx="7" cy="7" r="6.25" fill="currentColor" />
-  let inner: React.ReactNode
-  switch (shape) {
-    case 'dotted':
-      inner = (
-        <circle
-          cx="7"
-          cy="7"
-          r="5.5"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeDasharray="2.2 1.95"
-        />
-      )
-      break
-    case 'half':
-      inner = (
-        <>
-          {ring}
-          <path d="M7 3.5 A3.5 3.5 0 0 1 7 10.5 Z" fill="currentColor" />
-        </>
-      )
-      break
-    case 'threeQuarters':
-      inner = (
-        <>
-          {ring}
-          <path d="M7 3.5 A3.5 3.5 0 1 1 3.5 7 L7 7 Z" fill="currentColor" />
-        </>
-      )
-      break
-    case 'spinning':
-      inner = (
-        <>
-          <circle cx="7" cy="7" r="5.5" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1.5" />
-          <path d="M7 1.5 A5.5 5.5 0 0 1 12.5 7" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      )
-      break
-    case 'alert':
-      inner = (
-        <>
-          {disc}
-          <path d="M7 3.9 V7.6" stroke="var(--background)" strokeWidth="1.6" strokeLinecap="round" />
-          <circle cx="7" cy="9.9" r="0.9" fill="var(--background)" />
-        </>
-      )
-      break
-    case 'check':
-      inner = (
-        <>
-          {disc}
-          <path
-            d="M4.4 7.2 L6.2 9 L9.7 5.2"
-            fill="none"
-            stroke="var(--background)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </>
-      )
-      break
-    case 'cross':
-      inner = (
-        <>
-          {disc}
-          <path d="M5 5 L9 9 M9 5 L5 9" stroke="var(--background)" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      )
-      break
-    case 'slash':
-      inner = (
-        <>
-          {ring}
-          <path d="M4.6 9.4 L9.4 4.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </>
-      )
-      break
-  }
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 14 14"
-      aria-hidden
-      className={cn('shrink-0', ICON_TONE[tone], shape === 'spinning' && 'animate-spin', className)}
-    >
-      {inner}
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], className)}>
+      {shape === 'glider'
+        ? GLIDER.map((phase, k) => (
+            <g key={k} className="etat-planeur" style={{ animationDelay: `${k * 0.18}s` }}>
+              {grid(phase, `g${k}`)}
+            </g>
+          ))
+        : grid(CELLS[shape])}
     </svg>
   )
 }
