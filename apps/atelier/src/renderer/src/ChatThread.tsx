@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -116,7 +116,11 @@ export default function ChatThread({
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
   }
 
-  const links: Components = {
+  // The same link component across renders: a new one each time would remount the link and replay
+  // its words' animation forever — the words of a link stayed invisible (2026-10-17).
+  const openInside = useRef(onOpenInside)
+  openInside.current = onOpenInside
+  const links = useMemo<Components>(() => ({
     a: ({ href, children }) => (
       <a
         href={href}
@@ -124,14 +128,14 @@ export default function ChatThread({
           e.preventDefault()
           if (!href) return
           if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
-          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : onOpenInside(href)
+          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : openInside.current(href)
         }}
         title={href}
       >
         {children}
       </a>
     ),
-  }
+  }), [])
   const ctx: Ctx = { cwd, links, chatKey, project }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
