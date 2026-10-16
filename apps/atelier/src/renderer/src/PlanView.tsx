@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
-import { Progress } from '@/components/ui/progress'
 import remarkGfm from 'remark-gfm'
-import { Check, ChevronRight, Eye } from '@/components/design/icons'
+import { ChevronRight, Eye } from '@/components/design/icons'
 import { cn } from 'cn'
 import { Segments } from '@/components/design/settings'
 import { StateIcon } from '@/components/design/state'
@@ -72,7 +71,11 @@ export default function PlanView({
             {done}/{plan.tasks.length}
           </span>
         </span>
-        <Progress value={(done / plan.tasks.length) * 100} tone="success" className="flex-1" />
+        <span className="flex flex-1 gap-[3px]">
+          {plan.tasks.map((x) => (
+            <span key={x.n} className={cn('size-[7px]', x.state === 'done' ? 'bg-etat-succes/80' : x.state === 'inProgress' ? 'bg-etat-actif/80' : 'bg-white/[0.1]')} />
+          ))}
+        </span>
         <Segments
           label={t('planView.view')}
           value={mode}
@@ -88,13 +91,12 @@ export default function PlanView({
         document
       ) : (
         <>
-          <ol className="flex flex-col">
+          <ol className="flex flex-col divide-y divide-white/[0.06]">
             {plan.tasks.map((x, i) => (
               <TaskCard
                 key={x.n}
                 x={x}
                 current={i === current}
-                last={i === plan.tasks.length - 1}
                 glow={justDone.has(x.n)}
                 open={open[x.n] ?? x.state !== 'done'}
                 toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? x.state !== 'done') }))}
@@ -130,71 +132,46 @@ export default function PlanView({
 function TaskCard({
   x,
   current,
-  last,
   glow,
   open,
   toggle,
 }: {
   x: PlanTask
   current: boolean
-  last: boolean
   glow: boolean
   open: boolean
   toggle: () => void
 }): React.JSX.Element {
   const done = x.state === 'done'
   const blocked = x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
+  // One layer only (Theo, 2026-10-17: « trop de couches qui s'emboîtent »): no card, no boxed
+  // number, no path line — a task is a section, its state an icon, its boxes plain lines.
   return (
-    <li className="relative flex animate-[apparait_.35s_ease-out] gap-3 pb-3">
-      {/* The path: a number, a line down to the next. */}
-      <div className="flex w-7 shrink-0 flex-col items-center">
-        <span
-          className={cn(
-            'z-10 flex size-7 items-center justify-center rounded-sm border font-mono text-note tabular-nums',
-            done
-              ? 'border-transparent bg-etat-succes text-background'
-              : current
-                ? 'border-etat-actif bg-background text-etat-actif-texte'
-                : 'bg-background text-muted-foreground',
-            glow && 'anim-tache-faite',
-          )}
-        >
-          {done ? <Check className={cn('size-3.5', glow && 'anim-coche')} strokeWidth={3} /> : x.n}
-        </span>
-        {!last && <span className={cn('-mb-3 w-px flex-1', done ? 'bg-etat-succes/50' : 'bg-border')} />}
-      </div>
-
-      <Collapsible
-        open={open}
-        onOpenChange={toggle}
-        className={cn(
-          'min-w-0 flex-1 rounded-lg border transition-colors',
-          current ? 'border-etat-actif/40 bg-card shadow-sm' : done ? 'border-transparent' : 'bg-card',
-        )}
-      >
-        <CollapsibleTrigger className="flex w-full items-start gap-3 px-3.5 pt-2.5 pb-2 text-left">
-          <span className="min-w-0 flex-1">
-            <span className={cn('block text-[15px] leading-[22px] font-medium', done && 'text-muted-foreground')}>
-              {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
-            </span>
+    <li className={cn('animate-[apparait_.35s_ease-out] py-4', glow && 'anim-tache-faite')}>
+      <Collapsible open={open} onOpenChange={toggle}>
+        <CollapsibleTrigger className="flex w-full items-start gap-3 text-left">
+          <StateIcon state={done ? 'done' : current ? 'active' : 'pending'} size={14} muted={!done && !current} className="mt-[4px] shrink-0" />
+          <span className="mt-[2px] shrink-0 font-mono text-note text-muted-foreground tabular-nums">{String(x.n).padStart(2, '0')}</span>
+          <span className={cn('min-w-0 flex-1 text-[16px] leading-[24px] font-medium', done && 'text-muted-foreground')}>
+            {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
-          <span className="mt-0.5 shrink-0 font-mono text-note tabular-nums text-muted-foreground">
+          <span className="mt-[3px] shrink-0 font-mono text-note tabular-nums text-muted-foreground">
             {x.done}/{x.total}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-3 px-3.5 pb-3">
+          <div className="flex flex-col gap-3 pt-3 pl-[50px]">
             {x.shows && (
               <p className="flex gap-2 text-ui text-muted-foreground">
                 <Eye className="mt-[3px] size-3.5 shrink-0" />
-                <span>{x.shows}</span>
+                <Md text={x.shows} className="plat min-w-0 [&_p]:my-0" />
               </p>
             )}
             {blocked && <p className="text-note text-muted-foreground">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
             {x.files && <p className="font-mono text-note text-muted-foreground">{x.files.replace(/`/g, '')}</p>}
-            {x.notes && <Md text={x.notes} className="text-ui text-muted-foreground [&_p]:my-0.5" />}
+            {x.notes && <Md text={x.notes} className="plat text-ui text-muted-foreground [&_p]:my-0.5" />}
             {x.steps.length > 0 && (
-              <ul className="flex flex-col gap-2">
+              <ul className="flex flex-col gap-2.5">
                 {x.steps.map((step, k) => (
                   <StepLine key={k} step={step} />
                 ))}
@@ -238,19 +215,14 @@ function Builder({ text }: { text: string }): React.JSX.Element {
 function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
   return (
-    <li className="grid grid-cols-[16px_minmax(0,1fr)] gap-x-2.5">
+    <li className="grid grid-cols-[7px_minmax(0,1fr)] gap-x-3">
       <span
         role="img"
         aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}
-        className={cn(
-          'mt-[3px] flex size-4 items-center justify-center rounded-none border transition-colors',
-          step.checked ? 'anim-coche border-transparent bg-etat-succes text-background' : 'border-muted-foreground/40',
-        )}
+        className={cn('mt-[7px] size-[7px] transition-colors', step.checked ? 'anim-coche bg-etat-succes' : 'bg-white/[0.18]')}
         key={step.checked ? 'on' : 'off'}
-      >
-        {step.checked && <Check className="size-3" strokeWidth={3} />}
-      </span>
-      <Md text={text} className={cn('text-ui [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted-foreground line-through decoration-muted-foreground/40')} />
+      />
+      <Md text={text} className={cn('plat text-ui [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted-foreground line-through decoration-muted-foreground/40')} />
     </li>
   )
 }

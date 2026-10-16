@@ -739,3 +739,12 @@ a .mot { display: inline; }
 @media (prefers-reduced-motion: reduce) {
   .pouls-interne { animation: none; }
 }
+
+/* Code inside a sentence of the plan, without its own box: mono and a touch brighter, so a step
+   reads as one line rather than a row of chips (PlanView, Theo 2026-10-17). */
+.plat :not(pre) > code {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: color-mix(in oklab, var(--foreground) 88%, transparent);
+}
