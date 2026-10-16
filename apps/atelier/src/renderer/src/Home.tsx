@@ -5,6 +5,7 @@ import type { HomeData, HomeTicket } from '../../shared/home'
 import { formatDuration, formatTokens, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Card as GlassCard, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { dollars } from './SessionUsage'
@@ -227,14 +228,14 @@ function Hero({
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: 'attention' }): React.JSX.Element {
   return (
-    <div className={cn('flex flex-col gap-1 rounded-md border border-black/[0.07] bg-black/[0.015] px-4 py-3.5 backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond dark:border-etat-attention/50 dark:bg-etat-attention-fond')}>
+    <GlassCard className={cn('gap-1 px-4 py-3.5', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond dark:border-etat-attention/50 dark:bg-etat-attention-fond')}>
       <span className="flex items-center gap-1.5 text-note text-muted-foreground">
         {tone === 'attention' && <StateIcon state="waitingOnYou" size={12} />}
         {label}
       </span>
       <span className="font-display text-[24px] leading-8 font-medium tabular-nums tracking-tight">{value}</span>
       <span className="truncate text-note text-muted-foreground">{hint}</span>
-    </div>
+    </GlassCard>
   )
 }
 
@@ -254,11 +255,11 @@ function Card({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className="flex min-w-0 flex-col overflow-hidden rounded-md border border-black/[0.07] bg-black/[0.015] dark:border-white/[0.07] dark:bg-white/[0.025]">
-      <header className="flex items-baseline gap-2 px-4 pt-3.5 pb-2">
-        <h2 className="text-ui font-semibold">{title}</h2>
+    <GlassCard className="min-w-0 overflow-hidden">
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
         {count !== undefined && <span className="font-mono text-note text-muted-foreground">{count}</span>}
-        {hint && <span className="truncate text-note text-muted-foreground">· {hint}</span>}
+        {hint && <CardDescription>· {hint}</CardDescription>}
         <span className="flex-1" />
         {action && (
           <button type="button" onClick={action.run} className="flex items-center gap-1 text-note text-muted-foreground hover:text-foreground">
@@ -266,9 +267,9 @@ function Card({
             <ArrowRight className="size-3" />
           </button>
         )}
-      </header>
-      <div className="flex flex-col pb-2">{children}</div>
-    </section>
+      </CardHeader>
+      <CardContent>{children}</CardContent>
+    </GlassCard>
   )
 }
 

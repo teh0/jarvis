@@ -4,6 +4,7 @@ import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { Card } from '@/components/ui/card'
 import { STATES, StateLabel, type StateName } from '@/components/design/state'
 import LivingField from './LivingField'
 import Shade from './Shade'
@@ -151,11 +152,11 @@ export default function System(): React.JSX.Element {
             </div>
           </Pair>
           <Pair label={t('system.card')}>
-            <div className="flex flex-col gap-1 rounded-md border border-black/[0.07] bg-black/[0.015] px-4 py-3.5 backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]">
+            <Card className="gap-1 px-4 py-3.5">
               <span className="text-note text-muted-foreground">Délai médian</span>
               <span className="font-display text-[24px] leading-8 font-medium tabular-nums tracking-tight">2 h 46</span>
               <span className="text-note text-muted-foreground">de la demande à la prod</span>
-            </div>
+            </Card>
           </Pair>
           <Pair label={t('system.question')}>
             <SceneAsk

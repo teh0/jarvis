@@ -1,0 +1,38 @@
+import * as React from "react"
+import { cn } from "cn"
+
+/**
+ * shadcn's card, in Jarvis's glass (2026-10-16): almost transparent, a fine outline, a little blur —
+ * what lives beneath (the tissue, the shape) shows through. No shadow, no big radius: the structure
+ * is felt, it doesn't show (langage.md, « Densité »).
+ */
+function Card({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="card"
+      className={cn(
+        "flex flex-col rounded-md border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-header" className={cn("flex items-baseline gap-2 px-4 pt-3.5 pb-2", className)} {...props} />
+}
+
+function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
+  return <h2 data-slot="card-title" className={cn("text-ui font-semibold", className)} {...props} />
+}
+
+function CardDescription({ className, ...props }: React.ComponentProps<"span">) {
+  return <span data-slot="card-description" className={cn("truncate text-note text-muted-foreground", className)} {...props} />
+}
+
+function CardContent({ className, ...props }: React.ComponentProps<"div">) {
+  return <div data-slot="card-content" className={cn("flex flex-col pb-2", className)} {...props} />
+}
+
+export { Card, CardHeader, CardTitle, CardDescription, CardContent }
