@@ -1082,6 +1082,8 @@
       "glass": "Du verre sur ce qui vit : presque transparent, un fin contour ; l'action principale reste pleine.",
       "words": "Les mots de Jarvis en grand, mot à mot, sans jamais changer une fois dits."
     },
+    "frame": "Le cadre",
+    "frameLead": "Maquette « tableau de bord », avant de toucher au vrai cadre : la fenêtre découpée par une grille de filets fins (une croix où ils se croisent), la navigation numérotée, chaque panneau titré dans son filet avec son chiffre au bout, des relevés dans les coins, le travail net au centre.",
     "foundations": "Fondations",
     "surfaces": "Les quatre fonds",
     "states": "Les états",
@@ -1098,6 +1100,7 @@
     "tissue": "Le tissu (l'en-tête de l'accueil)",
     "shade": "La forme dans la pénombre, en cases (la discussion, ici trois fois plus claire)",
     "shadeBars": "La même, en barres qui brillent (d'après tes références)",
+    "shadeLeds": "La même, en LED (d'après ta référence animée) — « Au travail » pour la voir prendre ses couleurs",
     "cell": "La case",
     "cellHint": "vide, pâle, qui respire (seulement quand ça tourne), pleine",
     "wordsLabel": "Les mots de Jarvis",

@@ -24,9 +24,14 @@ const BLOBS = [
 /**
  * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
  * and light up with the body, the brightest glowing — tried after his references (barcode, scan
- * lines), shown beside the other on the System page.
+ * lines), shown beside the other on the System page; `leds`, after another reference: each cell a
+ * small LED — a hollow square, a lit dot at its centre —, grey at rest, each in its own colour while
+ * Jarvis works; the shape is the cells lighting up as it passes.
  */
-export type Motif = 'cells' | 'bars'
+export type Motif = 'cells' | 'bars' | 'leds'
+
+/** The LEDs' colours while Jarvis works, after Theo's reference: each cell keeps its own. */
+const LED_COLOURS = ['#22d3ee', '#f472b6', '#facc15', '#fb923c', '#a78bfa', '#ffffff']
 
 export default function Shade({
   activity,
@@ -115,7 +120,30 @@ export default function Shade({
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
           }
-      else
+      else if (motif === 'leds') {
+        const L = 12
+        for (let y = 0; y < h; y += L)
+          for (let x = 0; x < w; x += L) {
+            const depth = field(x, y, centres)
+            if (depth < 0.04) continue
+            const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+            const own = seed - Math.floor(seed)
+            // At work, a cell takes its colour once deep enough; flickering a little, each at its pace.
+            const lit = s.busy && depth > 0.35
+            const flicker = still ? 1 : 0.75 + 0.25 * Math.sin(clock * (2 + own * 3) + own * 30)
+            const ink2 = lit ? LED_COLOURS[Math.floor(own * LED_COLOURS.length)] : ink
+            const a = Math.min(1, top * (lit ? 9 : 3.2) * depth * flicker)
+            g.globalAlpha = a * 0.55
+            g.strokeStyle = ink2
+            g.lineWidth = 1
+            g.strokeRect(x + 1.5, y + 1.5, L - 4, L - 4)
+            g.globalAlpha = a
+            g.fillStyle = ink2
+            const dot = depth > 0.6 ? 3 : 2
+            g.fillRect(x + (L - 1 - dot) / 2, y + (L - 1 - dot) / 2, dot, dot)
+          }
+        g.fillStyle = ink
+      } else
         // Bars: a column every 5 px, a row every 12; each bar as tall and as lit as the body is deep
         // there; the deepest glow.
         for (let y = 0; y < h; y += 12)
