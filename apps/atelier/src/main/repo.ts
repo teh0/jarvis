@@ -759,7 +759,9 @@ export async function applyBranch(
     // A project with no remote yet (a new one): applied by merging into the person's main, on their Mac.
     if (!(await git(path, ['remote'])).trim()) {
       const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD'])).trim()
-      const clean = (await git(personFolder, ['status', '--porcelain'])).trim() === ''
+      // Untracked files (a tool's cache, `.turbo/`) don't block: git refuses the merge itself if one
+      // would be overwritten.
+      const clean = (await git(personFolder, ['status', '--porcelain', '--untracked-files=no'])).trim() === ''
       if (here !== main || !clean) return { ok: false, reason: t('main.applyLocalBlocked', { main }), url: '' }
       await git(personFolder, ['merge', '--ff-only', '--quiet', branch])
       return { ok: true, reason: '', url: '' }
