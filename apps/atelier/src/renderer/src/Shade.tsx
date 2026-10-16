@@ -3,13 +3,16 @@ import { useEffect, useRef } from 'react'
 /**
  * A shape in the half-dark, behind a discussion (Theo, 2026-10-16: « un fond noir avec du texte qui
  * défile et une forme organique en fond, dans la pénombre, qui bouge quand elle travaille »). One
- * large body, soft-edged and seamless — its grid of cells showed too much (Theo): a few blobs that
- * drift and merge (metaballs), drawn coarse and blurred into one mass. At rest it barely drifts; while Jarvis works it stirs and swells
- * a little, each thing it does sending a pulse through it; while it waits for you, it breathes
- * slowly. Never brighter than a shadow: the words in front are what you read.
+ * large body of squares on a fixed grid that never shows, as on tixy.land (Theo) — squares, not its
+ * dots, which made the words unreadable: each grows and shrinks by itself, and the shapes come out of
+ * their sizes alone — none outside the body, small ones at its rim, fuller toward its heart. At rest
+ * each breathes at its own pace; while Jarvis works, waves run through them; while it waits for you,
+ * they slow down. Nothing behind the words: it lives on both sides of the column. The body itself is a few blobs
+ * that drift and merge (metaballs); it swells a little while Jarvis works, each thing it does sending
+ * a pulse through it. Never brighter than a shadow: the words in front are what you read.
  */
 
-const CELL = 8
+const CELL = 18
 /** Its blobs: where each one circles (as a share of the body's size), how wide, how fast. */
 const BLOBS = [
   { x: 0, y: 0, orbit: 0.08, radius: 0.34, speed: 0.11, phase: 0 },
@@ -72,8 +75,8 @@ export default function Shade({
       const breath = s.waiting && !still ? 0.05 * Math.sin((now / 1000) * 1.2) : 0
 
       // The body sits a little right of centre, as large as the screen allows.
-      const size = Math.min(w, h) * (0.95 + swell + pulse + breath)
-      const cx = w * 0.64
+      const size = Math.max(w * 0.7, h) * (0.95 + swell + pulse + breath)
+      const cx = w * 0.5
       const cy = h * 0.5
       const centres = BLOBS.map((b) => ({
         x: cx + (b.x + b.orbit * Math.cos(clock * b.speed * 6 + b.phase)) * size,
@@ -82,16 +85,25 @@ export default function Shade({
       }))
       g.clearRect(0, 0, w, h)
       g.fillStyle = getComputedStyle(canvas).color
-      const top = s.busy ? 0.16 : 0.1
+      const top = s.busy ? 0.32 : 0.22
       for (let y = 0; y < h; y += CELL)
         for (let x = 0; x < w; x += CELL) {
           let field = 0
           for (const c of centres) field += c.r2 / ((x - c.x) ** 2 + (y - c.y) ** 2 + 1)
           // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-          const v = Math.min(1, Math.max(0, (field - 0.55) / 1.6)) * top
-          if (v < 0.006) continue
-          g.globalAlpha = v
-          g.fillRect(x, y, CELL, CELL)
+          const depth = Math.min(1, Math.max(0, (field - 0.55) / 1.6))
+          if (depth < 0.04) continue
+          // Each dot its own life: a pace and a phase drawn from where it sits.
+          const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+          const own = seed - Math.floor(seed)
+          const breath = 0.5 + 0.5 * Math.sin(clock * (1.2 + own * 2) + own * 40)
+          // At work, a wave from its heart through every dot, as tixy's ripples.
+          const ripple = 0.5 + 0.5 * Math.sin(Math.hypot(x - cx, y - cy) / CELL / 1.6 - clock * 2.2)
+          const beat = still ? 0.6 : s.busy ? 0.35 * breath + 0.65 * ripple : breath
+          const side = (CELL - 4) * depth * (0.35 + 0.65 * beat)
+          if (side < 1) continue
+          g.globalAlpha = top * (0.4 + 0.6 * depth)
+          g.fillRect(x + (CELL - side) / 2, y + (CELL - side) / 2, side, side)
         }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
@@ -100,5 +112,7 @@ export default function Shade({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full text-foreground blur-[28px]" />
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
+      // The words' column stays black: the shape shows on its two sides only.
+      style={{ maskImage: 'linear-gradient(to right, black 4%, transparent 22%, transparent 78%, black 96%)' }} />
 }
