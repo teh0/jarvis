@@ -39,29 +39,34 @@ found in five lines, before any question.
 - **`.jarvis/` exists**: list the pieces this map expects that it lacks, and write only
   those. A revision (the session says so): reread each piece against today's code; one that holds,
   one line; one that changed, ask, then rewrite it.
-- **No foundation**: where the project stands decides the chapters — **nothing yet** (an empty repo,
-  an idea), **a start** (code, nothing live), **live** (real users, a production). Decide it from the
-  facts (an empty repo; a CI that deploys; a production config); ask only when they can't tell.
+- **No foundation**: where the project stands decides what each chapter insists on — **nothing yet**
+  (an empty repo, an idea: the product and the technique, then « Créer »), **a start** (code, nothing
+  live), **live** (real users, a production: the rules and the shipping). Decide it from the facts (an
+  empty repo; a CI that deploys; a production config); ask only when they can't tell.
 
 What the team already wrote for an AI is lived experience: each fact still true goes into its piece,
 rechecked, its source named.
 
-## 2. The pieces, and who writes each
+## 2. The chapters, and who writes each
 
-| Chapter | Piece | Skill |
-|---|---|---|
-| Produit | `product.md`, `figma` in `jarvis.yaml` | `jarvis:foundation-product` |
-| Mots du métier | `glossary.md` | `jarvis:domain-modeling` |
-| Règles | `guardrails.md` | `jarvis:foundation-guardrails` |
-| Technique | `architecture.md` | `jarvis:foundation-architecture` |
-| Créer (nothing yet) | the skeleton, no feature | `jarvis:scaffold` |
-| Se connecter | `sign-in.md` | `jarvis:foundation-sign-in` |
-| Livrer | `release.md` | `jarvis:foundation-release` |
-| Rangement, then the door | `cleanup.md`, `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
+| Chapter | For | Its proof | Skill |
+|---|---|---|---|
+| Lecture du projet | an import | — | this map, step 1 |
+| Produit | every project | `.jarvis/product.md` | `jarvis:foundation-product` |
+| Mots du métier | every project | `.jarvis/glossary.md` | `jarvis:domain-modeling` |
+| Règles | every project | `.jarvis/guardrails.md` | `jarvis:foundation-guardrails` |
+| Technique | every project | `.jarvis/architecture.md` | `jarvis:foundation-architecture` |
+| Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
+| Se connecter | every project | `.jarvis/sign-in.md` | `jarvis:foundation-sign-in` |
+| Livrer | every project | `.jarvis/release.md` | `jarvis:foundation-release` |
+| Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
-The chapters are yours to choose and name for this project; drop what it doesn't need. A chapter
-you take loads its skill: its method lives there and only there. A chapter ends when its piece is
-written and committed alone (`docs(jarvis): <piece>`).
+**These chapters, under these names, in this order**, declared all at your first `project_sketch`:
+an import without « Créer », a new project without « Lecture du projet ». One that doesn't apply is
+`skipped`, its reason in `note`; none is invented, none reordered. What you ask inside each is yours.
+A chapter loads its skill: its method lives there and only there. It is `done` when its piece is
+written and committed alone (`docs(jarvis): <piece>`): Jarvis checks the commit, and shows a chapter
+declared done without it as such.
 
 ## Versions
 

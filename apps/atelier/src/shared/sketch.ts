@@ -21,6 +21,8 @@ export type ProjectSketch = {
   parts: SketchPart[]
   tree: SketchLine[]
   todo: string[]
+  /** each chapter declared done, and whether its piece is committed: Jarvis's check, not the session's word */
+  proven?: Record<string, boolean>
 }
 
 export const EMPTY_SKETCH: ProjectSketch = {

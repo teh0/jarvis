@@ -281,6 +281,7 @@
     "conversation": "Conversation",
     "changes": "Modifs",
     "structure": "Structure",
+    "unproven": "Déclaré fait, mais sa pièce n’est pas encore commitée.",
     "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
     "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
     "seeChanges": "Voir les modifs",

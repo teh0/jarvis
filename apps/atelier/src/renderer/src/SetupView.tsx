@@ -104,17 +104,26 @@ export default function SetupView({
           {t('setupSession.title')} · {project.name}
         </span>
         <nav className="mx-auto flex min-w-0 items-center gap-4 overflow-hidden text-note">
-          {sketch.chapters.map((c, i) => (
-            <span
-              key={`${i}:${c.name}`}
-              className={cn('flex shrink-0 items-center gap-1.5', c.state === 'active' ? 'text-foreground' : c.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/50')}
-              title={c.note || undefined}
-            >
-              {c.state === 'active' && <StateIcon state="active" muted size={11} />}
-              {c.state === 'done' && <Check className="size-3" />}
-              {c.name}
-            </span>
-          ))}
+          {sketch.chapters.map((c, i) => {
+            // Declared done, but its piece isn't committed: said, not proven.
+            const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
+            return (
+              <span
+                key={`${i}:${c.name}`}
+                className={cn(
+                  'flex shrink-0 items-center gap-1.5',
+                  c.state === 'active' ? 'text-foreground' : c.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/50',
+                  unproven && 'text-etat-attention-texte',
+                  c.state === 'skipped' && 'line-through',
+                )}
+                title={unproven ? t('setupView.unproven') : c.note || undefined}
+              >
+                {c.state === 'active' && <StateIcon state="active" muted size={11} />}
+                {c.state === 'done' && (unproven ? <StateIcon state="waitingOnYou" size={11} /> : <Check className="size-3" />)}
+                {c.name}
+              </span>
+            )
+          })}
         </nav>
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'conversation' ? null : 'conversation'))}>
           <MessageSquare className="size-3.5" />

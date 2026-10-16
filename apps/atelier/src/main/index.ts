@@ -48,6 +48,7 @@ import {
 } from '../shared/preparation.js'
 import * as demos from './demo.js'
 import * as releases from './release.js'
+import { proofOf } from '../shared/setupChapters.js'
 import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
 import { sketchOf } from '../shared/sketch.js'
 import { refsOf, skillMap } from '../shared/skillMap.js'
@@ -1644,7 +1645,18 @@ app.whenReady().then(() => {
       cwd: join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup'),
     }
   }
-  ipcMain.handle('setupView:sketch', (_e, project: string) => sketchOf(projectSketch(project)))
+  /**
+   * The setup's sketch, as its session declared it, with the proof of each chapter it says is done:
+   * its piece committed in the setup's folder (shared/setupChapters.ts).
+   */
+  ipcMain.handle('setupView:sketch', async (_e, project: string) => {
+    const s = sketchOf(projectSketch(project))
+    const dir = setupDirOf(project)
+    const done = s.chapters.filter((c) => c.state === 'done' && proofOf(c.name))
+    if (!dir || !existsSync(dir) || done.length === 0) return s
+    const found = await repo.committed(dir, done.map((c) => proofOf(c.name)!))
+    return { ...s, proven: Object.fromEntries(done.map((c) => [c.name, found[proofOf(c.name)!] === true])) }
+  })
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())

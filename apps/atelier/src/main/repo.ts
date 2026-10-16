@@ -767,3 +767,19 @@ export async function applyBranch(
     return { ok: false, reason: say(e), url: '' }
   }
 }
+
+/**
+ * Whether each piece is committed in a folder: a path tracked in its HEAD, or « skeleton », a commit
+ * since the base touching more than `.jarvis/` and `AGENTS.md` (the setup's chapters, shared/setupChapters.ts).
+ */
+export async function committed(path: string, pieces: string[]): Promise<Record<string, boolean>> {
+  const out: Record<string, boolean> = {}
+  const base = await baseRef(path).catch(() => '')
+  for (const p of pieces) {
+    if (p === 'skeleton') {
+      const log = base ? await git(path, ['log', '--format=%H', `${base}..HEAD`, '--', '.', ':(exclude).jarvis', ':(exclude)AGENTS.md']).catch(() => '') : ''
+      out[p] = log.trim() !== ''
+    } else out[p] = await git(path, ['ls-files', '--error-unmatch', p]).then(() => true, () => false)
+  }
+  return out
+}

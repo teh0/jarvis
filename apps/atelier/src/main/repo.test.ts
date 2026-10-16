@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { applyBranch, applyPreview, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { applyBranch, applyPreview, committed, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -217,5 +217,28 @@ describe('setupWorktree', () => {
     await setupWorktree(repo, wt, 'jarvis/setup')
     expect(existsSync(join(wt, 'work.txt'))).toBe(true)
     expect(readdirSync(join(home, 'wt')).filter((n) => n.includes('ancien')).length).toBe(0)
+  })
+})
+
+describe('committed', () => {
+  it('counts a piece committed, not one only written; the skeleton once a commit touches more than .jarvis/', async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const home = mkdtempSync(join(tmpdir(), 'proof-'))
+    const repo = join(home, 'repo')
+    execFileSync('mkdir', ['-p', join(repo, '.jarvis')])
+    git(repo, 'init', '-q', '-b', 'main')
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'Départ')
+    const wt = join(home, 'wt')
+    await setupWorktree(repo, wt, 'jarvis/setup')
+    execFileSync('mkdir', ['-p', join(wt, '.jarvis')])
+    writeFileSync(join(wt, '.jarvis', 'product.md'), '# Product\n')
+    writeFileSync(join(wt, '.jarvis', 'glossary.md'), '# Glossary\n')
+    git(wt, 'add', '.jarvis/product.md')
+    git(wt, 'commit', '-qm', 'docs(jarvis): product')
+    expect(await committed(wt, ['.jarvis/product.md', '.jarvis/glossary.md', 'skeleton'])).toEqual({ '.jarvis/product.md': true, '.jarvis/glossary.md': false, skeleton: false })
+    writeFileSync(join(wt, 'package.json'), '{}\n')
+    git(wt, 'add', 'package.json')
+    git(wt, 'commit', '-qm', 'chore: the skeleton')
+    expect((await committed(wt, ['skeleton'])).skeleton).toBe(true)
   })
 })
