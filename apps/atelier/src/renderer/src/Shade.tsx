@@ -62,6 +62,7 @@ export default function Shade({
   motif = 'cells',
   strength = 1,
   clearCentre = true,
+  figure = '',
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -72,9 +73,18 @@ export default function Shade({
   strength?: number
   /** fainter behind a column of words, in the middle (the discussion) */
   clearCentre?: boolean
+  /**
+   * An emoji the AI chose for what it asks (🍳 for the product…): the terrain gathers into its
+   * silhouette, in cells, then lets it go when it's cleared — the AI says, the screen draws.
+   */
+  figure?: string
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
-  const live = useRef({ busy, waiting, pulses: [] as number[] })
+  const live = useRef({ busy, waiting, pulses: [] as number[], figure, since: 0 })
+  if (live.current.figure !== figure) {
+    live.current.figure = figure
+    live.current.since = performance.now()
+  }
   live.current.busy = busy
   live.current.waiting = waiting
 
@@ -110,11 +120,43 @@ export default function Shade({
     // Set at each frame: the terrain's time, and the height above which it shows (lower = more of it).
     let time = 0
     let level = 0.55
+    // The figure's silhouette, read once per figure and size from the emoji drawn off screen: its
+    // opacity at each point. `gather` goes from 0 to 1 as it forms, back as it leaves.
+    let shape: { key: string; w: number; h: number; alpha: Uint8ClampedArray } | null = null
+    let shown = ''
+    let gather = 0
+    const silhouette = (emoji: string, w: number, h: number): void => {
+      const key = `${emoji}:${w}:${h}`
+      if (shape?.key === key) return
+      const off = document.createElement('canvas')
+      off.width = Math.max(1, Math.round(w / 4))
+      off.height = Math.max(1, Math.round(h / 4))
+      const o = off.getContext('2d')
+      if (!o) return
+      const size = Math.min(off.width, off.height) * 0.62
+      o.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
+      o.textAlign = 'center'
+      o.textBaseline = 'middle'
+      o.fillText(emoji, off.width * 0.5, off.height * 0.5)
+      const data = o.getImageData(0, 0, off.width, off.height).data
+      const alpha = new Uint8ClampedArray(off.width * off.height)
+      for (let k = 0; k < alpha.length; k++) alpha[k] = data[k * 4 + 3]
+      shape = { key, w: off.width, h: off.height, alpha }
+    }
+    const inFigure = (x: number, y: number): number => {
+      if (!shape || gather <= 0) return 0
+      const i = Math.min(shape.w - 1, Math.floor(x / 4))
+      const j = Math.min(shape.h - 1, Math.floor(y / 4))
+      return (shape.alpha[j * shape.w + i] / 255) * gather
+    }
     const field = (x: number, y: number): number => {
+      const f = inFigure(x, y)
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
-      return Math.min(1, Math.max(0, (n - level) / 0.22))
+      const t = Math.min(1, Math.max(0, (n - level) / 0.22))
+      // While a figure forms, the terrain around it fades, so the silhouette reads.
+      return Math.max(t * (1 - 0.7 * gather), f)
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
@@ -145,6 +187,13 @@ export default function Shade({
       // The terrain drifts with its clock; at work, and at each thing Jarvis does, more of it shows.
       time = clock * 0.18
       level = 0.56 - swell - pulse * 1.5 - breath
+      // The figure: forms in about a second and a half, dissolves as fast when it's cleared or replaced.
+      if (s.figure && s.figure !== shown) {
+        gather = Math.max(0, gather - dt / 0.6)
+        if (gather === 0) shown = s.figure
+      } else if (s.figure) gather = Math.min(1, gather + dt / 1.5)
+      else gather = Math.max(0, gather - dt / 1.2)
+      if (shown) silhouette(shown, w, h)
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink

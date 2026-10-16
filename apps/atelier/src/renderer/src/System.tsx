@@ -419,25 +419,35 @@ function UseInChat({ motif }: { motif: Motif }): React.JSX.Element {
   )
 }
 
-/** The mockup's interview: a made-up project, five questions, each with its answer and its piece of the plan. */
-const INTERVIEW: { chapter: number; q: string; a: string; piece: { id: string; label: string; value: string; stacks?: string[] } }[] = [
-  { chapter: 0, q: 'En une phrase, que fait ce projet, et pour qui ?', a: 'Une app qui aide les familles à cuisiner en batch le dimanche.', piece: { id: 'product', label: 'Le produit', value: 'Le batch cooking du dimanche, pour les familles' } },
-  { chapter: 1, q: "Qui l'utilise, au quotidien ?", a: 'Les parents qui préparent les repas de la semaine.', piece: { id: 'users', label: 'Qui', value: 'Les parents, une famille par compte' } },
-  { chapter: 1, q: 'Quels sont les écrans qui comptent ?', a: 'Le planning de la semaine, les recettes, la liste de courses.', piece: { id: 'screens', label: 'Les écrans', value: 'Planning · Recettes · Courses' } },
-  { chapter: 2, q: 'Une règle à ne jamais enfreindre ?', a: "Une recette ne s'affiche qu'avec ses quantités pour quatre.", piece: { id: 'rules', label: 'Les règles', value: 'Quantités pour 4, toujours' } },
-  { chapter: 3, q: 'Côté technique, on part sur quoi ?', a: 'Flutter pour l’app, Supabase derrière.', piece: { id: 'tech', label: 'La technique', value: 'Flutter · Supabase', stacks: ['flutter', 'supabase'] } },
+/** The mockup's interview: a made-up project, five questions, each with its answer, its summary line and its figure. */
+const INTERVIEW: { chapter: number; q: string; a: string; sum: string; figure: string; choices?: { stack: string; name: string; why: string; recommended?: boolean }[] }[] = [
+  { chapter: 0, q: 'En une phrase, que fait ce projet, et pour qui ?', a: 'Une app qui aide les familles à cuisiner en batch le dimanche.', sum: 'Le batch cooking du dimanche, pour les familles', figure: '🍳' },
+  { chapter: 1, q: "Qui l'utilise, au quotidien ?", a: 'Les parents qui préparent les repas de la semaine.', sum: 'Les parents, une famille par compte', figure: '👨‍👩‍👧' },
+  { chapter: 1, q: 'Quels sont les écrans qui comptent ?', a: 'Le planning de la semaine, les recettes, la liste de courses.', sum: 'Planning · Recettes · Courses', figure: '📱' },
+  { chapter: 2, q: 'Une règle à ne jamais enfreindre ?', a: "Une recette ne s'affiche qu'avec ses quantités pour quatre.", sum: 'Quantités pour 4, toujours', figure: '⚖️' },
+  {
+    chapter: 3,
+    q: "Pour l'app mobile, on part sur quoi ?",
+    a: 'Flutter',
+    sum: 'App en Flutter',
+    figure: '🧱',
+    choices: [
+      { stack: 'flutter', name: 'Flutter', why: 'Une seule base pour iOS et Android, le studio la connaît.', recommended: true },
+      { stack: 'react', name: 'React Native', why: "Proche du web, si l'équipe vient de React." },
+      { stack: 'swift', name: 'Natif', why: 'Swift et Kotlin : le plus fin, mais deux apps à tenir.' },
+    ],
+  },
 ]
 const CHAPTERS = ["L'idée", 'Le métier', 'Les règles', 'La technique', 'Faire tourner', 'Livrer', 'Prêt']
-/** Where each piece sits on the plan, in % of its box: the product at the heart, the rest around. */
-const SPOT: Record<string, [number, number]> = { product: [50, 20], users: [18, 48], screens: [82, 48], rules: [24, 80], tech: [76, 80] }
 
 /**
  * The setup's interview, rethought (Theo, 2026-10-16: « en termes de disposition, on a moyen de faire
- * un truc beaucoup plus créatif »), a mockup that plays by itself before the real tunnel changes: on the
- * left, the interview as a conversation — Jarvis asks, word by word, your answers on the right, what was
- * said going up; on the right, the project's plan putting itself together, each answer a piece arriving
- * on it, joined by fine lines with crosses where they meet; below, the chapters as a game's level map;
- * behind, the living terrain, swelling at each answer kept.
+ * un truc beaucoup plus créatif »; no overall plan — « je préfère afficher un aperçu du résumé de chaque
+ * phase »), a mockup that plays by itself before the real tunnel changes: on the left, the interview as
+ * a conversation — Jarvis asks, word by word, your answers on the right, a question with choices shown
+ * right there (cards with logos), no window over it; on the right, the summary of each phase — the
+ * current one open, line by line, the ones done folded; below, the chapters as a game's level map;
+ * behind, the living terrain gathering into a figure tied to each question (the AI's emoji).
  */
 function InterviewMockup(): React.JSX.Element {
   const [run, setRun] = useState(0)
@@ -445,88 +455,93 @@ function InterviewMockup(): React.JSX.Element {
   const [beat, setBeat] = useState(0)
   useEffect(() => {
     setBeat(0)
-    const timer = setInterval(() => setBeat((b) => (b >= INTERVIEW.length * 2 ? b : b + 1)), 2600)
+    const timer = setInterval(() => setBeat((b) => (b >= INTERVIEW.length * 2 ? b : b + 1)), 3000)
     return () => clearInterval(timer)
   }, [run])
   const asked = Math.min(INTERVIEW.length, Math.floor(beat / 2) + 1)
   const answered = Math.floor(beat / 2) + (beat % 2)
-  const pieces = INTERVIEW.slice(0, Math.min(answered, INTERVIEW.length)).map((x) => x.piece)
   const current = INTERVIEW[asked - 1]
+  const waitingAnswer = answered < asked
   const chapter = answered >= INTERVIEW.length ? 4 : current.chapter
   const motif = useMotif()
+  const ctx = { cwd: '', links: {}, chatKey: '', project: '' }
   return (
-    <div className="relative grid h-[640px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_72px] bg-black text-foreground">
-      <Shade activity={answered} busy={beat % 2 === 0 && answered < INTERVIEW.length} waiting={false} motif={motif} clearCentre={false} />
-      {/* Left: the interview as a conversation. */}
+    <div className="relative grid h-[680px] grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_72px] bg-black text-foreground">
+      <Shade activity={answered} busy={waitingAnswer} waiting={false} motif={motif} clearCentre={false} figure={waitingAnswer ? current.figure : ''} />
+      {/* Left: the interview as a conversation; a question with choices answered right here. */}
       <div className="relative flex min-h-0 flex-col justify-end gap-4 overflow-hidden px-10 pb-6">
         {INTERVIEW.slice(0, asked).map((x, k) => {
           const last = k === asked - 1
           return (
             <div key={`${run}:${k}`} className={cn('flex flex-col gap-3', !last && 'opacity-45')}>
               <div className="max-w-[86%]">
-                <Words text={x.q} size={last ? 22 : 16} reveal={last ? 'stagger' : 'none'} ctx={{ cwd: '', links: {}, chatKey: '', project: '' }} />
+                <Words text={x.q} size={last ? 20 : 16} reveal={last ? 'stagger' : 'none'} ctx={ctx} />
               </div>
               {k < answered && <p className="anim-arrive max-w-[75%] self-end text-[16px] leading-snug text-foreground/65">{x.a}</p>}
             </div>
           )
         })}
-        <div className="mt-2 flex items-center gap-3 rounded-lg border border-white/[0.12] bg-white/[0.035] px-4 py-3 backdrop-blur-md">
-          <span className="flex-1 text-[15px] text-muted-foreground/60">{answered < INTERVIEW.length ? 'Ta réponse…' : 'Le plan est prêt.'}</span>
-          <span className="rounded-md bg-foreground px-2.5 py-1 font-display text-note text-background">Retenir ↵</span>
-        </div>
-      </div>
-      {/* Right: the plan putting itself together. */}
-      <div className="relative min-h-0 border-l border-white/[0.06]">
-        <span className="absolute top-4 left-5 font-display text-micro tracking-tight text-muted-foreground">Le plan du projet</span>
-        <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-          {pieces
-            .filter((p) => p.id !== 'product')
-            .map((p) => (
-              <line
-                key={`${run}:${p.id}`}
-                x1={`${SPOT.product[0]}%`}
-                y1={`${SPOT.product[1]}%`}
-                x2={`${SPOT[p.id][0]}%`}
-                y2={`${SPOT[p.id][1]}%`}
-                stroke="currentColor"
-                strokeOpacity="0.18"
-                strokeWidth="1"
-                className="anim-arrive"
-              />
+        {waitingAnswer && current.choices ? (
+          <div className="anim-arrive grid grid-cols-3 gap-2.5">
+            {current.choices.map((c, k) => (
+              <div
+                key={c.name}
+                className={cn(
+                  'flex flex-col gap-2 rounded-lg border px-3.5 py-3 backdrop-blur-md',
+                  c.recommended ? 'border-white/[0.3] bg-white/[0.06]' : 'border-white/[0.1] bg-white/[0.025]',
+                )}
+              >
+                <span className="flex items-center gap-2">
+                  <StackLogo stack={c.stack} size={20} />
+                  <span className="text-ui font-medium">{c.name}</span>
+                  <span className="flex-1" />
+                  <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>
+                </span>
+                <span className="text-note leading-snug text-muted-foreground">{c.why}</span>
+                {c.recommended && <span className="font-display text-micro tracking-tight text-muted-foreground">recommandé</span>}
+              </div>
             ))}
-        </svg>
-        {pieces
-          .filter((p) => p.id !== 'product')
-          .map((p) => (
-            <span
-              key={`${run}:+${p.id}`}
-              aria-hidden
-              className="absolute -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] text-foreground/40"
-              style={{ left: `${(SPOT.product[0] + SPOT[p.id][0]) / 2}%`, top: `${(SPOT.product[1] + SPOT[p.id][1]) / 2}%` }}
-            >
-              +
-            </span>
-          ))}
-        {pieces.map((p) => (
-          <div
-            key={`${run}:${p.id}`}
-            className="anim-arrive absolute flex w-[200px] -translate-x-1/2 -translate-y-1/2 flex-col gap-1 rounded-lg border border-white/[0.12] bg-black/70 px-3.5 py-2.5 backdrop-blur-md"
-            style={{ left: `${SPOT[p.id][0]}%`, top: `${SPOT[p.id][1]}%` }}
-          >
-            <span className="font-display text-micro tracking-tight text-muted-foreground">{p.label}</span>
-            <span className="flex items-center gap-2 text-ui leading-snug">
-              {p.stacks?.map((st) => <StackLogo key={st} stack={st} size={16} />)}
-              {p.value}
-            </span>
           </div>
-        ))}
+        ) : (
+          <div className="mt-2 flex items-center gap-3 rounded-lg border border-white/[0.12] bg-white/[0.035] px-4 py-3 backdrop-blur-md">
+            <span className="flex-1 text-[15px] text-muted-foreground/60">{answered < INTERVIEW.length ? 'Ta réponse…' : 'La mise en place continue.'}</span>
+            <span className="rounded-md bg-foreground px-2.5 py-1 font-display text-note text-background">Retenir ↵</span>
+          </div>
+        )}
+      </div>
+      {/* Right: each phase's summary — the current one open, the ones done folded. */}
+      <div className="relative flex min-h-0 flex-col gap-5 overflow-hidden border-l border-white/[0.06] px-7 py-6">
+        {CHAPTERS.slice(0, chapter + 1).map((c, k) => {
+          const lines = INTERVIEW.filter((x, i) => x.chapter === k && i < answered)
+          const open = k === chapter
+          return (
+            <section key={`${run}:${c}`} className="anim-arrive flex flex-col gap-2">
+              <span className="flex items-center gap-2">
+                <StateIcon state={open ? 'active' : 'done'} size={13} muted={!open} />
+                <span className={cn('text-ui font-medium', !open && 'text-muted-foreground')}>{c}</span>
+                {!open && <span className="font-mono text-note text-muted-foreground">{lines.length}</span>}
+              </span>
+              {open &&
+                (lines.length === 0 ? (
+                  <span className="pl-[21px] text-note text-muted-foreground">Rien de décidé encore.</span>
+                ) : (
+                  lines.map((x) => (
+                    <span key={x.q} className="anim-arrive flex gap-2 pl-[21px] text-ui leading-snug text-foreground/85">
+                      <span className="mt-[7px] size-1 shrink-0 bg-foreground/50" />
+                      {x.sum}
+                    </span>
+                  ))
+                ))}
+            </section>
+          )
+        })}
       </div>
       {/* Below: the chapters as a level map. */}
-      <div className="relative col-span-2 flex items-center gap-0 border-t border-white/[0.06] px-8">
+      <div className="relative col-span-2 flex items-center border-t border-white/[0.06] px-8">
         {CHAPTERS.map((c, k) => (
           <div key={c} className="flex flex-1 items-center gap-2.5">
             <StateIcon state={k < chapter ? 'done' : k === chapter ? 'active' : 'pending'} size={14} muted={k > chapter} />
-            <span className={cn('text-ui whitespace-nowrap', k === chapter ? 'text-foreground' : k < chapter ? 'text-foreground/70' : 'text-muted-foreground/60')}>{c}</span>
+            <span className={cn('whitespace-nowrap text-ui', k === chapter ? 'text-foreground' : k < chapter ? 'text-foreground/70' : 'text-muted-foreground/60')}>{c}</span>
             {k < CHAPTERS.length - 1 && <span className={cn('mx-2 h-px flex-1', k < chapter ? 'bg-foreground/40' : 'bg-white/[0.08]')} />}
           </div>
         ))}
