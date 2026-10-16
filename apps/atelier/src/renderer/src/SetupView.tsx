@@ -362,19 +362,21 @@ function Interview({
       {/* The interview as a conversation (Theo, 2026-10-16): Jarvis asks on the left, word by word,
           your answers on the right, the history going up; a question's choices right there. */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-4 px-10 pt-16 pb-8">
-          {/* The way here, fading as it goes up: the question in grey, your answer at the right, read
-              left to right — several choices one under the other. */}
+        {/* A shade under the column of words: the terrain lives on both sides, calmer behind the text. */}
+        <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-5 bg-[radial-gradient(ellipse_at_center,rgb(5_5_5/0.75)_40%,transparent_75%)] px-10 pt-16 pb-8">
+          {/* The way here, as a thread (Theo, 2026-10-16: « l'historique est illisible »): the question
+              in grey, your answer under it on one left edge, tied by a line — several choices one under
+              the other —, fading a little as it goes up. */}
           {past.slice(-8).map((a, k, shown) => (
             <div
               key={`${a.question}:${k}`}
               className="flex flex-col gap-2"
-              style={{ opacity: Math.max(0.25, 0.75 - (shown.length - 1 - k) * 0.08) }}
+              style={{ opacity: Math.max(0.45, 1 - (shown.length - 1 - k) * 0.1) }}
             >
-              <p className="max-w-[86%] text-[16px] leading-snug text-muted-foreground">
+              <p className="text-[15px] leading-snug text-foreground/55">
                 <Inline text={questionParts({ question: a.question, header: a.header } as AskQuestion).question} />
               </p>
-              <div className="flex max-w-[75%] flex-col gap-1 self-end text-left text-[16px] leading-snug text-foreground/85">
+              <div className="flex flex-col gap-1 border-l border-foreground/25 pl-4 text-[16px] leading-snug text-foreground/90">
                 {(readable(a.answer) || '—').split(' · ').map((part, i) => (
                   <span key={i}>
                     <Inline text={part} />
