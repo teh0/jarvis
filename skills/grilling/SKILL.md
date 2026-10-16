@@ -18,7 +18,8 @@ A round asks **the whole frontier at once**, numbered, each question with your r
 you **wait** for the answers.
 
 A question whose answer depends on another question of the same round belongs to the **next** round,
-not this one.
+not this one — and so does one whose **choices** would come from another's answer: asked after it,
+it offers proposals drawn from what the person just said instead of an empty field.
 
 That's the rule that matters most here. One question at a time on a subject that has eight means
 eight interruptions: depth becomes a cost instead of a comfort. Four questions in a round is one
