@@ -35,7 +35,7 @@ export type ChatItem =
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
   | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean }
-  | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string }[] }
+  | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
   /** a remark written to the project's memory: what it says, in one line */
@@ -136,7 +136,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
       kind: 'question',
       id: call.id,
       call,
-      questions: qs.map((q) => ({ header: String(q.header ?? ''), question: String(q.question ?? '') })),
+      questions: qs.map((q) => ({ header: String(q.header ?? ''), question: String(q.question ?? ''), ...(q.box ? { box: String(q.box) } : {}) })),
     })
     return
   }

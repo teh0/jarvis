@@ -89,7 +89,8 @@ Changing what a foundation must hold means a new line here and the same number i
 
 - **Each heading of the chapter's template is a box**, declared `open` as the chapter starts
   (`project_sketch` `boxes`): the repo answers it → `read`, with where; else it is asked →
-  `answered`; nobody knows → `todo`. A question only fills an open box: every run fills the same.
+  `answered`; nobody knows → `todo`. A question only fills an open box, named in its `box`: every
+  run fills the same.
 - **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — the
   whole frontier in one `ask`, each question with your recommendation and its cost.
 - **An answer only the person has** (the idea in their words, who it is for, a link, a name): the

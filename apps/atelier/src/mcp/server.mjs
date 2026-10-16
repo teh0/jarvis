@@ -405,6 +405,11 @@ const TOOLS = [
                 description:
                   'Optional: a brand\'s name when the question is about a tool or a technology ("Figma", "Stripe", "Supabase": the screen draws its logo), else ONE emoji that evokes the subject of the question (🍳 a cooking product, 👥 who uses it, 📱 the screens, ⚖️ a rule, 🧱 the technique, 🔐 auth, 💳 payment). The screen draws it in living cells, in grey, behind the question: choose one recognisable by its outline alone (💡 🚀 📱 🔐 ☕ ⚖️ 🧱); not a round or oval blob (🎨 🍪 🌍 🙂 read as a plain disc), no flags, no composite people.',
               },
+              box: {
+                type: 'string',
+                description:
+                  "During a setup: the box of the chapter's checklist this question fills, its label as declared in project_sketch. The screen ticks it as soon as the person answers.",
+              },
               multiSelect: {
                 type: 'boolean',
                 description:

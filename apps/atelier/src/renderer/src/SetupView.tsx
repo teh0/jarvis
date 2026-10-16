@@ -205,7 +205,7 @@ export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: st
   return { said: said?.kind === 'ai' ? said.text : '', doing, helpers }
 }
 
-type Answered = { header: string; question: string; answer: string }
+type Answered = { header: string; question: string; answer: string; box?: string }
 
 /**
  * Every question asked and its answer, in order: the recap that builds up as the interview goes.
@@ -216,7 +216,7 @@ function answersOf(items: ChatItem[]): Answered[] {
     if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
     // An answer may run on several lines (named links): up to the blank line before the next question.
     const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*([\s\S]+?)(?=\n\s*\n|$)/g)].map((m) => m[1].trim())
-    return i.questions.map((q, k) => ({ header: q.header, question: q.question, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
+    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
   })
 }
 
@@ -493,7 +493,12 @@ function Journey({
   const all = answersOf(s.items)
   const phases = usePhases(project, all, active?.name ?? '')
   const at = Math.max(0, chapters.findIndex((c) => c.name === (active?.name ?? name)))
-  const boxes = (sketch.boxes ?? []).filter((b) => b.chapter === name)
+  // A box ticks as soon as the question naming it is answered (the ask's `box`), without waiting for
+  // the session to redraw its sketch (Theo, 2026-10-17: « les points ne sont pas cochés au fur et à mesure »).
+  const answeredBoxes = new Map(all.filter((a) => a.box && a.answer).map((a) => [a.box as string, a.answer]))
+  const boxes = (sketch.boxes ?? [])
+    .filter((b) => b.chapter === name)
+    .map((b) => (b.state === 'open' && answeredBoxes.has(b.label) ? { ...b, state: 'answered' as const, value: b.value || answeredBoxes.get(b.label)! } : b))
   // Jarvis thinking: its turn running, a command or a subagent still going.
   const working =
     s.busy || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
