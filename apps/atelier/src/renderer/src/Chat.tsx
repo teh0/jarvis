@@ -261,7 +261,6 @@ export default function Chat({
                 folder={d.folder}
                 ask={pendingAsk ?? null}
                 onOpenInside={openInside}
-                onToTerminal={() => project && void window.atelier.discussionMode(project.path, 'terminal')}
                 scene
               />
             ) : d?.alive ? (

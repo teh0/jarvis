@@ -2040,7 +2040,6 @@ export default function TicketCapture({
                           setBrowserAddress(u)
                           show('browser')
                         }}
-                        onToTerminal={() => moveTicketSession('terminal')}
                       />
                     )}
                     {id && terminalShown && !(sessionTab === TICKET && ticketMode !== 'terminal') && (
@@ -2427,7 +2426,6 @@ function TicketChat({
   ask,
   onSession,
   onOpenInside,
-  onToTerminal,
 }: {
   id: string
   chatKey: string
@@ -2438,7 +2436,6 @@ function TicketChat({
   ask: Ask | null
   onSession: (session: string, worktree: string, branch: string) => void
   onOpenInside: (url: string) => void
-  onToTerminal: () => void
 }): React.JSX.Element {
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -2453,5 +2450,5 @@ function TicketChat({
     }
   }, [chatKey])
   if (!ready) return <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
-  return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} onToTerminal={onToTerminal} />
+  return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} />
 }
