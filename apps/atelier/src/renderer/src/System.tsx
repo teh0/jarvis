@@ -465,6 +465,11 @@ function InterviewMockup(): React.JSX.Element {
   const chapter = answered >= INTERVIEW.length ? 4 : current.chapter
   const motif = useMotif()
   const ctx = { cwd: '', links: {}, chatKey: '', project: '' }
+  // The phase shown on the right: the current one, unless a phase done is picked in the map below.
+  const [picked, setPicked] = useState<number | null>(null)
+  useEffect(() => setPicked(null), [run, chapter])
+  const shownPhase = picked ?? chapter
+  const lines = INTERVIEW.filter((x, i) => x.chapter === shownPhase && i < answered)
   return (
     <div className="relative grid h-[680px] grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_72px] bg-black text-foreground">
       <Shade activity={answered} busy={waitingAnswer} waiting={false} motif={motif} clearCentre={false} figure={waitingAnswer ? current.figure : ''} />
@@ -509,39 +514,37 @@ function InterviewMockup(): React.JSX.Element {
           </div>
         )}
       </div>
-      {/* Right: each phase's summary — the current one open, the ones done folded. */}
-      <div className="relative flex min-h-0 flex-col gap-5 overflow-hidden border-l border-white/[0.06] px-7 py-6">
-        {CHAPTERS.slice(0, chapter + 1).map((c, k) => {
-          const lines = INTERVIEW.filter((x, i) => x.chapter === k && i < answered)
-          const open = k === chapter
-          return (
-            <section key={`${run}:${c}`} className="anim-arrive flex flex-col gap-2">
-              <span className="flex items-center gap-2">
-                <StateIcon state={open ? 'active' : 'done'} size={13} muted={!open} />
-                <span className={cn('text-ui font-medium', !open && 'text-muted-foreground')}>{c}</span>
-                {!open && <span className="font-mono text-note text-muted-foreground">{lines.length}</span>}
-              </span>
-              {open &&
-                (lines.length === 0 ? (
-                  <span className="pl-[21px] text-note text-muted-foreground">Rien de décidé encore.</span>
-                ) : (
-                  lines.map((x) => (
-                    <span key={x.q} className="anim-arrive flex gap-2 pl-[21px] text-ui leading-snug text-foreground/85">
-                      <span className="mt-[7px] size-1 shrink-0 bg-foreground/50" />
-                      {x.sum}
-                    </span>
-                  ))
-                ))}
-            </section>
-          )
-        })}
+      {/* Right: one phase's summary — the current one, or the one picked below. The phases' list is
+          the map below, not repeated here (Theo: « pas fan que l'info des phases soit dupliquée »). */}
+      <div className="relative flex min-h-0 flex-col gap-3 overflow-hidden border-l border-white/[0.06] px-7 py-6">
+        <span className="font-display text-micro tracking-tight text-muted-foreground">{shownPhase === chapter ? 'Cette phase' : 'Phase terminée'}</span>
+        <span key={`${run}:${shownPhase}`} className="anim-arrive text-[20px] font-medium">
+          {CHAPTERS[shownPhase]}
+        </span>
+        {lines.length === 0 ? (
+          <span className="text-ui text-muted-foreground">Rien de décidé encore.</span>
+        ) : (
+          lines.map((x) => (
+            <span key={x.q} className="anim-arrive flex gap-2.5 text-[15px] leading-snug text-foreground/85">
+              <span className="mt-[8px] size-1 shrink-0 bg-foreground/50" />
+              {x.sum}
+            </span>
+          ))
+        )}
       </div>
       {/* Below: the chapters as a level map. */}
       <div className="relative col-span-2 flex items-center border-t border-white/[0.06] px-8">
         {CHAPTERS.map((c, k) => (
           <div key={c} className="flex flex-1 items-center gap-2.5">
-            <StateIcon state={k < chapter ? 'done' : k === chapter ? 'active' : 'pending'} size={14} muted={k > chapter} />
-            <span className={cn('whitespace-nowrap text-ui', k === chapter ? 'text-foreground' : k < chapter ? 'text-foreground/70' : 'text-muted-foreground/60')}>{c}</span>
+            <button
+              type="button"
+              disabled={k > chapter}
+              onClick={() => setPicked(k === chapter ? null : k)}
+              className={cn('flex items-center gap-2.5 rounded-md px-1.5 py-1', k <= chapter && 'hover:bg-white/[0.05]', shownPhase === k && 'bg-white/[0.07]')}
+            >
+              <StateIcon state={k < chapter ? 'done' : k === chapter ? 'active' : 'pending'} size={14} muted={k > chapter} />
+              <span className={cn('whitespace-nowrap text-ui', k === chapter ? 'text-foreground' : k < chapter ? 'text-foreground/70' : 'text-muted-foreground/60')}>{c}</span>
+            </button>
             {k < CHAPTERS.length - 1 && <span className={cn('mx-2 h-px flex-1', k < chapter ? 'bg-foreground/40' : 'bg-white/[0.08]')} />}
           </div>
         ))}
