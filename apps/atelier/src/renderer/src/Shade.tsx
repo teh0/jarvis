@@ -140,7 +140,10 @@ export default function Shade({
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink
-      const top = (s.busy ? 0.14 : 0.09) * strength
+      // On a Retina screen the same cells, drawn finer, read paler (Theo, from an external screen to
+      // his Mac's): half as much light again there.
+      const dense = ratio >= 2 ? 1.5 : 1
+      const top = (s.busy ? 0.14 : 0.09) * strength * dense
       if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
