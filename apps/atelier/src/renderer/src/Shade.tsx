@@ -88,7 +88,16 @@ export default function Shade({
   depth?: boolean
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
-  const live = useRef({ busy, waiting, pulses: [] as number[], figure, since: 0 })
+  const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0 })
+  // A key typed in a field of the page: the body glows a little (it listens).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const el = e.target as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && e.key.length === 1) live.current.keys.push(performance.now())
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   if (live.current.figure !== figure) {
     live.current.figure = figure
     live.current.since = performance.now()
@@ -493,6 +502,9 @@ export default function Shade({
       if (!still) clock += dt * pace
       s.pulses = s.pulses.filter((p) => now - p < 1800)
       const pulse = still ? 0 : s.pulses.reduce((n, p) => n + 0.06 * Math.sin(((now - p) / 1800) * Math.PI), 0)
+      // The keys typed: a quick glow, fading in half a second.
+      s.keys = s.keys.filter((p) => now - p < 500)
+      const listen = still ? 0 : Math.min(0.12, s.keys.reduce((n, p) => n + 0.04 * (1 - (now - p) / 500), 0))
       const breath = s.waiting && !still ? 0.05 * Math.sin((now / 1000) * 1.2) : 0
 
       // The terrain drifts with its clock; at work, and at each thing Jarvis does, more of it shows.
@@ -544,7 +556,8 @@ export default function Shade({
           const z1 = -x * sy + m.lz * cy
           const y2 = y * cp - z1 * sp
           const z2 = y * sp + z1 * cp
-          const k = 900 / (900 - z2)
+          // While it waits for you it breathes: a slow, slight swell (Theo: « plus vivant, discret »).
+          const k = (900 / (900 - z2)) * (s.waiting && !still ? 1 + 0.022 * Math.sin((now / 1000) * 1.1) : 1)
           m.tx = w * across + x1 * k
           m.ty = h * rise + y2 * k
           const nx = m.nx * cy + m.nz * sy
@@ -692,7 +705,11 @@ export default function Shade({
         for (const m of movers) {
           const v = seen.get(m)
           if (m.a < 0.01) continue
-          const life = still ? 1 : 0.85 + 0.15 * Math.sin(clock * 1.6 + m.seed)
+          // A cell now and then lights up and falls back, somewhere else each time; and each key you
+          // type sends a faint glow through the body — it listens.
+          const flash = (m.seed * 0.137 + clock * 0.05) % 1
+          const spark = still ? 0 : flash < 0.012 ? Math.sin((flash / 0.012) * Math.PI) * 0.9 : 0
+          const life = still ? 1 : (0.85 + 0.15 * Math.sin(clock * 1.6 + m.seed)) * (1 + spark + listen * 4)
           if (v && Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
             const k = Math.floor((m.ty + m.oy) / CELL) * cols + Math.floor((m.tx + m.ox) / CELL)
             const had = near.get(k)
