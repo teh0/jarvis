@@ -123,7 +123,6 @@ export default function Shade({
     // The figure's silhouette, read once per figure and size from the emoji drawn off screen: its
     // opacity at each point. `gather` goes from 0 to 1 as it forms, back as it leaves.
     let shape: { key: string; w: number; h: number; alpha: Uint8ClampedArray } | null = null
-    let shown = ''
     let gather = 0
     const silhouette = (emoji: string, w: number, h: number): void => {
       const key = `${emoji}:${w}:${h}`
@@ -143,20 +142,65 @@ export default function Shade({
       for (let k = 0; k < alpha.length; k++) alpha[k] = data[k * 4 + 3]
       shape = { key, w: off.width, h: off.height, alpha }
     }
-    const inFigure = (x: number, y: number): number => {
-      if (!shape || gather <= 0) return 0
-      const i = Math.min(shape.w - 1, Math.floor(x / 4))
-      const j = Math.min(shape.h - 1, Math.floor(y / 4))
-      return (shape.alpha[j * shape.w + i] / 255) * gather
+    // The figure's cells, which travel: when the figure changes, each goes from its place in the old
+    // silhouette to one in the new (Theo: « que les cellules bougent, comme un métamorphe »); with no
+    // figure, they scatter back into the terrain and fade.
+    type Mover = { x: number; y: number; tx: number; ty: number; a: number; ta: number; seed: number }
+    let movers: Mover[] = []
+    let moversFor = ''
+    const placesOf = (emoji: string, w: number, h: number): [number, number][] => {
+      silhouette(emoji, w, h)
+      if (!shape) return []
+      const out: [number, number][] = []
+      for (let y = 0; y < h; y += CELL)
+        for (let x = 0; x < w; x += CELL) {
+          const i = Math.min(shape.w - 1, Math.floor((x + CELL / 2) / 4))
+          const j = Math.min(shape.h - 1, Math.floor((y + CELL / 2) / 4))
+          if (shape.alpha[j * shape.w + i] > 110) out.push([x, y])
+        }
+      return out
+    }
+    /** Where a mover stands, to pair old places with new ones without crossing too much: around the centre. */
+    const order = (w: number, h: number) => (p: { x: number; y: number }): number => Math.atan2(p.y - h / 2, p.x - w / 2) * 10000 + Math.hypot(p.x - w / 2, p.y - h / 2)
+    const regroup = (emoji: string, w: number, h: number): void => {
+      const places = emoji ? placesOf(emoji, w, h) : []
+      // New cells come out of the terrain, where it already lives.
+      while (movers.length < places.length) {
+        let x = Math.random() * w
+        let y = Math.random() * h
+        for (let tries = 0; tries < 12 && field(x, y) < 0.25; tries++) {
+          x = Math.random() * w
+          y = Math.random() * h
+        }
+        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100 })
+      }
+      const key = order(w, h)
+      const sortedPlaces = places.map(([x, y]) => ({ x, y })).sort((p, q) => key(p) - key(q))
+      movers.sort((p, q) => key(p) - key(q))
+      // Spread the movers over the places evenly, so the whole silhouette fills as they arrive.
+      const step = movers.length / Math.max(1, sortedPlaces.length)
+      const taken = new Set<number>()
+      sortedPlaces.forEach((p, k) => {
+        const m = movers[Math.min(movers.length - 1, Math.floor(k * step))]
+        taken.add(Math.min(movers.length - 1, Math.floor(k * step)))
+        m.tx = p.x
+        m.ty = p.y
+        m.ta = 1
+      })
+      movers.forEach((m, k) => {
+        if (taken.has(k)) return
+        m.tx = m.x + (Math.random() - 0.5) * 160
+        m.ty = m.y + (Math.random() - 0.5) * 160
+        m.ta = 0
+      })
     }
     const field = (x: number, y: number): number => {
-      const f = inFigure(x, y)
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
       // While a figure forms, the terrain around it fades, so the silhouette reads.
-      return Math.max(t * (1 - 0.7 * gather), f)
+      return t * (1 - 0.7 * gather)
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
@@ -187,13 +231,21 @@ export default function Shade({
       // The terrain drifts with its clock; at work, and at each thing Jarvis does, more of it shows.
       time = clock * 0.18
       level = 0.56 - swell - pulse * 1.5 - breath
-      // The figure: forms in about a second and a half, dissolves as fast when it's cleared or replaced.
-      if (s.figure && s.figure !== shown) {
-        gather = Math.max(0, gather - dt / 0.6)
-        if (gather === 0) shown = s.figure
-      } else if (s.figure) gather = Math.min(1, gather + dt / 1.5)
-      else gather = Math.max(0, gather - dt / 1.2)
-      if (shown) silhouette(shown, w, h)
+      // The figure: its cells travel to it; the terrain around it fades while it's there.
+      gather += ((s.figure ? 1 : 0) - gather) * Math.min(1, dt * 1.5)
+      const wanted = `${s.figure}:${w}:${h}`
+      if (wanted !== moversFor) {
+        moversFor = wanted
+        regroup(s.figure, w, h)
+      }
+      const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
+      const fade = still ? 1 : 1 - Math.exp(-dt * 2.5)
+      for (const m of movers) {
+        m.x += (m.tx - m.x) * glide
+        m.y += (m.ty - m.y) * glide
+        m.a += (m.ta - m.a) * fade
+      }
+      movers = movers.filter((m) => m.ta > 0 || m.a > 0.01)
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink
@@ -260,6 +312,14 @@ export default function Shade({
             g.fillRect(x, y + (12 - tall) / 2, 1.6, tall)
             if (glow) g.shadowBlur = 0
           }
+      // The figure's cells, on top: brighter than the terrain, each wobbling a little on its own.
+      g.fillStyle = ink
+      for (const m of movers) {
+        if (m.a < 0.01) continue
+        const wob = still ? 0 : 0.7
+        g.globalAlpha = Math.min(1, top * 4.5 * m.a)
+        g.fillRect(m.x + 1 + Math.sin(clock * 2 + m.seed) * wob, m.y + 1 + Math.cos(clock * 1.7 + m.seed) * wob, CELL - 2, CELL - 2)
+      }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
     }
