@@ -141,13 +141,13 @@ export default function Shade({
       const o = off.getContext('2d')
       if (!o) return
       // In volume, smaller and higher: the words read below it (Theo: « ça empiète sur la lisibilité »).
-      const size = Math.min(off.width, off.height) * (depth ? 0.46 : 0.62)
+      const size = Math.min(off.width, off.height) * (depth ? 0.36 : 0.62)
       // A brand's name draws its logo (Theo, 2026-10-16: « il ne peut pas afficher le logo de
       // Figma ? »): the same 3,000 brands as the technology cards; anything else is an emoji.
       const logo = logoOf(emoji)
       if (logo) {
         const scale = (size * 0.85) / 24
-        o.setTransform(scale, 0, 0, scale, off.width * 0.5 - 12 * scale, off.height * rise - 12 * scale)
+        o.setTransform(scale, 0, 0, scale, off.width * across - 12 * scale, off.height * rise - 12 * scale)
         o.fillStyle = '#fff'
         o.fill(new Path2D(logo.brand.path))
         o.setTransform(1, 0, 0, 1, 0, 0)
@@ -155,7 +155,7 @@ export default function Shade({
         o.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
         o.textAlign = 'center'
         o.textBaseline = 'middle'
-        o.fillText(emoji, off.width * 0.5, off.height * rise)
+        o.fillText(emoji, off.width * across, off.height * rise)
       }
       const data = o.getImageData(0, 0, off.width, off.height).data
       const alpha = new Uint8ClampedArray(off.width * off.height)
@@ -271,13 +271,13 @@ export default function Shade({
         const gx = (height(k + 1) - height(k - 1)) / (2 * step)
         const gy = (height(k + cols) - height(k - cols)) / (2 * step)
         const n = Math.hypot(gx, gy, 1)
-        const front = { x: x - w / 2, y: y - h * rise, z, nx: -gx / n, ny: -gy / n, nz: 1 / n, tone: toneAt(x, y) }
+        const front = { x: x - w * across, y: y - h * rise, z, nx: -gx / n, ny: -gy / n, nz: 1 / n, tone: toneAt(x, y) }
         return z < step * 0.6 ? [front] : [front, { ...front, z: -z, nz: -1 / n }]
       })
     }
     const regroup = (emoji: string, w: number, h: number): void => {
       const body = depth && emoji ? bodyOf(emoji, w, h) : []
-      const places: [number, number][] = depth ? body.map((b) => [b.x + w / 2, b.y + h * rise]) : emoji ? placesOf(emoji, w, h) : []
+      const places: [number, number][] = depth ? body.map((b) => [b.x + w * across, b.y + h * rise]) : emoji ? placesOf(emoji, w, h) : []
       // In volume, the whole terrain pours into the body (Theo, 2026-10-16: « que toute la forme de
       // Jarvis au repos se transvase dans l'objet »): each of its cells lifts off, as lit as it was,
       // and nothing of it stays behind; it pours back out when the body goes.
@@ -450,7 +450,10 @@ export default function Shade({
       return t * (1 - 0.7 * gather)
     }
     // Where the figure's centre stands, from the top: higher in volume, above the words.
-    const rise = depth ? 0.34 : 0.5
+    const rise = depth ? 0.42 : 0.5
+    // In volume it stands at the right, beside the words at the top left (Theo, 2026-10-16: the text
+    // « en haut de la page »): they never cross.
+    const across = depth ? 0.76 : 0.5
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     // Its own clock, faster while it works: speeding up never makes it jump.
@@ -471,8 +474,8 @@ export default function Shade({
       const dt = Math.min(0.1, (now - before) / 1000)
       before = now
       work += ((s.busy && !still ? 1 : 0) - work) * Math.min(1, dt * 1.5)
-      wave.x = w / 2
-      wave.y = h * 0.4
+      wave.x = w * across
+      wave.y = h * rise
       wave.r = (((now / 1000) % 2.4) / 2.4) * Math.hypot(w, h) * 0.7
       pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
       // At work it stirs, but stays airy: a terrain that fills everything reads as nothing happening.
@@ -532,7 +535,7 @@ export default function Shade({
           const y2 = y * cp - z1 * sp
           const z2 = y * sp + z1 * cp
           const k = 900 / (900 - z2)
-          m.tx = w / 2 + x1 * k
+          m.tx = w * across + x1 * k
           m.ty = h * rise + y2 * k
           const nx = m.nx * cy + m.nz * sy
           const nz1 = -m.nx * sy + m.nz * cy
@@ -704,9 +707,9 @@ export default function Shade({
       style={
         clearCentre
           ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }
-          : // In volume the words sit low: behind them, a third of itself.
+          : // In volume the words sit at the left: behind them, a third of itself.
             depth
-            ? { maskImage: 'linear-gradient(to bottom, black 40%, rgb(0 0 0 / 0.3) 62%, rgb(0 0 0 / 0.3) 100%)' }
+            ? { maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.35) 0%, rgb(0 0 0 / 0.35) 45%, black 68%)' }
             : undefined
       }
     />

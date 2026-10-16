@@ -381,7 +381,7 @@ function Interview({
       )}
       <div className={cn('relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto transition-opacity duration-500', stage && 'pointer-events-none opacity-0')}>
         {/* A shade under the column of words: the terrain lives on both sides, calmer behind the text. */}
-        <div className="mx-auto my-auto flex w-full max-w-[760px] flex-col gap-5 bg-[radial-gradient(ellipse_at_center,rgb(5_5_5/0.75)_40%,transparent_75%)] px-10 pt-16 pb-8">
+        <div className="mr-auto ml-[6%] flex w-full max-w-[640px] flex-col gap-5 bg-[radial-gradient(ellipse_at_center,rgb(5_5_5/0.75)_40%,transparent_75%)] px-10 pt-[9vh] pb-8">
           {canBack && (
             <div className="flex items-center gap-4 text-ui text-muted-foreground">
               <button type="button" onClick={back} disabled={!canBack} className="hover:text-foreground disabled:opacity-40">
