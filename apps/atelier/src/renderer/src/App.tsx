@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import type { BoardSummary } from '../../shared/board'
@@ -360,8 +361,12 @@ export default function App(): React.JSX.Element {
     window.atelier.repoLinks(slugs).then((l) => setRepoLinks(new Map(l.map((x) => [x.slug, x]))))
   }, [projects])
 
+  // The rail open, its column runs up to the window's top and the bar only covers it: the page
+  // starts at the top, level with the window's buttons — no empty band over it (Theo, 2026-10-16).
+  // Folded, the rail is too narrow for the window's buttons: the bar spans the width, as before.
+  const merged = railOpen && !settingsOpen
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
           loses its clicks, even when painted on top. So it only covers the
           title block — a centered dialog can no longer land on it and lose
@@ -372,12 +377,15 @@ export default function App(): React.JSX.Element {
           bar is the drag zone — handled by the OS, so anything placed on it
           must explicitly opt out, or it loses its clicks. */}
       <header
-        className="relative flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5"
+        className={cn(
+          'flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5',
+          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : 'relative',
+        )}
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
         {/* The sidebar's line, carried up to the window's top: the bar has no line of its own
             under it any more, so the rail reads as one column from top to bottom. */}
-        {!settingsOpen && (
+        {!settingsOpen && !merged && (
           <span
             aria-hidden
             className="pointer-events-none absolute top-0 bottom-0 w-px bg-sidebar-border transition-[left] duration-200 ease-linear"
@@ -406,7 +414,8 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <MiniPlayer />
+          {/* With the rail open, the player lives at its foot (there's no room up here). */}
+          {!merged && <MiniPlayer />}
           <ThemeToggle />
           <Button
             variant="ghost"
@@ -455,6 +464,8 @@ export default function App(): React.JSX.Element {
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
+              underBar={merged}
+              foot={merged ? <MiniPlayer /> : null}
             >
               <Discussions
                 projects={projects ?? []}

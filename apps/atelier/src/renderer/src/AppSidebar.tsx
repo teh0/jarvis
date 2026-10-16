@@ -47,6 +47,8 @@ export default function AppSidebar({
   onSettings,
   onSearch,
   ticketOpen,
+  underBar = false,
+  foot,
   update,
   children,
 }: {
@@ -64,12 +66,17 @@ export default function AppSidebar({
   onSearch: () => void
   /** a ticket is open: clicking its page closes it */
   ticketOpen: boolean
+  /** the window's bar lies over the rail's top (the rail runs up to the window's top) */
+  underBar?: boolean
+  /** at the rail's foot, above Réglages: the player, when the bar has no room for it */
+  foot?: React.ReactNode
 }): React.JSX.Element {
   return (
     /* "icon", not "offcanvas": collapsed, the rail keeps its icons. Hiding the
        whole navigation to save space makes you lose track of where you are —
        and you have to reopen it to move around. */
     <Sidebar collapsible="icon" className="border-r">
+      {underBar && <div aria-hidden className="h-10 shrink-0" />}
       <SidebarContent>
         {/* Jarvis first, then the search, as entries of the rail (Theo, 2026-10-16, after Conductor). */}
         <SidebarGroup className="px-2 pt-1 pb-0">
@@ -123,6 +130,7 @@ export default function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">
+        {foot && <div className="px-1 pb-1 group-data-[collapsible=icon]:hidden">{foot}</div>}
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={onSettings} tooltip={t('appSidebar.settings')} className={MENU_BUTTON_CLASS}>
