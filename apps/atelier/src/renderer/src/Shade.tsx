@@ -141,7 +141,7 @@ export default function Shade({
       const o = off.getContext('2d')
       if (!o) return
       // In volume, smaller and higher: the words read below it (Theo: « ça empiète sur la lisibilité »).
-      const size = Math.min(off.width, off.height) * (depth ? 0.36 : 0.62)
+      const size = Math.min(off.width, off.height) * (depth ? 0.3 : 0.62)
       // A brand's name draws its logo (Theo, 2026-10-16: « il ne peut pas afficher le logo de
       // Figma ? »): the same 3,000 brands as the technology cards; anything else is an emoji.
       const logo = logoOf(emoji)
@@ -453,7 +453,7 @@ export default function Shade({
     const rise = depth ? 0.42 : 0.5
     // In volume it stands at the right, beside the words at the top left (Theo, 2026-10-16: the text
     // « en haut de la page »): they never cross.
-    const across = depth ? 0.76 : 0.5
+    const across = depth ? 0.8 : 0.5
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     // Its own clock, faster while it works: speeding up never makes it jump.
