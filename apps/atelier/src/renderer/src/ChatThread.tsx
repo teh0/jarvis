@@ -490,8 +490,8 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   )
 }
 
-function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
+function CallLine({ call, cwd, unfolded = false }: { call: ToolCall; cwd: string; unfolded?: boolean }): React.JSX.Element {
+  const [open, setOpen] = useState(unfolded)
   const Icon = ICONS[categoryOf(call.name)]
   return (
     <div className="anim-arrive">
@@ -1028,17 +1028,34 @@ function Scene({
         </div>
         <div className="relative">{composer}</div>
       </div>
-      <Panel open={open} title={ask ? t('chatView.scene.question') : shown?.kind === 'code' ? t('chatView.scene.code') : step && stepState(step) === 'active' ? t('chatView.scene.working') : t('chatView.scene.done')} onClose={ask ? undefined : close}>
+      <Panel
+        open={open}
+        title={
+          ask
+            ? t('chatView.scene.question')
+            : shown?.kind === 'code'
+              ? t('chatView.scene.code')
+              : step && (stepState(step) === 'active' || (s.busy && step.id === latest?.id))
+                ? t('chatView.scene.working')
+                : t('chatView.scene.done')
+        }
+        onClose={ask ? undefined : close}
+      >
         {ask ? (
           <QuestionCard key={ask.qid} ask={ask} folderId={folder} />
         ) : shown?.kind === 'code' ? (
           <Prose text={`\`\`\`${shown.lang}\n${shown.code}\n\`\`\``} links={ctx.links} />
         ) : (
-          step?.work.map((w) => (
-            <div key={w.id} className="flex min-w-0 flex-col anim-arrive">
-              <Item item={w} ctx={ctx} />
-            </div>
-          ))
+          // Everything unfolded here: the panel is where the work is read.
+          step?.work.map((w) =>
+            w.kind === 'tools' ? (
+              w.calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} unfolded />)
+            ) : (
+              <div key={w.id} className="flex min-w-0 flex-col anim-arrive">
+                <Item item={w} ctx={ctx} />
+              </div>
+            ),
+          )
         )}
       </Panel>
     </div>

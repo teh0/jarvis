@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react'
  * défile et une forme organique en fond, dans la pénombre, qui bouge quand elle travaille »). One
  * large body, soft-edged, drawn in fine square cells so it stays of Jarvis's world: a few blobs
  * that drift and merge (metaballs). Tried blurred, as dots, as squares of living sizes: Theo kept
- * this one. At rest it barely drifts; while Jarvis works it stirs and swells
+ * this one — faint, and fainter still behind the words, which it made hard to read. At rest it barely drifts; while Jarvis works it stirs and swells
  * a little, each thing it does sending a pulse through it; while it waits for you, it breathes
  * slowly. Never brighter than a shadow: the words in front are what you read.
  */
@@ -84,7 +84,7 @@ export default function Shade({
       }))
       g.clearRect(0, 0, w, h)
       g.fillStyle = getComputedStyle(canvas).color
-      const top = s.busy ? 0.16 : 0.11
+      const top = s.busy ? 0.09 : 0.06
       for (let y = 0; y < h; y += CELL)
         for (let x = 0; x < w; x += CELL) {
           let field = 0
@@ -102,5 +102,13 @@ export default function Shade({
     return () => cancelAnimationFrame(frame)
   }, [])
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full text-foreground" />
+  return (
+    <canvas
+      ref={ref}
+      aria-hidden
+      className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
+      // Behind the words it is a quarter of itself: it lives on their two sides.
+      style={{ maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }}
+    />
+  )
 }
