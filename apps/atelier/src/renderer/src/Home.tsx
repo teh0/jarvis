@@ -255,7 +255,7 @@ function Card({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <GlassCard className="min-w-0 overflow-hidden">
+    <GlassCard className="min-w-0">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         {count !== undefined && <span className="font-mono text-note text-muted-foreground">{count}</span>}
