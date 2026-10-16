@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
 import StackLogo from './StackLogo'
+import { stackInfo } from '../../shared/stacks'
 import { t } from '../../shared/i18n'
 
 export type AskQuestion = {
@@ -20,7 +21,7 @@ export type AskQuestion = {
   multiSelect?: boolean
   /** a field for the answer, when it is a piece of information (a link) */
   input?: { kind: 'link' | 'text'; placeholder?: string }
-  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[] }[]
+  options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; group?: string }[]
 }
 
 /** The agent sticks "(recommandé)" in the label; the card says it its own way. */
@@ -144,6 +145,17 @@ export function AskView({
   const answer = field ? own.trim() : own.trim() || (multi ? many.join(' · ') : chosen)
   // A choice between technologies shows their logos, the choices side by side as cards (Theo, 2026-10-14).
   const cards = q.options.some((o) => (o.stacks ?? []).length > 0)
+  // A wide choice the agent laid out as a catalogue (Theo, 2026-10-16): its recommendation up front,
+  // the rest by family below, with a search.
+  const catalogue = q.options.length > 6 && q.options.some((o) => o.group)
+  const upFront = catalogue ? q.options.filter((o, k) => (o.recommended === true || (!q.options.some((x) => x.recommended) && k < 3))) : q.options
+  const pickName = (name: string): void => {
+    if (multi) toggle(name)
+    else setChosen(name)
+    setOwn('')
+    setWriting(false)
+  }
+  const isPicked = (name: string): boolean => !own.trim() && (multi ? many.includes(name) : chosen === name)
   const box = useRef<HTMLDivElement>(null)
   // The keys work at once — unless one is typing elsewhere.
   useEffect(() => {
@@ -225,7 +237,8 @@ export function AskView({
         </div>
       ) : (
       <div role={multi ? 'group' : 'radiogroup'} className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
-        {q.options.map((o, k) => {
+        {upFront.map((o) => {
+          const k = q.options.indexOf(o)
           const name = optionLabel(o.label)
           const picked = !own.trim() && (multi ? many.includes(name) : chosen === name)
           const advised = multi ? o.recommended === true : k === recommended
@@ -329,6 +342,8 @@ export function AskView({
 
       )}
 
+      {catalogue && !field && <Catalogue options={q.options.filter((o) => !upFront.includes(o))} isPicked={isPicked} pick={pickName} multi={multi} />}
+
       {/* The context: its first paragraph says why it's asked; the rest is there to check. */}
       {lead && !bare && (
         <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
@@ -375,6 +390,78 @@ export function AskView({
           <Shortcut keys="⌘↵" />
         </Button>
       </div>
+    </div>
+  )
+}
+
+/**
+ * The rest of a catalogue, below the recommendation: by family, each choice a compact tile with its
+ * logo and its sentence, a search across them. Picked the same way as the choices up front.
+ */
+function Catalogue({
+  options,
+  isPicked,
+  pick,
+  multi,
+}: {
+  options: AskQuestion['options']
+  isPicked: (name: string) => boolean
+  pick: (name: string) => void
+  multi: boolean
+}): React.JSX.Element {
+  const [query, setQuery] = useState('')
+  const q = query.trim().toLowerCase()
+  const shown = options.filter((o) => !q || `${o.label} ${o.why ?? ''} ${o.group ?? ''} ${(o.stacks ?? []).join(' ')}`.toLowerCase().includes(q))
+  const groups = [...new Set(shown.map((o) => o.group || t('questionDialog.otherGroup')))]
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <span className="text-note font-medium text-muted-foreground">{t('questionDialog.catalogue', { count: options.length })}</span>
+        <span className="h-px flex-1 bg-border" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('questionDialog.search')}
+          className="h-7 w-44 rounded-md border bg-transparent px-2 text-ui outline-none placeholder:text-muted-foreground focus:border-foreground/40"
+        />
+      </div>
+      {groups.map((g) => (
+        <div key={g} className="flex flex-col gap-1.5">
+          <span className="text-micro font-medium tracking-wide text-muted-foreground uppercase">{g}</span>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5">
+            {shown
+              .filter((o) => (o.group || t('questionDialog.otherGroup')) === g)
+              .map((o) => {
+                const name = optionLabel(o.label)
+                const picked = isPicked(name)
+                return (
+                  <button
+                    key={o.label}
+                    type="button"
+                    role={multi ? 'checkbox' : 'radio'}
+                    aria-checked={picked}
+                    onClick={() => pick(name)}
+                    title={o.why ?? ''}
+                    className={cn(
+                      'flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors',
+                      picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
+                    )}
+                  >
+                    {(o.stacks ?? []).length > 0 && stackInfo(o.stacks![0]) ? (
+                      <StackLogo stack={o.stacks![0]} size={16} />
+                    ) : (
+                      <span className={cn('size-3.5 shrink-0 border', multi ? 'rounded-[3px]' : 'rounded-full', picked && 'border-transparent bg-foreground')} />
+                    )}
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-ui font-medium">{name}</span>
+                      {o.why && <span className="truncate text-note text-muted-foreground">{o.why}</span>}
+                    </span>
+                  </button>
+                )
+              })}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

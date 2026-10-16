@@ -165,7 +165,7 @@ export type Ask = {
     /** a field for the answer, when it is a piece of information (a link) */
     input?: { kind: 'link' | 'text'; placeholder?: string }
     /** `why`, `cost`, `recommended` from Jarvis's ask tool; Claude Code's own tool gives `description` only */
-    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[] }[]
+    options: { label: string; description?: string; why?: string; cost?: string; recommended?: boolean; stacks?: string[]; group?: string }[]
   }[]
 }
 

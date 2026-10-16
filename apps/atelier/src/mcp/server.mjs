@@ -411,13 +411,16 @@ const TOOLS = [
               options: {
                 type: 'array',
                 minItems: 1,
+                description:
+                  'Two or three, usually. For a wide choice (technologies, libraries, services), a catalogue: many options, each with its `group`, your recommendation first; the screen puts the recommended up front and the rest by group, with a search.',
                 items: {
                   type: 'object',
                   properties: {
                     label: { type: 'string', description: 'the choice, in a few words' },
                     why: { type: 'string', description: 'one sentence: why take it' },
                     cost: { type: 'string', description: 'one sentence: what it costs if followed' },
-                    recommended: { type: 'boolean', description: 'true on your recommendation, and on one choice only' },
+                    recommended: { type: 'boolean', description: 'true on your recommendation: one choice, or each you advise when multiSelect' },
+                    group: { type: 'string', description: 'in a catalogue: its family, in the person\'s language ("Mobile", "Backend", "Paiement")' },
                     stacks: {
                       type: 'array',
                       items: { type: 'string' },
