@@ -502,16 +502,10 @@ function Journey({
       {/* Where we are: the chapter's rank, and a cell per chapter. */}
       <div className="flex flex-col gap-2.5">
         <span className="font-mono text-note text-muted-foreground">{t('setupView.stage', { n: at + 1, total: chapters.length })}</span>
-        <div className="flex gap-1">
+        {/* In Jarvis's own cells: a state icon per chapter, the same as everywhere. */}
+        <div className="flex items-center gap-2">
           {chapters.map((c) => (
-            <span
-              key={c.name}
-              title={c.name}
-              className={cn(
-                'h-1.5 flex-1',
-                c.state === 'done' ? 'bg-etat-succes/70' : c.state === 'active' ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.08]',
-              )}
-            />
+            <StateIcon key={c.name} state={c.state as 'pending' | 'active' | 'done'} size={14} muted={c.state === 'pending'} />
           ))}
         </div>
       </div>
@@ -523,7 +517,7 @@ function Journey({
           if (open && c.name === open.name)
             return (
             <section key={open.name} className={cn(
-                  'anim-arrive relative my-2 flex flex-col gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4',
+                  'anim-arrive relative my-3 flex flex-col gap-4 border border-white/[0.06] bg-white/[0.015] p-4',
                   // While Jarvis thinks, a light runs round its edge (Theo, 2026-10-16).
                   working && open.state === 'active' && 'contour-actif',
                 )}>
@@ -535,10 +529,19 @@ function Journey({
                   </span>
                 )}
               </div>
+              {/* Crosses at its corners, the frame's mark; its gauge, a cell per box. */}
+              {(['-top-[6px] -left-[4px]', '-top-[6px] -right-[4px]', '-bottom-[5px] -left-[4px]', '-bottom-[5px] -right-[4px]'] as const).map((at) => (
+                <span key={at} aria-hidden className={cn('pointer-events-none absolute font-mono text-[11px] leading-[11px] text-foreground/40', at)}>
+                  +
+                </span>
+              ))}
               {boxes.length > 0 && (
-                <div className="flex gap-0.5">
+                <div className="flex gap-[3px]">
                   {boxes.map((b) => (
-                    <span key={b.label} className={cn('h-1 flex-1', b.state === 'read' || b.state === 'answered' ? 'bg-foreground/60' : b.state === 'todo' ? 'bg-etat-attention/50' : 'bg-white/[0.08]')} />
+                    <span
+                      key={b.label}
+                      className={cn('size-[7px]', b.state === 'read' || b.state === 'answered' ? 'bg-foreground/70' : b.state === 'todo' ? 'bg-etat-attention/60' : 'bg-white/[0.1]')}
+                    />
                   ))}
                 </div>
               )}

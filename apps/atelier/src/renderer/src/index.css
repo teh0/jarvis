@@ -737,7 +737,6 @@ a .mot { display: inline; }
   position: absolute;
   inset: -1px;
   padding: 1px;
-  border-radius: inherit;
   background: conic-gradient(from var(--contour), transparent 0deg, transparent 250deg, color-mix(in oklab, var(--etat-actif) 70%, white) 320deg, transparent 360deg);
   mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   animation: contour 3.2s linear infinite;
