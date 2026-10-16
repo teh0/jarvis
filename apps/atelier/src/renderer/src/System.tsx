@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Cpu, FolderGit2, House, ListTodo, MessagesSquare, Moon, Plus, Rocket, Search, SquareTerminal, Wallet } from '@/components/design/icons'
 import { cn } from 'cn'
+import { Frame } from '@/components/design/frame'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
@@ -149,6 +150,18 @@ export default function System(): React.JSX.Element {
         </Section>
 
         <Section title={t('system.components')}>
+          <Pair label={t('system.frame')}>
+            <div className="grid grid-cols-2 gap-6 p-2">
+              <Frame className="flex flex-col gap-2">
+                <span className="text-[18px] font-medium">{t('system.frameTitle')}</span>
+                <span className="text-ui text-muted-foreground">{t('system.frameText')}</span>
+              </Frame>
+              <Frame thinking className="flex flex-col gap-2">
+                <span className="text-[18px] font-medium">{t('system.frameThinking')}</span>
+                <span className="text-ui text-muted-foreground">{t('system.frameText')}</span>
+              </Frame>
+            </div>
+          </Pair>
           <Pair label={t('system.buttons')}>
             {/* Over the tissue: the glass shows what lives beneath. */}
             <div className="relative overflow-hidden border p-6">

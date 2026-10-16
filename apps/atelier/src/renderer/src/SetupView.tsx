@@ -7,6 +7,7 @@ import type { ChatItem } from '../../shared/chat'
 import { EMPTY_SKETCH, type ProjectSketch } from '../../shared/sketch'
 import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
+import { Frame } from '@/components/design/frame'
 import { Button } from '@/components/ui/button'
 import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
@@ -508,11 +509,7 @@ function Journey({
         {chapters.map((c) => {
           if (open && c.name === open.name)
             return (
-            <section key={open.name} className={cn(
-                  'anim-arrive relative my-3 flex flex-col gap-4 border border-white/[0.06] bg-white/[0.015] p-4',
-                  // While Jarvis thinks, a light runs round its edge (Theo, 2026-10-16).
-                  working && open.state === 'active' && 'contour-actif',
-                )}>
+            <Frame key={open.name} thinking={working && open.state === 'active'} className="anim-arrive my-3 flex flex-col gap-4">
               <div className="flex items-start gap-3">
                 <span className="min-w-0 flex-1 text-[20px] leading-tight font-medium">{open.name}</span>
                 {boxes.length > 0 && (
@@ -521,12 +518,7 @@ function Journey({
                   </span>
                 )}
               </div>
-              {/* Crosses at its corners, the frame's mark; its gauge, a cell per box. */}
-              {(['-top-[6px] -left-[4px]', '-top-[6px] -right-[4px]', '-bottom-[5px] -left-[4px]', '-bottom-[5px] -right-[4px]'] as const).map((at) => (
-                <span key={at} aria-hidden className={cn('pointer-events-none absolute font-mono text-[11px] leading-[11px] text-foreground/40', at)}>
-                  +
-                </span>
-              ))}
+              {/* Its gauge, a cell per box. */}
               {boxes.length > 0 && (
                 <div className="flex gap-[3px]">
                   {boxes.map((b) => (
@@ -543,7 +535,7 @@ function Journey({
                 </p>
               )}
               <Chapter boxes={boxes} lines={all.filter((a) => (phases[a.question] ?? active?.name) === open.name)} />
-            </section>
+            </Frame>
             )
           const reached = c.state === 'done' || c.state === 'active'
           const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
