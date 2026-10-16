@@ -246,14 +246,16 @@ export default function NewTicketDialog({
                       <ImagePlus className="size-4 text-trait" />
                     )}
                   </div>
-                  <button
+                  <Button
+                    variant="outline"
+                    size="icon-xs"
                     onClick={() => setImages((l) => l.filter((_, k) => k !== i))}
                     title={t('newTicketDialog.removeCapture')}
                     aria-label={t('newTicketDialog.removeCapture')}
-                    className="absolute -right-1.5 -top-1.5 rounded-full border bg-background p-0.5 opacity-0 transition-opacity group-hover/img:opacity-100 focus-visible:opacity-100"
+                    className="absolute -right-1.5 -top-1.5 size-5 bg-background opacity-0 transition-opacity group-hover/img:opacity-100 focus-visible:opacity-100"
                   >
                     <X className="size-3" />
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>

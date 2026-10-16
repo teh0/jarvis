@@ -25,6 +25,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { ProjectIcon } from '@/components/design/projectIcon'
+import { Button } from '@/components/ui/button'
 
 export type PastDiscussion = Awaited<ReturnType<typeof window.atelier.discussions>>[number]
 
@@ -90,13 +91,15 @@ export default function Discussions({
         <span className="flex-1 truncate">{filtered ? filtered.name : t('discussions.title')}</span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button
-              className={cn('grid size-5 place-items-center rounded hover:bg-sidebar-accent', filtered && 'text-sidebar-foreground')}
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              className={cn('size-5 hover:bg-sidebar-accent', filtered && 'text-sidebar-foreground')}
               aria-label={t('discussions.filter')}
               title={t('discussions.filter')}
             >
               {filtered ? <ProjectIcon project={filtered.path} name={filtered.name} size={14} /> : <ListFilter className="size-3.5" />}
-            </button>
+            </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="min-w-[200px]">
             <DropdownMenuItem onSelect={() => setFilter('')} className="gap-2 text-ui">
@@ -114,14 +117,16 @@ export default function Discussions({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <button
-          className="grid size-5 place-items-center rounded hover:bg-sidebar-accent"
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="size-5 hover:bg-sidebar-accent"
           onClick={() => onNew(filtered?.path ?? null)}
           aria-label={t('discussions.new')}
           title={t('discussions.new')}
         >
           <Plus className="size-3.5" />
-        </button>
+        </Button>
       </SidebarGroupLabel>
       <SidebarGroupContent className="min-h-0 overflow-y-auto">
         <SidebarMenu className="gap-px">
