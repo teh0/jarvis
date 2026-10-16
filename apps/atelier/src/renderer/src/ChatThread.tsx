@@ -866,7 +866,7 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? 'flex-1 text-[19px] leading-snug placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? 'flex-1 text-[16px] leading-snug placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
           {scene &&
             (busy && !ready ? (
@@ -970,7 +970,7 @@ function Scene({
   // so who speaks reads at a glance (Theo, 2026-10-16).
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
     <div key={key} className="max-w-[78%] self-start">
-      <Words text={text} size={22} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+      <Words text={text} size={18} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
@@ -1001,7 +1001,7 @@ function Scene({
       : [
           <div key={w.id} className="flex max-w-[78%] flex-col gap-1 self-start">
             {w.questions.map((q, k) => (
-              <p key={k} className="text-[22px] leading-[1.45] text-foreground/80">
+              <p key={k} className="text-[18px] leading-[1.45] text-foreground/80">
                 {q.header && <span className="mr-3 align-middle font-display text-note tracking-tight text-muted-foreground">{q.header}</span>}
                 {q.question}
               </p>
@@ -1038,10 +1038,10 @@ function Scene({
             {s.items.length === 0 && !s.streaming && <p className="font-display text-[30px] leading-tight tracking-tight text-muted-foreground">{t('chatView.empty')}</p>}
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
-            {blocks(before, 22)}
+            {blocks(before, 18)}
             {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
-            {[...blocks(turn, 22), ...(writing ? [big(s.streaming, writing, true)] : [])]}
-            {ask && <p className="anim-arrive self-end text-[19px] text-etat-attention-texte">{t('chatView.scene.answerThere')} →</p>}
+            {[...blocks(turn, 18), ...(writing ? [big(s.streaming, writing, true)] : [])]}
+            {ask && <p className="anim-arrive self-end text-[16px] text-etat-attention-texte">{t('chatView.scene.answerThere')} →</p>}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
           </div>
         </div>
@@ -1074,7 +1074,7 @@ function Scene({
 /** Your words in the scene: on the right, on less than three quarters of the width, no bubble. */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[19px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
+    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[16px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
       {text}
     </p>
   )
