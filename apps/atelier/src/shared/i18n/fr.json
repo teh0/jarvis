@@ -1403,6 +1403,7 @@
     "readAll": "Lire la demande",
     "tasksDone": "{{done}} tâches sur {{total}}",
     "write": "Écrire à Jarvis",
+    "helper": "sous-agent",
     "toBench": "Revenir à l'établi",
     "toStory": "Essayer le fil"
   },

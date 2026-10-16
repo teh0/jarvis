@@ -1816,6 +1816,7 @@ export default function TicketCapture({
             folder={id}
             ask={turn ?? null}
             chapters={ticketThread.chapters}
+            now={ticketThread.now}
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
             plan={routePlan}
             request={body}
