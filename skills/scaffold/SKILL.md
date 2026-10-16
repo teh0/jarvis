@@ -24,8 +24,9 @@ anything.
 
 ## 2. Create each part
 
-With its official generator, at today's version (`flutter create`, `create-next-app`,
-`supabase init`, `npm init`…), never a skeleton copied from another project. A tool missing on the
+Each part a folder of the one repository, created with its official generator, at today's version
+(`flutter create`, `create-next-app`, `supabase init`, `npm init`…), never a skeleton copied from
+another project; the workspace tooling `architecture.md` chose (a JS workspace, a root command). A tool missing on the
 Mac: say which, install it on a yes. Then the convention's wiring: dependency injection, router,
 theme, the environment's config (`.env.example`, no secret), lint and format, the test runner, a CI
 that runs them on each PR. **Done when** each part builds and its test run passes.
