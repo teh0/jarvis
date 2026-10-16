@@ -14,7 +14,7 @@ import QuestionCard from './QuestionCard'
 import Shade, { useMotif } from './Shade'
 import { nowOf } from './SetupView'
 import { phasesOf } from './TicketStage'
-import { QuestBand } from './QuestView'
+import { PhaseCells } from './PhaseCells'
 import { targetOf, verbOf } from './ChatThread'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
@@ -101,7 +101,7 @@ export default function TicketStory({
           {/* The phases in time, as before (Theo, 2026-10-17: « dommage de perdre la vue en graph »). */}
           {chapters.length > 0 && (
             <div className="sticky top-0 z-20 bg-[#050505]/70 backdrop-blur-md">
-              <QuestBand chapters={chapters} now={now} state={life?.state ?? ''} />
+              <PhaseCells chapters={chapters} now={now} />
             </div>
           )}
           <div className="mr-auto ml-[6%] flex w-full max-w-[680px] flex-col px-10 pt-10 pb-16">
