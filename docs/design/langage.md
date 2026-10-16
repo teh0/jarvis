@@ -149,7 +149,10 @@ VS Code [16]). Pas de halo ni de pulsation au repos.
 
 ## Typographie
 
-Inter pour l'interface, Google Sans Code en mono. Échelle serrée (Geist label-13 / copy-13 [31]) :
+Geist pour l'interface, Google Sans Code en mono, **Martian Mono** (`font-display`) pour les
+quelques grands chiffres et titres qui donnent le ton — le titre et les chiffres de l'accueil —,
+jamais pour du texte courant (Theo, 2026-10-16). Pas de police en pixels : les cases sont dans les
+dessins, pas dans les lettres. Échelle serrée (Geist label-13 / copy-13 [31]) :
 
 | Token | Taille / interligne | Usage |
 |---|---|---|
@@ -174,6 +177,24 @@ nombres (`.font-mono`, `kbd`, `time` les ont d'office) [32].
 - Espacements sur une grille de 4 px : 4, 8, 12, 16 [29]. Gouttière de page : 16 px.
 - Rayons : 6 px (boutons, cartes), 4 px (touches, puces). Pas de carte flottante ni d'ombre
   pour séparer : la structure se sent, elle ne se voit pas — un filet ou une nuance de fond [2].
+
+## Cases vivantes
+
+La direction artistique de Jarvis : des **cases carrées**, comme le jeu de la vie (le tissu de la
+mise en place, `LivingField.tsx` ; le petit être ; la grille horaire de l'accueil). L'équilibre
+voulu : l'effet waouh *et* un outil qu'on garde ouvert toute la journée (Theo, 2026-10-16). Donc :
+
+- **une case dit un état ou reste au fond** : grille horaire, barres découpées en cases, bouts de
+  chemin carrés — ou une texture à peine visible, fondue sur ses bords, jamais derrière un texte à lire ;
+- **en gris, à l'encre du texte** (`--foreground` plus ou moins opaque, comme les touches de monome) ;
+  la couleur reste aux états ;
+- **le vivant à un seul endroit par écran**, et seulement quand quelque chose tourne : l'heure en
+  cours qui respire dans la grille, le tissu semé par chaque réponse de Jarvis ; au repos, rien ne bouge
+  (et rien sous `prefers-reduced-motion`) ;
+- carrées ne veut pas dire arrondies : pas de rayon sur une case.
+
+Inspirations (planche `.scratch/da-cellules/`) : Warp (une case = une tâche d'agent), monome,
+le calendrier de GitHub, Conductor et Ghostty (le vivant à un endroit, le reste sobre).
 
 ## Icônes
 

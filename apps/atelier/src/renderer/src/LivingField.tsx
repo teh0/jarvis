@@ -33,6 +33,7 @@ export default function LivingField({
   busy,
   waiting,
   phase,
+  ink = false,
 }: {
   /** grows by one for each thing Jarvis does: each step sends a wave */
   activity: number
@@ -41,6 +42,8 @@ export default function LivingField({
   waiting: boolean
   /** the phase's index: a change draws its shape */
   phase: number
+  /** cells in the text's color, more or less opaque, rather than grays: right in both themes (the home page) */
+  ink?: boolean
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   const state = useRef({
@@ -135,6 +138,8 @@ export default function LivingField({
     const draw = (now: number): void => {
       const s = state.current
       const t = now / 1000
+      // Read each frame: the theme can change under it.
+      const color = ink ? getComputedStyle(canvas).color : ''
       // How alive the tissue is: working, waiting, or at rest.
       const energy = s.busy ? 1 : s.waiting ? 0.35 : 0.55
       // The shape of the phase, centred, each of its cells a block of the tissue.
@@ -183,10 +188,16 @@ export default function LivingField({
           level[i] += (target - level[i]) * 0.12
           const v = Math.min(1, Math.max(0, level[i]))
           if (v < 0.02) continue
-          const shade = Math.round(255 * v)
-          g.fillStyle = `rgb(${shade},${shade},${shade})`
+          if (ink) {
+            g.fillStyle = color
+            g.globalAlpha = v
+          } else {
+            const shade = Math.round(255 * v)
+            g.fillStyle = `rgb(${shade},${shade},${shade})`
+          }
           g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
         }
+      g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
@@ -194,7 +205,7 @@ export default function LivingField({
       cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [])
+  }, [ink])
 
-  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full text-foreground" />
 }

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { dollars } from './SessionUsage'
+import LivingField from './LivingField'
 
 /**
  * The home page (Theo, 2026-10-14): what waits on you and what moves without you, every project at
@@ -51,7 +52,14 @@ export default function Home({
   return (
     <div className="h-full overflow-y-auto bg-surface-travail">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-10 pb-16">
-        <Hero waiting={d.waiting.length} shipped={shippedWeek.length} onNewTicket={onNewTicket} onNewDiscussion={onNewDiscussion} />
+        <Hero
+          waiting={d.waiting.length}
+          shipped={shippedWeek.length}
+          answers={Object.values(d.activity).reduce((n, x) => n + x, 0)}
+          busy={working.length + runningReleases.length > 0}
+          onNewTicket={onNewTicket}
+          onNewDiscussion={onNewDiscussion}
+        />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
           <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? t('home.stats.waitingHint') : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
@@ -81,7 +89,7 @@ export default function Home({
             </Card>
 
             <Card title={t('home.activity')} hint={t('home.activityHint')}>
-              <Heatmap activity={d.activity} />
+              <Heatmap activity={d.activity} busy={working.length + runningReleases.length > 0} />
             </Card>
 
             <Card title={t('home.weight')} hint={t('home.weightHint')}>
@@ -105,7 +113,7 @@ export default function Home({
                     lead={<ProjectIcon project={x.project} name={x.projectName} size={14} />}
                     title={x.title || t('chat.untitled')}
                     meta={ago(x.updatedAt)}
-                    side={x.alive ? <span className="size-1.5 rounded-full bg-etat-actif" /> : null}
+                    side={x.alive ? <span className="size-1.5 bg-etat-actif" /> : null}
                   />
                 ))
               )}
@@ -165,20 +173,45 @@ export default function Home({
 
 // ── The top ───────────────────────────────────────────────────────────────
 
-function Hero({ waiting, shipped, onNewTicket, onNewDiscussion }: { waiting: number; shipped: number; onNewTicket: () => void; onNewDiscussion: () => void }): React.JSX.Element {
+/**
+ * Good morning, and what waits; behind it, the setup screen's living tissue in the text's ink: each answer
+ * of Jarvis seeds a few cells, calm when nothing runs. It lives on the right, away from the words.
+ */
+function Hero({
+  waiting,
+  shipped,
+  answers,
+  busy,
+  onNewTicket,
+  onNewDiscussion,
+}: {
+  waiting: number
+  shipped: number
+  /** Jarvis's answers so far: each new one seeds the tissue */
+  answers: number
+  busy: boolean
+  onNewTicket: () => void
+  onNewDiscussion: () => void
+}): React.JSX.Element {
   const h = new Date().getHours()
   const hello = h < 6 ? t('home.hello.night') : h < 12 ? t('home.hello.morning') : h < 18 ? t('home.hello.afternoon') : t('home.hello.evening')
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
-    <div className="flex flex-wrap items-end gap-6">
-      <div className="min-w-0 flex-1">
+    <div className="relative flex flex-wrap items-end gap-6 py-4">
+      <div
+        className="pointer-events-none absolute -inset-x-8 -top-10 -bottom-2"
+        style={{ maskImage: 'radial-gradient(ellipse 40% 55% at 78% 55%, black 15%, transparent 100%)' }}
+      >
+        <LivingField activity={answers} busy={busy} waiting={waiting > 0} phase={-1} ink />
+      </div>
+      <div className="relative min-w-0 flex-1">
         <p className="text-note font-medium tracking-wide text-muted-foreground uppercase">{date}</p>
-        <h1 className="mt-1 text-[28px] leading-9 font-semibold tracking-tight">{hello}</h1>
+        <h1 className="mt-1.5 font-display text-[26px] leading-9 font-medium tracking-tight">{hello}</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
           {waiting > 0 ? t('home.lead.waiting', { count: waiting }) : t('home.lead.calm', { count: shipped })}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="relative flex gap-2">
         <Button variant="outline" className="h-9 gap-2 text-ui" onClick={onNewDiscussion}>
           <MessagesSquare className="size-4" />
           {t('home.newDiscussion')}
@@ -194,12 +227,12 @@ function Hero({ waiting, shipped, onNewTicket, onNewDiscussion }: { waiting: num
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: 'attention' }): React.JSX.Element {
   return (
-    <div className={cn('flex flex-col gap-1 rounded-xl border bg-surface-panneau px-4 py-3.5', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond')}>
+    <div className={cn('flex flex-col gap-1 rounded-md border bg-surface-panneau px-4 py-3.5', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond')}>
       <span className="flex items-center gap-1.5 text-note text-muted-foreground">
         {tone === 'attention' && <StateIcon state="waitingOnYou" size={12} />}
         {label}
       </span>
-      <span className="font-mono text-[26px] leading-8 font-semibold tabular-nums tracking-tight">{value}</span>
+      <span className="font-display text-[24px] leading-8 font-medium tabular-nums tracking-tight">{value}</span>
       <span className="truncate text-note text-muted-foreground">{hint}</span>
     </div>
   )
@@ -221,7 +254,7 @@ function Card({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border bg-surface-panneau">
+    <section className="flex min-w-0 flex-col overflow-hidden rounded-md border bg-surface-panneau">
       <header className="flex items-baseline gap-2 px-4 pt-3.5 pb-2">
         <h2 className="text-ui font-semibold">{title}</h2>
         {count !== undefined && <span className="font-mono text-note text-muted-foreground">{count}</span>}
@@ -241,7 +274,7 @@ function Card({
 
 function Row({ lead, title, meta, side, onClick }: { lead: React.ReactNode; title: string; meta?: string; side?: React.ReactNode; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="mx-1.5 flex min-w-0 items-start gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-accent">
+    <button type="button" onClick={onClick} className="mx-1.5 flex min-w-0 items-start gap-2.5 rounded-md px-2.5 py-2 text-left hover:bg-accent">
       <span className="mt-[3px] flex shrink-0">{lead}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-ui">{title}</span>
@@ -264,10 +297,15 @@ function Empty({ icon, text }: { icon: StateName; text: string }): React.JSX.Ele
 // ── When Jarvis worked: fourteen days by hour ─────────────────────────────
 
 /**
- * One cell per hour of the last fourteen days, darker as Jarvis answered more: a single hue (the
- * active blue), five steps, zero left as the empty surface. Hovering a cell says its day, hour and count.
+ * One square cell per hour of the last fourteen days, lighter as Jarvis answered more: the tissue's
+ * ink in five steps (monome's grays), zero left as the empty surface. While something runs, the
+ * current hour's cell breathes — the only thing that moves on the page. Hovering a cell says its
+ * day, hour and count.
  */
-function Heatmap({ activity }: { activity: Record<string, number> }): React.JSX.Element {
+const INK_STEPS = [0, 16, 30, 48, 70, 92]
+const ink = (p: number): string => `color-mix(in oklab, var(--foreground) ${p}%, transparent)`
+
+function Heatmap({ activity, busy }: { activity: Record<string, number>; busy: boolean }): React.JSX.Element {
   const days = useMemo(() => {
     const out: { key: string; label: string; weekday: string }[] = []
     for (let i = 13; i >= 0; i--) {
@@ -282,6 +320,7 @@ function Heatmap({ activity }: { activity: Record<string, number> }): React.JSX.
   const [hover, setHover] = useState<{ day: string; hour: number; n: number } | null>(null)
   const total = Object.values(activity).reduce((n, x) => n + x, 0)
   const step = (n: number): number => (n === 0 ? 0 : Math.min(5, 1 + Math.floor((n / max) * 4.999)))
+  const nowHour = new Date().getHours()
   return (
     <div className="flex flex-col gap-2 px-4 pt-1 pb-2">
       <div className="flex gap-2">
@@ -293,16 +332,17 @@ function Heatmap({ activity }: { activity: Record<string, number> }): React.JSX.
           ))}
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-[3px]" onMouseLeave={() => setHover(null)}>
-          {days.map((d) => (
+          {days.map((d, i) => (
             <div key={d.key} className="grid gap-[3px]" style={{ gridTemplateColumns: 'repeat(24, minmax(0, 1fr))' }}>
               {Array.from({ length: 24 }, (_, h) => {
                 const n = activity[`${d.key}|${h}`] ?? 0
+                const live = busy && i === days.length - 1 && h === nowHour
                 return (
                   <span
                     key={h}
                     onMouseEnter={() => setHover({ day: d.label, hour: h, n })}
-                    className={cn('h-[14px] rounded-[3px]', n === 0 ? 'bg-foreground/[0.05]' : '')}
-                    style={n ? { backgroundColor: `color-mix(in oklab, var(--etat-actif) ${[0, 22, 40, 58, 78, 100][step(n)]}%, transparent)` } : undefined}
+                    className={cn('h-[14px]', n === 0 && !live && 'bg-foreground/[0.05]', live && 'anim-case-vit')}
+                    style={n || live ? { backgroundColor: ink(INK_STEPS[Math.max(step(n), live ? 3 : 0)]) } : undefined}
                   />
                 )
               })}
@@ -320,8 +360,8 @@ function Heatmap({ activity }: { activity: Record<string, number> }): React.JSX.
           {hover ? t('home.activityCell', { day: hover.day, hour: hover.hour, count: hover.n }) : t('home.activityTotal', { count: total })}
         </span>
         <span>{t('home.less')}</span>
-        {[0, 22, 40, 58, 78, 100].map((p) => (
-          <span key={p} className="size-[10px] rounded-[2px]" style={{ backgroundColor: p ? `color-mix(in oklab, var(--etat-actif) ${p}%, transparent)` : 'color-mix(in oklab, var(--foreground) 5%, transparent)' }} />
+        {INK_STEPS.map((p) => (
+          <span key={p} className="size-[10px]" style={{ backgroundColor: ink(p || 5) }} />
         ))}
         <span>{t('home.more')}</span>
       </div>
@@ -332,9 +372,12 @@ function Heatmap({ activity }: { activity: Record<string, number> }): React.JSX.
 // ── What each ticket weighed ──────────────────────────────────────────────
 
 /**
- * A bar per ticket, its tokens: the session's own part in ink, its subagents' in a lighter ink — two
- * series of one ink, a legend above, the total written at the end of each bar.
+ * A bar per ticket, its tokens, cut into square cells like the hours above: the session's own part
+ * in ink, its subagents' in a lighter ink — two series of one ink, a legend above, the total written
+ * at the end of each bar.
  */
+const cells = (p: number): React.CSSProperties => ({ backgroundImage: `repeating-linear-gradient(to right, ${ink(p)} 0 10px, transparent 10px 12px)` })
+
 function WeightBars({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string) => void }): React.JSX.Element {
   const list = [...tickets].sort((a, b) => b.tokens - a.tokens).slice(0, 8)
   const max = Math.max(1, ...list.map((x) => x.tokens))
@@ -343,11 +386,11 @@ function WeightBars({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: s
     <div className="flex flex-col gap-1 px-4 pb-1">
       <div className="mb-1 flex gap-4 text-note text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-foreground/70" />
+          <span className="size-2.5 bg-foreground/70" />
           {t('home.weightMain')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-[2px] bg-foreground/25" />
+          <span className="size-2.5 bg-foreground/25" />
           {t('home.weightSub')}
         </span>
       </div>
@@ -356,9 +399,9 @@ function WeightBars({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: s
         return (
           <button key={x.id} type="button" onClick={() => onOpen(x.id)} title={`${x.title} — ${formatTokens(x.tokens)}`} className="group grid grid-cols-[56px_minmax(0,1fr)_64px] items-center gap-3 rounded-md py-1 text-left hover:bg-accent/60">
             <span className="font-mono text-note text-muted-foreground">{shortId(x.projectName, x.number)}</span>
-            <span className="flex h-3.5 min-w-0 gap-[2px]">
-              <span className="h-full rounded-l-[3px] bg-foreground/70 transition-[width] duration-700" style={{ width: `${(main / max) * 100}%` }} />
-              {x.subagentTokens > 0 && <span className="h-full rounded-r-[3px] bg-foreground/25 transition-[width] duration-700" style={{ width: `${(x.subagentTokens / max) * 100}%` }} />}
+            <span className="flex h-2.5 min-w-0 gap-[2px]">
+              <span className="h-full transition-[width] duration-700" style={{ width: `${(main / max) * 100}%`, ...cells(70) }} />
+              {x.subagentTokens > 0 && <span className="h-full transition-[width] duration-700" style={{ width: `${(x.subagentTokens / max) * 100}%`, ...cells(25) }} />}
             </span>
             <span className="text-right font-mono text-note tabular-nums">{formatTokens(x.tokens)}</span>
           </button>
@@ -372,7 +415,7 @@ function WeightBars({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: s
 
 /**
  * Each ticket on a shared time axis (the last seven days): a line from its request to its shipping,
- * a dot at each end — hollow while it isn't in production. Hovering says its dates and its lead time.
+ * a square cell at each end — hollow while it isn't in production. Hovering says its dates and its lead time.
  */
 function Paths({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string) => void }): React.JSX.Element {
   const now = Date.now()
@@ -400,11 +443,11 @@ function Paths({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string
           >
             <span className="font-mono text-note text-muted-foreground">{shortId(x.projectName, x.number)}</span>
             <span className="relative h-3">
-              <span className="absolute inset-y-[5px] inset-x-0 rounded-full bg-foreground/[0.06]" />
-              <span className={cn('absolute inset-y-[5px] rounded-full', x.shipped ? 'bg-etat-succes/70' : 'bg-etat-actif/60')} style={{ left: `${a}%`, width: `${Math.max(0.8, b - a)}%` }} />
-              <span className="absolute top-[2px] size-2 -translate-x-1/2 rounded-full border-2 border-surface-panneau bg-foreground/70" style={{ left: `${a}%` }} />
+              <span className="absolute inset-y-[5px] inset-x-0 bg-foreground/[0.06]" />
+              <span className={cn('absolute inset-y-[5px]', x.shipped ? 'bg-etat-succes/70' : 'bg-etat-actif/60')} style={{ left: `${a}%`, width: `${Math.max(0.8, b - a)}%` }} />
+              <span className="absolute top-[2px] size-2 -translate-x-1/2 outline-2 outline-surface-panneau bg-foreground/70" style={{ left: `${a}%` }} />
               <span
-                className={cn('absolute top-[1px] size-2.5 -translate-x-1/2 rounded-full border-2', x.shipped ? 'border-surface-panneau bg-etat-succes' : 'border-etat-actif bg-surface-panneau')}
+                className={cn('absolute top-[1px] size-2.5 -translate-x-1/2', x.shipped ? 'bg-etat-succes outline-2 outline-surface-panneau' : 'border-2 border-etat-actif bg-surface-panneau')}
                 style={{ left: `${b}%` }}
               />
             </span>
@@ -423,15 +466,15 @@ function Paths({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string
       </div>
       <div className="mt-1 flex gap-4 text-note text-muted-foreground">
         <span className="flex items-center gap-1.5">
-          <span className="size-2 rounded-full bg-foreground/70" />
+          <span className="size-2 bg-foreground/70" />
           {t('home.pathRequest')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full bg-etat-succes" />
+          <span className="size-2.5 bg-etat-succes" />
           {t('home.pathProd')}
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="size-2.5 rounded-full border-2 border-etat-actif" />
+          <span className="size-2.5 border-2 border-etat-actif" />
           {t('home.pathNotYet')}
         </span>
       </div>

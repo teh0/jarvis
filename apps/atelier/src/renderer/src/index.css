@@ -249,8 +249,10 @@
   --color-phase-review: var(--phase-review);
   --color-phase-demo: var(--phase-demo);
 
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
+  /* Square letters for the few big figures and titles that set the tone (Theo, 2026-10-16): never for running text. */
+  --font-display: "Martian Mono", ui-monospace, monospace;
 
   /* ── L'échelle typographique ──────────────────────────────────────────────
    *
@@ -598,6 +600,16 @@
 }
 .anim-coche { animation: coche 0.32s ease-out; }
 .anim-tache-faite { animation: tache-faite 0.9s ease-out; }
+
+/* L'heure en cours, dans la grille de l'accueil, tant que quelque chose tourne : une case qui vit, lentement. */
+@keyframes case-vit {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+.anim-case-vit { animation: case-vit 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-case-vit { animation: none; }
+}
 
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-note); line-height: 1.6; }
