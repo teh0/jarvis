@@ -54,7 +54,7 @@ rechecked, its source named.
 | Mots du métier | `glossary.md` | `jarvis:domain-modeling` |
 | Règles | `guardrails.md` | `jarvis:foundation-guardrails` |
 | Technique | `architecture.md` | `jarvis:foundation-architecture` |
-| Créer (nothing yet) | the skeleton and one foundation feature | `jarvis:scaffold` |
+| Créer (nothing yet) | the skeleton, no feature | `jarvis:scaffold` |
 | Se connecter | `sign-in.md` | `jarvis:foundation-sign-in` |
 | Livrer | `release.md` | `jarvis:foundation-release` |
 | Rangement, then the door | `cleanup.md`, `AGENTS.md` | `jarvis:foundation-tidy-up`, last |

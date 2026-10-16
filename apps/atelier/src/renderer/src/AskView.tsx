@@ -124,6 +124,12 @@ export function AskView({
   // The recommended choice: the one the agent marked, else the first (the older convention).
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
   const [chosen, setChosen] = useState(initial || optionLabel(q.options[recommended]?.label ?? ''))
+  // Several answers when the options don't exclude each other (the agent says so: multiSelect).
+  const multi = q.multiSelect === true && !q.input
+  const [many, setMany] = useState<string[]>(() =>
+    initial ? initial.split(' · ').filter((x) => q.options.some((o) => optionLabel(o.label) === x)) : q.options.filter((o) => o.recommended === true).map((o) => optionLabel(o.label)),
+  )
+  const toggle = (name: string): void => setMany((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const [own, setOwn] = useState(initial && !q.options.some((o) => optionLabel(o.label) === initial) ? initial : '')
   const [writing, setWriting] = useState(own !== '')
   const [detail, setDetail] = useState(false)
@@ -135,7 +141,7 @@ export function AskView({
   // A question that asks for a piece of information (the Figma link) has its field; its options are
   // the other ways out, answered on a click (Theo, 2026-10-15).
   const field = q.input
-  const answer = field ? own.trim() : own.trim() || chosen
+  const answer = field ? own.trim() : own.trim() || (multi ? many.join(' · ') : chosen)
   // A choice between technologies shows their logos, the choices side by side as cards (Theo, 2026-10-14).
   const cards = q.options.some((o) => (o.stacks ?? []).length > 0)
   const box = useRef<HTMLDivElement>(null)
@@ -161,7 +167,8 @@ export function AskView({
         if ((e.target as HTMLElement).tagName === 'TEXTAREA' || (e.target as HTMLElement).tagName === 'INPUT') return
         const n = Number(e.key)
         if (n >= 1 && n <= Math.min(9, q.options.length)) {
-          setChosen(optionLabel(q.options[n - 1].label))
+          if (multi) toggle(optionLabel(q.options[n - 1].label))
+          else setChosen(optionLabel(q.options[n - 1].label))
           setOwn('')
           setWriting(false)
         }
@@ -217,15 +224,17 @@ export function AskView({
           </div>
         </div>
       ) : (
-      <div role="radiogroup" className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
+      <div role={multi ? 'group' : 'radiogroup'} className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
         {q.options.map((o, k) => {
           const name = optionLabel(o.label)
-          const picked = !own.trim() && chosen === name
+          const picked = !own.trim() && (multi ? many.includes(name) : chosen === name)
+          const advised = multi ? o.recommended === true : k === recommended
           const parsed = splitCost(o.description ?? '')
           const why = o.why?.trim() || parsed.why
           const cost = o.cost?.trim() || parsed.cost
           const pick = (): void => {
-            setChosen(name)
+            if (multi) toggle(name)
+            else setChosen(name)
             setOwn('')
             setWriting(false)
           }
@@ -234,7 +243,7 @@ export function AskView({
               <button
                 key={o.label}
                 type="button"
-                role="radio"
+                role={multi ? 'checkbox' : 'radio'}
                 aria-checked={picked}
                 onClick={pick}
                 className={cn(
@@ -256,7 +265,7 @@ export function AskView({
                   <span className="text-ui font-semibold text-foreground">
                     <Inline text={name} />
                   </span>
-                  {k === recommended && <RecommendedPill />}
+                  {advised && <RecommendedPill />}
                 </span>
                 {why && (
                   <span className="text-note leading-[18px] text-muted-foreground">
@@ -275,7 +284,7 @@ export function AskView({
             <button
               key={o.label}
               type="button"
-              role="radio"
+              role={multi ? 'checkbox' : 'radio'}
               aria-checked={picked}
               onClick={pick}
               className={cn(
@@ -286,7 +295,9 @@ export function AskView({
               <span className="flex items-start gap-2">
                 <span
                   className={cn(
-                    'mt-[2px] flex size-4 shrink-0 items-center justify-center rounded-full border',
+                    // Several answers: a square to tick; one: a round to pick.
+                    'mt-[2px] flex size-4 shrink-0 items-center justify-center border',
+                    multi ? 'rounded-[4px]' : 'rounded-full',
                     picked ? 'border-transparent bg-foreground text-background' : 'border-muted-foreground/50',
                   )}
                 >
@@ -295,7 +306,7 @@ export function AskView({
                 <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
                   <Inline text={name} />
                 </span>
-                {k === recommended && <RecommendedPill />}
+                {advised && <RecommendedPill />}
               </span>
               {why && (
                 <span className="pl-6 text-ui leading-[1.5] text-muted-foreground">

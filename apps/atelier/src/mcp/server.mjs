@@ -392,7 +392,11 @@ const TOOLS = [
                 description:
                   'Optional, in Markdown: the detail behind the lead, shown on demand — what ships, the code or SQL, the constraints. A list rather than a paragraph; code in fenced blocks.',
               },
-              multiSelect: { type: 'boolean' },
+              multiSelect: {
+                type: 'boolean',
+                description:
+                  'true when the options do not exclude each other (what the product deliberately does not do, the platforms to target): the person ticks several; mark `recommended` on each you advise. Otherwise one answer.',
+              },
               input: {
                 type: 'object',
                 description:

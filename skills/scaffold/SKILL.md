@@ -5,9 +5,9 @@ description: Use when a project has no code yet and its foundation says how it i
 
 # Lay the skeleton
 
-The base everything else rests on: each part created and wired, and **one foundation feature built
-live through every layer**, so the architecture exists in code, not only in `architecture.md`.
-Nothing else of the product: the rest is tickets.
+The base everything else rests on: each part created and wired, its layers laid out and their rules
+enforced, so the architecture exists in code, not only in `architecture.md`. **No feature**, not even
+a first one: building one can take long, and it is the first ticket's job.
 
 The person watches it at the right of the screen (`project_sketch`, its `tree`): the whole tree
 declared `planned` first, then each line `building` as you create it and `done` once it exists, a
@@ -37,49 +37,39 @@ in its linter, `dependency-cruiser`, an analyzer rule) so that a forbidden impor
 framework ») fails the check. Prove it: add a forbidden import, see the check fail, remove it. A stack
 with no such check: say so; the rule stays for review.
 
-## 4. Choose the foundation feature with the person
+## 4. Lay out the model domain
 
-From the product and the mockups, propose two or three candidates on one `ask`, your recommendation
-first. A foundation feature is **the heart of the domain the others depend on** (its central entity,
-listed or shown), crosses every layer, is small, and is decided enough to build without more product
-questions. Each option says what will be visible at the end, the layers it crosses, the mockup it
-starts from.
+The layers of the model domain, empty: one folder per layer in the convention's order (domain,
+application, infrastructure, presentation, or the stack's own names), each with a short note of what
+goes there and what it may import (a `README.md` of a few lines). No entity, no use case, no screen:
+the first ticket fills them.
 
-## 5. Build it live, layer by layer, test first
+## 5. Hand the base over
 
-In the convention's order (domain, application, infrastructure, presentation, or the stack's own
-names), each file declared `building` then `done`, its note naming its layer. Test first at each
-layer (`jarvis:tdd`). The data it needs: its migration and a few rows of seed, never production. An
-outside account it needs (a Supabase project, a store) is the person's to create: the step waits for
-it, or stays « À compléter ». **Done when** the app starts and shows the feature, seen once on screen
-(`jarvis:simulator`, `preview`).
-
-## 6. Hand the base over
-
-`architecture.md` names the foundation feature as the model domain, one line per layer pointing to
-its file. One commit per part, then one for the feature. End by saying what is laid, which checks
-bite, and what waits for the person (accounts, secrets) as « À compléter ».
+`architecture.md` points to the model domain's layers, one line each. One commit per part. End by
+saying what is laid, which checks bite, what waits for the person (accounts, secrets) as « À
+compléter », and that the first feature is the first ticket.
 
 ## What you don't do
 
-- **No second feature**, no screen beyond the foundation one, nothing « while I'm here » (sign-in,
-  settings, a profile): those are tickets.
+- **No feature**, no screen beyond the generator's own, nothing « while I'm here » (a first use case,
+  sign-in, a profile): those are tickets.
 - **No outside account created, no secret invented.**
 - **No skeleton copied** from another project: the generator, then the convention.
 
 ## Done when
 
-Each part builds and runs its tests; the layers' check fails on a forbidden import; the foundation
-feature works on screen through every layer, each with its test; the tree is all `done`;
-`architecture.md` points at the feature; everything is committed.
+Each part builds, runs its (empty) tests and starts; the layers' check fails on a forbidden import;
+the model domain's layers are laid out with their notes; the tree is all `done`; `architecture.md`
+points at them; everything is committed.
 
 ## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
 | "Copying basta's skeleton is faster" | It brings basta's versions and leftovers. The generator, then the convention. |
-| "Sign-in is needed anyway, I'll add it" | It's a feature: a ticket. One foundation feature, no more. |
+| "A first feature would prove the layers" | The check proves them. A feature is a ticket, and can take long. |
+| "Sign-in is needed anyway, I'll add it" | It's a feature: a ticket. |
 | "The rule is in `architecture.md`, that's enough" | Written isn't enforced. Make it bite, and prove it. |
-| "An empty screen proves the wiring" | A real feature through every layer is the model the tickets copy. |
 | "It needs a Supabase project, I'll create one" | Accounts are the person's. Wait, or « À compléter ». |
 | "I'll update the tree at the end" | They watch it grow. Each line as you go. |
