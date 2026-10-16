@@ -594,7 +594,7 @@ function ApplyBar({
   onSee: () => void
 }): React.JSX.Element {
   const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
-  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean } | null>(null)
+  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string } | null>(null)
   const [failure, setFailure] = useState('')
   const confirm = (): void => {
     setFailure('')
@@ -629,7 +629,7 @@ function ApplyBar({
           <span className="min-w-0 flex-1">
             {preview.dirty
               ? t('setupView.applyDirty')
-              : t('setupView.applyConfirm', { count: preview.commits, folders: preview.folders.join(', ') })}
+              : t('setupView.applyConfirm', { count: preview.commits, folders: preview.folders.join(', '), base: preview.base })}
           </span>
           <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setStep('idle')}>
             {t('common.cancel')}

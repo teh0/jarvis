@@ -1563,11 +1563,13 @@ app.whenReady().then(() => {
     return p ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : ''
   }
   ipcMain.handle('setup:applyPreview', (_e, project: string) =>
-    existsSync(setupDirOf(project)) ? repo.applyPreview(setupDirOf(project)) : { commits: 0, folders: [], dirty: false },
+    existsSync(setupDirOf(project))
+      ? repo.applyPreview(setupDirOf(project), sketchOf(projectSketch(project)).apply.base)
+      : { commits: 0, folders: [], dirty: false, base: '' },
   )
   ipcMain.handle('setup:apply', (_e, project: string) =>
     existsSync(setupDirOf(project))
-      ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'))
+      ? repo.applyBranch(setupDirOf(project), project, SETUP_BRANCH, tr('main.setupPrTitle'), sketchOf(projectSketch(project)).apply.base)
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
 

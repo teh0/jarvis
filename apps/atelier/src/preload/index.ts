@@ -245,7 +245,7 @@ const atelier = {
     /** the setup's folder as an IDE shows it */
     files: (project: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('setupView:files', project),
     /** what applying the setup's changes would send to main */
-    applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
+    applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string }> => ipcRenderer.invoke('setup:applyPreview', project),
     /** the person's click: the setup's branch pushed, its PR merged */
     apply: (project: string): Promise<{ ok: boolean; reason: string; url: string }> => ipcRenderer.invoke('setup:apply', project),
   },

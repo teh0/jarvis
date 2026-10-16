@@ -28,6 +28,12 @@ export type ProjectSketch = {
   parts: SketchPart[]
   tree: SketchLine[]
   todo: string[]
+  /**
+   * Where the setup's branch goes once the person applies it (Theo, 2026-10-16: the session knew the
+   * project's work lands on `dev`, the button went to `main`): the branch its pull request targets,
+   * and why. Empty: the repository's default branch.
+   */
+  apply: { base: string; why: string }
   /** each chapter declared done, and whether its piece is committed: Jarvis's check, not the session's word */
   proven?: Record<string, boolean>
 }
@@ -40,6 +46,7 @@ export const EMPTY_SKETCH: ProjectSketch = {
   parts: [],
   tree: [],
   todo: [],
+  apply: { base: '', why: '' },
 }
 
 const text = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -84,6 +91,10 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
       stack: text(l.stack),
     })),
     todo: Array.isArray(raw.todo) ? raw.todo.filter((x): x is string => typeof x === 'string') : [],
+    apply: (() => {
+      const a = (typeof raw.apply === 'object' && raw.apply !== null ? raw.apply : {}) as Record<string, unknown>
+      return { base: text(a.base).trim(), why: text(a.why) }
+    })(),
   }
 }
 

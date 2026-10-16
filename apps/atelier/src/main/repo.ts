@@ -721,30 +721,40 @@ export async function prOfBranch(cwd: string, branch: string): Promise<number | 
  * et un bouton appliquer »): its commits, the top folders its files touch — what a push to main may
  * deploy — and whether work is left uncommitted.
  */
-export async function applyPreview(path: string): Promise<{ commits: number; folders: string[]; dirty: boolean }> {
-  const base = await baseRef(path)
+export async function applyPreview(path: string, target = ''): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string }> {
+  const base = await targetRef(path, target)
   const commits = Number((await git(path, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')).trim()) || 0
   const files = (await git(path, ['diff', '--name-only', `${base}...HEAD`]).catch(() => '')).split('\n').filter(Boolean)
   const folders = [...new Set(files.map((f) => (f.includes('/') ? `${f.split('/')[0]}/` : f)))].sort()
   const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
-  return { commits, folders, dirty }
+  return { commits, folders, dirty, base: base.replace(/^origin\//, '') }
+}
+
+/** The branch a setup applies to: the one its session declared (on the remote when there is one), else the default. */
+async function targetRef(path: string, target: string): Promise<string> {
+  if (!target) return baseRef(path)
+  const remote = await git(path, ['rev-parse', '--verify', '--quiet', `origin/${target}`]).then(() => true).catch(() => false)
+  return remote ? `origin/${target}` : target
 }
 
 /**
- * A branch applied, on the person's click: pushed, its PR opened if it has none, merged with a merge
- * commit, then the person's own folder brought up to date when it sits clean on the main branch.
- * Nothing is forced: a refused push or merge is said, as GitHub said it.
+ * A branch applied, on the person's click: pushed, and its pull request opened toward the branch the
+ * session declared (the project's working branch, `dev` for one whose `main` is production), never
+ * merged by Jarvis — the person reads it and merges it (Theo, 2026-10-16). A project with no remote
+ * yet is merged into the person's main branch on their Mac. Nothing is forced: a refusal is said, as
+ * git or GitHub said it.
  */
 export async function applyBranch(
   path: string,
   personFolder: string,
   branch: string,
   title: string,
+  target = '',
 ): Promise<{ ok: boolean; reason: string; url: string }> {
   const say = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
   try {
     if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
-    const base = await baseRef(path)
+    const base = await targetRef(path, target)
     const main = base.replace(/^origin\//, '')
     // A project with no remote yet (a new one): applied by merging into the person's main, on their Mac.
     if (!(await git(path, ['remote'])).trim()) {
@@ -758,12 +768,6 @@ export async function applyBranch(
     await git(path, ['push', '-u', 'origin', branch])
     const open = JSON.parse((await run('gh', ['pr', 'list', '--head', branch, '--state', 'open', '--json', 'url'], { cwd: path })).stdout) as { url: string }[]
     const url = open[0]?.url ?? (await run('gh', ['pr', 'create', '--base', main, '--head', branch, '--title', title, '--body', body || title], { cwd: path })).stdout.trim()
-    await run('gh', ['pr', 'merge', url, '--merge'], { cwd: path })
-    // The person's folder follows, only when nothing of theirs is in the way.
-    const here = (await git(personFolder, ['rev-parse', '--abbrev-ref', 'HEAD']).catch(() => '')).trim()
-    const clean = (await git(personFolder, ['status', '--porcelain']).catch(() => 'x')).trim() === ''
-    if (here === main && clean) await git(personFolder, ['pull', '-q', '--ff-only']).catch(() => undefined)
-    await git(path, ['fetch', '-q', 'origin']).catch(() => undefined)
     return { ok: true, reason: '', url }
   } catch (e) {
     return { ok: false, reason: say(e), url: '' }

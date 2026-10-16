@@ -97,6 +97,8 @@ Changing what a foundation must hold means a new line here and the same number i
   options only for real other ways out (« Pas de maquette »).
 - **A choice of technology**: each option's `stacks` (`["Flutter"]`), the studio's recipe first.
 - **After every round answered**: `project_sketch` — chapters, boxes, stakes, parts, tree, todo.
+- **Before the last chapter is done**: `project_sketch` `apply` — the branch the setup's pull request
+  goes to, where the project's work lands (`release.md`), with why. Jarvis never merges it.
 
 ## Several repositories
 

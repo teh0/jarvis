@@ -158,10 +158,24 @@ describe('applyPreview', () => {
     git('add', '-A')
     git('commit', '-qm', 'move')
     return applyPreview(dir).then(async (p) => {
-      expect(p).toEqual({ commits: 1, folders: ['backend/', 'bo/'], dirty: false })
+      expect(p).toEqual({ commits: 1, folders: ['backend/', 'bo/'], dirty: false, base: 'main' })
       writeFileSync(join(dir, 'README.md'), 'y\n')
       expect((await applyPreview(dir)).dirty).toBe(true)
     })
+  })
+
+  it("measures against the branch the session declared, the project's working branch", async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'apply-'))
+    const git = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8' })
+    git('init', '-q', '-b', 'main')
+    git('commit', '-q', '--allow-empty', '-m', 'base')
+    git('checkout', '-qb', 'dev')
+    git('commit', '-q', '--allow-empty', '-m', 'work on dev')
+    git('checkout', '-qb', 'jarvis/setup')
+    writeFileSync(join(dir, 'AGENTS.md'), 'x\n')
+    git('add', '-A')
+    git('commit', '-qm', 'foundation')
+    expect(await applyPreview(dir, 'dev')).toEqual({ commits: 1, folders: ['AGENTS.md'], dirty: false, base: 'dev' })
   })
 })
 

@@ -343,6 +343,7 @@ export function mergeSketch(stored, a) {
   if (a.chapters) out.chapters = a.chapters
   if (a.tree) out.tree = a.tree
   if (a.todo) out.todo = a.todo
+  if (a.apply) out.apply = { ...out.apply, ...a.apply }
   return out
 }
 
@@ -758,6 +759,14 @@ const TOOLS = [
             required: ['chapter', 'label'],
             additionalProperties: false,
           },
+        },
+        apply: {
+          type: 'object',
+          description:
+            "where the setup's branch goes when the person applies it: `base`, the branch the project's work lands on (from how it ships: `dev` when tickets go there and main is production), and `why` in one sentence. Jarvis opens a pull request there, never merged by itself.",
+          properties: { base: { type: 'string' }, why: { type: 'string' } },
+          required: ['base'],
+          additionalProperties: false,
         },
         product: {
           type: 'object',
