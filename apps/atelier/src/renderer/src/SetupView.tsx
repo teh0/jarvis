@@ -466,9 +466,10 @@ function Interview({
 }
 
 /**
- * The chapters at the right, one under the other (Theo, 2026-10-16: the level map « intégrée dans
- * le bloc de droite », not a strip at the foot): done, current, to come; the open one — the current,
- * or a done one clicked — shows its boxes and where each answer came from.
+ * The setup's progress at the right, as a game's (Theo, 2026-10-16: « on peut faire beaucoup
+ * mieux »): where we are overall — a cell per chapter —, the open chapter as a card with its own gauge
+ * and its boxes, then the other chapters in a compact list. The open one is the current, or a done
+ * one clicked.
  */
 function Journey({
   chatKey,
@@ -484,93 +485,127 @@ function Journey({
   onPick: (name: string | null) => void
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
-  const active = sketch.chapters.find((c) => c.state === 'active')
-  const name = picked ?? active?.name ?? sketch.chapters.findLast((c) => c.state === 'done')?.name ?? ''
+  const chapters = sketch.chapters.filter((c) => c.state !== 'skipped')
+  const active = chapters.find((c) => c.state === 'active')
+  const name = picked ?? active?.name ?? chapters.findLast((c) => c.state === 'done')?.name ?? ''
+  const open = chapters.find((c) => c.name === name)
   const all = answersOf(s.items)
   const phases = usePhases(project, all, active?.name ?? '')
+  const at = Math.max(0, chapters.findIndex((c) => c.name === (active?.name ?? name)))
+  const boxes = (sketch.boxes ?? []).filter((b) => b.chapter === name)
+  const filled = boxes.filter((b) => b.state === 'read' || b.state === 'answered').length
   return (
-    <nav className="flex h-full flex-col overflow-y-auto px-6 py-6">
-      {sketch.chapters.map((c, k) => {
-        const reached = c.state === 'done' || c.state === 'active'
-        const open = c.name === name
-        const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
-        const last = k === sketch.chapters.length - 1
-        return (
-          <div key={c.name} className="flex gap-3">
-            {/* The thread between the chapters, lit as far as the current one. */}
-            <div className="flex w-3.5 shrink-0 flex-col items-center">
-              <StateIcon
-                state={c.state === 'skipped' ? 'pending' : c.state}
-                size={14}
-                muted={!reached || unproven || c.state === 'skipped'}
-                className="mt-[5px] shrink-0"
-              />
-              {!last && <span className={cn('mt-1.5 w-px flex-1', c.state === 'done' || c.state === 'skipped' ? 'bg-foreground/30' : 'bg-white/[0.08]')} />}
-            </div>
-            <div className={cn('flex min-w-0 flex-1 flex-col', !last && 'pb-4')}>
+    <nav className="flex h-full flex-col gap-6 overflow-y-auto px-6 py-6">
+      {/* Where we are: the chapter's rank, and a cell per chapter. */}
+      <div className="flex flex-col gap-2.5">
+        <span className="font-mono text-note text-muted-foreground">{t('setupView.stage', { n: at + 1, total: chapters.length })}</span>
+        <div className="flex gap-1">
+          {chapters.map((c) => (
+            <span
+              key={c.name}
+              title={c.name}
+              className={cn(
+                'h-1.5 flex-1',
+                c.state === 'done' ? 'bg-etat-succes/70' : c.state === 'active' ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.08]',
+              )}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* The chapters in their order; the open one as a card with its gauge and boxes, the others
+          compact — done with their note, to come in grey. */}
+      <div className="flex flex-col gap-1">
+        {chapters.map((c) => {
+          if (open && c.name === open.name)
+            return (
+            <section key={open.name} className="anim-arrive my-2 flex flex-col gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+              <div className="flex items-start gap-3">
+                <span className="min-w-0 flex-1 text-[20px] leading-tight font-medium">{open.name}</span>
+                {boxes.length > 0 && (
+                  <span className="mt-1 shrink-0 font-mono text-note text-muted-foreground tabular-nums">
+                    {filled}/{boxes.length}
+                  </span>
+                )}
+              </div>
+              {boxes.length > 0 && (
+                <div className="flex gap-0.5">
+                  {boxes.map((b) => (
+                    <span key={b.label} className={cn('h-1 flex-1', b.state === 'read' || b.state === 'answered' ? 'bg-foreground/60' : b.state === 'todo' ? 'bg-etat-attention/50' : 'bg-white/[0.08]')} />
+                  ))}
+                </div>
+              )}
+              {open.note && (
+                <p className="text-ui text-muted-foreground">
+                  <Inline text={open.note} />
+                </p>
+              )}
+              <Chapter boxes={boxes} lines={all.filter((a) => (phases[a.question] ?? active?.name) === open.name)} />
+            </section>
+            )
+          const reached = c.state === 'done' || c.state === 'active'
+          const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
+          return (
               <button
+                key={c.name}
                 type="button"
                 disabled={!reached}
                 title={unproven ? t('setupView.unproven') : undefined}
                 onClick={() => onPick(c.state === 'active' ? null : c.name)}
-                className={cn(
-                  'self-start text-left',
-                  open ? 'text-[18px] font-medium text-foreground' : 'text-ui',
-                  !open && (c.state === 'active' ? 'text-foreground' : reached ? 'text-foreground/70 hover:text-foreground' : 'text-muted-foreground/60'),
-                  c.state === 'skipped' && 'text-muted-foreground/60 line-through',
-                )}
+                className={cn('flex h-9 min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-ui', reached && 'hover:bg-white/[0.04]')}
               >
-                {c.name}
+                <StateIcon state={c.state as 'pending' | 'active' | 'done'} size={12} muted={!reached || unproven} className="shrink-0" />
+                <span className={cn('shrink-0', reached ? 'text-foreground/85' : 'text-muted-foreground/60')}>{c.name}</span>
+                {c.state === 'done' && c.note && <span className="min-w-0 truncate text-note text-muted-foreground">{c.note}</span>}
               </button>
-              {open && <Chapter chapter={c} boxes={(sketch.boxes ?? []).filter((b) => b.chapter === c.name)} lines={all.filter((a) => (phases[a.question] ?? active?.name) === c.name)} />}
-            </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </nav>
   )
 }
 
-/** The open chapter in the journey: its note, then its boxes — or, before the session declares them, its answers. */
-function Chapter({ chapter, boxes, lines }: { chapter: ProjectSketch['chapters'][number]; boxes: ProjectSketch['boxes']; lines: Answered[] }): React.JSX.Element {
+/** The open chapter's boxes: filled with their answer and source; still open, one grey line each. */
+function Chapter({ boxes, lines }: { boxes: ProjectSketch['boxes']; lines: Answered[] }): React.JSX.Element {
+  if (boxes.length === 0 && lines.length === 0) return <span className="text-ui text-muted-foreground">{t('setupView.phase.nothing')}</span>
+  if (boxes.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        {lines.map((a) => (
+          <div key={a.question} className="flex flex-col gap-0.5">
+            {a.header && <span className="text-note text-muted-foreground">{a.header}</span>}
+            <span className="text-[15px] leading-snug text-foreground/85">
+              <Inline text={readable(a.answer) || '—'} />
+            </span>
+          </div>
+        ))}
+      </div>
+    )
   return (
-    <div className="anim-arrive mt-2 flex flex-col gap-3.5">
-      {chapter.note && (
-        <p className="text-ui text-muted-foreground">
-          <Inline text={chapter.note} />
-        </p>
-      )}
-      {boxes.length > 0 ? (
-        boxes.map((b) => (
-          <div key={b.label} className="flex gap-2.5">
-            <StateIcon state={b.state === 'read' || b.state === 'answered' ? 'done' : 'pending'} muted={b.state === 'open' || b.state === 'todo'} size={12} className="mt-[3px] shrink-0" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-note text-muted-foreground">{b.label}</span>
-              {b.value && (
-                <span className="text-[15px] leading-snug text-foreground/85">
-                  <Inline text={readable(b.value)} />
-                </span>
-              )}
-              <span className="text-note text-muted-foreground/60">
-                {b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t(`setupView.phase.${b.state}`)}
+    <div className="flex flex-col gap-3">
+      {boxes.map((b) =>
+        b.state === 'read' || b.state === 'answered' ? (
+          <div key={b.label} className="flex flex-col gap-0.5">
+            <span className="flex items-center gap-2 text-note text-muted-foreground">
+              <StateIcon state="done" size={10} className="shrink-0" />
+              {b.label}
+            </span>
+            {b.value && (
+              <span className="pl-[18px] text-[15px] leading-snug text-foreground/90">
+                <Inline text={readable(b.value)} />
               </span>
+            )}
+            <span className="pl-[18px] text-note text-muted-foreground/55">
+              {b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}
             </span>
           </div>
-        ))
-      ) : lines.length === 0 ? (
-        <span className="text-ui text-muted-foreground">{t('setupView.phase.nothing')}</span>
-      ) : (
-        lines.map((a) => (
-          <div key={a.question} className="flex gap-2.5 text-[15px] leading-snug">
-            <span className="mt-[8px] size-1 shrink-0 bg-foreground/50" />
-            <span className="flex min-w-0 flex-col gap-0.5">
-              {a.header && <span className="text-note text-muted-foreground">{a.header}</span>}
-              <span className="text-foreground/85">
-                <Inline text={readable(a.answer) || '—'} />
-              </span>
-            </span>
-          </div>
-        ))
+        ) : (
+          <span key={b.label} className="flex items-center gap-2 text-ui text-muted-foreground/70">
+            <StateIcon state="pending" muted size={10} className="shrink-0" />
+            {b.label}
+            {b.state === 'todo' && <span className="text-note text-etat-attention-texte">{t('setupView.phase.todo')}</span>}
+          </span>
+        ),
       )}
     </div>
   )
