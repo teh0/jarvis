@@ -1534,6 +1534,7 @@
     "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
     "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite",
     "accounts": {
+      "title": "Comptes Claude",
       "unknown": "Compte de ce Mac",
       "loggedOut": "déconnecté",
       "remove": "Oublier ce compte",

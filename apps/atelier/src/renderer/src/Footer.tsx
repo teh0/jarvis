@@ -192,6 +192,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-[320px] p-1">
+        <div className="px-2 py-1.5 text-note font-medium text-muted-foreground">{t('footer.accounts.title')}</div>
         {list.map((a) => (
           <div key={a.slug} className="group flex items-center rounded hover:bg-accent">
             <button
