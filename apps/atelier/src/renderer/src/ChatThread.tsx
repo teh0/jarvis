@@ -34,6 +34,7 @@ import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import Shade from './Shade'
 import { cardClass } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -336,16 +337,14 @@ function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.El
   const [open, setOpen] = useState(false)
   const summary = summaryOf(items)
   return (
-    <div className="-my-1.5">
-      <Fold icon={<ListChecks className="size-3.5 shrink-0" />} label={summary} open={open} onToggle={() => setOpen(!open)} />
-      {open && (
-        <div className="ml-[13px] flex flex-col gap-2 border-l py-1 pl-2">
-          {items.map((w) => (
-            <Item key={w.id} item={w} ctx={ctx} />
-          ))}
-        </div>
-      )}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen} className="-my-1.5">
+      <Fold icon={<ListChecks className="size-3.5 shrink-0" />} label={summary} open={open} />
+      <CollapsibleContent className="ml-[13px] flex flex-col gap-2 border-l py-1 pl-2">
+        {items.map((w) => (
+          <Item key={w.id} item={w} ctx={ctx} />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -364,20 +363,17 @@ function Fold({
   label,
   detail,
   open,
-  onToggle,
   state,
 }: {
   icon: React.ReactNode
   label: React.ReactNode
   detail?: React.ReactNode
   open: boolean
-  onToggle: () => void
   state?: 'active' | 'error' | null
 }): React.JSX.Element {
+  // The trigger of the collapsible its caller wraps it in (shadcn's): the caller holds open / closed.
   return (
-    <button
-      type="button"
-      onClick={onToggle}
+    <CollapsibleTrigger
       className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui text-muted-foreground hover:bg-accent/60 hover:text-foreground"
     >
       {state === 'active' ? <StateIcon state="active" muted size={13} /> : state === 'error' ? <StateIcon state="error" size={13} /> : icon}
@@ -385,17 +381,17 @@ function Fold({
       {detail && <span className="min-w-0 flex-1 truncate font-mono text-note">{detail}</span>}
       {!detail && <span className="flex-1" />}
       <ChevronRight className={cn('size-3.5 shrink-0 opacity-0 transition-transform group-hover/fold:opacity-100', open && 'rotate-90 opacity-100')} />
-    </button>
+    </CollapsibleTrigger>
   )
 }
 
 function Thinking({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
-    <div>
-      <Fold icon={<Brain className="size-3.5 shrink-0" />} label={t('chatView.thinking')} open={open} onToggle={() => setOpen(!open)} />
-      {open && <div className="ml-[22px] whitespace-pre-wrap border-l pl-3 text-ui text-muted-foreground italic">{text}</div>}
-    </div>
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <Fold icon={<Brain className="size-3.5 shrink-0" />} label={t('chatView.thinking')} open={open} />
+      <CollapsibleContent className="ml-[22px] whitespace-pre-wrap border-l pl-3 text-ui text-muted-foreground italic">{text}</CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -471,7 +467,7 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   const lead = only ?? running
   const Icon = ICONS[categoryOf((lead ?? calls[0]).name)]
   return (
-    <div className="-my-1.5">
+    <Collapsible open={open} onOpenChange={setOpen} className="-my-1.5">
       {/* The call at work changes: its line comes in, like a new one. */}
       <div key={lead?.id ?? 'summary'} className="anim-arrive">
       <Fold
@@ -480,15 +476,13 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
         detail={lead ? targetOf(lead, ctx.cwd) : undefined}
         state={running ? 'active' : failed && !open ? 'error' : null}
         open={open}
-        onToggle={() => setOpen(!open)}
+       
       />
       </div>
-      {open && (
-        <div className="ml-[13px] flex flex-col border-l pl-2">
-          {only ? <Output call={only} /> : calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} />)}
-        </div>
-      )}
-    </div>
+      <CollapsibleContent className="ml-[13px] flex flex-col border-l pl-2">
+        {only ? <Output call={only} /> : calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} />)}
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -496,21 +490,19 @@ function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
   const [open, setOpen] = useState(false)
   const Icon = ICONS[categoryOf(call.name)]
   return (
-    <div className="anim-arrive">
+    <Collapsible open={open} onOpenChange={setOpen} className="anim-arrive">
       <Fold
         icon={<Icon className="size-3.5 shrink-0" />}
         label={verbOf(call.name)}
         detail={targetOf(call, cwd)}
         state={call.status === 'running' ? 'active' : call.status === 'error' ? 'error' : null}
         open={open}
-        onToggle={() => setOpen(!open)}
+       
       />
-      {open && (
-        <div className="ml-[13px] border-l pl-2">
-          <Output call={call} />
-        </div>
-      )}
-    </div>
+      <CollapsibleContent className="ml-[13px] border-l pl-2">
+        <Output call={call} />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
