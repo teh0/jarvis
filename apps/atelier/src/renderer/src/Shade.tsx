@@ -11,8 +11,8 @@ import { logoOf } from './StackLogo'
  * slowly. Never brighter than a shadow: the words in front are what you read.
  */
 
-const CELL = 10
-const GAP = 2
+const CELL = 7
+const GAP = 1.5
 
 /**
  * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
