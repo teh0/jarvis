@@ -34,13 +34,13 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
   }, [read])
   if (!d) return <div className="h-8 shrink-0 border-t bg-surface-cadre" />
   return (
-    <footer className="flex h-8 shrink-0 items-center gap-5 border-t bg-surface-cadre px-3 text-note text-muted-foreground">
+    <footer className="flex h-8 shrink-0 items-center gap-5 overflow-hidden whitespace-nowrap border-t bg-surface-cadre px-3 text-note text-muted-foreground">
       <Accounts onChanged={read} />
       {d.plan.length === 0 ? (
         <span>{t('footer.planUnavailable')}</span>
       ) : (
         d.plan.map((w) => (
-          <span key={`${w.kind}:${w.label}`} className="flex items-center gap-2" title={t('footer.windowTitle', { name: nameOf(w), percent: w.percent, reset: resetIn(w.resetsAt) })}>
+          <span key={`${w.kind}:${w.label}`} className="flex shrink-0 items-center gap-2" title={t('footer.windowTitle', { name: nameOf(w), percent: w.percent, reset: resetIn(w.resetsAt) })}>
             <span className="text-foreground/80">{nameOf(w)}</span>
             <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10">
               <span
@@ -181,14 +181,14 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex items-center gap-1.5 rounded px-1 text-foreground/80 hover:bg-accent hover:text-foreground"
+          className="flex min-w-0 items-center gap-1.5 rounded px-1 text-foreground/80 hover:bg-accent hover:text-foreground"
           title={t('footer.planTitle')}
         >
           <svg viewBox="0 0 24 24" className="size-3.5" role="img" aria-label="Claude">
             <path d={siClaude.path} fill={`#${siClaude.hex}`} />
           </svg>
           <span className="font-medium">Claude</span>
-          {several && active?.email && <span className="text-muted-foreground">· {active.email.split('@')[0]}</span>}
+          {several && active?.email && <span className="max-w-32 truncate text-muted-foreground">· {active.email.split('@')[0]}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent side="top" align="start" className="w-[380px] p-1">
