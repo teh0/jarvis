@@ -307,6 +307,8 @@
     "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet",
     "back": "Précédente",
+    "stage": "Étape {{n}} sur {{total}}",
+    "stageDone": "Étape finie : {{name}}",
     "next": "Suivante",
     "toCurrent": "Revenir à la question",
     "sentAnswer": "Réponse déjà envoyée : pour la changer, dis-le à Jarvis dans la conversation (⌘J).",

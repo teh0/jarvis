@@ -42,11 +42,8 @@ export default function SetupView({
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
   const [side, setSide] = useState<'conversation' | 'project' | 'changes' | 'structure' | null>(null)
-  // The phase whose summary shows at the right: the current one, unless a phase done is picked below.
+  // The chapter open at the right: the current one, unless a done one is picked there.
   const [picked, setPicked] = useState<string | null>(null)
-  // The structure stays in sight at the right from its first line (Theo, 2026-10-15: « l'aperçu du
-  // tree sur la droite, l'IA le fait évoluer au fil de la conversation »), unless closed.
-  const [structureClosed, setStructureClosed] = useState(false)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
   const [changed, setChanged] = useState(0)
   const [applied, setApplied] = useState<string | null>(null)
@@ -98,7 +95,7 @@ export default function SetupView({
 
   // At the right from the start, the summary of the phase (Theo, 2026-10-16: « un aperçu du résumé de
   // chaque phase », rather than the whole project); the files and the rest open in its place.
-  const shown = side ?? (!structureClosed ? 'summary' : null)
+  const shown = side ?? 'summary'
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
@@ -164,18 +161,20 @@ export default function SetupView({
             onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
             onResume={start}
             onClose={onClose}
+            finish={
+              // Applying is the setup's last step (Theo, 2026-10-16: « ça devrait être à la fin du
+              // process »), not a bar in sight all along: the Modifs door shows the changes meanwhile.
+              (changed > 0 || applied !== null) && (
+                <ApplyBar project={project.path} changed={changed} applied={applied} onApplied={setApplied} onSee={() => setSide('changes')} />
+              )
+            }
           />
         ) : null}
 
-        {/* At the side: the phase's summary by default, the doors in its place. */}
+        {/* At the side: the chapters, the open one with its boxes; the doors in its place. */}
         {session && shown === 'summary' && (
           <aside className="anim-arrive relative z-10 flex w-[380px] shrink-0 flex-col border-l border-white/[0.06]">
-            <PhaseSummary
-              chatKey={session.key}
-              project={project.path}
-              sketch={sketch}
-              picked={picked}
-            />
+            <Journey chatKey={session.key} project={project.path} sketch={sketch} picked={picked} onPick={setPicked} />
           </aside>
         )}
         {shown === 'structure' && (
@@ -200,25 +199,6 @@ export default function SetupView({
         )}
       </div>
 
-      {/* The chapters as a game's level map, the one place they show: done, current, to come. A
-          phase done shows its summary at the right on a click. */}
-      {sketch.chapters.length > 0 && (
-        <Levels
-          chapters={sketch.chapters}
-          proven={sketch.proven}
-          picked={picked}
-          onPick={(name) => {
-            setPicked(name)
-            setStructureClosed(false)
-            setSide(null)
-          }}
-        />
-      )}
-
-      {/* What the setup changed in the repo, always in sight: to read, then to apply. */}
-      {(changed > 0 || applied !== null) && (
-        <ApplyBar project={project.path} changed={changed} applied={applied} onApplied={setApplied} onSee={() => setSide('changes')} />
-      )}
     </div>
   )
 }
@@ -303,6 +283,7 @@ function Interview({
   onSent,
   onResume,
   onClose,
+  finish,
 }: {
   chatKey: string
   project: string
@@ -315,6 +296,8 @@ function Interview({
   onSent: (qid: string) => void
   onResume: () => void
   onClose: () => void
+  /** the last step, once every chapter is done: applying the changes */
+  finish?: React.ReactNode
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const [i, setI] = useState(0)
@@ -348,6 +331,21 @@ function Interview({
   const sent = answersOf(s.items)
   usePhases(project, sent, sketch.chapters.find((c) => c.state === 'active')?.name ?? '')
   const [look, setLook] = useState<number | null>(null)
+  // A new chapter is a moment (Theo, 2026-10-16: « une petite transition pour que ce soit bien
+  // clair »): the question steps aside, the chapter done and the next one say themselves, then it
+  // comes back. Not on the screen's first chapter, only on a change seen here.
+  const activeIndex = sketch.chapters.findIndex((c) => c.state === 'active')
+  const [stage, setStage] = useState<{ from: string; to: string; n: number; total: number } | null>(null)
+  const [seenChapter, setSeenChapter] = useState(activeIndex)
+  useEffect(() => {
+    if (activeIndex === seenChapter) return
+    const before = sketch.chapters[seenChapter]?.name ?? ''
+    setSeenChapter(activeIndex)
+    if (seenChapter < 0 || activeIndex < 0) return
+    setStage({ from: before, to: sketch.chapters[activeIndex].name, n: activeIndex + 1, total: sketch.chapters.length })
+    const timer = setTimeout(() => setStage(null), 2800)
+    return () => clearTimeout(timer)
+  }, [activeIndex])
   useEffect(() => setLook(null), [ask?.qid])
   const looked = look === null ? null : sent[look]
   const back = (): void => {
@@ -364,7 +362,19 @@ function Interview({
       <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
       {/* The interview, one question at a time (Theo, 2026-10-16), its choices right there; the ones
           already sent are behind « Précédente ». */}
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
+      {stage && (
+        <div key={stage.to} className="etape pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 text-center">
+          {stage.from && (
+            <span className="flex items-center gap-2 text-ui text-muted-foreground">
+              <StateIcon state="done" size={12} />
+              {t('setupView.stageDone', { name: stage.from })}
+            </span>
+          )}
+          <span className="font-mono text-note text-muted-foreground">{t('setupView.stage', { n: stage.n, total: stage.total })}</span>
+          <span className="text-[44px] leading-none font-medium tracking-[-0.02em]">{stage.to}</span>
+        </div>
+      )}
+      <div className={cn('relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto transition-opacity duration-500', stage && 'pointer-events-none opacity-0')}>
         {/* A shade under the column of words: the terrain lives on both sides, calmer behind the text. */}
         <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-5 bg-[radial-gradient(ellipse_at_center,rgb(5_5_5/0.75)_40%,transparent_75%)] px-10 pt-16 pb-8">
           {canBack && (
@@ -417,7 +427,8 @@ function Interview({
                   <Inline text={first} />
                 </p>
               )}
-              <Button size="sm" className="mt-2 self-start" onClick={onClose}>
+              {finish}
+              <Button size="sm" variant={finish ? 'ghost' : 'default'} className="mt-2 self-start" onClick={onClose}>
                 {t('setupView.toProject')}
               </Button>
             </div>
@@ -455,66 +466,102 @@ function Interview({
 }
 
 /**
- * One phase's summary at the right (Theo, 2026-10-16: « un aperçu du résumé de chaque phase »): the
- * current one, or the one picked in the map below — its note, then what was decided in it. The list of
- * phases is the map below, never repeated here.
+ * The chapters at the right, one under the other (Theo, 2026-10-16: the level map « intégrée dans
+ * le bloc de droite », not a strip at the foot): done, current, to come; the open one — the current,
+ * or a done one clicked — shows its boxes and where each answer came from.
  */
-function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; project: string; sketch: ProjectSketch; picked: string | null }): React.JSX.Element {
+function Journey({
+  chatKey,
+  project,
+  sketch,
+  picked,
+  onPick,
+}: {
+  chatKey: string
+  project: string
+  sketch: ProjectSketch
+  picked: string | null
+  onPick: (name: string | null) => void
+}): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const active = sketch.chapters.find((c) => c.state === 'active')
   const name = picked ?? active?.name ?? sketch.chapters.findLast((c) => c.state === 'done')?.name ?? ''
-  const chapter = sketch.chapters.find((c) => c.name === name)
   const all = answersOf(s.items)
   const phases = usePhases(project, all, active?.name ?? '')
-  const lines = all.filter((a) => (phases[a.question] ?? active?.name) === name)
-  // The chapter's checklist, when the session declares it: the boxes rather than the answers.
-  const boxes = (sketch.boxes ?? []).filter((b) => b.chapter === name)
   return (
-    <div className="flex h-full flex-col gap-3 overflow-y-auto px-7 py-6">
-      <span className="font-display text-micro tracking-tight text-muted-foreground">
-        {chapter?.state === 'active' ? t('setupView.phase.current') : t('setupView.phase.done')}
-      </span>
-      <span key={name} className="anim-arrive text-[20px] font-medium">
-        {name}
-      </span>
-      {chapter?.note && (
+    <nav className="flex h-full flex-col overflow-y-auto px-6 py-6">
+      {sketch.chapters.map((c, k) => {
+        const reached = c.state === 'done' || c.state === 'active'
+        const open = c.name === name
+        const unproven = c.state === 'done' && sketch.proven?.[c.name] === false
+        const last = k === sketch.chapters.length - 1
+        return (
+          <div key={c.name} className="flex gap-3">
+            {/* The thread between the chapters, lit as far as the current one. */}
+            <div className="flex w-3.5 shrink-0 flex-col items-center">
+              <StateIcon
+                state={c.state === 'skipped' ? 'pending' : c.state}
+                size={14}
+                muted={!reached || unproven || c.state === 'skipped'}
+                className="mt-[5px] shrink-0"
+              />
+              {!last && <span className={cn('mt-1.5 w-px flex-1', c.state === 'done' || c.state === 'skipped' ? 'bg-foreground/30' : 'bg-white/[0.08]')} />}
+            </div>
+            <div className={cn('flex min-w-0 flex-1 flex-col', !last && 'pb-4')}>
+              <button
+                type="button"
+                disabled={!reached}
+                title={unproven ? t('setupView.unproven') : undefined}
+                onClick={() => onPick(c.state === 'active' ? null : c.name)}
+                className={cn(
+                  'self-start text-left',
+                  open ? 'text-[18px] font-medium text-foreground' : 'text-ui',
+                  !open && (c.state === 'active' ? 'text-foreground' : reached ? 'text-foreground/70 hover:text-foreground' : 'text-muted-foreground/60'),
+                  c.state === 'skipped' && 'text-muted-foreground/60 line-through',
+                )}
+              >
+                {c.name}
+              </button>
+              {open && <Chapter chapter={c} boxes={(sketch.boxes ?? []).filter((b) => b.chapter === c.name)} lines={all.filter((a) => (phases[a.question] ?? active?.name) === c.name)} />}
+            </div>
+          </div>
+        )
+      })}
+    </nav>
+  )
+}
+
+/** The open chapter in the journey: its note, then its boxes — or, before the session declares them, its answers. */
+function Chapter({ chapter, boxes, lines }: { chapter: ProjectSketch['chapters'][number]; boxes: ProjectSketch['boxes']; lines: Answered[] }): React.JSX.Element {
+  return (
+    <div className="anim-arrive mt-2 flex flex-col gap-3.5">
+      {chapter.note && (
         <p className="text-ui text-muted-foreground">
           <Inline text={chapter.note} />
         </p>
       )}
       {boxes.length > 0 ? (
-        <div className="mt-1 flex flex-col gap-4">
-          {boxes.map((b) => (
-            <div key={b.label} className="anim-arrive flex gap-2.5">
-              <StateIcon
-                state={b.state === 'read' || b.state === 'answered' ? 'done' : b.state === 'todo' ? 'pending' : 'pending'}
-                muted={b.state === 'open' || b.state === 'todo'}
-                size={12}
-                className="mt-[3px] shrink-0"
-              />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-note text-muted-foreground">{b.label}</span>
-                {b.value && (
-                  <span className="text-[15px] leading-snug text-foreground/85">
-                    <Inline text={readable(b.value)} />
-                  </span>
-                )}
-                <span className="text-note text-muted-foreground/60">
-                  {b.state === 'read'
-                    ? b.from
-                      ? t('setupView.phase.read', { from: b.from })
-                      : t('setupView.phase.readCode')
-                    : t(`setupView.phase.${b.state}`)}
+        boxes.map((b) => (
+          <div key={b.label} className="flex gap-2.5">
+            <StateIcon state={b.state === 'read' || b.state === 'answered' ? 'done' : 'pending'} muted={b.state === 'open' || b.state === 'todo'} size={12} className="mt-[3px] shrink-0" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-note text-muted-foreground">{b.label}</span>
+              {b.value && (
+                <span className="text-[15px] leading-snug text-foreground/85">
+                  <Inline text={readable(b.value)} />
                 </span>
+              )}
+              <span className="text-note text-muted-foreground/60">
+                {b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t(`setupView.phase.${b.state}`)}
               </span>
-            </div>
-          ))}
-        </div>
+            </span>
+          </div>
+        ))
       ) : lines.length === 0 ? (
         <span className="text-ui text-muted-foreground">{t('setupView.phase.nothing')}</span>
       ) : (
         lines.map((a) => (
-          <div key={a.question} className="anim-arrive flex gap-2.5 text-[15px] leading-snug">
+          <div key={a.question} className="flex gap-2.5 text-[15px] leading-snug">
             <span className="mt-[8px] size-1 shrink-0 bg-foreground/50" />
             <span className="flex min-w-0 flex-col gap-0.5">
               {a.header && <span className="text-note text-muted-foreground">{a.header}</span>}
@@ -526,60 +573,6 @@ function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; p
         ))
       )}
     </div>
-  )
-}
-
-/**
- * The chapters as a game's level map, at the foot: done, current, to come, linked by a line. A phase
- * done or current shows its summary at the right on a click.
- */
-function Levels({
-  chapters,
-  proven,
-  picked,
-  onPick,
-}: {
-  chapters: ProjectSketch['chapters']
-  proven?: Record<string, boolean>
-  picked: string | null
-  onPick: (name: string | null) => void
-}): React.JSX.Element {
-  const current = chapters.findIndex((c) => c.state === 'active')
-  return (
-    <nav className="relative z-10 flex h-[60px] shrink-0 items-center overflow-x-auto border-t border-white/[0.06] px-6">
-      {chapters.map((c, k) => {
-        const reached = c.state === 'done' || c.state === 'active' || c.state === 'skipped'
-        const doneButUnproven = c.state === 'done' && proven?.[c.name] === false
-        return (
-          <div key={c.name} className={cn('flex items-center gap-2', k < chapters.length - 1 && 'flex-1')}>
-            <button
-              type="button"
-              disabled={!reached}
-              title={doneButUnproven ? t('setupView.unproven') : c.note || undefined}
-              onClick={() => onPick(c.state === 'active' ? null : c.name)}
-              className={cn(
-                'flex items-center gap-2 rounded-md px-1.5 py-1',
-                reached && 'hover:bg-white/[0.05]',
-                (picked ? picked === c.name : c.state === 'active') && 'bg-white/[0.07]',
-              )}
-            >
-              {/* A chapter that doesn't apply (no « Créer » for an import) is struck out, in grey: not done. */}
-              <StateIcon state={c.state === 'skipped' ? 'pending' : c.state} size={14} muted={!reached || doneButUnproven || c.state === 'skipped'} />
-              <span
-                className={cn(
-                  'text-ui whitespace-nowrap',
-                  c.state === 'active' ? 'text-foreground' : reached ? 'text-foreground/70' : 'text-muted-foreground/60',
-                  c.state === 'skipped' && 'text-muted-foreground/60 line-through',
-                )}
-              >
-                {c.name}
-              </span>
-            </button>
-            {k < chapters.length - 1 && <span className={cn('mx-2 h-px min-w-4 flex-1', current > k ? 'bg-foreground/40' : 'bg-white/[0.08]')} />}
-          </div>
-        )
-      })}
-    </nav>
   )
 }
 
@@ -715,7 +708,7 @@ function ApplyBar({
     })
   }
   return (
-    <footer className="flex min-h-12 shrink-0 items-center gap-3 border-t bg-surface-panneau px-4 py-2 text-ui">
+    <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-white/[0.1] px-4 py-3 text-ui">
       {applied !== null && changed === 0 ? (
         <>
           <StateIcon state="done" size={14} />
@@ -757,7 +750,7 @@ function ApplyBar({
           </Button>
         </>
       )}
-    </footer>
+    </div>
   )
 }
 

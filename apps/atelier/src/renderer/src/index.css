@@ -708,3 +708,17 @@ a .mot { display: inline; }
     transform: translateX(-50%);
   }
 }
+
+/* A new chapter of the setup says itself, then steps aside (SetupView). */
+@keyframes etape {
+  0% { opacity: 0; transform: translateY(10px); }
+  18% { opacity: 1; transform: none; }
+  78% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+.etape {
+  animation: etape 2.8s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .etape { animation: none; }
+}
