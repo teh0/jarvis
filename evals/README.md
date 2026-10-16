@@ -38,4 +38,4 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `plan` | 6/6 (cas 6 deux fois) | 1/5, cas 6 0/1 | 2026-10-15 |
 | `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
-| `scaffold` | 3/3 | 2/3 (rate le cas central) | 2026-10-15 |
+| `scaffold` | 3/3 | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-16 |
