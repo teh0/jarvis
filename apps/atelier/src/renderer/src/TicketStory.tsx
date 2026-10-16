@@ -14,7 +14,6 @@ import QuestionCard from './QuestionCard'
 import Shade, { useMotif } from './Shade'
 import { nowOf } from './SetupView'
 import { phasesOf } from './TicketStage'
-import { PhaseCells } from './PhaseCells'
 import { targetOf, verbOf } from './ChatThread'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
@@ -98,12 +97,6 @@ export default function TicketStory({
       <div className="relative flex min-h-0 min-w-0 flex-1">
         <Shade activity={activity} busy={working} waiting={ask !== null || toTest} motif={motif} clearCentre={false} figure={q?.figure ?? (shipped ? '🚀' : '')} depth />
         <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-          {/* The phases in time, as before (Theo, 2026-10-17: « dommage de perdre la vue en graph »). */}
-          {chapters.length > 0 && (
-            <div className="sticky top-0 z-20 bg-[#050505]/70 backdrop-blur-md">
-              <PhaseCells chapters={chapters} now={now} />
-            </div>
-          )}
           <div className="mr-auto ml-[6%] flex w-full max-w-[680px] flex-col px-10 pt-10 pb-16">
             <Beat state="done" label={t('ticketStory.request')}>
               {request.trim() ? (
