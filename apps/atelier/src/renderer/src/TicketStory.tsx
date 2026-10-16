@@ -138,7 +138,7 @@ export default function TicketStory({
                     {p.cards.filter((c) => (c.description || c.name) !== p.label || c.result).map((c, k) => (
                       <span key={`${c.name}:${k}`} className="flex flex-col gap-0.5">
                         <span className="text-ui text-foreground/85">{c.description || c.name}</span>
-                        {c.result && !/^\[Subagent hand-back\]/i.test(c.result) && <span className="text-note text-muted-foreground">{c.result}</span>}
+                        {c.result && !/^(\[Subagent hand-back\]|Async agent launched)/i.test(c.result) && <span className="text-note text-muted-foreground">{c.result}</span>}
                       </span>
                     ))}
                   </div>

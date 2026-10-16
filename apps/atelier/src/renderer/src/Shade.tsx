@@ -608,7 +608,8 @@ export default function Shade({
       // Discreet (Theo: « trop lumineux », then « encore trop flashy, j'aime beaucoup l'anim »): the
       // movement stays, the light barely rises — a sixth brighter at most.
       const heartbeat = 1 + 0.15 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
-      const top = (s.busy ? 0.105 : 0.09) * strength * dense * heartbeat
+      // Fainter still (Theo, 2026-10-17: « encore plus discret »).
+      const top = (s.busy ? 0.072 : 0.06) * strength * dense * heartbeat
       // Around the body as it stands this frame, the terrain left behind goes dark: the body reads
       // against the dark, not against its own matter (Theo: « difficilement distinguable »).
       const haloCols = Math.ceil(w / CELL)
