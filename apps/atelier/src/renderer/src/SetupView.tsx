@@ -148,7 +148,8 @@ export default function SetupView({
         ) : null}
 
         {/* At the side: the chapters, the open one with its boxes; the doors in its place. */}
-        {session && shown === 'summary' && (
+        {/* Not before the session has said its chapters: an empty panel would only cut the terrain. */}
+        {session && shown === 'summary' && sketch.chapters.length > 0 && (
           <aside className="anim-arrive relative z-10 flex w-[380px] shrink-0 flex-col border-l border-white/[0.06]">
             <Journey chatKey={session.key} project={project.path} sketch={sketch} picked={picked} onPick={setPicked} />
           </aside>
