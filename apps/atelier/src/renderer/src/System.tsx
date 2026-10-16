@@ -10,7 +10,7 @@ import LivingField from './LivingField'
 import Shade from './Shade'
 import SceneAsk from './SceneAsk'
 import { Words } from './ChatThread'
-import logo from './assets/jarvis-logo.png'
+import { JarvisMark } from '@/components/design/jarvisMark'
 
 /**
  * Jarvis's design system, in Jarvis itself while it is being built (Theo, 2026-10-16: « il faut qu'on
@@ -248,7 +248,7 @@ function Board(): React.JSX.Element {
     <div className="grid h-[600px] grid-cols-[220px_minmax(0,1fr)_260px] grid-rows-[40px_minmax(0,1fr)_28px] gap-x-2.5 gap-y-2 bg-surface-cadre p-2.5 text-foreground">
       {/* Top: Jarvis, the project, the page; the search framed. */}
       <div className="col-span-3 flex items-center gap-3 px-1">
-        <img src={logo} alt="" className="size-6" />
+        <JarvisMark size={18} />
         <span className="font-display text-note tracking-tight">Jarvis</span>
         <span className="text-foreground/25">/</span>
         <ProjectBadge letter="b" />

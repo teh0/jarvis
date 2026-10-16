@@ -137,6 +137,7 @@ import { Shortcut } from '@/components/design/misc'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
+import { JarvisMark } from '@/components/design/jarvisMark'
 
 export default function App(): React.JSX.Element {
   // A newer Jarvis.app to install: said beside Réglages, where the update lives.
@@ -389,7 +390,8 @@ export default function App(): React.JSX.Element {
           </Button>
         </div>
 
-        <span className="ml-1.5 select-none text-ui font-medium text-muted-foreground">
+        <span className="ml-1.5 flex select-none items-center gap-2 text-ui font-medium text-muted-foreground">
+          <JarvisMark size={14} className="text-foreground" />
           {t('app.appName')}
         </span>
 
