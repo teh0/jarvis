@@ -2,24 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 
 /**
  * A shape in the half-dark, behind a discussion (Theo, 2026-10-16: « un fond noir avec du texte qui
- * défile et une forme organique en fond, dans la pénombre, qui bouge quand elle travaille »). One
- * large body, soft-edged, drawn in fine square cells so it stays of Jarvis's world: a few blobs
- * that drift and merge (metaballs). Tried blurred, as dots, as squares of living sizes: Theo kept
- * this one — faint, and fainter still behind the words, which it made hard to read. At rest it barely drifts; while Jarvis works it stirs and swells
- * a little, each thing it does sending a pulse through it; while it waits for you, it breathes
+ * défile et une forme organique en fond, dans la pénombre, qui bouge quand elle travaille »), drawn in
+ * cells so it stays of Jarvis's world. Not a sphere (« trop cliché »): a living terrain — ragged patches
+ * here and there that grow, split and join. Tried blurred, as dots, as squares of living sizes; faint,
+ * and fainter still behind the words. At rest it barely drifts; while Jarvis works more of it shows
+ * and it stirs, each thing it does sending a pulse through it; while it waits for you, it breathes
  * slowly. Never brighter than a shadow: the words in front are what you read.
  */
 
 const CELL = 10
 const GAP = 2
-/** Its blobs: where each one circles (as a share of the body's size), how wide, how fast. */
-const BLOBS = [
-  { x: 0, y: 0, orbit: 0.08, radius: 0.34, speed: 0.11, phase: 0 },
-  { x: 0.18, y: -0.1, orbit: 0.16, radius: 0.22, speed: 0.17, phase: 1.7 },
-  { x: -0.2, y: 0.12, orbit: 0.14, radius: 0.24, speed: 0.13, phase: 3.1 },
-  { x: 0.08, y: 0.22, orbit: 0.2, radius: 0.16, speed: 0.23, phase: 4.4 },
-  { x: -0.12, y: -0.2, orbit: 0.18, radius: 0.15, speed: 0.19, phase: 5.6 },
-]
 
 /**
  * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
@@ -97,10 +89,32 @@ export default function Shade({
     const canvas = ref.current
     const g = canvas?.getContext('2d')
     if (!canvas || !g) return
-    const field = (x: number, y: number, centres: { x: number; y: number; r2: number }[]): number => {
-      let f = 0
-      for (const c of centres) f += c.r2 / ((x - c.x) ** 2 + (y - c.y) ** 2 + 1)
-      return Math.min(1, Math.max(0, (f - 0.55) / 1.6))
+    // A living terrain rather than a sphere (Theo, 2026-10-16: « cette forme sphérique fait trop
+    // cliché »): value noise — a lattice of random heights, smoothly blended — in three octaves, the
+    // way games draw their maps. Patches with ragged edges, here and there, that grow, split and join.
+    const heights = new Float32Array(256 * 256)
+    for (let k = 0; k < heights.length; k++) heights[k] = Math.random()
+    const at = (i: number, j: number): number => heights[((i & 255) << 8) | (j & 255)]
+    const ease = (u: number): number => u * u * (3 - 2 * u)
+    const noise = (x: number, y: number): number => {
+      const i = Math.floor(x)
+      const j = Math.floor(y)
+      const u = ease(x - i)
+      const v = ease(y - j)
+      const a = at(i, j)
+      const b = at(i + 1, j)
+      const c = at(i, j + 1)
+      const d = at(i + 1, j + 1)
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
+    }
+    // Set at each frame: the terrain's time, and the height above which it shows (lower = more of it).
+    let time = 0
+    let level = 0.55
+    const field = (x: number, y: number): number => {
+      const X = x / 230
+      const Y = y / 230
+      const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
+      return Math.min(1, Math.max(0, (n - level) / 0.22))
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
@@ -128,15 +142,9 @@ export default function Shade({
       const pulse = still ? 0 : s.pulses.reduce((n, p) => n + 0.06 * Math.sin(((now - p) / 1800) * Math.PI), 0)
       const breath = s.waiting && !still ? 0.05 * Math.sin((now / 1000) * 1.2) : 0
 
-      // The body sits a little right of centre, as large as the screen allows.
-      const size = Math.min(w, h) * (0.95 + swell + pulse + breath)
-      const cx = w * 0.56
-      const cy = h * 0.5
-      const centres = BLOBS.map((b) => ({
-        x: cx + (b.x + b.orbit * Math.cos(clock * b.speed * 6 + b.phase)) * size,
-        y: cy + (b.y + b.orbit * Math.sin(clock * b.speed * 5 + b.phase * 1.3)) * size,
-        r2: (b.radius * size) ** 2,
-      }))
+      // The terrain drifts with its clock; at work, and at each thing Jarvis does, more of it shows.
+      time = clock * 0.18
+      level = 0.56 - swell - pulse * 1.5 - breath
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink
@@ -148,7 +156,7 @@ export default function Shade({
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-            const v = field(x, y, centres) * top
+            const v = field(x, y) * top
             if (v < 0.006) continue
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
@@ -160,7 +168,7 @@ export default function Shade({
         const L = 12
         for (let y = 0; y < h; y += L)
           for (let x = 0; x < w; x += L) {
-            const depth = field(x, y, centres)
+            const depth = field(x, y)
             if (depth < 0.02) continue
             const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
             const own = seed - Math.floor(seed)
@@ -191,7 +199,7 @@ export default function Shade({
         // there; the deepest glow.
         for (let y = 0; y < h; y += 12)
           for (let x = 0; x < w; x += 5) {
-            const depth = field(x, y, centres)
+            const depth = field(x, y)
             if (depth < 0.05) continue
             const tall = 11 * Math.pow(depth, 0.7)
             g.globalAlpha = Math.min(1, top * 2.6 * (0.35 + 0.65 * depth))
