@@ -407,7 +407,7 @@ function Interview({
               {/* The project being built, as a window that pops (Theo, 2026-10-17: « une fenêtre
                   où on voit le projet se construire »): its tree from the disk, each file as it's
                   written, the last ones lit. */}
-              <Card thinking={working} className="anim-arrive h-[62vh] overflow-hidden">
+              <Card className="anim-arrive h-[62vh] overflow-hidden">
                 <Explorer project={project} s={sketch} />
               </Card>
             </div>
