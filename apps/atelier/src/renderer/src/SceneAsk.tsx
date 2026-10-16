@@ -154,7 +154,8 @@ export default function SceneAsk({
         value={own}
         onChange={(e) => setOwn(e.target.value)}
         placeholder={field?.placeholder ?? t('questionDialog.freeText')}
-        className="h-auto rounded-none border-0 border-b border-foreground/15 bg-transparent px-0 py-2 text-[18px] shadow-none placeholder:text-muted-foreground/70 focus-visible:border-foreground/50 focus-visible:ring-0 md:text-[18px] dark:bg-transparent"
+        variant="bare"
+        className="border-b border-foreground/15 py-2 text-[18px] placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50"
       />
 
       <div className="flex items-center gap-6">

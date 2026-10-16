@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import type { ClaudeAccountView, FooterSession } from '../../shared/types'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StateIcon } from '@/components/design/state'
+import { Input } from '@/components/ui/input'
 
 type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
 
@@ -240,11 +241,11 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               </a>
             )}
             <div className="flex gap-1.5">
-              <input
+              <Input
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder={t('footer.accounts.codePlaceholder')}
-                className="h-7 min-w-0 flex-1 rounded border bg-background px-2 text-note outline-none focus:border-foreground/40"
+                className="h-7 min-w-0 flex-1 px-2 text-note"
               />
               <button
                 type="button"

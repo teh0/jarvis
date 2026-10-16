@@ -164,6 +164,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { Input } from '@/components/ui/input'
 
 /**
  * A ticket is captured here: its draft on the left, the session filling it on
@@ -2191,7 +2192,7 @@ function FigmaLinkField({
   if (editing) {
     const valid = draft.trim() === '' || isFigmaLink(draft)
     return (
-      <input
+      <Input
         autoFocus
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
@@ -2209,7 +2210,7 @@ function FigmaLinkField({
         placeholder="https://www.figma.com/design/…"
         aria-label={t('ticketCapture.figmaField.inputLabel')}
         aria-invalid={!valid || undefined}
-        className="h-6 min-w-0 flex-1 rounded border bg-background px-1.5 font-mono text-note outline-none focus:ring-1 focus:ring-ring/40 aria-invalid:border-etat-danger"
+        className="h-6 min-w-0 flex-1 px-1.5 font-mono text-note aria-invalid:border-etat-danger"
       />
     )
   }

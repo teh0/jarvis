@@ -35,6 +35,7 @@ import QuestionCard from './QuestionCard'
 import Shade from './Shade'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Textarea } from '@/components/ui/textarea'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -844,7 +845,8 @@ function Composer({
             ))}
           </div>
         )}
-        <textarea
+        <Textarea
+          variant="bare"
           ref={box}
           rows={1}
           value={text}
@@ -866,7 +868,7 @@ function Composer({
             if (e.key === 'Escape' && busy) onStop()
           }}
           placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-          className="block max-h-[240px] w-full resize-none bg-transparent px-3.5 pt-3 pb-1 text-lecture outline-none placeholder:text-muted-foreground"
+          className="block max-h-[240px] px-3.5 pt-3 pb-1 text-lecture"
         />
         <div className="flex items-center gap-1 px-2 pb-2">
           {onToTerminal && (

@@ -23,6 +23,8 @@ import { Segments } from '@/components/design/settings'
 import type { Project } from '../../shared/types'
 import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { t } from '../../shared/i18n'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 
 /**
  * The dialog that makes a ticket: the repo, the type, and the need spelled
@@ -215,21 +217,23 @@ export default function NewTicketDialog({
         </div>
 
         <div className="flex flex-col gap-1 px-4 pb-3">
-          <input
+          <Input
+            variant="bare"
             autoFocus
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder={t('newTicketDialog.titlePlaceholder')}
             aria-label={t('newTicketDialog.titleLabel')}
-            className="h-8 w-full bg-transparent text-page font-medium outline-none placeholder:text-muted-foreground"
+            className="h-8 text-page font-medium"
           />
-          <textarea
+          <Textarea
+            variant="bare"
             rows={5}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder={t('newTicketDialog.descriptionPlaceholder')}
             aria-label={t('newTicketDialog.descriptionLabel')}
-            className="field-sizing-content max-h-[40vh] min-h-[96px] w-full resize-none bg-transparent text-ui outline-none placeholder:text-muted-foreground"
+            className="field-sizing-content max-h-[40vh] min-h-[96px] text-ui"
           />
 
           {images.length > 0 && (
@@ -265,14 +269,15 @@ export default function NewTicketDialog({
         {withFigma && (
           <div className="flex items-center gap-2 border-t px-4 py-2">
             <Frame className="size-3.5 shrink-0 text-trait" aria-hidden />
-            <input
+            <Input
+              variant="bare"
               autoFocus
               value={figma}
               onChange={(e) => setFigma(e.target.value)}
               placeholder={t('newTicketDialog.figmaPlaceholder')}
               aria-label={t('newTicketDialog.figmaLabel')}
               aria-invalid={!figmaValid || undefined}
-              className="h-7 min-w-0 flex-1 bg-transparent font-mono text-note outline-none placeholder:font-sans placeholder:text-muted-foreground aria-invalid:text-etat-danger-texte"
+              className="h-7 min-w-0 flex-1 font-mono text-note placeholder:font-sans aria-invalid:text-etat-danger-texte"
             />
           </div>
         )}

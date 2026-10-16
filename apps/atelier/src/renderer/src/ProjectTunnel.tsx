@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Shortcut, RelativeTime } from '@/components/design/misc'
 import { EmptyRow } from '@/components/design/settings'
 import StackLogo from './StackLogo'
+import { Input } from '@/components/ui/input'
 
 type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
 type Chosen = { path: string; name: string; stacks: string[] }
@@ -140,11 +141,12 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
         <div className="flex flex-col rounded-lg border">
           <div className="flex h-11 items-center gap-2 border-b px-4">
             <Search className="size-3.5 text-muted-foreground" />
-            <input
+            <Input
+              variant="bare"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('tunnel.code.search')}
-              className="min-w-0 flex-1 bg-transparent text-ui outline-none placeholder:text-muted-foreground"
+              className="min-w-0 flex-1 text-ui"
             />
           </div>
           <div className="flex max-h-[280px] flex-col overflow-y-auto py-1">
@@ -182,7 +184,7 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
           </Button>
           {naming ? (
             <span className="flex items-center gap-2">
-              <input
+              <Input
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -191,7 +193,7 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
                   if (e.key === 'Escape') setNaming(false)
                 }}
                 placeholder={t('tunnel.code.newName')}
-                className="h-7 w-[220px] rounded-md border bg-surface-travail px-2 text-ui outline-none placeholder:text-muted-foreground focus:border-foreground/40"
+                className="h-7 w-[220px] px-2 text-ui"
               />
               <Button size="sm" variant="outline" className="h-7 text-ui" disabled={!name.trim()} onClick={() => void createFolder()}>
                 {t('tunnel.code.create')}

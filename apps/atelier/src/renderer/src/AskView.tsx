@@ -10,6 +10,7 @@ import { StateLabel } from '@/components/design/state'
 import { Shortcut } from '@/components/design/misc'
 import StackLogo, { hasLogo } from './StackLogo'
 import { t } from '../../shared/i18n'
+import { Input } from '@/components/ui/input'
 
 export type AskQuestion = {
   question: string
@@ -222,7 +223,8 @@ export function AskView({
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
             {field.kind === 'link' ? <Link2 className="size-3.5 shrink-0 text-muted-foreground" /> : <PenLine className="size-3.5 shrink-0 text-muted-foreground" />}
-            <input
+            <Input
+              variant="bare"
               autoFocus={autoFocus}
               value={own}
               onChange={(e) => setOwn(e.target.value)}
@@ -233,7 +235,7 @@ export function AskView({
                 }
               }}
               placeholder={field.placeholder || t('questionDialog.freeText')}
-              className="h-10 min-w-0 flex-1 bg-transparent text-lecture outline-none placeholder:text-muted-foreground"
+              className="h-10 min-w-0 flex-1 text-lecture"
             />
           </div>
           <div className="flex flex-wrap items-center gap-1">
@@ -427,11 +429,11 @@ function Catalogue({
       <div className="flex items-center gap-3">
         <span className="text-note font-medium text-muted-foreground">{t('questionDialog.catalogue', { count: options.length })}</span>
         <span className="h-px flex-1 bg-border" />
-        <input
+        <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('questionDialog.search')}
-          className="h-7 w-44 rounded-md border bg-transparent px-2 text-ui outline-none placeholder:text-muted-foreground focus:border-foreground/40"
+          className="h-7 w-44 px-2 text-ui"
         />
       </div>
       {groups.map((g) => (

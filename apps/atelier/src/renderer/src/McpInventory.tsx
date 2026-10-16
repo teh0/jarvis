@@ -5,6 +5,7 @@ import { t } from '../../shared/i18n'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 import { RowGroup, EmptyRow, Segments } from '@/components/design/settings'
+import { Input } from '@/components/ui/input'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
 function ServerRisk({ s }: { s: Server }): React.JSX.Element {
@@ -63,12 +64,13 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
         />
         <label className="flex h-6 w-56 items-center gap-1.5 rounded-md border px-2 text-note text-muted-foreground focus-within:ring-2 focus-within:ring-ring/50">
           <Search className="size-3 shrink-0" />
-          <input
+          <Input
+            variant="bare"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('mcpInventory.search')}
             aria-label={t('mcpInventory.searchLabel')}
-            className="min-w-0 flex-1 bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
+            className="min-w-0 flex-1 text-foreground"
           />
         </label>
         <span className="flex-1" />
