@@ -51,6 +51,16 @@ describe('project_sketch, the map a setup draws', () => {
     expect(s.parts).toEqual([{ name: 'App', stacks: ['Flutter'], decided: true }])
     expect(s.todo).toEqual(['Le prix'])
   })
+
+  it("keeps a chapter's checklist, each box matched by its chapter and label", async () => {
+    await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'open' }, { chapter: 'Règles', label: "Qui l'utilise", state: 'open' }] })
+    await callTool('project_sketch', { boxes: [{ chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' }] })
+    const s = JSON.parse((db.prepare("select sketch from project where path = '/p/basta'").get() as { sketch: string }).sketch)
+    expect(s.boxes).toEqual([
+      { chapter: 'Produit', label: "Qui l'utilise", state: 'read', value: 'Les studios', from: 'README' },
+      { chapter: 'Règles', label: "Qui l'utilise", state: 'open' },
+    ])
+  })
 })
 
 describe('ticket_create, from a discussion', () => {

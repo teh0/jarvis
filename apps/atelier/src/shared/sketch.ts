@@ -7,6 +7,12 @@
 
 export type SketchChapter = { name: string; state: 'pending' | 'active' | 'done' | 'skipped'; note: string }
 export type SketchStake = { label: string; from: string; decided: string }
+/**
+ * A box of a chapter's checklist: a heading of its piece's template (Theo, 2026-10-16: the same boxes
+ * on every run, a question only for one the repo doesn't fill). `read` from the repo, `answered` by
+ * the person, `todo` when nobody knows, `open` until then.
+ */
+export type SketchBox = { chapter: string; label: string; state: 'open' | 'read' | 'answered' | 'todo'; value: string; from: string }
 export type SketchPart = { name: string; role: string; stacks: string[]; decided: boolean }
 /**
  * A line of the repo's tree. `planned`: the repo as it will be; `building` then `done` while the
@@ -16,6 +22,7 @@ export type SketchLine = { path: string; note: string; state: 'planned' | 'build
 
 export type ProjectSketch = {
   chapters: SketchChapter[]
+  boxes: SketchBox[]
   product: { name: string; pitch: string; audience: string; source: string }
   stakes: SketchStake[]
   parts: SketchPart[]
@@ -27,6 +34,7 @@ export type ProjectSketch = {
 
 export const EMPTY_SKETCH: ProjectSketch = {
   chapters: [],
+  boxes: [],
   product: { name: '', pitch: '', audience: '', source: '' },
   stakes: [],
   parts: [],
@@ -53,6 +61,13 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
       name: text(c.name),
       state: (states.includes(text(c.state)) ? c.state : 'pending') as SketchChapter['state'],
       note: text(c.note),
+    })),
+    boxes: list(raw.boxes).map((b) => ({
+      chapter: text(b.chapter),
+      label: text(b.label),
+      state: (['open', 'read', 'answered', 'todo'].includes(text(b.state)) ? b.state : 'open') as SketchBox['state'],
+      value: text(b.value),
+      from: text(b.from),
     })),
     product: { name: text(product.name), pitch: text(product.pitch), audience: text(product.audience), source: text(product.source) },
     stakes: list(raw.stakes).map((k) => ({ label: text(k.label), from: text(k.from), decided: text(k.decided) })),

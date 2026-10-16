@@ -310,6 +310,11 @@
       "current": "Cette phase",
       "done": "Phase terminée",
       "nothing": "Rien de décidé encore.",
+      "read": "lu dans {{from}}",
+      "readCode": "lu dans le code",
+      "answered": "ta réponse",
+      "todo": "à compléter",
+      "open": "à voir",
       "answer": "Ta réponse…"
     }
   },

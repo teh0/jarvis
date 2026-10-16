@@ -308,7 +308,7 @@ export function mergeProgress(stored, a, at) {
 /**
  * The project's sketch with what its setup session just declared (shared/sketch.ts reads it): only
  * the fields passed change; the product merges field by field; stakes and parts are matched by
- * their label or name and `removed: true` takes one off; chapters, tree and todo are replaced whole.
+ * their label or name, boxes by their chapter and label, and `removed: true` takes one off; chapters, tree and todo are replaced whole.
  */
 export function mergeSketch(stored, a) {
   let p = {}
@@ -317,7 +317,7 @@ export function mergeSketch(stored, a) {
   } catch {
     p = {}
   }
-  const out = { chapters: [], product: {}, stakes: [], parts: [], tree: [], todo: [], ...p }
+  const out = { chapters: [], boxes: [], product: {}, stakes: [], parts: [], tree: [], todo: [], ...p }
   if (a.product) out.product = { ...out.product, ...a.product }
   const byKey = (current, incoming, key) => {
     let next = current
@@ -333,6 +333,12 @@ export function mergeSketch(stored, a) {
     return next
   }
   out.stakes = byKey(out.stakes, a.stakes, 'label')
+  // A box is a chapter's heading: matched by the two.
+  out.boxes = byKey(
+    out.boxes.map((b) => ({ ...b, key: `${b.chapter}\u0000${b.label}` })),
+    (a.boxes ?? []).map((b) => ({ ...b, key: `${b.chapter}\u0000${b.label}` })),
+    'key',
+  ).map(({ key, ...b }) => b)
   out.parts = byKey(out.parts, a.parts, 'name')
   if (a.chapters) out.chapters = a.chapters
   if (a.tree) out.tree = a.tree
@@ -733,6 +739,23 @@ const TOOLS = [
               note: { type: 'string', description: 'a few words once done: "5 enjeux", "14 mots"' },
             },
             required: ['name', 'state'],
+            additionalProperties: false,
+          },
+        },
+        boxes: {
+          type: 'array',
+          description:
+            "the chapter's checklist: each heading of its piece's template, matched by chapter and label. `open` until settled, then `read` (the repo says it, `from` where), `answered` (the person said it) or `todo` (nobody knows). The screen shows the chapter's boxes as its summary.",
+          items: {
+            type: 'object',
+            properties: {
+              chapter: { type: 'string', description: 'the chapter\'s name, as in `chapters`' },
+              label: { type: 'string', description: 'the heading, in the person\'s language: "Qui l\'utilise"' },
+              state: { type: 'string', enum: ['open', 'read', 'answered', 'todo'] },
+              value: { type: 'string', description: 'the answer in a few words' },
+              from: { type: 'string', description: 'when read: where ("README", "docs/adr/0038")' },
+            },
+            required: ['chapter', 'label'],
             additionalProperties: false,
           },
         },

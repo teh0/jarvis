@@ -447,6 +447,8 @@ function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; p
   const all = answersOf(s.items)
   const phases = usePhases(project, all, active?.name ?? '')
   const lines = all.filter((a) => (phases[a.question] ?? active?.name) === name)
+  // The chapter's checklist, when the session declares it: the boxes rather than the answers.
+  const boxes = sketch.boxes.filter((b) => b.chapter === name)
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto px-7 py-6">
       <span className="font-display text-micro tracking-tight text-muted-foreground">
@@ -460,7 +462,35 @@ function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; p
           <Inline text={chapter.note} />
         </p>
       )}
-      {lines.length === 0 ? (
+      {boxes.length > 0 ? (
+        <div className="mt-1 flex flex-col gap-4">
+          {boxes.map((b) => (
+            <div key={b.label} className="anim-arrive flex gap-2.5">
+              <StateIcon
+                state={b.state === 'read' || b.state === 'answered' ? 'done' : b.state === 'todo' ? 'pending' : 'pending'}
+                muted={b.state === 'open' || b.state === 'todo'}
+                size={12}
+                className="mt-[3px] shrink-0"
+              />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-note text-muted-foreground">{b.label}</span>
+                {b.value && (
+                  <span className="text-[15px] leading-snug text-foreground/85">
+                    <Inline text={readable(b.value)} />
+                  </span>
+                )}
+                <span className="text-note text-muted-foreground/60">
+                  {b.state === 'read'
+                    ? b.from
+                      ? t('setupView.phase.read', { from: b.from })
+                      : t('setupView.phase.readCode')
+                    : t(`setupView.phase.${b.state}`)}
+                </span>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : lines.length === 0 ? (
         <span className="text-ui text-muted-foreground">{t('setupView.phase.nothing')}</span>
       ) : (
         lines.map((a) => (
