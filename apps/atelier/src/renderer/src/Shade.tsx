@@ -373,39 +373,6 @@ export default function Shade({
     // Whether the terrain has poured into a body: it is gone while it's there. `landed`, each terrain
     // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
-    // A real game of life in the terrain (Theo, 2026-10-16: « les patterns du jeu de la vie, une bonne
-    // piste qu'on n'a pas poussée »): Conway's rules on the cells' grid — born with three neighbours,
-    // alive with two or three. Seeded where the terrain is dense, a glider let loose at each thing
-    // Jarvis does; slow at rest, quicker at work. `age`: generations since a cell was born, so the
-    // newborn read a little brighter and the old fade.
-    let life = new Uint8Array(0)
-    let age = new Uint16Array(0)
-    let lifeCols = 0
-    let lifeRows = 0
-    let lifeClock = 0
-    let pulsesSeen = 0
-    const GLIDER: [number, number][] = [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2]]
-    const stepLife = (seedFrom: (x: number, y: number) => number): void => {
-      const next = new Uint8Array(life.length)
-      for (let j = 0; j < lifeRows; j++)
-        for (let i = 0; i < lifeCols; i++) {
-          let n = 0
-          for (let dj = -1; dj <= 1; dj++)
-            for (let di = -1; di <= 1; di++) {
-              if (!di && !dj) continue
-              const ii = (i + di + lifeCols) % lifeCols
-              const jj = (j + dj + lifeRows) % lifeRows
-              n += life[jj * lifeCols + ii]
-            }
-          const k = j * lifeCols + i
-          const alive = life[k] === 1
-          next[k] = (alive && (n === 2 || n === 3)) || (!alive && n === 3) ? 1 : 0
-          // A little new life where the terrain is dense, so it never dies out.
-          if (!next[k] && Math.random() < 0.004 * seedFrom(i * CELL, j * CELL)) next[k] = 1
-          age[k] = next[k] ? (alive ? Math.min(60000, age[k] + 1) : 0) : 0
-        }
-      life = next
-    }
     /** How much of the terrain stays around the body: the rest poured into it. */
     const RESIDUAL = 0.5
     // The mouse over it, in the canvas's pixels (Theo, 2026-10-16: « quand on passe la souris dessus,
@@ -660,48 +627,16 @@ export default function Shade({
               halo[k] = Math.max(halo[k], 1 - Math.hypot(di, dj) / 4.2)
             }
         }
-      if (motif === 'cells') {
-        const cols = Math.ceil(w / CELL)
-        const rows = Math.ceil(h / CELL)
-        if (cols !== lifeCols || rows !== lifeRows) {
-          lifeCols = cols
-          lifeRows = rows
-          life = new Uint8Array(cols * rows)
-          age = new Uint16Array(cols * rows)
-          for (let k = 0; k < life.length; k++) life[k] = Math.random() < 0.18 * raw((k % cols) * CELL, Math.floor(k / cols) * CELL) ? 1 : 0
-        }
-        // A glider let loose for each thing Jarvis does, somewhere the terrain lives.
-        if (s.pulses.length > pulsesSeen && !still) {
-          const i0 = Math.floor(Math.random() * (cols - 3))
-          const j0 = Math.floor(Math.random() * (rows - 3))
-          const flip = Math.random() < 0.5 ? 1 : -1
-          for (const [di, dj] of GLIDER) life[(j0 + dj) * cols + (i0 + (flip > 0 ? di : 2 - di))] = 1
-        }
-        pulsesSeen = s.pulses.length
-        if (!still) {
-          lifeClock += dt
-          const every = s.busy ? 0.14 : 0.42
-          if (lifeClock > every) {
-            lifeClock = 0
-            stepLife(raw)
-          }
-        }
+      if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
-            const k = Math.floor(y / CELL) * cols + Math.floor(x / CELL)
-            // Its life: a living cell, brighter newborn, fading as it ages.
-            const living = life[k] ? Math.max(0.35, 1 - age[k] / 40) : 0
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-            const v =
-              Math.min(1, field(x, y) + living * 0.75) *
-              top *
-              (trail.length ? parted(x, y, now) : 1) *
-              (1 - 0.92 * (halo[k] ?? 0))
+            const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1) * (1 - 0.92 * (halo[Math.floor(y / CELL) * haloCols + Math.floor(x / CELL)] ?? 0))
             if (v < 0.006) continue
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
           }
-      } else if (motif === 'leds') {
+      else if (motif === 'leds') {
         // Matter (Theo: « plus de matière »): every cell of the body shows, hollow, faint at its rim; its
         // light, a dot at its centre, comes up toward the heart, each at its own pace; at work the
         // deepest take their colour and glow a little.
