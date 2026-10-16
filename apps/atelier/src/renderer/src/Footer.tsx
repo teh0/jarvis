@@ -191,57 +191,45 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
           {several && active?.email && <span className="max-w-32 truncate text-muted-foreground">· {active.email.split('@')[0]}</span>}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="start" className="w-[380px] p-1">
-        <div className="px-2 py-1.5 text-note font-medium text-muted-foreground">{t('footer.accounts.title')}</div>
+      <PopoverContent side="top" align="start" className="w-[320px] p-1">
         {list.map((a) => (
-          <div key={a.slug} className="group flex items-center gap-1 rounded hover:bg-accent">
+          <div key={a.slug} className="group flex items-center rounded hover:bg-accent">
             <button
               type="button"
               disabled={!a.loggedIn}
+              title={t('footer.accounts.note')}
               onClick={() => {
                 void window.atelier.claude.use(a.slug).then(() => {
                   load()
                   onChanged()
                 })
               }}
-              className="flex min-w-0 flex-1 items-center gap-2 px-2 py-1.5 text-left text-ui disabled:opacity-50"
+              className="flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-left text-ui disabled:opacity-50"
             >
               <Check className={cn('size-3.5 shrink-0', a.active ? 'text-foreground' : 'invisible')} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="truncate">{a.email || t('footer.accounts.unknown')}</span>
-                  {a.plan && <span className="shrink-0 rounded bg-foreground/10 px-1 text-note capitalize text-muted-foreground">{a.plan}</span>}
-                  {!a.loggedIn && <span className="shrink-0 text-note text-etat-attention-texte">{t('footer.accounts.loggedOut')}</span>}
-                </span>
-                {a.windows.length > 0 && (
-                  <span className="mt-1 flex gap-3">
-                    {a.windows.slice(0, 2).map((w) => (
-                      <span key={w.kind} className="flex items-center gap-1.5 text-note text-muted-foreground">
-                        {nameOf(w)}
-                        <span className="relative h-1 w-10 overflow-hidden rounded-full bg-foreground/10">
-                          <span
-                            className={cn(
-                              'absolute inset-y-0 left-0 rounded-full',
-                              w.severity === 'critical' ? 'bg-etat-danger' : w.severity === 'warning' ? 'bg-etat-attention' : 'bg-foreground/55',
-                            )}
-                            style={{
-                              width: `${Math.min(100, Math.max(2, w.percent))}%`,
-                            }}
-                          />
-                        </span>
-                        <span className="font-mono tabular-nums">{w.percent} %</span>
-                      </span>
-                    ))}
+              <span className="truncate">{a.email || t('footer.accounts.unknown')}</span>
+              {a.plan && <span className="shrink-0 text-note capitalize text-muted-foreground">{a.plan}</span>}
+              <span className="flex-1" />
+              {/* The figures alone: the footer already names and draws the active account's windows. */}
+              {!a.loggedIn ? (
+                <span className="shrink-0 text-note text-etat-attention-texte">{t('footer.accounts.loggedOut')}</span>
+              ) : (
+                a.windows.length > 0 && (
+                  <span className="shrink-0 font-mono text-note tabular-nums text-muted-foreground" title={a.windows.slice(0, 2).map((w) => `${nameOf(w)} ${w.percent} %`).join(' · ')}>
+                    {a.windows
+                      .slice(0, 2)
+                      .map((w) => `${w.percent} %`)
+                      .join(' · ')}
                   </span>
-                )}
-              </span>
+                )
+              )}
             </button>
             {a.slug && (
               <button
                 type="button"
                 title={t('footer.accounts.remove')}
                 onClick={() => void window.atelier.claude.remove(a.slug).then(() => (load(), onChanged()))}
-                className="mr-1 rounded p-1 text-muted-foreground opacity-0 hover:bg-background hover:text-foreground group-hover:opacity-100"
+                className="mr-1 hidden rounded p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:block"
               >
                 <X className="size-3.5" />
               </button>
@@ -291,14 +279,13 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               setAdding(true)
               void window.atelier.claude.add()
             }}
-            className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex h-8 w-full items-center gap-2 rounded px-2 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <Plus className="size-3.5" />
             {t('footer.accounts.add')}
           </button>
         )}
         {login?.ended === false && !adding && <div className="px-2 pb-1.5 text-note text-etat-danger-texte">{t('footer.accounts.failed')}</div>}
-        <div className="px-2 pb-1.5 pt-1 text-note text-muted-foreground/80">{t('footer.accounts.note')}</div>
       </PopoverContent>
     </Popover>
   )
