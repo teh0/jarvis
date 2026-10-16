@@ -3,7 +3,8 @@ import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { Check, ChevronRight, Link2, PenLine, Scale } from '@/components/design/icons'
+import LinkField from './LinkField'
+import { Check, ChevronRight, PenLine, Scale } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StateLabel } from '@/components/design/state'
@@ -264,8 +265,12 @@ export function AskView({
               })}
             </div>
           )}
+          {/* A link: the same named links as everywhere a question shows. */}
+          {field.kind === 'link' ? (
+            <LinkField placeholder={field.placeholder || t('questionDialog.freeText')} onChange={setOwn} onEnter={() => own.trim() && onAnswer(own.trim())} />
+          ) : (
           <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
-            {field.kind === 'link' ? <Link2 className="size-3.5 shrink-0 text-muted-foreground" /> : <PenLine className="size-3.5 shrink-0 text-muted-foreground" />}
+            <PenLine className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               variant="bare"
               autoFocus={autoFocus}
@@ -281,6 +286,7 @@ export function AskView({
               className="h-10 min-w-0 flex-1 text-lecture"
             />
           </div>
+          )}
         </div>
       ) : (
       <div role={multi ? 'group' : 'radiogroup'} className={cards ? 'grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-2.5' : 'flex flex-col gap-2'}>
