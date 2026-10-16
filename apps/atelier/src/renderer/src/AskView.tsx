@@ -191,6 +191,8 @@ export function AskView({
         if ((e.target as HTMLElement).tagName === 'TEXTAREA' || (e.target as HTMLElement).tagName === 'INPUT') return
         const n = Number(e.key)
         if (n >= 1 && n <= Math.min(9, q.options.length)) {
+          // A proposal beside a field answers at once, as its click does.
+          if (field) return onAnswer(optionLabel(q.options[n - 1].label))
           if (multi) toggle(optionLabel(q.options[n - 1].label))
           else setChosen(optionLabel(q.options[n - 1].label))
           setOwn('')
@@ -223,6 +225,35 @@ export function AskView({
       {/* The choices, what one decides, come first: one under the other (Theo, 2026-10-14). */}
       {field ? (
         <div className="flex flex-col gap-3">
+          {/* The proposals first, as choices to pick (Theo, 2026-10-16: « dommage de ne plus avoir les
+              propositions à choisir »): one click answers; the field below for one's own words. */}
+          {q.options.length > 0 && (
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
+              {q.options.map((o, k) => {
+                const why = o.why?.trim() || splitCost(o.description ?? '').why
+                return (
+                  <button
+                    key={o.label}
+                    type="button"
+                    onClick={() => onAnswer(optionLabel(o.label))}
+                    className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-foreground/15 bg-foreground/[0.03] px-3.5 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/40 hover:bg-foreground/[0.06]"
+                  >
+                    <span className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
+                        <Inline text={optionLabel(o.label)} />
+                      </span>
+                      <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>
+                    </span>
+                    {why && (
+                      <span className="text-note leading-snug text-muted-foreground">
+                        <Inline text={why} />
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
           <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
             {field.kind === 'link' ? <Link2 className="size-3.5 shrink-0 text-muted-foreground" /> : <PenLine className="size-3.5 shrink-0 text-muted-foreground" />}
             <Input
@@ -239,13 +270,6 @@ export function AskView({
               placeholder={field.placeholder || t('questionDialog.freeText')}
               className="h-10 min-w-0 flex-1 text-lecture"
             />
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            {q.options.map((o) => (
-              <Button key={o.label} variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" onClick={() => onAnswer(optionLabel(o.label))}>
-                <Inline text={optionLabel(o.label)} />
-              </Button>
-            ))}
           </div>
         </div>
       ) : (
