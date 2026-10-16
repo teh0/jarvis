@@ -60,6 +60,8 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'Your map is the jarvis:brain skill: which path a request takes, which skill each step loads. Load it first (Skill tool),',
     "and again whenever you don't know which path you're on.",
     'How to install, run or test this project is read in the repo (its manifests, scripts, CI, README), never assumed.',
+    'Your folder, its branch and its git setup are made by Jarvis before you start: if git looks broken there (not a',
+    'repository, a worktree pointing nowhere), stop and say so; never repair it yourself.',
     'What you learn the hard way here (a command, a trap, a detour) goes into the project memory (`.jarvis/memory/`,',
     'shared with every dev through git); what you read there, you check before trusting it. Before writing or',
     'correcting anything there, load jarvis:memory: it says what belongs there and what belongs to the foundation.',

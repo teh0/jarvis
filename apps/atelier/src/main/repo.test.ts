@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { applyBranch, applyPreview, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { applyBranch, applyPreview, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -178,5 +178,44 @@ describe('applyBranch', () => {
     git(wt, 'commit', '-qm', 'socle')
     expect(await applyBranch(wt, dir, 'jarvis/setup', 'Mise en place')).toEqual({ ok: true, reason: '', url: '' })
     expect(existsSync(join(dir, 'app.ts'))).toBe(true)
+  })
+})
+
+describe('setupWorktree', () => {
+  it("sets aside a folder left by another repository, and makes a fresh one for this one", async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const home = mkdtempSync(join(tmpdir(), 'setup-'))
+    const old = join(home, 'old')
+    execFileSync('mkdir', ['-p', old])
+    git(old, 'init', '-q', '-b', 'main')
+    git(old, 'commit', '-q', '--allow-empty', '-m', 'old')
+    const wt = join(home, 'wt', 'jarvis-setup')
+    git(old, 'worktree', 'add', '-q', '-b', 'jarvis/setup', wt)
+    writeFileSync(join(wt, 'leftover.txt'), 'last night\n')
+    // The project made again under the same name: a new repository.
+    const fresh = join(home, 'fresh')
+    execFileSync('mkdir', ['-p', fresh])
+    git(fresh, 'init', '-q', '-b', 'main')
+    git(fresh, 'commit', '-q', '--allow-empty', '-m', 'Départ')
+    await setupWorktree(fresh, wt, 'jarvis/setup')
+    expect(existsSync(join(wt, 'leftover.txt'))).toBe(false)
+    expect(git(wt, 'log', '--format=%s', '-1').trim()).toBe('Départ')
+    const aside = readdirSync(join(home, 'wt')).filter((n) => n.startsWith('jarvis-setup.ancien-'))
+    expect(aside.length).toBe(1)
+    expect(existsSync(join(home, 'wt', aside[0], 'leftover.txt'))).toBe(true)
+  })
+  it('keeps the folder that is this repository\'s own', async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const home = mkdtempSync(join(tmpdir(), 'own-'))
+    const repo = join(home, 'repo')
+    execFileSync('mkdir', ['-p', repo])
+    git(repo, 'init', '-q', '-b', 'main')
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'Départ')
+    const wt = join(home, 'wt', 'jarvis-setup')
+    await setupWorktree(repo, wt, 'jarvis/setup')
+    writeFileSync(join(wt, 'work.txt'), 'in progress\n')
+    await setupWorktree(repo, wt, 'jarvis/setup')
+    expect(existsSync(join(wt, 'work.txt'))).toBe(true)
+    expect(readdirSync(join(home, 'wt')).filter((n) => n.includes('ancien')).length).toBe(0)
   })
 })

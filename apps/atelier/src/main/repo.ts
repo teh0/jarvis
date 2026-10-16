@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, rmSync, symlinkSync } from 'node:fs'
+import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, rmSync, symlinkSync, renameSync, realpathSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
@@ -652,6 +652,29 @@ export async function hasCommitSince(cwd: string, text: string): Promise<boolean
  */
 export async function setupWorktree(cwd: string, path: string, branch: string): Promise<void> {
   const base = await baseRef(cwd).catch(() => 'HEAD')
+  // A folder left by another repository (a project removed, then made again under the same name)
+  // is not this one's: set aside, nothing deleted, and a fresh one made (Theo, 2026-10-16: a setup
+  // started on last night's leftovers and offered to « repair git »).
+  if (existsSync(path)) {
+    // Compared by their real paths: git may list `/private/var/…` for `/var/…`.
+    const real = (p: string): string => {
+      try {
+        return realpathSync(p)
+      } catch {
+        return p
+      }
+    }
+    const listed = (await git(cwd, ['worktree', 'list', '--porcelain']).catch(() => ''))
+      .split('\n')
+      .filter((l) => l.startsWith('worktree '))
+      .map((l) => real(l.slice('worktree '.length)))
+    const ours = listed.includes(real(path))
+    if (!ours) {
+      const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+      renameSync(path, `${path}.ancien-${stamp}`)
+      await git(cwd, ['worktree', 'prune']).catch(() => undefined)
+    }
+  }
   if (existsSync(path)) {
     const ahead = await commitsAhead(path)
     const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
