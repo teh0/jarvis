@@ -3,6 +3,7 @@ import { MessagesSquare, Plus } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
 import { STATES, StateLabel, type StateName } from '@/components/design/state'
 import LivingField from './LivingField'
 import Shade from './Shade'
@@ -139,6 +140,14 @@ export default function System(): React.JSX.Element {
                 <Button variant="ghost">{t('system.ghost')}</Button>
                 <Button variant="destructive">{t('system.destructive')}</Button>
               </div>
+            </div>
+          </Pair>
+          <Pair label={t('system.gauge')}>
+            <div className="flex flex-col gap-3">
+              <Progress value={42} size="md" className="w-40" />
+              <Progress value={78} tone="attention" size="md" className="w-40" />
+              <Progress value={94} tone="danger" size="md" className="w-40" />
+              <Progress value={60} tone="success" />
             </div>
           </Pair>
           <Pair label={t('system.card')}>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@/components/design/icons'
+import { Progress } from '@/components/ui/progress'
 import { t } from '../../shared/i18n'
 import type { SpotifyState } from '../../shared/types'
 import { siSpotify } from 'simple-icons'
@@ -89,9 +90,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
         {p.duration > 0 && (
           <div className="mt-3 flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
             <span>{clockOf(p.position)}</span>
-            <span className="relative h-1 flex-1 overflow-hidden rounded-full bg-foreground/10">
-              <span className="absolute inset-y-0 left-0 rounded-full bg-foreground/55" style={{ width: `${Math.min(100, (p.position / p.duration) * 100)}%` }} />
-            </span>
+            <Progress value={(p.position / p.duration) * 100} className="flex-1" />
             <span>{clockOf(p.duration)}</span>
           </div>
         )}

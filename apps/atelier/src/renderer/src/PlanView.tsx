@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
+import { Progress } from '@/components/ui/progress'
 import remarkGfm from 'remark-gfm'
 import { Check, ChevronRight, Eye } from '@/components/design/icons'
 import { cn } from 'cn'
@@ -70,12 +71,7 @@ export default function PlanView({
             {done}/{plan.tasks.length}
           </span>
         </span>
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
-          <div
-            className="h-full rounded-full bg-etat-succes transition-[width] duration-700 ease-out"
-            style={{ width: `${(done / plan.tasks.length) * 100}%` }}
-          />
-        </div>
+        <Progress value={(done / plan.tasks.length) * 100} tone="success" className="flex-1" />
         <Segments
           label={t('planView.view')}
           value={mode}

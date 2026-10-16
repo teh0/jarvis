@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Progress } from '@/components/ui/progress'
 
 /**
  * A session's context window, numbers first.
@@ -114,12 +115,7 @@ export function ContextGauge({ c }: { c: ContextWindow | null }): React.JSX.Elem
           </span>
           <span className="hidden @max-[820px]:inline">{percent} %</span>
         </span>
-        <span className="block h-[2px] w-full overflow-hidden rounded-full bg-muted-foreground/15">
-          <span
-            className={cn('block h-full rounded-full', nearFull ? 'bg-etat-attention' : 'bg-muted-foreground/60')}
-            style={{ width: `${Math.min(100, percent)}%` }}
-          />
-        </span>
+        <Progress value={percent} tone={nearFull ? 'attention' : 'neutral'} />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 p-0">
         <div className="flex items-baseline justify-between border-b px-3 py-2">

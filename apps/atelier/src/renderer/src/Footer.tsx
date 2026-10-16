@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Cpu, ListTodo, MessagesSquare, Plus, Rocket, Sparkles, SquareTerminal, X } from '@/components/design/icons'
+import { Progress } from '@/components/ui/progress'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -42,15 +43,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
         d.plan.map((w) => (
           <span key={`${w.kind}:${w.label}`} className="flex shrink-0 items-center gap-2" title={t('footer.windowTitle', { name: nameOf(w), percent: w.percent, reset: resetIn(w.resetsAt) })}>
             <span className="text-foreground/80">{nameOf(w)}</span>
-            <span className="relative h-1.5 w-16 overflow-hidden rounded-full bg-foreground/10">
-              <span
-                className={cn(
-                  'absolute inset-y-0 left-0 rounded-full transition-[width] duration-700',
-                  w.severity === 'critical' ? 'bg-etat-danger' : w.severity === 'warning' ? 'bg-etat-attention' : 'bg-foreground/55',
-                )}
-                style={{ width: `${Math.min(100, Math.max(2, w.percent))}%` }}
-              />
-            </span>
+            <Progress value={Math.max(2, w.percent)} tone={w.severity === 'critical' ? 'danger' : w.severity === 'warning' ? 'attention' : 'neutral'} size="md" className="w-16" />
             <span className={cn('font-mono tabular-nums', w.severity === 'critical' ? 'text-etat-danger-texte' : w.severity === 'warning' ? 'text-etat-attention-texte' : 'text-foreground/80')}>
               {w.percent} %
             </span>

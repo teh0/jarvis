@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Camera, Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
+import { Progress } from '@/components/ui/progress'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
@@ -380,9 +381,7 @@ function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX
         <span className="text-ui font-medium">
           {done === steps.length ? tr('demo.toTest.allDone') : tr('demo.toTest.stepOf', { n: current + 1, total: steps.length })}
         </span>
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-muted-foreground/15">
-          <div className="h-full rounded-full bg-foreground/60 transition-[width] duration-500" style={{ width: `${(done / steps.length) * 100}%` }} />
-        </div>
+        <Progress value={(done / steps.length) * 100} className="flex-1" />
         <span className="font-mono text-note tabular-nums text-muted-foreground">
           {done}/{steps.length}
         </span>
