@@ -312,13 +312,19 @@ export default function Shade({
             g.fillRect(x, y + (12 - tall) / 2, 1.6, tall)
             if (glow) g.shadowBlur = 0
           }
-      // The figure's cells, on top: brighter than the terrain, each wobbling a little on its own.
+      // The figure's cells, as bright as the terrain's (Theo: brighter, they looked pasted on, « une
+      // 2D »): free while they travel, then set on the terrain's grid once arrived, still — the
+      // silhouette becomes part of the terrain. Each keeps a little life of its own in its light.
       g.fillStyle = ink
       for (const m of movers) {
         if (m.a < 0.01) continue
-        const wob = still ? 0 : 0.7
-        g.globalAlpha = Math.min(1, top * 4.5 * m.a)
-        g.fillRect(m.x + 1 + Math.sin(clock * 2 + m.seed) * wob, m.y + 1 + Math.cos(clock * 1.7 + m.seed) * wob, CELL - 2, CELL - 2)
+        const far = Math.hypot(m.tx - m.x, m.ty - m.y)
+        const settled = far < CELL * 0.6
+        const x = settled ? m.tx : m.x
+        const y = settled ? m.ty : m.y
+        const life = still ? 1 : 0.8 + 0.2 * Math.sin(clock * 1.6 + m.seed)
+        g.globalAlpha = Math.min(1, top * 1.15 * m.a * life)
+        g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
       }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
