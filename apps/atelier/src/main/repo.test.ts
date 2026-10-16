@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { applyBranch, applyPreview, committed, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -259,5 +259,27 @@ describe('branchDiff without a remote', () => {
     const d = await branchDiff(wt)
     expect(d?.base).toBe('main')
     expect(d?.commits.length).toBe(1)
+  })
+})
+
+describe('folderFiles', () => {
+  it('lists a folder as an IDE: tracked files bare, new ones U, changed ones M, tool folders hidden', async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const dir = mkdtempSync(join(tmpdir(), 'files-'))
+    git(dir, 'init', '-q', '-b', 'main')
+    writeFileSync(join(dir, 'kept.txt'), 'a\n')
+    writeFileSync(join(dir, 'changed.txt'), 'a\n')
+    git(dir, 'add', '-A')
+    git(dir, 'commit', '-qm', 'one')
+    writeFileSync(join(dir, 'changed.txt'), 'b\n')
+    writeFileSync(join(dir, 'new.txt'), 'c\n')
+    execFileSync('mkdir', ['-p', join(dir, 'node_modules', 'x')])
+    writeFileSync(join(dir, 'node_modules', 'x', 'i.js'), '')
+    const files = await folderFiles(dir)
+    expect(files.map((f) => [f.path, f.mark])).toEqual([
+      ['changed.txt', 'M'],
+      ['kept.txt', ''],
+      ['new.txt', 'U'],
+    ])
   })
 })

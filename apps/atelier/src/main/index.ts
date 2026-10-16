@@ -1657,6 +1657,11 @@ app.whenReady().then(() => {
     const found = await repo.committed(dir, done.map((c) => proofOf(c.name)!))
     return { ...s, proven: Object.fromEntries(done.map((c) => [c.name, found[proofOf(c.name)!] === true])) }
   })
+  /** The setup's folder as an IDE shows it, from the disk: every file, its git mark, its time. */
+  ipcMain.handle('setupView:files', async (_e, project: string) => {
+    const dir = setupDirOf(project)
+    return dir && existsSync(dir) ? repo.folderFiles(dir) : []
+  })
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())

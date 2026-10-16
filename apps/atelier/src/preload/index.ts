@@ -242,6 +242,8 @@ const atelier = {
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),
+    /** the setup's folder as an IDE shows it */
+    files: (project: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('setupView:files', project),
     /** what applying the setup's changes would send to main */
     applyPreview: (project: string): Promise<{ commits: number; folders: string[]; dirty: boolean }> => ipcRenderer.invoke('setup:applyPreview', project),
     /** the person's click: the setup's branch pushed, its PR merged */

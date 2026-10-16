@@ -785,3 +785,35 @@ export async function committed(path: string, pieces: string[]): Promise<Record<
   }
   return out
 }
+
+/** A file of a working folder as an explorer shows it: its path, its git mark, when it last changed. */
+export type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number }
+
+/** What an explorer never shows: what tools make, rebuild or keep for themselves. */
+const HIDDEN = /(^|\/)(node_modules|dist|build|\.next|\.turbo|\.git|coverage|\.dart_tool)(\/|$)/
+
+/**
+ * A folder's files, read from the disk as an IDE shows them (Theo, 2026-10-16: « afficher dès le début
+ * le contenu de ce dossier comme si on l'ouvrait dans VS Code »): those git tracks or would track
+ * (`.gitignore` honoured), each with its mark — new (U), modified (M), or committed — and its time.
+ */
+export async function folderFiles(path: string, limit = 2000): Promise<FolderFile[]> {
+  const tracked = (await git(path, ['ls-files']).catch(() => '')).split('\n').filter(Boolean)
+  const untracked = (await git(path, ['ls-files', '--others', '--exclude-standard']).catch(() => '')).split('\n').filter(Boolean)
+  const modified = new Set(
+    (await git(path, ['diff', '--name-only', 'HEAD']).catch(() => '')).split('\n').filter(Boolean),
+  )
+  const out: FolderFile[] = []
+  for (const [list, mark] of [[tracked, ''], [untracked, 'U']] as const)
+    for (const p of list) {
+      if (HIDDEN.test(p) || out.length >= limit) continue
+      let changedAt = 0
+      try {
+        changedAt = statSync(join(path, p)).mtimeMs
+      } catch {
+        continue // removed meanwhile
+      }
+      out.push({ path: p, mark: mark === 'U' ? 'U' : modified.has(p) ? 'M' : '', changedAt })
+    }
+  return out.sort((a, b) => a.path.localeCompare(b.path))
+}

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Check, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
+import { Check, ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
-import { EMPTY_SKETCH, sketchStarted, skeletonLaying, type ProjectSketch } from '../../shared/sketch'
+import { EMPTY_SKETCH, sketchStarted, type ProjectSketch } from '../../shared/sketch'
 import { t } from '../../shared/i18n'
 import { PropertyGroup } from '@/components/design/properties'
 import { EmptyRow } from '@/components/design/settings'
@@ -91,7 +91,8 @@ export default function SetupView({
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  const shown = side ?? (sketch.tree.length > 0 && !structureClosed ? 'structure' : null)
+  // The folder's files, open from the start (Theo, 2026-10-16: « comme si on l'ouvrait dans VS Code »).
+  const shown = side ?? (!structureClosed ? 'structure' : null)
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
@@ -129,7 +130,7 @@ export default function SetupView({
           <MessageSquare className="size-3.5" />
           {t('setupView.conversation')} <Shortcut keys="⌘J" className="text-muted-foreground" />
         </Button>
-        {sketch.tree.length > 0 && (
+        {(
           <Button
             variant="ghost"
             size="sm"
@@ -142,7 +143,7 @@ export default function SetupView({
             }}
           >
             <FolderTree className="size-3.5" />
-            {t('setupView.structure')}
+            {t('setupView.files')}
           </Button>
         )}
         <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => setSide((x) => (x === 'changes' ? null : 'changes'))}>
@@ -190,7 +191,7 @@ export default function SetupView({
         {/* The two doors open at the side, over the interview. */}
         {shown === 'structure' && (
           <aside className="anim-arrive flex w-[420px] shrink-0 flex-col border-l bg-surface-panneau">
-            <StructurePanel s={sketch} />
+            <Explorer project={project.path} s={sketch} />
           </aside>
         )}
         {session && shown === 'conversation' && (
@@ -351,12 +352,16 @@ function Interview({
               }}
             />
           </>
-        ) : skeletonLaying(sketch) ? (
+        ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
           <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
         ) : done ? (
           <div className="flex flex-col items-center gap-3 text-center">
             <p className="text-[22px] leading-[30px] font-semibold">{t('setupView.ready')}</p>
-            {first && <p className="max-w-[72ch] text-lecture text-muted-foreground">{first}</p>}
+            {first && (
+              <p className="max-w-[72ch] text-lecture text-muted-foreground">
+                <Inline text={first} />
+              </p>
+            )}
             <Button size="sm" className="mt-2" onClick={onClose}>
               {t('setupView.toProject')}
             </Button>
@@ -588,10 +593,12 @@ function ApplyBar({
 /** While the skeleton is laid: where it stands at the centre; the structure ticks itself at the right. */
 function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): React.JSX.Element {
   const laid = s.tree.filter((l) => l.state === 'done').length
+  const counted = s.tree.some((l) => l.state !== 'planned')
   return (
     <div className="flex flex-col items-center gap-2 text-center">
       <p className="text-[22px] leading-[30px] font-semibold">
-        {t('setupView.skeleton.title')} <span className="font-mono text-[17px] text-muted-foreground tabular-nums">{laid}/{s.tree.length}</span>
+        {t('setupView.skeleton.title')}{' '}
+        {counted && <span className="font-mono text-[17px] text-muted-foreground tabular-nums">{laid}/{s.tree.length}</span>}
       </p>
       {doing && (
         <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
@@ -603,54 +610,109 @@ function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): Reac
   )
 }
 
+/** A folder of the explorer: its own files and sub-folders, by name. */
+type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
+type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number }
+
 /**
- * The repo's structure as the session draws it (Theo, 2026-10-15): through the interview, the repo
- * as it will be, growing with each decision — a new line arrives with a small animation; while the
- * skeleton is laid (scaffold), each line ticks itself: still to come, under way, laid.
+ * The setup's folder as an IDE shows it (Theo, 2026-10-16): read from the disk, from the first second —
+ * each file as the session writes it, its git mark (U new, M modified, nothing once committed), the
+ * last touched lit a moment; folders fold. The session's words come beside: a folder it described
+ * has its note and its stack's logo. The files themselves are the disk's, never declared.
  */
-function StructurePanel({ s }: { s: ProjectSketch }): React.JSX.Element {
-  const laying = s.tree.some((l) => l.state !== 'planned')
-  const laid = s.tree.filter((l) => l.state === 'done').length
+function Explorer({ project, s }: { project: string; s: ProjectSketch }): React.JSX.Element {
+  const [files, setFiles] = useState<FolderFile[]>([])
+  const [folded, setFolded] = useState<Set<string>>(new Set())
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (typeof window.atelier.setupView.files !== 'function') return
+    const read = (): void => void window.atelier.setupView.files(project).then(setFiles).catch(() => undefined)
+    read()
+    const timer = setInterval(() => {
+      read()
+      tick((n) => n + 1)
+    }, 1500)
+    return () => clearInterval(timer)
+  }, [project])
+
+  // The session's words, by the full path of each line it declared (its indentation nests them).
+  const words = new Map<string, { note: string; stack: string }>()
+  const parents: string[] = []
+  for (const l of s.tree) {
+    const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
+    parents.length = depth
+    const full = [...parents, l.path.trim().replace(/\/$/, '')].filter(Boolean).join('/')
+    parents.push(l.path.trim().replace(/\/$/, ''))
+    words.set(full, { note: l.note, stack: l.stack })
+  }
+
+  const root: Dir = { name: '', path: '', dirs: new Map(), files: [] }
+  for (const f of files) {
+    const parts = f.path.split('/')
+    let d = root
+    for (const name of parts.slice(0, -1)) {
+      const path = d.path ? `${d.path}/${name}` : name
+      if (!d.dirs.has(name)) d.dirs.set(name, { name, path, dirs: new Map(), files: [] })
+      d = d.dirs.get(name)!
+    }
+    d.files.push(f)
+  }
+  const toCommit = files.filter((f) => f.mark).length
+  const now = Date.now()
+  const marked = (d: Dir): boolean => d.files.some((f) => f.mark) || [...d.dirs.values()].some(marked)
+
+  const rows = (d: Dir, depth: number): React.ReactNode[] => [
+    ...[...d.dirs.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .flatMap((sub) => {
+        const open = !folded.has(sub.path)
+        const w = words.get(sub.path)
+        return [
+          <button
+            key={`d:${sub.path}`}
+            type="button"
+            onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
+            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-ui hover:bg-accent/50"
+            style={{ paddingLeft: 8 + depth * 14 }}
+          >
+            <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-trait" />}
+            <span className={cn('shrink-0 truncate', marked(sub) && 'text-etat-succes-texte')}>{sub.name}</span>
+            {w?.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{w.note}</span>}
+          </button>,
+          ...(open ? rows(sub, depth + 1) : []),
+        ]
+      }),
+    ...d.files
+      .slice()
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((f) => {
+        const name = f.path.split('/').pop() ?? f.path
+        const fresh = now - f.changedAt < 6000
+        return (
+          <div
+            key={`f:${f.path}`}
+            className={cn('anim-arrive flex h-7 items-center gap-1.5 pr-3 text-ui transition-colors duration-1000', fresh && 'bg-etat-actif/15')}
+            style={{ paddingLeft: 8 + depth * 14 + 15 }}
+            title={f.path}
+          >
+            <FileText className="size-3.5 shrink-0 text-trait" />
+            <span className={cn('min-w-0 flex-1 truncate', f.mark === 'U' && 'text-etat-succes-texte', f.mark === 'M' && 'text-etat-attention-texte')}>{name}</span>
+            {f.mark && <span className={cn('shrink-0 font-mono text-note', f.mark === 'U' ? 'text-etat-succes-texte' : 'text-etat-attention-texte')}>{f.mark}</span>}
+          </div>
+        )
+      }),
+  ]
+
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-9 shrink-0 items-center gap-1.5 border-b px-4 text-note">
-        <span className="font-medium text-foreground">{t('setupView.structure')}</span>
-        {laying && (
-          <span className="font-mono text-muted-foreground tabular-nums">
-            {laid}/{s.tree.length}
-          </span>
-        )}
+      <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-note">
+        <span className="font-medium text-foreground">{t('setupView.files')}</span>
+        <span className="font-mono text-muted-foreground tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
+        {toCommit > 0 && <span className="text-etat-succes-texte">{t('setupView.toCommit', { count: toCommit })}</span>}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto py-2">
-        {s.tree.map((l) => {
-          const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
-          const name = l.path.trim()
-          const folder = name.endsWith('/')
-          return (
-            // Keyed by its path: a line that appears animates in, the others stay put.
-            <div
-              key={l.path}
-              className={cn('anim-arrive flex min-h-8 items-center gap-2 py-1 pr-3 text-ui transition-opacity duration-500', laying && l.state === 'planned' && 'opacity-40')}
-              style={{ paddingLeft: 12 + depth * 16 }}
-            >
-              <span className="flex size-4 shrink-0 items-center justify-center">
-                {l.state === 'building' ? (
-                  <StateIcon state="active" size={12} />
-                ) : l.state === 'done' ? (
-                  <Check className="anim-pop size-3.5 text-etat-succes" />
-                ) : folder ? (
-                  <Folder className="size-3.5 text-trait" />
-                ) : (
-                  <FileText className="size-3.5 text-trait" />
-                )}
-              </span>
-              <span className={cn('min-w-0 shrink-0 truncate font-mono', l.state === 'building' && 'text-etat-actif-texte')}>{name}</span>
-              {/* A part's stack, as its logo; an unknown one is said in words. */}
-              {l.stack && (hasLogo(l.stack) ? <StackLogo stack={l.stack} size={14} /> : <span className="shrink-0 text-note text-muted-foreground">{l.stack}</span>)}
-              {l.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{l.note}</span>}
-            </div>
-          )
-        })}
+      <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
+        {files.length === 0 ? <p className="px-4 py-2 text-ui text-muted-foreground">{t('setupView.emptyFolder')}</p> : rows(root, 0)}
       </div>
     </div>
   )
