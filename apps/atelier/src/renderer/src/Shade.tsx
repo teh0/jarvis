@@ -139,11 +139,12 @@ export default function Shade({
       off.height = Math.max(1, Math.round(h / 4))
       const o = off.getContext('2d')
       if (!o) return
-      const size = Math.min(off.width, off.height) * 0.62
+      // In volume, smaller and higher: the words read below it (Theo: « ça empiète sur la lisibilité »).
+      const size = Math.min(off.width, off.height) * (depth ? 0.46 : 0.62)
       o.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
       o.textAlign = 'center'
       o.textBaseline = 'middle'
-      o.fillText(emoji, off.width * 0.5, off.height * 0.5)
+      o.fillText(emoji, off.width * 0.5, off.height * rise)
       const data = o.getImageData(0, 0, off.width, off.height).data
       const alpha = new Uint8ClampedArray(off.width * off.height)
       for (let k = 0; k < alpha.length; k++) alpha[k] = data[k * 4 + 3]
@@ -229,13 +230,13 @@ export default function Shade({
         const gx = (height(k + 1) - height(k - 1)) / (2 * step)
         const gy = (height(k + cols) - height(k - cols)) / (2 * step)
         const n = Math.hypot(gx, gy, 1)
-        const front = { x: x - w / 2, y: y - h / 2, z, nx: -gx / n, ny: -gy / n, nz: 1 / n }
+        const front = { x: x - w / 2, y: y - h * rise, z, nx: -gx / n, ny: -gy / n, nz: 1 / n }
         return z < step * 0.6 ? [front] : [front, { ...front, z: -z, nz: -1 / n }]
       })
     }
     const regroup = (emoji: string, w: number, h: number): void => {
       const body = depth && emoji ? bodyOf(emoji, w, h) : []
-      const places: [number, number][] = depth ? body.map((b) => [b.x + w / 2, b.y + h / 2]) : emoji ? placesOf(emoji, w, h) : []
+      const places: [number, number][] = depth ? body.map((b) => [b.x + w / 2, b.y + h * rise]) : emoji ? placesOf(emoji, w, h) : []
       // In volume, the whole terrain pours into the body (Theo, 2026-10-16: « que toute la forme de
       // Jarvis au repos se transvase dans l'objet »): each of its cells lifts off, as lit as it was,
       // and nothing of it stays behind; it pours back out when the body goes.
@@ -310,6 +311,8 @@ export default function Shade({
       // poured into the body, and comes back as the body goes.
       return depth ? t * (held ? 0 : 1 - gather) : t * (1 - 0.7 * gather)
     }
+    // Where the figure's centre stands, from the top: higher in volume, above the words.
+    const rise = depth ? 0.34 : 0.5
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     // Its own clock, faster while it works: speeding up never makes it jump.
@@ -370,7 +373,7 @@ export default function Shade({
           const z2 = y * sp + z1 * cp
           const k = 900 / (900 - z2)
           m.tx = w / 2 + x1 * k
-          m.ty = h / 2 + y2 * k
+          m.ty = h * rise + y2 * k
           const nx = m.nx * cy + m.nz * sy
           const nz1 = -m.nx * sy + m.nz * cy
           const ny = m.ny * cp - nz1 * sp
@@ -378,7 +381,7 @@ export default function Shade({
           // Shade, then a shine where the surface turns the light toward you: it slides as the body turns.
           const facing = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])
           const shine = Math.pow(Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), 24)
-          seen.set(m, { z: z2, lum: 0.12 + 1.3 * Math.pow(facing, 1.4) + 1.6 * shine })
+          seen.set(m, { z: z2, lum: 0.1 + 0.95 * Math.pow(facing, 1.4) + 1 * shine })
         }
       const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
       const fade = still ? 1 : 1 - Math.exp(-dt * 2.5)
@@ -517,7 +520,14 @@ export default function Shade({
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
       // Behind the words it is a quarter of itself: it lives on their two sides.
-      style={clearCentre ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' } : undefined}
+      style={
+        clearCentre
+          ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }
+          : // In volume the words sit low: behind them, a third of itself.
+            depth
+            ? { maskImage: 'linear-gradient(to bottom, black 40%, rgb(0 0 0 / 0.3) 62%, rgb(0 0 0 / 0.3) 100%)' }
+            : undefined
+      }
     />
   )
 }
