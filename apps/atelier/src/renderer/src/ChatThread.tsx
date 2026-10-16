@@ -944,21 +944,49 @@ function Scene({
   const streamed = useRef(new Set<string>())
   const writing = s.streaming ? keyOf(rankOf.size) : null
   if (writing) streamed.current.add(writing)
+  // As on a phone: Jarvis on the left, you on the right, each on about three quarters of the width,
+  // so who speaks reads at a glance (Theo, 2026-10-16).
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
-    <Words key={key} text={text} size={22} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+    <div key={key} className="max-w-[78%] self-start">
+      <Words text={text} size={22} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+    </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
     const rank = rankOf.get(item.id)
-    return rank === undefined ? <Words key={item.id} text={item.text} size={size} reveal="none" ctx={ctx} /> : big(item.text, keyOf(rank), !known.has(item.id))
+    return rank === undefined ? (
+      <div key={item.id} className="max-w-[78%] self-start">
+        <Words text={item.text} size={size} reveal="none" ctx={ctx} />
+      </div>
+    ) : (
+      big(item.text, keyOf(rank), !known.has(item.id))
+    )
   }
   // A step's work under what it said: its tools and agents in one line opened in place, the rest as is.
   const work = (b: Extract<Block, { kind: 'step' }>): React.JSX.Element[] => {
     const folded = b.work.filter((w) => FOLDABLE.includes(w.kind))
     return [
       ...(folded.length > 0 ? [<WorkFold key={`work:${b.id}`} items={folded} ctx={ctx} />] : []),
-      ...b.work.filter((w) => !FOLDABLE.includes(w.kind)).map((w) => <Item key={w.id} item={w} ctx={ctx} />),
+      ...b.work
+        .filter((w) => !FOLDABLE.includes(w.kind))
+        .flatMap((w) => (w.kind === 'question' ? asked(w) : [<Item key={w.id} item={w} ctx={ctx} />])),
     ]
   }
+  // A question answered: an exchange like the others — Jarvis's question on the left, your answer on
+  // the right — rather than a framed card. While it waits, it lives in its window.
+  const asked = (w: Extract<ChatItem, { kind: 'question' }>): React.JSX.Element[] =>
+    w.call.status === 'running'
+      ? []
+      : [
+          <div key={w.id} className="flex max-w-[78%] flex-col gap-1 self-start">
+            {w.questions.map((q, k) => (
+              <p key={k} className="text-[22px] leading-[1.45] text-foreground/80">
+                {q.header && <span className="mr-3 align-middle font-display text-note tracking-tight text-muted-foreground">{q.header}</span>}
+                {q.question}
+              </p>
+            ))}
+          </div>,
+          ...(w.call.result ? [<You key={`${w.id}:answer`} text={answerOf(w.call.result)} />] : []),
+        ]
   const blocks = (items: ChatItem[], size: number): React.JSX.Element[] =>
     stepsOf(items).flatMap((b) =>
       b.kind === 'step'
@@ -967,7 +995,9 @@ function Scene({
           ? [<You key={b.id} text={b.item.text} />]
           : b.item.kind === 'ai'
             ? [said(b.item, size)]
-            : [<Item key={b.id} item={b.item} ctx={ctx} />],
+            : b.item.kind === 'question'
+              ? asked(b.item)
+              : [<Item key={b.id} item={b.item} ctx={ctx} />],
     )
 
   return (
@@ -995,7 +1025,7 @@ function Scene({
         </div>
         <div className="relative">{composer}</div>
       </div>
-      {/* Where you answer: glass over the shape, slid in from the right. Its inside keeps its width
+      {/* Where you answer, slid in from the right. Its inside keeps its width
           while it opens, so nothing reflows; the words beside it re-centre as it grows. */}
       <aside
         aria-hidden={!ask}
@@ -1004,8 +1034,12 @@ function Scene({
           ask ? 'w-[min(46%,600px)] opacity-100' : 'pointer-events-none w-0 opacity-0',
         )}
       >
-        <div className="flex h-full w-[min(46vw,600px)] flex-col border-l border-black/10 bg-black/[0.02] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.03]">
-          <p className="shrink-0 px-8 pt-10 pb-5 font-display text-[15px] tracking-tight text-etat-attention-texte">{t('chatView.scene.asks')}</p>
+        {/* Of the scene, not a panel: the same dark, no frame — only a little air from the words. */}
+        <div className="flex h-full w-[min(46vw,600px)] flex-col">
+          <p className="flex shrink-0 items-center gap-2 px-8 pt-10 pb-5 font-display text-note tracking-tight text-muted-foreground">
+            <StateIcon state="waitingOnYou" size={12} />
+            {t('chatView.scene.asks')}
+          </p>
           <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
             {lastAsk.current && <QuestionCard key={lastAsk.current.qid} ask={lastAsk.current} folderId={folder} bare />}
           </div>
@@ -1015,10 +1049,10 @@ function Scene({
   )
 }
 
-/** Your words in the scene: on the right, smaller than Jarvis's, no bubble. */
+/** Your words in the scene: on the right, on less than three quarters of the width, no bubble. */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('ml-24 self-end whitespace-pre-wrap text-right text-[19px] leading-snug text-muted-foreground', fresh && 'anim-arrive')}>
+    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[19px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
       {text}
     </p>
   )

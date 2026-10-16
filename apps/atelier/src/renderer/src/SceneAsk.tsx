@@ -85,7 +85,7 @@ export default function SceneAsk({
             {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
           </p>
         )}
-        <h2 className="text-[26px] leading-[1.25] tracking-tight text-foreground">
+        <h2 className="text-[22px] leading-[1.45] text-foreground">
           <Inline text={question} />
         </h2>
         {lead && (
@@ -127,7 +127,7 @@ export default function SceneAsk({
                   <RadioGroupItem id={id} value={name} className={CELL_MARK} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={cn('text-[20px] leading-snug transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/55 group-hover:text-foreground/85')}>
+                  <span className={cn('text-[19px] leading-snug transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/55 group-hover:text-foreground/85')}>
                     <Inline text={name} />
                     {o.recommended && <span className="ml-3 align-middle font-display text-micro tracking-tight text-muted-foreground">{t('questionDialog.recommended')}</span>}
                   </span>
