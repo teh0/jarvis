@@ -345,7 +345,8 @@
     "side": {
       "open": "Ouvrir le panneau",
       "close": "Fermer le panneau",
-      "add": "Ouvrir un onglet"
+      "add": "Nouvel onglet",
+      "newTab": "Nouvel onglet"
     }
   },
   "discussions": {

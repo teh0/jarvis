@@ -62,6 +62,7 @@ import {
   Mobile as CMobile,
   Moon as CMoon,
   Music as CMusic,
+  NewTab as CNewTab,
   OpenPanelBottom as COpenPanelBottom,
   OpenPanelLeft as COpenPanelLeft,
   OpenPanelRight as COpenPanelRight,
@@ -209,6 +210,8 @@ export const MoreHorizontal = icon(COverflowMenuHorizontal)
 export const MoveLeft = icon(CArrowLeft)
 export const Music = icon(CMusic)
 export const OctagonXIcon = icon(CError)
+/** Opens a tab beside the page (the discussion's side panel), as ChatGPT. */
+export const NewTab = icon(CNewTab)
 export const Palette = icon(CColorPalette)
 export const PanelBottom = icon(COpenPanelBottom)
 export const PanelLeft = icon(COpenPanelLeft)

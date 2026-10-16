@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, GitCompare, Globe, MessageSquare, PanelRight, Plus, X } from '@/components/design/icons'
+import { Check, ChevronDown, GitCompare, Globe, MessageSquare, NewTab, Plus, X } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -23,19 +23,21 @@ type SessionState = { key: string; folder: string; session: string; alive: boole
  * takes the whole page; a button at the top right opens a panel beside it with its own tabs — what the
  * discussion changed in the project's folder, Jarvis's browser for the links it gives —, and closes it.
  */
-type Side = 'changes' | 'browser'
-const SIDES: Side[] = ['changes', 'browser']
-type SidePanel = { open: boolean; tabs: Side[]; active: Side }
+type Tab = { id: string; kind: 'changes' | 'browser'; url: string }
+type SidePanel = { open: boolean; tabs: Tab[]; active: string }
 const SIDE_KEY = 'jarvis.chat.side'
+const CHANGES: Tab = { id: 'changes', kind: 'changes', url: '' }
 function savedSide(): SidePanel {
   try {
     const x = JSON.parse(localStorage.getItem(SIDE_KEY) ?? 'null') as SidePanel | null
-    if (x && Array.isArray(x.tabs) && x.tabs.every((v) => SIDES.includes(v)) && SIDES.includes(x.active)) return x
+    if (x && Array.isArray(x.tabs) && x.tabs.length > 0 && x.tabs.every((v) => v && (v.kind === 'changes' || v.kind === 'browser')) && x.tabs.some((v) => v.id === x.active))
+      return x
   } catch {
     /* private window: the default */
   }
-  return { open: false, tabs: ['changes'], active: 'changes' }
+  return { open: false, tabs: [CHANGES], active: 'changes' }
 }
+const newId = (): string => `browser:${Date.now().toString(36)}`
 
 /** What the page shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
@@ -113,18 +115,28 @@ export default function Chat({
       }
       return n
     })
-  const showSide = (v: Side): void => setSide((x) => ({ open: true, tabs: x.tabs.includes(v) ? x.tabs : [...x.tabs, v], active: v }))
-  const closeSide = (v: Side): void =>
+  const show = (id: string): void => setSide((x) => ({ ...x, open: true, active: id }))
+  // « + »: a new browser tab, as ChatGPT's; the Modifs come back if they were closed.
+  const addBrowser = (url = ''): void =>
     setSide((x) => {
-      const tabs = x.tabs.filter((y) => y !== v)
-      return tabs.length === 0 ? { open: false, tabs: [v], active: v } : { ...x, tabs, active: x.active === v ? tabs[0] : x.active }
+      const tab = { id: newId(), kind: 'browser' as const, url }
+      return { open: true, tabs: [...x.tabs, tab], active: tab.id }
     })
-  // A link opened in Jarvis's browser: in the panel, beside the conversation, which stays in sight.
-  const [browserUrl, setBrowserUrl] = useState('')
-  const openInside = (u: string): void => {
-    setBrowserUrl(u)
-    showSide('browser')
-  }
+  const showChanges = (): void => setSide((x) => ({ open: true, tabs: x.tabs.some((v) => v.id === 'changes') ? x.tabs : [CHANGES, ...x.tabs], active: 'changes' }))
+  const closeTab = (id: string): void =>
+    setSide((x) => {
+      const tabs = x.tabs.filter((y) => y.id !== id)
+      return tabs.length === 0 ? { open: false, tabs: [CHANGES], active: 'changes' } : { ...x, tabs, active: x.active === id ? tabs[tabs.length - 1].id : x.active }
+    })
+  // A link opened in Jarvis's browser: in the panel, beside the conversation, which stays in sight —
+  // in the browser tab on screen if there's one, else a new one.
+  const openInside = (u: string): void =>
+    setSide((x) => {
+      const current = x.tabs.find((v) => v.id === x.active && v.kind === 'browser') ?? x.tabs.find((v) => v.kind === 'browser')
+      if (current) return { open: true, tabs: x.tabs.map((v) => (v.id === current.id ? { ...v, url: u } : v)), active: current.id }
+      const tab = { id: newId(), kind: 'browser' as const, url: u }
+      return { open: true, tabs: [...x.tabs, tab], active: tab.id }
+    })
   // A page the discussion shows (screen_open, preview): in its browser, beside it.
   useEffect(
     () =>
@@ -195,8 +207,14 @@ export default function Chat({
       )}
     </div>
   )
-  const sideName = (v: Side): string => (v === 'browser' ? t('ticketCapture.tools.browser') : t('layout.documents.changes'))
-  const SideIcon = (v: Side): typeof Globe => (v === 'browser' ? Globe : GitCompare)
+  const tabName = (v: Tab): string => {
+    if (v.kind === 'changes') return t('layout.documents.changes')
+    try {
+      return v.url ? new URL(v.url).host || v.url : t('chat.side.newTab')
+    } catch {
+      return v.url
+    }
+  }
 
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
@@ -245,7 +263,7 @@ export default function Chat({
           aria-pressed={side.open}
           onClick={() => setSide((x) => ({ ...x, open: !x.open }))}
         >
-          <PanelRight className="size-4" />
+          <NewTab className="size-4" />
           {waiting > 0 && <span className="font-mono text-note">{waiting}</span>}
         </Button>
       </div>
@@ -274,61 +292,52 @@ export default function Chat({
           <>
             <ResizableHandle />
             <ResizablePanel id="panneau" defaultSize="40" minSize="20" className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-panneau">
-              {/* Its own tabs: one per view, each closable; « + » opens one that isn't. */}
-              <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+              {/* Its own tabs, each closable; « + » opens a new browser tab, as ChatGPT. */}
+              <div className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b px-2">
                 {side.tabs.map((v) => {
-                  const Icon = SideIcon(v)
+                  const Icon = v.kind === 'browser' ? Globe : GitCompare
                   return (
                     <div
-                      key={v}
+                      key={v.id}
                       className={cn(
-                        'group flex h-7 items-center gap-1.5 rounded-md border pr-1 pl-2.5 text-ui',
-                        side.active === v ? 'border-foreground/15 bg-foreground/[0.05] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                        'group flex h-7 max-w-[200px] shrink-0 items-center gap-1.5 rounded-md border pr-1 pl-2.5 text-ui',
+                        side.active === v.id ? 'border-foreground/15 bg-foreground/[0.05] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
                       )}
                     >
-                      <button type="button" className="flex items-center gap-1.5" onClick={() => showSide(v)}>
-                        <Icon className="size-3.5" />
-                        {sideName(v)}
-                        {v === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
+                      <button type="button" className="flex min-w-0 items-center gap-1.5" onClick={() => show(v.id)}>
+                        <Icon className="size-3.5 shrink-0" />
+                        <span className="truncate">{tabName(v)}</span>
+                        {v.kind === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
                       </button>
-                      <Button variant="ghost" size="icon-xs" className="size-5 opacity-0 group-hover:opacity-100" aria-label={t('ticketCapture.close')} onClick={() => closeSide(v)}>
+                      <Button variant="ghost" size="icon-xs" className="size-5 shrink-0 opacity-0 group-hover:opacity-100" aria-label={t('ticketCapture.close')} onClick={() => closeTab(v.id)}>
                         <X className="size-3" />
                       </Button>
                     </div>
                   )
                 })}
-                {side.tabs.length < SIDES.length && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('chat.side.add')} title={t('chat.side.add')}>
-                        <Plus className="size-3.5" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      {SIDES.filter((v) => !side.tabs.includes(v)).map((v) => {
-                        const Icon = SideIcon(v)
-                        return (
-                          <DropdownMenuItem key={v} onSelect={() => showSide(v)} className="gap-2 text-ui">
-                            <Icon className="size-3.5" />
-                            {sideName(v)}
-                          </DropdownMenuItem>
-                        )
-                      })}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                <Button variant="ghost" size="icon-xs" className="shrink-0 text-muted-foreground" aria-label={t('chat.side.add')} title={t('chat.side.add')} onClick={() => addBrowser()}>
+                  <Plus className="size-3.5" />
+                </Button>
+                {!side.tabs.some((v) => v.id === 'changes') && (
+                  <Button variant="ghost" size="sm" className="h-7 shrink-0 gap-1.5 px-2 text-note text-muted-foreground" onClick={showChanges}>
+                    <GitCompare className="size-3.5" />
+                    {t('layout.documents.changes')}
+                  </Button>
                 )}
                 <span className="flex-1" />
-                <Button variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('chat.side.close')} title={`${t('chat.side.close')} (⌘\\)`} onClick={() => setSide((x) => ({ ...x, open: false }))}>
+                <Button variant="ghost" size="icon-xs" className="shrink-0 text-muted-foreground" aria-label={t('chat.side.close')} title={`${t('chat.side.close')} (⌘\\)`} onClick={() => setSide((x) => ({ ...x, open: false }))}>
                   <X className="size-3.5" />
                 </Button>
               </div>
-              {/* The browser stays mounted while its tab is open: its page isn't reloaded at each switch. */}
+              {/* The browser tabs stay mounted: their pages aren't reloaded at each switch. */}
               <div className="relative min-h-0 flex-1">
-                {side.tabs.includes('browser') && (
-                  <div className={cn('absolute inset-0', side.active !== 'browser' && 'invisible')}>
-                    <Browser url={browserUrl} ticket={`discussion-${project.slug}`} />
-                  </div>
-                )}
+                {side.tabs
+                  .filter((v) => v.kind === 'browser')
+                  .map((v) => (
+                    <div key={v.id} className={cn('absolute inset-0', side.active !== v.id && 'invisible')}>
+                      <Browser url={v.url} ticket={`discussion-${project.slug}`} />
+                    </div>
+                  ))}
                 {side.active === 'changes' && cwd && (
                   <div className="absolute inset-0 overflow-y-auto">
                     <Changes cwd={cwd} />
