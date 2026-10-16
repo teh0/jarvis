@@ -85,6 +85,8 @@ export default function SetupView({
         e.preventDefault()
         setSide((x) => (x === 'conversation' ? null : 'conversation'))
       }
+      // Escape closes what opened in place of the chapters.
+      if (e.key === 'Escape') setSide(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -153,16 +155,30 @@ export default function SetupView({
         )}
         {session && shown === 'conversation' && (
           <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
+            <SideHead title={t('setupView.conversation')} onClose={() => setSide(null)} />
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
           </aside>
         )}
         {session && shown === 'changes' && (
           <aside className="anim-arrive flex w-[720px] shrink-0 flex-col border-l bg-surface-panneau">
+            <SideHead title={t('setupView.changes')} onClose={() => setSide(null)} />
             <Changes cwd={session.cwd} />
           </aside>
         )}
       </div>
 
+    </div>
+  )
+}
+
+/** What opened in place of the chapters: its name, and a cross to go back to them (Escape too). */
+function SideHead({ title, onClose }: { title: string; onClose: () => void }): React.JSX.Element {
+  return (
+    <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-4 text-ui">
+      <span className="flex-1 font-medium">{title}</span>
+      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
+        <X className="size-4" />
+      </Button>
     </div>
   )
 }
