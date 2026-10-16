@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, MessageSquare, Plus, Square, SquareTerminal, X } from '@/components/design/icons'
+import { Check, ChevronDown, GitCompare, Globe, MessageSquare, PanelRight, Plus, X } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -13,44 +13,28 @@ import ChatThread from './ChatThread'
 import Changes from './Changes'
 import Browser from './Browser'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import {
-  activatePane,
-  closable,
-  closeView,
-  moveToOtherPane,
-  openView,
-  placeView,
-  readLayout,
-  resizePanes,
-  splitView,
-  toggleSplit,
-  type Layout,
-  type View,
-} from '../../shared/layout'
+import { cn } from 'cn'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
 /**
- * The discussion's views, in tabs and halves with the ticket's logic (shared/layout.ts, Dock.tsx): its
- * terminal, what it changed in the project's folder, and Jarvis's browser for the links it gives.
+ * The discussion's side panel (Theo, 2026-10-16, after ChatGPT): no tabs over the conversation, which
+ * takes the whole page; a button at the top right opens a panel beside it with its own tabs — what the
+ * discussion changed in the project's folder, Jarvis's browser for the links it gives —, and closes it.
  */
-const CHAT_VIEWS = ['session', 'changes', 'browser'] as const
-const chatLayout = (): Layout => ({ panes: [{ tabs: ['session', 'changes'], active: 'session' }], focus: 0, size: 50, closed: [], known: [] })
-const LAYOUT_KEY = 'jarvis.chat.layout'
-/** The saved layout, if it only holds the discussion's views. */
-function savedChatLayout(): Layout {
+type Side = 'changes' | 'browser'
+const SIDES: Side[] = ['changes', 'browser']
+type SidePanel = { open: boolean; tabs: Side[]; active: Side }
+const SIDE_KEY = 'jarvis.chat.side'
+function savedSide(): SidePanel {
   try {
-    const raw = localStorage.getItem(LAYOUT_KEY)
-    const d = raw ? readLayout(raw) : null
-    // The conversation is the page: a layout saved without it gets it back.
-    if (d && d.panes.every((g) => g.tabs.every((v) => (CHAT_VIEWS as readonly string[]).includes(v))))
-      return d.panes.some((g) => g.tabs.includes('session')) ? d : openView(d, 'session', 0)
+    const x = JSON.parse(localStorage.getItem(SIDE_KEY) ?? 'null') as SidePanel | null
+    if (x && Array.isArray(x.tabs) && x.tabs.every((v) => SIDES.includes(v)) && SIDES.includes(x.active)) return x
   } catch {
     /* private window: the default */
   }
-  return chatLayout()
+  return { open: false, tabs: ['changes'], active: 'changes' }
 }
 
 /** What the page shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
@@ -118,28 +102,28 @@ export default function Chat({
     return () => clearInterval(timer)
   }, [d?.session])
 
-  // The discussion writes in the project's own folder: what's waiting there (commits not pushed,
-  // changes not committed) is counted on the Modifs tab, so it shows without opening it.
-  const [disp, setDispRaw] = useState<Layout>(savedChatLayout)
-  const setDisp = (f: (d: Layout) => Layout): void =>
-    setDispRaw((d) => {
-      const n = f(d)
+  const [side, setSideRaw] = useState<SidePanel>(savedSide)
+  const setSide = (f: (x: SidePanel) => SidePanel): void =>
+    setSideRaw((x) => {
+      const n = f(x)
       try {
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(n))
+        localStorage.setItem(SIDE_KEY, JSON.stringify(n))
       } catch {
         /* not kept */
       }
       return n
     })
-  const [dragging, setDragging] = useState(false)
-  // A link opened in Jarvis's browser: beside the session, so the conversation stays in sight.
+  const showSide = (v: Side): void => setSide((x) => ({ open: true, tabs: x.tabs.includes(v) ? x.tabs : [...x.tabs, v], active: v }))
+  const closeSide = (v: Side): void =>
+    setSide((x) => {
+      const tabs = x.tabs.filter((y) => y !== v)
+      return tabs.length === 0 ? { open: false, tabs: [v], active: v } : { ...x, tabs, active: x.active === v ? tabs[0] : x.active }
+    })
+  // A link opened in Jarvis's browser: in the panel, beside the conversation, which stays in sight.
   const [browserUrl, setBrowserUrl] = useState('')
   const openInside = (u: string): void => {
     setBrowserUrl(u)
-    setDisp((x) => {
-      const opened = openView(x, 'browser')
-      return opened.panes.length === 1 ? splitView(opened, 'browser', 'right') : opened
-    })
+    showSide('browser')
   }
   // A page the discussion shows (screen_open, preview): in its browser, beside it.
   useEffect(
@@ -149,12 +133,12 @@ export default function Chat({
       }),
     [d?.session],
   )
-  // ⌘\ splits or merges, as on a ticket.
+  // ⌘\ opens or closes the panel.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault()
-        setDisp(toggleSplit)
+        setSide((x) => ({ ...x, open: !x.open }))
       }
     }
     window.addEventListener('keydown', onKey)
@@ -191,92 +175,28 @@ export default function Chat({
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
   }
 
-  const viewDef = (v: View): ViewDef =>
-    v === 'session'
-      ? {
-          id: v,
-          name: t('ticketCapture.session'),
-          Icon: d?.mode === 'terminal' ? SquareTerminal : MessageSquare,
-          category: 'document',
-          keepMounted: true,
-          notice: pendingAsk ? 'waitingOnYou' : undefined,
-        }
-      : v === 'browser'
-        ? { id: v, name: t('ticketCapture.tools.browser'), Icon: Globe, category: 'tool', keepMounted: true }
-        : {
-          id: v,
-          name: t('layout.documents.changes'),
-          Icon: GitCompare,
-          category: 'document',
-          badge: waiting > 0 ? <span className="font-mono text-note text-muted-foreground">{waiting}</span> : undefined,
-        }
-  const openSet = new Set(disp.panes.flatMap((g) => g.tabs))
-  // A tab's menu: the ticket's, for two views (close, move to the other half or merge, split).
-  const viewMenu = (v: View): MenuEntry[][] => [
-    [{ key: 'fermer', name: t('ticketCapture.close'), Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) }],
-    disp.panes.length === 2
-      ? [
-          { key: 'deplacer', name: t('ticketCapture.menu.moveToOther'), Icon: ArrowLeftRight, run: () => setDisp((d) => moveToOtherPane(d, v)) },
-          { key: 'fusionner', name: t('ticketCapture.menu.merge'), Icon: Square, shortcut: '⌘\\', run: () => setDisp(toggleSplit) },
-        ]
-      : [
-          {
-            key: 'scinder',
-            name: t('ticketCapture.splitRight'),
-            Icon: Columns2,
-            shortcut: '⌘\\',
-            disabled: splitView(disp, v, 'right') === disp,
-            run: () => setDisp((d) => splitView(d, v, 'right')),
-          },
-        ],
-  ]
-  const tabPane = (i: number): React.ReactNode => (
-    <TabPane
-      pane={disp.panes[i]}
-      focus={disp.focus === i}
-      isSplit={disp.panes.length === 2}
-      defs={viewDef}
-      allViews={CHAT_VIEWS.map(viewDef)}
-      openViews={openSet}
-      closable={(v) => closable(disp, v)}
-      dragging={dragging}
-      setDragging={setDragging}
-      activate={(v) => setDisp((d) => activatePane(d, i, v))}
-      open={(v) => setDisp((d) => openView(d, v, i))}
-      close={(v) => setDisp((d) => closeView(d, v))}
-      place={(v, k) => setDisp((d) => placeView(d, v, i, k))}
-      split={(v, side) => setDisp((d) => splitView(d, v, side))}
-      toggleSplit={() => setDisp(toggleSplit)}
-      reset={() => setDisp(() => chatLayout())}
-      menu={viewMenu}
-      content={(v) =>
-        v === 'session' ? (
-          <div className="min-h-0 flex-1 bg-surface-panneau">
-            {d?.alive && d.mode === 'chat' ? (
-              <ChatThread
-                key={`${d.key}:${d.session}`}
-                chatKey={d.key}
-                project={project?.path ?? ''}
-                cwd={d.cwd}
-                folder={d.folder}
-                ask={pendingAsk ?? null}
-                onOpenInside={openInside}
-                scene
-              />
-            ) : d?.alive ? (
-              <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />
-            ) : (
-              <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
-            )}
-          </div>
-        ) : v === 'browser' ? (
-          <Browser url={browserUrl} ticket={`discussion-${project?.slug ?? ''}`} />
-        ) : (
-          cwd && <Changes cwd={cwd} />
-        )
-      }
-    />
+  const conversation = (
+    <div className="h-full min-h-0 bg-surface-panneau">
+      {d?.alive && d.mode === 'chat' ? (
+        <ChatThread
+          key={`${d.key}:${d.session}`}
+          chatKey={d.key}
+          project={project?.path ?? ''}
+          cwd={d.cwd}
+          folder={d.folder}
+          ask={pendingAsk ?? null}
+          onOpenInside={openInside}
+          scene
+        />
+      ) : d?.alive ? (
+        <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />
+      ) : (
+        <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+      )}
+    </div>
   )
+  const sideName = (v: Side): string => (v === 'browser' ? t('ticketCapture.tools.browser') : t('layout.documents.changes'))
+  const SideIcon = (v: Side): typeof Globe => (v === 'browser' ? Globe : GitCompare)
 
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
@@ -316,6 +236,18 @@ export default function Chat({
           <Plus className="size-3.5" />
           {t('discussions.new')}
         </Button>
+        {/* The side panel's button, with what waits in the folder: it shows without opening it. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn('h-7 gap-1.5 px-2 text-muted-foreground', side.open && 'bg-accent text-foreground')}
+          title={`${side.open ? t('chat.side.close') : t('chat.side.open')} (⌘\\)`}
+          aria-pressed={side.open}
+          onClick={() => setSide((x) => ({ ...x, open: !x.open }))}
+        >
+          <PanelRight className="size-4" />
+          {waiting > 0 && <span className="font-mono text-note">{waiting}</span>}
+        </Button>
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
         <Banner
@@ -334,27 +266,75 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      <ResizablePanelGroup
-        orientation="horizontal"
-        className="min-h-0 flex-1"
-        onLayoutChanged={(l, meta) => {
-          if (meta.isUserInteraction && typeof l.gauche === 'number' && disp.panes.length === 2)
-            setDisp((x) => resizePanes(x, l.gauche))
-        }}
-      >
-        <ResizablePanel
-          id="gauche"
-          defaultSize={disp.panes.length === 2 ? String(disp.size) : '100'}
-          minSize="20"
-          className="min-h-0 min-w-0 overflow-hidden"
-        >
-          {tabPane(0)}
+      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+        <ResizablePanel id="conversation" defaultSize={side.open ? '60' : '100'} minSize="30" className="min-h-0 min-w-0 overflow-hidden">
+          {conversation}
         </ResizablePanel>
-        {disp.panes.length === 2 && (
+        {side.open && (
           <>
             <ResizableHandle />
-            <ResizablePanel id="droite" defaultSize={String(100 - disp.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
-              {tabPane(1)}
+            <ResizablePanel id="panneau" defaultSize="40" minSize="20" className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface-panneau">
+              {/* Its own tabs: one per view, each closable; « + » opens one that isn't. */}
+              <div className="flex h-10 shrink-0 items-center gap-1 border-b px-2">
+                {side.tabs.map((v) => {
+                  const Icon = SideIcon(v)
+                  return (
+                    <div
+                      key={v}
+                      className={cn(
+                        'group flex h-7 items-center gap-1.5 rounded-md border pr-1 pl-2.5 text-ui',
+                        side.active === v ? 'border-foreground/15 bg-foreground/[0.05] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <button type="button" className="flex items-center gap-1.5" onClick={() => showSide(v)}>
+                        <Icon className="size-3.5" />
+                        {sideName(v)}
+                        {v === 'changes' && waiting > 0 && <span className="font-mono text-note text-muted-foreground">{waiting}</span>}
+                      </button>
+                      <Button variant="ghost" size="icon-xs" className="size-5 opacity-0 group-hover:opacity-100" aria-label={t('ticketCapture.close')} onClick={() => closeSide(v)}>
+                        <X className="size-3" />
+                      </Button>
+                    </div>
+                  )
+                })}
+                {side.tabs.length < SIDES.length && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('chat.side.add')} title={t('chat.side.add')}>
+                        <Plus className="size-3.5" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      {SIDES.filter((v) => !side.tabs.includes(v)).map((v) => {
+                        const Icon = SideIcon(v)
+                        return (
+                          <DropdownMenuItem key={v} onSelect={() => showSide(v)} className="gap-2 text-ui">
+                            <Icon className="size-3.5" />
+                            {sideName(v)}
+                          </DropdownMenuItem>
+                        )
+                      })}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                <span className="flex-1" />
+                <Button variant="ghost" size="icon-xs" className="text-muted-foreground" aria-label={t('chat.side.close')} title={`${t('chat.side.close')} (⌘\\)`} onClick={() => setSide((x) => ({ ...x, open: false }))}>
+                  <X className="size-3.5" />
+                </Button>
+              </div>
+              {/* The browser stays mounted while its tab is open: its page isn't reloaded at each switch. */}
+              <div className="relative min-h-0 flex-1">
+                {side.tabs.includes('browser') && (
+                  <div className={cn('absolute inset-0', side.active !== 'browser' && 'invisible')}>
+                    <Browser url={browserUrl} ticket={`discussion-${project.slug}`} />
+                  </div>
+                )}
+                {side.active === 'changes' && cwd && (
+                  <div className="absolute inset-0 overflow-y-auto">
+                    <Changes cwd={cwd} />
+                  </div>
+                )}
+              </div>
             </ResizablePanel>
           </>
         )}

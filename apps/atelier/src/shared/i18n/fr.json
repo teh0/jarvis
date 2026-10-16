@@ -341,7 +341,12 @@
     "noProject": "Ajoute un projet pour commencer une discussion.",
     "starting": "La discussion démarre…",
     "switchProject": "Changer de projet",
-    "untitled": "Nouvelle discussion"
+    "untitled": "Nouvelle discussion",
+    "side": {
+      "open": "Ouvrir le panneau",
+      "close": "Fermer le panneau",
+      "add": "Ouvrir un onglet"
+    }
   },
   "discussions": {
     "delete": "Supprimer la discussion",
