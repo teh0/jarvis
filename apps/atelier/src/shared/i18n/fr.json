@@ -1387,6 +1387,15 @@
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
+  "ticketStory": {
+    "request": "La demande",
+    "noRequest": "La demande est en train d'être mise au propre.",
+    "readAll": "Lire la demande",
+    "tasksDone": "{{done}} tâches sur {{total}}",
+    "write": "Écrire à Jarvis",
+    "toBench": "Revenir à l'établi",
+    "toStory": "Essayer le fil"
+  },
   "ticketStage": {
     "toTestEyebrow": "À toi",
     "shippedEyebrow": "Livré",

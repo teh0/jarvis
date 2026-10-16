@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
+  MessagesSquare,
   CirclePlay,
   CornerDownRight,
   FileText,
@@ -99,6 +100,7 @@ import { useSessionThread } from './useSessionThread'
 import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import { TicketWay } from './TicketStage'
+import TicketStory from './TicketStory'
 import Shade, { useMotif } from './Shade'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -269,6 +271,28 @@ export default function TicketCapture({
   /** Open a view, or show it where it is. */
   const show = (v: View): void => setDisp((d) => openView(d, v))
   const motif = useMotif()
+  // Trying a ticket told as a story (TicketStory, Theo 2026-10-17: « rebattre les cartes »), against
+  // the bench; remembered here while we compare. `drawer`: the tool open over the story.
+  const [story, setStory] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.ticket.layout') !== 'bench'
+    } catch {
+      return true
+    }
+  })
+  const chooseStory = (on: boolean): void => {
+    setStory(on)
+    try {
+      localStorage.setItem('jarvis.ticket.layout', on ? 'story' : 'bench')
+    } catch {
+      /* not kept */
+    }
+  }
+  const [drawer, setDrawer] = useState<string | null>(null)
+  const drawerRef = useRef(drawer)
+  drawerRef.current = drawer
+  const storyRef = useRef(story)
+  storyRef.current = story
   /** A tab or an icon is being dragged: the panes become targets. */
   const [dragging, setDragging] = useState(false)
   // The work area too short (session enlarged): the dock tightens.
@@ -1154,6 +1178,11 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
+          {id && (
+            <Button size="sm" variant="ghost" className="h-7 px-2 text-note" onClick={() => chooseStory(!story)}>
+              {story ? t('ticketStory.toBench') : t('ticketStory.toStory')}
+            </Button>
+          )}
           {workDir && <OpenMenu path={workDir} />}
         </div>
       </div>
@@ -1336,10 +1365,14 @@ export default function TicketCapture({
         show(DOCUMENTS[Number(e.code.slice(5)) - 1])
         return
       }
-      if (e.key === 'Escape') leave()
+      if (e.key === 'Escape') {
+        if (drawerRef.current) setDrawer(null)
+        else leave()
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
-        toggleSession()
+        if (storyRef.current) setDrawer((x) => (x === 'session' ? null : 'session'))
+        else toggleSession()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1775,7 +1808,41 @@ export default function TicketCapture({
       <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         {headerBar}
         {banner}
-        <div className="flex min-h-0 flex-1 flex-col">
+        {id && story && (
+          <TicketStory
+            chatKey={keyOf(TICKET)}
+            project={project?.path ?? ''}
+            cwd={workDir}
+            folder={id}
+            ask={turn ?? null}
+            chapters={ticketThread.chapters}
+            life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
+            plan={routePlan}
+            request={body}
+            shipped={pr?.state === 'MERGED'}
+            drawer={drawer}
+            onDrawer={setDrawer}
+            tools={[
+              { id: 'session', name: t('setupView.conversation'), Icon: MessagesSquare },
+              ...(['ticket', 'plan', 'changes', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
+              ...(['browser', 'simulator'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
+              ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
+              ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon })),
+            ]}
+            drawerContent={
+              drawer === 'session' ? (
+                <ChatThread chatKey={keyOf(TICKET)} project={project?.path ?? ''} cwd={workDir} folder={id} ask={null} onOpenInside={(u) => {
+                  setBrowserAddress(u)
+                  setDrawer('browser')
+                }} />
+              ) : drawer ? (
+                viewContent(drawer as View)
+              ) : null
+            }
+          />
+        )}
+        {/* The bench, kept mounted under the story: its session's chat and terminals live in it. */}
+        <div className={cn('flex min-h-0 flex-1 flex-col', id && story && 'hidden')}>
         <ResizablePanelGroup
           orientation={sideBySide ? 'horizontal' : 'vertical'}
           /* The key forces a remount when the axis changes: otherwise the
@@ -2083,7 +2150,7 @@ export default function TicketCapture({
         </div>
       </div>
 
-      {sideBySide && propertiesPanel}
+      {sideBySide && !(id && story) && propertiesPanel}
 
       {/* One question, alone, with all the room. Keeping an answer opens the
           next one in the turn: you answer in one go. */}

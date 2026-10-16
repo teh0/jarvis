@@ -9,7 +9,7 @@ import { Frame } from '@/components/design/frame'
 type PhaseState = 'pending' | 'active' | 'done'
 
 /** Each phase's state and its passages, from the session's chapters. */
-function phasesOf(chapters: Chapter[]): { step: PhaseStep; label: string; state: PhaseState; passes: number; cards: Chapter['cards'] }[] {
+export function phasesOf(chapters: Chapter[]): { step: PhaseStep; label: string; state: PhaseState; passes: number; cards: Chapter['cards'] }[] {
   const reached = PHASES.map((p) => chapters.filter((c) => stepOfSkill(c.skill ?? '') === p.step))
   const last = reached.reduce((n, l, k) => (l.length ? k : n), -1)
   return PHASES.map((p, k) => {
