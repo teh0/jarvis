@@ -306,6 +306,10 @@
     "reading": "Je lis le dépôt avant la première question…",
     "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet",
+    "back": "Précédente",
+    "next": "Suivante",
+    "toCurrent": "Revenir à la question",
+    "sentAnswer": "Réponse déjà envoyée : pour la changer, dis-le à Jarvis dans la conversation (⌘J).",
     "phase": {
       "current": "Cette phase",
       "done": "Phase terminée",

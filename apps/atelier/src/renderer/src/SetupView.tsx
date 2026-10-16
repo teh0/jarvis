@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
@@ -343,50 +343,59 @@ function Interview({
   const first = said.split(/\n\s*\n/)[0] ?? ''
   const motif = useMotif()
   const ctx = { cwd, links: {}, chatKey, project }
-  // The interview so far, the answers of this round included: what was asked, what you said.
-  const past: Answered[] = [
-    ...answersOf(s.items),
-    ...(ask?.questions ?? []).flatMap((x, k) => (k < i && answers[k] ? [{ header: x.header, question: x.question, answer: answers[k] }] : [])),
-  ]
-  usePhases(project, answersOf(s.items), sketch.chapters.find((c) => c.state === 'active')?.name ?? '')
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    // Not returned: Chromium's scrollIntoView now gives a promise, which React takes for a broken clean-up.
-    end.current?.scrollIntoView({ block: 'end' })
-  }, [past.length, q?.question, first])
+  // The questions already sent, to go back through one by one (Theo, 2026-10-16: no history on
+  // screen, « juste pouvoir revenir en arrière »). `look`: the one shown, null for the current one.
+  const sent = answersOf(s.items)
+  usePhases(project, sent, sketch.chapters.find((c) => c.state === 'active')?.name ?? '')
+  const [look, setLook] = useState<number | null>(null)
+  useEffect(() => setLook(null), [ask?.qid])
+  const looked = look === null ? null : sent[look]
+  const back = (): void => {
+    if (look !== null) return setLook(Math.max(0, look - 1))
+    // Within a round not sent yet: the question before, to answer it again.
+    if (q && i > 0) return setI(i - 1)
+    if (sent.length) setLook(sent.length - 1)
+  }
+  const canBack = look !== null ? look > 0 : (q !== null && i > 0) || sent.length > 0
 
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
       <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
-      {/* The interview as a conversation (Theo, 2026-10-16): Jarvis asks on the left, word by word,
-          your answers on the right, the history going up; a question's choices right there. */}
+      {/* The interview, one question at a time (Theo, 2026-10-16), its choices right there; the ones
+          already sent are behind « Précédente ». */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
         {/* A shade under the column of words: the terrain lives on both sides, calmer behind the text. */}
         <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-5 bg-[radial-gradient(ellipse_at_center,rgb(5_5_5/0.75)_40%,transparent_75%)] px-10 pt-16 pb-8">
-          {/* The way here, as a thread (Theo, 2026-10-16: « l'historique est illisible »): the question
-              in grey, your answer under it on one left edge, tied by a line — several choices one under
-              the other —, fading a little as it goes up. */}
-          {past.slice(-8).map((a, k, shown) => (
-            <div
-              key={`${a.question}:${k}`}
-              className="flex flex-col gap-2"
-              style={{ opacity: Math.max(0.45, 1 - (shown.length - 1 - k) * 0.1) }}
-            >
-              <p className="text-[15px] leading-snug text-foreground/55">
-                <Inline text={questionParts({ question: a.question, header: a.header } as AskQuestion).question} />
-              </p>
-              <div className="flex flex-col gap-1 border-l border-foreground/25 pl-4 text-[16px] leading-snug text-foreground/90">
-                {(readable(a.answer) || '—').split(' · ').map((part, i) => (
-                  <span key={i}>
+          {canBack && (
+            <div className="flex items-center gap-4 text-ui text-muted-foreground">
+              <button type="button" onClick={back} disabled={!canBack} className="hover:text-foreground disabled:opacity-40">
+                ← {t('setupView.back')}
+              </button>
+              {look !== null && (
+                <button type="button" onClick={() => setLook(look + 1 < sent.length ? look + 1 : null)} className="hover:text-foreground">
+                  {look + 1 < sent.length ? `${t('setupView.next')} →` : t('setupView.toCurrent')}
+                </button>
+              )}
+            </div>
+          )}
+
+          {looked ? (
+            // A question already sent, read again: its answer is Jarvis's now, changed by telling it.
+            <div key={`look:${look}`} className="anim-arrive flex flex-col gap-5">
+              <h2 className="text-[28px] leading-[1.25] font-medium tracking-[-0.01em] text-foreground/70">
+                <Inline text={questionParts({ question: looked.question, header: looked.header } as AskQuestion).question} />
+              </h2>
+              <div className="flex flex-col gap-1 border-l border-foreground/25 pl-4 text-[17px] leading-snug text-foreground/90">
+                {(readable(looked.answer) || '—').split(' · ').map((part, k) => (
+                  <span key={k}>
                     <Inline text={part} />
                   </span>
                 ))}
               </div>
+              <p className="text-ui text-muted-foreground">{t('setupView.sentAnswer')}</p>
             </div>
-          ))}
-
-          {q ? (
+          ) : q ? (
             // The question as the discussion shows it (Theo, 2026-10-16: « j'aimais bien l'interface de
             // la page discussion »): large, each choice a line after a cell, no frame.
             <SceneAsk
@@ -439,7 +448,6 @@ function Interview({
               )}
             </div>
           )}
-          <div ref={end} />
         </div>
       </div>
     </main>
