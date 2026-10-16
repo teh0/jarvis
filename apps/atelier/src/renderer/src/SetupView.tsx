@@ -41,7 +41,7 @@ export default function SetupView({
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
   // In place of the chapters at the right: the conversation (⌘J), or the changes from the « Prêt » screen.
-  const [side, setSide] = useState<'conversation' | 'changes' | `file:${string}` | null>(null)
+  const [side, setSide] = useState<'conversation' | 'changes' | null>(null)
   // The chapter open at the right: the current one, unless a done one is picked there.
   const [picked, setPicked] = useState<string | null>(null)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
@@ -128,7 +128,6 @@ export default function SetupView({
           <p className="m-auto max-w-[600px] text-ui text-etat-danger-texte">{failure}</p>
         ) : session ? (
           <Interview
-            onOpenFile={(path) => setSide(`file:${path}`)}
             chatKey={session.key}
             project={project.path}
             projectName={project.name}
@@ -162,13 +161,6 @@ export default function SetupView({
           <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
             <SideHead title={t('setupView.conversation')} onClose={() => setSide(null)} />
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
-          </aside>
-        )}
-        {/* A file of the project, read at the right as it's being built (Theo, 2026-10-17). */}
-        {session && shown.startsWith('file:') && (
-          <aside className="anim-arrive flex w-[640px] shrink-0 flex-col border-l bg-surface-panneau/95 backdrop-blur-md">
-            <SideHead title={shown.slice(5)} onClose={() => setSide(null)} />
-            <FileReader key={shown} cwd={session.cwd} path={shown.slice(5)} />
           </aside>
         )}
         {session && shown === 'changes' && (
@@ -271,9 +263,7 @@ function Interview({
   onClose,
   finish,
   projectName,
-  onOpenFile,
 }: {
-  onOpenFile: (path: string) => void
   chatKey: string
   project: string
   projectName: string
@@ -290,6 +280,16 @@ function Interview({
   finish?: React.ReactNode
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
+  // The file read beside the tree while the skeleton is laid; Escape closes it.
+  const [file, setFile] = useState<string | null>(null)
+  const creating = sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active')
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setFile(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [i, setI] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   useEffect(() => {
@@ -370,7 +370,7 @@ function Interview({
         </div>
       )}
       <div className={cn('relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto transition-opacity duration-500', stage && 'pointer-events-none opacity-0')}>
-        <div className="mr-auto ml-[6%] flex w-full max-w-[640px] flex-col gap-5 px-10 pt-[9vh] pb-8">
+        <div className={cn('mr-auto ml-[6%] flex w-full flex-col gap-5 px-10 pt-[9vh] pb-8', file && creating ? 'max-w-[1400px]' : 'max-w-[640px]')}>
           {canBack && (
             <div className="flex items-center gap-4 text-ui text-muted-foreground">
               <button type="button" onClick={back} disabled={!canBack} className="hover:text-foreground disabled:opacity-40">
@@ -417,9 +417,23 @@ function Interview({
               {/* The project being built, as a window that pops (Theo, 2026-10-17: « une fenêtre
                   où on voit le projet se construire »): its tree from the disk, each file as it's
                   written, the last ones lit. */}
-              <Card className="anim-arrive h-[62vh] overflow-hidden">
-                <Explorer project={project} s={sketch} onOpen={onOpenFile} />
-              </Card>
+              {/* A file opened from the tree comes as a second window beside it, over Jarvis. */}
+              <div className="flex items-start gap-4">
+                <Card className="anim-arrive h-[62vh] w-[560px] shrink-0 overflow-hidden">
+                  <Explorer project={project} s={sketch} onOpen={setFile} />
+                </Card>
+                {file && (
+                  <Card key={file} className="anim-arrive h-[62vh] min-w-0 flex-1 overflow-hidden">
+                    <div className="flex h-9 shrink-0 items-center gap-2 border-b pr-1.5 pl-4 text-note">
+                      <span className="min-w-0 flex-1 truncate font-mono text-foreground">{file}</span>
+                      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={() => setFile(null)} aria-label={t('common.close')}>
+                        <X className="size-3.5" />
+                      </Button>
+                    </div>
+                    <FileReader cwd={cwd} path={file} />
+                  </Card>
+                )}
+              </div>
             </div>
           ) : done ? (
             // The end, as a moment (Theo, 2026-10-16: « il pourrait être plus sexy »): what was done,
