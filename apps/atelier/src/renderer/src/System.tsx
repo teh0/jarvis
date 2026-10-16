@@ -430,7 +430,7 @@ const INTERVIEW: { chapter: number; q: string; a: string; sum: string; figure: s
     q: "Pour l'app mobile, on part sur quoi ?",
     a: 'Flutter',
     sum: 'App en Flutter',
-    figure: '🧱',
+    figure: 'Flutter',
     choices: [
       { stack: 'flutter', name: 'Flutter', why: 'Une seule base pour iOS et Android, le studio la connaît.', recommended: true },
       { stack: 'react', name: 'React Native', why: "Proche du web, si l'équipe vient de React." },

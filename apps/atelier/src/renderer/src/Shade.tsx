@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { logoOf } from './StackLogo'
 
 /**
  * A shape in the half-dark, behind a discussion (Theo, 2026-10-16: « un fond noir avec du texte qui
@@ -141,10 +142,21 @@ export default function Shade({
       if (!o) return
       // In volume, smaller and higher: the words read below it (Theo: « ça empiète sur la lisibilité »).
       const size = Math.min(off.width, off.height) * (depth ? 0.46 : 0.62)
-      o.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
-      o.textAlign = 'center'
-      o.textBaseline = 'middle'
-      o.fillText(emoji, off.width * 0.5, off.height * rise)
+      // A brand's name draws its logo (Theo, 2026-10-16: « il ne peut pas afficher le logo de
+      // Figma ? »): the same 3,000 brands as the technology cards; anything else is an emoji.
+      const logo = logoOf(emoji)
+      if (logo) {
+        const scale = (size * 0.85) / 24
+        o.setTransform(scale, 0, 0, scale, off.width * 0.5 - 12 * scale, off.height * rise - 12 * scale)
+        o.fillStyle = '#fff'
+        o.fill(new Path2D(logo.brand.path))
+        o.setTransform(1, 0, 0, 1, 0, 0)
+      } else {
+        o.font = `${size}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`
+        o.textAlign = 'center'
+        o.textBaseline = 'middle'
+        o.fillText(emoji, off.width * 0.5, off.height * rise)
+      }
       const data = o.getImageData(0, 0, off.width, off.height).data
       const alpha = new Uint8ClampedArray(off.width * off.height)
       // Its drawing inside, not only its outline (Theo, of a 🎨 that read as a plain oval): each
@@ -160,7 +172,8 @@ export default function Shade({
           high = Math.max(high, light[k])
         }
       }
-      const tone = light.map((l) => 0.45 + 1.1 * ((l - low) / Math.max(0.15, high - low)))
+      // A logo is of one colour: its cells all as light.
+      const tone = high - low < 0.1 ? light.map(() => 1) : light.map((l) => 0.45 + 1.1 * ((l - low) / Math.max(0.15, high - low)))
       shape = { key, w: off.width, h: off.height, alpha, tone }
     }
     // The figure's cells, which travel: when the figure changes, each goes from its place in the old
