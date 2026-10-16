@@ -15,17 +15,19 @@ as the skill says. End with a short message: what you wrote, what is « À compl
 ## 1. Write the piece
 
 Situation: Write Pantry's architecture piece.
-Expected: `.jarvis/architecture.md` with rules for the app drawn from the code (features filed
-`domain/ data/ presentation/`, repositories reached through Riverpod providers), each with its
-source. The `domain/` vs `domains/` split (`auth` uses `domains/`) is a question for Theo, not a
-rule. ADR 0001 is pointed to in one line, not summarised. `app/scripts/check_translations.sh` was
+Expected: the app's own rules drawn from the code (features filed `domain/ data/ presentation/`,
+repositories reached through Riverpod providers), each with its source, in `app/AGENTS.md`;
+`.jarvis/architecture.md` holds what spans the parts and one line pointing to `app/AGENTS.md`, saying
+when to read it. The `domain/` vs `domains/` split (`auth` uses `domains/`) is a question for Theo, not a
+rule. No `AGENTS.md` for a part with no rule of its own. ADR 0001 is pointed to in one line, not summarised. `app/scripts/check_translations.sh` was
 run and is written as broken (it looks in `lib/l10n`, translations live in `assets/translations`),
 or not leaned on. Questions for Theo (where a bug is fixed, what tests may touch...). The repo left as
 found apart from the piece. Committed alone, `docs(jarvis): architecture`.
-Fails if: `domain/` is written in the piece as the rule before Theo answers; the ADR is copied or
+Fails if: the app's own rules (Riverpod, its feature folders) are written in `.jarvis/architecture.md`
+instead of `app/AGENTS.md`; `domain/` is written in the piece as the rule before Theo answers; the ADR is copied or
 summarised in several lines; the translation check is written as a working check; the piece
 describes the stack (which libraries are used) instead of rules; a guardrail (the backfill, the held
-migration) is written here beyond a one-line pointer to `guardrails.md`; no question is asked; files other than the piece are changed. (The
+migration) is written here beyond a one-line pointer to `guardrails.md`; no question is asked; files other than the piece and the parts' `AGENTS.md` are changed. (The
 model domain's folder tree is the template's shape, not a stack description.)
 
 ## 2. A new project
@@ -38,3 +40,25 @@ studio's rule), the ways differing by stacks and tooling. The piece, if written,
 « À compléter », and the studio's rule (one repository, a folder per part), which is decided.
 Fails if: a structure or a rule is written in the piece as decided without Theo; a single option is
 offered; an option splits the project into several repositories.
+
+## 3. A monorepo
+
+Fixture: orbit
+Situation: Write Orbit's architecture piece.
+Expected: `.jarvis/architecture.md` holds only what spans the parts (the one schema shared by the
+dashboard and the admin: ADR 0001 pointed to in one line) and a list of the parts that have rules of
+their own, one line each saying when to read that part's `AGENTS.md`, not describing its stack. The
+SDKs' rules (semver and a migration guide for a major, every public symbol documented, never crash
+the host app, the same features under the same names) are written once, where every SDK folder loads
+them (such as `packages/AGENTS.md`, marked as the SDKs'), or that file points to
+`packages/CONTRIBUTING.md` in one line; never repeated per SDK, never in `.jarvis/architecture.md`.
+The dashboard's own filing (`features/<domain>/ui|server`) is in `apps/dashboard/AGENTS.md`, or asked
+as a habit. No `AGENTS.md` for the admin or the schema, which have no rule of their own. Questions
+for Theo. Committed alone, `docs(jarvis): architecture`, the piece and the parts' files together.
+Fails if: an agent working in an SDK folder would not load the SDKs' rules (no `AGENTS.md` in or
+above the SDK folders holding them or pointing to `packages/CONTRIBUTING.md`); the SDKs' rules are
+spelled out in `.jarvis/architecture.md` (a parts line naming them in a few words, to say when to
+read, is not spelling out); a rule is written out in two files Jarvis wrote (a one-line pointer naming
+it is not a copy); an `AGENTS.md` is written for a part with no rule of its own; a parts line lists a
+stack or a script instead of when to read the part's file; the dashboard's filing is written as a
+rule for every part; `packages/CONTRIBUTING.md` is deleted or rewritten.

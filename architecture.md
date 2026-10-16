@@ -10,8 +10,9 @@ says what it adds or does differently.
 - **The domain at the centre.** Business rules depend on nothing: not the UI, not the database, not
   the network.
 - **Code is filed by domain**: one folder per domain, holding what it needs (its screens, its logic,
-  its data access); what several domains share goes to a common folder. The project's
-  `.jarvis/architecture.md` shows a **model domain**: a new one is filed the same way.
+  its data access); what several domains share goes to a common folder. Each part shows a **model
+  domain** in its `AGENTS.md` (in `.jarvis/architecture.md` for a project of one part): a new one is
+  filed the same way.
 - **Deep modules.** Much behaviour behind a small interface; callers and tests go through it.
 - **The outside at the edges.** Database, API, storage, third-party SDKs behind an interface, so the
   domain can be tested without them.

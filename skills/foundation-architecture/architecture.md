@@ -1,34 +1,29 @@
 # Architecture
 
-<!-- What new code must follow, and why. Not a description of the code: agents read the code.
-When existing code breaks a rule, new code still follows the rule; propose a ticket for the gap.
-This comment is for the writer: don't copy it. -->
+<!-- What new code must follow across the whole repository, and why. Not a description of the code:
+agents read the code. A part's own rules live in its folder's AGENTS.md (`part.md`), not here. A
+project of one part: its rules and its model domain here, no map. When existing code breaks a rule,
+new code still follows it; propose a ticket for the gap. This comment is for the writer: don't copy it. -->
 
-## How a domain is filed
+## Parts
 
-<!-- The model: a real domain of this project, the best filed one (an import) or the one the scaffold
-created (a new project). A new domain is filed the same way. -->
+<!-- One line per AGENTS.md written for a part: the folder, what it is in a few words, when to read it.
+A part with no rule of its own has no line. -->
 
-`<path/to/domain>/` — <the domain, from glossary.md>
+- `<folder>/` — <what it is>. Before changing it, read `<folder>/AGENTS.md`.
 
-```
-<domain>/
-  <folder>/    <what goes here, one line>
-  <folder>/    <what goes here>
-```
+## How the parts talk
 
-## Rules
+<!-- What binds parts that don't share a file. Between parts that do (the SDKs), it's in theirs. -->
+
+- <part> → <part>: <through what>. <Rule.> <Why.>
+
+## Rules across parts
 
 - <Rule.> <Why.>
 
 <!-- Examples:
-- A contract change (table, RPC, function) ships in one PR with every side that uses it. The
-  schema is shared by the app and the back-office.
-- State lives in Riverpod providers, never in widgets. Bloc remains in old screens; don't extend it.
+- A contract change (table, RPC, function) ships in one PR with every side that uses it. The schema
+  is shared by the app and the back-office.
+- One schema for every app: ADR 0001.
 -->
-
-## Per part
-
-### <path>
-
-- <Rule specific to this part.> <Why.>

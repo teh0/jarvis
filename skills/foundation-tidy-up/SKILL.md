@@ -11,7 +11,8 @@ The shapes are `cleanup.md` and `AGENTS.md` next to this file.
 
 A draft, never committed, one line per thing that doesn't fit, with the action and why — another
 workflow's files, tool leftovers (`.playwright-mcp/`, `.swarm/`, tracked debug logs), the team's
-`AGENTS.md` and `CLAUDE.md` once carried into the pieces, and what you **keep on purpose**. Code
+`AGENTS.md` and `CLAUDE.md`, at the root or in a folder, once carried into the pieces or the parts'
+`AGENTS.md` — never a part file the architecture wrote —, and what you **keep on purpose**. Code
 re-filing by domain isn't done here: list it as proposed tickets. Ask the person to read it; on
 their yes, do it all, delete `cleanup.md`, commit as `chore(jarvis): tidy the repo` with the list in
 the message. Never delete what's untracked and unknown: ask.
@@ -26,7 +27,8 @@ wants to keep it, stop: the project isn't for Jarvis.
 ## `AGENTS.md`, last
 
 The two or three rules every session must hold, then "the rest is in `.jarvis/`". `CLAUDE.md` at
-the root becomes a symlink to it.
+the root becomes a symlink to it. Before it, the map in `architecture.md` and the parts' `AGENTS.md`
+match: a line per file, a file per line.
 
 | The thought | The reality |
 |---|---|

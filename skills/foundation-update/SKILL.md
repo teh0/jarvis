@@ -19,8 +19,8 @@ the foundation; then you say so and stop.
   `jarvis:foundation-architecture`), from only what this ticket proved: three lines are a fine first
   piece. A piece that no longer fits (the
   product pivots, the architecture is replaced) is `foundation`'s job: recommend a setup in revision (`setup_open`) and stop.
-- **You don't touch the code**, the tests, or anything outside `.jarvis/`, `AGENTS.md` and
-  `CLAUDE.md`. A gap between the foundation and existing code becomes a proposed ticket.
+- **You don't touch the code**, the tests, or anything outside `.jarvis/` and the `AGENTS.md` and
+  `CLAUDE.md` files. A gap between the foundation and existing code becomes a proposed ticket.
 - **You don't push, merge or open the PR.** Jarvis does. You commit on the branch you're on.
 - **You don't invent a rule.** Every line you add comes from the diff, a `Choice:` line, the
   review, or the plan. If you can't point to where it came from, it doesn't go in.
@@ -42,7 +42,7 @@ Go down this list. Each hit needs evidence from step 1.
 |---|---|
 | Added a repo to the project, or a mockup | `jarvis.yaml`: `repos`, `figma` |
 | Named a concept of the domain that `glossary.md` lacks, or split a domain | `glossary.md`: the term with its meaning and what to avoid; a new domain with where it lives |
-| Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | `architecture.md`: one rule, with its why |
+| Made a structural choice future code must follow (a `Choice:` line, a new pattern the review held) | one rule, with its why, where it applies: the part's `AGENTS.md`, or `architecture.md` when it spans parts; a new part file gets its line in `architecture.md`'s map |
 | Met something that could hurt production or other people's work | `guardrails.md`: "Never…" or "Only…", with its why |
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md` (`jarvis:foundation-sign-in`), `release.md` (`jarvis:foundation-release`) |
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |

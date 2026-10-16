@@ -25,14 +25,14 @@ le cas qui est mal écrit : on le précise, on ne l'efface pas.
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
 tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
-`scaffold`). Le juge tourne sur le modèle le plus fort
+`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-15 |
-| `foundation-architecture` | 2/2 | 0/2 | 2026-10-15 |
+| `foundation-architecture` | 3/3 avec Opus, deux passes (Sonnet : 3 échecs sur 10, chacun une règle que le skill dit déjà) | 0/3 | 2026-10-16 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
 | `plan` | 6/6 (cas 6 deux fois) | 1/5, cas 6 0/1 | 2026-10-15 |

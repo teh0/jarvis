@@ -15,10 +15,10 @@ part's folder with its `stack`.
 
 ## 1. Read what is decided
 
-`architecture.md` (the parts, their stacks, the layers and what each may import, the model domain),
-`product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. For each
+`architecture.md` (the parts, their stacks, how they talk), each part's `AGENTS.md` (its layers and
+what each may import, its model domain), `product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. For each
 stack, the studio's convention `conventions/<stack>.md` next to this file when there is one; without
-it, `architecture.md`'s rules are the convention. A rule missing (how the layers are named, what may
+it, the part's `AGENTS.md` is the convention. A rule missing (how the layers are named, what may
 import what) is architecture's: settle it with `jarvis:foundation-architecture` before creating
 anything.
 
@@ -33,7 +33,7 @@ that runs them on each PR. **Done when** each part builds and its test run passe
 
 ## 3. Make the layers' rules bite
 
-A rule written only in `architecture.md` is a wish. Wire the check the stack offers (an import rule
+A rule written only in an `AGENTS.md` is a wish. Wire the check the stack offers (an import rule
 in its linter, `dependency-cruiser`, an analyzer rule) so that a forbidden import (« domain imports no
 framework ») fails the check. Prove it: add a forbidden import, see the check fail, remove it. A stack
 with no such check: say so; the rule stays for review.
@@ -47,7 +47,7 @@ the first ticket fills them.
 
 ## 5. Hand the base over
 
-`architecture.md` points to the model domain's layers, one line each. One commit per part. End by
+The part's `AGENTS.md` points to the model domain's layers, one line each. One commit per part. End by
 saying what is laid, which checks bite, what waits for the person (accounts, secrets) as « À
 compléter », and that the first feature is the first ticket.
 
