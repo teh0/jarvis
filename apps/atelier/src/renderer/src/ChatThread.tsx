@@ -1099,7 +1099,7 @@ export function Words({ text, size, reveal, ctx }: { text: string; size: number;
   return (
     <div
       className={cn(
-        'prose min-w-0 max-w-none leading-[1.45] text-foreground dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.5em] prose-li:my-[0.15em] prose-a:text-foreground prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:font-mono prose-code:text-[0.8em] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
+        'prose min-w-0 max-w-none leading-[1.45] text-foreground dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.5em] prose-li:my-[0.15em] prose-headings:mt-[1em] prose-headings:mb-[0.4em] prose-headings:text-[1em] prose-headings:font-semibold prose-a:text-foreground prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:font-mono prose-code:text-[0.8em] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
         reveal === 'stagger' && 'scene-stagger',
         reveal === 'stream' && 'scene-stream',
       )}
