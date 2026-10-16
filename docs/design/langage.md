@@ -86,11 +86,16 @@ maintenant le fond de son rôle, et les rôles sont les mêmes en clair et en so
 
 | Niveau | Token | Rôle | Clair | Sombre |
 |---|---|---|---|---|
-| 0 le cadre | `--surface-cadre` | barre du haut, barre latérale, barre des sessions | `oklch(0.955 0 0)` gris très clair | `oklch(0.15 0 0)` le plus sombre |
-| 1 le travail | `--surface-travail` | ce qu'on lit : ticket, plan, diff, démo, la liste | `oklch(1 0 0)` blanc | `oklch(0.21 0 0)` |
-| 2 les panneaux | `--surface-panneau` | propriétés, sessions, barres d'onglets, colonnes du tableau | `oklch(0.977 0 0)` | `oklch(0.18 0 0)` |
-| 3 les surélévations | `--surface-elevee` | menus, dialogues, ⌘K | `oklch(1 0 0)` + ombre et bordure | `oklch(0.25 0 0)` + bordure |
+| 0 le cadre | `--surface-cadre` | barre du haut, barre latérale, barre des sessions | `oklch(0.955 0 0)` gris très clair | `oklch(0.1 0 0)` le plus sombre |
+| 1 le travail | `--surface-travail` | ce qu'on lit : ticket, plan, diff, démo, la liste | `oklch(1 0 0)` blanc | `oklch(0.145 0 0)` |
+| 2 les panneaux | `--surface-panneau` | propriétés, sessions, barres d'onglets, colonnes du tableau | `oklch(0.977 0 0)` | `oklch(0.125 0 0)` |
+| 3 les surélévations | `--surface-elevee` | menus, dialogues, ⌘K | `oklch(1 0 0)` + ombre et bordure | `oklch(0.2 0 0)` + bordure |
 
+- **En sombre, tout près du noir** (2026-10-16), dans l'ambiance de la discussion — fond noir pur,
+  la forme dans la pénombre ; blanc pur en clair. Les pas entre niveaux restent, plus serrés.
+- **Du verre sur ce qui vit** : les boutons secondaires (`outline`) et les cartes de l'accueil sont
+  presque transparents, floutés derrière, un fin contour (`white/12` en sombre, `black/10` en clair) —
+  le tissu ou la forme se devinent au travers. Le bouton principal reste plein.
 - **Des gris sans teinte**, en oklch, à pas réguliers (≈ 0,02 à 0,03 de luminosité) : assez pour
   distinguer les zones, trop peu pour faire patchwork. En sombre la profondeur se lit en
   luminosité (ce qui est devant est plus clair) ; en clair, le travail est blanc et le reste

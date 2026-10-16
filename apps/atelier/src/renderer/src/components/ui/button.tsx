@@ -12,8 +12,10 @@ const buttonVariants = cva(
         // Un rouge sobre : seulement pour ce qui détruit, et sans aplat qui crie.
         destructive:
           "border border-etat-danger/40 bg-etat-danger/10 text-etat-danger-texte hover:bg-etat-danger/15 focus-visible:ring-etat-danger/30",
+        // Du verre, en clair comme en sombre : presque transparent, flouté derrière, un fin contour —
+        // ce qui est dessous (le tissu, la forme) se devine au travers (Theo, 2026-10-16).
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border border-black/10 bg-black/[0.025] backdrop-blur-md hover:bg-black/[0.05] hover:text-accent-foreground dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

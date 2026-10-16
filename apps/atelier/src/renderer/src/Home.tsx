@@ -227,7 +227,7 @@ function Hero({
 
 function Stat({ label, value, hint, tone }: { label: string; value: string; hint: string; tone?: 'attention' }): React.JSX.Element {
   return (
-    <div className={cn('flex flex-col gap-1 rounded-md border bg-surface-panneau px-4 py-3.5', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond')}>
+    <div className={cn('flex flex-col gap-1 rounded-md border border-black/[0.07] bg-black/[0.015] px-4 py-3.5 backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]', tone === 'attention' && 'border-etat-attention/50 bg-etat-attention-fond dark:border-etat-attention/50 dark:bg-etat-attention-fond')}>
       <span className="flex items-center gap-1.5 text-note text-muted-foreground">
         {tone === 'attention' && <StateIcon state="waitingOnYou" size={12} />}
         {label}
@@ -254,7 +254,7 @@ function Card({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <section className="flex min-w-0 flex-col overflow-hidden rounded-md border bg-surface-panneau">
+    <section className="flex min-w-0 flex-col overflow-hidden rounded-md border border-black/[0.07] bg-black/[0.015] dark:border-white/[0.07] dark:bg-white/[0.025]">
       <header className="flex items-baseline gap-2 px-4 pt-3.5 pb-2">
         <h2 className="text-ui font-semibold">{title}</h2>
         {count !== undefined && <span className="font-mono text-note text-muted-foreground">{count}</span>}

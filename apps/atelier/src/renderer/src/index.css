@@ -105,11 +105,13 @@
 .dark {
   color-scheme: dark;
   /* En sombre, l'ordre se lit en luminosité : le cadre le plus sombre, le
-     travail plus clair, les panneaux entre les deux, ce qui flotte au-dessus. */
-  --surface-cadre: oklch(0.15 0 0);
-  --surface-panneau: oklch(0.18 0 0);
-  --surface-travail: oklch(0.21 0 0);
-  --surface-elevee: oklch(0.25 0 0);
+     travail plus clair, les panneaux entre les deux, ce qui flotte au-dessus.
+     Tout près du noir depuis le 2026-10-16, dans l'ambiance de la discussion
+     (fond noir, forme dans la pénombre) : les pas restent, plus serrés. */
+  --surface-cadre: oklch(0.1 0 0);
+  --surface-panneau: oklch(0.125 0 0);
+  --surface-travail: oklch(0.145 0 0);
+  --surface-elevee: oklch(0.2 0 0);
 
   --background: var(--surface-travail);
   --foreground: #ececef;
@@ -120,17 +122,17 @@
 
   --primary: #ececef;
   --primary-foreground: #18181b;
-  --secondary: oklch(0.25 0 0);
+  --secondary: oklch(0.2 0 0);
   --secondary-foreground: #d4d4d8;
-  --muted: oklch(0.225 0 0);
+  --muted: oklch(0.18 0 0);
   --muted-foreground: #93939c;
-  --accent: oklch(0.285 0 0);
+  --accent: oklch(0.23 0 0);
   --accent-foreground: #ececef;
   --destructive: #f85149;
   --destructive-foreground: #ffffff;
 
-  --border: oklch(0.285 0 0);
-  --input: oklch(0.32 0 0);
+  --border: oklch(0.22 0 0);
+  --input: oklch(0.28 0 0);
   --ring: #4493f8;
   --trait: #63636c;
   --voile: rgb(0 0 0 / 0.45);

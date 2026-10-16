@@ -898,8 +898,8 @@ function Composer({
 
 /**
  * A discussion as a scene (Theo, 2026-10-16: « le chat qui s'affiche en très gros comme si on avait
- * une discussion »), on black whatever the theme (« un fond noir avec du texte qui défile et une forme
- * organique en fond, dans la pénombre »): behind, a shape in the half-dark that stirs while Jarvis
+ * une discussion »), on black (« un fond noir avec du texte qui défile et une forme organique en fond,
+ * dans la pénombre »), on white in the light theme: behind, a shape in the half-dark that stirs while Jarvis
  * works (Shade.tsx); the words scroll up and fade into the dark at the top. In front, what is said:
  * Jarvis's words in this turn large, word by word as they come — a fade and a slight rise, their size
  * never changing; yours smaller, on the right; what was said before, just the same — a message never
@@ -966,7 +966,7 @@ function Scene({
     )
 
   return (
-    <div className="dark relative flex h-full min-h-0 overflow-hidden bg-black text-foreground">
+    <div className="relative flex h-full min-h-0 overflow-hidden bg-white text-foreground dark:bg-black">
       <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* The words scroll up into the dark: the top of the column fades out. */}
