@@ -439,7 +439,7 @@ export default function Shade({
       const jitter = (seed - Math.floor(seed) - 0.5) * 50
       const front = wave.r * (0.7 + 0.6 * lobe) + jitter
       const ring = Math.exp(-(((d - front) / (55 + 50 * lobe)) ** 2))
-      return Math.min(1, t + ring * work * (0.2 + 0.3 * t))
+      return Math.min(1, t + ring * work * (0.08 + 0.14 * t))
     }
     const raw = (x: number, y: number): number => {
       const X = x / 230
@@ -605,9 +605,10 @@ export default function Shade({
       // his Mac's): half as much light again there.
       const dense = ratio >= 2 ? 1.5 : 1
       // The whole terrain breathes with the wave while it works: brighter as each wave leaves.
-      // Discreet (Theo: « trop lumineux, les yeux vont se fatiguer »): a third brighter at most.
-      const heartbeat = 1 + 0.35 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
-      const top = (s.busy ? 0.14 : 0.09) * strength * dense * heartbeat
+      // Discreet (Theo: « trop lumineux », then « encore trop flashy, j'aime beaucoup l'anim »): the
+      // movement stays, the light barely rises — a sixth brighter at most.
+      const heartbeat = 1 + 0.15 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
+      const top = (s.busy ? 0.105 : 0.09) * strength * dense * heartbeat
       // Around the body as it stands this frame, the terrain left behind goes dark: the body reads
       // against the dark, not against its own matter (Theo: « difficilement distinguable »).
       const haloCols = Math.ceil(w / CELL)
