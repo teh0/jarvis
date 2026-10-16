@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Camera, Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
+import { Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
 import { Progress } from '@/components/ui/progress'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
@@ -130,13 +130,33 @@ export default function Demo({
                 <DialogTitle className="text-page font-semibold">
                   {tr('demo.step', { n: zoomed.n, action: zoomed.action })}
                 </DialogTitle>
-                <DialogDescription className="text-ui">{zoomed.expected}</DialogDescription>
+                <DialogDescription className="sr-only">{zoomed.expected}</DialogDescription>
               </DialogHeader>
-              <img
-                src={`atelier://demo/${zoomed.id}?v=${encodeURIComponent(zoomed.ended_at ?? '')}`}
-                alt={tr('demo.screenshotAlt', { n: zoomed.n })}
-                className="max-h-[72vh] w-full rounded-none border bg-muted object-contain"
-              />
+              <div className="flex gap-6">
+                {zoomed.screenshot && (
+                  <img
+                    src={`atelier://demo/${zoomed.id}?v=${encodeURIComponent(zoomed.ended_at ?? '')}`}
+                    alt={tr('demo.screenshotAlt', { n: zoomed.n })}
+                    className="max-h-[72vh] w-auto max-w-[55%] border bg-muted object-contain"
+                  />
+                )}
+                <dl className="flex min-w-0 flex-1 flex-col gap-4 text-ui">
+                  <div className="flex items-center gap-2">
+                    <StateLabel state={DEMO_STEP_STATE[zoomed.status].state} label={DEMO_STEP_STATE[zoomed.status].label} />
+                    {zoomed.duration !== null && <span className="font-mono text-note text-muted-foreground">{formatDuration(zoomed.duration)}</span>}
+                  </div>
+                  <div>
+                    <dt className="text-note text-muted-foreground">{tr('demo.expected')}</dt>
+                    <dd className="text-lecture">{zoomed.expected}</dd>
+                  </div>
+                  {zoomed.note && (
+                    <div>
+                      <dt className="text-note text-muted-foreground">{tr('demo.seen')}</dt>
+                      <dd className={cn('text-lecture', zoomed.status === 'failed' && 'text-etat-danger-texte')}>{zoomed.note}</dd>
+                    </div>
+                  )}
+                </dl>
+              </div>
             </>
           )}
         </DialogContent>
@@ -173,8 +193,6 @@ function Attempt({
   // The step in progress: the first one still to do, while the demo runs.
   const currentStepId = t.state === 'running' ? t.steps.find((x) => x.status === 'todo')?.id : undefined
   const todo = todoOf(t.todo)
-  // A step opens on a click; a failed one is open from the start (it's what to read).
-  const [openSteps, setOpenSteps] = useState<Record<number, boolean>>({})
 
   const header = (
     <>
@@ -211,9 +229,29 @@ function Attempt({
             {header}
           </CollapsibleTrigger>
         ) : (
-          <h3 className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4 text-note font-medium">
-            {header}
-          </h3>
+          // The current attempt, its verdict large: the state, the count, how long, what to do.
+          <div className="flex flex-col gap-2 border-b border-white/[0.06] px-4 pt-5 pb-4">
+            <span className="flex items-center gap-2 font-mono text-note text-muted-foreground">
+              {tr('demo.attempt', { n: t.attempt })}
+              {t.origin && <span className="font-sans">· {tr(`demo.origin.${t.origin}`)}</span>}
+            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <StateIcon state={e.state} size={18} />
+              <span className="text-[26px] leading-none font-medium tracking-[-0.01em]">{e.label}</span>
+              {t.steps.length > 0 && (
+                <span className="font-mono text-[18px] text-muted-foreground tabular-nums">
+                  {doneCount}/{t.steps.length}
+                </span>
+              )}
+              <span className="flex-1" />
+              {total !== null && Number.isFinite(total) && total > 0 ? (
+                <span className="font-mono text-note text-muted-foreground tabular-nums">{formatDuration(total)}</span>
+              ) : (
+                <RelativeTime date={t.started_at ?? t.queued_at} />
+              )}
+              {action}
+            </div>
+          </div>
         )}
 
         <CollapsibleContent>
@@ -264,16 +302,7 @@ function Attempt({
               </div>
             )}
             {mark && <HandTest steps={t.steps} mark={mark} />}
-            {!mark && t.steps.map((x) => (
-              <StepRow
-                key={x.id}
-                x={x}
-                running={x.id === currentStepId}
-                open={openSteps[x.id] ?? x.status === 'failed'}
-                toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
-                zoom={zoom}
-              />
-            ))}
+            {!mark && t.steps.length > 0 && <Storyboard steps={t.steps} currentId={currentStepId} zoom={zoom} />}
           </div>
         </CollapsibleContent>
       </section>
@@ -284,75 +313,68 @@ function Attempt({
 type DemoStep = DemoAttempt['steps'][number]
 
 /**
- * A step of the scenario, on the model of a GitHub Actions step: one 32 px row
- * (state, number, the gesture on one line, a camera if there is a screenshot,
- * the duration), which opens on what was expected, what was seen, and the
- * screenshot large enough to read.
+ * The scenario as a storyboard (Theo, 2026-10-17: « il y a certainement moyen de faire un truc
+ * cool »): a gauge of a cell per step, coloured by its outcome, then a card per step — its screenshot
+ * in a phone's shape when there is one, its number, its state, the gesture, its duration —, the
+ * failed ones outlined in red. A click opens the step large: the screenshot, what was expected, what
+ * was seen.
  */
-function StepRow({
-  x,
-  running,
-  open,
-  toggle,
-  zoom,
-}: {
-  x: DemoStep
-  running: boolean
-  open: boolean
-  toggle: () => void
-  zoom: (e: DemoStep) => void
-}): React.JSX.Element {
-  const s = running ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
-  const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
+function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?: number; zoom: (e: DemoStep) => void }): React.JSX.Element {
+  // Without a single screenshot, no phone frames: compact cards, the gesture in full.
+  const shots = steps.some((x) => x.screenshot)
   return (
-    <Collapsible open={open} onOpenChange={toggle} className={cn('border-b last:border-b-0', open && 'bg-accent/30')}>
-      <CollapsibleTrigger
-        className="grid h-8 w-full grid-cols-[14px_14px_18px_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 px-4 text-left hover:bg-accent/50"
-      >
-        <ChevronRight className={cn('size-3.5 text-trait transition-transform', open && 'rotate-90')} />
-        {/* The icon alone: the word is read once, in the attempt's header; it stays in the tooltip. */}
-        <span title={s.label} className="flex">
-          <StateIcon state={s.state} muted />
-        </span>
-        <span className="font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
-        <span className="truncate text-ui" title={x.action}>
-          {x.action}
-        </span>
-        {x.screenshot ? <Camera className="size-3.5 text-trait" aria-label={tr('demo.hasScreenshot')} /> : <span />}
-        <span className="whitespace-nowrap text-right font-mono text-note tabular-nums text-muted-foreground">
-          {x.duration !== null ? formatDuration(x.duration) : ''}
-        </span>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="flex flex-wrap gap-x-6 gap-y-3 pb-4 pl-[calc(16px+14px+10px+14px+10px+18px+10px)] pr-4">
-          <dl className="mesure flex min-w-[16rem] flex-1 flex-col gap-2.5 text-ui">
-            <div>
-              <dt className="text-note text-muted-foreground">{tr('demo.gesture')}</dt>
-              <dd>{x.action}</dd>
-            </div>
-            <div>
-              <dt className="text-note text-muted-foreground">{tr('demo.expected')}</dt>
-              <dd>{x.expected}</dd>
-            </div>
-            {x.note && (
-              <div>
-                <dt className="text-note text-muted-foreground">{tr('demo.seen')}</dt>
-                <dd className={cn(x.status === 'failed' && 'text-etat-danger-texte')}>{x.note}</dd>
-              </div>
+    <div className="flex flex-col gap-4 px-4 py-4">
+      <div className="flex gap-[3px]">
+        {steps.map((x) => (
+          <span
+            key={x.id}
+            title={`${x.n}. ${x.action}`}
+            className={cn(
+              'h-2.5 flex-1',
+              x.id === currentId ? 'animate-pulse bg-etat-actif' : x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger' : x.status === 'blocked' ? 'bg-etat-attention/70' : 'bg-white/[0.08]',
             )}
-          </dl>
-          {x.screenshot && (
+          />
+        ))}
+      </div>
+      <div className={cn('grid gap-3', shots ? 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(240px,1fr))]')}>
+        {steps.map((x) => {
+          const s = x.id === currentId ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
+          const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
+          return (
             <button
+              key={x.id}
+              type="button"
               onClick={() => zoom(x)}
               title={tr('demo.enlarge')}
-              className="h-fit overflow-hidden rounded-md border bg-muted outline-none hover:border-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50"
+              className={cn(
+                cardClass,
+                'group flex flex-col overflow-hidden text-left outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring/50',
+                x.status === 'failed' && 'border-etat-danger/60 dark:border-etat-danger/60',
+                x.id === currentId && 'border-etat-actif/60 dark:border-etat-actif/60',
+              )}
             >
-              <img src={shot} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-64 w-56 object-cover object-top" />
+              {/* The screen as it was, in a phone's shape; without one, the step's number in the dark. */}
+              {shots && <div className="relative aspect-[9/16] w-full overflow-hidden border-b border-white/[0.06] bg-black/40">
+                {x.screenshot ? (
+                  <img src={shot} alt={tr('demo.screenshotAlt', { n: x.n })} className="h-full w-full object-cover object-top opacity-90 transition-opacity group-hover:opacity-100" />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[28px] text-foreground/15">{x.n}</span>
+                )}
+              </div>}
+              <div className="flex flex-col gap-1.5 p-2.5">
+                <span className="flex items-center gap-1.5">
+                  <StateIcon state={s.state} size={11} muted={x.status === 'todo'} />
+                  <span className="font-mono text-note text-muted-foreground tabular-nums">{x.n}</span>
+                  <span className="flex-1" />
+                  {x.duration !== null && <span className="font-mono text-micro text-muted-foreground tabular-nums">{formatDuration(x.duration)}</span>}
+                </span>
+                <span className={cn('text-note leading-snug text-foreground/90', shots ? 'line-clamp-3' : 'line-clamp-4')}>{x.action}</span>
+              </div>
             </button>
-          )}
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
