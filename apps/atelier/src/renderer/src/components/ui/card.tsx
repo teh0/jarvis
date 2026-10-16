@@ -10,32 +10,17 @@ import { cn } from "cn"
 const cardClass =
   "rounded-none border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]"
 
-const CORNERS = ["-top-[6px] -left-[4px]", "-top-[6px] -right-[4px]", "-bottom-[5px] -left-[4px]", "-bottom-[5px] -right-[4px]"] as const
-
 /**
- * A « + » at each corner: what is in focus (the setup's open chapter). Only there — on every card
- * they read as noise (Theo, 2026-10-16: « ça fait bizarre les + de partout »).
+ * The panel: the glass, square. `thinking`: a light runs round its edge while Jarvis thinks
+ * (`.contour-actif`). One card for every panel of Jarvis.
  */
-function Sights() {
-  return CORNERS.map((at) => (
-    <span key={at} aria-hidden className={cn("pointer-events-none absolute z-10 font-mono text-[11px] leading-[11px] text-foreground/40", at)}>
-      +
-    </span>
-  ))
-}
-
-/**
- * The panel: the glass, square. `sights`: a cross at each corner, for what is in focus; `thinking`:
- * a light runs round its edge while Jarvis thinks (`.contour-actif`).
- */
-function Card({ className, sights = false, thinking = false, children, ...props }: React.ComponentProps<"div"> & { sights?: boolean; thinking?: boolean }) {
+function Card({ className, thinking = false, children, ...props }: React.ComponentProps<"div"> & { thinking?: boolean }) {
   return (
     <div
       data-slot="card"
       className={cn("relative flex flex-col", cardClass, thinking && "contour-actif", className)}
       {...props}
     >
-      {sights && <Sights />}
       {children}
     </div>
   )
