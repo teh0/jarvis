@@ -395,7 +395,7 @@ const TOOLS = [
               figure: {
                 type: 'string',
                 description:
-                  'Optional: ONE emoji that evokes the subject of the question (🍳 a cooking product, 👥 who uses it, 📱 the screens, ⚖️ a rule, 🧱 the technique, 🔐 auth, 💳 payment). The screen draws its silhouette in living cells behind the question. A simple, recognisable shape; no flags, no composite people.',
+                  'Optional: ONE emoji that evokes the subject of the question (🍳 a cooking product, 👥 who uses it, 📱 the screens, ⚖️ a rule, 🧱 the technique, 🔐 auth, 💳 payment). The screen draws it in living cells, in grey, behind the question: choose one recognisable by its outline alone (💡 🚀 📱 🔐 ☕ ⚖️ 🧱); not a round or oval blob (🎨 🍪 🌍 🙂 read as a plain disc), no flags, no composite people.',
               },
               multiSelect: {
                 type: 'boolean',

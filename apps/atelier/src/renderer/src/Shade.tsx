@@ -129,7 +129,7 @@ export default function Shade({
     let level = 0.55
     // The figure's silhouette, read once per figure and size from the emoji drawn off screen: its
     // opacity at each point. `gather` goes from 0 to 1 as it forms, back as it leaves.
-    let shape: { key: string; w: number; h: number; alpha: Uint8ClampedArray } | null = null
+    let shape: { key: string; w: number; h: number; alpha: Uint8ClampedArray; tone: Float32Array } | null = null
     let gather = 0
     const silhouette = (emoji: string, w: number, h: number): void => {
       const key = `${emoji}:${w}:${h}`
@@ -147,8 +147,21 @@ export default function Shade({
       o.fillText(emoji, off.width * 0.5, off.height * rise)
       const data = o.getImageData(0, 0, off.width, off.height).data
       const alpha = new Uint8ClampedArray(off.width * off.height)
-      for (let k = 0; k < alpha.length; k++) alpha[k] = data[k * 4 + 3]
-      shape = { key, w: off.width, h: off.height, alpha }
+      // Its drawing inside, not only its outline (Theo, of a 🎨 that read as a plain oval): each
+      // point's lightness, spread from the darkest to the lightest of the emoji.
+      const light = new Float32Array(alpha.length)
+      let low = 1
+      let high = 0
+      for (let k = 0; k < alpha.length; k++) {
+        alpha[k] = data[k * 4 + 3]
+        light[k] = (0.3 * data[k * 4] + 0.59 * data[k * 4 + 1] + 0.11 * data[k * 4 + 2]) / 255
+        if (alpha[k] > 110) {
+          low = Math.min(low, light[k])
+          high = Math.max(high, light[k])
+        }
+      }
+      const tone = light.map((l) => 0.45 + 1.1 * ((l - low) / Math.max(0.15, high - low)))
+      shape = { key, w: off.width, h: off.height, alpha, tone }
     }
     // The figure's cells, which travel: when the figure changes, each goes from its place in the old
     // silhouette to one in the new (Theo: « que les cellules bougent, comme un métamorphe »); with no
@@ -172,6 +185,8 @@ export default function Shade({
       free: boolean
       /** its light as last seen in the body, eased back to the terrain's on its way out */
       lum: number
+      /** how light the emoji is at its place: its drawing, carried into the cells */
+      tone: number
       /** going back: the terrain's cell it lands on, -1 when none */
       home: number
     }
@@ -195,7 +210,13 @@ export default function Shade({
      * The body in volume: the silhouette swollen into a rounded thickness — as thick as a point is far
      * from the edge —, a front and a back, each point with the direction its surface faces.
      */
-    const bodyOf = (emoji: string, w: number, h: number): { x: number; y: number; z: number; nx: number; ny: number; nz: number }[] => {
+    const toneAt = (x: number, y: number): number => {
+      if (!shape) return 1
+      const i = Math.min(shape.w - 1, Math.floor((x + CELL / 2) / 4))
+      const j = Math.min(shape.h - 1, Math.floor((y + CELL / 2) / 4))
+      return shape.tone[j * shape.w + i] ?? 1
+    }
+    const bodyOf = (emoji: string, w: number, h: number): { x: number; y: number; z: number; nx: number; ny: number; nz: number; tone: number }[] => {
       const step = CELL * 0.8
       const flat = placesOf(emoji, w, h, step)
       const cols = Math.ceil(w / step) + 2
@@ -234,7 +255,7 @@ export default function Shade({
         const gx = (height(k + 1) - height(k - 1)) / (2 * step)
         const gy = (height(k + cols) - height(k - cols)) / (2 * step)
         const n = Math.hypot(gx, gy, 1)
-        const front = { x: x - w / 2, y: y - h * rise, z, nx: -gx / n, ny: -gy / n, nz: 1 / n }
+        const front = { x: x - w / 2, y: y - h * rise, z, nx: -gx / n, ny: -gy / n, nz: 1 / n, tone: toneAt(x, y) }
         return z < step * 0.6 ? [front] : [front, { ...front, z: -z, nz: -1 / n }]
       })
     }
@@ -249,7 +270,7 @@ export default function Shade({
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             const v = field(x, y)
-            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1 })
+            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1 })
           }
         // Not more than the body can hold many times over: a pick, the same spread.
         const most = Math.max(places.length * 3, 2000)
@@ -265,7 +286,7 @@ export default function Shade({
           x = Math.random() * w
           y = Math.random() * h
         }
-        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1 })
+        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1 })
       }
       const key = order(w, h)
       const sortedPlaces = places.map(([x, y], k) => ({ x, y, k })).sort((p, q) => key(p) - key(q))
@@ -275,7 +296,7 @@ export default function Shade({
         movers.forEach((m, k) => {
           const p = sortedPlaces[Math.floor((k * sortedPlaces.length) / movers.length)]
           const b = body[p.k]
-          Object.assign(m, { tx: p.x, ty: p.y, ta: 1, free: false, lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz })
+          Object.assign(m, { tx: p.x, ty: p.y, ta: 1, free: false, lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz, tone: b.tone })
         })
         return
       }
@@ -313,7 +334,7 @@ export default function Shade({
         m.ta = 1
         m.free = false
         const b = body[p.k]
-        if (b) Object.assign(m, { lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz })
+        if (b) Object.assign(m, { lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz, tone: b.tone })
       })
       movers.forEach((m, k) => {
         if (taken.has(k)) return
@@ -429,7 +450,8 @@ export default function Shade({
           // Shade, then a shine where the surface turns the light toward you: it slides as the body turns.
           const facing = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])
           const shine = Math.pow(Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), 24)
-          m.lum = 0.1 + 0.95 * Math.pow(facing, 1.4) + 1 * shine
+          // The shadow side stays readable: a third of the light at least.
+          m.lum = (0.32 + 0.75 * Math.pow(facing, 1.4) + 0.9 * shine) * m.tone
           seen.set(m, { z: z2, lum: m.lum })
         }
       const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
