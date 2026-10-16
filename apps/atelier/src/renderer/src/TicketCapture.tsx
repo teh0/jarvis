@@ -1888,7 +1888,9 @@ export default function TicketCapture({
 
                     {/* A shell in the ticket's worktree, for what is done by
                         hand — an install, a test, a bit of git. */}
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-md"
                       onClick={() => {
                         const n = (shells.at(-1) ?? 0) + 1
                         setShells((l) => [...l, n])
@@ -1896,10 +1898,10 @@ export default function TicketCapture({
                       }}
                       title={t('ticketCapture.sessionBar.newTerminalTitle')}
                       aria-label={t('ticketCapture.sessionBar.newTerminal')}
-                      className="ml-0.5 flex size-7 shrink-0 items-center justify-center self-center mb-px rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+                      className="ml-0.5 self-center mb-px text-muted-foreground"
                     >
                       <Plus className="size-3.5" />
-                    </button>
+                    </Button>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1.5 pl-2">
@@ -2225,17 +2227,19 @@ function FigmaLinkField({
         <span className="text-muted-foreground">—</span>
       )}
       <span className="flex-1" />
-      <button
+      <Button
+        variant="ghost"
+        size="icon-xs"
         onClick={() => {
           setDraft(link)
           setEditing(true)
         }}
         title={link ? t('ticketCapture.figmaField.change') : t('ticketCapture.figmaField.link')}
         aria-label={t('ticketCapture.figmaField.label')}
-        className="flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="text-muted-foreground"
       >
         <PenLine className="size-3.5" />
-      </button>
+      </Button>
     </>
   )
 }

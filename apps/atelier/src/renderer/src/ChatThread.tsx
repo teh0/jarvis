@@ -309,7 +309,9 @@ function MessageActions({ text, end = false }: { text: string; end?: boolean }):
   const [copied, setCopied] = useState(false)
   return (
     <div className={cn('flex h-6 items-center opacity-0 transition-opacity group-hover/msg:opacity-100', end ? 'justify-end' : '-ml-1')}>
-      <button
+      <Button
+        variant="ghost"
+        size="icon-xs"
         type="button"
         title={copied ? t('chatView.copied') : t('chatView.copy')}
         aria-label={t('chatView.copy')}
@@ -318,10 +320,10 @@ function MessageActions({ text, end = false }: { text: string; end?: boolean }):
           setCopied(true)
           setTimeout(() => setCopied(false), 1200)
         }}
-        className="flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="text-muted-foreground"
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -836,14 +838,16 @@ function Composer({
                 <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
                   <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
                 </button>
-                <button
+                <Button
+                  variant="outline"
+                  size="icon-xs"
                   type="button"
                   title={t('chatView.removeImage')}
                   onClick={() => setImages((x) => x.filter((_, n) => n !== k))}
-                  className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full border bg-background text-muted-foreground hover:text-foreground"
+                  className="absolute -top-1.5 -right-1.5 size-4 bg-background text-muted-foreground"
                 >
                   <X className="size-2.5" />
-                </button>
+                </Button>
               </div>
             ))}
           </div>

@@ -6,6 +6,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import type { TicketType } from '../../shared/templates'
 import { t as tr } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
 
 /** A link to something in Jarvis, written by a session: `jarvis://ticket/<id>`. */
 const JARVIS_LINK = /jarvis:\/\/ticket\/[a-z0-9]+/g
@@ -276,7 +277,9 @@ function LinkCard({
     >
       <div className="flex items-start gap-1 px-2 py-1.5">
         <span className="line-clamp-2 min-w-0 flex-1 break-all font-mono text-note text-muted-foreground">{link.url}</span>
-        <button
+        <Button
+          variant="ghost"
+          size="icon-xs"
           type="button"
           onClick={() => {
             void navigator.clipboard.writeText(link.url)
@@ -284,10 +287,10 @@ function LinkCard({
           }}
           title={tr('terminal.link.copy')}
           aria-label={tr('terminal.link.copy')}
-          className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+          className="text-muted-foreground"
         >
           {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-        </button>
+        </Button>
       </div>
       <button type="button" className={row} onClick={() => go(() => openOutside(link.url))}>
         <SquareArrowOutUpRight className="size-3.5 text-muted-foreground" />

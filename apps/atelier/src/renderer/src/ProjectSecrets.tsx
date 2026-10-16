@@ -149,9 +149,9 @@ function Row({
           {t('projectSecrets.linked')}
         </label>
       )}
-      <button onClick={onRemove} className="invisible text-muted-foreground hover:text-foreground group-hover:visible" aria-label={t('projectSecrets.remove')}>
+      <Button variant="ghost" size="icon-xs" onClick={onRemove} className="invisible text-muted-foreground group-hover:visible" aria-label={t('projectSecrets.remove')}>
         <Trash2 className="size-3.5" />
-      </button>
+      </Button>
     </div>
   )
 }

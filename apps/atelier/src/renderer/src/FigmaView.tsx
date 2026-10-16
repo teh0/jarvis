@@ -126,14 +126,16 @@ export default function FigmaView({
         </DropdownMenu>
         <span className="flex-1" />
         {loading && <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-label={t('figmaView.loading')} />}
-        <button
+        <Button
+          variant="ghost"
+          size="icon-md"
           onClick={() => window.open(current.link, '_blank')}
           title={t('figmaView.openInFigma')}
           aria-label={t('figmaView.openInFigma')}
-          className="flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="text-muted-foreground"
         >
           <SquareArrowOutUpRight className="size-3.5" />
-        </button>
+        </Button>
       </div>
       {signedOut && (
         <div className="flex h-10 shrink-0 items-center gap-2 border-b px-3">

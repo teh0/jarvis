@@ -6,6 +6,7 @@ import { Copyable, RelativeTime } from '@/components/design/misc'
 import type { BranchDiff, ChangedFile, DiffRange } from '../../shared/types'
 import { openAtLine, useEditors } from './lib/editors'
 import { t } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
 
 /**
  * The Modifs tab: the diff of the ticket's branch, like "Files changed" on a
@@ -426,7 +427,9 @@ function EditorButton({
       ? t('changes.openInAtFirstChange', { editor })
       : t('changes.openInAtLine', { editor, line })
   return (
-    <button
+    <Button
+      variant="ghost"
+      size="icon-xs"
       type="button"
       onClick={(e) => {
         e.stopPropagation()
@@ -435,12 +438,12 @@ function EditorButton({
       title={title}
       aria-label={title}
       className={cn(
-        'flex size-6 shrink-0 items-center justify-center rounded font-sans text-muted-foreground opacity-0 outline-none hover:bg-accent hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50',
+        'font-sans text-muted-foreground opacity-0 focus-visible:opacity-100',
         group === 'file' ? 'group-hover/file:opacity-100' : 'size-5 group-hover/hunk:opacity-100',
       )}
     >
       <SquareArrowOutUpRight className="size-3.5" aria-hidden />
-    </button>
+    </Button>
   )
 }
 
