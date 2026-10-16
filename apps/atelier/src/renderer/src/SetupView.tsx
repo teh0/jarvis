@@ -498,17 +498,9 @@ function Journey({
     s.busy || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   const filled = boxes.filter((b) => b.state === 'read' || b.state === 'answered').length
   return (
-    <nav className="flex h-full flex-col gap-6 overflow-y-auto px-6 py-6">
-      {/* Where we are: the chapter's rank, and a cell per chapter. */}
-      <div className="flex flex-col gap-2.5">
-        <span className="font-mono text-note text-muted-foreground">{t('setupView.stage', { n: at + 1, total: chapters.length })}</span>
-        {/* In Jarvis's own cells: a state icon per chapter, the same as everywhere. */}
-        <div className="flex items-center gap-2">
-          {chapters.map((c) => (
-            <StateIcon key={c.name} state={c.state as 'pending' | 'active' | 'done'} size={14} muted={c.state === 'pending'} />
-          ))}
-        </div>
-      </div>
+    <nav className="flex h-full flex-col gap-3 overflow-y-auto px-6 py-6">
+      {/* Where we are, in words: the list below is the progress itself. */}
+      <span className="font-mono text-note text-muted-foreground">{t('setupView.stage', { n: at + 1, total: chapters.length })}</span>
 
       {/* The chapters in their order; the open one as a card with its gauge and boxes, the others
           compact — done with their note, to come in grey. */}
