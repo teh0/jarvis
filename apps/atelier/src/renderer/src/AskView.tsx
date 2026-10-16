@@ -30,7 +30,7 @@ export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée
  * The cost deserves its own line: it's what settles the choice. The agent phrases it as it likes;
  * a leading « Recommandé : » is dropped, the card already says it.
  */
-function splitCost(d: string): { why: string; cost: string } {
+export function splitCost(d: string): { why: string; cost: string } {
   const text = d.replace(/^\s*recommand[ée]\s*:\s*/i, '')
   const m = text.match(/\s*(?:ce que ça co[uû]te|le co[uû]t|co[uû]t|cost)\s*:\s*/i)
   if (!m || m.index === undefined) return { why: text.trim(), cost: '' }
@@ -41,7 +41,7 @@ function splitCost(d: string): { why: string; cost: string } {
  * The question pulled out of its explanation, when the agent lumped them together: the last
  * interrogative sentence of a long text is the question, what comes before is its context.
  */
-function splitQuestion(q: AskQuestion): { question: string; context: string } {
+export function splitQuestion(q: AskQuestion): { question: string; context: string } {
   const raw = q.question.trim()
   const given = q.context?.trim()
   if (given) return { question: raw, context: given }
@@ -55,7 +55,7 @@ function splitQuestion(q: AskQuestion): { question: string; context: string } {
 }
 
 /** The context's first block, shown; the rest behind « Lire le détail ». */
-function splitContext(md: string): { lead: string; rest: string } {
+export function splitContext(md: string): { lead: string; rest: string } {
   const blocks = md.trim().split(/\n\s*\n/)
   return { lead: blocks[0] ?? '', rest: blocks.slice(1).join('\n\n') }
 }

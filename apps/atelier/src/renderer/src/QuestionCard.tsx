@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 import { AskView, optionLabel } from './AskView'
+import SceneAsk from './SceneAsk'
 
 /**
  * The question that waits, in the conversation where you act (the chat): the round
@@ -16,7 +17,7 @@ export default function QuestionCard({
 }: {
   ask: Ask
   folderId: string
-  /** without its card: it lives in a window of its own (the discussion's scene) */
+  /** in the discussion's scene: its own window, in the scene's language (SceneAsk) */
   bare?: boolean
 }): React.JSX.Element {
   const [i, setI] = useState(0)
@@ -34,6 +35,11 @@ export default function QuestionCard({
   }
 
   if (!q) return <></>
+  const skip = (): void =>
+    answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') }))
+  // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
+  if (bare && !q.options.some((o) => (o.stacks ?? []).length > 0) && !(q.options.length > 6 && q.options.some((o) => o.group)))
+    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
   return (
     <div className={cn(!bare && 'rounded-xl border bg-card p-4 shadow-sm')}>
       <AskView
@@ -42,11 +48,7 @@ export default function QuestionCard({
         position={i + 1}
         total={ask.questions.length}
         onAnswer={answer}
-        secondary={{
-          label: t('creation.question.skip'),
-          run: () =>
-            answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') })),
-        }}
+        secondary={{ label: t('creation.question.skip'), run: skip }}
       />
     </div>
   )

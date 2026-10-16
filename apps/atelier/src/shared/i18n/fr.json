@@ -1315,7 +1315,9 @@
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
     "scene": {
       "asks": "Jarvis te demande",
-      "answerThere": "Il attend ta réponse, à droite"
+      "answerThere": "Il attend ta réponse, à droite",
+      "reply": "Répondre",
+      "position": "{{position}} sur {{total}}"
     },
     "thinking": "Réflexion",
     "toTerminal": "Ouvrir dans le terminal",
