@@ -405,7 +405,7 @@ const TOOLS = [
               input: {
                 type: 'object',
                 description:
-                  'when the answer is a piece of information rather than a choice (the Figma link, a site\'s address, a name): the screen shows a field for it, and the options become the other ways out ("Pas de maquette", "Plus tard"). Never for a secret: secret_request.',
+                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it. No options then, unless there are real other ways out ("Pas de maquette", "Plus tard"); never invent their answer for them. Never for a secret: secret_request.',
                 properties: {
                   kind: { type: 'string', enum: ['link', 'text'] },
                   placeholder: { type: 'string', description: 'what goes in, in a few words: "Colle le lien de la maquette"' },
@@ -415,9 +415,8 @@ const TOOLS = [
               },
               options: {
                 type: 'array',
-                minItems: 1,
                 description:
-                  'Two or three, usually. For a wide choice (technologies, libraries, services), a catalogue: many options, each with its `group`, your recommendation first; the screen puts the recommended up front and the rest by group, with a search.',
+                  'The choices, when there are real alternatives: two or three, usually. None for an open question with its `input`. For a wide choice (technologies, libraries, services), as a catalogue: many options, each with its `group`, your recommendation first; the screen puts the recommended up front and the rest by group, with a search.',
                 items: {
                   type: 'object',
                   properties: {
@@ -437,7 +436,7 @@ const TOOLS = [
                 },
               },
             },
-            required: ['header', 'question', 'options'],
+            required: ['header', 'question'],
           },
         },
       },

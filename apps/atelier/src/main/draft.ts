@@ -343,7 +343,8 @@ function readAsks(id: string): Ask[] {
         // that asked it. Without it, it would float above the ticket with no way
         // to tell who is waiting.
         return Array.isArray(questions)
-          ? [{ qid, session: String(d?.session_id ?? ''), questions }]
+          ? // An open question comes with its field and no options: the screen reads an empty list.
+            [{ qid, session: String(d?.session_id ?? ''), questions: questions.map((q) => ({ ...q, options: Array.isArray(q?.options) ? q.options : [] })) }]
           : []
       } catch {
         // Half written: the next notification will read it whole.

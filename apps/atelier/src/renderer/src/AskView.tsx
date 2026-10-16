@@ -36,6 +36,8 @@ export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée
 export function skippedAnswer(q: AskQuestion): string {
   const recommended = q.options.filter((o) => o.recommended).map((o) => optionLabel(o.label))
   const picked = q.multiSelect ? recommended.join(' · ') : recommended[0]
+  // An open question has nothing to recommend: it stays to complete.
+  if (!picked && q.options.length === 0) return t('creation.question.skippedOpen')
   return t('creation.question.skipped', { answer: picked || optionLabel(q.options[0]?.label ?? '') })
 }
 

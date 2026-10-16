@@ -89,8 +89,9 @@ Changing what a foundation must hold means a new line here and the same number i
 
 - **In rounds**: one sentence on what the round settles, then **REQUIRED:** `jarvis:grilling` — the
   whole frontier in one `ask`, each question with your recommendation and its cost.
-- **An information, not a choice** (a link, an address): the question's `input`
-  (`{"kind": "link"}`), its options the other ways out.
+- **An answer only the person has** (the idea in their words, who it is for, a link, a name): the
+  question's `input` (`{"kind": "text"}` or `"link"`), no recommendation and no invented answers;
+  options only for real other ways out (« Pas de maquette »).
 - **A choice of technology**: each option's `stacks` (`["Flutter"]`), the studio's recipe first.
 - **After every round answered**: `project_sketch` — chapters, stakes, parts, tree, todo.
 

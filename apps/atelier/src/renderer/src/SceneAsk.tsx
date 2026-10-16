@@ -63,11 +63,25 @@ export default function SceneAsk({
   }
   const picked = (name: string): boolean => !own.trim() && (multi ? many.includes(name) : chosen === name)
 
+  const ownLine = (
+    <Input
+      value={own}
+      autoFocus={Boolean(field)}
+      onChange={(e) => setOwn(e.target.value)}
+      placeholder={field?.placeholder ?? t('questionDialog.freeText')}
+      variant="bare"
+      className={cn(
+        'border-b border-foreground/15 py-2 placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50',
+        field && prominent ? 'h-auto text-[20px]' : 'text-[16px]',
+      )}
+    />
+  )
+
   // The keys work at once, unless one is typing elsewhere.
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = document.activeElement
-    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && !box.current?.contains(el)) return
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')) return
     box.current?.focus()
   }, [q.question])
 
@@ -114,6 +128,10 @@ export default function SceneAsk({
           </>
         )}
       </div>
+
+      {/* A question that wants the person's own answer: its field first, the way in; the options
+          after, the other ways out. */}
+      {field && ownLine}
 
       {q.options.length > 0 && (
         <RadioGroup
@@ -164,13 +182,7 @@ export default function SceneAsk({
       )}
 
       {/* Your own words: a bare line, over any choice. */}
-      <Input
-        value={own}
-        onChange={(e) => setOwn(e.target.value)}
-        placeholder={field?.placeholder ?? t('questionDialog.freeText')}
-        variant="bare"
-        className="border-b border-foreground/15 py-2 text-[16px] placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50"
-      />
+      {!field && ownLine}
 
       {/* At the right, as the discussion's send: the answer last, where the eye ends. */}
       <div className="flex items-center justify-end gap-6">

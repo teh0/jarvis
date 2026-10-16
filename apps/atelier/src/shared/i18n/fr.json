@@ -1361,7 +1361,8 @@
       "freeText": "Ta réponse…",
       "skip": "Passer",
       "answer": "Répondre",
-      "skipped": "{{answer}} (recommandé, question passée)"
+      "skipped": "{{answer}} (recommandé, question passée)",
+      "skippedOpen": "Question passée : à compléter plus tard."
     }
   },
   "budget": {
