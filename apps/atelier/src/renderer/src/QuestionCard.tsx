@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 import { AskView, optionLabel } from './AskView'
@@ -8,7 +9,16 @@ import { AskView, optionLabel } from './AskView'
  * one question at a time, laid out as everywhere (AskView); « Passer » takes the recommendation.
  * The round goes out whole, as for a ticket.
  */
-export default function QuestionCard({ ask, folderId }: { ask: Ask; folderId: string }): React.JSX.Element {
+export default function QuestionCard({
+  ask,
+  folderId,
+  bare = false,
+}: {
+  ask: Ask
+  folderId: string
+  /** without its card: it lives in a window of its own (the discussion's scene) */
+  bare?: boolean
+}): React.JSX.Element {
   const [i, setI] = useState(0)
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const q = ask.questions[i]
@@ -25,7 +35,7 @@ export default function QuestionCard({ ask, folderId }: { ask: Ask; folderId: st
 
   if (!q) return <></>
   return (
-    <div className="rounded-xl border bg-card p-4 shadow-sm">
+    <div className={cn(!bare && 'rounded-xl border bg-card p-4 shadow-sm')}>
       <AskView
         key={`${ask.qid}:${i}`}
         q={q}

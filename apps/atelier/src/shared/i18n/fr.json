@@ -1313,6 +1313,10 @@
     "stop": "Arrêter",
     "working": "Jarvis travaille",
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
+    "scene": {
+      "asks": "Jarvis te demande",
+      "answerThere": "Il attend ta réponse, à droite"
+    },
     "thinking": "Réflexion",
     "toTerminal": "Ouvrir dans le terminal",
     "toChat": "Revenir au chat",

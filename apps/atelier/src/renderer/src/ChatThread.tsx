@@ -904,7 +904,9 @@ function Composer({
  * Jarvis's words in this turn large, word by word as they come — a fade and a slight rise, their size
  * never changing; yours smaller, on the right; what was said before, just the same — a message never
  * changes once said. What Jarvis does
- * folds into one line under what it said, opened in place (a panel on the right was tried: removed).
+ * folds into one line under what it said, opened in place (a panel for it was tried: removed). When
+ * Jarvis asks you something, the words slide left and a window opens on the right to answer in — the
+ * one moment you act (Theo, 2026-10-16) —; answered, it closes and the words come back to the centre.
  */
 function Scene({
   s,
@@ -930,6 +932,9 @@ function Scene({
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
   const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
   const turn = s.items.slice(lastYou + 1)
+  // The question stays in its window while the window closes.
+  const lastAsk = useRef(ask)
+  if (ask) lastAsk.current = ask
 
   // Jarvis's messages in this turn, by rank: the one being written and the message it becomes share
   // the rank, so the same words stay on screen. Written before your eyes, a message keeps arriving
@@ -984,12 +989,28 @@ function Scene({
             {blocks(before, 22)}
             {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
             {[...blocks(turn, 22), ...(writing ? [big(s.streaming, writing, true)] : [])]}
-            {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
+            {ask && <p className="anim-arrive self-end text-[19px] text-etat-attention-texte">{t('chatView.scene.answerThere')} →</p>}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
           </div>
         </div>
         <div className="relative">{composer}</div>
       </div>
+      {/* Where you answer: glass over the shape, slid in from the right. Its inside keeps its width
+          while it opens, so nothing reflows; the words beside it re-centre as it grows. */}
+      <aside
+        aria-hidden={!ask}
+        className={cn(
+          'relative z-10 h-full shrink-0 overflow-hidden transition-[width,opacity] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+          ask ? 'w-[min(46%,600px)] opacity-100' : 'pointer-events-none w-0 opacity-0',
+        )}
+      >
+        <div className="flex h-full w-[min(46vw,600px)] flex-col border-l border-black/10 bg-black/[0.02] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.03]">
+          <p className="shrink-0 px-8 pt-10 pb-5 font-display text-[15px] tracking-tight text-etat-attention-texte">{t('chatView.scene.asks')}</p>
+          <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
+            {lastAsk.current && <QuestionCard key={lastAsk.current.qid} ask={lastAsk.current} folderId={folder} bare />}
+          </div>
+        </div>
+      </aside>
     </div>
   )
 }
