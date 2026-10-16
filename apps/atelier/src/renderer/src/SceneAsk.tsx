@@ -135,7 +135,7 @@ export default function SceneAsk({
                   <RadioGroupItem id={id} value={name} className={CELL_MARK} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={cn('text-[16px] leading-snug transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/55 group-hover:text-foreground/85')}>
+                  <span className={cn('text-[17px] leading-snug font-medium transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/85 group-hover:text-foreground')}>
                     {/* A technology shows its logo before its name. */}
                     {(o.stacks ?? []).filter(hasLogo).map((st) => (
                       <span key={st} className="mr-2 inline-block align-[-3px]">
@@ -146,12 +146,12 @@ export default function SceneAsk({
                     {o.recommended && <span className="ml-3 align-middle font-display text-micro tracking-tight text-muted-foreground">{t('questionDialog.recommended')}</span>}
                   </span>
                   {why && (
-                    <span className="text-[14px] leading-relaxed text-muted-foreground">
+                    <span className="text-[14px] leading-relaxed text-muted-foreground/80">
                       <Inline text={why} />
                     </span>
                   )}
                   {cost && (
-                    <span className="text-[13px] leading-relaxed text-muted-foreground/75">
+                    <span className="text-[13px] leading-relaxed text-muted-foreground/55">
                       {t('questionDialog.cost')} <Inline text={cost} />
                     </span>
                   )}
