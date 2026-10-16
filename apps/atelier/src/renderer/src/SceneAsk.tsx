@@ -172,7 +172,11 @@ export default function SceneAsk({
         className="border-b border-foreground/15 py-2 text-[16px] placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50"
       />
 
-      <div className="flex items-center gap-6">
+      {/* At the right, as the discussion's send: the answer last, where the eye ends. */}
+      <div className="flex items-center justify-end gap-6">
+        <button type="button" onClick={onSkip} className="text-ui text-muted-foreground hover:text-foreground">
+          {t('creation.question.skip')}
+        </button>
         <button
           type="button"
           disabled={!answer}
@@ -180,9 +184,6 @@ export default function SceneAsk({
           className="font-display text-[15px] tracking-tight text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
         >
           {t('chatView.scene.reply')} ↵
-        </button>
-        <button type="button" onClick={onSkip} className="text-ui text-muted-foreground hover:text-foreground">
-          {t('creation.question.skip')}
         </button>
       </div>
     </div>
