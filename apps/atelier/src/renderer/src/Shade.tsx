@@ -110,7 +110,7 @@ export default function Shade({
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink
-      const top = (s.busy ? 0.09 : 0.06) * strength
+      const top = (s.busy ? 0.14 : 0.09) * strength
       if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {

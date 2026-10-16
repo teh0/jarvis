@@ -811,7 +811,7 @@ function Composer({
         className={cn(
           'mx-auto w-full',
           scene
-            ? 'max-w-[880px] px-4'
+            ? 'max-w-[880px] rounded-lg border border-white/[0.12] bg-white/[0.035] px-4 pt-3 pb-2.5 backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]'
             : 'max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30',
         )}
         onDragOver={(e) => e.preventDefault()}
@@ -841,8 +841,7 @@ function Composer({
             ))}
           </div>
         )}
-        <div className={cn(scene && 'flex items-end gap-4 border-b border-foreground/15 pb-2 transition-colors focus-within:border-foreground/45')}>
-          {scene && <span aria-hidden className={cn('mb-[0.62em] size-2.5 shrink-0 bg-foreground/70', busy && 'anim-case-vit')} />}
+        <div>
           <Textarea
             variant="bare"
             ref={box}
@@ -866,31 +865,24 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? 'flex-1 text-[16px] leading-snug placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? 'min-h-[44px] w-full text-[16px] leading-relaxed placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
-          {scene &&
-            (busy && !ready ? (
-              <button type="button" onClick={onStop} className="mb-1 shrink-0 font-display text-note tracking-tight text-muted-foreground hover:text-foreground">
-                {t('chatView.stop')} · Échap
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={!ready}
-                onClick={go}
-                className="mb-1 shrink-0 font-display text-note tracking-tight text-foreground transition-opacity hover:opacity-70 disabled:opacity-25"
-              >
-                {t('chatView.send')} ↵
-              </button>
-            ))}
         </div>
         {scene ? (
-          onToTerminal && (
-            <button type="button" onClick={onToTerminal} className="mt-2 flex items-center gap-1.5 text-note text-muted-foreground hover:text-foreground">
-              <SquareTerminal className="size-3.5" />
-              {t('chatView.toTerminal')}
-            </button>
-          )
+          // Under the words: the keys on the left, small; send (or stop) on the right, a real button.
+          <div className="mt-1.5 flex items-center gap-3">
+            <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>
+            <span className="flex-1" />
+            {busy && !ready ? (
+              <Button size="icon-sm" variant="outline" className="size-8" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+                <Stop className="size-3" />
+              </Button>
+            ) : (
+              <Button size="icon-sm" className="size-8" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+                <ArrowUp className="size-4" />
+              </Button>
+            )}
+          </div>
         ) : (
           <div className="flex items-center gap-1 px-2 pb-2">
             {onToTerminal && (
@@ -1034,8 +1026,19 @@ function Scene({
           className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]"
           style={{ maskImage: 'linear-gradient(to bottom, transparent 0, black 20%)' }}
         >
-          <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-end gap-5 px-10 pt-[30vh] pb-8">
-            {s.items.length === 0 && !s.streaming && <p className="font-display text-[30px] leading-tight tracking-tight text-muted-foreground">{t('chatView.empty')}</p>}
+          <div
+            className={cn(
+              'mx-auto flex min-h-full w-full max-w-[880px] flex-col gap-5 px-10 pb-8',
+              s.items.length === 0 && !s.streaming ? 'justify-center' : 'justify-end pt-[30vh]',
+            )}
+          >
+            {/* Empty: Jarvis speaks first, to you, in the middle of the page (Theo: « c'est Jarvis qui
+                s'adresse au user, pas une consigne »). */}
+            {s.items.length === 0 && !s.streaming && (
+              <p className="font-display text-[26px] leading-tight tracking-tight text-muted-foreground">
+                {t('chatView.scene.greeting', { project: ctx.project.split('/').filter(Boolean).pop() ?? '' })}
+              </p>
+            )}
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
             {blocks(before, 18)}

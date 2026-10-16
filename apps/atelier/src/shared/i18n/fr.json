@@ -1364,7 +1364,9 @@
     "stop": "Arrêter",
     "working": "Jarvis travaille",
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
+    "keys": "↵ envoyer · ⇧↵ nouvelle ligne",
     "scene": {
+      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui\u202f?",
       "asks": "Jarvis te demande",
       "answerThere": "Il attend ta réponse, à droite",
       "reply": "Répondre",
