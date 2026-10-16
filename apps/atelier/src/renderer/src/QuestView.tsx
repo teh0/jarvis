@@ -278,7 +278,7 @@ function PhaseLine({ chapters, now, state = '' }: { chapters: Chapter[]; now: nu
           >
             {/* The phase the ticket stands in: its dot pulses. */}
             <span
-              className={cn('size-2 rounded-full', current.some((p) => p.step === step) && 'animate-pulse')}
+              className={cn('size-2', current.some((p) => p.step === step) && 'animate-pulse')}
               style={{ backgroundColor: phaseColor(step) }}
             />
             {PHASES.find((p) => p.step === step)?.label}

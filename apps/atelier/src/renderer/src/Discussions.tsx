@@ -142,7 +142,7 @@ export default function Discussions({
                 >
                   {p && <ProjectIcon project={p.path} name={p.name} size={14} />}
                   <span className="truncate">{d.title}</span>
-                  {d.alive && <span className="ml-auto size-1.5 shrink-0 rounded-full bg-etat-actif" aria-label={t('discussions.running')} />}
+                  {d.alive && <span className="ml-auto size-1.5 shrink-0 bg-etat-actif" aria-label={t('discussions.running')} />}
                 </SidebarMenuButton>
                 <SidebarMenuAction showOnHover onClick={() => setDoomed(d)} title={t('discussions.delete')} aria-label={t('discussions.delete')}>
                   <Trash2 />

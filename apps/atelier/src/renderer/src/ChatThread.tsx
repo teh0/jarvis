@@ -206,17 +206,9 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
   const fold = state !== 'active' && folded.length >= 2
   return (
     <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
-      {/* Centred on its first line: a message's (22 px), or a tool line's. */}
-      <span
-        aria-hidden
-        className={cn(
-          'absolute left-[1px] size-[9px] rounded-full transition-colors duration-500',
-          block.text ? 'top-[7px]' : 'top-[-1px]',
-          state === 'active' && 'bg-etat-actif shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-actif)_25%,transparent)]',
-          state === 'waitingOnYou' && 'bg-etat-attention shadow-[0_0_0_3px_color-mix(in_oklab,var(--etat-attention)_25%,transparent)]',
-          state === 'done' && 'bg-etat-succes',
-        )}
-      />
+      {/* Centred on its first line: a message's, or a tool line's. */}
+      {/* Its state in cells, as everywhere: the glider while it works, no glow (2026-10-16). */}
+      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
       {block.text && <Said text={block.text.text} links={ctx.links} />}
       {/* Its work, set in under what it said: it belongs to it. */}
       <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>

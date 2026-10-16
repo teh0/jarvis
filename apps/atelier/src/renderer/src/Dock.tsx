@@ -165,7 +165,7 @@ export function Dock({
               <span
                 aria-hidden
                 className={cn(
-                  'pointer-events-none absolute left-1/2 size-[3px] -translate-x-1/2 rounded-full',
+                  'pointer-events-none absolute left-1/2 size-[3px] -translate-x-1/2',
                   compact ? 'bottom-px' : 'bottom-[3px]',
                   o.inFront ? 'bg-foreground' : 'bg-muted-foreground',
                 )}
