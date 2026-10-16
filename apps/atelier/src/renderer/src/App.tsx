@@ -379,19 +379,12 @@ export default function App(): React.JSX.Element {
       <header
         className={cn(
           'flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5',
-          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : 'relative',
+          // Folded rail: the bar spans the width over the page, its line under it (a line up the rail
+          // would cross the window's buttons).
+          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : 'relative border-b',
         )}
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        {/* The sidebar's line, carried up to the window's top: the bar has no line of its own
-            under it any more, so the rail reads as one column from top to bottom. */}
-        {!settingsOpen && !merged && (
-          <span
-            aria-hidden
-            className="pointer-events-none absolute top-0 bottom-0 w-px bg-sidebar-border transition-[left] duration-200 ease-linear"
-            style={{ left: railOpen ? 'calc(15rem - 1px)' : 'calc(var(--sidebar-width-icon, 3rem) - 1px)' }}
-          />
-        )}
         <div style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}>
           <Button
             variant="ghost"
