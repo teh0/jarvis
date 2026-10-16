@@ -1,0 +1,104 @@
+import { useEffect, useRef } from 'react'
+
+/**
+ * A shape in the half-dark, behind a discussion (Theo, 2026-10-16: « un fond noir avec du texte qui
+ * défile et une forme organique en fond, dans la pénombre, qui bouge quand elle travaille »). One
+ * large body, soft-edged and seamless — its grid of cells showed too much (Theo): a few blobs that
+ * drift and merge (metaballs), drawn coarse and blurred into one mass. At rest it barely drifts; while Jarvis works it stirs and swells
+ * a little, each thing it does sending a pulse through it; while it waits for you, it breathes
+ * slowly. Never brighter than a shadow: the words in front are what you read.
+ */
+
+const CELL = 8
+/** Its blobs: where each one circles (as a share of the body's size), how wide, how fast. */
+const BLOBS = [
+  { x: 0, y: 0, orbit: 0.08, radius: 0.34, speed: 0.11, phase: 0 },
+  { x: 0.18, y: -0.1, orbit: 0.16, radius: 0.22, speed: 0.17, phase: 1.7 },
+  { x: -0.2, y: 0.12, orbit: 0.14, radius: 0.24, speed: 0.13, phase: 3.1 },
+  { x: 0.08, y: 0.22, orbit: 0.2, radius: 0.16, speed: 0.23, phase: 4.4 },
+  { x: -0.12, y: -0.2, orbit: 0.18, radius: 0.15, speed: 0.19, phase: 5.6 },
+]
+
+export default function Shade({
+  activity,
+  busy,
+  waiting,
+}: {
+  /** grows with each thing Jarvis does: each one a pulse through it */
+  activity: number
+  busy: boolean
+  waiting: boolean
+}): React.JSX.Element {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const live = useRef({ busy, waiting, pulses: [] as number[] })
+  live.current.busy = busy
+  live.current.waiting = waiting
+
+  const last = useRef(activity)
+  useEffect(() => {
+    if (activity === last.current) return
+    last.current = activity
+    live.current.pulses.push(performance.now())
+  }, [activity])
+
+  useEffect(() => {
+    const canvas = ref.current
+    const g = canvas?.getContext('2d')
+    if (!canvas || !g) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    // Its own clock, faster while it works: speeding up never makes it jump.
+    let clock = 0
+    let pace = 1
+    let swell = 0
+    let before = performance.now()
+    const draw = (now: number): void => {
+      const s = live.current
+      const w = canvas.clientWidth
+      const h = canvas.clientHeight
+      const ratio = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) {
+        canvas.width = Math.round(w * ratio)
+        canvas.height = Math.round(h * ratio)
+      }
+      g.setTransform(ratio, 0, 0, ratio, 0, 0)
+      const dt = Math.min(0.1, (now - before) / 1000)
+      before = now
+      pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
+      swell += ((s.busy ? 0.12 : 0) - swell) * dt
+      if (!still) clock += dt * pace
+      s.pulses = s.pulses.filter((p) => now - p < 1800)
+      const pulse = still ? 0 : s.pulses.reduce((n, p) => n + 0.06 * Math.sin(((now - p) / 1800) * Math.PI), 0)
+      const breath = s.waiting && !still ? 0.05 * Math.sin((now / 1000) * 1.2) : 0
+
+      // The body sits a little right of centre, as large as the screen allows.
+      const size = Math.min(w, h) * (0.95 + swell + pulse + breath)
+      const cx = w * 0.64
+      const cy = h * 0.5
+      const centres = BLOBS.map((b) => ({
+        x: cx + (b.x + b.orbit * Math.cos(clock * b.speed * 6 + b.phase)) * size,
+        y: cy + (b.y + b.orbit * Math.sin(clock * b.speed * 5 + b.phase * 1.3)) * size,
+        r2: (b.radius * size) ** 2,
+      }))
+      g.clearRect(0, 0, w, h)
+      g.fillStyle = getComputedStyle(canvas).color
+      const top = s.busy ? 0.16 : 0.1
+      for (let y = 0; y < h; y += CELL)
+        for (let x = 0; x < w; x += CELL) {
+          let field = 0
+          for (const c of centres) field += c.r2 / ((x - c.x) ** 2 + (y - c.y) ** 2 + 1)
+          // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
+          const v = Math.min(1, Math.max(0, (field - 0.55) / 1.6)) * top
+          if (v < 0.006) continue
+          g.globalAlpha = v
+          g.fillRect(x, y, CELL, CELL)
+        }
+      g.globalAlpha = 1
+      frame = requestAnimationFrame(draw)
+    }
+    frame = requestAnimationFrame(draw)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full text-foreground blur-[28px]" />
+}

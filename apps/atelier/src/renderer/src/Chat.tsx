@@ -262,6 +262,7 @@ export default function Chat({
                 ask={pendingAsk ?? null}
                 onOpenInside={openInside}
                 onToTerminal={() => project && void window.atelier.discussionMode(project.path, 'terminal')}
+                scene
               />
             ) : d?.alive ? (
               <Terminal key={`${d.key}:${d.session}`} id={d.key} cwd={d.cwd} slug={project?.name ?? ''} type="feature" active session={d.session} onOpenInside={openInside} />

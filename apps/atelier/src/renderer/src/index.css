@@ -607,6 +607,20 @@
   50%      { opacity: 0.35; }
 }
 .anim-case-vit { animation: case-vit 2.4s ease-in-out infinite; }
+
+/* La discussion en scène : chaque mot de Jarvis sort d'un flou — l'un après l'autre pour un message
+ * qui arrive entier, au fil de l'écriture pour un message qui s'écrit. */
+.mot { display: inline-block; }
+/* Dans un lien, les mots restent en ligne : le soulignement ne se casse pas entre eux. */
+a .mot { display: inline; }
+@keyframes mot {
+  from { opacity: 0; filter: blur(8px); transform: translateY(0.25em); }
+}
+.scene-stagger .mot { animation: mot 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: min(calc(var(--i) * 22ms), 1600ms); }
+.scene-stream .mot { animation: mot 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .scene-stagger .mot, .scene-stream .mot { animation: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .anim-case-vit { animation: none; }
 }

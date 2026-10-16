@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Copy,
   CornerDownRight,
+  FileCode,
   FileText,
   Globe,
   ImagePlus,
@@ -32,6 +33,7 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
+import Shade from './Shade'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -49,6 +51,7 @@ export default function ChatThread({
   onToTerminal,
   closed = '',
   footer,
+  scene = false,
 }: {
   chatKey: string
   project: string
@@ -66,6 +69,8 @@ export default function ChatThread({
   closed?: string
   /** in place of the composer, when the session can't be written to */
   footer?: React.ReactNode
+  /** the discussion as a scene (Scene, below): the words very large, the work in a panel on the right */
+  scene?: boolean
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project, closed)
   const [busySince, setBusySince] = useState<number | null>(null)
@@ -127,24 +132,40 @@ export default function ChatThread({
     ),
   }
   const ctx: Ctx = { cwd, links, chatKey, project }
+  const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
+    // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
+    if (following.current) return
+    const z = e.currentTarget
+    stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+  }
+  const onWheel = (e: React.WheelEvent): void => {
+    if (e.deltaY < 0) {
+      stuck.current = false
+      cancelAnimationFrame(following.current)
+      following.current = 0
+    }
+  }
+
+  if (scene)
+    return (
+      <Scene
+        s={s}
+        known={known}
+        ask={ask}
+        folder={folder}
+        ctx={ctx}
+        busySince={busySince}
+        scroll={{ ref: scroller, onScroll, onWheel }}
+        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} glass />}
+      />
+    )
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-travail">
       <div
         ref={scroller}
-        onScroll={(e) => {
-          // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
-          if (following.current) return
-          const z = e.currentTarget
-          stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
-        }}
-        onWheel={(e) => {
-          if (e.deltaY < 0) {
-            stuck.current = false
-            cancelAnimationFrame(following.current)
-            following.current = 0
-          }
-        }}
+        onScroll={onScroll}
+        onWheel={onWheel}
         className="min-h-0 flex-1 overflow-y-auto"
       >
         <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-6 pb-4">
@@ -311,12 +332,7 @@ const FOLDABLE: ChatItem['kind'][] = ['tools', 'thinking', 'agent']
 /** A finished step's work in one line — « 4 fichiers lus · 3 commandes · 1 agent » —, unfolded on a click. */
 function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const counts = new Map<string, number>()
-  for (const w of items) {
-    if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
-    if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
-  }
-  const summary = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ') || t('chatView.thinking')
+  const summary = summaryOf(items)
   return (
     <div className="-my-1.5">
       <Fold icon={<ListChecks className="size-3.5 shrink-0" />} label={summary} open={open} onToggle={() => setOpen(!open)} />
@@ -329,6 +345,16 @@ function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.El
       )}
     </div>
   )
+}
+
+/** « 4 fichiers lus · 3 commandes · 1 agent »: a step's work in a few words. */
+function summaryOf(items: ChatItem[]): string {
+  const counts = new Map<string, number>()
+  for (const w of items) {
+    if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
+    if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
+  }
+  return [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ') || t('chatView.thinking')
 }
 
 function Fold({
@@ -707,11 +733,14 @@ function Composer({
   onSend,
   onStop,
   onToTerminal,
+  glass = false,
 }: {
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
   onToTerminal?: () => void
+  /** see-through, over the living tissue (the scene) */
+  glass?: boolean
 }): React.JSX.Element {
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
@@ -790,7 +819,10 @@ function Composer({
         </div>
       )}
       <div
-        className="mx-auto w-full max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30"
+        className={cn(
+          'mx-auto w-full max-w-[760px] rounded-xl border shadow-sm focus-within:border-foreground/30',
+          glass ? 'bg-surface-elevee/55 backdrop-blur-md' : 'bg-surface-elevee',
+        )}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -859,6 +891,306 @@ function Composer({
           )}
         </div>
       </div>
+    </div>
+  )
+}
+
+// ── The scene ──────────────────────────────────────────────────────────────
+
+/** What the panel on the right shows: a step's work, or a block of code Jarvis wrote. */
+type Shown = { kind: 'step'; id: string } | { kind: 'code'; code: string; lang: string }
+
+/**
+ * A discussion as a scene (Theo, 2026-10-16: « le chat qui s'affiche en très gros comme si on avait
+ * une discussion, et dès qu'il y a du code ou des questions à montrer, ça ouvre un panel organique à
+ * droite »), on black whatever the theme (« un fond noir avec du texte qui défile et une forme
+ * organique en fond, dans la pénombre »): behind, a shape in the half-dark that stirs while Jarvis
+ * works (Shade.tsx); the words scroll up and fade into the dark at the top. In front, only what is
+ * said: Jarvis's last words very large, word by word as they come; yours smaller, on the right; what
+ * was said before, smaller and fainter. What it does — its tools, subagents, task list, a question, a
+ * block of code — never sits among the words: a line names it, and a panel opens on the right, its
+ * edge cut in cells like the tissue it grows from. It opens by itself while Jarvis works or asks.
+ */
+function Scene({
+  s,
+  known,
+  ask,
+  folder,
+  ctx,
+  busySince,
+  scroll,
+  composer,
+}: {
+  s: ChatState
+  known: Set<string>
+  ask: Ask | null
+  folder: string
+  ctx: Ctx
+  busySince: number | null
+  scroll: { ref: React.RefObject<HTMLDivElement | null>; onScroll: (e: React.UIEvent<HTMLDivElement>) => void; onWheel: (e: React.WheelEvent) => void }
+  composer: React.ReactNode
+}): React.JSX.Element {
+  // The turn being lived: from your last message on. Before it, what was said.
+  const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
+  const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
+  const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
+  const turn = s.items.slice(lastYou + 1)
+  const lastSaid = [...turn].reverse().find((x) => x.kind === 'ai')?.id ?? null
+
+  const steps = stepsOf(s.items).filter((b): b is Extract<Block, { kind: 'step' }> => b.kind === 'step' && b.work.length > 0)
+  const latest = steps.at(-1) ?? null
+  const latestLive = latest !== null && stepState(latest) !== 'done'
+  const [shown, setShown] = useState<Shown | null>(null)
+  // Closed by hand: it stays closed for that step, and opens again for the next one.
+  const [closedFor, setClosedFor] = useState<string | null>(null)
+  useEffect(() => {
+    if (latest && latestLive && closedFor !== latest.id) setShown({ kind: 'step', id: latest.id })
+  }, [latest?.id, latestLive])
+  const step = shown?.kind === 'step' ? steps.find((b) => b.id === shown.id) ?? null : null
+  const open = ask !== null || (shown !== null && (shown.kind === 'code' || step !== null))
+  const close = (): void => {
+    if (shown?.kind === 'step') setClosedFor(shown.id)
+    setShown(null)
+  }
+
+  // Jarvis's words, as large as they are short; streamed ones arrive word by word.
+  const streamed = useRef(false)
+  if (s.streaming) streamed.current = true
+  useEffect(() => {
+    streamed.current = false
+  }, [you?.id])
+  const big = (text: string, id: string | null): React.JSX.Element => (
+    <Words
+      key="current"
+      text={text}
+      size={text.length <= 140 ? 34 : text.length <= 420 ? 26 : 20}
+      reveal={s.streaming ? 'stream' : id && !known.has(id) && !streamed.current ? 'stagger' : 'none'}
+      ctx={ctx}
+      onCode={(code, lang) => setShown({ kind: 'code', code, lang })}
+    />
+  )
+  const chip = (b: Extract<Block, { kind: 'step' }>): React.JSX.Element => (
+    <WorkLine key={`work:${b.id}`} block={b} selected={open && shown?.kind === 'step' && shown.id === b.id} onOpen={() => setShown({ kind: 'step', id: b.id })} />
+  )
+  const said = (item: Extract<ChatItem, { kind: 'ai' }>): React.JSX.Element =>
+    item.id === lastSaid && !s.streaming ? big(item.text, item.id) : <Words key={item.id} text={item.text} size={17} reveal="none" ctx={ctx} onCode={(code, lang) => setShown({ kind: 'code', code, lang })} />
+
+  return (
+    <div className="dark relative flex h-full min-h-0 overflow-hidden bg-black text-foreground">
+      <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} />
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
+        {/* The words scroll up into the dark: the top of the column fades out. */}
+        <div
+          ref={scroll.ref}
+          onScroll={scroll.onScroll}
+          onWheel={scroll.onWheel}
+          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]"
+          style={{ maskImage: 'linear-gradient(to bottom, transparent 0, black 45%)' }}
+        >
+          <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-end gap-5 px-10 pt-[30vh] pb-8">
+            {s.items.length === 0 && !s.streaming && <p className="font-display text-[30px] leading-tight tracking-tight text-muted-foreground">{t('chatView.empty')}</p>}
+            {/* What was said before: smaller, fainter — there to scroll back to, not to read now. */}
+            {before.length > 0 && (
+              <div className="flex flex-col gap-4 opacity-55 transition-opacity hover:opacity-100">
+                {stepsOf(before).map((b) =>
+                  b.kind === 'step' ? (
+                    <div key={b.id} className="flex flex-col gap-2">
+                      {b.text && <Words text={b.text.text} size={15} reveal="none" ctx={ctx} onCode={(code, lang) => setShown({ kind: 'code', code, lang })} />}
+                      {b.work.length > 0 && chip(b)}
+                    </div>
+                  ) : b.item.kind === 'you' ? (
+                    <You key={b.id} text={b.item.text} size={14} />
+                  ) : b.item.kind === 'ai' ? (
+                    <Words key={b.id} text={b.item.text} size={15} reveal="none" ctx={ctx} onCode={(code, lang) => setShown({ kind: 'code', code, lang })} />
+                  ) : (
+                    <Item key={b.id} item={b.item} ctx={ctx} />
+                  ),
+                )}
+              </div>
+            )}
+            {/* The turn being lived: your words, then Jarvis's, the last ones very large. */}
+            {you && <You key={you.id} text={you.text} size={19} fresh={!known.has(you.id)} />}
+            {[
+              ...stepsOf(turn).flatMap((b) =>
+                b.kind === 'step'
+                  ? [...(b.text ? [said(b.text)] : []), ...(b.work.length > 0 ? [chip(b)] : [])]
+                  : b.item.kind === 'ai'
+                    ? [said(b.item)]
+                    : [<Item key={b.id} item={b.item} ctx={ctx} />],
+              ),
+              ...(s.streaming ? [big(s.streaming, null)] : []),
+            ]}
+            {ask && (
+              <p className="anim-arrive font-display text-[22px] tracking-tight text-etat-attention-texte">{t('chatView.scene.question')} →</p>
+            )}
+            {s.busy && !ask && !s.streaming && <Working since={busySince} />}
+          </div>
+        </div>
+        <div className="relative">{composer}</div>
+      </div>
+      <Panel open={open} title={ask ? t('chatView.scene.question') : shown?.kind === 'code' ? t('chatView.scene.code') : step && stepState(step) === 'active' ? t('chatView.scene.working') : t('chatView.scene.done')} onClose={ask ? undefined : close}>
+        {ask ? (
+          <QuestionCard key={ask.qid} ask={ask} folderId={folder} />
+        ) : shown?.kind === 'code' ? (
+          <Prose text={`\`\`\`${shown.lang}\n${shown.code}\n\`\`\``} links={ctx.links} />
+        ) : (
+          step?.work.map((w) => (
+            <div key={w.id} className="flex min-w-0 flex-col anim-arrive">
+              <Item item={w} ctx={ctx} />
+            </div>
+          ))
+        )}
+      </Panel>
+    </div>
+  )
+}
+
+/** Your words in the scene: on the right, smaller than Jarvis's, no bubble. */
+function You({ text, size, fresh = false }: { text: string; size: number; fresh?: boolean }): React.JSX.Element {
+  return (
+    <p className={cn('ml-24 self-end whitespace-pre-wrap text-right leading-snug text-muted-foreground', fresh && 'anim-arrive')} style={{ fontSize: size }}>
+      {text}
+    </p>
+  )
+}
+
+/** A step's work in the scene: one line that names it; a click shows it in the panel. */
+function WorkLine({ block, selected, onOpen }: { block: Extract<Block, { kind: 'step' }>; selected: boolean; onOpen: () => void }): React.JSX.Element {
+  const state = stepState(block)
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        'anim-arrive flex h-8 items-center gap-2 self-start rounded-md border px-2.5 text-ui backdrop-blur-md transition-colors',
+        selected ? 'border-foreground/30 bg-surface-elevee/70 text-foreground' : 'border-transparent bg-surface-elevee/40 text-muted-foreground hover:text-foreground',
+      )}
+    >
+      <StateIcon state={state} muted={state === 'done'} size={13} />
+      {summaryOf(block.work)}
+      <ChevronRight className="size-3.5" />
+    </button>
+  )
+}
+
+/**
+ * The panel on the right, grown from the tissue: see-through, its left edge cut in cells — a column
+ * of steps, a few cells deep, that shift slowly while it lives. It slides in, and out when closed.
+ */
+function Panel({ open, title, onClose, children }: { open: boolean; title: string; onClose?: () => void; children: React.ReactNode }): React.JSX.Element {
+  // Its edge: one step per row of cells, its depth drawn from a slow wave, in whole cells.
+  const edge = useMemo(() => {
+    const CELL = 14
+    const points: string[] = []
+    for (let row = 0; row < 120; row++) {
+      const depth = Math.round(1.5 + 1.5 * Math.sin(row * 0.55) * Math.sin(row * 0.17 + 1)) * CELL
+      points.push(`${depth}px ${row * CELL}px`, `${depth}px ${(row + 1) * CELL}px`)
+    }
+    return `polygon(100% 0, ${points.join(', ')}, 100% 100%)`
+  }, [])
+  return (
+    <aside
+      aria-hidden={!open}
+      className={cn(
+        'relative z-10 flex h-full shrink-0 flex-col transition-[width,opacity] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+        open ? 'w-[min(46%,640px)] opacity-100' : 'pointer-events-none w-0 opacity-0',
+      )}
+    >
+      <div className="absolute inset-0 bg-surface-panneau/80 backdrop-blur-lg" style={{ clipPath: edge }} />
+      <div className="relative flex min-h-0 flex-1 flex-col pl-14">
+        <div className="flex h-12 shrink-0 items-center gap-2 pr-3">
+          <span className="font-display text-[15px] tracking-tight">{title}</span>
+          <span className="flex-1" />
+          {onClose && (
+            <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
+              <X className="size-3.5" />
+            </Button>
+          )}
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-4 pb-6">{children}</div>
+      </div>
+    </aside>
+  )
+}
+
+/** A hast node, loosely: what the words plugin walks. */
+type Hast = { type: string; tagName?: string; value?: string; children?: Hast[]; properties?: Record<string, unknown> }
+
+/** Each word in its own span, numbered: they can then arrive one after another. Code is left whole. */
+const wordsPlugin = () => (tree: Hast) => {
+  let i = 0
+  const walk = (node: Hast): void => {
+    if (!node.children || node.tagName === 'pre' || node.tagName === 'code') return
+    node.children = node.children.flatMap((child): Hast[] => {
+      if (child.type !== 'text') {
+        walk(child)
+        return [child]
+      }
+      return (child.value ?? '')
+        .split(/(\s+)/)
+        .filter(Boolean)
+        .map((part) =>
+          /^\s+$/.test(part) ? { type: 'text', value: part } : { type: 'element', tagName: 'span', properties: { className: ['mot'], style: `--i:${i++}` }, children: [{ type: 'text', value: part }] },
+        )
+    })
+  }
+  walk(tree)
+}
+
+/** All the text inside a hast node. */
+const textOf = (node: Hast): string => node.value ?? (node.children ?? []).map(textOf).join('')
+
+/**
+ * Jarvis's words in the scene, at a size: Markdown, each word arriving out of a blur — one after
+ * another for a message that lands whole (`stagger`), as they come for one being written (`stream`).
+ * A block of code stays out of the words: a line names it, a click shows it in the panel.
+ */
+function Words({
+  text,
+  size,
+  reveal,
+  ctx,
+  onCode,
+}: {
+  text: string
+  size: number
+  reveal: 'stagger' | 'stream' | 'none'
+  ctx: Ctx
+  onCode: (code: string, lang: string) => void
+}): React.JSX.Element {
+  const components: Components = {
+    ...ctx.links,
+    ...codeComponents,
+    pre: ({ node }) => {
+      const code = (node?.children?.[0] ?? null) as Hast | null
+      const lang = String(((code?.properties?.className as string[] | undefined) ?? []).find((c) => c.startsWith('language-'))?.slice(9) ?? '')
+      const body = code ? textOf(code).replace(/\n$/, '') : ''
+      const lines = body.split('\n').length
+      return (
+        <button
+          type="button"
+          onClick={() => onCode(body, lang)}
+          className="not-prose my-2 flex max-w-full items-center gap-2 rounded-md border bg-surface-elevee/60 px-3 py-2 text-left text-ui backdrop-blur-md hover:border-foreground/30"
+        >
+          <FileCode className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 truncate font-mono text-note">{body.split('\n')[0]}</span>
+          <span className="shrink-0 text-note text-muted-foreground">{t('chatView.scene.lines', { count: lines })}</span>
+        </button>
+      )
+    },
+  }
+  return (
+    <div
+      className={cn(
+        'prose min-w-0 max-w-none leading-[1.35] tracking-tight text-foreground dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.5em] prose-li:my-[0.15em] prose-a:text-foreground prose-code:rounded prose-code:bg-muted prose-code:px-1 prose-code:font-mono prose-code:text-[0.8em] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
+        reveal === 'stagger' && 'scene-stagger',
+        reveal === 'stream' && 'scene-stream',
+      )}
+      style={{ fontSize: size }}
+    >
+      <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[wordsPlugin]} components={components} urlTransform={keepJarvisLinks}>
+        {text}
+      </Markdown>
     </div>
   )
 }
