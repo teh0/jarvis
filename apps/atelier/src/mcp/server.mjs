@@ -385,7 +385,8 @@ const TOOLS = [
               },
               lead: {
                 type: 'string',
-                description: "One sentence: why you ask, what's at stake. Always shown, so the person can decide without opening the detail.",
+                description:
+                  "One sentence: why you ask, what's at stake. Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
               },
               context: {
                 type: 'string',

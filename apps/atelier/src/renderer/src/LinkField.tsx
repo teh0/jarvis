@@ -18,6 +18,23 @@ const nameOf = (url: string): string => {
 }
 
 /**
+ * An answer as one reads it back: links given by LinkField (« name : link » lines) said by their
+ * names, a bare link by its site — not a wall of addresses. Any other answer as it is.
+ */
+export function readable(answer: string): string {
+  const lines = answer.split('\n').map((l) => l.trim()).filter(Boolean)
+  if (!lines.some((l) => /https?:\/\//.test(l))) return answer
+  return lines
+    .map((l) => {
+      const named = l.match(/^(.+?)\s*:\s*(https?:\/\/\S+)$/)
+      if (named) return named[1]
+      const bare = l.match(/^https?:\/\/([^/\s]+)/)
+      return bare ? bare[1].replace(/^www\./, '') : l
+    })
+    .join(' · ')
+}
+
+/**
  * The answer to a question that asks for a link, the same wherever a question shows (Theo,
  * 2026-10-16: « pouvoir ajouter plusieurs liens avec des noms », then « qu'on veille à une
  * uniformisation »): several links, each with its name — the dashboard's mockup, the app's —, a

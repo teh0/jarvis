@@ -15,6 +15,7 @@ import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
 import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import SceneAsk from './SceneAsk'
+import { readable } from './LinkField'
 import StackLogo, { hasLogo } from './StackLogo'
 import Shade, { useMotif } from './Shade'
 import { useChat } from './useChat'
@@ -251,7 +252,8 @@ type Answered = { header: string; question: string; answer: string }
 function answersOf(items: ChatItem[]): Answered[] {
   return items.flatMap((i) => {
     if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
-    const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
+    // An answer may run on several lines (named links): up to the blank line before the next question.
+    const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*([\s\S]+?)(?=\n\s*\n|$)/g)].map((m) => m[1].trim())
     return i.questions.map((q, k) => ({ header: q.header, question: q.question, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
   })
 }
@@ -367,7 +369,7 @@ function Interview({
                 <Inline text={questionParts({ question: a.question, header: a.header } as AskQuestion).question} />
               </p>
               <p className="max-w-[75%] self-end text-right text-[16px] leading-snug text-foreground/65">
-                <Inline text={a.answer || '—'} />
+                <Inline text={readable(a.answer) || '—'} />
               </p>
             </div>
           ))}
@@ -467,7 +469,7 @@ function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; p
             <span className="flex min-w-0 flex-col gap-0.5">
               {a.header && <span className="text-note text-muted-foreground">{a.header}</span>}
               <span className="text-foreground/85">
-                <Inline text={a.answer || '—'} />
+                <Inline text={readable(a.answer) || '—'} />
               </span>
             </span>
           </div>
@@ -604,7 +606,7 @@ function ProjectMap({ s, root, answers }: { s: ProjectSketch; root: string; answ
                     <Inline text={a.header || a.question} />
                   </span>
                   <span className="text-ui">
-                    <Inline text={a.answer || '—'} />
+                    <Inline text={readable(a.answer) || '—'} />
                   </span>
                 </div>
               ))}
