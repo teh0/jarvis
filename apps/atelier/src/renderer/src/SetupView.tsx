@@ -347,7 +347,10 @@ function Interview({
   ]
   usePhases(project, answersOf(s.items), sketch.chapters.find((c) => c.state === 'active')?.name ?? '')
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [past.length, q?.question, first])
+  useEffect(() => {
+    // Not returned: Chromium's scrollIntoView now gives a promise, which React takes for a broken clean-up.
+    end.current?.scrollIntoView({ block: 'end' })
+  }, [past.length, q?.question, first])
 
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
