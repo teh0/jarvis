@@ -157,7 +157,7 @@ export default function ChatThread({
         ctx={ctx}
         busySince={busySince}
         scroll={{ ref: scroller, onScroll, onWheel }}
-        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} glass />}
+        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} scene />}
       />
     )
 
@@ -719,14 +719,14 @@ function Composer({
   onSend,
   onStop,
   onToTerminal,
-  glass = false,
+  scene = false,
 }: {
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
   onToTerminal?: () => void
-  /** see-through, over the living tissue (the scene) */
-  glass?: boolean
+  /** the discussion's scene: a line to write on rather than a box */
+  scene?: boolean
 }): React.JSX.Element {
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
@@ -804,10 +804,15 @@ function Composer({
           </Button>
         </div>
       )}
+      {/* In the scene, no box (Theo, 2026-10-16: « le bloc pour écrire un message à l'IA » wasn't of
+          Jarvis's world): a line to write on, as large as your messages; a cell for a caret, breathing
+          while Jarvis works; words rather than icons to send or stop. Elsewhere, the box. */}
       <div
         className={cn(
-          'mx-auto w-full max-w-[760px] rounded-xl border shadow-sm focus-within:border-foreground/30',
-          glass ? 'bg-surface-elevee/55 backdrop-blur-md' : 'bg-surface-elevee',
+          'mx-auto w-full',
+          scene
+            ? 'max-w-[880px] px-4'
+            : 'max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30',
         )}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
@@ -816,7 +821,7 @@ function Composer({
         }}
       >
         {images.length > 0 && (
-          <div className="flex flex-wrap gap-2 px-3 pt-3">
+          <div className={cn('flex flex-wrap gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
             {images.map((img, k) => (
               <div key={k} className="relative">
                 <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
@@ -836,49 +841,76 @@ function Composer({
             ))}
           </div>
         )}
-        <Textarea
-          variant="bare"
-          ref={box}
-          rows={1}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            const files = [...e.clipboardData.files]
-            if (files.some((f) => f.type.startsWith('image/'))) {
-              e.preventDefault()
-              addFiles(files)
-              // Pasted by hand: the offer of the same image has no more reason to be.
-              if (offer?.copied) setOffer(null)
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault()
-              go()
-            }
-            if (e.key === 'Escape' && busy) onStop()
-          }}
-          placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-          className="block max-h-[240px] px-3.5 pt-3 pb-1 text-lecture"
-        />
-        <div className="flex items-center gap-1 px-2 pb-2">
-          {onToTerminal && (
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
+        <div className={cn(scene && 'flex items-end gap-4 border-b border-foreground/15 pb-2 transition-colors focus-within:border-foreground/45')}>
+          {scene && <span aria-hidden className={cn('mb-[0.62em] size-2.5 shrink-0 bg-foreground/70', busy && 'anim-case-vit')} />}
+          <Textarea
+            variant="bare"
+            ref={box}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files]
+              if (files.some((f) => f.type.startsWith('image/'))) {
+                e.preventDefault()
+                addFiles(files)
+                // Pasted by hand: the offer of the same image has no more reason to be.
+                if (offer?.copied) setOffer(null)
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                go()
+              }
+              if (e.key === 'Escape' && busy) onStop()
+            }}
+            placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            className={cn('block max-h-[240px]', scene ? 'flex-1 text-[19px] leading-snug placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
+          />
+          {scene &&
+            (busy && !ready ? (
+              <button type="button" onClick={onStop} className="mb-1 shrink-0 font-display text-note tracking-tight text-muted-foreground hover:text-foreground">
+                {t('chatView.stop')} · Échap
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={!ready}
+                onClick={go}
+                className="mb-1 shrink-0 font-display text-note tracking-tight text-foreground transition-opacity hover:opacity-70 disabled:opacity-25"
+              >
+                {t('chatView.send')} ↵
+              </button>
+            ))}
+        </div>
+        {scene ? (
+          onToTerminal && (
+            <button type="button" onClick={onToTerminal} className="mt-2 flex items-center gap-1.5 text-note text-muted-foreground hover:text-foreground">
               <SquareTerminal className="size-3.5" />
               {t('chatView.toTerminal')}
-            </Button>
-          )}
-          <span className="flex-1" />
-          {busy && !ready ? (
-            <Button size="icon" variant="outline" className="size-7" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-              <Stop className="size-3" />
-            </Button>
-          ) : (
-            <Button size="icon" className="size-7" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
-              <ArrowUp className="size-3.5" />
-            </Button>
-          )}
-        </div>
+            </button>
+          )
+        ) : (
+          <div className="flex items-center gap-1 px-2 pb-2">
+            {onToTerminal && (
+              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
+                <SquareTerminal className="size-3.5" />
+                {t('chatView.toTerminal')}
+              </Button>
+            )}
+            <span className="flex-1" />
+            {busy && !ready ? (
+              <Button size="icon" variant="outline" className="size-7" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+                <Stop className="size-3" />
+              </Button>
+            ) : (
+              <Button size="icon" className="size-7" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+                <ArrowUp className="size-3.5" />
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   )
