@@ -96,9 +96,10 @@ import Browser from './Browser'
 import Document from './Document'
 import PlanView from './PlanView'
 import { useSessionThread } from './useSessionThread'
-import { QuestBand, QuestBottom, useTop } from './QuestView'
+import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
-import TicketStage from './TicketStage'
+import { TicketWay } from './TicketStage'
+import Shade, { useMotif } from './Shade'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
 import { Dock, TabPane, type ViewDef, type MenuEntry, type Tool } from './Dock'
@@ -267,22 +268,7 @@ export default function TicketCapture({
   }, [layoutKey, disp])
   /** Open a view, or show it where it is. */
   const show = (v: View): void => setDisp((d) => openView(d, v))
-  // The ticket in Jarvis's language (TicketStage), or the detailed bench; remembered here.
-  const [stage, setStage] = useState(() => {
-    try {
-      return localStorage.getItem('jarvis.ticket.stage') !== 'bench'
-    } catch {
-      return true
-    }
-  })
-  const chooseStage = (on: boolean): void => {
-    setStage(on)
-    try {
-      localStorage.setItem('jarvis.ticket.stage', on ? 'stage' : 'bench')
-    } catch {
-      /* not kept */
-    }
-  }
+  const motif = useMotif()
   /** A tab or an icon is being dragged: the panes become targets. */
   const [dragging, setDragging] = useState(false)
   // The work area too short (session enlarged): the dock tightens.
@@ -1168,11 +1154,6 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
-          {id && (
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-note" onClick={() => chooseStage(!stage)}>
-              {stage ? t('ticketStage.layoutBench') : t('ticketStage.layoutJarvis')}
-            </Button>
-          )}
           {workDir && <OpenMenu path={workDir} />}
         </div>
       </div>
@@ -1188,7 +1169,10 @@ export default function TicketCapture({
    */
 
   const propertiesPanel = rightPanel ? (
-    <aside className="flex w-[264px] shrink-0 flex-col overflow-y-auto border-l bg-surface-panneau">
+    <aside className="relative z-10 flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-white/[0.06] bg-background/60 backdrop-blur-md">
+      {/* The ticket's way through its phases (Theo, 2026-10-17: the setup's language on the ticket),
+          in place of the band of arches; its properties below. */}
+      {id && <TicketWay chapters={ticketThread.chapters} plan={routePlan} working={isBusy(TICKET)} onOpen={(v) => show(v)} />}
       <PropertyGroup title={t('ticketCapture.properties.ticket')}>
         <Property name={t('ticketCapture.properties.type')}>
           <TypeMenu
@@ -1775,37 +1759,23 @@ export default function TicketCapture({
     <div
       role="dialog"
       aria-label={t('ticketCapture.dialog')}
-      className={`absolute inset-0 z-30 flex bg-background ${
+      className={`absolute inset-0 z-30 flex bg-[#050505] ${
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      {/* Jarvis behind the whole ticket (Theo, 2026-10-17: everything a ticket did, in the new
+          language): the living terrain, beating while the session works, seen through the panes. */}
+      <Shade
+        activity={ticketThread.chapters.reduce((n, c) => n + c.cards.length, 0)}
+        busy={id ? isBusy(TICKET) : false}
+        waiting={turn !== undefined}
+        motif={motif}
+        clearCentre={false}
+      />
+      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         {headerBar}
         {banner}
-        {/* The ticket's band: its phases in time and the context they filled, across the whole view. */}
-        {id && stage && (
-          <TicketStage
-            chatKey={keyOf(TICKET)}
-            project={project?.path ?? ''}
-            cwd={workDir}
-            folder={id}
-            ask={turn ?? null}
-            chapters={ticketThread.chapters}
-            life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
-            plan={routePlan}
-            shipped={pr?.state === 'MERGED'}
-            onOpen={(v) => {
-              chooseStage(false)
-              show(v)
-            }}
-          />
-        )}
-        {id && hasSession(TICKET) && !stage && (
-          <QuestBand chapters={ticketThread.chapters} now={ticketThread.now} state={questTop?.life?.state ?? ''} />
-        )}
-
-        {/* Kept mounted under the stage: the session's chat and terminal live in it. */}
-        <div className={cn('flex min-h-0 flex-1 flex-col', id && stage && 'hidden')}>
+        <div className="flex min-h-0 flex-1 flex-col">
         <ResizablePanelGroup
           orientation={sideBySide ? 'horizontal' : 'vertical'}
           /* The key forces a remount when the axis changes: otherwise the
@@ -1826,10 +1796,10 @@ export default function TicketCapture({
                   Modifs and Fichiers are tabs like « Files changed » on a PR:
                   you consult them, you don't keep them open all the time. */}
 
-              <div ref={setWorkArea} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
+              <div ref={setWorkArea} className="flex min-h-0 min-w-0 flex-1 flex-col bg-background/55">
               <ResizablePanelGroup
                 orientation="horizontal"
-                className="min-h-0 min-w-0 flex-1 bg-background"
+                className="min-h-0 min-w-0 flex-1"
                 onLayoutChanged={(l, meta) => {
                   if (meta.isUserInteraction && typeof l.gauche === 'number' && disp.panes.length === 2)
                     setDisp((d) => resizePanes(d, l.gauche))
@@ -1873,7 +1843,7 @@ export default function TicketCapture({
                 minSize="15"
                 className="min-h-0 overflow-hidden"
               >
-                <div className="flex h-full flex-col overflow-hidden bg-surface-panneau">
+                <div className="flex h-full flex-col overflow-hidden bg-surface-panneau/70 backdrop-blur-md">
                   {/* The session tab bar: one tab per session, its state with
                       the design language's component; then the gauge,
                       Arrêter and the menu. A tab never wraps: it truncates,
@@ -2113,7 +2083,7 @@ export default function TicketCapture({
         </div>
       </div>
 
-      {sideBySide && !(id && stage) && propertiesPanel}
+      {sideBySide && propertiesPanel}
 
       {/* One question, alone, with all the room. Keeping an answer opens the
           next one in the turn: you answer in one go. */}
