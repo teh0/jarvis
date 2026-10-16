@@ -405,7 +405,7 @@ const TOOLS = [
               input: {
                 type: 'object',
                 description:
-                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it. No options then, unless there are real other ways out ("Pas de maquette", "Plus tard"); never invent their answer for them. Never for a secret: secret_request.',
+                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it; a `link` may come back as several lines « name : link » (the dashboard mockup, the app mockup), keep each with its name. No options then, unless there are real other ways out ("Pas de maquette", "Plus tard"); never invent their answer for them. Never for a secret: secret_request.',
                 properties: {
                   kind: { type: 'string', enum: ['link', 'text'] },
                   placeholder: { type: 'string', description: 'what goes in, in a few words: "Colle le lien de la maquette"' },

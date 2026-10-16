@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
+import { Plus } from '@/components/design/icons'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -51,7 +52,14 @@ export default function SceneAsk({
   const [many, setMany] = useState<string[]>(() => q.options.filter((o) => o.recommended === true).map((o) => optionLabel(o.label)))
   const [own, setOwn] = useState('')
   const [detail, setDetail] = useState(false)
-  const answer = own.trim() || (multi ? many.join(' · ') : chosen)
+  // A link asked for: several, each with its name (Theo, 2026-10-16: « pouvoir ajouter plusieurs
+  // liens avec des noms »), the dashboard's mockup and the fronts'. One « name : link » line each.
+  const [links, setLinks] = useState([{ name: '', url: '' }])
+  const linked = links
+    .filter((l) => l.url.trim())
+    .map((l) => (l.name.trim() ? `${l.name.trim()} : ${l.url.trim()}` : l.url.trim()))
+    .join('\n')
+  const answer = (field?.kind === 'link' ? linked : own.trim()) || (multi ? many.join(' · ') : chosen)
   const { question, context } = splitQuestion(q)
   const fromContext = splitContext(context)
   const lead = q.lead?.trim() || fromContext.lead
@@ -61,6 +69,8 @@ export default function SceneAsk({
     if (multi) setMany((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
     else setChosen(name)
     setOwn('')
+    // A way out picked (« Pas de maquette »): the links typed go.
+    setLinks([{ name: '', url: '' }])
   }
   const picked = (name: string): boolean => !own.trim() && (multi ? many.includes(name) : chosen === name)
 
@@ -76,6 +86,47 @@ export default function SceneAsk({
         field && prominent ? 'h-auto text-[20px]' : 'text-[16px]',
       )}
     />
+  )
+
+  const setLink = (k: number, change: { name?: string; url?: string }): void => {
+    setLinks((l) => l.map((x, i) => (i === k ? { ...x, ...change } : x)))
+    if (change.url !== undefined) setChosen('')
+  }
+  const linkLines = (
+    <div className="flex flex-col gap-1">
+      {links.map((l, k) => (
+        <div key={k} className="flex items-end gap-4">
+          <Input
+            value={l.name}
+            onChange={(e) => setLink(k, { name: e.target.value })}
+            placeholder={t('questionDialog.linkName')}
+            variant="bare"
+            className="w-[190px] shrink-0 border-b border-foreground/15 py-2 text-[16px] placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50"
+          />
+          <Input
+            value={l.url}
+            autoFocus={k === links.length - 1}
+            onChange={(e) => {
+              const url = e.target.value
+              // A Figma link says its file's name: the name, unless one was typed.
+              const named = url.match(/figma\.com\/(?:design|file|proto)\/[^/]+\/([^/?#]+)/)?.[1]
+              setLink(k, { url, ...(named && !l.name.trim() ? { name: decodeURIComponent(named).replace(/-/g, ' ') } : {}) })
+            }}
+            placeholder={field?.placeholder ?? t('questionDialog.freeText')}
+            variant="bare"
+            className="h-auto min-w-0 flex-1 border-b border-foreground/15 py-2 text-[18px] placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50"
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => setLinks((l) => [...l, { name: '', url: '' }])}
+        className="mt-2 flex items-center gap-1.5 self-start text-ui text-muted-foreground hover:text-foreground"
+      >
+        <Plus className="size-3.5" />
+        {t('questionDialog.addLink')}
+      </button>
+    </div>
   )
 
   // The keys work at once, unless one is typing elsewhere.
@@ -132,7 +183,7 @@ export default function SceneAsk({
 
       {/* A question that wants the person's own answer: its field first, the way in; the options
           after, the other ways out. */}
-      {field && ownLine}
+      {field && (field.kind === 'link' ? linkLines : ownLine)}
 
       {q.options.length > 0 && (
         <RadioGroup

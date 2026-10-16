@@ -497,6 +497,8 @@
     "description": "Une question posée par l'agent.",
     "recommended": "recommandé",
     "cost": "Coût :",
+    "linkName": "Nom (ex. Dashboard)",
+    "addLink": "Ajouter un lien",
     "catalogue_one": "{{count}} autre choix",
     "catalogue_other": "{{count}} autres choix",
     "search": "Chercher…",
