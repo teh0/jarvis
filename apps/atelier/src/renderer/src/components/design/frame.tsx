@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card'
  */
 export function Frame({ thinking = false, className, children }: { thinking?: boolean; className?: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <Card thinking={thinking} className={['p-4', className].filter(Boolean).join(' ')}>
+    <Card sights thinking={thinking} className={['p-4', className].filter(Boolean).join(' ')}>
       {children}
     </Card>
   )
