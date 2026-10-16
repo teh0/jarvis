@@ -1,6 +1,5 @@
 import * as React from "react"
 import { cn } from "cn"
-import { EdgeTrail } from "@/components/design/edgeTrail"
 
 /**
  * shadcn's card, in Jarvis's glass (2026-10-16): almost transparent, a fine outline, a little blur —
@@ -12,17 +11,16 @@ const cardClass =
   "rounded-none border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]"
 
 /**
- * The panel: the glass, square. `thinking`: a trail of squares runs round its edge while Jarvis
- * thinks (EdgeTrail). One card for every panel of Jarvis.
+ * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the
+ * terrain's beat (`.pouls-interne`) — the light running round its edge made one dizzy (Theo). One card for every panel of Jarvis.
  */
 function Card({ className, thinking = false, children, ...props }: React.ComponentProps<"div"> & { thinking?: boolean }) {
   return (
     <div
       data-slot="card"
-      className={cn("relative flex flex-col", cardClass, className)}
+      className={cn("relative flex flex-col", cardClass, thinking && "pouls-interne", className)}
       {...props}
     >
-      {thinking && <EdgeTrail />}
       {children}
     </div>
   )
