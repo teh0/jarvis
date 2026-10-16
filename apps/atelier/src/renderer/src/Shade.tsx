@@ -21,15 +21,30 @@ const BLOBS = [
   { x: -0.12, y: -0.2, orbit: 0.18, radius: 0.15, speed: 0.19, phase: 5.6 },
 ]
 
+/**
+ * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
+ * and light up with the body, the brightest glowing — tried after his references (barcode, scan
+ * lines), shown beside the other on the System page.
+ */
+export type Motif = 'cells' | 'bars'
+
 export default function Shade({
   activity,
   busy,
   waiting,
+  motif = 'cells',
+  strength = 1,
+  clearCentre = true,
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
   busy: boolean
   waiting: boolean
+  motif?: Motif
+  /** a multiplier of its light: the System page shows it brighter, to be seen in a small box */
+  strength?: number
+  /** fainter behind a column of words, in the middle (the discussion) */
+  clearCentre?: boolean
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ busy, waiting, pulses: [] as number[] })
@@ -47,6 +62,11 @@ export default function Shade({
     const canvas = ref.current
     const g = canvas?.getContext('2d')
     if (!canvas || !g) return
+    const field = (x: number, y: number, centres: { x: number; y: number; r2: number }[]): number => {
+      let f = 0
+      for (const c of centres) f += c.r2 / ((x - c.x) ** 2 + (y - c.y) ** 2 + 1)
+      return Math.min(1, Math.max(0, (f - 0.55) / 1.6))
+    }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     // Its own clock, faster while it works: speeding up never makes it jump.
@@ -83,24 +103,41 @@ export default function Shade({
         r2: (b.radius * size) ** 2,
       }))
       g.clearRect(0, 0, w, h)
-      g.fillStyle = getComputedStyle(canvas).color
-      const top = s.busy ? 0.09 : 0.06
-      for (let y = 0; y < h; y += CELL)
-        for (let x = 0; x < w; x += CELL) {
-          let field = 0
-          for (const c of centres) field += c.r2 / ((x - c.x) ** 2 + (y - c.y) ** 2 + 1)
-          // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-          const v = Math.min(1, Math.max(0, (field - 0.55) / 1.6)) * top
-          if (v < 0.006) continue
-          g.globalAlpha = v
-          g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
-        }
+      const ink = getComputedStyle(canvas).color
+      g.fillStyle = ink
+      const top = (s.busy ? 0.09 : 0.06) * strength
+      if (motif === 'cells')
+        for (let y = 0; y < h; y += CELL)
+          for (let x = 0; x < w; x += CELL) {
+            // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
+            const v = field(x, y, centres) * top
+            if (v < 0.006) continue
+            g.globalAlpha = v
+            g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+          }
+      else
+        // Bars: a column every 5 px, a row every 12; each bar as tall and as lit as the body is deep
+        // there; the deepest glow.
+        for (let y = 0; y < h; y += 12)
+          for (let x = 0; x < w; x += 5) {
+            const depth = field(x, y, centres)
+            if (depth < 0.05) continue
+            const tall = 11 * Math.pow(depth, 0.7)
+            g.globalAlpha = Math.min(1, top * 2.6 * (0.35 + 0.65 * depth))
+            const glow = depth > 0.82 && !still
+            if (glow) {
+              g.shadowColor = ink
+              g.shadowBlur = 6
+            }
+            g.fillRect(x, y + (12 - tall) / 2, 1.6, tall)
+            if (glow) g.shadowBlur = 0
+          }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
     }
     frame = requestAnimationFrame(draw)
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [motif, strength])
 
   return (
     <canvas
@@ -108,7 +145,7 @@ export default function Shade({
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
       // Behind the words it is a quarter of itself: it lives on their two sides.
-      style={{ maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }}
+      style={clearCentre ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' } : undefined}
     />
   )
 }

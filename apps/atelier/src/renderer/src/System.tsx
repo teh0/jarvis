@@ -90,9 +90,15 @@ export default function System(): React.JSX.Element {
               <LivingField activity={seeds} busy={busy} waiting={waiting} phase={-1} ink />
             </div>
           </Pair>
+          {/* Shown brighter than in the discussion (×3), to be judged in a small box. */}
           <Pair label={t('system.shade')}>
             <div className="relative h-56 overflow-hidden border bg-white dark:bg-black">
-              <Shade activity={seeds} busy={busy} waiting={waiting} />
+              <Shade activity={seeds} busy={busy} waiting={waiting} strength={3} clearCentre={false} />
+            </div>
+          </Pair>
+          <Pair label={t('system.shadeBars')}>
+            <div className="relative h-56 overflow-hidden border bg-white dark:bg-black">
+              <Shade activity={seeds} busy={busy} waiting={waiting} motif="bars" strength={3} clearCentre={false} />
             </div>
           </Pair>
           <Pair label={t('system.cell')}>
