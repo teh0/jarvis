@@ -472,7 +472,7 @@ function InterviewMockup(): React.JSX.Element {
   const lines = INTERVIEW.filter((x, i) => x.chapter === shownPhase && i < answered)
   return (
     <div className="relative grid h-[680px] grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_72px] bg-black text-foreground">
-      <Shade activity={answered} busy={waitingAnswer} waiting={false} motif={motif} clearCentre={false} figure={waitingAnswer ? current.figure : ''} />
+      <Shade activity={answered} busy={waitingAnswer} waiting={false} motif={motif} clearCentre={false} figure={waitingAnswer ? current.figure : ''} depth />
       {/* Left: the interview as a conversation; a question with choices answered right here. */}
       <div className="relative flex min-h-0 flex-col justify-end gap-4 overflow-hidden px-10 pb-6">
         {INTERVIEW.slice(0, asked).map((x, k) => {

@@ -355,7 +355,7 @@ function Interview({
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
-      <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} />
+      <Shade activity={activity} busy={s.busy || helpers !== ''} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
       {/* The interview as a conversation (Theo, 2026-10-16): Jarvis asks on the left, word by word,
           your answers on the right, the history going up; a question's choices right there. */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
