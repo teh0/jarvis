@@ -1019,14 +1019,8 @@ function Scene({
     <div className="relative flex h-full min-h-0 overflow-hidden bg-white text-foreground dark:bg-black">
       <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} motif={motif} />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {/* The words scroll up into the dark: the top of the column fades out. */}
-        <div
-          ref={scroll.ref}
-          onScroll={scroll.onScroll}
-          onWheel={scroll.onWheel}
-          className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]"
-          style={{ maskImage: 'linear-gradient(to bottom, transparent 0, black 20%)' }}
-        >
+        {/* No fade at the top any more (Theo, 2026-10-16): the words scroll up plainly. */}
+        <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
           <div
             className={cn(
               'mx-auto flex min-h-full w-full max-w-[880px] flex-col gap-5 px-10 pb-8',
