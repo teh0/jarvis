@@ -86,9 +86,9 @@ export default function TicketStory({
           <div className="mr-auto ml-[6%] flex w-full max-w-[680px] flex-col px-10 pt-10 pb-16">
             <Beat state="done" label={t('ticketStory.request')}>
               {request.trim() ? (
-                <div className="relative max-h-40 overflow-hidden">
+                {/* Faded by a mask, not a dark band: Jarvis lives behind it. */}
+                <div className="max-h-40 overflow-hidden" style={{ maskImage: 'linear-gradient(to bottom, black 60%, transparent)' }}>
                   <Prose text={request} className="text-ui text-foreground/80" />
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#050505] to-transparent" />
                 </div>
               ) : (
                 <span className="text-ui text-muted-foreground">{t('ticketStory.noRequest')}</span>
