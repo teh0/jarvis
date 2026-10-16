@@ -711,14 +711,14 @@ function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): Reac
   const laid = s.tree.filter((l) => l.state === 'done').length
   const counted = s.tree.some((l) => l.state !== 'planned')
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col gap-2">
       <p className="text-[22px] leading-[30px] font-semibold">
         {t('setupView.skeleton.title')}{' '}
         {counted && <span className="font-mono text-[17px] text-muted-foreground tabular-nums">{laid}/{s.tree.length}</span>}
       </p>
       {doing && (
-        <span className="flex w-full max-w-[60ch] min-w-0 items-center justify-center gap-2 text-ui text-muted-foreground">
-          <StateIcon state="active" muted size={12} />
+        <span className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
+          <StateIcon state="active" size={12} />
           <span className="min-w-0 truncate">{doing}</span>
         </span>
       )}
