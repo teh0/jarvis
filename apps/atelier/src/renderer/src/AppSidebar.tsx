@@ -33,8 +33,8 @@ const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   ...(window.location.protocol.startsWith('http') ? [{ id: 'system' as const, label: t('appSidebar.system'), Icon: Palette }] : []),
 ]
 
-// 28 px entries in 13 px type: a tool's density (Linear, VS Code).
-const MENU_BUTTON_CLASS = 'h-7 gap-2 px-2 text-ui [&>svg]:size-3.5 text-sidebar-foreground/90'
+// 36 px entries in 14 px type (Theo, 2026-10-16: 28 px was too small to aim at, all day long).
+const MENU_BUTTON_CLASS = 'h-9 gap-2.5 px-2.5 text-[14px] [&>svg]:size-4 text-sidebar-foreground/90'
 
 export default function AppSidebar({
   page,

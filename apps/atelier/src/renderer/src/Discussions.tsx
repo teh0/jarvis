@@ -138,9 +138,9 @@ export default function Discussions({
                   isActive={d.session === current}
                   onClick={() => onOpen(d)}
                   title={`${d.title} · ${p?.name ?? ''}`}
-                  className="h-7 gap-2 px-2 text-ui text-sidebar-foreground/90"
+                  className="h-9 gap-2.5 px-2.5 text-[14px] text-sidebar-foreground/90"
                 >
-                  {p && <ProjectIcon project={p.path} name={p.name} size={14} />}
+                  {p && <ProjectIcon project={p.path} name={p.name} size={16} />}
                   <span className="truncate">{d.title}</span>
                   {d.alive && <span className="ml-auto size-1.5 shrink-0 bg-etat-actif" aria-label={t('discussions.running')} />}
                 </SidebarMenuButton>

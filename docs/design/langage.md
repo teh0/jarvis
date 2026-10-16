@@ -181,7 +181,7 @@ nombres (`.font-mono`, `kbd`, `time` les ont d'office) [32].
 
 - Ligne de liste : **32 px** (`h-8`). En-tête de groupe : 32 px, fond `muted`, collant.
 - En-tête de page et barre du haut : 40 à 44 px, une seule ligne.
-- Entrée de barre latérale : 28 px. Barre latérale : 200 px.
+- Entrée de barre latérale : 36 px, texte 14 px, icône 16 px (2026-10-16 : 28 px était trop petit). Barre latérale : 200 px.
 - Espacements sur une grille de 4 px : 4, 8, 12, 16 [29]. Gouttière de page : 16 px.
 - Rayons : 6 px (boutons, cartes), 4 px (touches, puces). Pas de carte flottante ni d'ombre
   pour séparer : la structure se sent, elle ne se voit pas — un filet ou une nuance de fond [2].
