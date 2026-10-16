@@ -1313,14 +1313,6 @@
     "stop": "Arrêter",
     "working": "Jarvis travaille",
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
-    "scene": {
-      "question": "Une question pour toi",
-      "code": "Le code",
-      "working": "Jarvis travaille",
-      "done": "Ce qu'il a fait",
-      "lines_one": "{{count}} ligne",
-      "lines_other": "{{count}} lignes"
-    },
     "thinking": "Réflexion",
     "toTerminal": "Ouvrir dans le terminal",
     "toChat": "Revenir au chat",

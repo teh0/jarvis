@@ -608,17 +608,17 @@
 }
 .anim-case-vit { animation: case-vit 2.4s ease-in-out infinite; }
 
-/* La discussion en scène : chaque mot de Jarvis sort d'un flou — l'un après l'autre pour un message
- * qui arrive entier, au fil de l'écriture pour un message qui s'écrit. */
+/* La discussion en scène : chaque mot de Jarvis apparaît en fondu, avec une petite montée — l'un
+ * après l'autre pour un message qui arrive entier, au fil de l'écriture pour un message qui s'écrit ;
+ * un morceau arrivé d'un coup s'égrène quand même (--d). Sa taille ne change jamais. */
 .mot { display: inline-block; }
 /* Dans un lien, les mots restent en ligne : le soulignement ne se casse pas entre eux. */
 a .mot { display: inline; }
 @keyframes mot {
-  from { opacity: 0; filter: blur(3px); transform: translateY(0.12em); }
+  from { opacity: 0; transform: translateY(4px); }
 }
-.scene-stagger .mot { animation: mot 0.8s cubic-bezier(0.25, 0.6, 0.3, 1) both; animation-delay: min(calc(var(--i) * 22ms), 1600ms); }
-/* En écriture, un morceau arrivé d'un coup s'égrène quand même : chaque mot nouveau attend son tour. */
-.scene-stream .mot { animation: mot 0.8s cubic-bezier(0.25, 0.6, 0.3, 1) both; animation-delay: var(--d); }
+.scene-stagger .mot { animation: mot 0.5s ease-out both; animation-delay: min(calc(var(--i) * 22ms), 1600ms); }
+.scene-stream .mot { animation: mot 0.5s ease-out both; animation-delay: var(--d); }
 @media (prefers-reduced-motion: reduce) {
   .scene-stagger .mot, .scene-stream .mot { animation: none; }
 }
