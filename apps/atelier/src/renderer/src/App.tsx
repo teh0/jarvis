@@ -417,17 +417,20 @@ export default function App(): React.JSX.Element {
           {/* With the rail open, the player lives at its foot (there's no room up here). */}
           {!merged && <MiniPlayer />}
           <ThemeToggle />
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-7"
-            onClick={() => setRightPanelOpen((v) => !v)}
-            disabled={!capture}
-            title={rightPanelOpen ? t('app.collapsePanel') : t('app.expandPanel')}
-            aria-label={t('app.togglePanel')}
-          >
-            <PanelRight className="size-4" />
-          </Button>
+          {/* The ticket's right panel: only there when a ticket is open — elsewhere it did nothing,
+              and looked like the rail's toggle. */}
+          {capture && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-7"
+              onClick={() => setRightPanelOpen((v) => !v)}
+              title={rightPanelOpen ? t('app.collapsePanel') : t('app.expandPanel')}
+              aria-label={t('app.togglePanel')}
+            >
+              <PanelRight className="size-4" />
+            </Button>
+          )}
         </div>
       </header>
 
