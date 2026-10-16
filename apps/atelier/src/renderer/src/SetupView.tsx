@@ -13,7 +13,7 @@ import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import ChatThread, { answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
-import { AskView, Inline, optionLabel, questionParts } from './AskView'
+import { AskView, Inline, questionParts, skippedAnswer } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import LivingField from './LivingField'
 import { useChat } from './useChat'
@@ -366,7 +366,7 @@ function Interview({
                 onAnswer={answer}
                 secondary={{
                   label: t('creation.question.skip'),
-                  run: () => answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') })),
+                  run: () => answer(skippedAnswer(q)),
                 }}
               />
             </>

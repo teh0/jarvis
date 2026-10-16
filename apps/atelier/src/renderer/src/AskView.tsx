@@ -27,6 +27,16 @@ export type AskQuestion = {
 export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée]|recommended)\)\s*$/i, '')
 
 /**
+ * What « Passer » answers: the recommendation — every recommended choice when several can be picked
+ * (only the first went back before, Theo 2026-10-16), else the first choice.
+ */
+export function skippedAnswer(q: AskQuestion): string {
+  const recommended = q.options.filter((o) => o.recommended).map((o) => optionLabel(o.label))
+  const picked = q.multiSelect ? recommended.join(' · ') : recommended[0]
+  return t('creation.question.skipped', { answer: picked || optionLabel(q.options[0]?.label ?? '') })
+}
+
+/**
  * The cost deserves its own line: it's what settles the choice. The agent phrases it as it likes;
  * a leading « Recommandé : » is dropped, the card already says it.
  */

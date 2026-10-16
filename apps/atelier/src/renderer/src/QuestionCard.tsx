@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import { t } from '../../shared/i18n'
-import { AskView, optionLabel } from './AskView'
+import { AskView, skippedAnswer } from './AskView'
 import SceneAsk from './SceneAsk'
 
 /**
@@ -36,7 +36,7 @@ export default function QuestionCard({
 
   if (!q) return <></>
   const skip = (): void =>
-    answer(t('creation.question.skipped', { answer: optionLabel((q.options.find((o) => o.recommended) ?? q.options[0])?.label ?? '') }))
+    answer(skippedAnswer(q))
   // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
   if (bare && !q.options.some((o) => (o.stacks ?? []).length > 0) && !(q.options.length > 6 && q.options.some((o) => o.group)))
     return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
