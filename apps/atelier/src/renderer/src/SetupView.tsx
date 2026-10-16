@@ -382,6 +382,7 @@ function Interview({
               total={ask?.questions.length ?? 1}
               onAnswer={answer}
               onSkip={() => answer(skippedAnswer(q))}
+              prominent
             />
           ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
             <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />

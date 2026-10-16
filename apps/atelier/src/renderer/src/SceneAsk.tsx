@@ -29,7 +29,13 @@ export default function SceneAsk({
   total,
   onAnswer,
   onSkip,
+  prominent = false,
 }: {
+  /**
+   * The question itself up front (the setup's interview, Theo, 2026-10-16: « mettre en valeur la
+   * question, quitte à enlever "L'idée · 1/3" »): larger, with nothing above it.
+   */
+  prominent?: boolean
   q: AskQuestion
   position: number
   total: number
@@ -82,12 +88,12 @@ export default function SceneAsk({
       }}
     >
       <div className="flex flex-col gap-3">
-        {(q.header || total > 1) && (
+        {!prominent && (q.header || total > 1) && (
           <p className="font-display text-note tracking-tight text-muted-foreground">
             {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
           </p>
         )}
-        <h2 className="text-[18px] leading-[1.45] text-foreground">
+        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[18px] leading-[1.45]')}>
           <Inline text={question} />
         </h2>
         {lead && (
