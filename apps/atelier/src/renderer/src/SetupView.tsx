@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GitCompare, RotateCcw, X, Stop } from '@/components/design/icons'
+import { ChevronRight, FileText, Folder, GitCompare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -14,6 +14,8 @@ import Changes from './Changes'
 import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import SceneAsk from './SceneAsk'
 import { readable } from './LinkField'
+import StackLogo, { hasLogo } from './StackLogo'
+import { Card } from '@/components/ui/card'
 import Shade, { useMotif } from './Shade'
 import { useChat } from './useChat'
 
@@ -400,7 +402,15 @@ function Interview({
               prominent
             />
           ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
-            <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
+            <div className="flex flex-col gap-5">
+              <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
+              {/* The project being built, as a window that pops (Theo, 2026-10-17: « une fenêtre
+                  où on voit le projet se construire »): its tree from the disk, each file as it's
+                  written, the last ones lit. */}
+              <Card thinking={working} className="anim-arrive h-[62vh] overflow-hidden">
+                <Explorer project={project} s={sketch} />
+              </Card>
+            </div>
           ) : done ? (
             // The end, as a moment (Theo, 2026-10-16: « il pourrait être plus sexy »): what was done,
             // chapter by chapter, then applying it as the one thing left to do.
@@ -712,6 +722,114 @@ function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): Reac
           <span className="min-w-0 truncate">{doing}</span>
         </span>
       )}
+    </div>
+  )
+}
+
+/** A folder of the explorer: its own files and sub-folders, by name. */
+type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
+type FolderFile = { path: string; mark: 'U' | 'M' | ''; changedAt: number }
+
+/**
+ * The setup's folder as an IDE shows it (Theo, 2026-10-16): read from the disk, from the first second —
+ * each file as the session writes it, its git mark (U new, M modified, nothing once committed), the
+ * last touched lit a moment; folders fold. The session's words come beside: a folder it described
+ * has its note and its stack's logo. The files themselves are the disk's, never declared.
+ */
+function Explorer({ project, s }: { project: string; s: ProjectSketch }): React.JSX.Element {
+  const [files, setFiles] = useState<FolderFile[]>([])
+  const [folded, setFolded] = useState<Set<string>>(new Set())
+  const [, tick] = useState(0)
+  useEffect(() => {
+    if (typeof window.atelier.setupView.files !== 'function') return
+    const read = (): void => void window.atelier.setupView.files(project).then(setFiles).catch(() => undefined)
+    read()
+    const timer = setInterval(() => {
+      read()
+      tick((n) => n + 1)
+    }, 1500)
+    return () => clearInterval(timer)
+  }, [project])
+
+  // The session's words, by the full path of each line it declared (its indentation nests them).
+  const words = new Map<string, { note: string; stack: string }>()
+  const parents: string[] = []
+  for (const l of s.tree) {
+    const depth = (l.path.match(/^ */)?.[0].length ?? 0) / 2
+    parents.length = depth
+    const full = [...parents, l.path.trim().replace(/\/$/, '')].filter(Boolean).join('/')
+    parents.push(l.path.trim().replace(/\/$/, ''))
+    words.set(full, { note: l.note, stack: l.stack })
+  }
+
+  const root: Dir = { name: '', path: '', dirs: new Map(), files: [] }
+  for (const f of files) {
+    const parts = f.path.split('/')
+    let d = root
+    for (const name of parts.slice(0, -1)) {
+      const path = d.path ? `${d.path}/${name}` : name
+      if (!d.dirs.has(name)) d.dirs.set(name, { name, path, dirs: new Map(), files: [] })
+      d = d.dirs.get(name)!
+    }
+    d.files.push(f)
+  }
+  const toCommit = files.filter((f) => f.mark).length
+  const now = Date.now()
+  const marked = (d: Dir): boolean => d.files.some((f) => f.mark) || [...d.dirs.values()].some(marked)
+
+  const rows = (d: Dir, depth: number): React.ReactNode[] => [
+    ...[...d.dirs.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .flatMap((sub) => {
+        const open = !folded.has(sub.path)
+        const w = words.get(sub.path)
+        return [
+          <button
+            key={`d:${sub.path}`}
+            type="button"
+            onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
+            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-ui hover:bg-accent/50"
+            style={{ paddingLeft: 8 + depth * 14 }}
+          >
+            <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-trait" />}
+            <span className={cn('shrink-0 truncate', marked(sub) && 'text-etat-succes-texte')}>{sub.name}</span>
+            {w?.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{w.note}</span>}
+          </button>,
+          ...(open ? rows(sub, depth + 1) : []),
+        ]
+      }),
+    ...d.files
+      .slice()
+      .sort((a, b) => a.path.localeCompare(b.path))
+      .map((f) => {
+        const name = f.path.split('/').pop() ?? f.path
+        const fresh = now - f.changedAt < 6000
+        return (
+          <div
+            key={`f:${f.path}`}
+            className={cn('anim-arrive flex h-7 items-center gap-1.5 pr-3 text-ui transition-colors duration-1000', fresh && 'bg-etat-actif/15')}
+            style={{ paddingLeft: 8 + depth * 14 + 15 }}
+            title={f.path}
+          >
+            <FileText className="size-3.5 shrink-0 text-trait" />
+            <span className={cn('min-w-0 flex-1 truncate', f.mark === 'U' && 'text-etat-succes-texte', f.mark === 'M' && 'text-etat-attention-texte')}>{name}</span>
+            {f.mark && <span className={cn('shrink-0 font-mono text-note', f.mark === 'U' ? 'text-etat-succes-texte' : 'text-etat-attention-texte')}>{f.mark}</span>}
+          </div>
+        )
+      }),
+  ]
+
+  return (
+    <div className="flex h-full flex-col">
+      <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-note">
+        <span className="font-medium text-foreground">{t('setupView.files')}</span>
+        <span className="font-mono text-muted-foreground tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
+        {toCommit > 0 && <span className="text-etat-succes-texte">{t('setupView.toCommit', { count: toCommit })}</span>}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
+        {files.length === 0 ? <p className="px-4 py-2 text-ui text-muted-foreground">{t('setupView.emptyFolder')}</p> : rows(root, 0)}
+      </div>
     </div>
   )
 }
