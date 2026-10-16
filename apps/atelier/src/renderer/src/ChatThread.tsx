@@ -1008,9 +1008,15 @@ type Hast = { type: string; tagName?: string; value?: string; children?: Hast[];
 /**
  * When each word of a text being written starts to appear, kept from its first render on: a chunk
  * streamed at once still arrives word by word, each one after the last, and a word already waiting
- * never has its turn moved by the next chunk.
+ * never has its turn moved by the next chunk. The text comes in uneven bursts: like a video player,
+ * the words start a quarter second late, then flow at the pace the text actually arrives — a little
+ * faster when they fall behind, slower when they catch up — so the flow doesn't stop and start.
  */
-type Plan = { delays: number[]; last: number }
+type Plan = { delays: number[]; last: number; first: number }
+
+/** The buffer before the first word, and the pace's bounds, in ms per word. */
+const LEAD_MS = 250
+const PACE = { fastest: 10, slowest: 70 }
 
 /**
  * Each word in its own span, numbered (`--i`), with its delay from the plan (`--d`, in ms): they can
@@ -1019,11 +1025,27 @@ type Plan = { delays: number[]; last: number }
 const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
   const now = performance.now()
   let i = 0
+  // How many words came in, and since when: the pace they arrive at.
+  let total = 0
+  const count = (node: Hast): void => {
+    if (node.type === 'text') total += ((node.value ?? '').match(/\S+/g) ?? []).length
+    if (node.tagName !== 'pre' && node.tagName !== 'code') node.children?.forEach(count)
+  }
+  if (plan) {
+    count(tree)
+    if (!plan.first) plan.first = now
+  }
+  const shown = plan?.delays.length ?? 0
+  // Too early to tell (the first third of a second): a calm 30 ms per word.
+  const arriving = plan && total > 1 && now - plan.first > 300 ? (now - plan.first) / total : 30
+  // Behind by many words: a little faster, to stay a quarter second behind the text.
+  const behind = Math.max(0, plan ? plan.last - now : 0)
+  const pace = Math.min(PACE.slowest, Math.max(PACE.fastest, arriving * (behind > 2 * LEAD_MS ? 0.6 : 1)))
   const delayOf = (k: number): number => {
     if (!plan) return 0
     if (plan.delays[k] === undefined) {
-      const start = Math.max(now, plan.last + 28)
-      plan.delays[k] = Math.min(900, start - now)
+      const start = Math.max(now + (shown === 0 && k === 0 ? LEAD_MS : 0), plan.last + pace)
+      plan.delays[k] = start - now
       plan.last = start
     }
     return plan.delays[k]
@@ -1051,7 +1073,7 @@ const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
  * another for a message that lands whole (`stagger`), as they come for one being written (`stream`).
  */
 function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
-  const plan = useRef<Plan>({ delays: [], last: 0 })
+  const plan = useRef<Plan>({ delays: [], last: 0, first: 0 })
   return (
     <div
       className={cn(
