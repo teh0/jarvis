@@ -658,6 +658,14 @@ export default function Shade({
       // 2D »): free while they travel, then set on the terrain's grid once arrived, still — the
       // silhouette becomes part of the terrain. Each keeps a little life of its own in its light.
       g.fillStyle = ink
+      // A cell of the body, in the motif of the terrain: a square, or two thin bars as tall as the
+      // light there (the « bars » motif of the System page, tried on the body: Theo, 2026-10-16).
+      const bodyCell = (x: number, y: number, light: number): void => {
+        if (motif !== 'bars') return g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+        const tall = Math.max(2, (CELL - 1) * Math.min(1, 0.35 + 0.65 * light))
+        g.fillRect(x + 2, y + (CELL - tall) / 2, 1.6, tall)
+        g.fillRect(x + 6.5, y + (CELL - tall) / 2, 1.6, tall)
+      }
       if (depth) {
         // Each cell of the grid shows the body's nearest point there: the front hides the back.
         const cols = Math.ceil(w / CELL)
@@ -674,7 +682,7 @@ export default function Shade({
           }
           // On its way: free, at its own place.
           g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * (v?.lum ?? m.lum))
-          g.fillRect(m.x + m.ox + GAP / 2, m.y + m.oy + GAP / 2, CELL - GAP, CELL - GAP)
+          bodyCell(m.x + m.ox, m.y + m.oy, 1)
         }
         // A cell left empty inside the body, between its points: filled from its neighbours.
         for (const [k] of [...near]) {
@@ -686,8 +694,8 @@ export default function Shade({
         }
         for (const [k, v] of near) {
           // In the half-dark behind the words (Theo: « plus discret »): no brighter than the terrain's best.
-          g.globalAlpha = Math.min(1, top * 0.9 * v.lum)
-          g.fillRect((k % cols) * CELL + GAP / 2, Math.floor(k / cols) * CELL + GAP / 2, CELL - GAP, CELL - GAP)
+          g.globalAlpha = Math.min(1, top * (motif === 'bars' ? 2.2 : 0.9) * v.lum)
+          bodyCell((k % cols) * CELL, Math.floor(k / cols) * CELL, v.lum)
         }
       } else
       for (const m of movers) {
