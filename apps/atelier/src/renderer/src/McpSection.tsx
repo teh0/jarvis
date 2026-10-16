@@ -29,6 +29,8 @@ import { StateLabel } from '@/components/design/state'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { openAtLine } from './lib/editors'
 import { cn } from 'cn'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 
 /**
  * A repo's MCP servers, as settings rows: name, command or URL in mono,
@@ -310,10 +312,10 @@ function TokenDialog({
     })
   }
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40" onClick={onDone}>
-      <div className="w-[440px] rounded-lg border bg-surface-elevee p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <p className="mb-1 text-ui font-medium">{t('mcpSection.tokenTitle')}</p>
-        <p className="mb-3 text-note text-muted-foreground">{t('mcpSection.tokenHelp')}</p>
+    <Dialog open onOpenChange={(open) => !open && onDone()}>
+      <DialogContent showCloseButton={false} className="w-[440px] gap-0 p-4">
+        <DialogTitle className="mb-1 text-ui font-medium">{t('mcpSection.tokenTitle')}</DialogTitle>
+        <DialogDescription className="mb-3 text-note text-muted-foreground">{t('mcpSection.tokenHelp')}</DialogDescription>
         {leaked && <p className="mb-3 text-note text-etat-danger-texte">{t('mcpProposals.inHistory')}</p>}
         {names.map((n, i) => {
           const f = fieldOf(n)
@@ -334,14 +336,14 @@ function TokenDialog({
                 </button>
               )}
             </span>
-            <input
+            <Input
               autoFocus={i === 0}
               type={f?.detect ? 'text' : 'password'}
               value={values[n] ?? ''}
               onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && save()}
               className={cn(
-                'h-8 w-full rounded-md border bg-surface-panneau px-2.5 text-ui outline-none focus:border-foreground/40',
+                'h-8',
                 f?.detect && 'font-mono',
               )}
             />
@@ -358,8 +360,8 @@ function TokenDialog({
             {t('projectSecrets.save')}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
 

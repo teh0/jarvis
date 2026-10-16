@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { KeyRound } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
@@ -29,22 +31,23 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
     })
   }
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40">
-      <div className="mep-enter w-[460px] rounded-lg border bg-surface-elevee p-5 shadow-xl">
+    // shadcn's dialog: the keyboard and the focus come with it; Escape refuses, as « Refuser ».
+    <Dialog open onOpenChange={(open) => !open && answer(null)}>
+      <DialogContent showCloseButton={false} className="w-[460px] gap-0 p-5">
         <div className="mb-1 flex items-center gap-2 text-note text-muted-foreground">
           <KeyRound className="size-3.5" />
           {t('secretRequest.from', { project: projectName(r.project) })}
         </div>
-        <p className="text-ui font-medium">{t('secretRequest.asks', { name: r.name })}</p>
-        {r.why && <p className="mt-1 text-ui text-muted-foreground">{r.why}</p>}
-        <input
+        <DialogTitle className="text-ui font-medium">{t('secretRequest.asks', { name: r.name })}</DialogTitle>
+        <DialogDescription className={r.why ? 'mt-1 text-ui text-muted-foreground' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
+        <Input
           autoFocus
           type="password"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
           placeholder={t('secretRequest.paste')}
-          className="mt-3 h-9 w-full rounded-md border bg-surface-panneau px-2.5 text-ui outline-none focus:border-foreground/40"
+          className="mt-3"
         />
         <p className="mt-2 text-note text-muted-foreground">{t('secretRequest.never')}</p>
         <div className="mt-4 flex justify-end gap-2">
@@ -55,7 +58,7 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
             {t('secretRequest.store')}
           </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }

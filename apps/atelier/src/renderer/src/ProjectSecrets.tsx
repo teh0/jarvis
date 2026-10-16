@@ -6,6 +6,9 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { RelativeTime } from '@/components/design/misc'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 
 type Secret = Awaited<ReturnType<typeof window.atelier.secrets.list>>[number]
 
@@ -83,25 +86,25 @@ export default function ProjectSecrets({ project }: { project: Project }): React
       </section>
 
       {adding && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/40" onClick={() => setAdding(null)}>
-          <div className="w-[420px] rounded-lg border bg-surface-elevee p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <p className="mb-3 text-ui font-medium">
+        <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
+          <DialogContent showCloseButton={false} className="w-[420px] gap-0 p-4" aria-describedby={undefined}>
+            <DialogTitle className="mb-3 text-ui font-medium">
               {adding.scope === 'studio' ? t('projectSecrets.addStudio') : t('projectSecrets.add')}
-            </p>
-            <input
+            </DialogTitle>
+            <Input
               autoFocus
               value={adding.name}
               onChange={(e) => setAdding({ ...adding, name: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_') })}
               placeholder="TEST_PASSWORD"
-              className="mb-2 h-8 w-full rounded-md border bg-surface-panneau px-2.5 font-mono text-ui outline-none focus:border-foreground/40"
+              className="mb-2 h-8 font-mono"
             />
-            <input
+            <Input
               type="password"
               value={adding.value}
               onChange={(e) => setAdding({ ...adding, value: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && save()}
               placeholder={t('projectSecrets.value')}
-              className="h-8 w-full rounded-md border bg-surface-panneau px-2.5 text-ui outline-none focus:border-foreground/40"
+              className="h-8"
             />
             {error && <p className="mt-2 text-note text-etat-danger-texte">{error}</p>}
             <p className="mt-2 text-note text-muted-foreground">{t('projectSecrets.never')}</p>
@@ -113,8 +116,8 @@ export default function ProjectSecrets({ project }: { project: Project }): React
                 {t('projectSecrets.save')}
               </Button>
             </div>
-          </div>
-        </div>
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   )
@@ -145,7 +148,7 @@ function Row({
       <RelativeTime date={s.updated_at} className="text-note text-muted-foreground" />
       {linkable && (
         <label className="flex items-center gap-1.5 text-note text-muted-foreground">
-          <input type="checkbox" checked={s.linked} onChange={(e) => onLink?.(e.target.checked)} />
+          <Checkbox checked={s.linked} onCheckedChange={(v) => onLink?.(v === true)} />
           {t('projectSecrets.linked')}
         </label>
       )}
