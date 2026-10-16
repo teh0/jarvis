@@ -9,7 +9,7 @@ import { Card as GlassCard, CardContent, CardDescription, CardHeader, CardTitle 
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { dollars } from './SessionUsage'
-import LivingField from './LivingField'
+import Shade, { useMotif } from './Shade'
 
 /**
  * The home page (Theo, 2026-10-14): what waits on you and what moves without you, every project at
@@ -30,6 +30,7 @@ export default function Home({
   onOpenDiscussion: (project: string, session: string) => void
 }): React.JSX.Element {
   const [d, setD] = useState<HomeData | null>(null)
+  const motif = useMotif()
   useEffect(() => {
     // A Jarvis started before the home page has no `home` yet: the page waits for its restart.
     if (typeof window.atelier.home !== 'function') return
@@ -51,13 +52,22 @@ export default function Home({
   const cost = d.tickets.reduce((n, x) => n + x.cost, 0)
 
   return (
-    <div className="h-full overflow-y-auto bg-surface-travail">
+    <div className="relative h-full bg-surface-travail">
+      {/* Jarvis behind the whole page (Theo, 2026-10-16: « le nouveau Jarvis sur la home »): the same
+          living terrain as the setup and the discussion, beating while something works; the glass
+          cards let it show through. */}
+      <Shade
+        activity={Object.values(d.activity).reduce((n, x) => n + x, 0)}
+        busy={working.length + runningReleases.length > 0}
+        waiting={d.waiting.length > 0}
+        motif={motif}
+        clearCentre={false}
+      />
+      <div className="relative h-full overflow-y-auto">
       <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-10 pb-16">
         <Hero
           waiting={d.waiting.length}
           shipped={shippedWeek.length}
-          answers={Object.values(d.activity).reduce((n, x) => n + x, 0)}
-          busy={working.length + runningReleases.length > 0}
           onNewTicket={onNewTicket}
           onNewDiscussion={onNewDiscussion}
         />
@@ -168,29 +178,22 @@ export default function Home({
           </div>
         </div>
       </div>
+      </div>
     </div>
   )
 }
 
 // ── The top ───────────────────────────────────────────────────────────────
 
-/**
- * Good morning, and what waits; behind it, the setup screen's living tissue in the text's ink: each answer
- * of Jarvis seeds a few cells, calm when nothing runs. It lives on the right, away from the words.
- */
+/** Good morning, and what waits; Jarvis lives behind the whole page. */
 function Hero({
   waiting,
   shipped,
-  answers,
-  busy,
   onNewTicket,
   onNewDiscussion,
 }: {
   waiting: number
   shipped: number
-  /** Jarvis's answers so far: each new one seeds the tissue */
-  answers: number
-  busy: boolean
   onNewTicket: () => void
   onNewDiscussion: () => void
 }): React.JSX.Element {
@@ -199,12 +202,6 @@ function Hero({
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <div className="relative flex flex-wrap items-end gap-6 py-4">
-      <div
-        className="pointer-events-none absolute -inset-x-8 -top-10 -bottom-2"
-        style={{ maskImage: 'radial-gradient(ellipse 40% 55% at 78% 55%, black 15%, transparent 100%)' }}
-      >
-        <LivingField activity={answers} busy={busy} waiting={waiting > 0} phase={-1} ink />
-      </div>
       <div className="relative min-w-0 flex-1">
         <p className="text-note font-medium tracking-wide text-muted-foreground uppercase">{date}</p>
         <h1 className="mt-1.5 font-display text-[26px] leading-9 font-medium tracking-tight">{hello}</h1>
