@@ -961,7 +961,8 @@ function Scene({
   }, [you?.id])
   const big = (text: string, id: string | null): React.JSX.Element => (
     <Words
-      key="current"
+      // One per turn: a streamed answer and the message it becomes share it, a new turn starts afresh.
+      key={`current:${you?.id ?? ''}`}
       text={text}
       size={text.length <= 140 ? 34 : text.length <= 420 ? 26 : 20}
       reveal={s.streaming ? 'stream' : id && !known.has(id) && !streamed.current ? 'stagger' : 'none'}
@@ -1133,9 +1134,29 @@ function Panel({ open, title, onClose, children }: { open: boolean; title: strin
 /** A hast node, loosely: what the words plugin walks. */
 type Hast = { type: string; tagName?: string; value?: string; children?: Hast[]; properties?: Record<string, unknown> }
 
-/** Each word in its own span, numbered: they can then arrive one after another. Code is left whole. */
-const wordsPlugin = () => (tree: Hast) => {
+/**
+ * When each word of a text being written starts to appear, kept from its first render on: a chunk
+ * streamed at once still arrives word by word, each one after the last, and a word already waiting
+ * never has its turn moved by the next chunk.
+ */
+type Plan = { delays: number[]; last: number }
+
+/**
+ * Each word in its own span, numbered (`--i`), with its delay from the plan (`--d`, in ms): they can
+ * then arrive one after another. Code is left whole.
+ */
+const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
+  const now = performance.now()
   let i = 0
+  const delayOf = (k: number): number => {
+    if (!plan) return 0
+    if (plan.delays[k] === undefined) {
+      const start = Math.max(now, plan.last + 28)
+      plan.delays[k] = Math.min(900, start - now)
+      plan.last = start
+    }
+    return plan.delays[k]
+  }
   const walk = (node: Hast): void => {
     if (!node.children || node.tagName === 'pre' || node.tagName === 'code') return
     node.children = node.children.flatMap((child): Hast[] => {
@@ -1147,7 +1168,7 @@ const wordsPlugin = () => (tree: Hast) => {
         .split(/(\s+)/)
         .filter(Boolean)
         .map((part) =>
-          /^\s+$/.test(part) ? { type: 'text', value: part } : { type: 'element', tagName: 'span', properties: { className: ['mot'], style: `--i:${i++}` }, children: [{ type: 'text', value: part }] },
+          /^\s+$/.test(part) ? { type: 'text', value: part } : { type: 'element', tagName: 'span', properties: { className: ['mot'], style: `--i:${i};--d:${delayOf(i++)}ms` }, children: [{ type: 'text', value: part }] },
         )
     })
   }
@@ -1175,6 +1196,7 @@ function Words({
   ctx: Ctx
   onCode: (code: string, lang: string) => void
 }): React.JSX.Element {
+  const plan = useRef<Plan>({ delays: [], last: 0 })
   const components: Components = {
     ...ctx.links,
     ...codeComponents,
@@ -1203,9 +1225,10 @@ function Words({
         reveal === 'stagger' && 'scene-stagger',
         reveal === 'stream' && 'scene-stream',
       )}
-      style={{ fontSize: size }}
+      // Its size glides when the answer grows past a step, instead of the whole text jumping.
+      style={{ fontSize: size, transition: 'font-size 700ms cubic-bezier(0.2, 0.8, 0.2, 1)' }}
     >
-      <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[wordsPlugin]} components={components} urlTransform={keepJarvisLinks}>
+      <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[[wordsPlugin, { plan: reveal === 'stream' ? plan.current : undefined }]]} components={components} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
     </div>
