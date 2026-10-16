@@ -170,6 +170,10 @@ export default function Shade({
       ny: number
       nz: number
       free: boolean
+      /** its light as last seen in the body, eased back to the terrain's on its way out */
+      lum: number
+      /** going back: the terrain's cell it lands on, -1 when none */
+      home: number
     }
     let movers: Mover[] = []
     let moversFor = ''
@@ -245,11 +249,12 @@ export default function Shade({
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             const v = field(x, y)
-            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true })
+            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1 })
           }
         // Not more than the body can hold many times over: a pick, the same spread.
         const most = Math.max(places.length * 3, 2000)
         movers.push(...(cells.length > most ? cells.filter((_, k) => k % Math.ceil(cells.length / most) === 0) : cells))
+        landed.fill(0)
       }
       held = depth && emoji !== ''
       // New cells come out of the terrain, where it already lives.
@@ -260,7 +265,7 @@ export default function Shade({
           x = Math.random() * w
           y = Math.random() * h
         }
-        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true })
+        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1 })
       }
       const key = order(w, h)
       const sortedPlaces = places.map(([x, y], k) => ({ x, y, k })).sort((p, q) => key(p) - key(q))
@@ -275,8 +280,26 @@ export default function Shade({
         return
       }
       if (depth) {
-        // The body goes: its cells pour back out over the whole terrain, fading as it comes back.
-        for (const m of movers) Object.assign(m, { tx: Math.random() * w, ty: Math.random() * h, ta: 0, free: true })
+        // The body goes: it pours back into the terrain, the way it came (Theo, 2026-10-16: « que cet
+        // état idle se transforme en ampoule », one being, not two). Each of its cells flies to one
+        // of the terrain's cells, still lit, and it's its landing that lights that cell again.
+        held = false
+        landed.fill(0)
+        const cols = Math.ceil(w / CELL)
+        const cells: { x: number; y: number; k: number; v: number }[] = []
+        for (let y = 0; y < h; y += CELL)
+          for (let x = 0; x < w; x += CELL) {
+            const v = raw(x, y)
+            if (v > 0.03) cells.push({ x, y, k: Math.floor(y / CELL) * cols + Math.floor(x / CELL), v })
+          }
+        const key = order(w, h)
+        cells.sort((p, q) => key(p) - key(q))
+        movers.sort((p, q) => key(p) - key(q))
+        movers.forEach((m, k) => {
+          const c = cells[Math.floor((k * cells.length) / Math.max(1, movers.length))]
+          if (c) Object.assign(m, { tx: c.x, ty: c.y, ta: c.v, free: true, home: c.k })
+          else Object.assign(m, { ta: 0, free: true, home: -1 })
+        })
         return
       }
       // Spread the movers over the places evenly, so the whole silhouette fills as they arrive.
@@ -300,16 +323,30 @@ export default function Shade({
         m.free = true
       })
     }
-    // Whether the terrain has poured into a body: it is gone while it's there.
+    // Whether the terrain has poured into a body: it is gone while it's there. `landed`, each terrain
+    // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
+    let landed = new Float32Array(0)
+    let landedCols = 0
+    const raw = (x: number, y: number): number => {
+      const X = x / 230
+      const Y = y / 230
+      const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
+      return Math.min(1, Math.max(0, (n - level) / 0.22))
+    }
     const field = (x: number, y: number): number => {
+      if (depth) {
+        if (held) return 0
+        const k = Math.floor(y / CELL) * landedCols + Math.floor(x / CELL)
+        return raw(x, y) * (landed[k] ?? 1)
+      }
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
       // poured into the body, and comes back as the body goes.
-      return depth ? t * (held ? 0 : 1 - gather) : t * (1 - 0.7 * gather)
+      return t * (1 - 0.7 * gather)
     }
     // Where the figure's centre stands, from the top: higher in volume, above the words.
     const rise = depth ? 0.34 : 0.5
@@ -344,6 +381,17 @@ export default function Shade({
       level = 0.56 - swell - pulse * 1.5 - breath
       // The figure: its cells travel to it; the terrain around it fades while it's there.
       gather += ((s.figure ? 1 : 0) - gather) * Math.min(1, dt * 1.5)
+      if (depth) {
+        const cols = Math.ceil(w / CELL)
+        const size = cols * Math.ceil(h / CELL)
+        if (landed.length !== size || landedCols !== cols) {
+          landed = new Float32Array(size).fill(held ? 0 : 1)
+          landedCols = cols
+        }
+        // The cells no body's cell lands on come back by themselves, slowly.
+        if (!held && !still) for (let k = 0; k < landed.length; k++) landed[k] = Math.min(1, landed[k] + dt * 0.15)
+        if (still && !held) landed.fill(1)
+      }
       const wanted = `${s.figure}:${w}:${h}`
       if (wanted !== moversFor) {
         moversFor = wanted
@@ -381,7 +429,8 @@ export default function Shade({
           // Shade, then a shine where the surface turns the light toward you: it slides as the body turns.
           const facing = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])
           const shine = Math.pow(Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), 24)
-          seen.set(m, { z: z2, lum: 0.1 + 0.95 * Math.pow(facing, 1.4) + 1 * shine })
+          m.lum = 0.1 + 0.95 * Math.pow(facing, 1.4) + 1 * shine
+          seen.set(m, { z: z2, lum: m.lum })
         }
       const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
       const fade = still ? 1 : 1 - Math.exp(-dt * 2.5)
@@ -389,6 +438,15 @@ export default function Shade({
         m.x += (m.tx - m.x) * glide
         m.y += (m.ty - m.y) * glide
         m.a += (m.ta - m.a) * fade
+        // Going home: its light eases to the terrain's; landed, it gives it to its cell and is gone.
+        if (depth && m.free && m.home >= 0) {
+          m.lum += (1 - m.lum) * fade
+          if (Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
+            landed[m.home] = 1
+            m.ta = 0
+            m.a = 0
+          }
+        }
         // Arrived, it keeps to its place as the body turns.
         if (depth && !m.free && Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
           m.x = m.tx
@@ -481,7 +539,7 @@ export default function Shade({
             continue
           }
           // On its way: free, at its own place.
-          g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * (v?.lum ?? 1))
+          g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * (v?.lum ?? m.lum))
           g.fillRect(m.x + GAP / 2, m.y + GAP / 2, CELL - GAP, CELL - GAP)
         }
         // A cell left empty inside the body, between its points: filled from its neighbours.
