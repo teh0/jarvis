@@ -721,13 +721,50 @@ export async function prOfBranch(cwd: string, branch: string): Promise<number | 
  * et un bouton appliquer »): its commits, the top folders its files touch — what a push to main may
  * deploy — and whether work is left uncommitted.
  */
-export async function applyPreview(path: string, target = ''): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string }> {
+export async function applyPreview(path: string, target = ''): Promise<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean }> {
   const base = await targetRef(path, target)
   const commits = Number((await git(path, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')).trim()) || 0
   const files = (await git(path, ['diff', '--name-only', `${base}...HEAD`]).catch(() => '')).split('\n').filter(Boolean)
   const folders = [...new Set(files.map((f) => (f.includes('/') ? `${f.split('/')[0]}/` : f)))].sort()
   const dirty = (await git(path, ['status', '--porcelain']).catch(() => '')).trim() !== ''
-  return { commits, folders, dirty, base: base.replace(/^origin\//, '') }
+  const remote = (await git(path, ['remote']).catch(() => '')).trim() !== ''
+  return { commits, folders, dirty, base: base.replace(/^origin\//, ''), remote }
+}
+
+/**
+ * The owners a new repository can go to: the account signed in to `gh`, then its organisations.
+ */
+export async function githubOwners(): Promise<string[]> {
+  const me = (await run('gh', ['api', 'user', '--jq', '.login']).then((r) => r.stdout.trim()).catch(() => ''))
+  const orgs = (await run('gh', ['api', 'user/orgs', '--jq', '.[].login']).then((r) => r.stdout.split('\n').map((x) => x.trim()).filter(Boolean)).catch(() => []))
+  return [me, ...orgs].filter(Boolean)
+}
+
+/**
+ * A project with no remote, published on the person's click (Theo, 2026-10-17: « laisser Jarvis
+ * push le projet sur GitHub »): the setup's branch merged into their main branch on their Mac,
+ * then a repository made under the owner they chose, private unless they said otherwise, set as
+ * `origin`, and everything pushed. Nothing is forced; a refusal is said as git or GitHub said it.
+ */
+export async function publishProject(
+  path: string,
+  personFolder: string,
+  branch: string,
+  owner: string,
+  name: string,
+  visibility: 'private' | 'public',
+): Promise<{ ok: boolean; reason: string; url: string }> {
+  const say = (e: unknown): string => (e as { stderr?: string }).stderr?.trim() || (e instanceof Error ? e.message : String(e))
+  try {
+    if ((await git(path, ['status', '--porcelain'])).trim()) return { ok: false, reason: t('main.applyDirty'), url: '' }
+    if ((await git(personFolder, ['remote'])).trim()) return { ok: false, reason: t('main.publishHasRemote'), url: '' }
+    const merged = await applyBranch(path, personFolder, branch, '')
+    if (!merged.ok) return merged
+    await run('gh', ['repo', 'create', `${owner}/${name}`, `--${visibility}`, '--source', personFolder, '--remote', 'origin', '--push'], { cwd: personFolder })
+    return { ok: true, reason: '', url: `https://github.com/${owner}/${name}` }
+  } catch (e) {
+    return { ok: false, reason: say(e), url: '' }
+  }
 }
 
 /** The branch a setup applies to: the one its session declared (on the remote when there is one), else the default. */

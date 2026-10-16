@@ -663,13 +663,31 @@ function ApplyBar({
   onSee: () => void
 }): React.JSX.Element {
   const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
-  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string } | null>(null)
+  const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean } | null>(null)
+  // A project with no remote: published to a new GitHub repository, under an owner the person picks.
+  const [owners, setOwners] = useState<string[]>([])
+  const [owner, setOwner] = useState('')
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private')
+  const name = project.split('/').filter(Boolean).pop() ?? 'projet'
   const [failure, setFailure] = useState('')
   const confirm = (): void => {
     setFailure('')
     void window.atelier.setupView.applyPreview(project).then((p) => {
       setPreview(p)
       setStep('confirm')
+      if (!p.remote && typeof window.atelier.setupView.owners === 'function')
+        void window.atelier.setupView.owners().then((l) => {
+          setOwners(l)
+          setOwner((o) => o || l[0] || '')
+        })
+    })
+  }
+  const publish = (): void => {
+    setStep('applying')
+    void window.atelier.setupView.publish(project, owner, name, visibility).then((r) => {
+      setStep('idle')
+      if (r.ok) onApplied(r.url)
+      else setFailure(r.reason)
     })
   }
   const apply = (): void => {
@@ -692,6 +710,44 @@ function ApplyBar({
             </Button>
           )}
         </>
+      ) : step === 'confirm' && preview && !preview.remote && owners.length > 0 ? (
+        // No GitHub repository yet (Theo, 2026-10-17): Jarvis makes it and pushes, on this click.
+        <div className="flex w-full flex-col gap-3">
+          <span>{t('setupView.publishTitle')}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-note text-muted-foreground">{t('setupView.publishOwner')}</span>
+            {owners.map((o) => (
+              <button
+                key={o}
+                type="button"
+                onClick={() => setOwner(o)}
+                className={cn('border px-2 py-0.5 font-mono text-note', o === owner ? 'border-foreground/60 text-foreground' : 'border-white/[0.1] text-muted-foreground hover:text-foreground')}
+              >
+                {o}
+              </button>
+            ))}
+          </div>
+          <span className="font-mono text-note text-muted-foreground">github.com/{owner}/{name}</span>
+          <div className="flex items-center gap-2">
+            {(['private', 'public'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setVisibility(v)}
+                className={cn('border px-2 py-0.5 text-note', v === visibility ? 'border-foreground/60 text-foreground' : 'border-white/[0.1] text-muted-foreground hover:text-foreground')}
+              >
+                {v === 'private' ? t('setupView.publishPrivate') : t('setupView.publishPublic')}
+              </button>
+            ))}
+            <span className="flex-1" />
+            <Button variant="ghost" size="sm" className="h-8 text-ui" onClick={apply}>
+              {t('setupView.localOnly')}
+            </Button>
+            <Button className="h-9 px-4 text-ui" disabled={!owner} onClick={publish}>
+              {t('setupView.publish')}
+            </Button>
+          </div>
+        </div>
       ) : step === 'confirm' && preview ? (
         <>
           <GitCompare className="size-4 shrink-0 text-muted-foreground" />
@@ -713,7 +769,7 @@ function ApplyBar({
         <>
           <GitCompare className="size-4 shrink-0 text-muted-foreground" />
           <span className={cn('min-w-0 flex-1', failure && 'text-etat-danger-texte')}>
-            {step === 'applying' ? t('setupView.applying') : failure || t('setupView.changedCount', { count: changed })}
+            {step === 'applying' ? (preview && !preview.remote ? t('setupView.publishing') : t('setupView.applying')) : failure || t('setupView.changedCount', { count: changed })}
           </span>
           {/* The buttons on their own line, under what they apply. */}
           <span className="basis-full" />

@@ -1565,7 +1565,7 @@ app.whenReady().then(() => {
   ipcMain.handle('setup:applyPreview', (_e, project: string) =>
     existsSync(setupDirOf(project))
       ? repo.applyPreview(setupDirOf(project), sketchOf(projectSketch(project)).apply.base)
-      : { commits: 0, folders: [], dirty: false, base: '' },
+      : { commits: 0, folders: [], dirty: false, base: '', remote: false },
   )
   ipcMain.handle('setup:apply', (_e, project: string) =>
     existsSync(setupDirOf(project))
@@ -2849,6 +2849,12 @@ app.whenReady().then(() => {
   )
 
   ipcMain.handle('github:state', () => ghState())
+  ipcMain.handle('github:owners', () => repo.githubOwners())
+  ipcMain.handle('setup:publish', (_e, project: string, owner: string, name: string, visibility: 'private' | 'public') =>
+    existsSync(setupDirOf(project))
+      ? repo.publishProject(setupDirOf(project), project, SETUP_BRANCH, owner, name, visibility)
+      : { ok: false, reason: tr('main.unknownProject'), url: '' },
+  )
   ipcMain.handle('github:scopes', () => SCOPES)
   ipcMain.handle('github:login', (_e, token: string) => loginWithToken(token))
   ipcMain.handle('github:repoLinks', (_e, slugs: string[]) => repoLinks(slugs))
