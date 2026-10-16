@@ -363,14 +363,24 @@ function Interview({
           your answers on the right, the history going up; a question's choices right there. */}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto">
         <div className="mx-auto mt-auto flex w-full max-w-[760px] flex-col gap-4 px-10 pt-16 pb-8">
-          {past.slice(-8).map((a, k) => (
-            <div key={`${a.question}:${k}`} className="flex flex-col gap-2 opacity-45">
-              <p className="max-w-[86%] text-[16px] leading-snug">
+          {/* The way here, fading as it goes up: the question in grey, your answer at the right, read
+              left to right — several choices one under the other. */}
+          {past.slice(-8).map((a, k, shown) => (
+            <div
+              key={`${a.question}:${k}`}
+              className="flex flex-col gap-2"
+              style={{ opacity: Math.max(0.25, 0.75 - (shown.length - 1 - k) * 0.08) }}
+            >
+              <p className="max-w-[86%] text-[16px] leading-snug text-muted-foreground">
                 <Inline text={questionParts({ question: a.question, header: a.header } as AskQuestion).question} />
               </p>
-              <p className="max-w-[75%] self-end text-right text-[16px] leading-snug text-foreground/65">
-                <Inline text={readable(a.answer) || '—'} />
-              </p>
+              <div className="flex max-w-[75%] flex-col gap-1 self-end text-left text-[16px] leading-snug text-foreground/85">
+                {(readable(a.answer) || '—').split(' · ').map((part, i) => (
+                  <span key={i}>
+                    <Inline text={part} />
+                  </span>
+                ))}
+              </div>
             </div>
           ))}
 
