@@ -7,6 +7,7 @@ import type { BranchDiff, ChangedFile, DiffRange } from '../../shared/types'
 import { openAtLine, useEditors } from './lib/editors'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 /**
  * The Modifs tab: the diff of the ticket's branch, like "Files changed" on a
@@ -261,14 +262,13 @@ function ChangedTree({
         const path = at ? `${at}/${x.name}` : x.name
         const open = !closed.includes(path)
         return (
-          <div key={path} className="flex flex-col">
-            <button
-              type="button"
-              onClick={() => setClosed((l) => (open ? [...l, path] : l.filter((y) => y !== path)))}
-              aria-expanded={open}
-              style={{ paddingLeft: 8 + depth * 12 }}
-              className="flex h-8 items-center gap-1.5 pr-3 text-left hover:bg-accent/50"
-            >
+          <Collapsible
+            key={path}
+            open={open}
+            onOpenChange={(v) => setClosed((l) => (v ? l.filter((y) => y !== path) : [...l, path]))}
+            className="flex flex-col"
+          >
+            <CollapsibleTrigger style={{ paddingLeft: 8 + depth * 12 }} className="flex h-8 items-center gap-1.5 pr-3 text-left hover:bg-accent/50">
               {open ? (
                 <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
               ) : (
@@ -276,9 +276,9 @@ function ChangedTree({
               )}
               <Folder className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="min-w-0 truncate font-mono text-note text-muted-foreground">{x.name}</span>
-            </button>
-            {open && folder(x, path, depth + 1)}
-          </div>
+            </CollapsibleTrigger>
+            <CollapsibleContent>{folder(x, path, depth + 1)}</CollapsibleContent>
+          </Collapsible>
         )
       })}
       {n.files.map((f) => {
@@ -339,12 +339,9 @@ function FileDiffPane({
     void openAtLine(`${cwd}/${f.path}`, firstLine)
   }
   return (
-    <div data-file={`${source}:${f.path}`} className="scroll-mt-8 border-b last:border-b-0">
+    <Collapsible open={open} onOpenChange={setOpen} data-file={`${source}:${f.path}`} className="scroll-mt-8 border-b last:border-b-0">
       <div className="group/file flex h-8 items-center pr-2 hover:bg-accent/50">
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
+        <CollapsibleTrigger
           title={f.path}
           className="flex h-8 min-w-0 flex-1 items-center gap-2 pl-4 pr-2 text-left outline-none focus-visible:bg-accent"
         >
@@ -357,11 +354,13 @@ function FileDiffPane({
             {name}
           </span>
           <DiffStat additions={f.additions} deletions={f.deletions} />
-        </button>
+        </CollapsibleTrigger>
         {f.status !== 'D' && <EditorButton line={null} onClick={() => void openAtFirstChange()} group="file" />}
       </div>
-      {open && <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />}
-    </div>
+      <CollapsibleContent>
+        <DiffBlock cwd={cwd} path={f.path} source={source} refreshKey={`${f.additions}:${f.deletions}`} />
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

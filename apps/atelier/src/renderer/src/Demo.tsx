@@ -12,6 +12,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 import { cardClass } from '@/components/ui/card'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -203,82 +204,80 @@ function Attempt({
   )
 
   return (
-    <section>
-      {toggle ? (
-        <button
-          onClick={toggle}
-          aria-expanded={!collapsed}
-          className="sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b bg-muted px-4 text-left text-note font-medium hover:bg-accent"
-        >
-          {header}
-        </button>
-      ) : (
-        <h3 className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4 text-note font-medium">
-          {header}
-        </h3>
-      )}
+    <Collapsible asChild open={!collapsed} onOpenChange={() => toggle?.()}>
+      <section>
+        {toggle ? (
+          <CollapsibleTrigger className="sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b bg-muted px-4 text-left text-note font-medium hover:bg-accent">
+            {header}
+          </CollapsibleTrigger>
+        ) : (
+          <h3 className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4 text-note font-medium">
+            {header}
+          </h3>
+        )}
 
-      {!collapsed && (
-        <div className="flex flex-col border-b last:border-b-0">
-          {t.reason && (
-            <div className="flex min-h-8 items-center gap-2.5 px-4 py-1.5 text-ui">
-              <StateIcon state={e.state} muted />
-              <span className="text-muted-foreground">{t.reason}</span>
-            </div>
-          )}
-          {(t.summary || todo.length > 0) && (
-            /* What the person reads first: why, in a sentence, and what they have
-               to do. The steps below are the evidence, opened on demand. */
-            <div className="mesure flex flex-col gap-3 border-b px-4 py-3.5">
-              {t.summary && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-note text-muted-foreground">{tr('demo.why')}</span>
-                  <p className="text-lecture">{t.summary}</p>
-                </div>
-              )}
-              {todo.length > 0 && (
-                <div className="flex flex-col gap-1">
-                  <span className="text-note text-muted-foreground">{tr('demo.yourMove')}</span>
-                  <ul className="flex flex-col">
-                    {todo.map((line, i) => (
-                      <li key={i} className="flex items-start gap-2.5 py-1 text-ui">
-                        <Circle className="mt-[5px] size-2.5 shrink-0 text-trait" />
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-          {t.steps.length > 0 && (t.summary || todo.length > 0) && (
-            <div className="flex h-8 items-center px-4 text-note text-muted-foreground">{tr('demo.scenario')}</div>
-          )}
-          {t.state === 'running' && t.steps.length === 0 && (
-            <p className="px-4 py-2 text-ui text-muted-foreground">
-              {tr('demo.planning')}
-            </p>
-          )}
-          {mark && beforeTest && (
-            <div className={cn(cardClass, 'mesure mx-4 mt-3 px-3 py-2.5')}>
-              <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
-              <p className="text-lecture">{beforeTest}</p>
-            </div>
-          )}
-          {mark && <HandTest steps={t.steps} mark={mark} />}
-          {!mark && t.steps.map((x) => (
-            <StepRow
-              key={x.id}
-              x={x}
-              running={x.id === currentStepId}
-              open={openSteps[x.id] ?? x.status === 'failed'}
-              toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
-              zoom={zoom}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+        <CollapsibleContent>
+          <div className="flex flex-col border-b last:border-b-0">
+            {t.reason && (
+              <div className="flex min-h-8 items-center gap-2.5 px-4 py-1.5 text-ui">
+                <StateIcon state={e.state} muted />
+                <span className="text-muted-foreground">{t.reason}</span>
+              </div>
+            )}
+            {(t.summary || todo.length > 0) && (
+              /* What the person reads first: why, in a sentence, and what they have
+                 to do. The steps below are the evidence, opened on demand. */
+              <div className="mesure flex flex-col gap-3 border-b px-4 py-3.5">
+                {t.summary && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-note text-muted-foreground">{tr('demo.why')}</span>
+                    <p className="text-lecture">{t.summary}</p>
+                  </div>
+                )}
+                {todo.length > 0 && (
+                  <div className="flex flex-col gap-1">
+                    <span className="text-note text-muted-foreground">{tr('demo.yourMove')}</span>
+                    <ul className="flex flex-col">
+                      {todo.map((line, i) => (
+                        <li key={i} className="flex items-start gap-2.5 py-1 text-ui">
+                          <Circle className="mt-[5px] size-2.5 shrink-0 text-trait" />
+                          <span>{line}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            {t.steps.length > 0 && (t.summary || todo.length > 0) && (
+              <div className="flex h-8 items-center px-4 text-note text-muted-foreground">{tr('demo.scenario')}</div>
+            )}
+            {t.state === 'running' && t.steps.length === 0 && (
+              <p className="px-4 py-2 text-ui text-muted-foreground">
+                {tr('demo.planning')}
+              </p>
+            )}
+            {mark && beforeTest && (
+              <div className={cn(cardClass, 'mesure mx-4 mt-3 px-3 py-2.5')}>
+                <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
+                <p className="text-lecture">{beforeTest}</p>
+              </div>
+            )}
+            {mark && <HandTest steps={t.steps} mark={mark} />}
+            {!mark && t.steps.map((x) => (
+              <StepRow
+                key={x.id}
+                x={x}
+                running={x.id === currentStepId}
+                open={openSteps[x.id] ?? x.status === 'failed'}
+                toggle={() => setOpenSteps((o) => ({ ...o, [x.id]: !(o[x.id] ?? x.status === 'failed') }))}
+                zoom={zoom}
+              />
+            ))}
+          </div>
+        </CollapsibleContent>
+      </section>
+    </Collapsible>
   )
 }
 
@@ -306,10 +305,8 @@ function StepRow({
   const s = running ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
   const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
   return (
-    <div className={cn('border-b last:border-b-0', open && 'bg-accent/30')}>
-      <button
-        onClick={toggle}
-        aria-expanded={open}
+    <Collapsible open={open} onOpenChange={toggle} className={cn('border-b last:border-b-0', open && 'bg-accent/30')}>
+      <CollapsibleTrigger
         className="grid h-8 w-full grid-cols-[14px_14px_18px_minmax(0,1fr)_auto_auto] items-center gap-x-2.5 px-4 text-left hover:bg-accent/50"
       >
         <ChevronRight className={cn('size-3.5 text-trait transition-transform', open && 'rotate-90')} />
@@ -325,8 +322,8 @@ function StepRow({
         <span className="whitespace-nowrap text-right font-mono text-note tabular-nums text-muted-foreground">
           {x.duration !== null ? formatDuration(x.duration) : ''}
         </span>
-      </button>
-      {open && (
+      </CollapsibleTrigger>
+      <CollapsibleContent>
         <div className="flex flex-wrap gap-x-6 gap-y-3 pb-4 pl-[calc(16px+14px+10px+14px+10px+18px+10px)] pr-4">
           <dl className="mesure flex min-w-[16rem] flex-1 flex-col gap-2.5 text-ui">
             <div>
@@ -354,8 +351,8 @@ function StepRow({
             </button>
           )}
         </div>
-      )}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 

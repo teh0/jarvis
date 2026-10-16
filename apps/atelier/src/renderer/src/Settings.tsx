@@ -22,6 +22,7 @@ import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type PhaseAgent, type PhaseAgents, type SessionAgents } from '../../shared/models'
 import { PHASES } from '../../shared/phases'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 type SectionId =
   | 'mcp'
@@ -599,12 +600,8 @@ function Prompts(): React.JSX.Element {
         {prompts.map((r) => {
           const isExpanded = expanded === r.name
           return (
-            <div key={r.name}>
-              <button
-                onClick={() => setExpanded(isExpanded ? null : r.name)}
-                aria-expanded={isExpanded}
-                className="flex h-10 w-full items-center gap-2.5 px-3 text-left hover:bg-accent/50"
-              >
+            <Collapsible key={r.name} open={isExpanded} onOpenChange={(v) => setExpanded(v ? r.name : null)}>
+              <CollapsibleTrigger className="flex h-10 w-full items-center gap-2.5 px-3 text-left hover:bg-accent/50">
                 <ChevronRight
                   className={cn('size-3.5 shrink-0 text-trait transition-transform', isExpanded && 'rotate-90')}
                 />
@@ -620,9 +617,9 @@ function Prompts(): React.JSX.Element {
                 <span className="w-24 text-right font-mono text-note text-muted-foreground">
                   {t('settings.prompts.chars', { length: r.role.length.toLocaleString('fr-FR') })}
                 </span>
-              </button>
+              </CollapsibleTrigger>
 
-              {isExpanded && (
+              <CollapsibleContent>
                 <div className="flex flex-col gap-3 border-t px-3 py-3">
                   {r.kickoff !== '' ? (
                     <PromptBlock title={t('settings.prompts.kickoff')}>{r.kickoff}</PromptBlock>
@@ -632,8 +629,8 @@ function Prompts(): React.JSX.Element {
                   <PromptBlock title={t('settings.prompts.role')}>{r.role}</PromptBlock>
                   <PromptBlock title={t('settings.prompts.tools')}>{r.tools}</PromptBlock>
                 </div>
-              )}
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
           )
         })}
       </RowGroup>
