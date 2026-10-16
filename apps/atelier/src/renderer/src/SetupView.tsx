@@ -493,6 +493,9 @@ function Journey({
   const phases = usePhases(project, all, active?.name ?? '')
   const at = Math.max(0, chapters.findIndex((c) => c.name === (active?.name ?? name)))
   const boxes = (sketch.boxes ?? []).filter((b) => b.chapter === name)
+  // Jarvis thinking: its turn running, a command or a subagent still going.
+  const working =
+    s.busy || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   const filled = boxes.filter((b) => b.state === 'read' || b.state === 'answered').length
   return (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-6 py-6">
@@ -519,7 +522,11 @@ function Journey({
         {chapters.map((c) => {
           if (open && c.name === open.name)
             return (
-            <section key={open.name} className="anim-arrive my-2 flex flex-col gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4">
+            <section key={open.name} className={cn(
+                  'anim-arrive relative my-2 flex flex-col gap-4 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4',
+                  // While Jarvis thinks, a light runs round its edge (Theo, 2026-10-16).
+                  working && open.state === 'active' && 'contour-actif',
+                )}>
               <div className="flex items-start gap-3">
                 <span className="min-w-0 flex-1 text-[20px] leading-tight font-medium">{open.name}</span>
                 {boxes.length > 0 && (
