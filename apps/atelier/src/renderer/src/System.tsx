@@ -1,15 +1,16 @@
 import { useState } from 'react'
-import { MessagesSquare, Plus } from '@/components/design/icons'
+import { Cpu, FolderGit2, House, ListTodo, MessagesSquare, Moon, Plus, Rocket, Search, SquareTerminal, Wallet } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { Card } from '@/components/ui/card'
-import { STATES, StateLabel, type StateName } from '@/components/design/state'
+import { STATES, StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import LivingField from './LivingField'
 import Shade from './Shade'
 import SceneAsk from './SceneAsk'
 import { Words } from './ChatThread'
+import logo from './assets/jarvis-logo.png'
 
 /**
  * Jarvis's design system, in Jarvis itself while it is being built (Theo, 2026-10-16: « il faut qu'on
@@ -227,110 +228,173 @@ function Pair({ label, tools, children }: { label: string; tools?: React.ReactNo
 }
 
 /**
- * The window as a dashboard (Theo, 2026-10-16: the frame must break with « l'UI d'avant »), a mockup
- * to judge before the real frame changes: the window cut by a grid of hairlines with small crosses
- * where they meet, as on a technical drawing; a numbered navigation in Martian Mono; each panel's
- * title set in its own line, its figure at the end of it, like a drawing's title block; readings in
- * the corners, as a HUD's coordinates; the work in the middle, clear.
+ * The window's frame, in between (Theo, 2026-10-16: the dashboard was « trop dans le minimalisme. Pas
+ * un icon, pas un logo. Les champs ne sont pas cadrés »; he kept « les petits croisements avec le + »):
+ * a mockup to judge before the real frame changes. Glass panels floating on the background with air
+ * between them, each titled in its own frame line with its icon, small crosses at their corners like
+ * registration marks; the rail with its icons, names and project logos, the current one framed; the
+ * fields framed, their name in their frame; Jarvis's logo and the project's at the top; the status bar.
  */
 function Board(): React.JSX.Element {
-  const nav = ['Accueil', 'Discussion', 'Tickets', 'Livraisons', 'Projets', 'Budget']
-  const line = 'border-foreground/[0.12]'
+  const nav: [typeof House, string][] = [
+    [House, 'Accueil'],
+    [MessagesSquare, 'Discussion'],
+    [ListTodo, 'Tickets'],
+    [Rocket, 'Livraisons'],
+    [FolderGit2, 'Projets'],
+    [Wallet, 'Budget'],
+  ]
   return (
-    <div className="relative grid h-[560px] grid-cols-[196px_minmax(0,1fr)_260px] grid-rows-[40px_minmax(0,1fr)_30px] bg-background font-sans text-foreground">
-      {/* The crosses where the lines meet. */}
-      {[
-        ['196px', '40px'],
-        ['calc(100% - 260px)', '40px'],
-        ['196px', 'calc(100% - 30px)'],
-        ['calc(100% - 260px)', 'calc(100% - 30px)'],
-      ].map(([x, y]) => (
-        <span key={`${x}${y}`} aria-hidden className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] leading-none text-foreground/40" style={{ left: x, top: y }}>
-          +
-        </span>
-      ))}
-      {/* Top: readings in the corners. */}
-      <div className={cn('flex items-center border-r border-b px-4 font-display text-micro tracking-tight text-muted-foreground', line)}>JARVIS · 0.1</div>
-      <div className={cn('flex items-center gap-6 border-b px-5 font-display text-micro tracking-tight text-muted-foreground', line)}>
-        <span>
-          basta <span className="text-foreground">/ choix de fruit préféré</span>
-        </span>
+    <div className="grid h-[600px] grid-cols-[220px_minmax(0,1fr)_260px] grid-rows-[40px_minmax(0,1fr)_28px] gap-x-2.5 gap-y-2 bg-surface-cadre p-2.5 text-foreground">
+      {/* Top: Jarvis, the project, the page; the search framed. */}
+      <div className="col-span-3 flex items-center gap-3 px-1">
+        <img src={logo} alt="" className="size-6" />
+        <span className="font-display text-note tracking-tight">Jarvis</span>
+        <span className="text-foreground/25">/</span>
+        <ProjectBadge letter="b" />
+        <span className="text-ui">basta</span>
+        <span className="text-foreground/25">/</span>
+        <span className="text-ui text-muted-foreground">Choix de fruit préféré</span>
         <span className="flex-1" />
-        <span className="flex items-center gap-2 border-b border-foreground/20 pb-0.5 font-sans text-note">
-          Aller à un ticket, une commande… <span className="font-mono text-micro">⌘K</span>
-        </span>
+        <Field label="Aller à" className="w-80">
+          <Search className="size-3.5 text-muted-foreground" />
+          <span className="flex-1 text-note text-muted-foreground">un ticket, une commande…</span>
+          <span className="font-mono text-micro text-muted-foreground">⌘K</span>
+        </Field>
+        <span className="flex-1" />
+        <Moon className="size-4 text-muted-foreground" />
       </div>
-      <div className={cn('flex items-center justify-between border-b border-l px-4 font-display text-micro tracking-tight text-muted-foreground', line)}>
-        <span>16.10 · 15:42</span>
-        <span>1 017 Mo</span>
-      </div>
-      {/* Left: the numbered navigation. */}
-      <nav className={cn('flex flex-col gap-0.5 border-r py-4', line)}>
-        {nav.map((n, k) => (
-          <span key={n} className={cn('flex h-7 items-center gap-3 px-4 text-ui', k === 1 ? 'text-foreground' : 'text-muted-foreground')}>
-            <span className={cn('h-px w-3', k === 1 ? 'bg-foreground' : 'bg-transparent')} />
-            <span className="font-display text-micro tracking-tight text-muted-foreground">{String(k + 1).padStart(2, '0')}</span>
-            {n}
-          </span>
-        ))}
-        <span className="mt-5 flex items-center gap-2 px-4 font-display text-micro tracking-tight text-muted-foreground">
-          Discussions <span className={cn('h-px flex-1 bg-foreground/[0.12]')} /> 3
-        </span>
-        {['Choix de fruit préféré', 'Nouvelle discussion', 'Catalogue recettes'].map((d, k) => (
-          <span key={d} className={cn('truncate px-4 py-1 pl-10 text-ui', k === 0 ? 'text-foreground' : 'text-muted-foreground')}>
-            {d}
-          </span>
-        ))}
-      </nav>
-      {/* Middle: the work, clear. */}
-      <main className="flex min-w-0 flex-col">
-        <div className="flex h-9 shrink-0 items-end gap-6 px-6 text-ui">
-          <span className="border-b border-foreground pb-1.5 text-foreground">Session</span>
-          <span className="pb-1.5 text-muted-foreground">Modifs</span>
-          <Plus className="mb-2 size-3.5 text-muted-foreground" />
-        </div>
-        <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-end gap-4 px-6 pb-6">
-          <p className="max-w-[80%] text-[19px] leading-[1.45]">Ça marche. Je reste dispo : fais-moi signe quand tu veux qu'on attaque quelque chose sur basta.</p>
-          <p className="max-w-[70%] self-end text-[17px] text-foreground/65">on regarde le board ?</p>
-          <div className="flex items-end gap-4 border-b border-foreground/15 pb-2">
-            <span className="mb-[0.5em] size-2.5 bg-foreground/70" />
-            <span className="flex-1 text-[17px] text-muted-foreground/60">Écris à Jarvis…</span>
-            <span className="mb-0.5 font-display text-note text-foreground">Envoyer ↵</span>
-          </div>
-        </div>
-      </main>
-      {/* Right: panels, each titled in its own line. */}
-      <aside className={cn('flex flex-col gap-6 border-l px-4 py-4', line)}>
-        {[
-          ['Ce qui t\'attend', '0', ['Rien ne t\'attend.']],
-          ['En cours', '1', ['BAS-5 · Section recettes similaires']],
-          ['Livraisons', '4', ['Livraison du 15 octobre', 'Livraison du 14 octobre']],
-        ].map(([title, n, rows]) => (
-          <section key={title as string} className="flex flex-col gap-1.5">
-            <span className="flex items-center gap-2 font-display text-micro tracking-tight text-muted-foreground">
-              {title as string} <span className="h-px flex-1 bg-foreground/[0.12]" /> {n as string}
-            </span>
-            {(rows as string[]).map((r) => (
-              <span key={r} className="truncate text-ui text-foreground/85">
-                {r}
+      {/* Left: the rail, with its icons and the projects' logos. */}
+      <div className="flex min-h-0 flex-col gap-4">
+        <Panel icon={House} title="Jarvis">
+          <div className="flex flex-col gap-0.5">
+            {nav.map(([Icon, n], k) => (
+              <span
+                key={n}
+                className={cn(
+                  'flex h-8 items-center gap-2.5 rounded-md border px-2.5 text-ui',
+                  k === 1 ? 'border-foreground/20 bg-foreground/[0.04] text-foreground' : 'border-transparent text-muted-foreground',
+                )}
+              >
+                <Icon className="size-4" />
+                {n}
               </span>
             ))}
-          </section>
-        ))}
-      </aside>
+          </div>
+        </Panel>
+        <Panel icon={MessagesSquare} title="Discussions" count="3">
+          <div className="flex flex-col gap-0.5">
+            {['Choix de fruit préféré', 'Nouvelle discussion', 'Catalogue recettes'].map((d, k) => (
+              <span key={d} className={cn('flex h-7 items-center gap-2 px-1 text-ui', k === 0 ? 'text-foreground' : 'text-muted-foreground')}>
+                <ProjectBadge letter="b" />
+                <span className="truncate">{d}</span>
+              </span>
+            ))}
+          </div>
+        </Panel>
+      </div>
+      {/* Middle: the work, in its panel; tabs framed; the message box framed. */}
+      <Panel icon={MessagesSquare} title="Discussion" count="basta" className="min-h-0" fill>
+        <div className="flex h-full flex-col">
+          <div className="flex items-center gap-1 self-start rounded-md border border-foreground/15 p-0.5 text-ui">
+            <span className="rounded-[4px] bg-foreground/[0.08] px-2.5 py-0.5 text-foreground">Session</span>
+            <span className="px-2.5 py-0.5 text-muted-foreground">Modifs</span>
+          </div>
+          <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col justify-end gap-4 pt-4">
+            <p className="max-w-[80%] text-[19px] leading-[1.45]">Ça marche. Je reste dispo : fais-moi signe quand tu veux qu'on attaque quelque chose sur basta.</p>
+            <p className="max-w-[70%] self-end text-[17px] text-foreground/65">on regarde le board ?</p>
+            <Field label="Écrire à Jarvis" className="py-2.5">
+              <span className="flex-1 text-[17px] text-muted-foreground/60">Écris à Jarvis…</span>
+              <span className="rounded-md bg-foreground px-2.5 py-1 font-display text-note text-background">Envoyer ↵</span>
+            </Field>
+          </div>
+        </div>
+      </Panel>
+      {/* Right: the context, with icons. */}
+      <Panel icon={ListTodo} title="Contexte">
+        <div className="flex flex-col gap-2.5 text-ui">
+          <span className="flex items-center gap-2.5">
+            <ProjectBadge letter="b" /> basta
+          </span>
+          <span className="flex items-center gap-2.5 text-muted-foreground">
+            <FolderGit2 className="size-4" /> main · propre
+          </span>
+          <span className="flex items-center gap-2.5">
+            <StateIcon state="todo" size={14} /> BAS-4 · à faire
+          </span>
+          <span className="flex items-center gap-2.5 text-muted-foreground">
+            <SquareTerminal className="size-4" /> 1 session
+          </span>
+        </div>
+      </Panel>
       {/* Bottom: the status bar. */}
-      <div className={cn('col-span-3 flex items-center gap-5 border-t px-4 font-display text-micro tracking-tight text-muted-foreground', line)}>
+      <div className="col-span-3 flex items-center gap-5 px-1 text-note text-muted-foreground">
         <span className="text-foreground/80">Claude</span>
         <span className="flex items-center gap-2">
-          session <Progress value={13} className="w-14" /> 13 %
+          Session <Progress value={13} className="w-14" /> <span className="font-mono">13 %</span>
         </span>
         <span className="flex items-center gap-2">
-          semaine <Progress value={45} className="w-14" /> 45 %
+          Semaine <Progress value={45} className="w-14" /> <span className="font-mono">45 %</span>
         </span>
         <span className="flex-1" />
-        <span>0 session</span>
-        <span>17f62cd</span>
+        <span className="flex items-center gap-1.5">
+          <Cpu className="size-3.5" /> 963 Mo
+        </span>
+        <span className="font-mono">0.1.0 · 17f62cd</span>
       </div>
     </div>
   )
+}
+
+/** A glass panel, titled in its own top line with its icon, small crosses at its four corners. */
+function Panel({
+  icon: Icon,
+  title,
+  count,
+  className,
+  fill = false,
+  children,
+}: {
+  icon: typeof House
+  title: string
+  count?: string
+  className?: string
+  fill?: boolean
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <fieldset className={cn('relative min-w-0 rounded-md border border-black/[0.09] bg-black/[0.015] px-3 pt-1 pb-3 dark:border-white/[0.09] dark:bg-white/[0.02]', fill && 'flex flex-col', className)}>
+      <legend className="flex items-center gap-1.5 px-1.5 font-display text-micro tracking-tight text-muted-foreground">
+        <Icon className="size-3.5" />
+        {title}
+        {count && <span className="text-foreground/40">· {count}</span>}
+      </legend>
+      {[
+        '-top-[7px] -left-[5px]',
+        '-top-[7px] -right-[5px]',
+        '-bottom-[7px] -left-[5px]',
+        '-bottom-[7px] -right-[5px]',
+      ].map((at) => (
+        <span key={at} aria-hidden className={cn('pointer-events-none absolute font-mono text-[11px] leading-none text-foreground/35', at)}>
+          +
+        </span>
+      ))}
+      <div className={cn(fill && 'min-h-0 flex-1')}>{children}</div>
+    </fieldset>
+  )
+}
+
+/** A framed field, its name set in its frame. */
+function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <fieldset className={cn('flex items-center gap-2.5 rounded-md border border-foreground/15 bg-foreground/[0.03] px-3 pb-1.5', className)}>
+      <legend className="px-1 font-display text-micro tracking-tight text-muted-foreground">{label}</legend>
+      {children}
+    </fieldset>
+  )
+}
+
+/** A project's logo, as the sidebar shows it: a small square of its colour with its letter. */
+function ProjectBadge({ letter }: { letter: string }): React.JSX.Element {
+  return <span className="flex size-4 shrink-0 items-center justify-center rounded-[4px] bg-violet-600 font-display text-[9px] text-white">{letter}</span>
 }
