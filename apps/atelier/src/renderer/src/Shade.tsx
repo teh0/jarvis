@@ -430,7 +430,7 @@ export default function Shade({
       const jitter = (seed - Math.floor(seed) - 0.5) * 50
       const front = wave.r * (0.7 + 0.6 * lobe) + jitter
       const ring = Math.exp(-(((d - front) / (55 + 50 * lobe)) ** 2))
-      return Math.min(1, t + ring * work * (0.45 + 0.6 * t))
+      return Math.min(1, t + ring * work * (0.2 + 0.3 * t))
     }
     const raw = (x: number, y: number): number => {
       const X = x / 230
@@ -592,7 +592,8 @@ export default function Shade({
       // his Mac's): half as much light again there.
       const dense = ratio >= 2 ? 1.5 : 1
       // The whole terrain breathes with the wave while it works: brighter as each wave leaves.
-      const heartbeat = 1 + 0.8 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
+      // Discreet (Theo: « trop lumineux, les yeux vont se fatiguer »): a third brighter at most.
+      const heartbeat = 1 + 0.35 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
       const top = (s.busy ? 0.14 : 0.09) * strength * dense * heartbeat
       if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
