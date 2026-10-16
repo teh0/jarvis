@@ -321,7 +321,8 @@ export default function Shade({
         // état idle se transforme en ampoule », one being, not two). Each of its cells flies to one
         // of the terrain's cells, still lit, and it's its landing that lights that cell again.
         held = false
-        landed.fill(0)
+        // What stayed around the body is where the terrain starts again.
+        landed.fill(RESIDUAL)
         const cols = Math.ceil(w / CELL)
         const cells: { x: number; y: number; k: number; v: number }[] = []
         for (let y = 0; y < h; y += CELL)
@@ -363,6 +364,8 @@ export default function Shade({
     // Whether the terrain has poured into a body: it is gone while it's there. `landed`, each terrain
     // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
+    /** How much of the terrain stays around the body: the rest poured into it. */
+    const RESIDUAL = 0.3
     // The mouse over it, in the canvas's pixels (Theo, 2026-10-16: « quand on passe la souris dessus,
     // il se divise à l'emplacement pour se reconstituer, comme une forme organique »): the cells near
     // it part, and come back together once it has gone.
@@ -417,7 +420,13 @@ export default function Shade({
     }
     const field = (x: number, y: number): number => {
       if (depth) {
-        if (held) return 0
+        // While it's a body, a little of the terrain stays all around, faint, each cell flickering at
+        // its own pace (Theo, 2026-10-16: « montrer que Jarvis est une forme organique chaotique »).
+        if (held) {
+          const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+          const own = seed - Math.floor(seed)
+          return raw(x, y) * RESIDUAL * (still ? 1 : 0.55 + 0.45 * Math.sin(clock * (0.8 + own * 2.4) + own * 40))
+        }
         const k = Math.floor(y / CELL) * landedCols + Math.floor(x / CELL)
         return raw(x, y) * (landed[k] ?? 1)
       }
