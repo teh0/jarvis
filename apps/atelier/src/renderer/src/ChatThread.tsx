@@ -948,8 +948,6 @@ function Scene({
   const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
   const turn = s.items.slice(lastYou + 1)
   // The question stays in its window while the window closes.
-  const lastAsk = useRef(ask)
-  if (ask) lastAsk.current = ask
 
   // Jarvis's messages in this turn, by rank: the one being written and the message it becomes share
   // the rank, so the same words stay on screen. Written before your eyes, a message keeps arriving
@@ -987,7 +985,7 @@ function Scene({
     ]
   }
   // A question answered: an exchange like the others — Jarvis's question on the left, your answer on
-  // the right — rather than a framed card. While it waits, it lives in its window.
+  // the right — rather than a framed card. While it waits, it's at the end of the conversation.
   const asked = (w: Extract<ChatItem, { kind: 'question' }>): React.JSX.Element[] =>
     w.call.status === 'running'
       ? []
@@ -1039,32 +1037,22 @@ function Scene({
             {blocks(before, 18)}
             {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
             {[...blocks(turn, 18), ...(writing ? [big(s.streaming, writing, true)] : [])]}
-            {ask && <p className="anim-arrive self-end text-[16px] text-etat-attention-texte">{t('chatView.scene.answerThere')} →</p>}
+            {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
+                « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
+            {ask && (
+              <div className="anim-arrive mt-2 flex flex-col gap-3">
+                <span className="flex items-center gap-2 font-display text-note tracking-tight text-muted-foreground">
+                  <StateIcon state="waitingOnYou" size={12} />
+                  {t('chatView.scene.asks')}
+                </span>
+                <QuestionCard key={ask.qid} ask={ask} folderId={folder} bare />
+              </div>
+            )}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
           </div>
         </div>
         <div className="relative">{composer}</div>
       </div>
-      {/* Where you answer, slid in from the right. Its inside keeps its width
-          while it opens, so nothing reflows; the words beside it re-centre as it grows. */}
-      <aside
-        aria-hidden={!ask}
-        className={cn(
-          'relative z-10 h-full shrink-0 overflow-hidden transition-[width,opacity] duration-700 ease-[cubic-bezier(0.2,0.8,0.2,1)]',
-          ask ? 'w-[min(46%,600px)] opacity-100' : 'pointer-events-none w-0 opacity-0',
-        )}
-      >
-        {/* Of the scene, not a panel: the same dark, no frame — only a little air from the words. */}
-        <div className="flex h-full w-[min(46vw,600px)] flex-col">
-          <p className="flex shrink-0 items-center gap-2 px-8 pt-10 pb-5 font-display text-note tracking-tight text-muted-foreground">
-            <StateIcon state="waitingOnYou" size={12} />
-            {t('chatView.scene.asks')}
-          </p>
-          <div className="min-h-0 flex-1 overflow-y-auto px-8 pb-8">
-            {lastAsk.current && <QuestionCard key={lastAsk.current.qid} ask={lastAsk.current} folderId={folder} bare />}
-          </div>
-        </div>
-      </aside>
     </div>
   )
 }
