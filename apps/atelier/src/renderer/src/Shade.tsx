@@ -416,11 +416,20 @@ export default function Shade({
     // terrain, a heartbeat (Theo, 2026-10-16: « je ne sais pas que Jarvis travaille »). `work` rises
     // and falls smoothly; the wave's radius is set each frame.
     let work = 0
-    const wave = { x: 0, y: 0, r: 0 }
+    const wave = { x: 0, y: 0, r: 0, n: 0 }
     const beat = (x: number, y: number, t: number): number => {
       if (work < 0.01) return t
-      const d = Math.hypot(x - wave.x, y - wave.y)
-      const ring = Math.exp(-(((d - wave.r) / 80) ** 2))
+      // Not a circle (Theo: « un peu irrégulière »): its front runs further in some directions than
+      // others — another shape at each beat —, and each cell catches it a little early or late.
+      const dx = x - wave.x
+      const dy = y - wave.y
+      const d = Math.hypot(dx, dy)
+      const a = Math.atan2(dy, dx)
+      const lobe = noise(Math.cos(a) * 1.4 + wave.n * 3.1, Math.sin(a) * 1.4 + wave.n * 1.7)
+      const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
+      const jitter = (seed - Math.floor(seed) - 0.5) * 50
+      const front = wave.r * (0.7 + 0.6 * lobe) + jitter
+      const ring = Math.exp(-(((d - front) / (55 + 50 * lobe)) ** 2))
       return Math.min(1, t + ring * work * (0.45 + 0.6 * t))
     }
     const raw = (x: number, y: number): number => {
@@ -477,6 +486,7 @@ export default function Shade({
       wave.x = w * across
       wave.y = h * rise
       wave.r = (((now / 1000) % 2.4) / 2.4) * Math.hypot(w, h) * 0.7
+      wave.n = Math.floor(now / 2400)
       pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
       // At work it stirs, but stays airy: a terrain that fills everything reads as nothing happening.
       swell += ((s.busy ? 0.04 : 0) - swell) * dt
