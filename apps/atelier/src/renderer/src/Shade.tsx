@@ -595,11 +595,30 @@ export default function Shade({
       // Discreet (Theo: « trop lumineux, les yeux vont se fatiguer »): a third brighter at most.
       const heartbeat = 1 + 0.35 * work * Math.exp(-(((now / 1000) % 2.4) / 2.4) * 5)
       const top = (s.busy ? 0.14 : 0.09) * strength * dense * heartbeat
+      // Around the body as it stands this frame, the terrain left behind goes dark: the body reads
+      // against the dark, not against its own matter (Theo: « difficilement distinguable »).
+      const haloCols = Math.ceil(w / CELL)
+      const halo = new Float32Array(haloCols * Math.ceil(h / CELL) + haloCols)
+      if (depth && held)
+        for (const m of movers) {
+          if (m.free || m.a < 0.3) continue
+          const ci = Math.floor((m.tx + m.ox) / CELL)
+          const cj = Math.floor((m.ty + m.oy) / CELL)
+          for (let dj = -3; dj <= 3; dj++)
+            for (let di = -3; di <= 3; di++) {
+              const ii = ci + di
+              const jj = cj + dj
+              if (ii < 0 || jj < 0 || ii >= haloCols) continue
+              const k = jj * haloCols + ii
+              if (k >= halo.length) continue
+              halo[k] = Math.max(halo[k], 1 - Math.hypot(di, dj) / 4.2)
+            }
+        }
       if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-            const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1)
+            const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1) * (1 - 0.92 * (halo[Math.floor(y / CELL) * haloCols + Math.floor(x / CELL)] ?? 0))
             if (v < 0.006) continue
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
@@ -694,7 +713,7 @@ export default function Shade({
         }
         for (const [k, v] of near) {
           // In the half-dark behind the words (Theo: « plus discret »): no brighter than the terrain's best.
-          g.globalAlpha = Math.min(1, top * (motif === 'bars' ? 2.2 : 0.9) * v.lum)
+          g.globalAlpha = Math.min(1, top * (motif === 'bars' ? 2.2 : 1.1) * v.lum)
           bodyCell((k % cols) * CELL, Math.floor(k / cols) * CELL, v.lum)
         }
       } else
