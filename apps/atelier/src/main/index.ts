@@ -353,10 +353,10 @@ function createWindow(): void {
     backgroundColor: '#F9FAFC',
     title: APP_NAME,
     titleBarStyle: 'hiddenInset',
-    // The traffic lights are centered in a 44 px bar: (44 − 12) / 2 = 16.
+    // The traffic lights are centered in the 40 px bar (h-10): (40 − 12) / 2 = 14.
     // Higher up, they touched the window's rounded corner and the system
     // clipped one — we don't stick them to the corner, we center them.
-    trafficLightPosition: { x: 20, y: 16 },
+    trafficLightPosition: { x: 20, y: 14 },
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.mjs'),
       sandbox: false,

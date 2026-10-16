@@ -391,7 +391,8 @@ export default function App(): React.JSX.Element {
         </div>
 
         <span className="ml-1.5 flex select-none items-center gap-2 text-ui font-medium text-muted-foreground">
-          <JarvisMark size={14} className="text-foreground" />
+          {/* Its weight sits low (two cells at the bottom): raised a pixel to look level with the word. */}
+          <JarvisMark size={14} className="-translate-y-px text-foreground" />
           {t('app.appName')}
         </span>
 
