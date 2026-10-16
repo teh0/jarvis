@@ -901,8 +901,8 @@ function Composer({
  * une discussion »), on black whatever the theme (« un fond noir avec du texte qui défile et une forme
  * organique en fond, dans la pénombre »): behind, a shape in the half-dark that stirs while Jarvis
  * works (Shade.tsx); the words scroll up and fade into the dark at the top. In front, what is said:
- * Jarvis's last answer large, word by word as it comes — a fade and a slight rise, its size never
- * changing; yours smaller, on the right; what was said before, smaller and fainter. What Jarvis does
+ * Jarvis's words in this turn large, word by word as they come — a fade and a slight rise, their size
+ * never changing; yours smaller, on the right; what was said before, smaller and fainter. What Jarvis does
  * folds into one line under what it said, opened in place (a panel on the right was tried: removed).
  */
 function Scene({
@@ -929,26 +929,22 @@ function Scene({
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
   const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
   const turn = s.items.slice(lastYou + 1)
-  const lastSaid = [...turn].reverse().find((x) => x.kind === 'ai')?.id ?? null
 
-  // A streamed answer arrives word by word; one that lands whole, word after word.
-  const streamed = useRef(false)
-  if (s.streaming) streamed.current = true
-  useEffect(() => {
-    streamed.current = false
-  }, [you?.id])
-  const big = (text: string, id: string | null): React.JSX.Element => (
-    <Words
-      // One per turn: a streamed answer and the message it becomes share it, a new turn starts afresh.
-      key={`current:${you?.id ?? ''}`}
-      text={text}
-      size={22}
-      reveal={s.streaming ? 'stream' : id && !known.has(id) && !streamed.current ? 'stagger' : 'none'}
-      ctx={ctx}
-    />
+  // Jarvis's messages in this turn, by rank: the one being written and the message it becomes share
+  // the rank, so the same words stay on screen. Written before your eyes, a message keeps arriving
+  // word by word to its end — even once it has landed; one that lands whole comes word after word.
+  const rankOf = new Map(turn.filter((x) => x.kind === 'ai').map((x, k) => [x.id, k]))
+  const keyOf = (rank: number): string => `said:${you?.id ?? ''}:${rank}`
+  const streamed = useRef(new Set<string>())
+  const writing = s.streaming ? keyOf(rankOf.size) : null
+  if (writing) streamed.current.add(writing)
+  const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
+    <Words key={key} text={text} size={22} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
   )
-  const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element =>
-    item.id === lastSaid && !s.streaming ? big(item.text, item.id) : <Words key={item.id} text={item.text} size={size} reveal="none" ctx={ctx} />
+  const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
+    const rank = rankOf.get(item.id)
+    return rank === undefined ? <Words key={item.id} text={item.text} size={size} reveal="none" ctx={ctx} /> : big(item.text, keyOf(rank), !known.has(item.id))
+  }
   // A step's work under what it said: its tools and agents in one line opened in place, the rest as is.
   const work = (b: Extract<Block, { kind: 'step' }>): React.JSX.Element[] => {
     const folded = b.work.filter((w) => FOLDABLE.includes(w.kind))
@@ -986,7 +982,7 @@ function Scene({
             {before.length > 0 && <div className="flex flex-col gap-4 opacity-55 transition-opacity hover:opacity-100">{blocks(before, 15)}</div>}
             {/* The turn being lived: your words, then Jarvis's, the last ones large. */}
             {you && <You key={you.id} text={you.text} size={19} fresh={!known.has(you.id)} />}
-            {[...blocks(turn, 17), ...(s.streaming ? [big(s.streaming, null)] : [])]}
+            {[...blocks(turn, 22), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
           </div>
