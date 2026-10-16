@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { type AskQuestion, Inline, optionLabel, splitContext, splitCost, splitQuestion } from './AskView'
+import StackLogo, { hasLogo } from './StackLogo'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -37,12 +38,13 @@ export default function SceneAsk({
 }): React.JSX.Element {
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
   const multi = q.multiSelect === true && !q.input
-  const [chosen, setChosen] = useState(optionLabel(q.options[recommended]?.label ?? ''))
+  const field = q.input
+  // Beside a field, nothing picked ahead: the proposals are ways out, the field the question.
+  const [chosen, setChosen] = useState(field ? '' : optionLabel(q.options[recommended]?.label ?? ''))
   const [many, setMany] = useState<string[]>(() => q.options.filter((o) => o.recommended === true).map((o) => optionLabel(o.label)))
   const [own, setOwn] = useState('')
   const [detail, setDetail] = useState(false)
-  const field = q.input
-  const answer = field ? own.trim() : own.trim() || (multi ? many.join(' · ') : chosen)
+  const answer = own.trim() || (multi ? many.join(' · ') : chosen)
   const { question, context } = splitQuestion(q)
   const fromContext = splitContext(context)
   const lead = q.lead?.trim() || fromContext.lead
@@ -107,7 +109,7 @@ export default function SceneAsk({
         )}
       </div>
 
-      {!field && (
+      {q.options.length > 0 && (
         <RadioGroup
           // Several answers: checkboxes in the same rows; one: the group, arrows move through it.
           value={multi || own.trim() ? '' : chosen}
@@ -128,6 +130,12 @@ export default function SceneAsk({
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn('text-[16px] leading-snug transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/55 group-hover:text-foreground/85')}>
+                    {/* A technology shows its logo before its name. */}
+                    {(o.stacks ?? []).filter(hasLogo).map((st) => (
+                      <span key={st} className="mr-2 inline-block align-[-3px]">
+                        <StackLogo stack={st} size={16} />
+                      </span>
+                    ))}
                     <Inline text={name} />
                     {o.recommended && <span className="ml-3 align-middle font-display text-micro tracking-tight text-muted-foreground">{t('questionDialog.recommended')}</span>}
                   </span>

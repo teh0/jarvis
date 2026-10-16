@@ -13,7 +13,8 @@ import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
 import Changes from './Changes'
-import { AskView, Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
+import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
+import SceneAsk from './SceneAsk'
 import StackLogo, { hasLogo } from './StackLogo'
 import Shade, { useMotif } from './Shade'
 import { useChat } from './useChat'
@@ -372,34 +373,16 @@ function Interview({
           ))}
 
           {q ? (
-            <div key={`${ask?.qid}:${i}`} className="flex flex-col gap-3">
-              <span className="font-mono text-note text-muted-foreground">
-                {[q.header, ask && ask.questions.length > 1 ? `${i + 1}/${ask.questions.length}` : ''].filter(Boolean).join(' · ')}
-              </span>
-              <div className="max-w-[86%]">
-                <Words text={questionParts(q).question} size={20} reveal="stagger" ctx={ctx} />
-              </div>
-              {questionParts(q).lead && (
-                <p className="anim-arrive max-w-[86%] text-lecture text-muted-foreground">
-                  <Inline text={questionParts(q).lead} />
-                </p>
-              )}
-              <div className="anim-arrive mt-1">
-                <AskView
-                  key={`${ask?.qid}:${i}`}
-                  bare
-                  q={q}
-                  position={i + 1}
-                  total={ask?.questions.length ?? 1}
-                  initial={answers[i] ?? ''}
-                  onAnswer={answer}
-                  secondary={{
-                    label: t('creation.question.skip'),
-                    run: () => answer(skippedAnswer(q)),
-                  }}
-                />
-              </div>
-            </div>
+            // The question as the discussion shows it (Theo, 2026-10-16: « j'aimais bien l'interface de
+            // la page discussion »): large, each choice a line after a cell, no frame.
+            <SceneAsk
+              key={`${ask?.qid}:${i}`}
+              q={q}
+              position={i + 1}
+              total={ask?.questions.length ?? 1}
+              onAnswer={answer}
+              onSkip={() => answer(skippedAnswer(q))}
+            />
           ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
             <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
           ) : done ? (
