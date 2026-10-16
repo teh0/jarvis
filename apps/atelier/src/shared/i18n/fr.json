@@ -307,6 +307,8 @@
     "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet",
     "back": "Précédente",
+    "doneEyebrow": "Mise en place terminée",
+    "readyTitle": "{{name}} est prêt pour Jarvis.",
     "stage": "Étape {{n}} sur {{total}}",
     "stageDone": "Étape finie : {{name}}",
     "next": "Suivante",

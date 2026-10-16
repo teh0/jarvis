@@ -125,6 +125,7 @@ export default function SetupView({
           <Interview
             chatKey={session.key}
             project={project.path}
+            projectName={project.name}
             cwd={session.cwd}
             folder={session.folder}
             ask={asks[0] ?? null}
@@ -241,9 +242,11 @@ function Interview({
   onResume,
   onClose,
   finish,
+  projectName,
 }: {
   chatKey: string
   project: string
+  projectName: string
   cwd: string
   folder: string
   ask: Ask | null
@@ -321,7 +324,7 @@ function Interview({
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
       {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
-      <Shade activity={activity} busy={working} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? ''} depth />
+      <Shade activity={activity} busy={working || done} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? (done ? '🚀' : '')} depth />
       {/* The interview, one question at a time (Theo, 2026-10-16), its choices right there; the ones
           already sent are behind « Précédente ». */}
       {stage && (
@@ -381,17 +384,35 @@ function Interview({
           ) : sketch.chapters.some((c) => c.name === 'Créer' && c.state === 'active') ? (
             <SkeletonLaying s={sketch} doing={s.busy ? doing : ''} />
           ) : done ? (
-            <div className="flex flex-col gap-3">
-              <p className="text-[20px] leading-[28px] font-semibold">{t('setupView.ready')}</p>
-              {first && (
-                <p className="max-w-[72ch] text-lecture text-muted-foreground">
-                  <Inline text={first} />
-                </p>
-              )}
+            // The end, as a moment (Theo, 2026-10-16: « il pourrait être plus sexy »): what was done,
+            // chapter by chapter, then applying it as the one thing left to do.
+            <div className="anim-arrive flex flex-col gap-7">
+              <div className="flex flex-col gap-3">
+                <span className="font-mono text-note text-muted-foreground">{t('setupView.doneEyebrow')}</span>
+                <h1 className="text-[44px] leading-[1.08] font-medium tracking-[-0.02em]">{t('setupView.readyTitle', { name: projectName })}</h1>
+                {first && (
+                  <p className="max-w-[60ch] text-lecture text-muted-foreground">
+                    <Inline text={first} />
+                  </p>
+                )}
+              </div>
+              <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+                {sketch.chapters
+                  .filter((c) => c.state === 'done')
+                  .map((c, k) => (
+                    <div key={c.name} className="anim-arrive flex items-start gap-2.5" style={{ animationDelay: `${k * 80}ms` }}>
+                      <StateIcon state="done" size={13} className="mt-[4px] shrink-0" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-ui text-foreground">{c.name}</span>
+                        {c.note && <span className="text-note text-muted-foreground">{c.note}</span>}
+                      </span>
+                    </div>
+                  ))}
+              </div>
               {finish}
-              <Button size="sm" variant={finish ? 'ghost' : 'default'} className="mt-2 self-start" onClick={onClose}>
-                {t('setupView.toProject')}
-              </Button>
+              <button type="button" onClick={onClose} className="self-start text-ui text-muted-foreground hover:text-foreground">
+                {t('setupView.toProject')} →
+              </button>
             </div>
           ) : (
             <div className="flex flex-col gap-2">
@@ -575,7 +596,7 @@ function ApplyBar({
     })
   }
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-white/[0.1] px-4 py-3 text-ui">
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.12] bg-white/[0.03] px-5 py-4 text-ui backdrop-blur-md">
       {applied !== null && changed === 0 ? (
         <>
           <StateIcon state="done" size={14} />
@@ -609,10 +630,13 @@ function ApplyBar({
           <span className={cn('min-w-0 flex-1', failure && 'text-etat-danger-texte')}>
             {step === 'applying' ? t('setupView.applying') : failure || t('setupView.changedCount', { count: changed })}
           </span>
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onSee}>
+          {/* The buttons on their own line, under what they apply. */}
+          <span className="basis-full" />
+          <span className="flex-1" />
+          <Button variant="ghost" size="sm" className="h-8 text-ui" onClick={onSee}>
             {t('setupView.seeChanges')}
           </Button>
-          <Button size="sm" className="h-7 text-ui" disabled={step === 'applying'} onClick={confirm}>
+          <Button className="h-9 px-4 text-ui" disabled={step === 'applying'} onClick={confirm}>
             {t('setupView.applyChanges')}
           </Button>
         </>
