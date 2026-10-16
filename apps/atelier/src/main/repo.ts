@@ -142,7 +142,9 @@ export async function branchStats(cwd: string): Promise<BranchStats | null> {
  * local one, and their common ancestor with HEAD. Same point as a PR's.
  */
 async function findMergeBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
-  const name = await defaultBranch(cwd)
+  // Not `defaultBranch` alone: without a remote it answers with the current branch, the very one we
+  // measure (a new project's setup branch then showed nothing to apply).
+  const name = (await baseRef(cwd).catch(() => '')).replace(/^origin\//, '') || (await defaultBranch(cwd))
   let base = name
   for (const candidate of [`origin/${name}`, name]) {
     try {

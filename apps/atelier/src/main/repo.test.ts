@@ -242,3 +242,22 @@ describe('committed', () => {
     expect((await committed(wt, ['skeleton'])).skeleton).toBe(true)
   })
 })
+
+describe('branchDiff without a remote', () => {
+  it("measures a project's setup branch against its local main, not against itself", async () => {
+    const git = (cwd: string, ...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8' })
+    const home = mkdtempSync(join(tmpdir(), 'local-diff-'))
+    const repo = join(home, 'repo')
+    execFileSync('mkdir', ['-p', repo])
+    git(repo, 'init', '-q', '-b', 'main')
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'Départ')
+    const wt = join(home, 'wt')
+    await setupWorktree(repo, wt, 'jarvis/setup')
+    writeFileSync(join(wt, 'a.txt'), 'a\n')
+    git(wt, 'add', '-A')
+    git(wt, 'commit', '-qm', 'one')
+    const d = await branchDiff(wt)
+    expect(d?.base).toBe('main')
+    expect(d?.commits.length).toBe(1)
+  })
+})
