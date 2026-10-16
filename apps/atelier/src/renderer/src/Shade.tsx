@@ -80,9 +80,9 @@ export default function Shade({
    */
   figure?: string
   /**
-   * Seen in perspective (Theo, 2026-10-16: « encore plus réel avec un effet de perspective »): the
-   * terrain a floor going away toward the top, the figure standing up on it, in relief, lit from one
-   * side, turning a little, reflected in the floor's cells in front of it.
+   * The figure as a volume rather than a flat stamp (Theo, 2026-10-16: « pas un objet en plat, une
+   * forme métamorphe qui change »): a body of cells with a thickness, lit from one side, turning slowly,
+   * its outline rippling — and its cells still set on the terrain's grid.
    */
   depth?: boolean
 }): React.JSX.Element {
@@ -152,25 +152,53 @@ export default function Shade({
     // The figure's cells, which travel: when the figure changes, each goes from its place in the old
     // silhouette to one in the new (Theo: « que les cellules bougent, comme un métamorphe »); with no
     // figure, they scatter back into the terrain and fade.
-    // `lx, ly`: its place in the flat silhouette; `nx, ny`: the slope of the figure's relief there.
-    type Mover = { x: number; y: number; tx: number; ty: number; a: number; ta: number; seed: number; lx: number; ly: number; nx: number; ny: number; free: boolean }
+    // In volume, `lx, ly, lz` its place in the body around the centre, `nx, ny, nz` the surface's
+    // direction there (what the light falls on); `free` while it goes back into the terrain.
+    type Mover = {
+      x: number
+      y: number
+      tx: number
+      ty: number
+      a: number
+      ta: number
+      seed: number
+      lx: number
+      ly: number
+      lz: number
+      nx: number
+      ny: number
+      nz: number
+      free: boolean
+    }
     let movers: Mover[] = []
-    // The floor's cells lit at the last frame, where the figure's cells come out of.
-    let lit: [number, number][] = []
-    // The silhouette's foot, in its flat coordinates: where it stands on the floor.
-    let foot = 0
     let moversFor = ''
+    const placesOf = (emoji: string, w: number, h: number, step = CELL): [number, number][] => {
+      silhouette(emoji, w, h)
+      if (!shape) return []
+      const out: [number, number][] = []
+      for (let y = 0; y < h; y += step)
+        for (let x = 0; x < w; x += step) {
+          const i = Math.min(shape.w - 1, Math.floor((x + CELL / 2) / 4))
+          const j = Math.min(shape.h - 1, Math.floor((y + CELL / 2) / 4))
+          if (shape.alpha[j * shape.w + i] > 110) out.push([x, y])
+        }
+      return out
+    }
+    /** Where a mover stands, to pair old places with new ones without crossing too much: around the centre. */
+    const order = (w: number, h: number) => (p: { x: number; y: number }): number => Math.atan2(p.y - h / 2, p.x - w / 2) * 10000 + Math.hypot(p.x - w / 2, p.y - h / 2)
     /**
-     * The figure's relief: each cell as high as it is far from the silhouette's edge, a rounded dome,
-     * and its slope there — what the light falls on.
+     * The body in volume: the silhouette swollen into a rounded thickness — as thick as a point is far
+     * from the edge —, a front and a back, each point with the direction its surface faces.
      */
-    const reliefOf = (places: [number, number][], w: number, h: number): { nx: number; ny: number }[] => {
-      const cols = Math.ceil(w / CELL) + 2
-      const rows = Math.ceil(h / CELL) + 2
+    const bodyOf = (emoji: string, w: number, h: number): { x: number; y: number; z: number; nx: number; ny: number; nz: number }[] => {
+      const step = CELL * 0.8
+      const flat = placesOf(emoji, w, h, step)
+      const cols = Math.ceil(w / step) + 2
+      const rows = Math.ceil(h / step) + 2
       const dist = new Float32Array(cols * rows).fill(-1)
-      const index = (x: number, y: number): number => (Math.round(y / CELL) + 1) * cols + Math.round(x / CELL) + 1
-      for (const [x, y] of places) dist[index(x, y)] = Infinity
-      // Distance to the outside, by waves from the empty cells.
+      const index = (x: number, y: number): number => (Math.round(y / step) + 1) * cols + Math.round(x / step) + 1
+      for (const [x, y] of flat) dist[index(x, y)] = Infinity
+      // Distance to the outside, by waves from the empty points.
       let wave: number[] = []
       for (let k = 0; k < dist.length; k++)
         if (dist[k] === -1) {
@@ -188,49 +216,38 @@ export default function Shade({
         wave = next
       }
       let deepest = 1
-      for (const [x, y] of places) deepest = Math.max(deepest, dist[index(x, y)])
-      const R = Math.max(2.5, deepest * 0.7)
-      const dome = (k: number): number => {
+      for (const [x, y] of flat) deepest = Math.max(deepest, dist[index(x, y)])
+      const R = Math.max(2, deepest)
+      const thick = R * step * 0.9
+      const height = (k: number): number => {
         const d = k >= 0 && k < dist.length ? Math.min(dist[k], R) / R : 0
-        return Math.sqrt(1 - (1 - d) * (1 - d))
+        return Math.sqrt(1 - (1 - d) * (1 - d)) * thick
       }
-      return places.map(([x, y]) => {
+      return flat.flatMap(([x, y]) => {
         const k = index(x, y)
-        return { nx: (dome(k + 1) - dome(k - 1)) / 2, ny: (dome(k - cols) - dome(k + cols)) / 2 }
+        const z = height(k)
+        const gx = (height(k + 1) - height(k - 1)) / (2 * step)
+        const gy = (height(k + cols) - height(k - cols)) / (2 * step)
+        const n = Math.hypot(gx, gy, 1)
+        const front = { x: x - w / 2, y: y - h / 2, z, nx: -gx / n, ny: -gy / n, nz: 1 / n }
+        return z < step * 0.6 ? [front] : [front, { ...front, z: -z, nz: -1 / n }]
       })
     }
-    const placesOf = (emoji: string, w: number, h: number): [number, number][] => {
-      silhouette(emoji, w, h)
-      if (!shape) return []
-      const out: [number, number][] = []
-      for (let y = 0; y < h; y += CELL)
-        for (let x = 0; x < w; x += CELL) {
-          const i = Math.min(shape.w - 1, Math.floor((x + CELL / 2) / 4))
-          const j = Math.min(shape.h - 1, Math.floor((y + CELL / 2) / 4))
-          if (shape.alpha[j * shape.w + i] > 110) out.push([x, y])
-        }
-      return out
-    }
-    /** Where a mover stands, to pair old places with new ones without crossing too much: around the centre. */
-    const order = (w: number, h: number) => (p: { x: number; y: number }): number => Math.atan2(p.y - h / 2, p.x - w / 2) * 10000 + Math.hypot(p.x - w / 2, p.y - h / 2)
     const regroup = (emoji: string, w: number, h: number): void => {
-      const places = emoji ? placesOf(emoji, w, h) : []
-      const slopes = reliefOf(places, w, h)
-      if (places.length) foot = Math.max(...places.map(([, y]) => y)) + CELL
-      // New cells come out of the terrain, where it already lives: one of its lit cells.
+      const body = depth && emoji ? bodyOf(emoji, w, h) : []
+      const places: [number, number][] = depth ? body.map((b) => [b.x + w / 2, b.y + h / 2]) : emoji ? placesOf(emoji, w, h) : []
+      // New cells come out of the terrain, where it already lives.
       while (movers.length < places.length) {
-        const from = lit.length ? lit[Math.floor(Math.random() * lit.length)] : null
-        let x = from ? from[0] : Math.random() * w
-        let y = from ? from[1] : Math.random() * h
-        if (!from && !depth)
-          for (let tries = 0; tries < 12 && field(x, y) < 0.25; tries++) {
-            x = Math.random() * w
-            y = Math.random() * h
-          }
-        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: x, ly: y, nx: 0, ny: 0, free: true })
+        let x = Math.random() * w
+        let y = Math.random() * h
+        for (let tries = 0; tries < 12 && field(x, y) < 0.25; tries++) {
+          x = Math.random() * w
+          y = Math.random() * h
+        }
+        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true })
       }
       const key = order(w, h)
-      const sortedPlaces = places.map(([x, y], k) => ({ x, y, ...slopes[k] })).sort((p, q) => key(p) - key(q))
+      const sortedPlaces = places.map(([x, y], k) => ({ x, y, k })).sort((p, q) => key(p) - key(q))
       movers.sort((p, q) => key(p) - key(q))
       // Spread the movers over the places evenly, so the whole silhouette fills as they arrive.
       const step = movers.length / Math.max(1, sortedPlaces.length)
@@ -238,40 +255,29 @@ export default function Shade({
       sortedPlaces.forEach((p, k) => {
         const m = movers[Math.min(movers.length - 1, Math.floor(k * step))]
         taken.add(Math.min(movers.length - 1, Math.floor(k * step)))
-        m.lx = p.x
-        m.ly = p.y
         m.tx = p.x
         m.ty = p.y
-        m.nx = p.nx
-        m.ny = p.ny
         m.ta = 1
         m.free = false
+        const b = body[p.k]
+        if (b) Object.assign(m, { lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz })
       })
       movers.forEach((m, k) => {
         if (taken.has(k)) return
-        // Back into the terrain: to one of its cells, or nearby.
-        const to = depth && lit.length ? lit[Math.floor(Math.random() * lit.length)] : null
-        m.tx = to ? to[0] : m.x + (Math.random() - 0.5) * 160
-        m.ty = to ? to[1] : m.y + (Math.random() - 0.5) * 160
+        m.tx = m.x + (Math.random() - 0.5) * 160
+        m.ty = m.y + (Math.random() - 0.5) * 160
         m.ta = 0
         m.free = true
       })
-    }
-    /** How much of the last figure is at a point of its flat coordinates, 0 to 1. */
-    const inFigure = (x: number, y: number): number => {
-      if (!shape) return 0
-      const i = Math.floor(x / 4)
-      const j = Math.floor(y / 4)
-      return i < 0 || j < 0 || i >= shape.w || j >= shape.h ? 0 : shape.alpha[j * shape.w + i] / 255
     }
     const field = (x: number, y: number): number => {
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
-      // While a figure forms, the terrain around it fades, so the silhouette reads; in perspective the
-      // figure stands in front of it instead.
-      return depth ? t : t * (1 - 0.7 * gather)
+      // While a figure forms, the terrain around it fades, so the silhouette reads; less around a body
+      // in volume, which stands out by its light.
+      return t * (1 - (depth ? 0.4 : 0.7) * gather)
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
@@ -304,34 +310,56 @@ export default function Shade({
       level = 0.56 - swell - pulse * 1.5 - breath
       // The figure: its cells travel to it; the terrain around it fades while it's there.
       gather += ((s.figure ? 1 : 0) - gather) * Math.min(1, dt * 1.5)
-      if (!depth) lit = lit.slice(-4000)
       const wanted = `${s.figure}:${w}:${h}`
       if (wanted !== moversFor) {
         moversFor = wanted
         regroup(s.figure, w, h)
       }
-      // The view in perspective: a camera above the floor, looking ahead. `hy` the horizon (above the
-      // screen, so the floor fills it), a floor's point at depth v (1 at the screen's foot) drawn
-      // 1/v as big; the figure stands at `vf`, its foot at 64 % of the height, turning by `turn`.
-      const hy = -1.4 * h
-      const Z0 = (h - hy) / 0.75
-      const vf = (h - hy) / (0.64 * h - hy)
-      const turn = still ? 0 : 0.22 * Math.sin(clock * 0.3)
-      const cx = w / 2
-      const project = (lx: number, ly: number): [number, number, number] => {
-        const l = lx - cx
-        const v = vf + (l * Math.sin(turn) * 3) / Z0
-        return [cx + (l * Math.cos(turn)) / v, hy + (h - hy - (foot - ly)) / v, v]
-      }
+      // The body turns slowly, leans a little, and its outline ripples: where each of its points
+      // stands this frame, seen in perspective, and how much light it catches.
+      const yaw = still ? 0.35 : 0.55 * Math.sin(clock * 0.22)
+      const pitch = still ? -0.12 : 0.14 * Math.sin(clock * 0.17 + 1)
+      const cy = Math.cos(yaw)
+      const sy = Math.sin(yaw)
+      const cp = Math.cos(pitch)
+      const sp = Math.sin(pitch)
+      const light = [-0.45, -0.6, 0.66]
+      const halfLength = Math.hypot(light[0], light[1], light[2] + 1)
+      const half = [light[0] / halfLength, light[1] / halfLength, (light[2] + 1) / halfLength]
+      const seen = new Map<Mover, { z: number; lum: number }>()
       if (depth)
-        for (const m of movers)
-          if (!m.free) [m.tx, m.ty] = project(m.lx, m.ly)
+        for (const m of movers) {
+          if (m.free) continue
+          const ripple = still ? 0 : 0.045
+          const x = m.lx * (1 + ripple * Math.sin(clock * 0.9 + m.ly * 0.02))
+          const y = m.ly * (1 + ripple * Math.sin(clock * 0.7 + m.lx * 0.02 + 2))
+          const x1 = x * cy + m.lz * sy
+          const z1 = -x * sy + m.lz * cy
+          const y2 = y * cp - z1 * sp
+          const z2 = y * sp + z1 * cp
+          const k = 900 / (900 - z2)
+          m.tx = w / 2 + x1 * k
+          m.ty = h / 2 + y2 * k
+          const nx = m.nx * cy + m.nz * sy
+          const nz1 = -m.nx * sy + m.nz * cy
+          const ny = m.ny * cp - nz1 * sp
+          const nz = m.ny * sp + nz1 * cp
+          // Shade, then a shine where the surface turns the light toward you: it slides as the body turns.
+          const facing = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2])
+          const shine = Math.pow(Math.max(0, nx * half[0] + ny * half[1] + nz * half[2]), 24)
+          seen.set(m, { z: z2, lum: 0.12 + 1.3 * Math.pow(facing, 1.4) + 1.6 * shine })
+        }
       const glide = still ? 1 : 1 - Math.exp(-dt * 2.2)
       const fade = still ? 1 : 1 - Math.exp(-dt * 2.5)
       for (const m of movers) {
         m.x += (m.tx - m.x) * glide
         m.y += (m.ty - m.y) * glide
         m.a += (m.ta - m.a) * fade
+        // Arrived, it keeps to its place as the body turns.
+        if (depth && !m.free && Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
+          m.x = m.tx
+          m.y = m.ty
+        }
       }
       movers = movers.filter((m) => m.ta > 0 || m.a > 0.01)
       g.clearRect(0, 0, w, h)
@@ -341,47 +369,12 @@ export default function Shade({
       // his Mac's): half as much light again there.
       const dense = ratio >= 2 ? 1.5 : 1
       const top = (s.busy ? 0.14 : 0.09) * strength * dense
-      if (motif === 'cells' && depth) {
-        // The floor, row by row from the screen's foot to its top: each row a step further, its cells
-        // smaller and paler with the distance. Behind the figure the floor hides; in front of it, the
-        // figure's reflection lights the floor's own cells.
-        lit = []
-        const far = (h - hy) / -hy
-        const cos = Math.cos(turn)
-        for (let z = Z0; ; z += CELL) {
-          const v = z / Z0
-          const yNear = hy + (h - hy) / v
-          const yFar = hy + (h - hy) / ((z + CELL) / Z0)
-          if (yNear < 0) break
-          const size = CELL / v
-          const gap = GAP / v
-          const haze = 0.45 + 0.55 * (1 / v - 1 / far) / (1 - 1 / far)
-          const span = Math.ceil((w / 2) * v / CELL) + 1
-          for (let k = -span; k <= span; k++) {
-            const X = cx + (k * CELL) / v
-            if (X + size < 0 || X > w) continue
-            let value = field(k * CELL + 5000, z)
-            if (gather > 0.01) {
-              const Yc = (yNear + yFar) / 2
-              const lx = cx + ((X + size / 2 - cx) * vf) / cos
-              const e = h - hy - (Yc - hy) * vf
-              if (e > 0) value *= 1 - gather * inFigure(lx, foot - e)
-              else value = Math.max(value, gather * 0.5 * inFigure(lx, foot + e) * Math.max(0, 1 + e / 220))
-            }
-            const a = value * top * haze
-            if (a < 0.006) continue
-            if (value > 0.3) lit.push([X, yFar])
-            g.globalAlpha = a
-            g.fillRect(X + gap / 2, yFar + gap / 2, size - gap, Math.max(1, yNear - yFar - gap))
-          }
-        }
-      } else if (motif === 'cells')
+      if (motif === 'cells')
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
             const v = field(x, y) * top
             if (v < 0.006) continue
-            if (v > 0.3 * top) lit.push([x, y])
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
           }
@@ -438,10 +431,38 @@ export default function Shade({
       // The figure's cells, as bright as the terrain's (Theo: brighter, they looked pasted on, « une
       // 2D »): free while they travel, then set on the terrain's grid once arrived, still — the
       // silhouette becomes part of the terrain. Each keeps a little life of its own in its light.
-      // Lit from the top left, the light following the figure as it turns: a side bright, the other
-      // in shadow — a volume, not a cut-out.
       g.fillStyle = ink
-      const lightX = -0.6 + 0.9 * Math.sin(turn)
+      if (depth) {
+        // Each cell of the grid shows the body's nearest point there: the front hides the back.
+        const cols = Math.ceil(w / CELL)
+        const near = new Map<number, { z: number; lum: number }>()
+        for (const m of movers) {
+          const v = seen.get(m)
+          if (m.a < 0.01) continue
+          const life = still ? 1 : 0.85 + 0.15 * Math.sin(clock * 1.6 + m.seed)
+          if (v && Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
+            const k = Math.floor(m.ty / CELL) * cols + Math.floor(m.tx / CELL)
+            const had = near.get(k)
+            if (!had || v.z > had.z) near.set(k, { z: v.z, lum: v.lum * m.a * life })
+            continue
+          }
+          // On its way: free, at its own place.
+          g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * (v?.lum ?? 1))
+          g.fillRect(m.x + GAP / 2, m.y + GAP / 2, CELL - GAP, CELL - GAP)
+        }
+        // A cell left empty inside the body, between its points: filled from its neighbours.
+        for (const [k] of [...near]) {
+          for (const e of [k - 1, k + 1, k - cols, k + cols]) {
+            if (near.has(e)) continue
+            const around = [e - 1, e + 1, e - cols, e + cols].map((n) => near.get(n)).filter((n) => n !== undefined)
+            if (around.length >= 3) near.set(e, { z: around[0].z, lum: around.reduce((t, n) => t + n.lum, 0) / around.length })
+          }
+        }
+        for (const [k, v] of near) {
+          g.globalAlpha = Math.min(1, top * 1.3 * v.lum)
+          g.fillRect((k % cols) * CELL + GAP / 2, Math.floor(k / cols) * CELL + GAP / 2, CELL - GAP, CELL - GAP)
+        }
+      } else
       for (const m of movers) {
         if (m.a < 0.01) continue
         const far = Math.hypot(m.tx - m.x, m.ty - m.y)
@@ -449,12 +470,8 @@ export default function Shade({
         const x = settled ? m.tx : m.x
         const y = settled ? m.ty : m.y
         const life = still ? 1 : 0.8 + 0.2 * Math.sin(clock * 1.6 + m.seed)
-        const light = Math.max(0.3, 0.85 + 2.2 * (m.nx * lightX + m.ny * 0.8))
-        const scale = depth && !m.free ? 1 / project(m.lx, m.ly)[2] : 1
-        const size = CELL * scale
-        const gap = GAP * scale
-        g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * light)
-        g.fillRect(x + gap / 2, y + gap / 2, (size - gap) * (depth && !m.free ? Math.cos(turn) : 1), size - gap)
+        g.globalAlpha = Math.min(1, top * 1.15 * m.a * life)
+        g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
       }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
