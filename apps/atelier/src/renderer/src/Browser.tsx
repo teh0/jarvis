@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 
 /**
  * A web page, inside the atelier, in a tab next to the ticket.
@@ -100,34 +102,35 @@ export default function Browser({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url])
 
-  const buttonClass =
-    'flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 hover:bg-accent hover:text-foreground disabled:opacity-25 disabled:hover:bg-transparent'
-
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
       <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
-        <button
-          className={buttonClass}
+        <Button
+          variant="ghost"
+          size="icon-md"
+          className="text-muted-foreground disabled:opacity-25"
           disabled={!canGoBack}
           onClick={() => webviewRef.current?.goBack()}
           title={t('browser.back')}
           aria-label={t('browser.back')}
         >
           <ArrowLeft className="size-4" />
-        </button>
-        <button
-          className={buttonClass}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-md"
+          className="text-muted-foreground disabled:opacity-25"
           disabled={!canGoForward}
           onClick={() => webviewRef.current?.goForward()}
           title={t('browser.forward')}
           aria-label={t('browser.forward')}
         >
           <ArrowRight className="size-4" />
-        </button>
-        <button className={buttonClass} onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+        </Button>
+        <Button variant="ghost" size="icon-md" className="text-muted-foreground disabled:opacity-25" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
           {loading ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
-        </button>
-        <input
+        </Button>
+        <Input
           autoFocus={!mounted}
           placeholder={t('browser.addressPlaceholder')}
           value={input}
@@ -137,17 +140,19 @@ export default function Browser({
           }}
           spellCheck={false}
           aria-label={t('browser.address')}
-          className="min-w-0 flex-1 rounded-md bg-muted px-3 py-1 font-mono text-ui outline-none focus:bg-background focus:ring-1 focus:ring-ring/40"
+          className="h-7 min-w-0 flex-1 border-0 bg-muted px-3 font-mono shadow-none focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-ring/40 dark:bg-muted"
         />
-        <button
-          className={buttonClass}
+        <Button
+          variant="ghost"
+          size="icon-md"
+          className="text-muted-foreground disabled:opacity-25"
           disabled={!mounted}
           onClick={() => window.open(address, '_blank')}
           title={t('browser.openInSystem')}
           aria-label={t('browser.openInSystem')}
         >
           <ExternalLink className="size-3.5" />
-        </button>
+        </Button>
       </div>
 
       <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-900">
@@ -173,15 +178,16 @@ export default function Browser({
             <p className="max-w-[46ch] text-ui text-muted-foreground">
               {t('browser.serverStarting')}
             </p>
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setLoadError('')
                 void webviewRef.current?.loadURL(address)
               }}
-              className="rounded-md border px-3 py-1.5 text-ui transition-colors hover:bg-accent"
             >
               {t('browser.retry')}
-            </button>
+            </Button>
           </div>
         )}
       </div>
