@@ -236,6 +236,21 @@ export default function Shade({
     const regroup = (emoji: string, w: number, h: number): void => {
       const body = depth && emoji ? bodyOf(emoji, w, h) : []
       const places: [number, number][] = depth ? body.map((b) => [b.x + w / 2, b.y + h / 2]) : emoji ? placesOf(emoji, w, h) : []
+      // In volume, the whole terrain pours into the body (Theo, 2026-10-16: « que toute la forme de
+      // Jarvis au repos se transvase dans l'objet »): each of its cells lifts off, as lit as it was,
+      // and nothing of it stays behind; it pours back out when the body goes.
+      if (depth && emoji && !held) {
+        const cells: Mover[] = []
+        for (let y = 0; y < h; y += CELL)
+          for (let x = 0; x < w; x += CELL) {
+            const v = field(x, y)
+            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true })
+          }
+        // Not more than the body can hold many times over: a pick, the same spread.
+        const most = Math.max(places.length * 3, 2000)
+        movers.push(...(cells.length > most ? cells.filter((_, k) => k % Math.ceil(cells.length / most) === 0) : cells))
+      }
+      held = depth && emoji !== ''
       // New cells come out of the terrain, where it already lives.
       while (movers.length < places.length) {
         let x = Math.random() * w
@@ -249,6 +264,20 @@ export default function Shade({
       const key = order(w, h)
       const sortedPlaces = places.map(([x, y], k) => ({ x, y, k })).sort((p, q) => key(p) - key(q))
       movers.sort((p, q) => key(p) - key(q))
+      if (depth && sortedPlaces.length) {
+        // Every cell goes into the body: several to a place when there are more cells than places.
+        movers.forEach((m, k) => {
+          const p = sortedPlaces[Math.floor((k * sortedPlaces.length) / movers.length)]
+          const b = body[p.k]
+          Object.assign(m, { tx: p.x, ty: p.y, ta: 1, free: false, lx: b.x, ly: b.y, lz: b.z, nx: b.nx, ny: b.ny, nz: b.nz })
+        })
+        return
+      }
+      if (depth) {
+        // The body goes: its cells pour back out over the whole terrain, fading as it comes back.
+        for (const m of movers) Object.assign(m, { tx: Math.random() * w, ty: Math.random() * h, ta: 0, free: true })
+        return
+      }
       // Spread the movers over the places evenly, so the whole silhouette fills as they arrive.
       const step = movers.length / Math.max(1, sortedPlaces.length)
       const taken = new Set<number>()
@@ -270,14 +299,16 @@ export default function Shade({
         m.free = true
       })
     }
+    // Whether the terrain has poured into a body: it is gone while it's there.
+    let held = false
     const field = (x: number, y: number): number => {
       const X = x / 230
       const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
-      // While a figure forms, the terrain around it fades, so the silhouette reads; less around a body
-      // in volume, which stands out by its light.
-      return t * (1 - (depth ? 0.4 : 0.7) * gather)
+      // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
+      // poured into the body, and comes back as the body goes.
+      return depth ? t * (held ? 0 : 1 - gather) : t * (1 - 0.7 * gather)
     }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
