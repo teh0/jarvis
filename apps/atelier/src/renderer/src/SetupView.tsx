@@ -448,7 +448,7 @@ function PhaseSummary({ chatKey, project, sketch, picked }: { chatKey: string; p
   const phases = usePhases(project, all, active?.name ?? '')
   const lines = all.filter((a) => (phases[a.question] ?? active?.name) === name)
   // The chapter's checklist, when the session declares it: the boxes rather than the answers.
-  const boxes = sketch.boxes.filter((b) => b.chapter === name)
+  const boxes = (sketch.boxes ?? []).filter((b) => b.chapter === name)
   return (
     <div className="flex h-full flex-col gap-3 overflow-y-auto px-7 py-6">
       <span className="font-display text-micro tracking-tight text-muted-foreground">
