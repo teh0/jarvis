@@ -511,12 +511,13 @@ function Levels({
                 (picked ? picked === c.name : c.state === 'active') && 'bg-white/[0.07]',
               )}
             >
-              <StateIcon state={c.state === 'skipped' ? 'done' : c.state} size={14} muted={!reached || doneButUnproven} />
+              {/* A chapter that doesn't apply (no « Créer » for an import) is struck out, in grey: not done. */}
+              <StateIcon state={c.state === 'skipped' ? 'pending' : c.state} size={14} muted={!reached || doneButUnproven || c.state === 'skipped'} />
               <span
                 className={cn(
                   'text-ui whitespace-nowrap',
                   c.state === 'active' ? 'text-foreground' : reached ? 'text-foreground/70' : 'text-muted-foreground/60',
-                  c.state === 'skipped' && 'line-through',
+                  c.state === 'skipped' && 'text-muted-foreground/60 line-through',
                 )}
               >
                 {c.name}
