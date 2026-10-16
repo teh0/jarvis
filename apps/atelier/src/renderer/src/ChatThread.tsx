@@ -1032,7 +1032,7 @@ function Scene({
           onScroll={scroll.onScroll}
           onWheel={scroll.onWheel}
           className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]"
-          style={{ maskImage: 'linear-gradient(to bottom, transparent 0, black 45%)' }}
+          style={{ maskImage: 'linear-gradient(to bottom, transparent 0, black 20%)' }}
         >
           <div className="mx-auto flex min-h-full w-full max-w-[880px] flex-col justify-end gap-5 px-10 pt-[30vh] pb-8">
             {s.items.length === 0 && !s.streaming && <p className="font-display text-[30px] leading-tight tracking-tight text-muted-foreground">{t('chatView.empty')}</p>}
