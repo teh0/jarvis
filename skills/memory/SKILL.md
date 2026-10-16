@@ -58,4 +58,4 @@ can say why in one line.
 | "The remark covers a slightly different use, it can stay beside the piece" | Same fact, two homes. Remove the remark. |
 | "This remark is half outdated, I'll fix the stale bullet" | If its content is decided, it belongs to a piece. Move it, then remove it. |
 | "I'll note it's done, PR #40, so the next session knows" | Git knows. A memory without a lesson is noise every session reads. |
-| "Theo said it in passing, it's just a note" | Said by the person is decided. Its piece. |
+| "The person said it in passing, it's just a note" | Said by the person is decided. Its piece. |

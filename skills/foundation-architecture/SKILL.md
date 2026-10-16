@@ -58,7 +58,7 @@ script that writes everything, a held migration) is `guardrails.md`'s, even when
 ## 4. A new project
 
 Nothing to read: the structure is decided with the person. **One repository, a folder per part: the
-studio's rule** (Theo, 2026-10-16); a second repository is an exception only the person decides. Within
+studio's rule**; a second repository is an exception only the person decides. Within
 it, the stacks and the tooling are yours to propose, the best for this product (a studio recipe
 first when there is one): two or three ways, each as an `ask` option with its `stacks`, its why and
 its cost. The tooling follows the stacks: parts all in JS/TS share a workspace (pnpm, Turborepo);

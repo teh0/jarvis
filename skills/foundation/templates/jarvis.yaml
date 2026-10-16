@@ -5,7 +5,7 @@ jarvis: 3                        # the version of Jarvis's expectations this fou
 
 repos:                           # only when the project spans several repos; this one is the primary
   - name: infra                  # a short name
-    github: Les-Ignobles/basta-infra
+    github: <owner>/<repo>
     role: Terraform and the Kubernetes manifests   # one sentence: why it is apart
 
 figma:                           # the mockups; the account each link uses stays in Jarvis, not here

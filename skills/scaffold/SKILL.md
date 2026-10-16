@@ -68,7 +68,7 @@ points at them; everything is committed.
 
 | The thought | The reality |
 |---|---|
-| "Copying basta's skeleton is faster" | It brings basta's versions and leftovers. The generator, then the convention. |
+| "Copying another project's skeleton is faster" | It brings that project's versions and leftovers. The generator, then the convention. |
 | "A first feature would prove the layers" | The check proves them. A feature is a ticket, and can take long. |
 | "Sign-in is needed anyway, I'll add it" | It's a feature: a ticket. |
 | "The rule is in `architecture.md`, that's enough" | Written isn't enforced. Make it bite, and prove it. |
