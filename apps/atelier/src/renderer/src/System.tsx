@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Cpu, FolderGit2, House, ListTodo, MessagesSquare, Moon, Plus, Rocket, Search, SquareTerminal, Wallet } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -11,6 +11,7 @@ import Shade, { chooseMotif, useMotif, type Motif } from './Shade'
 import SceneAsk from './SceneAsk'
 import { Words } from './ChatThread'
 import { JarvisMark } from '@/components/design/jarvisMark'
+import StackLogo from './StackLogo'
 
 /**
  * Jarvis's design system, in Jarvis itself while it is being built (Theo, 2026-10-16: « il faut qu'on
@@ -40,6 +41,13 @@ export default function System(): React.JSX.Element {
             ))}
           </ul>
         </header>
+
+        <Section title={t('system.interview')}>
+          <p className="max-w-[72ch] text-ui text-muted-foreground">{t('system.interviewLead')}</p>
+          <div className="dark overflow-hidden rounded-md border">
+            <InterviewMockup />
+          </div>
+        </Section>
 
         <Section title={t('system.frame')}>
           <p className="max-w-[72ch] text-ui text-muted-foreground">{t('system.frameLead')}</p>
@@ -408,5 +416,124 @@ function UseInChat({ motif }: { motif: Motif }): React.JSX.Element {
     <button type="button" onClick={() => chooseMotif(motif)} className="text-note text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
       {t('system.useInChat')}
     </button>
+  )
+}
+
+/** The mockup's interview: a made-up project, five questions, each with its answer and its piece of the plan. */
+const INTERVIEW: { chapter: number; q: string; a: string; piece: { id: string; label: string; value: string; stacks?: string[] } }[] = [
+  { chapter: 0, q: 'En une phrase, que fait ce projet, et pour qui ?', a: 'Une app qui aide les familles à cuisiner en batch le dimanche.', piece: { id: 'product', label: 'Le produit', value: 'Le batch cooking du dimanche, pour les familles' } },
+  { chapter: 1, q: "Qui l'utilise, au quotidien ?", a: 'Les parents qui préparent les repas de la semaine.', piece: { id: 'users', label: 'Qui', value: 'Les parents, une famille par compte' } },
+  { chapter: 1, q: 'Quels sont les écrans qui comptent ?', a: 'Le planning de la semaine, les recettes, la liste de courses.', piece: { id: 'screens', label: 'Les écrans', value: 'Planning · Recettes · Courses' } },
+  { chapter: 2, q: 'Une règle à ne jamais enfreindre ?', a: "Une recette ne s'affiche qu'avec ses quantités pour quatre.", piece: { id: 'rules', label: 'Les règles', value: 'Quantités pour 4, toujours' } },
+  { chapter: 3, q: 'Côté technique, on part sur quoi ?', a: 'Flutter pour l’app, Supabase derrière.', piece: { id: 'tech', label: 'La technique', value: 'Flutter · Supabase', stacks: ['flutter', 'supabase'] } },
+]
+const CHAPTERS = ["L'idée", 'Le métier', 'Les règles', 'La technique', 'Faire tourner', 'Livrer', 'Prêt']
+/** Where each piece sits on the plan, in % of its box: the product at the heart, the rest around. */
+const SPOT: Record<string, [number, number]> = { product: [50, 20], users: [18, 48], screens: [82, 48], rules: [24, 80], tech: [76, 80] }
+
+/**
+ * The setup's interview, rethought (Theo, 2026-10-16: « en termes de disposition, on a moyen de faire
+ * un truc beaucoup plus créatif »), a mockup that plays by itself before the real tunnel changes: on the
+ * left, the interview as a conversation — Jarvis asks, word by word, your answers on the right, what was
+ * said going up; on the right, the project's plan putting itself together, each answer a piece arriving
+ * on it, joined by fine lines with crosses where they meet; below, the chapters as a game's level map;
+ * behind, the living terrain, swelling at each answer kept.
+ */
+function InterviewMockup(): React.JSX.Element {
+  const [run, setRun] = useState(0)
+  // The moment: 2 per question (asked, then answered).
+  const [beat, setBeat] = useState(0)
+  useEffect(() => {
+    setBeat(0)
+    const timer = setInterval(() => setBeat((b) => (b >= INTERVIEW.length * 2 ? b : b + 1)), 2600)
+    return () => clearInterval(timer)
+  }, [run])
+  const asked = Math.min(INTERVIEW.length, Math.floor(beat / 2) + 1)
+  const answered = Math.floor(beat / 2) + (beat % 2)
+  const pieces = INTERVIEW.slice(0, Math.min(answered, INTERVIEW.length)).map((x) => x.piece)
+  const current = INTERVIEW[asked - 1]
+  const chapter = answered >= INTERVIEW.length ? 4 : current.chapter
+  const motif = useMotif()
+  return (
+    <div className="relative grid h-[640px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)_72px] bg-black text-foreground">
+      <Shade activity={answered} busy={beat % 2 === 0 && answered < INTERVIEW.length} waiting={false} motif={motif} clearCentre={false} />
+      {/* Left: the interview as a conversation. */}
+      <div className="relative flex min-h-0 flex-col justify-end gap-4 overflow-hidden px-10 pb-6">
+        {INTERVIEW.slice(0, asked).map((x, k) => {
+          const last = k === asked - 1
+          return (
+            <div key={`${run}:${k}`} className={cn('flex flex-col gap-3', !last && 'opacity-45')}>
+              <div className="max-w-[86%]">
+                <Words text={x.q} size={last ? 22 : 16} reveal={last ? 'stagger' : 'none'} ctx={{ cwd: '', links: {}, chatKey: '', project: '' }} />
+              </div>
+              {k < answered && <p className="anim-arrive max-w-[75%] self-end text-[16px] leading-snug text-foreground/65">{x.a}</p>}
+            </div>
+          )
+        })}
+        <div className="mt-2 flex items-center gap-3 rounded-lg border border-white/[0.12] bg-white/[0.035] px-4 py-3 backdrop-blur-md">
+          <span className="flex-1 text-[15px] text-muted-foreground/60">{answered < INTERVIEW.length ? 'Ta réponse…' : 'Le plan est prêt.'}</span>
+          <span className="rounded-md bg-foreground px-2.5 py-1 font-display text-note text-background">Retenir ↵</span>
+        </div>
+      </div>
+      {/* Right: the plan putting itself together. */}
+      <div className="relative min-h-0 border-l border-white/[0.06]">
+        <span className="absolute top-4 left-5 font-display text-micro tracking-tight text-muted-foreground">Le plan du projet</span>
+        <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+          {pieces
+            .filter((p) => p.id !== 'product')
+            .map((p) => (
+              <line
+                key={`${run}:${p.id}`}
+                x1={`${SPOT.product[0]}%`}
+                y1={`${SPOT.product[1]}%`}
+                x2={`${SPOT[p.id][0]}%`}
+                y2={`${SPOT[p.id][1]}%`}
+                stroke="currentColor"
+                strokeOpacity="0.18"
+                strokeWidth="1"
+                className="anim-arrive"
+              />
+            ))}
+        </svg>
+        {pieces
+          .filter((p) => p.id !== 'product')
+          .map((p) => (
+            <span
+              key={`${run}:+${p.id}`}
+              aria-hidden
+              className="absolute -translate-x-1/2 -translate-y-1/2 font-mono text-[11px] text-foreground/40"
+              style={{ left: `${(SPOT.product[0] + SPOT[p.id][0]) / 2}%`, top: `${(SPOT.product[1] + SPOT[p.id][1]) / 2}%` }}
+            >
+              +
+            </span>
+          ))}
+        {pieces.map((p) => (
+          <div
+            key={`${run}:${p.id}`}
+            className="anim-arrive absolute flex w-[200px] -translate-x-1/2 -translate-y-1/2 flex-col gap-1 rounded-lg border border-white/[0.12] bg-black/70 px-3.5 py-2.5 backdrop-blur-md"
+            style={{ left: `${SPOT[p.id][0]}%`, top: `${SPOT[p.id][1]}%` }}
+          >
+            <span className="font-display text-micro tracking-tight text-muted-foreground">{p.label}</span>
+            <span className="flex items-center gap-2 text-ui leading-snug">
+              {p.stacks?.map((st) => <StackLogo key={st} stack={st} size={16} />)}
+              {p.value}
+            </span>
+          </div>
+        ))}
+      </div>
+      {/* Below: the chapters as a level map. */}
+      <div className="relative col-span-2 flex items-center gap-0 border-t border-white/[0.06] px-8">
+        {CHAPTERS.map((c, k) => (
+          <div key={c} className="flex flex-1 items-center gap-2.5">
+            <StateIcon state={k < chapter ? 'done' : k === chapter ? 'active' : 'pending'} size={14} muted={k > chapter} />
+            <span className={cn('text-ui whitespace-nowrap', k === chapter ? 'text-foreground' : k < chapter ? 'text-foreground/70' : 'text-muted-foreground/60')}>{c}</span>
+            {k < CHAPTERS.length - 1 && <span className={cn('mx-2 h-px flex-1', k < chapter ? 'bg-foreground/40' : 'bg-white/[0.08]')} />}
+          </div>
+        ))}
+        <button type="button" onClick={() => setRun((n) => n + 1)} className="ml-4 shrink-0 text-note text-muted-foreground hover:text-foreground">
+          {t('system.replay')}
+        </button>
+      </div>
+    </div>
   )
 }
