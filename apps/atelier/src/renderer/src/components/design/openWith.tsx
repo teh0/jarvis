@@ -1,4 +1,4 @@
-import { SquareArrowOutUpRight } from 'lucide-react'
+import { SquareArrowOutUpRight } from '@/components/design/icons'
 import {
   DropdownMenuItem,
   DropdownMenuSub,

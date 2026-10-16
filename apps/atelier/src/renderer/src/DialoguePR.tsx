@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { GitBranch, Loader2, MoveLeft } from 'lucide-react'
+import { GitBranch, Loader2, MoveLeft } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'

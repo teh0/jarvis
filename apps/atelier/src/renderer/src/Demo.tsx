@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Camera, Check, ChevronRight, Circle, Play, Send, X } from 'lucide-react'
+import { Camera, Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'

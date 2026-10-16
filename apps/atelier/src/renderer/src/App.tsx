@@ -116,7 +116,7 @@ const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
-import { AlertTriangle, PanelLeft, PanelRight, Search } from 'lucide-react'
+import { AlertTriangle, PanelLeft, PanelRight, Search } from '@/components/design/icons'
 import Projects from './Projects'
 import Budget from './Budget'
 import System from './System'

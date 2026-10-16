@@ -19,11 +19,11 @@ import {
   Pencil,
   Search,
   Sparkles,
-  Square,
   SquareTerminal,
   Wrench,
   X,
-} from 'lucide-react'
+  Stop,
+} from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -881,7 +881,7 @@ function Composer({
           <span className="flex-1" />
           {busy && !ready ? (
             <Button size="icon" variant="outline" className="size-7 rounded-full" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-              <Square className="size-3 fill-current" />
+              <Stop className="size-3" />
             </Button>
           ) : (
             <Button size="icon" className="size-7 rounded-full" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>

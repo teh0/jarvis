@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Clipboard, ClipboardCheck, FolderOpen } from 'lucide-react'
+import { Clipboard, ClipboardCheck, FolderOpen } from '@/components/design/icons'
 import { OpenWithItems } from '@/components/design/openWith'
 import { Badge } from '@/components/ui/badge'
 import { t } from '../../shared/i18n'

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, Folder, GitCommitHorizontal, SquareArrowOutUpRight } from 'lucide-react'
+import { ChevronDown, ChevronRight, Folder, GitCommitHorizontal, SquareArrowOutUpRight } from '@/components/design/icons'
 import { cn } from 'cn'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Copyable, RelativeTime } from '@/components/design/misc'

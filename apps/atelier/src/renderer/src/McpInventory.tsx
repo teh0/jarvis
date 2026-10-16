@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search } from '@/components/design/icons'
 import { isExposed, type Survey, type Server } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { StateLabel } from '@/components/design/state'

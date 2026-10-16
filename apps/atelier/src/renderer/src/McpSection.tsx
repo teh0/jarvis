@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from 'lucide-react'
+import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/components/design/icons'
 import ServiceMark from './ServiceMark'
 import McpProposals, { useEnvHas } from './McpProposals'
 import {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, Tag as TagIcon, X, Zap } from 'lucide-react'
+import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -25,7 +25,7 @@ import { Button } from '@/components/ui/button'
 import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
 import QuestionDialog from './QuestionDialog'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
@@ -329,7 +329,7 @@ export default function Release({
         <span className="flex-1" />
         {l.state === 'running' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.stopRelease(id)}>
-            <Square className="size-3" />
+            <Stop className="size-3" />
             {t('releaseView.stop')}
           </Button>
         )}

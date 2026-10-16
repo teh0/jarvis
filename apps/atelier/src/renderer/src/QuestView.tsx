@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Clock } from 'lucide-react'
+import { Clock } from '@/components/design/icons'
 import { cn } from 'cn'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'

@@ -4,7 +4,7 @@ import type { Components } from 'react-markdown'
 import type { SkillNode } from '../../shared/skillMap'
 import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { t } from '../../shared/i18n'
 

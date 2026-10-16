@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Check, Monitor, Moon, Sun } from 'lucide-react'
+import { Check, Monitor, Moon, Sun } from '@/components/design/icons'
 import { t } from '../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import {

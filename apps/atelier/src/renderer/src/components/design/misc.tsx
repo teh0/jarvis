@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
+import { Check, Copy } from '@/components/design/icons'
 import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'

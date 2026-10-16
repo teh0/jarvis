@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, Square, X } from 'lucide-react'
+import { Check, ChevronRight, FileText, Folder, FolderTree, GitCompare, MessageSquare, PanelRight, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -158,7 +158,7 @@ export default function SetupView({
         </Button>
         {session?.alive ? (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => void window.atelier.stopProjectSession(project.path, 'setup').then(readSession)}>
-            <Square className="size-3" />
+            <Stop className="size-3" />
             {t('discussion.stop')}
           </Button>
         ) : (

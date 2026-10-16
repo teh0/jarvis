@@ -1,6 +1,6 @@
 import { gitMoves } from '../../shared/format'
 import { useState } from 'react'
-import { ChevronRight, Plus } from 'lucide-react'
+import { ChevronRight, Plus } from '@/components/design/icons'
 import type { Project, RepoLink, GhState } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import StackLogo from './StackLogo'

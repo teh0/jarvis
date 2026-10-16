@@ -8,7 +8,7 @@ import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Pencil, Trash2 } from 'lucide-react'
+import { Pencil, Trash2 } from '@/components/design/icons'
 
 type Decision = Awaited<ReturnType<typeof window.atelier.decisions>>[number]
 

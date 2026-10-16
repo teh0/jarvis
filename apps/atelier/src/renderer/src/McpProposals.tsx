@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SquareArrowOutUpRight } from 'lucide-react'
+import { SquareArrowOutUpRight } from '@/components/design/icons'
 import ServiceMark from './ServiceMark'
 import type { Proposal } from '../../shared/mcp'
 import { t } from '../../shared/i18n'

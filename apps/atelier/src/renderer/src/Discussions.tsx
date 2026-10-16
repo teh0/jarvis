@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ListFilter, Plus, Trash2 } from 'lucide-react'
+import { Check, ListFilter, Plus, Trash2 } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'

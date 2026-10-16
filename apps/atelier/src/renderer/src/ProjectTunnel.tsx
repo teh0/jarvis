@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Folder, Plus, Search, X } from 'lucide-react'
+import { Folder, Plus, Search, X } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'

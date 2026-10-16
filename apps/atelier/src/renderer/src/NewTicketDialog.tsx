@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { ChevronRight, Frame, ImagePlus, Loader2, Paperclip, X } from 'lucide-react'
+import { ChevronRight, Frame, ImagePlus, Loader2, Paperclip, X } from '@/components/design/icons'
 import { isFigmaLink } from '../../shared/figma'
 import { isFigmaAvailable } from './lib/figma'
 import { cn } from 'cn'

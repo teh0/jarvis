@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { MessagesSquare, Plus } from 'lucide-react'
+import { MessagesSquare, Plus } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'

@@ -36,7 +36,8 @@ import {
   Clock,
   MessageSquare,
   SquareTerminal,
-} from 'lucide-react'
+  Stop,
+} from '@/components/design/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -1081,7 +1082,7 @@ export default function TicketCapture({
       aria-label={t('ticketCapture.stop.button')}
       onClick={() => setStopRequest(p)}
     >
-      <Square className="size-2.5 fill-current" />
+      <Stop className="size-2.5" />
       {/* In the narrow session bar, the icon only (the tooltip says the rest). */}
       <span className="@max-[640px]:hidden">{t('ticketCapture.stop.button')}</span>
     </Button>

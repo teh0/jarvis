@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
-import { SearchIcon } from "lucide-react"
+import { SearchIcon } from "@/components/design/icons"
 
 import {
   Dialog,

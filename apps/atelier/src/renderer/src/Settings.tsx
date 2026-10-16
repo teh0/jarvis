@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Brain, Check, ChevronDown, ChevronRight, PenLine } from 'lucide-react'
+import { ArrowLeft, Brain, Check, ChevronDown, ChevronRight, PenLine } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'

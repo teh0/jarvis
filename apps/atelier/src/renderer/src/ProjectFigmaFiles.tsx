@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SquareArrowOutUpRight, X } from 'lucide-react'
+import { SquareArrowOutUpRight, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RelativeTime } from '@/components/design/misc'

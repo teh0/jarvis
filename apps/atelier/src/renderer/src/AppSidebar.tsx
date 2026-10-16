@@ -1,4 +1,4 @@
-import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Settings, Wallet, Rocket } from 'lucide-react'
+import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Settings, Wallet, Rocket } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,

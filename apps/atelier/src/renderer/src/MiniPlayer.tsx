@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Music, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
+import { Music, Pause, Play, SkipBack, SkipForward } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import type { SpotifyState } from '../../shared/types'
 import { siSpotify } from 'simple-icons'

@@ -19,7 +19,7 @@ import {
   Sun,
   PenLine,
   GitPullRequest,
-} from 'lucide-react'
+} from '@/components/design/icons'
 import { useEditors } from './lib/editors'
 import { currentTicket, type TicketAction, type TicketContext } from './lib/ticketActions'
 import type { Project } from '../../shared/types'

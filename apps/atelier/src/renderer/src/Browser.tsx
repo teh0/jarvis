@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 
 /**

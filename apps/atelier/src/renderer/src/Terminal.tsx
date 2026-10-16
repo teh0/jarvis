@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Copy, Globe, SquareArrowOutUpRight } from 'lucide-react'
+import { Check, Copy, Globe, SquareArrowOutUpRight } from '@/components/design/icons'
 import { Shortcut } from '@/components/design/misc'
 import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'

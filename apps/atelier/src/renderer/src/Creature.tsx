@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/design/icons";
 import { cn } from "cn";
 import { t } from "../../shared/i18n";
 import {

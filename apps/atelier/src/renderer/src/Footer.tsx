@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Check, Cpu, ListTodo, MessagesSquare, Plus, Rocket, Sparkles, SquareTerminal, X } from 'lucide-react'
+import { Check, Cpu, ListTodo, MessagesSquare, Plus, Rocket, Sparkles, SquareTerminal, X } from '@/components/design/icons'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'

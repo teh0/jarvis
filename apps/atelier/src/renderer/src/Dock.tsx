@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Columns2, Plus, RotateCcw, Square, X, type LucideIcon } from 'lucide-react'
+import { Check, Columns2, Plus, RotateCcw, Square, X, type LucideIcon } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { StateName } from '@/components/design/state'
 import { TabNotice } from '@/components/design/tabNotice'

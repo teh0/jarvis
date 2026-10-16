@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, MessagesSquare, Plus, Rocket } from 'lucide-react'
+import { ArrowRight, MessagesSquare, Plus, Rocket } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { HomeData, HomeTicket } from '../../shared/home'
 import { formatDuration, formatTokens, shortId } from '../../shared/format'

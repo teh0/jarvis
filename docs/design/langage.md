@@ -206,7 +206,9 @@ le calendrier de GitHub, Conductor et Ghostty (le vivant à un endroit, le reste
 
 ## Icônes
 
-Un seul jeu : **Lucide**, au trait, déjà livré avec shadcn [13]. 14 px dans les lignes et les
+Un seul jeu : **Carbon** (IBM, depuis le 2026-10-16, à la place de Lucide) — des formes droites,
+techniques, de la même famille que les cases. Un écran les prend dans `components/design/icons.tsx`,
+jamais dans une bibliothèque : changer de jeu, c'est ce seul fichier. 14 px dans les lignes et les
 boutons, 12 px dans les métadonnées, en `text-trait` ou `text-muted-foreground` : une icône est
 neutre, sauf l'icône d'état. Une icône complète un mot, elle ne le remplace pas (Primer [13]) ;
 moins d'icônes, plus petites (Linear 2025 [2]).

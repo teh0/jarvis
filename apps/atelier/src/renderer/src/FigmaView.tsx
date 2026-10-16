@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Loader2, RotateCw, SquareArrowOutUpRight } from 'lucide-react'
+import { Check, ChevronDown, Loader2, RotateCw, SquareArrowOutUpRight } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,

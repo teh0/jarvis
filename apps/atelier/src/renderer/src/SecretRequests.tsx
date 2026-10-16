@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { KeyRound } from 'lucide-react'
+import { KeyRound } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 

@@ -10,7 +10,7 @@ import {
   RotateCcw,
   SquareArrowOutUpRight,
   Trash2,
-} from 'lucide-react'
+} from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -21,7 +21,7 @@ import ProjectSecrets from './ProjectSecrets'
 import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
 import { PIECES } from '../../shared/setupPieces'
-import { Sparkles } from 'lucide-react'
+import { Sparkles } from '@/components/design/icons'
 import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'

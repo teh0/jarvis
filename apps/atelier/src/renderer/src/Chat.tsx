@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, MessageSquare, Plus, Square, SquareTerminal, X } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, Columns2, GitCompare, Globe, MessageSquare, Plus, Square, SquareTerminal, X } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
