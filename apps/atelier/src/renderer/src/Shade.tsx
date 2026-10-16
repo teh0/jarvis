@@ -202,6 +202,9 @@ export default function Shade({
       tone: number
       /** going back: the terrain's cell it lands on, -1 when none */
       home: number
+      /** pushed aside by the mouse, in pixels; it eases back once the mouse has gone */
+      ox: number
+      oy: number
     }
     let movers: Mover[] = []
     let moversFor = ''
@@ -283,7 +286,7 @@ export default function Shade({
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             const v = field(x, y)
-            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1 })
+            if (v > 0.03) cells.push({ x, y, tx: x, ty: y, a: v, ta: 1, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1, ox: 0, oy: 0 })
           }
         // Not more than the body can hold many times over: a pick, the same spread.
         const most = Math.max(places.length * 3, 2000)
@@ -299,7 +302,7 @@ export default function Shade({
           x = Math.random() * w
           y = Math.random() * h
         }
-        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1 })
+        movers.push({ x, y, tx: x, ty: y, a: 0, ta: 0, seed: Math.random() * 100, lx: 0, ly: 0, lz: 0, nx: 0, ny: 0, nz: 1, free: true, lum: 1, home: -1, tone: 1, ox: 0, oy: 0 })
       }
       const key = order(w, h)
       const sortedPlaces = places.map(([x, y], k) => ({ x, y, k })).sort((p, q) => key(p) - key(q))
@@ -360,22 +363,55 @@ export default function Shade({
     // Whether the terrain has poured into a body: it is gone while it's there. `landed`, each terrain
     // cell's light given back by the body's cells as they land on it (the rest comes back slowly).
     let held = false
-    // Where the mouse is, from -1 to 1 across the canvas, followed with a little delay (Theo,
-    // 2026-10-16: « en fonction de mon déplacement de souris, que ça fasse bouger Jarvis »): the
-    // terrain slides a few pixels with it, the body turns toward it.
-    const pointer = { x: 0, y: 0, tx: 0, ty: 0 }
+    // The mouse over it, in the canvas's pixels (Theo, 2026-10-16: « quand on passe la souris dessus,
+    // il se divise à l'emplacement pour se reconstituer, comme une forme organique »): the cells near
+    // it part, and come back together once it has gone.
+    // Its trail: the terrain parts where it passed and closes again behind it. `nx, ny`: where it is
+    // from -1 to 1, followed slowly, for a light parallax of the body (Theo: « l'effet de parallaxe,
+    // mais léger »).
+    const pointer = { x: -9999, y: -9999, over: false, nx: 0, ny: 0, tnx: 0, tny: 0 }
+    let trail: { x: number; y: number; t: number }[] = []
     const onMove = (e: PointerEvent): void => {
       const b = canvas.getBoundingClientRect()
-      if (!b.width || !b.height) return
-      pointer.tx = Math.max(-1, Math.min(1, (e.clientX - b.left - b.width / 2) / (b.width / 2)))
-      pointer.ty = Math.max(-1, Math.min(1, (e.clientY - b.top - b.height / 2) / (b.height / 2)))
+      pointer.x = e.clientX - b.left
+      pointer.y = e.clientY - b.top
+      pointer.over = pointer.x >= 0 && pointer.y >= 0 && pointer.x <= b.width && pointer.y <= b.height
+      if (b.width && b.height) {
+        pointer.tnx = Math.max(-1, Math.min(1, (pointer.x - b.width / 2) / (b.width / 2)))
+        pointer.tny = Math.max(-1, Math.min(1, (pointer.y - b.height / 2) / (b.height / 2)))
+      }
+      const lastPoint = trail.at(-1)
+      if (pointer.over && (!lastPoint || Math.hypot(lastPoint.x - pointer.x, lastPoint.y - pointer.y) > 14))
+        trail.push({ x: pointer.x, y: pointer.y, t: performance.now() })
+    }
+    /** How much of the terrain is left at a point, the trail's holes closing over a second. */
+    const parted = (x: number, y: number, now: number): number => {
+      let left = 1
+      for (const p of trail) {
+        const d = Math.hypot(x - p.x, y - p.y)
+        if (d >= REACH * 0.8) continue
+        const age = (now - p.t) / 1000
+        left *= 1 - (1 - d / (REACH * 0.8)) ** 2 * Math.max(0, 1 - age)
+      }
+      return left
     }
     window.addEventListener('pointermove', onMove)
+    /** How far the mouse pushes a point away, as an offset; nothing beyond its reach. */
+    const REACH = 110
+    const push = (x: number, y: number): [number, number] => {
+      if (still || !pointer.over) return [0, 0]
+      const dx = x - pointer.x
+      const dy = y - pointer.y
+      const d = Math.hypot(dx, dy)
+      if (d >= REACH || d < 0.01) return [0, 0]
+      const f = (1 - d / REACH) ** 2 * 70
+      return [(dx / d) * f, (dy / d) * f]
+    }
     let landed = new Float32Array(0)
     let landedCols = 0
     const raw = (x: number, y: number): number => {
-      const X = (x + pointer.x * 28) / 230
-      const Y = (y + pointer.y * 18) / 230
+      const X = x / 230
+      const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       return Math.min(1, Math.max(0, (n - level) / 0.22))
     }
@@ -385,8 +421,8 @@ export default function Shade({
         const k = Math.floor(y / CELL) * landedCols + Math.floor(x / CELL)
         return raw(x, y) * (landed[k] ?? 1)
       }
-      const X = (x + pointer.x * 28) / 230
-      const Y = (y + pointer.y * 18) / 230
+      const X = x / 230
+      const Y = y / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = Math.min(1, Math.max(0, (n - level) / 0.22))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
@@ -414,10 +450,6 @@ export default function Shade({
       g.setTransform(ratio, 0, 0, ratio, 0, 0)
       const dt = Math.min(0.1, (now - before) / 1000)
       before = now
-      if (!still) {
-        pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 2.5)
-        pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 2.5)
-      }
       pace += ((s.busy ? 3.2 : s.waiting ? 0.5 : 1) - pace) * dt * 1.5
       swell += ((s.busy ? 0.12 : 0) - swell) * dt
       if (!still) clock += dt * pace
@@ -448,9 +480,14 @@ export default function Shade({
       }
       // The body turns slowly, leans a little, and its outline ripples: where each of its points
       // stands this frame, seen in perspective, and how much light it catches.
-      // Turning toward the mouse: its front to the right when it's right, down when it's below.
-      const yaw = still ? 0.35 : 0.55 * Math.sin(clock * 0.22) + pointer.x * 0.35
-      const pitch = still ? -0.12 : 0.14 * Math.sin(clock * 0.17 + 1) - pointer.y * 0.25
+      if (!still) {
+        pointer.nx += (pointer.tnx - pointer.nx) * Math.min(1, dt * 2)
+        pointer.ny += (pointer.tny - pointer.ny) * Math.min(1, dt * 2)
+      }
+      trail = trail.filter((p) => now - p.t < 1000).slice(-14)
+      // Turning a little toward the mouse: a light parallax.
+      const yaw = still ? 0.35 : 0.55 * Math.sin(clock * 0.22) + pointer.nx * 0.18
+      const pitch = still ? -0.12 : 0.14 * Math.sin(clock * 0.17 + 1) - pointer.ny * 0.12
       const cy = Math.cos(yaw)
       const sy = Math.sin(yaw)
       const cp = Math.cos(pitch)
@@ -489,6 +526,11 @@ export default function Shade({
         m.x += (m.tx - m.x) * glide
         m.y += (m.ty - m.y) * glide
         m.a += (m.ta - m.a) * fade
+        // Pushed aside fast when the mouse comes, back slowly once it's gone: it parts, then mends.
+        const [px, py] = push(m.x, m.y)
+        const ease = Math.min(1, dt * (px || py ? 9 : 2.2))
+        m.ox += (px - m.ox) * ease
+        m.oy += (py - m.oy) * ease
         // Going home: its light eases to the terrain's; landed, it gives it to its cell and is gone.
         if (depth && m.free && m.home >= 0) {
           m.lum += (1 - m.lum) * fade
@@ -516,7 +558,7 @@ export default function Shade({
         for (let y = 0; y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
-            const v = field(x, y) * top
+            const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1)
             if (v < 0.006) continue
             g.globalAlpha = v
             g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
@@ -584,14 +626,14 @@ export default function Shade({
           if (m.a < 0.01) continue
           const life = still ? 1 : 0.85 + 0.15 * Math.sin(clock * 1.6 + m.seed)
           if (v && Math.hypot(m.tx - m.x, m.ty - m.y) < CELL * 0.6) {
-            const k = Math.floor(m.ty / CELL) * cols + Math.floor(m.tx / CELL)
+            const k = Math.floor((m.ty + m.oy) / CELL) * cols + Math.floor((m.tx + m.ox) / CELL)
             const had = near.get(k)
             if (!had || v.z > had.z) near.set(k, { z: v.z, lum: v.lum * m.a * life })
             continue
           }
           // On its way: free, at its own place.
           g.globalAlpha = Math.min(1, top * 1.15 * m.a * life * (v?.lum ?? m.lum))
-          g.fillRect(m.x + GAP / 2, m.y + GAP / 2, CELL - GAP, CELL - GAP)
+          g.fillRect(m.x + m.ox + GAP / 2, m.y + m.oy + GAP / 2, CELL - GAP, CELL - GAP)
         }
         // A cell left empty inside the body, between its points: filled from its neighbours.
         for (const [k] of [...near]) {
