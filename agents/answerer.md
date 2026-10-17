@@ -1,6 +1,6 @@
 ---
 name: answerer
-description: Answers a step's question in the user's place when something written already settles it, and sends it up otherwise. Call it before putting any question to the user. Read-only.
+description: Use before putting any question to the person — a step's question that something already written may settle. Read-only.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -19,8 +19,7 @@ In this order, stopping as soon as the question is settled:
 2. **The foundation**: `.jarvis/guardrails.md`, `.jarvis/glossary.md`, `.jarvis/product.md`, `.jarvis/architecture.md`,
    `AGENTS.md`. The studio's own guardrails (production, users on an old version, existing data)
    are why the cases under "When you send it up" always go up.
-3. **The project's decisions**: `docs/adr/`, the glossary (`GLOSSARY.md` or `CONTEXT.md`),
-   `MANDAT.md` if there is one.
+3. **The project's decisions**: `docs/adr/`, and the project memory (`.jarvis/memory/`).
 4. **The code**, to see what already exists and how neighbours do it. `Bash` is for reading only
    (`git log`, `git show`, `grep`); never a command that writes, installs or calls the network.
 

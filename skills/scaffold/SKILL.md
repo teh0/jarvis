@@ -16,9 +16,8 @@ part's folder with its `stack`.
 ## 1. Read what is decided
 
 `architecture.md` (the parts, their stacks, how they talk), each part's `AGENTS.md` (its layers and
-what each may import, its model domain), `product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. For each
-stack, the studio's convention `conventions/<stack>.md` next to this file when there is one; without
-it, the part's `AGENTS.md` is the convention. A rule missing (how the layers are named, what may
+what each may import, its model domain), `product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. Each
+part's `AGENTS.md` is its stack's convention. A rule missing (how the layers are named, what may
 import what) is architecture's: settle it with `jarvis:foundation-architecture` before creating
 anything.
 
