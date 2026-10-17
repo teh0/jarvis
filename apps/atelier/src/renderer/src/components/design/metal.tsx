@@ -5,7 +5,8 @@ import { useTheme } from '@/components/theme'
 /**
  * Liquid metal around a round control, exactly as metal-fx's own page sends from its chat box
  * (github.com/Jakubantalik/metal-fx, demo/components/Examples.tsx; MIT, on Paper Shaders' `liquidMetal`):
- * the gold preset, the circle variant, at 90 %. Theo, 2026-10-18: « récup le code source du bouton ».
+ * the gold preset at 90 %, its 2 px ring — on a square, Jarvis's shape (corners eased by 2 px so the
+ * liquid doesn't break on them). Theo, 2026-10-18: « récup le code source du bouton », then « la forme carré ».
  */
 export function Metal({ children, reflect = [] }: { children: React.ReactElement; /** neighbours that catch its light */ reflect?: MetalFxReflectionTarget[] }): React.JSX.Element {
   const { theme } = useTheme()
@@ -13,12 +14,12 @@ export function Metal({ children, reflect = [] }: { children: React.ReactElement
   const ring = useRef<HTMLDivElement>(null)
   useMetalBend(ring, () => ({ ...BEND_DEFAULTS, applyTo: 'all' }))
   return (
-    <MetalFx ref={ring} preset="gold" variant="circle" strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
+    <MetalFx ref={ring} preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
       {children}
     </MetalFx>
   )
 }
 
-/** The page's round button under the metal: 40 px, its dark (or white) fill, a hairline border. */
+/** The page's button under the metal, made square: 40 px, its dark (or white) fill, a hairline border. */
 export const METAL_BUTTON =
-  'flex size-10 cursor-pointer items-center justify-center rounded-[20px] border border-transparent bg-white p-0 text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_6px_0_rgba(0,0,0,0.05)] disabled:cursor-default dark:border-[rgba(44,47,54,0.52)] dark:bg-[#1d1d1d] dark:text-[#f8f8f8] dark:shadow-[inset_0_0_50px_0_rgba(255,255,255,0.02)]'
+  'flex size-10 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-white p-0 text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_6px_0_rgba(0,0,0,0.05)] disabled:cursor-default dark:border-[rgba(44,47,54,0.52)] dark:bg-[#1d1d1d] dark:text-[#f8f8f8] dark:shadow-[inset_0_0_50px_0_rgba(255,255,255,0.02)]'
