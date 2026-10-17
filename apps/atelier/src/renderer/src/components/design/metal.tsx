@@ -1,28 +1,20 @@
-import { GLOW, MetalFx, PRESETS } from 'metal-fx'
+import { MetalFx } from 'metal-fx'
 import { useTheme } from '@/components/theme'
 
 /**
- * Liquid metal in a frame (metal-fx, MIT, on Paper Shaders' `liquidMetal`; Theo, 2026-10-18): the
- * liquid flows along the element's border, the element never bends. Tuned for Jarvis's small square
- * controls: broad soft streaks that flow a little faster, a 2 px ring, corners barely eased (the
- * square stays square), a small halo.
+ * Liquid metal around a round control, exactly as metal-fx's own page sends from its chat box
+ * (github.com/Jakubantalik/metal-fx, demo/components/Examples.tsx; MIT, on Paper Shaders' `liquidMetal`):
+ * the gold preset, the circle variant, at 90 %. Theo, 2026-10-18: « récup le code source du bouton ».
  */
-for (const p of Object.values(PRESETS))
-  for (const m of Object.values(p.modes)) {
-    // Broad, soft streaks, as on metal-fx's own page: tight ones read as rainbow dashes on a small square.
-    m.speed = 1.5
-    m.repetition = 2
-    m.softness = 0.35
-    m.shiftRed = 0.3
-    m.shiftBlue = 0.3
-  }
-Object.assign(GLOW, { haloStrokeXl: 9, haloStrokeLg: 6, haloStrokeMd: 3.5, haloBlurXl: 3.5, haloBlurLg: 2.2, haloOpXl: 0.2, haloOpLg: 0.35, wanderRange: 8 })
-
 export function Metal({ children }: { children: React.ReactElement }): React.JSX.Element {
   const { theme } = useTheme()
   return (
-    <MetalFx variant="button" borderRadius={2} ringCssPx={2} glowGain={0.5} theme={theme === 'system' ? 'auto' : theme}>
+    <MetalFx preset="gold" variant="circle" strength={0.9} theme={theme === 'system' ? 'auto' : theme}>
       {children}
     </MetalFx>
   )
 }
+
+/** The page's round button under the metal: 40 px, its dark (or white) fill, a hairline border. */
+export const METAL_BUTTON =
+  'flex size-10 cursor-pointer items-center justify-center rounded-[20px] border border-transparent bg-white p-0 text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_6px_0_rgba(0,0,0,0.05)] disabled:cursor-default dark:border-[rgba(44,47,54,0.52)] dark:bg-[#1d1d1d] dark:text-[#f8f8f8] dark:shadow-[inset_0_0_50px_0_rgba(255,255,255,0.02)]'
