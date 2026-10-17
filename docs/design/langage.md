@@ -415,7 +415,9 @@ le disque. Une colonne de 760 px centrée :
 - **Ses tâches** (TaskCreate, TaskUpdate) : une carte « Tâches 2/5 » qui se met à jour.
 - **La réflexion** : une ligne « Réflexion » repliée.
 - **La boîte** en bas, `surface-elevee` arrondie : ↵ envoie, ⇧↵ va à la ligne, une image se colle
-  ou se glisse ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
+  ou se glisse ; le trombone (« Joindre un fichier ») ouvre le sélecteur — une image se joint en
+  vignette, tout autre fichier en étiquette (nom en mono), et son chemin part avec le message pour que
+  Jarvis le lise ; un fichier glissé fait de même ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
   « Arrêter » (Esc). À gauche, « Ouvrir dans le terminal » : la même conversation y continue ;
   l'en-tête porte alors « Revenir au chat ».
 

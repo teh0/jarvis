@@ -13,6 +13,7 @@ import {
   Copy,
   CornerDownRight,
   FileText,
+  Paperclip,
   Globe,
   ImagePlus,
   ListChecks,
@@ -754,6 +755,9 @@ function Composer({
 }): React.JSX.Element {
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
+  // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
+  const [files, setFiles] = useState<{ name: string; path: string }[]>([])
+  const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => box.current?.focus(), [])
   // The box grows with what you write, up to a third of the screen.
@@ -788,16 +792,22 @@ function Composer({
     box.current?.focus()
   }
 
-  const ready = text.trim() !== '' || images.length > 0
+  const ready = text.trim() !== '' || images.length > 0 || files.length > 0
   const go = (): void => {
     if (!ready) return
-    onSend(text.trim(), images)
+    const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
+    onSend(`${text.trim()}${joined}`.trim(), images)
     setText('')
     setImages([])
+    setFiles([])
   }
-  const addFiles = (files: Iterable<File>): void => {
-    for (const f of files) {
-      if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) continue
+  const addFiles = (list: Iterable<File>): void => {
+    for (const f of list) {
+      if (!/^image\/(png|jpeg|gif|webp)$/.test(f.type)) {
+        const path = window.atelier.pathForFile(f)
+        if (path) setFiles((x) => (x.some((y) => y.path === path) ? x : [...x, { name: f.name, path }]))
+        continue
+      }
       const reader = new FileReader()
       reader.onload = () => {
         const url = String(reader.result)
@@ -844,8 +854,36 @@ function Composer({
           addFiles(e.dataTransfer.files)
         }}
       >
-        {images.length > 0 && (
-          <div className={cn('flex flex-wrap gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
+        <input
+          ref={picker}
+          type="file"
+          multiple
+          hidden
+          onChange={(e) => {
+            addFiles(e.target.files ?? [])
+            e.target.value = ''
+            box.current?.focus()
+          }}
+        />
+        {/* What's joined, on one row: the files as labels, the images as thumbnails. */}
+        {(images.length > 0 || files.length > 0) && (
+          <div className={cn('flex flex-wrap items-center gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
+            {files.map((f) => (
+              <span key={f.path} title={f.path} className="flex h-7 max-w-[260px] items-center gap-1.5 rounded-md border bg-background/40 pr-1 pl-2 text-ui">
+                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+                <span className="truncate font-mono text-note">{f.name}</span>
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  type="button"
+                  title={t('chatView.removeFile')}
+                  onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))}
+                  className="size-5 text-muted-foreground"
+                >
+                  <X className="size-3" />
+                </Button>
+              </span>
+            ))}
             {images.map((img, k) => (
               <div key={k} className="relative">
                 <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
@@ -895,6 +933,9 @@ function Composer({
         {scene ? (
           // Under the words: the keys on the left, small; send (or stop) on the right, a real button.
           <div className="mt-1.5 flex items-center gap-3">
+            <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
+              <Paperclip className="size-3.5" />
+            </Button>
             <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>
             <span className="flex-1" />
             {busy && !ready ? (
@@ -909,6 +950,9 @@ function Composer({
           </div>
         ) : (
           <div className="flex items-center gap-1 px-2 pb-2">
+            <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
+              <Paperclip className="size-3.5" />
+            </Button>
             {onToTerminal && (
               <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
                 <SquareTerminal className="size-3.5" />
