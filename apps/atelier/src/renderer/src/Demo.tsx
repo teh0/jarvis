@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
-import { Progress } from '@/components/ui/progress'
+import { Inline } from './AskView'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
@@ -296,10 +296,9 @@ function Attempt({
               </p>
             )}
             {mark && beforeTest && (
-              <div className={cn(cardClass, 'mesure mx-4 mt-3 px-3 py-2.5')}>
-                <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.before')}</p>
-                <p className="text-lecture">{beforeTest}</p>
-              </div>
+              <p className="plat mesure px-4 pt-4 text-ui text-muted-foreground">
+                <Inline text={beforeTest} />
+              </p>
             )}
             {mark && <HandTest steps={t.steps} mark={mark} />}
             {!mark && t.steps.length > 0 && <Storyboard steps={t.steps} currentId={currentStepId} zoom={zoom} />}
@@ -396,33 +395,44 @@ function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX
   const done = steps.filter((x) => x.status !== 'todo').length
   const current = steps.findIndex((x) => x.id === (openId ?? firstTodo))
   return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-3 border-b px-4 py-2">
+    <div className="plat flex flex-col">
+      {/* Where you are: a cell per step, as the plan's gauge. */}
+      <div className="flex items-center gap-3 px-4 pt-4 pb-2">
         <span className="text-ui font-medium">
           {done === steps.length ? tr('demo.toTest.allDone') : tr('demo.toTest.stepOf', { n: current + 1, total: steps.length })}
         </span>
-        <Progress value={(done / steps.length) * 100} className="flex-1" />
-        <span className="font-mono text-note tabular-nums text-muted-foreground">
-          {done}/{steps.length}
+        <span className="flex flex-wrap gap-[3px]">
+          {steps.map((x) => (
+            <span
+              key={x.id}
+              className={cn(
+                'size-[7px]',
+                x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger/80' : x.id === openId ? 'bg-foreground/60' : 'bg-white/[0.1]',
+              )}
+            />
+          ))}
         </span>
       </div>
-      {steps.map((x) =>
-        x.id === openId ? (
-          <OpenStep key={x.id} x={x} onAnswer={(status, note) => answer(x, status, note)} onFold={() => setOpenId(null)} />
-        ) : (
-          <button
-            key={x.id}
-            onClick={() => setOpenId(x.id)}
-            className="grid h-9 w-full grid-cols-[14px_18px_minmax(0,1fr)] items-center gap-x-2.5 border-b px-4 text-left hover:bg-accent/50"
-          >
-            <StateIcon state={DEMO_STEP_STATE[x.status].state} muted={x.status === 'ok'} />
-            <span className="font-mono text-note tabular-nums text-muted-foreground">{x.n}</span>
-            <span className={cn('truncate text-ui', x.status === 'ok' && 'text-muted-foreground')} title={x.action}>
-              {x.action}
-            </span>
-          </button>
-        ),
-      )}
+      <ol className="divide-y divide-white/[0.06]">
+        {steps.map((x) =>
+          x.id === openId ? (
+            <OpenStep key={x.id} x={x} onAnswer={(status, note) => answer(x, status, note)} onFold={() => setOpenId(null)} />
+          ) : (
+            <li key={x.id}>
+              <button
+                onClick={() => setOpenId(x.id)}
+                className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
+              >
+                <StateIcon state={DEMO_STEP_STATE[x.status].state} muted={x.status === 'ok'} className="mt-[4px]" />
+                <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
+                <span className={cn('line-clamp-2 text-ui', x.status === 'ok' && 'text-muted-foreground')}>
+                  <Inline text={x.action} />
+                </span>
+              </button>
+            </li>
+          ),
+        )}
+      </ol>
     </div>
   )
 }
@@ -440,24 +450,25 @@ function OpenStep({
   const [failing, setFailing] = useState(x.status === 'failed')
   const [note, setNote] = useState(x.note)
   return (
-    <div className="border-b bg-accent/20 px-4 py-4">
-      <button onClick={onFold} className="mb-3 flex items-center gap-2 text-note text-muted-foreground hover:text-foreground">
-        <span className="font-mono tabular-nums">{tr('demo.toTest.step', { n: x.n })}</span>
-        <ChevronRight className="size-3 rotate-90" />
+    <li className="bg-white/[0.025] px-4 py-4">
+      <button onClick={onFold} className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)] items-start gap-x-2.5 text-left">
+        <StateIcon state={DEMO_STEP_STATE[x.status].state} className="mt-[5px]" />
+        <span className="mt-[2px] font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
+        <span className="text-[16px] leading-[24px] font-medium">
+          <Inline text={x.action} />
+        </span>
       </button>
-      <div className="mesure flex flex-col gap-3">
-        <div>
-          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.do')}</p>
-          <p className="text-lecture">{x.action}</p>
-        </div>
-        <div className={cn(cardClass, 'px-3 py-2.5')}>
-          <p className="mb-1 text-note font-medium text-muted-foreground">{tr('demo.toTest.see')}</p>
-          <p className="text-lecture">{x.expected}</p>
+      <div className="mesure flex flex-col gap-4 pt-3 pl-[46px]">
+        <div className="flex flex-col gap-1 border-l-2 border-foreground/25 pl-3">
+          <span className="text-note text-muted-foreground">{tr('demo.toTest.see')}</span>
+          <p className="text-ui leading-relaxed">
+            <Inline text={x.expected} />
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
             variant={x.status === 'ok' ? 'default' : 'outline'}
-            className="h-9 gap-2"
+            className="h-8 gap-2"
             onClick={() => {
               setFailing(false)
               onAnswer('ok', '')
@@ -468,7 +479,7 @@ function OpenStep({
           </Button>
           <Button
             variant={failing ? 'default' : 'outline'}
-            className="h-9 gap-2"
+            className="h-8 gap-2"
             onClick={() => {
               setFailing(true)
               onAnswer('failed', note)
@@ -490,6 +501,6 @@ function OpenStep({
           />
         )}
       </div>
-    </div>
+    </li>
   )
 }
