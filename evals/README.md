@@ -43,3 +43,4 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `brain` | 3/3 | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-17 |
 | `answerer` | 3/3 | — (un agent : sans le plugin, il n'existe pas) | 2026-10-17 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
+| `cleanup` | 2/2 | 0/2 (sans le skill : le code lu, une cause et des critères inventés) | 2026-10-17 |
