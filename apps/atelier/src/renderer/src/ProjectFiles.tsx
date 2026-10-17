@@ -13,7 +13,7 @@ export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: 
 /** A folder of the explorer: its own files and sub-folders, by name. */
 type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
 
-const MARK_TEXT = { U: 'text-etat-succes-texte', M: 'text-etat-attention-texte', D: 'text-etat-danger-texte', '': '' } as const
+const MARK_TEXT = { U: 'text-etat-succes-texte/70', M: 'text-etat-attention-texte/70', D: 'text-etat-danger-texte/70', '': '' } as const
 
 /**
  * A project's files as an IDE shows them (Theo, 2026-10-16), in the setup as in a ticket: folders that
@@ -61,7 +61,6 @@ export function Explorer({
     d.files.push(f)
   }
   const now = Date.now()
-  const marked = (d: Dir): boolean => d.files.some((f) => f.mark) || [...d.dirs.values()].some(marked)
 
   const rows = (d: Dir, depth: number): React.ReactNode[] => [
     ...[...d.dirs.values()]
@@ -79,7 +78,7 @@ export function Explorer({
           >
             <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
             {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-trait" />}
-            <span className={cn('shrink-0 truncate', marked(sub) && 'text-etat-succes-texte')}>{sub.name}</span>
+            <span className="shrink-0 truncate text-foreground/80">{sub.name}</span>
             {w?.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{w.note}</span>}
           </button>,
           ...(open ? rows(sub, depth + 1) : []),
@@ -105,7 +104,7 @@ export function Explorer({
             title={f.path}
           >
             <FileText className="size-3.5 shrink-0 text-trait" />
-            <span className={cn('min-w-0 flex-1 truncate', MARK_TEXT[f.mark], f.mark === 'D' && 'line-through')}>{name}</span>
+            <span className={cn('min-w-0 flex-1 truncate text-foreground/90', f.mark === 'D' && 'text-muted-foreground line-through')}>{name}</span>
             {f.mark && <span className={cn('shrink-0 font-mono text-note', MARK_TEXT[f.mark])}>{f.mark}</span>}
           </button>
         )
