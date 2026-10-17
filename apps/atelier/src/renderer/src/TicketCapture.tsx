@@ -1831,6 +1831,27 @@ export default function TicketCapture({
               ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon })),
             ]}
             contentOf={(v) => viewContent(v as View)}
+            conversation={
+              // Opening the ticket resumes its session, as the bench did: a restart of Jarvis closed it.
+              (isAlive(TICKET) || hasTicketSession) && ticketMode === 'chat' ? (
+                <TicketChat
+                  key={`story:${restartCount}`}
+                  id={id}
+                  chatKey={keyOf(TICKET)}
+                  project={project?.path ?? ''}
+                  cwd={workDir}
+                  slug={project?.slug ?? ''}
+                  type={onResume.type}
+                  ask={turn ?? null}
+                  onSession={rememberSession}
+                  onOpenInside={(u) => {
+                    setBrowserAddress(u)
+                    setDrawer('browser')
+                  }}
+                  scene
+                />
+              ) : null
+            }
             onOpenInside={(u) => {
               setBrowserAddress(u)
               setDrawer('browser')
@@ -2099,7 +2120,7 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {id && terminalShown && sessionTab === TICKET && ticketMode === 'chat' && (
+                    {id && !story && terminalShown && sessionTab === TICKET && ticketMode === 'chat' && (
                       <TicketChat
                         key={`chat:${restartCount}`}
                         id={id}
@@ -2501,6 +2522,7 @@ function TicketChat({
   ask,
   onSession,
   onOpenInside,
+  scene = false,
 }: {
   id: string
   chatKey: string
@@ -2509,6 +2531,8 @@ function TicketChat({
   slug: string
   type: TicketType
   ask: Ask | null
+  /** as a discussion: the words large, the question in the thread (the ticket around its conversation) */
+  scene?: boolean
   onSession: (session: string, worktree: string, branch: string) => void
   onOpenInside: (url: string) => void
 }): React.JSX.Element {
@@ -2525,5 +2549,5 @@ function TicketChat({
     }
   }, [chatKey])
   if (!ready) return <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
-  return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} />
+  return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} scene={scene} />
 }

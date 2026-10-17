@@ -43,6 +43,7 @@ export default function TicketStory({
   onDrawer,
   contentOf,
   onOpenInside,
+  conversation,
 }: {
   chatKey: string
   project: string
@@ -68,6 +69,8 @@ export default function TicketStory({
   contentOf: (id: string) => React.ReactNode
   /** a web link from the conversation: in Jarvis's browser */
   onOpenInside: (url: string) => void
+  /** the session's conversation, opening which resumes it; null without one: it's read from its transcript */
+  conversation: React.ReactNode
 }): React.JSX.Element {
   // The tabs opened, in their order; the one in front is `drawer`.
   const [tabs, setTabs] = useState<string[]>([])
@@ -117,7 +120,7 @@ export default function TicketStory({
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className={cn('flex min-h-0 flex-1 flex-col', drawer !== null && 'hidden')}>
-            <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />
+            {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
           </div>
           {/* Every tab opened stays mounted: a page in the browser keeps its place. */}
           {tabs.map((id) => (
