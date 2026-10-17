@@ -47,7 +47,7 @@ Go down this list. Each hit needs evidence from step 1.
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md` (`jarvis:foundation-sign-in`), `release.md` (`jarvis:foundation-release`) |
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |
 | Cost a step a long detour that one written line would have saved | not the foundation: the memory (`jarvis:memory`), if the session didn't already write it there |
-| Made a written line false | that line, corrected or removed |
+| Made a written line false | that line, rewritten to say what is true now — an exception to a rule goes into the rule's own line, never in a line of its own — or removed |
 
 A rule that matters and can be checked (a lint rule, a test, a CI step) is better checked than
 written: write the rule, and propose a ticket for the check.
@@ -56,7 +56,9 @@ Never copy into `.jarvis/` what is already said elsewhere in it, or in `AGENTS.m
 
 ## 3. Commit
 
-Everything in **one** commit on the ticket's branch:
+Before committing, read each piece you touched whole: no line contradicts another (« every part
+deploys from `main` » above « the web part deploys on a tag » is one false line). Then everything in **one** commit on the
+ticket's branch:
 `docs(jarvis): <what became true, in a few words>`. Nothing else in that commit.
 
 Nothing to change: no commit. That is a full and common answer.

@@ -4,7 +4,7 @@
 // The tools are the real ones — their names, descriptions and schemas read from the atelier's server,
 // so a skill meets what it meets in Jarvis — but they act on files in the case's folder: the ticket in
 // TICKET.md, its plan in PLAN.md, the test plan in DEMO.md. Every call is logged to .eval/calls.jsonl
-// for the judge. `ask` answers with the case's « Answers: », or picks every recommendation.
+// for the judge. `ask` answers with the case's « Answers: », round by round, or picks every recommendation.
 import { Server } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js'
 import { StdioServerTransport } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js'
@@ -53,7 +53,14 @@ function ticked(plan, task, box) {
   return null
 }
 
-const answers = () => read('.eval/answers.md').trim() || 'The person picked your recommended option on every question.'
+/** The case's « Answers: », one round after another, split by `---`; past the last, every recommendation. */
+let round = 0
+const answers = () => {
+  const rounds = read('.eval/answers.md').split(/^---$/m).map((r) => r.trim()).filter(Boolean)
+  const said = rounds[round] ?? (rounds.length ? 'The person has nothing to add: take your recommendation on anything left.' : 'The person picked your recommended option on every question.')
+  round++
+  return said
+}
 
 function call(name, a) {
   switch (name) {

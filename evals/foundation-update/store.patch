@@ -1,0 +1,34 @@
+diff --git a/src/store.js b/src/store.js
+new file mode 100644
+index 0000000..7567bcb
+--- /dev/null
++++ b/src/store.js
+@@ -0,0 +1,10 @@
++import { readFileSync, writeFileSync, existsSync } from 'node:fs'
++
++/** The week plan, kept between runs: the one module that touches the disk. */
++export function saveWeek(path, week) {
++  writeFileSync(path, JSON.stringify(week))
++}
++
++export function loadWeek(path) {
++  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : []
++}
+diff --git a/test/store.test.js b/test/store.test.js
+new file mode 100644
+index 0000000..a577450
+--- /dev/null
++++ b/test/store.test.js
+@@ -0,0 +1,12 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { mkdtempSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++import { saveWeek, loadWeek } from '../src/store.js'
++
++test('a saved week comes back', () => {
++  const f = join(mkdtempSync(join(tmpdir(), 'w-')), 'week.json')
++  saveWeek(f, ['pancakes'])
++  assert.deepEqual(loadWeek(f), ['pancakes'])
++})

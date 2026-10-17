@@ -48,6 +48,6 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `ticket` (de bout en bout, avec les outils Jarvis) | 2/2 | 0/2 (sans le skill : pas de plan par sous-agent, pas de relecture neuve, pas de passation) | 2026-10-17 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-17 |
 | `to-ticket` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : le ticket écrit en anglais) | 2026-10-17 |
-| `foundation-update` | 2/2 | 2/2 : ces cas ne départagent pas encore | 2026-10-17 |
-| `grilling` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
+| `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
+| `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-17 |
 | `tdd` | 1/1 | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-17 |
