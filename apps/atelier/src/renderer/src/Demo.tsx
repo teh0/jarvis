@@ -322,8 +322,8 @@ type DemoStep = DemoAttempt['steps'][number]
 
 /**
  * The scenario the AI played, as a list in the plan's language (Theo, 2026-10-17: the storyboard's
- * grid of cropped screenshots was « très cafouilli »): a cell per step for where it stands, then one
- * line per step — its state, its number, the gesture, its time; what Jarvis saw when it failed. A step
+ * grid of cropped screenshots was « très cafouilli »): one line per step, its own cell in its colour
+ * rather than a gauge above (« ça alourdit ») — its state, its number, the gesture, its time; what Jarvis saw when it failed. A step
  * opens in place: what was expected, what was seen, and its screenshot at a size you can read, which
  * a click enlarges.
  */
@@ -331,18 +331,6 @@ function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?:
   const [openId, setOpenId] = useState<number | null>(null)
   return (
     <div className="plat flex flex-col">
-      <div className="flex flex-wrap gap-[3px] px-4 pt-4 pb-2">
-        {steps.map((x) => (
-          <span
-            key={x.id}
-            title={`${x.n}. ${x.action}`}
-            className={cn(
-              'size-[7px]',
-              x.id === currentId ? 'animate-pulse bg-etat-actif' : x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger/80' : x.status === 'blocked' ? 'bg-etat-attention/70' : 'bg-white/[0.1]',
-            )}
-          />
-        ))}
-      </div>
       <ol className="divide-y divide-white/[0.06]">
         {steps.map((x) => {
           const state: StateName = x.id === currentId ? 'active' : DEMO_STEP_STATE[x.status].state
@@ -354,7 +342,7 @@ function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?:
                 onClick={() => setOpenId(open ? null : x.id)}
                 className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
               >
-                <StateIcon state={state} muted={x.status === 'ok' && !open} className="mt-[4px]" />
+                <StateIcon state={state} className="mt-[4px]" />
                 <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className={cn('text-ui', !open && 'line-clamp-2')}>
@@ -463,21 +451,10 @@ function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX
   const current = steps.findIndex((x) => x.id === (openId ?? firstTodo))
   return (
     <div className="plat flex flex-col">
-      {/* Where you are: a cell per step, as the plan's gauge. */}
+      {/* Where you are; each step's own cell says how it went. */}
       <div className="flex items-center gap-3 px-4 pt-4 pb-2">
         <span className="text-ui font-medium">
           {done === steps.length ? tr('demo.toTest.allDone') : tr('demo.toTest.stepOf', { n: current + 1, total: steps.length })}
-        </span>
-        <span className="flex flex-wrap gap-[3px]">
-          {steps.map((x) => (
-            <span
-              key={x.id}
-              className={cn(
-                'size-[7px]',
-                x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger/80' : x.id === openId ? 'bg-foreground/60' : 'bg-white/[0.1]',
-              )}
-            />
-          ))}
         </span>
       </div>
       <ol className="divide-y divide-white/[0.06]">
@@ -490,7 +467,7 @@ function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX
                 onClick={() => setOpenId(x.id)}
                 className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
               >
-                <StateIcon state={DEMO_STEP_STATE[x.status].state} muted={x.status === 'ok'} className="mt-[4px]" />
+                <StateIcon state={DEMO_STEP_STATE[x.status].state} className="mt-[4px]" />
                 <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
                 <span className={cn('line-clamp-2 text-ui', x.status === 'ok' && 'text-muted-foreground')}>
                   <Inline text={x.action} />
