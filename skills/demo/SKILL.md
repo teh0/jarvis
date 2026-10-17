@@ -71,8 +71,7 @@ For each step, in order:
 
 1. do the gesture;
 2. take a screenshot of what shows the result, into the folder given at start, one PNG per step:
-   `xcrun simctl io <udid> screenshot <dir>/step-2.png` on iOS,
-   `adb exec-out screencap -p > <dir>/step-2.png` on Android, a headless browser screenshot on the
+   on a device with `jarvis:simulator`'s screenshot command, a headless browser screenshot on the
    web, a capture of the terminal window for a terminal part;
 3. `demo_step` right away: `n`, `status`, `screenshot` (the PNG's path) and a `note` saying what
    you **saw**, not what you expected.

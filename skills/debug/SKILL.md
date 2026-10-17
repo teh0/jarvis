@@ -5,6 +5,8 @@ description: Use when something is broken, throwing, failing or slow and its cau
 
 # Debug
 
+> Adapted from Matt Pocock's `diagnosing-bugs` skill (MIT, `LICENSE-mattpocock`).
+
 One job: turn "it's broken" into one sentence of cause and a test that goes red because of it.
 Whoever called you (`plan`, an implementer, or a person in a terminal) fixes against that test.
 Nobody answers your questions mid-way.

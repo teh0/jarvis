@@ -20,9 +20,6 @@ themselves.
 over their work and stays there. It's the difference between a tool that settles in and a tool
 that interrupts.
 
-`serve-sim` captures the simulator's IOSurfaces through a native module and serves the video plus
-an input channel; `serve-emu` does the same by embedding scrcpy. Neither needs the Mac's window.
-
 So the person sees everything. Tell them what you're LOOKING FOR, not what you see.
 
 ## iOS — AXe, to act
@@ -75,16 +72,9 @@ Same principle: read the tree before tapping.
 
 ## The proof
 
-A check that leaves no trace didn't happen. Keep, for each of the ticket's criteria you ran:
-
-- what you did, gesture by gesture;
-- the capture that shows the result;
-- and, when something is wrong, **how to reproduce it** — a finding nobody can reproduce is an
-  impression.
-
-During a demo, report them step by step with `demo_step`. And if you couldn't check a criterion — it
-needs a real device, an account, an access you don't have — **say so**. An unchecked criterion is an
-unchecked criterion, not a green one.
+A check that leaves no trace didn't happen: each gesture, the capture that shows the result, and how
+to reproduce what's wrong. During a demo, `jarvis:demo` says how each step is reported. A criterion you
+couldn't check (a real device, an account, an access) is said so, never marked green.
 
 ## What you'll tell yourself
 
@@ -99,9 +89,6 @@ unchecked criterion, not a green one.
 
 ---
 
-*`serve-sim` is [EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim) and `serve-emu` is
-[expo/serve-emu](https://github.com/expo/serve-emu) — they serve the device as video on a local
-address, which lets us show it in a plain tab. AXe is
-[cameroncooke/AXe](https://github.com/cameroncooke/AXe), MIT, built on `idb`'s frameworks (Meta);
-installed as a prebuilt binary rather than through Homebrew, which asks for newer command-line tools
-than the machine's.*
+*`serve-sim` ([EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim)) and `serve-emu`
+([expo/serve-emu](https://github.com/expo/serve-emu)) stream the device; AXe
+([cameroncooke/AXe](https://github.com/cameroncooke/AXe), MIT) drives it.*

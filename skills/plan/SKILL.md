@@ -25,10 +25,9 @@ open »; don't search again for what it located.
 
 ## 2. A bug fails first
 
-Use `debug` if it's there. Otherwise: read the path until you can state the cause in one sentence;
-write the smallest test that goes red **because of that cause**, at the closest seam; run it, see it
-fail for that reason. Leave it uncommitted — the only change you leave; put back anything a command
-changed. Can't make it fail: the cause is a lead, and the verdict is missing information (the steps,
+**REQUIRED:** `jarvis:debug` — the cause in one sentence, and the smallest test that goes red
+**because of that cause**. Leave it uncommitted — the only change you leave; put back anything a
+command changed. Can't make it fail: the cause is a lead, and the verdict is missing information (the steps,
 the version, the account).
 
 ## 3. The cases the request implies

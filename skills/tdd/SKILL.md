@@ -1,9 +1,11 @@
 ---
 name: tdd
-description: Use when writing any production code, feature or bug fix, and when a bug's cause needs its red test.
+description: Use when writing any production code, feature or bug fix.
 ---
 
 # Test first
+
+> Adapted from Superpowers' `test-driven-development` (MIT, `LICENSE-superpowers`).
 
 One job: every line of production code you write exists because a test failed without it, and
 you saw that test fail, then pass. Whoever reads your report trusts only the output you quote.

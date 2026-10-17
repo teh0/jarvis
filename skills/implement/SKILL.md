@@ -5,6 +5,9 @@ description: Use when a ticket's plan is ready for the AI and its tasks are to b
 
 # Implement a ticket
 
+> The lead and fresh implementers come from Superpowers' `subagent-driven-development` (MIT,
+> `LICENSE-superpowers`).
+
 Make every « Done when » of the plan true, proved by the tests the plan names, in commits a reviewer
 can read. The plan took the decisions; nobody answers questions mid-way; `review` reads the whole
 diff next.
