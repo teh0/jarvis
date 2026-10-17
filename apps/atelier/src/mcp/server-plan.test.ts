@@ -129,6 +129,13 @@ describe('plan_section: the plan written part by part, as each is settled', () =
     expect(plan.indexOf('### Tâche 2')).toBeLessThan(plan.indexOf('### Tâche 3'))
   })
 
+  it('ticks a box under the task itself, not under a part that names it (ANI-1, 2026-10-17)', async () => {
+    await callTool('plan_write', { plan: '## Où ça se passe\n\n### Après la revue (tâche 3)\n\nLe code tel qu’il est.\n\n### Tâche 3 : la fourchette\n\n- [ ] `sheet.spec.ts` : le moineau passe\n- [ ] Commité' })
+    const r = await callTool('plan_check', { task: '3', box: '`sheet.spec.ts`', note: '17 pass' })
+    expect(r.isError).toBe(false)
+    expect(row().plan).toContain('- [x] `sheet.spec.ts` : le moineau passe : 17 pass')
+  })
+
   it('refuses a part without its heading', async () => {
     expect((await callTool('plan_section', { section: 'juste du texte' })).isError).toBe(true)
   })

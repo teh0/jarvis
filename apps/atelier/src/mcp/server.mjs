@@ -1113,7 +1113,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const box = fold(a.box ?? '')
       if (!n || !box) return textResult('Refused: a task number and a box.', true)
       const lines = plan.split('\n')
-      const heading = lines.findIndex((l) => /^#{2,4}\s/.test(l) && new RegExp(`\\b(task|tache)\\s*${n}\\b`).test(fold(l)))
+      // The task's own heading (« ### Tâche 3 : … »), not a part that only names it (« Après la revue (tâche 3) »).
+      const own = (l) => /^#{2,4}\s/.test(l) && new RegExp(`^#{2,4}\\s+\\S+\\s+${n}\\s*[:\\-–—]`).test(l.trim())
+      const named = (l) => /^#{2,4}\s/.test(l) && new RegExp(`\\b(task|tache)\\s*${n}\\b`).test(fold(l))
+      const heading = lines.findIndex(own) >= 0 ? lines.findIndex(own) : lines.findIndex(named)
       if (heading < 0) return textResult(`No task ${n} in the plan.`, true)
       let end = lines.findIndex((l, i) => i > heading && /^#{1,4}\s/.test(l))
       if (end < 0) end = lines.length
