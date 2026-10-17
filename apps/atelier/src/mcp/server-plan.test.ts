@@ -118,6 +118,17 @@ describe('plan_section: the plan written part by part, as each is settled', () =
     expect(plan.indexOf('### Tâche 2')).toBeLessThan(plan.indexOf('## Hors périmètre'))
   })
 
+  it('keeps the tasks when the part they follow is rewritten (ANI-1, 2026-10-17: a replan rewrote the verdict and tasks 1 and 2 went with it)', async () => {
+    await callTool('plan_write', { plan: '## Verdict\n\nIl manque une information.\n\n### Tâche 1 : le fichier\n\n- [x] Commité\n\n### Tâche 2 : les images\n\n- [x] Commité' })
+    await callTool('plan_section', { section: '## Verdict\n\nPrêt.' })
+    await callTool('plan_section', { section: '### Tâche 3 : la fourchette\n\n- [ ] Commité' })
+    const plan = row().plan
+    expect(plan).not.toContain('Il manque une information.')
+    expect(plan).toContain('Prêt.')
+    expect(plan.indexOf('### Tâche 1')).toBeLessThan(plan.indexOf('### Tâche 2'))
+    expect(plan.indexOf('### Tâche 2')).toBeLessThan(plan.indexOf('### Tâche 3'))
+  })
+
   it('refuses a part without its heading', async () => {
     expect((await callTool('plan_section', { section: 'juste du texte' })).isError).toBe(true)
   })

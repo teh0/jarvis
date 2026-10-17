@@ -358,7 +358,10 @@ function mergeSection(plan, section) {
     const k = sectionKey(l)
     if (k) heads.push({ i, ...k })
   })
-  const endOf = (h) => heads.find((x) => x.i > h.i && x.level <= h.level)?.i ?? lines.length
+  // A part ends at the next heading of its level or higher — and, for any part but a task, at the
+  // first task: tasks written straight after a part aren't its body, and go nowhere with it.
+  const endOf = (h) =>
+    heads.find((x) => x.i > h.i && (x.level <= h.level || (!h.key.startsWith('task:') && x.key.startsWith('task:'))))?.i ?? lines.length
   const same = heads.find((h) => h.key === mine.key)
   const body = section.split('\n')
   let out
