@@ -72,7 +72,7 @@ your report rather than skip the test.
 ## Handing back
 
 For each slice: the test, the red command with its failure line, the green command with its
-counts. Any `Choice:` line. Your caller ticks its boxes on these lines, so quote them as printed.
+counts, quoted as printed: a box is ticked on these lines. Any `Choice:` line.
 
 ## What you'll tell yourself to dodge the work
 

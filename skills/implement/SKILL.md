@@ -49,9 +49,9 @@ mismatch is a ruling now, carried into both dispatches.
    unchanged.
 3. **Review**, from two tasks up: the diff `BASE..HEAD` to a file, a fresh reviewer with
    [reviewer-prompt.md](reviewer-prompt.md), as `jarvis-code`. One task: `review` reads it next.
-4. **Fix loop** on missing, extra, wrong or Important findings, three rounds at most: the findings
-   word for word to the same implementer twice, then a fresh one that owns the task; still open,
-   you rule on each and record it. Minor findings go to `review` in your hand-back.
+4. **Fix loop** on missing, extra, wrong or Important findings, two rounds at most (the ticket's
+   rule): the findings word for word to the same implementer, then to a fresh one that owns the
+   task; still open, you rule on each and record it. Minor findings go to `review` in your hand-back.
 5. **Tick** `Committed`, and on.
 
 ## 3. When the plan is wrong
@@ -64,7 +64,7 @@ mismatch is a ruling now, carried into both dispatches.
 | The cause doesn't hold (the red test goes green for another reason, the fix breaks a « Done when ») | Stop. No more commits. Hand back what you found. |
 | « Out of scope » must be crossed, or a step is irreversible | Stop. Hand back why. |
 
-A record is one line under its task: `Choice: <what was decided> — <why> — <what it costs if wrong>`.
+A record is one `Choice:` line under its task.
 
 ## 4. Finish
 
@@ -94,7 +94,7 @@ then the fresh eyes.
 |---|---|
 | "It's one line, I'll fix it myself" | It skipped the implementer's red test and the review. Dispatch. |
 | "I'll paste the plan into the dispatch" | The subagent reads the ticket. Pointers and rulings. |
-| "One more round will converge" | After three, it's structural. Rule and move on. |
-| "This finding is wrong, I'll drop it" | You rule only after round 3, each ruling a `Choice:` line. |
+| "One more round will converge" | After two, it's structural. Rule and move on. |
+| "This finding is wrong, I'll drop it" | You rule only after round 2, each ruling a `Choice:` line. |
 | "Tests pass, so it's done" | Check each « Done when » against what makes it true. |
 | "That neighbour bug is out of scope, so not my business" | Leave it, and say you saw it. |

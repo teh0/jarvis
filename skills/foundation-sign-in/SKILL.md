@@ -34,7 +34,7 @@ from the person, or the part says « needs the person here ».
 ## Done when
 
 Each part with a sign-in has its account and the secret's stored name, and steps you followed and
-got in with; or it is « À compléter », with why. Committed alone, `docs(jarvis): sign-in`.
+got in with; or it is « À compléter », with why.
 
 ## What you'll tell yourself
 
