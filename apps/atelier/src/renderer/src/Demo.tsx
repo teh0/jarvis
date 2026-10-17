@@ -37,6 +37,24 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 }
 
 /**
+ * A step's mark in a list: one small square, as the plan's steps (Theo, 2026-10-17: the 9-cell icon
+ * repeated on every row was « trop lourd ») — green passed, red failed, amber blocked, pulsing while
+ * it's the one at hand, grey to do.
+ */
+function StepCell({ status, running = false, className }: { status: DemoStepStatus; running?: boolean; className?: string }): React.JSX.Element {
+  return (
+    <span
+      aria-label={DEMO_STEP_STATE[status].label}
+      className={cn(
+        'size-[7px] shrink-0',
+        status === 'ok' ? 'bg-etat-succes/80' : status === 'failed' ? 'bg-etat-danger/85' : status === 'blocked' ? 'bg-etat-attention/80' : running ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.14]',
+        className,
+      )}
+    />
+  )
+}
+
+/**
  * A ticket's Démo tab (decision 015): the current attempt as step rows — the
  * state, the action, the expected result, the duration, the screenshot —, then
  * earlier attempts, collapsed. Screenshots come from the database
@@ -333,7 +351,6 @@ function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?:
     <div className="plat flex flex-col">
       <ol className="divide-y divide-white/[0.06]">
         {steps.map((x) => {
-          const state: StateName = x.id === currentId ? 'active' : DEMO_STEP_STATE[x.status].state
           const open = openId === x.id
           return (
             <li key={x.id} className={cn(open && 'bg-white/[0.025]')}>
@@ -342,7 +359,7 @@ function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?:
                 onClick={() => setOpenId(open ? null : x.id)}
                 className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
               >
-                <StateIcon state={state} className="mt-[4px]" />
+                <StepCell status={x.status} running={x.id === currentId} className="mt-[7px]" />
                 <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className={cn('text-ui', !open && 'line-clamp-2')}>
@@ -467,7 +484,7 @@ function HandTest({ steps, mark }: { steps: DemoStep[]; mark: Mark }): React.JSX
                 onClick={() => setOpenId(x.id)}
                 className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
               >
-                <StateIcon state={DEMO_STEP_STATE[x.status].state} className="mt-[4px]" />
+                <StepCell status={x.status} className="mt-[7px]" />
                 <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
                 <span className={cn('line-clamp-2 text-ui', x.status === 'ok' && 'text-muted-foreground')}>
                   <Inline text={x.action} />
@@ -496,7 +513,7 @@ function OpenStep({
   return (
     <li className="bg-white/[0.025] px-4 py-4">
       <button onClick={onFold} className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)] items-start gap-x-2.5 text-left">
-        <StateIcon state={DEMO_STEP_STATE[x.status].state} className="mt-[5px]" />
+        <StepCell status={x.status} running className="mt-[9px]" />
         <span className="mt-[2px] font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
         <span className="text-[16px] leading-[24px] font-medium">
           <Inline text={x.action} />
