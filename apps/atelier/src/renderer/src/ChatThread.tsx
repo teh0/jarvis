@@ -972,17 +972,22 @@ function Scene({
   const streamed = useRef(new Set<string>())
   const writing = s.streaming ? keyOf(rankOf.size) : null
   if (writing) streamed.current.add(writing)
-  // As on a phone: Jarvis on the left, you on the right, each on about three quarters of the width,
-  // so who speaks reads at a glance (Theo, 2026-10-16).
+  // Everyone on the same left edge, on the whole width (Theo, 2026-10-17: « enlève le décalage pour
+  // gagner de la place »): your words in their block, Jarvis's after its mark.
+  // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
+  // begins (Theo, 2026-10-17: « des points de repère »).
+  const mark = <span aria-hidden className="absolute top-[9px] -left-5 size-[6px] bg-foreground/55" />
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
-    <div key={key} className="max-w-[78%] self-start">
+    <div key={key} className="relative min-w-0">
+      {mark}
       <Words text={text} size={16} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
     const rank = rankOf.get(item.id)
     return rank === undefined ? (
-      <div key={item.id} className="max-w-[78%] self-start">
+      <div key={item.id} className="relative min-w-0">
+        {mark}
         <Words text={item.text} size={size} reveal="none" ctx={ctx} />
       </div>
     ) : (
@@ -1005,7 +1010,8 @@ function Scene({
     w.call.status === 'running'
       ? []
       : [
-          <div key={w.id} className="flex max-w-[78%] flex-col gap-1 self-start">
+          <div key={w.id} className="relative flex min-w-0 flex-col gap-1">
+            {mark}
             {w.questions.map((q, k) => (
               <p key={k} className="text-[16px] leading-[1.5] text-foreground/80">
                 {q.header && <span className="mr-3 align-middle font-display text-note tracking-tight text-muted-foreground">{q.header}</span>}
@@ -1073,15 +1079,15 @@ function Scene({
 }
 
 /**
- * Your words in the scene: on the right, on less than three quarters of the width, in a square block of
- * glass with a bar on its edge — told apart from Jarvis's at a glance (Theo, 2026-10-17: « on a du mal
- * à distinguer mes messages et ceux de l'IA »), no rounded bubble.
+ * Your words in the scene: in a square block of glass with a bar on its left edge — told apart from
+ * Jarvis's at a glance (Theo, 2026-10-17: « on a du mal à distinguer mes messages et ceux de l'IA »),
+ * no rounded bubble; on the same left edge as Jarvis, the room goes to the words (« enlève le décalage »).
  */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
     <p
       className={cn(
-        'max-w-[70%] self-end border-r-2 border-foreground/40 bg-white/[0.06] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+        'self-start border-l-2 border-foreground/40 bg-white/[0.06] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
         fresh && 'anim-arrive',
       )}
     >
