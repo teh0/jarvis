@@ -1,0 +1,23 @@
+diff --git a/src/units.js b/src/units.js
+new file mode 100644
+index 0000000..93abda0
+--- /dev/null
++++ b/src/units.js
+@@ -0,0 +1,6 @@
++/** Every conversion between units goes through here: g↔kg, ml↔l. */
++const FACTORS = { g: 1, kg: 1000, ml: 1, l: 1000 }
++
++export function toBase(qty, unit) {
++  return { qty: qty * (FACTORS[unit] ?? 1), unit: unit === 'kg' ? 'g' : unit === 'l' ? 'ml' : unit }
++}
+diff --git a/test/units.test.js b/test/units.test.js
+new file mode 100644
+index 0000000..225f0c8
+--- /dev/null
++++ b/test/units.test.js
+@@ -0,0 +1,5 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { toBase } from '../src/units.js'
++
++test('kg becomes g', () => assert.deepEqual(toBase(1.5, 'kg'), { qty: 1500, unit: 'g' }))

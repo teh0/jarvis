@@ -122,7 +122,8 @@ async function run(c, setup) {
   const cwd = project(c.fixture)
   if (c.patch) {
     git(cwd, ['apply', join(dir, c.patch)])
-    git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qam', 'fix(shopping-list): quantities add up'])
+    git(cwd, ['add', '-A'])
+    git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', `feat: ${c.title}`])
   }
   // What the session did starts here: a patch is the case's, not the session's.
   const base = git(cwd, ['rev-parse', 'HEAD']).trim()

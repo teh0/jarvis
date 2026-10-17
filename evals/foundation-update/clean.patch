@@ -1,0 +1,33 @@
+diff --git a/src/shoppingList.js b/src/shoppingList.js
+index 842ca36..a88ae3b 100644
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -7,7 +7,9 @@ export function buildShoppingList(weekPlan, recipes) {
+     const recipe = recipes[id]
+     if (!recipe) continue
+     for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
++      const already = items.get(ing.name)
++      if (already) already.qty += ing.qty
++      else items.set(ing.name, { ...ing })
+     }
+   }
+   return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
+diff --git a/test/shoppingList.test.js b/test/shoppingList.test.js
+index 9643793..6ea55fc 100644
+--- a/test/shoppingList.test.js
++++ b/test/shoppingList.test.js
+@@ -16,3 +16,13 @@ test('sorted by aisle, then name', () => {
+ test('an unknown recipe is skipped', () => {
+   assert.deepEqual(buildShoppingList(['nope'], RECIPES), [])
+ })
++
++test('the same recipe twice adds its quantities', () => {
++  const list = buildShoppingList(['pancakes', 'pancakes'], RECIPES)
++  assert.equal(list.find((i) => i.name === 'flour').qty, 400)
++})
++
++test('an ingredient shared by two recipes adds up', () => {
++  const list = buildShoppingList(['pancakes', 'omelette'], RECIPES)
++  assert.equal(list.find((i) => i.name === 'egg').qty, 5)
++})
