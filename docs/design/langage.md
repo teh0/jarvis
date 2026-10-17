@@ -418,8 +418,8 @@ le disque. Une colonne de 760 px centrée :
   ou se glisse ; le trombone (« Joindre un fichier ») ouvre le sélecteur — une image se joint en
   vignette, tout autre fichier en étiquette (nom en mono), et son chemin part avec le message pour que
   Jarvis le lise ; un fichier glissé fait de même ; le bouton d'envoi est un carré sombre cerclé de **métal liquide**
-  (`metal-fx`, Theo 2026-10-18) — le seul chrome vivant de Jarvis, qui coule doucement et se creuse
-  sous le pointeur ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
+  (`metal-fx`, Theo 2026-10-18) — le seul chrome vivant de Jarvis : le liquide coule dans le cadre,
+  le bouton ne se déforme jamais ; pendant qu'il travaille, ce qu'on écrit le rejoint en route, et le rond devient
   « Arrêter » (Esc). À gauche, « Ouvrir dans le terminal » : la même conversation y continue ;
   l'en-tête porte alors « Revenir au chat ».
 
