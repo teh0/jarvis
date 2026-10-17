@@ -170,4 +170,18 @@ describe('acting on its environment, from a discussion', () => {
     expect((await callTool('notify', { title: 'Fini', body: 'La relecture est faite.' })).isError).toBe(false)
     expect(db.prepare("select count(*) as n from verdict where step = 'notify'").get()).toEqual({ n: 1 })
   })
+
+  it('asks Jarvis for a device, outside a ticket too, and hands its identifier back', async () => {
+    // Jarvis's side, played here: it answers the request on its row, as main/index.ts does.
+    const jarvis = setInterval(() => {
+      const r = db.prepare("select id, note from verdict where step = 'device' and verdict = 'requested'").get() as { id: number; note: string } | undefined
+      if (!r) return
+      expect(JSON.parse(r.note)).toMatchObject({ platform: 'ios', session: 's1', project: '/p/basta', ticket: false })
+      db.prepare("update verdict set verdict = 'answered', note = ?, handled = 1 where id = ?").run(JSON.stringify({ ok: true, url: 'http://127.0.0.1:3100', device: 'ABC-123' }), r.id)
+    }, 100)
+    const r = await callTool('device', { platform: 'ios' })
+    clearInterval(jarvis)
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('ABC-123')
+  })
 })

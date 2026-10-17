@@ -1,9 +1,10 @@
-import { execFile, spawn } from 'node:child_process'
+import { execFile, execFileSync, spawn } from 'node:child_process'
 
 /**
  * The devices Jarvis shows in its tool area: an iOS simulator streamed by serve-sim, an Android
  * emulator by serve-emu. Jarvis starts one when the person asks for it (the Simulateur button), keeps
  * the ones it knows about, and stops them when it quits: a stream left behind keeps a simulator busy.
+ * A session's `device` tool asks Jarvis for one too (mcp/server.mjs): one place starts them all.
  */
 
 /** Pinned: serve-sim 0.1.47 removed `-d`, which its README still advertises. */
@@ -27,20 +28,47 @@ export function announced(out: string): { url: string; device: string } | null {
   return null
 }
 
-const known = new Set<string>()
+type SimList = { devices: Record<string, { udid: string; name: string; state: string; isAvailable?: boolean }[]> }
 
-/** A device a session started (its `device` tool): stopped with the others when Jarvis quits. */
-export function remember(device: string): void {
-  if (device) known.add(device)
+/**
+ * The simulator to start when none is named: none if one already runs (serve-sim takes it), else the
+ * first iPhone of the newest iOS — by its identifier, since names repeat across runtimes.
+ */
+export function pickSimulator(list: SimList): string {
+  const runtimes = Object.entries(list.devices).filter(([k]) => /iOS/i.test(k))
+  if (runtimes.some(([, l]) => l.some((d) => d.state === 'Booted'))) return ''
+  const version = (k: string): number[] => (/iOS-(\d+)-(\d+)/.exec(k)?.slice(1) ?? []).map(Number)
+  runtimes.sort(([a], [b]) => {
+    const [x, y] = [version(a), version(b)]
+    return (y[0] ?? 0) - (x[0] ?? 0) || (y[1] ?? 0) - (x[1] ?? 0)
+  })
+  for (const [, l] of runtimes) {
+    const phone = l.find((d) => d.isAvailable !== false && /^iPhone/.test(d.name))
+    if (phone) return phone.udid
+  }
+  return ''
 }
+
+const simulatorToStart = (): string => {
+  try {
+    return pickSimulator(JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'devices', 'available', '-j'], { encoding: 'utf8' })) as SimList)
+  } catch {
+    return ''
+  }
+}
+
+/** The iOS devices Jarvis streams, the person's and the sessions' alike: all go through `startDevice`. */
+const known = new Set<string>()
 
 export function startDevice(platform: 'ios' | 'android', name = ''): Promise<Started> {
   const args = platform === 'android' ? ['-y', ANDROID, '-d'] : ['-y', IOS, '--detach', '-q']
+  // serve-sim streams the simulator that runs; with none, it boots the one it's given.
+  const target = name || (platform === 'ios' ? simulatorToStart() : '')
   return new Promise((resolve) => {
-    execFile('npx', [...args, ...(name ? [name] : [])], { encoding: 'utf8', timeout: 180000 }, (err, stdout, stderr) => {
+    execFile('npx', [...args, ...(target ? [target] : [])], { encoding: 'utf8', timeout: 180000 }, (err, stdout, stderr) => {
       const a = announced(String(stdout ?? ''))
       if (a) {
-        if (platform === 'ios') remember(a.device)
+        if (platform === 'ios' && a.device) known.add(a.device)
         return resolve({ ok: true, ...a })
       }
       resolve({ ok: false, reason: String(stderr || err?.message || stdout || '').trim().slice(0, 400) })

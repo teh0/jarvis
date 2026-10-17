@@ -22,7 +22,6 @@ import {
 } from '@modelcontextprotocol/sdk/types.js'
 import { DatabaseSync } from 'node:sqlite'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { join, dirname } from 'node:path'
 
 const arg = (name) => {
@@ -1208,55 +1207,41 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'device': {
+      /* Jarvis starts it (main/devices.ts), as for the person's Simulateur button: one place starts the
+         devices, and stops them all when Jarvis quits. We ask, then wait for its answer on the row. */
       const android = a.platform === 'android'
-      const tool = android ? 'serve-emu' : 'serve-sim'
-      /* Pinned version: serve-sim 0.1.47 removed `-d`, which its README still
-         advertises, and a demo broke without anything changing on our side. */
-      const pkg = android ? 'serve-emu' : 'serve-sim@0.1.47'
       const name = String(a.name ?? '').trim()
-      let raw = ''
-      try {
-        raw = execFileSync(
-          'npx',
-          ['-y', pkg, ...(android ? ['-d'] : ['--detach', '-q']), ...(name ? [name] : [])],
-          { encoding: 'utf8', timeout: 180000 },
-        )
-      } catch (e) {
-        return textResult(
-          `${tool} n'a pas démarré : ${String(e?.stderr || e?.message || e).slice(0, 400)}`,
-          true,
-        )
-      }
-      /* It announces its address as JSON on its last meaningful line. We only
-         read that: the rest is startup chatter. */
-      let announced = null
-      for (const l of raw.split('\n').reverse()) {
-        const t = l.trim()
-        if (!t.startsWith('{')) continue
-        try {
-          announced = JSON.parse(t)
-          break
-        } catch {
-          /* a line that starts with a brace without being JSON */
+      const { lastInsertRowid: id } = screenRequest(
+        'device',
+        JSON.stringify({ platform: android ? 'android' : 'ios', name, project: PROJECT || ticketProject(), session: SESSION, ticket: ATTACHED_TICKET }),
+      )
+      let started = null
+      for (let i = 0; i < 400 && !started; i += 1) {
+        await new Promise((r) => setTimeout(r, 500))
+        const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
+        if (row?.verdict === 'answered') {
+          try {
+            started = JSON.parse(row.note)
+          } catch {
+            started = { ok: false, reason: row.note }
+          }
         }
       }
-      if (!announced?.url) return textResult(`${tool} a démarré mais n'a pas dit où. Sortie : ${raw.slice(-400)}`, true)
-
+      if (!started) return textResult("Jarvis didn't start the device within 200 s: is it running?", true)
+      if (!started.ok) return textResult(`The device didn't start: ${started.reason}`, true)
+      // Outside a ticket, Jarvis already showed it in the tool area of this session's screen.
+      if (!ATTACHED_TICKET)
+        return textResult(`The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${started.device || 'unknown'}. Pass it to axe or adb.`)
       const title = name || (android ? 'Android' : 'Simulateur')
-      // A session attached to no ticket: the device opens in Jarvis's tool area, beside its conversation.
-      if (!ATTACHED_TICKET) {
-        screenRequest('open-screen', JSON.stringify({ what: 'device', url: announced.url, device: announced.device ?? '', project: PROJECT || ticketProject(), session: SESSION }))
-        return textResult(`The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${announced.device ?? 'unknown'}. Pass it to axe or adb.`)
-      }
-      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, announced.url)
+      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, started.url)
       if (!existing) {
         db.prepare(
           'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-        ).run(TICKET, announced.url, title, PHASE, now())
+        ).run(TICKET, started.url, title, PHASE, now())
       }
       db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
       return textResult(
-        `L'appareil est à l'écran, en onglet « ${title} ». Identifiant : ${announced.device ?? 'inconnu'}. C'est lui que tu passes à axe ou adb.`,
+        `The device is on screen, in the tool area of the ticket (« ${title} »). Its identifier: ${started.device || 'unknown'}. Pass it to axe or adb.`,
       )
     }
 

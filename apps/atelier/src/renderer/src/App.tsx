@@ -372,8 +372,9 @@ export default function App(): React.JSX.Element {
     ? `ticket:${capture.id}`
     : settingUp
       ? `setup:${settingUp.path}`
-      : page === 'chat' && discussion
-        ? `discussion:${discussion.project}`
+      : page === 'chat' && (discussion?.project ?? projects?.[0]?.path)
+        ? // With no project remembered, the discussion shows the first one (Chat.tsx): so does its scope.
+          `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
   // The screens without a header of their own get the tool buttons at the top right.
   const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases'].includes(page)

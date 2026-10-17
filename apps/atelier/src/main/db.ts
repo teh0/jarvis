@@ -1304,6 +1304,11 @@ export function pendingScreenRequests(step: string): VerdictRow[] {
   return open(dbPath()).prepare('select * from verdict where step = ? and handled = 0 order by id').all(step) as VerdictRow[]
 }
 
+/** Jarvis's answer to a request a session waits on (a device started): the session reads it back. */
+export function answerRequest(id: number, note: string): void {
+  open(dbPath()).prepare("update verdict set verdict = 'answered', note = ?, handled = 1 where id = ?").run(note, id)
+}
+
 /** Jarvis acted on this row: it won't act on it twice. */
 export function markVerdictHandled(id: number): void {
   open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)

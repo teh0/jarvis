@@ -17,7 +17,7 @@ import {
   previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
-  recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests,
+  recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests, answerRequest,
   setDriver, setLife, takePendingSecrets,
 } from './db.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
@@ -169,7 +169,7 @@ import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 import * as accounts from './claudeAccounts.js'
-import { remember as rememberDevice, startDevice, stopDevices } from './devices.js'
+import { startDevice, stopDevices } from './devices.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -1877,13 +1877,26 @@ app.whenReady().then(() => {
       markVerdictHandled(r.id)
       toAllWindows('setup:open', r.note)
     }
+    // A session asks for a device (its `device` tool): Jarvis starts it, as for the Simulateur button,
+    // answers with its address, and — outside a ticket — shows it in the tool area of its screen.
+    for (const r of pendingScreenRequests('device')) {
+      markVerdictHandled(r.id)
+      let q: { platform?: string; name?: string; project?: string; session?: string; ticket?: boolean } = {}
+      try {
+        q = JSON.parse(r.note)
+      } catch {
+        /* the defaults */
+      }
+      void startDevice(q.platform === 'android' ? 'android' : 'ios', q.name ?? '').then((d) => {
+        answerRequest(r.id, JSON.stringify(d))
+        if (d.ok && !q.ticket) toAllWindows('screen:open', { what: 'device', url: d.url, device: d.device, project: q.project, session: q.session })
+      })
+    }
     // A session puts something in front of the person (screen_open, preview outside a ticket).
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)
       try {
-        const note = JSON.parse(r.note) as { what?: string; device?: string }
-        if (note.what === 'device' && note.device) rememberDevice(note.device)
-        toAllWindows('screen:open', note)
+        toAllWindows('screen:open', JSON.parse(r.note))
       } catch {
         /* a malformed request opens nothing */
       }
