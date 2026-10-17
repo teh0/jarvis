@@ -73,7 +73,7 @@ export default function Home({
         />
 
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
-          <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? t('home.stats.waitingHint') : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
+          <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? waitingHint(d.waiting) : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
           <Stat label={t('home.stats.working')} value={String(working.length + runningReleases.length)} hint={[t('home.stats.workingTickets', { count: working.length }), t('home.stats.workingReleases', { count: runningReleases.length })].join(' · ')} />
           <Stat label={t('home.stats.shipped')} value={String(shippedWeek.length)} hint={t('home.stats.shippedHint', { count: d.tickets.length })} />
           <Stat label={t('home.stats.lead')} value={leads.length ? formatDuration(median(leads)) : '—'} hint={t('home.stats.leadHint')} />
@@ -498,3 +498,13 @@ function ago(iso: string): string {
   return t('home.ago.days', { count: Math.round(h / 24) })
 }
 
+
+/** What waits on you, counted by kind: « 1 question · 2 démos à tester ». */
+function waitingHint(w: HomeData['waiting']): string {
+  const questions = w.filter((x) => x.kind === 'question').length
+  const demos = w.filter((x) => x.kind === 'demo').length
+  return [
+    questions ? t('home.stats.waitingQuestions', { count: questions }) : '',
+    demos ? t('home.stats.waitingDemos', { count: demos }) : '',
+  ].filter(Boolean).join(' · ')
+}

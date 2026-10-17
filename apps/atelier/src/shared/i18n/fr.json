@@ -1569,7 +1569,10 @@
     "newTicket": "Nouveau ticket",
     "stats": {
       "waiting": "T'attend",
-      "waitingHint": "une question, une démo",
+      "waitingQuestions_one": "{{count}} question",
+      "waitingQuestions_other": "{{count}} questions",
+      "waitingDemos_one": "{{count}} démo à tester",
+      "waitingDemos_other": "{{count}} démos à tester",
       "waitingNone": "rien à faire",
       "working": "En cours",
       "shipped": "Livrés · 7 j",
