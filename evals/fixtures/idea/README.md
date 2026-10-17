@@ -1,3 +1,3 @@
-# New project
+# Seedling
 
-Nothing here yet.
+Nothing here yet: only an idea.
