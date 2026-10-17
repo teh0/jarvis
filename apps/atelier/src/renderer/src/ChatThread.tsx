@@ -113,6 +113,14 @@ export default function ChatThread({
 
   const send = (text: string, images: Pasted[]): void => {
     stuck.current = true
+    // A question waits: the session hears nothing else until it's answered — a message would wait
+    // behind it, read too late. Your words answer it instead, in place of a choice (Theo, 2026-10-17:
+    // « couper la phase de question pour apporter des précisions »).
+    if (ask && text && images.length === 0) {
+      const asked = ask.questions.map((x) => `${x.header ? `${x.header} — ` : ''}${x.question}`).join('\n')
+      void window.atelier.replyAsk(folder, ask.qid, `${asked}\nRéponse : ${text}`)
+      return
+    }
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
   }
 
@@ -161,7 +169,7 @@ export default function ChatThread({
         ctx={ctx}
         busySince={busySince}
         scroll={{ ref: scroller, onScroll, onWheel }}
-        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} scene />}
+        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene />}
       />
     )
 
@@ -189,7 +197,7 @@ export default function ChatThread({
           {s.busy && !ask && <Working since={busySince} />}
         </div>
       </div>
-      {footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} />}
+      {footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} />}
     </div>
   )
 }
@@ -724,6 +732,7 @@ function Composer({
   onStop,
   onToTerminal,
   scene = false,
+  asking = false,
 }: {
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
@@ -731,6 +740,8 @@ function Composer({
   onToTerminal?: () => void
   /** the discussion's scene: a line to write on rather than a box */
   scene?: boolean
+  /** a question waits: what you write answers it */
+  asking?: boolean
 }): React.JSX.Element {
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
@@ -868,7 +879,7 @@ function Composer({
               }
               if (e.key === 'Escape' && busy) onStop()
             }}
-            placeholder={busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
             className={cn('block max-h-[240px]', scene ? 'min-h-[44px] w-full text-[16px] leading-relaxed placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>

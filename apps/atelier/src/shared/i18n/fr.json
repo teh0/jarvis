@@ -1428,6 +1428,7 @@
   "chatView": {
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
+    "placeholderAsk": "Ou réponds ici, dans tes mots…",
     "send": "Envoyer",
     "stop": "Arrêter",
     "working": "Jarvis travaille",
