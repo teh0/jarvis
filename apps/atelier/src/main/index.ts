@@ -2674,7 +2674,9 @@ app.whenReady().then(() => {
     for (const t of tickets) {
       const ask = pendingAsksOf(t.id)[0]
       if (ask) waiting.push({ kind: 'question', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: ask.questions[0]?.question ?? '' })
-      else if (t.demo === 'toTest' && !t.shipped) waiting.push({ kind: 'demo', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: '' })
+      // A demo is yours once the session says the ticket is to test: a scenario written while it
+      // still works (a review that sent it back) isn't waiting on you yet.
+      else if (t.demo === 'toTest' && t.board === 'toReview' && !t.shipped) waiting.push({ kind: 'demo', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: '' })
     }
     for (const l of allReleases) {
       if (l.session) sessionsRead.push(l.session)
