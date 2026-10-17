@@ -245,15 +245,18 @@ export async function fileDiff(
   path: string,
   against: 'branche' | 'travail',
   range?: DiffRange,
+  whole = false,
 ): Promise<{ text: string; truncated: boolean }> {
   let text = ''
+  // The whole file around its changes, as an editor shows it, rather than three lines of context.
+  const context = whole ? ['--unified=100000'] : []
   try {
-    if (range) text = await git(cwd, ['diff', '--no-renames', range.from, range.to, '--', path])
+    if (range) text = await git(cwd, ['diff', '--no-renames', ...context, range.from, range.to, '--', path])
     else if (against === 'branche') {
       const { mergeBase } = await findMergeBase(cwd)
-      text = await git(cwd, ['diff', '--no-renames', mergeBase, 'HEAD', '--', path])
+      text = await git(cwd, ['diff', '--no-renames', ...context, mergeBase, 'HEAD', '--', path])
     } else {
-      text = await git(cwd, ['diff', '--no-renames', 'HEAD', '--', path])
+      text = await git(cwd, ['diff', '--no-renames', ...context, 'HEAD', '--', path])
       if (text.trim() === '') text = await git(cwd, ['diff', '--no-index', '--', '/dev/null', path])
     }
   } catch (e) {
@@ -264,7 +267,8 @@ export async function fileDiff(
   const start = lines.findIndex((l) => l.startsWith('@@'))
   const body = start === -1 ? lines : lines.slice(start)
   if (start === -1 && /Binary files/.test(text)) return { text: t('repo.binaryFile'), truncated: false }
-  return { text: body.slice(0, MAX_DIFF_LINES).join('\n').trimEnd(), truncated: body.length > MAX_DIFF_LINES }
+  const max = whole ? MAX_DIFF_LINES * 4 : MAX_DIFF_LINES
+  return { text: body.slice(0, max).join('\n').trimEnd(), truncated: body.length > max }
 }
 
 export type Entry = { name: string; dir: boolean }

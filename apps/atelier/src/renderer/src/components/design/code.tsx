@@ -64,6 +64,43 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
   )
 }
 
+/** A file's language, from its name; '' when Shiki has none for it. */
+export function langOfFile(path: string): string {
+  const ext = path.split('.').pop()?.toLowerCase() ?? ''
+  const byExt: Record<string, string> = { mjs: 'javascript', cjs: 'javascript', mts: 'typescript', cts: 'typescript', rs: 'rust', kt: 'kotlin', rb: 'ruby', h: 'c', hpp: 'cpp', dockerfile: 'docker' }
+  return byExt[ext] ?? ALIASES[ext] ?? ext
+}
+
+/** A coloured piece of a line: its text and its colours, light and dark (`.tok`). */
+export type Token = { content: string; style?: Record<string, string> }
+
+/**
+ * The lines of a text, coloured once their language is loaded: one list of tokens per line, or null
+ * until then — or for a language Shiki doesn't know, where the text stays plain.
+ */
+export function useTokens(code: string, lang: string): Token[][] | null {
+  const [tokens, setTokens] = useState<Token[][] | null>(null)
+  const language = ALIASES[lang] ?? lang
+  useEffect(() => {
+    let alive = true
+    setTokens(null)
+    if (!language || !code) return
+    void highlighterFor(language)
+      .then((h) => {
+        if (!alive || !h) return
+        const r = h.codeToTokens(code, { lang: language, themes: { light: 'github-light', dark: 'github-dark' }, defaultColor: false })
+        setTokens(r.tokens.map((line) => line.map((x) => ({ content: x.content, style: x.htmlStyle as Record<string, string> | undefined }))))
+      })
+      .catch(() => {
+        /* plain is fine */
+      })
+    return () => {
+      alive = false
+    }
+  }, [code, language])
+  return tokens
+}
+
 /** For react-markdown: a fenced block becomes a CodeBlock; inline code stays as it is. */
 export const codeComponents: Components = {
   pre: ({ node }) => {

@@ -364,7 +364,7 @@ function FileDiffPane({
   )
 }
 
-type DiffLine = {
+export type DiffLine = {
   oldLine: number | null
   newLine: number | null
   kind: ' ' | '+' | '-' | '@'
@@ -374,7 +374,7 @@ type DiffLine = {
 }
 
 /** The unified diff as numbered lines; each hunk header knows where its first change is. */
-function parseDiff(text: string): DiffLine[] {
+export function parseDiff(text: string): DiffLine[] {
   const lines: DiffLine[] = []
   if (!text.startsWith('@@')) return lines
   let a = 0

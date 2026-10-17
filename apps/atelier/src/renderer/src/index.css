@@ -652,6 +652,9 @@ a .mot { display: inline; }
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
 .code-shiki .shiki span { color: var(--shiki-light); }
 .dark .code-shiki .shiki span { color: var(--shiki-dark); }
+/* A file read in Jarvis (ProjectFiles): its tokens, coloured the same way. */
+.tok { color: var(--shiki-light); }
+.dark .tok { color: var(--shiki-dark); }
 
 /* Le trajet d'une livraison : ce qui est fait se trace une fois, ce qui travaille coule, le
    point d'arrivée fait un petit saut quand il passe au vert. */

@@ -487,8 +487,10 @@ const atelier = {
     path: string,
     from: 'branche' | 'travail',
     range?: DiffRange,
+    /** the whole file around its changes, not three lines of context */
+    whole?: boolean,
   ): Promise<{ text: string; truncated: boolean }> =>
-    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range),
+    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole),
 
   /** Where worktrees go: what's configured, and what applies. */
   /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */

@@ -1397,6 +1397,11 @@
   "budget": {
     "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
+  "fileReader": {
+    "new": "Nouveau fichier",
+    "unchanged_one": "{{count}} ligne inchangée",
+    "unchanged_other": "{{count}} lignes inchangées"
+  },
   "ticketStory": {
     "request": "La demande",
     "noRequest": "La demande est en train d'être mise au propre.",

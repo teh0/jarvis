@@ -3,6 +3,9 @@ import { ChevronRight, FileText, Folder } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import StackLogo, { hasLogo } from './StackLogo'
+import { parseDiff, type DiffLine } from './Changes'
+import { langOfFile, useTokens, type Token } from '@/components/design/code'
+import { openAtLine, useEditors } from './lib/editors'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number }
@@ -122,42 +125,134 @@ export function Explorer({
   )
 }
 
+/** Unchanged lines kept around a change; a longer run of unchanged lines folds. */
+const AROUND = 4
+
+type Row = DiffLine & { at: number }
+type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[] } | { kind: 'gap'; text: string }
+
 /**
- * A file of the project, read: its lines, numbered — or, for a file changed, what changed (git's diff,
- * added lines green, removed red). `against`: since its last commit (`travail`), or since the branch
- * left its base (`branche`).
+ * A file of the project, read as an editor shows it (Theo, 2026-10-17: « mieux afficher les
+ * fichiers »): its code coloured, one line number, a bar in the margin where it changed — green added,
+ * red removed, the removed lines kept faint in place —; long stretches unchanged fold into one line you
+ * open. `against`: since its last commit (`travail`), or since the branch left its base (`branche`).
  */
 export function FileReader({ cwd, path, against = 'travail' }: { cwd: string; path: string; against?: 'branche' | 'travail' }): React.JSX.Element {
   const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)
+  const [opened, setOpened] = useState<Set<number>>(new Set())
+  const { defaultEditor } = useEditors()
   useEffect(() => {
-    const read = (): void => void window.atelier.repoFileDiff(cwd, path, against).then(setD).catch(() => setD({ text: '', truncated: false }))
+    const read = (): void =>
+      void window.atelier.repoFileDiff(cwd, path, against, undefined, true).then(setD).catch(() => setD({ text: '', truncated: false }))
     read()
     // The session may still be writing it.
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
   }, [cwd, path, against])
+
+  const parsed = d && d.text.startsWith('@@') ? parseDiff(d.text) : []
+  const rows: Row[] = parsed.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))
+  // A new file: every line added; it reads as the file itself, no tint.
+  const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
+  const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
   if (!d) return <p className="p-4 text-ui text-muted-foreground">{t('setupView.reading')}</p>
-  const lines = d.text.split('\n')
-  // A new or unchanged file comes as one hunk of added lines: shown as the file itself.
-  const body = lines.filter((l) => !l.startsWith('@@'))
-  const whole = body.length > 0 && body.every((l) => l.startsWith('+') || l === '\\ No newline at end of file')
+  if (!d.text.startsWith('@@')) return <p className="p-4 text-ui text-muted-foreground">{d.text || t('changes.noTextDiff')}</p>
+
+  // The pieces: each line, a fold for a long unchanged stretch, a gap where git left lines out.
+  const pieces: Piece[] = []
+  let k = 0
+  for (const l of parsed) {
+    if (l.kind === '@') {
+      if (pieces.length > 0) pieces.push({ kind: 'gap', text: l.text.replace(/^@@[^@]*@@\s*/, '') })
+      continue
+    }
+    pieces.push({ kind: 'row', row: rows[k++] })
+  }
+  const folded: Piece[] = []
+  for (let i = 0; i < pieces.length; ) {
+    const p = pieces[i]
+    if (p.kind !== 'row' || p.row.kind !== ' ' || fresh) {
+      folded.push(p)
+      i += 1
+      continue
+    }
+    let j = i
+    while (j < pieces.length && pieces[j].kind === 'row' && (pieces[j] as { row: Row }).row.kind === ' ') j += 1
+    const run = pieces.slice(i, j).map((x) => (x as { row: Row }).row)
+    const keepBefore = i === 0 ? 0 : AROUND
+    const keepAfter = j === pieces.length ? 0 : AROUND
+    if (run.length > keepBefore + keepAfter + 3 && !opened.has(run[0].at)) {
+      run.slice(0, keepBefore).forEach((row) => folded.push({ kind: 'row', row }))
+      folded.push({ kind: 'fold', at: run[0].at, rows: run.slice(keepBefore, run.length - keepAfter) })
+      run.slice(run.length - keepAfter).forEach((row) => folded.push({ kind: 'row', row }))
+    } else run.forEach((row) => folded.push({ kind: 'row', row }))
+    i = j
+  }
+
+  const added = rows.filter((r) => r.kind === '+').length
+  const removed = rows.filter((r) => r.kind === '-').length
+  const firstChange = rows.find((r) => r.kind !== ' ')?.newLine ?? 1
+  const dir = path.split('/').slice(0, -1).join('/')
   return (
-    <div className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.65]">
-      {(whole ? body.filter((l) => l.startsWith('+')).map((l) => l.slice(1)) : lines).map((l, k) => (
-        <div
-          key={k}
-          className={cn(
-            'flex min-w-max gap-4 px-4',
-            !whole && l.startsWith('+') && 'bg-etat-succes/10 text-etat-succes-texte',
-            !whole && l.startsWith('-') && 'bg-etat-danger/10 text-etat-danger-texte',
-            !whole && l.startsWith('@@') && 'text-muted-foreground',
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] px-4 text-note">
+        <span className="min-w-0 flex-1 truncate font-mono">
+          {dir && <span className="text-muted-foreground">{dir}/</span>}
+          {path.split('/').pop()}
+        </span>
+        {fresh ? (
+          <span className="text-etat-succes-texte">{t('fileReader.new')}</span>
+        ) : (
+          <span className="font-mono tabular-nums">
+            <span className="text-diff-ajout-texte">+{added}</span> <span className="text-diff-retrait-texte">−{removed}</span>
+          </span>
+        )}
+        {defaultEditor && (
+          <button type="button" onClick={() => void openAtLine(`${cwd}/${path}`, firstChange)} className="text-muted-foreground hover:text-foreground">
+            {t('changes.openIn', { editor: defaultEditor.name })}
+          </button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.7]">
+        <div className="min-w-max">
+          {folded.map((p, i) =>
+            p.kind === 'fold' ? (
+              <button
+                key={`fold:${p.at}`}
+                type="button"
+                onClick={() => setOpened((x) => new Set([...x, p.at]))}
+                className="flex w-full items-center gap-3 bg-white/[0.02] py-0.5 pl-[66px] text-left text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+              >
+                ⋯ {t('fileReader.unchanged', { count: p.rows.length })}
+              </button>
+            ) : p.kind === 'gap' ? (
+              <div key={`gap:${i}`} className="py-0.5 pl-[66px] text-muted-foreground/60">
+                ⋯ {p.text}
+              </div>
+            ) : (
+              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} />
+            ),
           )}
-        >
-          {whole && <span className="w-8 shrink-0 text-right text-muted-foreground/50 select-none">{k + 1}</span>}
-          <span className="whitespace-pre">{l || ' '}</span>
         </div>
-      ))}
-      {d.truncated && <p className="px-4 py-2 text-muted-foreground">…</p>}
+        {d.truncated && <p className="px-4 py-2 text-muted-foreground">…</p>}
+      </div>
+    </div>
+  )
+}
+
+/** One line of the file: its number, the bar where it changed, its code. */
+function Line({ row, tokens, plain }: { row: Row; tokens?: Token[]; plain: boolean }): React.JSX.Element {
+  const added = !plain && row.kind === '+'
+  const removed = !plain && row.kind === '-'
+  return (
+    <div className={cn('flex', added && 'bg-diff-ajout-fond', removed && 'bg-diff-retrait-fond')}>
+      <span className={cn('w-12 shrink-0 pr-3 text-right text-muted-foreground/45 select-none', (added || removed) && 'text-muted-foreground')}>
+        {row.newLine ?? row.oldLine}
+      </span>
+      <span className={cn('mr-3 w-[3px] shrink-0', added && 'bg-diff-ajout-texte', removed && 'bg-diff-retrait-texte')} />
+      <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-diff-retrait-texte/50 opacity-60')}>
+        {tokens ? tokens.map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : row.text || ' '}
+      </span>
     </div>
   )
 }
