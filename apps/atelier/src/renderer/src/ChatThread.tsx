@@ -943,11 +943,11 @@ function Composer({
                 Jarvis »): the one living piece of chrome, on the gesture that talks to Jarvis. */}
             <Metal>
               {busy && !ready ? (
-                <button type="button" className="grid size-9 place-items-center rounded-none bg-neutral-950 text-white" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+                <button type="button" className="grid size-9 place-items-center rounded-[2px] bg-neutral-900 text-white" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                   <Stop className="size-3" />
                 </button>
               ) : (
-                <button type="button" className="grid size-9 place-items-center rounded-none bg-neutral-950 text-white disabled:text-white/40" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+                <button type="button" className="grid size-9 place-items-center rounded-[2px] bg-neutral-900 text-white disabled:text-white/40" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
                   <ArrowUp className="size-4" />
                 </button>
               )}
