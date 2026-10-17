@@ -61,7 +61,7 @@ describe('the ticket session', () => {
 
   it('creates another ticket in its own project, when the person asks', async () => {
     const r = await callTool('ticket_create', { body: '# Deploy rule in the foundation', type: 'feature' })
-    expect(r.text).toContain('créé')
+    expect(r.text).toContain('created')
     expect(db.prepare("select project, slug, phase from ticket where title = 'Deploy rule in the foundation'").get()).toEqual({
       project: '/p',
       slug: 'p',

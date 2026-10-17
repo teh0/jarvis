@@ -84,7 +84,7 @@ describe('ticket_create, from a discussion', () => {
     db.prepare("update secret_request set answered_at = 'now', answer = 'stored' where id = ?").run(row.id)
     const r = await asking
     expect(r.isError).toBe(false)
-    expect(r.text).toContain('TEST_PASSWORD est dans la réserve')
+    expect(r.text).toContain("TEST_PASSWORD is in the project's store")
     expect((await callTool('secret_request', { name: 'bad', why: 'x' })).isError).toBe(true)
   }, 15_000)
 
@@ -99,11 +99,11 @@ describe('ticket_create, from a discussion', () => {
 
   it('creates a ready ticket, numbered, and asks the route to start when told', async () => {
     const a = await callTool('ticket_create', { body: '# Pod install fails\n\nThe symptom.', type: 'bug' })
-    expect(a.text).toMatch(/Ticket \w+-1 créé/)
+    expect(a.text).toMatch(/Ticket \w+-1 created/)
     // The link that opens the ticket in Jarvis, from the terminal.
     expect(a.text).toMatch(/\[\w+-1 · Pod install fails\]\(jarvis:\/\/ticket\/[a-z0-9]{9}\)/)
     const b = await callTool('ticket_create', { body: '# Add a filter', type: 'feature', start: true })
-    expect(b.text).toMatch(/Ticket \w+-2 créé/)
+    expect(b.text).toMatch(/Ticket \w+-2 created/)
     const rows = db.prepare('select title, type, phase, number, slug from ticket order by number').all()
     expect(rows).toEqual([
       { title: 'Pod install fails', type: 'bug', phase: 'ready', number: 1, slug: 'b/basta' },
@@ -116,8 +116,8 @@ describe('ticket_create, from a discussion', () => {
   it('reads the board without touching the database: the list, then one ticket whole', async () => {
     const list = await callTool('board_read')
     expect(list.text.split('\n')).toEqual([
-      expect.stringMatching(/^\w+-2 · feature · à faire — Add a filter$/),
-      expect.stringMatching(/^\w+-1 · bug · à faire — Pod install fails$/),
+      expect.stringMatching(/^\w+-2 · feature · to do — Add a filter$/),
+      expect.stringMatching(/^\w+-1 · bug · to do — Pod install fails$/),
     ])
     const one = await callTool('board_read', { ticket: '1' })
     expect(one.text).toContain('The symptom.')

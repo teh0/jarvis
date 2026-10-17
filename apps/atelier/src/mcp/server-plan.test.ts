@@ -57,7 +57,7 @@ describe('plan_write', () => {
   })
 
   it('keeps the plan out of the request when the whole ticket is rewritten from what was read', async () => {
-    const read = (await callTool('ticket_read')).text.replace(/^Type du ticket : \w+\n\n/, '')
+    const read = (await callTool('ticket_read')).text.replace(/^Ticket type: \w+\n\n/, '')
     expect((await callTool('ticket_write', { body: `${read}` })).isError).toBe(false)
     expect(row().body).not.toContain('# Plan')
     expect(row().body).toContain('Un coupon retire')

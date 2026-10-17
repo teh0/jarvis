@@ -70,7 +70,7 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
 
   it('a reported step keeps its screenshot in the database', async () => {
     const r = await callTool('demo_step', { n: 1, status: 'ok', screenshot: 'etape-1.png', note: 'la liste est juste' })
-    expect(r.text).toContain('capture gardée')
+    expect(r.text).toContain('screenshot kept')
     const e = db.prepare('select status, screenshot, screenshot_path from demo_step where n = 1').get() as {
       status: string
       screenshot: Uint8Array
@@ -99,7 +99,7 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
   it('a demo that did not pass ends with its summary: why, and what the person has to do', async () => {
     expect((await callTool('demo_summary', { why: ' ', todo: [] })).isError).toBe(true)
     const r = await callTool('demo_summary', { why: 'La liste garde une ligne à 0.', todo: ['Rien : le code repart corriger.', ' '] })
-    expect(r.text).toContain('Arrête-toi')
+    expect(r.text).toContain('Stop now')
     expect(db.prepare('select summary, todo from demo order by id desc limit 1').get()).toEqual({
       summary: 'La liste garde une ligne à 0.',
       todo: '["Rien : le code repart corriger."]',
@@ -113,8 +113,8 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
       "insert into figma_file (project, name, link, added_at) values ('/projets/basta', 'Basta', 'https://www.figma.com/design/AbC/Basta', '')",
     ).run()
     const t = (await callTool('ticket_read')).text
-    expect(t).toContain("L'écran de ce ticket : https://www.figma.com/design/AbC/Basta?node-id=1-2")
-    expect(t).toContain('- Basta : https://www.figma.com/design/AbC/Basta')
+    expect(t).toContain("This ticket's screen: https://www.figma.com/design/AbC/Basta?node-id=1-2")
+    expect(t).toContain('- Basta: https://www.figma.com/design/AbC/Basta')
   })
 
   it('names the Framelink server of the design’s account, once it has an MCP access', async () => {
@@ -128,13 +128,13 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
   })
 
   it('tells which screen Theo is looking at in the Figma tab', async () => {
-    expect((await callTool('figma_current')).text).toContain("n'a pas ouvert")
+    expect((await callTool('figma_current')).text).toContain("hasn't opened")
     db.prepare(
       "insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values ('t1', 'https://www.figma.com/design/AbC/Basta?node-id=5-620', 'AbC', '5:620', 1, '')",
     ).run()
     const t = (await callTool('figma_current')).text
-    expect(t).toContain('fileKey : AbC')
-    expect(t).toContain('nodeId : 5:620')
+    expect(t).toContain('fileKey: AbC')
+    expect(t).toContain('nodeId: 5:620')
     expect(t).toContain('figma-studio')
     expect(t).not.toContain('Q0lQSEVS')
   })
