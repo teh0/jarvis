@@ -1,4 +1,5 @@
-import { MetalFx } from 'metal-fx'
+import { useRef } from 'react'
+import { BEND_DEFAULTS, MetalFx, useMetalBend, type MetalFxReflectionTarget } from 'metal-fx'
 import { useTheme } from '@/components/theme'
 
 /**
@@ -6,10 +7,13 @@ import { useTheme } from '@/components/theme'
  * (github.com/Jakubantalik/metal-fx, demo/components/Examples.tsx; MIT, on Paper Shaders' `liquidMetal`):
  * the gold preset, the circle variant, at 90 %. Theo, 2026-10-18: « récup le code source du bouton ».
  */
-export function Metal({ children }: { children: React.ReactElement }): React.JSX.Element {
+export function Metal({ children, reflect = [] }: { children: React.ReactElement; /** neighbours that catch its light */ reflect?: MetalFxReflectionTarget[] }): React.JSX.Element {
   const { theme } = useTheme()
+  // The ring leans toward the pointer as it comes near, like a magnet (the page's « cursor that bends the ring »).
+  const ring = useRef<HTMLDivElement>(null)
+  useMetalBend(ring, () => ({ ...BEND_DEFAULTS, applyTo: 'all' }))
   return (
-    <MetalFx preset="gold" variant="circle" strength={0.9} theme={theme === 'system' ? 'auto' : theme}>
+    <MetalFx ref={ring} preset="gold" variant="circle" strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
       {children}
     </MetalFx>
   )

@@ -759,6 +759,8 @@ function Composer({
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
   const [files, setFiles] = useState<{ name: string; path: string }[]>([])
   const picker = useRef<HTMLInputElement>(null)
+  // The paperclip, beside the send button: it catches the metal's light, as the page's « Auto » chip.
+  const clip = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => box.current?.focus(), [])
   // The box grows with what you write, up to a third of the screen.
@@ -934,14 +936,14 @@ function Composer({
         {scene ? (
           // Under the words: the keys on the left, small; send (or stop) on the right, a real button.
           <div className="mt-1.5 flex items-center gap-3">
-            <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
+            <Button ref={clip} variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
               <Paperclip className="size-3.5" />
             </Button>
             <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>
             <span className="flex-1" />
             {/* Its rim in liquid metal (metal-fx, Theo 2026-10-18: « elle pourrait trop bien rendre avec
                 Jarvis »): the one living piece of chrome, on the gesture that talks to Jarvis. */}
-            <Metal>
+            <Metal reflect={[clip]}>
               {busy && !ready ? (
                 <button type="button" className={METAL_BUTTON} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                   <Stop className="size-3" />

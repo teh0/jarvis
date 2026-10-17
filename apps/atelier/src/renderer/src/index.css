@@ -751,3 +751,20 @@ a .mot { display: inline; }
   padding: 0;
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
 }
+
+/* Le métal liquide (metal-fx) en clair : les réglages de sa propre page de démo (demo/styles.css),
+   posés sur le clair de Jarvis — la racine sans `.dark`. */
+:root:not(.dark) .metal-fx { background: #ffffff; color: #121212; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
+:root:not(.dark) .metal-fx-inner { background: #ffffff; }
+:root:not(.dark) .metal-fx::before,
+:root:not(.dark) .metal-fx::after { box-shadow: none; }
+:root:not(.dark) .metal-fx-label,
+:root:not(.dark) .metal-fx-icon { color: #121212; }
+:root:not(.dark) .metal-fx .metal-fx-glow-svg {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  opacity: 0.2746;
+  mix-blend-mode: multiply;
+  filter: saturate(5.355) brightness(0.78);
+}
