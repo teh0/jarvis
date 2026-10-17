@@ -22,4 +22,4 @@ export function Metal({ children, reflect = [] }: { children: React.ReactElement
 
 /** The page's button under the metal, made square: 40 px, its dark (or white) fill, a hairline border. */
 export const METAL_BUTTON =
-  'flex size-10 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-white p-0 text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_6px_0_rgba(0,0,0,0.05)] disabled:cursor-default dark:border-[rgba(44,47,54,0.52)] dark:bg-[#1d1d1d] dark:text-[#f8f8f8] dark:shadow-[inset_0_0_50px_0_rgba(255,255,255,0.02)]'
+  'flex size-10 cursor-pointer items-center justify-center rounded-[2px] border border-transparent bg-white p-0 text-[#121212] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_6px_0_rgba(0,0,0,0.05)] disabled:cursor-not-allowed dark:border-[rgba(44,47,54,0.52)] dark:bg-[#1d1d1d] dark:text-[#f8f8f8] dark:shadow-[inset_0_0_50px_0_rgba(255,255,255,0.02)]'
