@@ -169,6 +169,7 @@ import { pluginDir, mcpServerPath } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 import * as accounts from './claudeAccounts.js'
+import { remember as rememberDevice, startDevice, stopDevices } from './devices.js'
 
 /** A declared project's sub-projects, as the detection sees them now. */
 const scopesOf = (path: string): Scope[] => {
@@ -1880,7 +1881,9 @@ app.whenReady().then(() => {
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)
       try {
-        toAllWindows('screen:open', JSON.parse(r.note))
+        const note = JSON.parse(r.note) as { what?: string; device?: string }
+        if (note.what === 'device' && note.device) rememberDevice(note.device)
+        toAllWindows('screen:open', note)
       } catch {
         /* a malformed request opens nothing */
       }
@@ -2080,6 +2083,8 @@ app.whenReady().then(() => {
   setTimeout(() => void offerPurge(), 60_000)
   setInterval(() => void offerPurge(), 6 * 3600_000)
   ipcMain.handle('purge:run', () => purgeFolders(purgeableNow()))
+  // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.
+  ipcMain.handle('device:start', (_e, platform: 'ios' | 'android') => startDevice(platform === 'android' ? 'android' : 'ios'))
 
   // ── The release (decisions in .scratch/livraison) ───────────────────────
 
@@ -2901,6 +2906,7 @@ let stopScreenshots = (): void => {}
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
   stopScreenshots()
+  stopDevices()
   // Close the rows BEFORE killing the terminals: `close` cuts the exit
   // callback, so nobody would do it afterwards. A session left open in the
   // database on a dead process would suggest, on the next launch, work in

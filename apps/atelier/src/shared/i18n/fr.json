@@ -383,7 +383,11 @@
     "open": "Ouvrir la zone d’outils",
     "close": "Fermer la zone d’outils",
     "newPage": "Nouvelle page",
-    "noDevice": "Aucun appareil à l’écran. Une session l’ouvre quand elle lance l’app.",
+    "noDevice": "Aucun appareil à l’écran. Jarvis le démarre, et l’arrête quand tu le quittes ; une session l’ouvre aussi quand elle lance l’app.",
+    "deviceStarting": "L’appareil démarre…",
+    "deviceFailed": "L’appareil n’a pas démarré.",
+    "startIos": "Lancer le simulateur iOS",
+    "startAndroid": "Android",
     "byJarvis": "Ouvert par Jarvis"
   },
   "discussions": {

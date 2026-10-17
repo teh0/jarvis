@@ -1036,7 +1036,7 @@ const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
-const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'device', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
 const RELEASE_BOUND = ['release_read', 'release_progress', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
@@ -1243,6 +1243,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!announced?.url) return textResult(`${tool} a démarré mais n'a pas dit où. Sortie : ${raw.slice(-400)}`, true)
 
       const title = name || (android ? 'Android' : 'Simulateur')
+      // A session attached to no ticket: the device opens in Jarvis's tool area, beside its conversation.
+      if (!ATTACHED_TICKET) {
+        screenRequest('open-screen', JSON.stringify({ what: 'device', url: announced.url, device: announced.device ?? '', project: PROJECT || ticketProject(), session: SESSION }))
+        return textResult(`The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${announced.device ?? 'unknown'}. Pass it to axe or adb.`)
+      }
       const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, announced.url)
       if (!existing) {
         db.prepare(

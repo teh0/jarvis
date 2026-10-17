@@ -151,9 +151,11 @@ export type Usage = {
 
 /** What a session puts in front of the person (screen_open, notify, preview outside a ticket). */
 export type ScreenRequest = {
-  what: 'ticket' | 'board' | 'releases' | 'url'
+  what: 'ticket' | 'board' | 'releases' | 'url' | 'device'
   ticket?: string
   url?: string
+  /** a device's identifier (`device` outside a ticket), for Jarvis to stop it when it quits */
+  device?: string
   project?: string
   /** the Claude session that asked: a page opens beside its own conversation */
   session?: string

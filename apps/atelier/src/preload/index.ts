@@ -404,6 +404,8 @@ const atelier = {
     ipcRenderer.on('memory:written', h)
     return () => ipcRenderer.off('memory:written', h)
   },
+  startDevice: (platform: 'ios' | 'android'): Promise<{ ok: true; url: string; device: string } | { ok: false; reason: string }> =>
+    ipcRenderer.invoke('device:start', platform),
   onScreenOpen: (f: (r: ScreenRequest) => void): (() => void) => {
     const h = (_e: unknown, r: ScreenRequest): void => f(r)
     ipcRenderer.on('screen:open', h)

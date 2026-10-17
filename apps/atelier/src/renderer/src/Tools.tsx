@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { Globe, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { Globe, Loader2, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Tab } from '@/components/design/tabs'
 import Browser from './Browser'
@@ -51,6 +51,8 @@ type Tools = {
   revealFirst: (id: string) => void
   /** a page in Jarvis's browser: the one in front goes there, or a new one */
   openUrl: (url: string, o?: { scope?: string; by?: Page['by']; fresh?: boolean }) => void
+  /** a device's stream a session started: in the device page waiting for one, or a new one */
+  showDevice: (url: string, o?: { scope?: string; by?: Page['by'] }) => void
   /** the header's buttons: show the browser (or the device), hide the area if it's already in front */
   toggle: (what: 'area' | 'browser' | 'device') => void
   close: (id: string) => void
@@ -125,6 +127,17 @@ export function ToolsProvider({ scope, children }: { scope: string; children: Re
         }
         const page: Page = { id: newId('browser'), kind: 'browser', url, by: o.by ?? 'you' }
         return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages: [...c.pages, page], active: front ? page.id : c.active } } }
+      })
+    },
+    showDevice: (url, o = {}) => {
+      const s = o.scope ?? scope
+      setSaved((x) => {
+        const c = x.scopes[s] ?? { pages: [], active: null }
+        const front = o.by !== 'jarvis' || !x.open || s !== scope
+        const same = c.pages.find((p) => p.kind === 'device' && (p.url === url || p.url === ''))
+        const page: Page = same ? { ...same, url } : { id: newId('device'), kind: 'device', url, by: o.by ?? 'you' }
+        const pages = same ? c.pages.map((p) => (p.id === same.id ? page : p)) : [...c.pages, page]
+        return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages, active: front ? page.id : c.active } } }
       })
     },
     toggle: (what) => {
@@ -303,7 +316,7 @@ export function ToolArea(): React.JSX.Element {
           pages.map((p) => (
             <div key={p.id} className={cn('absolute inset-0 flex flex-col', !(scope === tools.scope && tools.active === p.id) && 'hidden')}>
               {p.kind === 'device' && !p.url ? (
-                <p className="m-auto max-w-[44ch] px-6 text-center text-ui text-muted-foreground">{t('toolArea.noDevice')}</p>
+                <DeviceStart onStarted={(u) => tools.moved(scope, p.id, u)} />
               ) : (
                 <Browser url={p.url} ticket={partition(scope)} onNavigate={(u) => tools.moved(scope, p.id, u)} />
               )}
@@ -313,5 +326,39 @@ export function ToolArea(): React.JSX.Element {
         <div ref={attach} className="contents" />
       </div>
     </aside>
+  )
+}
+
+/**
+ * No device on screen yet: Jarvis starts one itself (serve-sim, serve-emu) and stops it when it quits.
+ * A session that runs the app starts its own the same way, with its `device` tool.
+ */
+function DeviceStart({ onStarted }: { onStarted: (url: string) => void }): React.JSX.Element {
+  const [busy, setBusy] = useState<'ios' | 'android' | null>(null)
+  const [failure, setFailure] = useState('')
+  const start = (platform: 'ios' | 'android'): void => {
+    setBusy(platform)
+    setFailure('')
+    void window.atelier.startDevice(platform).then((r) => {
+      setBusy(null)
+      if (r.ok) onStarted(r.url)
+      else setFailure(r.reason || t('toolArea.deviceFailed'))
+    })
+  }
+  return (
+    <div className="m-auto flex max-w-[44ch] flex-col items-center gap-3 px-6 text-center">
+      <p className="text-ui text-muted-foreground">{busy ? t('toolArea.deviceStarting') : t('toolArea.noDevice')}</p>
+      {failure && <p className="font-mono text-note text-etat-danger-texte">{failure}</p>}
+      <div className="flex gap-2">
+        <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={busy !== null} onClick={() => start('ios')}>
+          {busy === 'ios' ? <Loader2 className="size-3.5 animate-spin" /> : <Smartphone className="size-3.5" />}
+          {t('toolArea.startIos')}
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 text-ui" disabled={busy !== null} onClick={() => start('android')}>
+          {busy === 'android' && <Loader2 className="size-3.5 animate-spin" />}
+          {t('toolArea.startAndroid')}
+        </Button>
+      </div>
+    </div>
   )
 }

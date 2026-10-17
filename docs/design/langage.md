@@ -388,6 +388,9 @@ les pages et appareils qu'une session montre).
   place. Ce n'est pas une seconde barre : rien n'y reste quand elle ne sert pas.
 - **La personne et la session ouvrent la même chose** : une page qu'une session montre s'y ouvre, mais
   ne passe devant que si la zone était fermée.
+- **Le simulateur** : sans appareil à l'écran, l'onglet propose « Lancer le simulateur iOS » (ou
+  Android) — Jarvis démarre lui-même la diffusion (serve-sim, serve-emu) et l'arrête en quittant. Une
+  session l'ouvre de même par `device`, depuis n'importe quelle session, ticket ou non.
 - Un ticket l'ouvre la première fois sur son avancement. Sa largeur se tire par son bord gauche et se retient.
 
 **Discussion** — `Chat.tsx`. Sous l'en-tête, la conversation sur toute la largeur ; ses Modifs (ce qui

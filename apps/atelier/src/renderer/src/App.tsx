@@ -661,7 +661,7 @@ export default function App(): React.JSX.Element {
 }
 
 /**
- * A page a session shows (`preview` or `screen_open` outside a ticket): in the tool area, in the
+ * A page or a device a session shows (`preview`, `device` or `screen_open` outside a ticket): in the tool area, in the
  * pages of the screen it belongs to — this one if it's the session's project, else its discussion.
  */
 function ScreenPages({ scope }: { scope: string }): null {
@@ -671,11 +671,12 @@ function ScreenPages({ scope }: { scope: string }): null {
   useEffect(
     () =>
       window.atelier.onScreenOpen((r) => {
-        if (r.what !== 'url' || !r.url) return
+        if ((r.what !== 'url' && r.what !== 'device') || !r.url) return
         const { tools: x, scope: here } = ref.current
         const project = r.project ?? ''
         const to = !project || here.endsWith(`:${project}`) ? here : `discussion:${project}`
-        x.openUrl(r.url, { scope: to, by: 'jarvis' })
+        if (r.what === 'device') x.showDevice(r.url, { scope: to, by: 'jarvis' })
+        else x.openUrl(r.url, { scope: to, by: 'jarvis' })
       }),
     [],
   )
