@@ -1002,10 +1002,11 @@ export default function TicketCapture({
   // was easy to miss once every step was ticked.
   const shippableShown = useRef(new Set<string>())
   useEffect(() => {
-    if (!canShip || !id || shippableShown.current.has(id)) return
+    // Around the conversation, the card at the side says it and holds the button: no window over it.
+    if (!canShip || !id || story || shippableShown.current.has(id)) return
     shippableShown.current.add(id)
     setPrDialogOpen(true)
-  }, [canShip, id])
+  }, [canShip, id, story])
   const prButton = (
     <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title={t('ticketCapture.pr.buttonTitle')}>
       <GitPullRequest className="size-3.5" />
@@ -1164,7 +1165,7 @@ export default function TicketCapture({
             </Button>
           )}
           {canLaunch && launchButton}
-          {canShip && prButton}
+          {canShip && !(id && story) && prButton}
           {canStop && !sessionBlockShown && stopButton(workPhase)}
           {hasTabs && (
             <Button
@@ -1819,6 +1820,8 @@ export default function TicketCapture({
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
             plan={routePlan}
             shipped={pr?.state === 'MERGED'}
+            ship={canShip ? () => setPrDialogOpen(true) : null}
+            pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
             drawer={drawer}
             onDrawer={setDrawer}
             tools={[

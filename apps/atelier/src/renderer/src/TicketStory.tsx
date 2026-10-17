@@ -5,7 +5,7 @@ import type { Chapter } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
-import { FileText, ListTodo, MessagesSquare, X } from '@/components/design/icons'
+import { FileText, GitPullRequest, ListTodo, MessagesSquare, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import ChatThread from './ChatThread'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
@@ -36,6 +36,8 @@ export default function TicketStory({
   life,
   plan,
   shipped,
+  ship,
+  pr,
   tools,
   drawer,
   onDrawer,
@@ -53,6 +55,10 @@ export default function TicketStory({
   life: { state: string; note: string } | null
   plan: string
   shipped: boolean
+  /** the PR can be opened (demo passed, ticket ready): opens its preview; null otherwise */
+  ship: (() => void) | null
+  /** its PR, once opened and not merged yet */
+  pr: { number: number; url: string } | null
   /** the tools of the rail: each opens as a tab */
   tools: Tool[]
   /** the tab in front; null, the conversation */
@@ -131,7 +137,7 @@ export default function TicketStory({
         <aside className="anim-arrive relative z-10 flex w-[320px] shrink-0 flex-col border-l border-white/[0.06]">
           <div className="flex h-9 shrink-0 items-center border-b border-white/[0.06] px-4 text-note font-medium">{t('ticketStory.progress')}</div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-            <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} onOpen={onDrawer} />
+            <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={onDrawer} />
           </div>
         </aside>
       )}
@@ -224,6 +230,8 @@ function Progress({
   life,
   plan,
   shipped,
+  ship,
+  pr,
   onOpen,
 }: {
   chapters: Chapter[]
@@ -231,9 +239,12 @@ function Progress({
   life: { state: string; note: string } | null
   plan: string
   shipped: boolean
+  ship: (() => void) | null
+  pr: { number: number; url: string } | null
   onOpen: (id: string) => void
 }): React.JSX.Element {
-  const toTest = !shipped && (life?.state === 'to_test' || life?.state === 'ready')
+  // What's for you, the furthest first: in prod, the PR open, the PR to open, the test to do.
+  const now_ = shipped ? 'shipped' : pr ? 'pr' : ship ? 'ship' : life?.state === 'to_test' || life?.state === 'ready' ? 'toTest' : null
   const phases = phasesOf(chapters)
   const tasks = plan ? parsePlan(plan).tasks : []
   // How long each phase took, from its chapters.
@@ -244,18 +255,29 @@ function Progress({
   const done = tasks.filter((x) => x.state === 'done').length
   return (
     <>
-      {(shipped || toTest) && (
+      {now_ && (
         <Frame className="anim-arrive mb-6 flex flex-col gap-3">
-          <span className="font-mono text-note text-muted-foreground">{shipped ? t('ticketStage.shippedEyebrow') : t('ticketStage.toTestEyebrow')}</span>
-          <span className="text-[20px] leading-tight font-medium">{shipped ? t('ticketStage.shipped') : t('ticketStage.toTest')}</span>
-          {toTest && life?.note && (
+          <span className="font-mono text-note text-muted-foreground">{t(`ticketStage.now.${now_}.eyebrow`)}</span>
+          <span className="text-[20px] leading-tight font-medium">{t(`ticketStage.now.${now_}.title`, { n: pr?.number ?? 0 })}</span>
+          {(now_ === 'toTest' || now_ === 'ship') && life?.note && (
             <p className="text-ui text-muted-foreground">
               <Inline text={life.note} />
             </p>
           )}
-          {toTest && (
+          {now_ === 'toTest' && (
             <Button className="h-8 self-start px-3" onClick={() => onOpen('demo')}>
               {t('ticketStage.openDemo')}
+            </Button>
+          )}
+          {now_ === 'ship' && ship && (
+            <Button className="h-8 gap-2 self-start px-3" onClick={ship}>
+              <GitPullRequest className="size-3.5" />
+              {t('ticketCapture.pr.button')}
+            </Button>
+          )}
+          {now_ === 'pr' && pr && (
+            <Button variant="outline" className="h-8 self-start px-3" onClick={() => window.open(pr.url)}>
+              {t('ticketStage.now.pr.open')}
             </Button>
           )}
         </Frame>
@@ -268,6 +290,8 @@ function Progress({
           passes={p.passes}
           spent={p.state === 'pending' ? 0 : spent(p.step)}
           meta={p.step === 'implement' && tasks.length > 0 && p.state !== 'pending' ? `${done}/${tasks.length}` : ''}
+          outcome={p.state === 'pending' ? '' : outcomeOf(p.step, p.cards, tasks.length)}
+          onOpen={p.state === 'pending' ? undefined : () => onOpen(p.step === 'plan' ? 'plan' : p.step === 'demo' ? 'demo' : 'changes')}
         >
           {/* The phase at work: its subagents, the running ones pulsing. */}
           {p.state === 'active' && helpersOf(chapters, p.step).length > 0 && <Live feed={helpersOf(chapters, p.step)} />}
@@ -287,6 +311,8 @@ function Beat({
   passes = 0,
   spent = 0,
   meta = '',
+  outcome = '',
+  onOpen,
   children,
 }: {
   state: 'pending' | 'active' | 'done'
@@ -296,6 +322,10 @@ function Beat({
   spent?: number
   /** at the end of its line: the tasks done */
   meta?: string
+  /** what it gave, in a few words: the plan's tasks, a review's verdict, a demo's outcome */
+  outcome?: string
+  /** opens its tab: the plan, the changes, the demo */
+  onOpen?: () => void
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -305,16 +335,34 @@ function Beat({
         <span className={cn('mt-2 w-px flex-1', state === 'done' ? 'bg-foreground/25' : 'bg-white/[0.07]')} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-2 pb-6">
-        <span className="flex items-baseline gap-2">
-          <span className={cn('text-[15px] leading-tight font-medium', state === 'pending' && 'text-muted-foreground/60', state === 'active' && 'text-foreground')}>{label}</span>
-          {passes > 1 && <span className="font-mono text-note text-muted-foreground">⟳{passes}</span>}
-          {spent > 0 && <span className="font-mono text-note text-muted-foreground/70">{formatDuration(spent)}</span>}
-          {meta && <span className="ml-auto font-mono text-note text-muted-foreground tabular-nums">{meta}</span>}
-        </span>
+        <button
+          type="button"
+          disabled={!onOpen}
+          onClick={onOpen}
+          className="group flex flex-col gap-1 text-left enabled:cursor-pointer"
+        >
+          <span className="flex w-full items-baseline gap-2">
+            <span className={cn('text-[15px] leading-tight font-medium group-enabled:group-hover:underline group-enabled:group-hover:underline-offset-4', state === 'pending' && 'text-muted-foreground/60', state === 'active' && 'text-foreground')}>{label}</span>
+            {passes > 1 && <span className="font-mono text-note text-muted-foreground">⟳{passes}</span>}
+            {spent > 0 && <span className="font-mono text-note text-muted-foreground/70">{formatDuration(spent)}</span>}
+            <span className="ml-auto flex items-baseline gap-2">
+              {meta && <span className="font-mono text-note text-muted-foreground tabular-nums">{meta}</span>}
+              {onOpen && <span className="text-note text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">→</span>}
+            </span>
+          </span>
+          {outcome && <span className="line-clamp-2 text-note text-muted-foreground">{outcome}</span>}
+        </button>
         {children}
       </div>
     </section>
   )
+}
+
+/** What a phase gave, in a few words: the plan's tasks; the review's verdict or the demo's outcome, from its last subagent. */
+function outcomeOf(step: string, cards: Chapter['cards'], tasks: number): string {
+  if (step === 'plan') return tasks ? t('ticketStory.outcome.plan', { count: tasks }) : ''
+  if (step !== 'review' && step !== 'demo') return ''
+  return cards.findLast((c) => c.result && !/^(\[Subagent hand-back\]|Async agent launched)/i.test(c.result))?.result ?? ''
 }
 
 type LiveLine = { key: string; text: string; running: boolean; helper: boolean }

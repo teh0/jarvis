@@ -1415,7 +1415,11 @@
     "toStory": "Essayer le fil",
     "files": "Modifié",
     "noFiles": "Rien de modifié pour l'instant.",
-    "progress": "Progression"
+    "progress": "Progression",
+    "outcome": {
+      "plan_one": "{{count}} tâche",
+      "plan_other": "{{count}} tâches"
+    }
   },
   "ticketStage": {
     "toTestEyebrow": "À toi",
@@ -1423,6 +1427,12 @@
     "shipped": "Le ticket est en prod.",
     "toTest": "Prêt à tester.",
     "openDemo": "Ouvrir la démo",
+    "now": {
+      "shipped": { "eyebrow": "Livré", "title": "Le ticket est en prod." },
+      "pr": { "eyebrow": "En revue", "title": "La PR #{{n}} est ouverte.", "open": "Voir la PR" },
+      "ship": { "eyebrow": "À toi", "title": "Prêt pour la PR." },
+      "toTest": { "eyebrow": "À toi", "title": "Prêt à tester." }
+    },
     "idle": "La session se prépare…",
     "layoutJarvis": "Vue Jarvis",
     "layoutBench": "Vue détaillée",
