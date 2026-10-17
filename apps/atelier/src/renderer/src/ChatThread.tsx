@@ -32,8 +32,7 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
-import { MetalFx } from 'metal-fx'
-import { useTheme } from '@/components/theme'
+import { Metal } from '@/components/design/metal'
 import Shade, { useMotif } from './Shade'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -756,8 +755,6 @@ function Composer({
   asking?: boolean
 }): React.JSX.Element {
   const [text, setText] = useState('')
-  const { theme } = useTheme()
-  const metalTheme = theme === 'system' ? 'auto' : theme
   const [images, setImages] = useState<Pasted[]>([])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
   const [files, setFiles] = useState<{ name: string; path: string }[]>([])
@@ -944,7 +941,7 @@ function Composer({
             <span className="flex-1" />
             {/* Its rim in liquid metal (metal-fx, Theo 2026-10-18: « elle pourrait trop bien rendre avec
                 Jarvis »): the one living piece of chrome, on the gesture that talks to Jarvis. */}
-            <MetalFx variant="button" borderRadius={0} theme={metalTheme}>
+            <Metal>
               {busy && !ready ? (
                 <button type="button" className="grid size-9 place-items-center rounded-none bg-neutral-950 text-white" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                   <Stop className="size-3" />
@@ -954,7 +951,7 @@ function Composer({
                   <ArrowUp className="size-4" />
                 </button>
               )}
-            </MetalFx>
+            </Metal>
           </div>
         ) : (
           <div className="flex items-center gap-1 px-2 pb-2">
