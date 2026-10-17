@@ -32,6 +32,8 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
+import { MetalFx, useMetalBend } from 'metal-fx'
+import { useTheme } from '@/components/theme'
 import Shade, { useMotif } from './Shade'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -754,6 +756,11 @@ function Composer({
   asking?: boolean
 }): React.JSX.Element {
   const [text, setText] = useState('')
+  const { theme } = useTheme()
+  const metalTheme = theme === 'system' ? 'auto' : theme
+  // The pointer dents the ring as it passes, like a finger in liquid metal.
+  const metal = useRef<HTMLDivElement>(null)
+  useMetalBend(metal)
   const [images, setImages] = useState<Pasted[]>([])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
   const [files, setFiles] = useState<{ name: string; path: string }[]>([])
@@ -938,15 +945,19 @@ function Composer({
             </Button>
             <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>
             <span className="flex-1" />
-            {busy && !ready ? (
-              <Button size="icon-sm" variant="outline" className="size-8" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-                <Stop className="size-3" />
-              </Button>
-            ) : (
-              <Button size="icon-sm" className="size-8" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
-                <ArrowUp className="size-4" />
-              </Button>
-            )}
+            {/* Its rim in liquid metal (metal-fx, Theo 2026-10-18: « elle pourrait trop bien rendre avec
+                Jarvis »): the one living piece of chrome, on the gesture that talks to Jarvis. */}
+            <MetalFx ref={metal} variant="button" borderRadius={0} theme={metalTheme}>
+              {busy && !ready ? (
+                <button type="button" className="grid size-9 place-items-center rounded-none bg-neutral-950 text-white" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+                  <Stop className="size-3" />
+                </button>
+              ) : (
+                <button type="button" className="grid size-9 place-items-center rounded-none bg-neutral-950 text-white disabled:text-white/40" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+                  <ArrowUp className="size-4" />
+                </button>
+              )}
+            </MetalFx>
           </div>
         ) : (
           <div className="flex items-center gap-1 px-2 pb-2">
