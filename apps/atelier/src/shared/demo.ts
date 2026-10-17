@@ -14,7 +14,7 @@ import type { Progress } from './progress.js'
  * to it, they don't replace it.
  */
 export const ATELIER_RULE =
-  "Ne casse jamais le produit de ceux qui l'utilisent déjà : une app restée à une ancienne version, des données déjà en base, une API qu'un client appelle encore. Rien qui puisse causer des soucis en prod."
+  "Never break the product for the people already using it: an app still on an old version, data already in the database, an API a client still calls. Nothing that could cause trouble in production."
 
 /**
  * The studio's guardrails, the same for every project (`guardrails.md` at the
@@ -33,15 +33,15 @@ export function setStudioGuardrails(text: string, architecture = ''): void {
  */
 export function guardrailsRole(hasFoundation = false): string[] {
   return [
-    '═══ GARDE-FOUS ═══',
+    '═══ GUARDRAILS ═══',
     '',
-    studioGuardrails ? `Pour tous les projets :\n\n${studioGuardrails}` : `Pour tous les projets : ${ATELIER_RULE}`,
+    studioGuardrails ? `For every project:\n\n${studioGuardrails}` : `For every project: ${ATELIER_RULE}`,
     '',
-    ...(studioArchitecture ? ['', `Le cap d'architecture du studio (un cap, pas une barrière) :\n\n${studioArchitecture}`] : []),
+    ...(studioArchitecture ? ['', `The studio's architecture (a heading, not a cage):\n\n${studioArchitecture}`] : []),
     '',
     hasFoundation
-      ? 'Pour ce projet : .jarvis/guardrails.md s’il existe, à lire avant tout. Il s’ajoute aux garde-fous ci-dessus. Il s’écrit au fil des tickets : ce que tu découvres qui pourrait toucher la prod ou les utilisateurs, dis-le dans ton compte rendu, l’étape Fondation l’y ajoutera.'
-      : "Ce projet n'a pas encore écrit de garde-fous : dans le doute, demande avant de toucher à ce qui part en prod.",
+      ? "For this project: .jarvis/guardrails.md, read before anything else. It adds to the guardrails above. What you find that could touch production or its users, say in your hand-back: the foundation update adds it."
+      : "This project hasn't written its guardrails yet: in doubt, ask before touching anything that reaches production.",
   ]
 }
 

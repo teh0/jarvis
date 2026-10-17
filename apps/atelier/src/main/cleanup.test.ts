@@ -7,9 +7,9 @@ vi.mock('./plugin.js', () => ({ skillBody: () => [] }))
 describe('the cleanup role', () => {
   it('carries the guardrails, the foundation\'s when the project has one', () => {
     const c = cleanupRole('bug', true)
-    expect(c).toMatch(/GARDE-FOUS/)
-    expect(c).toMatch(/ceux qui l'utilisent déjà/)
+    expect(c).toMatch(/GUARDRAILS/)
+    expect(c).toMatch(/already using it|Those who haven't updated/)
     expect(c).toContain('.jarvis/guardrails.md')
-    expect(cleanupRole('bug')).toMatch(/pas encore écrit de garde-fous/)
+    expect(cleanupRole('bug')).toMatch(/hasn't written its guardrails yet/)
   })
 })

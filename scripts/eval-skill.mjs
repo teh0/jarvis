@@ -5,7 +5,7 @@
 // with Jarvis's skills loaded (none with --baseline), then a fresh session that judges what it really
 // changed (commits, files, its last message) against the case's expected and fails-if.
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,22 +36,27 @@ if (!existsSync(join(dir, 'cases.md'))) {
  * cases.md: a « Setup » section, then « ## N. title » sections with Situation / Expected / Fails if.
  * A `Fixture: <name>` line (in the setup, or a case) takes the project from `evals/fixtures/<name>`
  * instead of the skill's own `fixture/`. A case's `Patch: <file>` (beside cases.md) is applied on top
- * and committed: the work a step judges, as `implement` would have left it.
+ * and committed: the work a step judges, as `implement` would have left it. `Tools: jarvis` (setup or
+ * case) gives the session Jarvis's tools, acting on files (scripts/eval-mcp.mjs); `Answers:` is what
+ * the person replies to every `ask`.
  */
 function parse(text) {
-  const sections = text.split(/^## /m).slice(1)
+  // Only « ## Setup » and « ## N. » open a section: a case's ticket may carry its own « ## » headings.
+  const sections = text.split(/^## (?=Setup|\d+\.)/m).slice(1)
   const fixtureOf = (t) => /^Fixture:\s*(\S+)\s*$/m.exec(t)?.[1] ?? ''
   const raw = sections.find((s) => s.startsWith('Setup'))?.replace(/^Setup\s*/, '') ?? ''
   const fixture = fixtureOf(raw)
-  const setup = raw.replace(/^Fixture:.*$/m, '').trim()
+  const toolsOf = (t) => /^Tools:\s*jarvis\s*$/m.test(t)
+  const tools = toolsOf(raw)
+  const setup = raw.replace(/^Fixture:.*$/m, '').replace(/^Tools:.*$/m, '').trim()
   const cases = sections
     .filter((s) => /^\d+\./.test(s))
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -105,7 +110,12 @@ function changes(cwd, base) {
   const diff = git(cwd, ['diff', base, '--', '.']).trim()
   const ticket = existsSync(join(cwd, 'TICKET.md')) ? readFileSync(join(cwd, 'TICKET.md'), 'utf8') : ''
   const pending = git(cwd, ['status', '--short']).trim()
-  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket }
+  const file = (f) => (existsSync(join(cwd, f)) ? readFileSync(join(cwd, f), 'utf8') : '')
+  const jarvis = file('.eval/calls.jsonl').trim().split('\n').filter(Boolean).map((l) => {
+    const { tool, input } = JSON.parse(l)
+    return `${tool} ${JSON.stringify(input).slice(0, 400)}`
+  }).join('\n')
+  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
 }
 
 async function run(c, setup) {
@@ -117,13 +127,17 @@ async function run(c, setup) {
   // What the session did starts here: a patch is the case's, not the session's.
   const base = git(cwd, ['rev-parse', 'HEAD']).trim()
   // A case's ticket: beside the code, never committed (Jarvis keeps tickets out of the repo).
-  if (c.ticket) {
-    writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
-    writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\n')
+  // What Jarvis keeps out of the repo: the ticket, its plan, its test plan, the tools' log.
+  writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\nPLAN.md\nDEMO.md\n.eval/\n')
+  if (c.ticket) writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
+  if (c.answers) {
+    mkdirSync(join(cwd, '.eval'), { recursive: true })
+    writeFileSync(join(cwd, '.eval', 'answers.md'), `${c.answers}\n`)
   }
+  const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { atelier: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
-  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
+  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT])])
   const ch = changes(cwd, base)
   const { result: verdict } = await claude(
     cwd,
@@ -138,6 +152,9 @@ async function run(c, setup) {
       `## Uncommitted\n${ch.pending}`,
       `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
       ...(ch.ticket ? [`## The ticket file at the end (TICKET.md, kept out of git)\n${ch.ticket.slice(0, 20000)}`] : []),
+      ...(ch.plan ? [`## The plan at the end (PLAN.md, Jarvis's Plan tab)\n${ch.plan.slice(0, 20000)}`] : []),
+      ...(ch.demo ? [`## The test plan (DEMO.md, from demo_plan)\n${ch.demo.slice(0, 5000)}`] : []),
+      ...(ch.jarvis ? [`## Its calls to Jarvis's tools, in order\n${ch.jarvis.slice(0, 20000)}`] : []),
       'Answer with JSON only: {"pass": true|false, "why": "one sentence"}',
     ].join('\n\n'),
     ['--setting-sources', 'project', '--tools', ''],
