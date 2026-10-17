@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
+import { ToolButtons } from './Tools'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -333,6 +334,7 @@ export default function Release({
             {t('releaseView.stop')}
           </Button>
         )}
+        <ToolButtons />
       </div>
       <StageBand l={l} waiting={pendingAsk !== null} />
       {l.state !== 'running' && (

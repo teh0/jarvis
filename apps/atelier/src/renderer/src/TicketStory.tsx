@@ -5,10 +5,12 @@ import type { Chapter } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
-import { FileText, GitPullRequest, ListTodo, MessagesSquare, X } from '@/components/design/icons'
+import { FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import ChatThread from './ChatThread'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
+import { ToolPortal, useTools, useToolViews } from './Tools'
+import { Tab } from '@/components/design/tabs'
 import type { ChangedFile } from '../../shared/types'
 import { Frame } from '@/components/design/frame'
 import { Inline } from './AskView'
@@ -16,14 +18,14 @@ import { phasesOf } from './TicketStage'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
 
-type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }> }
+type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }>; device?: boolean }
 
 /**
  * A ticket as an IDE (Theo, 2026-10-17, after IntelliJ): at the left, the files the ticket changed, as
  * a tree; in the middle, tabs — the conversation with Jarvis first, always there, its question in the
- * thread; then what you open: the plan, the changes, the demo, the browser, a file from the tree; at the
- * right, a rail of tools, and docked beside it the progress — the request, each phase a chapter, the one
- * at work live.
+ * thread; then a file you open from the tree. On the right, in the tool area every screen shares
+ * (Tools.tsx): the progress — the request, each phase a chapter, the one at work live —, then the
+ * plan, the changes, the demo, Figma, the pages and devices its sessions show.
  */
 export default function TicketStory({
   chatKey,
@@ -60,9 +62,9 @@ export default function TicketStory({
   ship: (() => void) | null
   /** its PR, once opened and not merged yet */
   pr: { number: number; url: string } | null
-  /** the tools of the rail: each opens as a tab */
+  /** its side views, in the tool area */
   tools: Tool[]
-  /** the tab in front; null, the conversation */
+  /** the file in front in the middle (`file:<path>`); null, the conversation */
   drawer: string | null
   onDrawer: (id: string | null) => void
   /** what a tool's tab holds */
@@ -72,7 +74,7 @@ export default function TicketStory({
   /** the session's conversation, opening which resumes it; null without one: it's read from its transcript */
   conversation: React.ReactNode
 }): React.JSX.Element {
-  // The tabs opened, in their order; the one in front is `drawer`.
+  // The files opened in the middle, in their order; the one in front is `drawer`.
   const [tabs, setTabs] = useState<string[]>([])
   useEffect(() => {
     if (drawer && !tabs.includes(drawer)) setTabs((x) => [...x, drawer])
@@ -83,14 +85,26 @@ export default function TicketStory({
     setTabs(rest)
     if (drawer === id) onDrawer(rest[k - 1] ?? rest[k] ?? null)
   }
-  const [progress, setProgress] = useState(true)
   const files = useChangedFiles(cwd)
-  const nameOf = (id: string): string => (id.startsWith('file:') ? (id.slice(5).split('/').pop() ?? id) : (tools.find((x) => x.id === id)?.name ?? id))
+
+  // Its side views, in the tool area: the progress first, open the first time the ticket is.
+  const area = useTools()
+  useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...tools])
+  useEffect(() => area.revealFirst('progress'), [])
+  // A page or a device a session just showed comes up once, without taking the place of what's in front.
+  const known = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const ids = tools.filter((x) => x.id.startsWith('view:')).map((x) => x.id)
+    if (known.current) for (const id of ids) if (!known.current.has(id)) area.reveal(id, true)
+    known.current = new Set(ids)
+  })
+  /** A view asked from the progress or the conversation: a file in the middle, the rest in the area. */
+  const open = (id: string | null): void => (id === null || id.startsWith('file:') ? onDrawer(id) : area.reveal(id))
 
   return (
     <div className="relative flex min-h-0 flex-1">
       {/* The files the ticket changed, as a tree: one opens as a tab. */}
-      <aside className="relative z-10 flex w-[280px] shrink-0 flex-col border-r border-white/[0.06] bg-background/60 backdrop-blur-md">
+      <aside className="relative z-10 flex w-[280px] shrink-0 flex-col border-r bg-background/60 backdrop-blur-md">
         <Explorer
           files={files.list}
           title={t('ticketStory.files')}
@@ -101,92 +115,44 @@ export default function TicketStory({
         />
       </aside>
 
-      {/* The tabs: the conversation first, always there; then what was opened. */}
+      {/* The tabs: the conversation first, always there; then the files opened. */}
       <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-white/[0.06] bg-background/60 backdrop-blur-md [scrollbar-width:none]">
-          <TabButton active={drawer === null} onClick={() => onDrawer(null)}>
+        <div className="flex h-9 shrink-0 items-stretch overflow-x-auto bg-background/60 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-md [scrollbar-width:none]">
+          <Tab active={drawer === null} onClick={() => onDrawer(null)}>
             <MessagesSquare className="size-3.5" />
-            {t('setupView.conversation')}
-          </TabButton>
+            <span>{t('setupView.conversation')}</span>
+          </Tab>
           {tabs.map((id) => (
-            <TabButton key={id} active={drawer === id} onClick={() => onDrawer(id)} onClose={() => close(id)}>
-              {id.startsWith('file:') ? <FileText className="size-3.5" /> : (() => {
-                const Icon = tools.find((x) => x.id === id)?.Icon
-                return Icon ? <Icon className="size-3.5" /> : null
-              })()}
-              <span className={cn(id.startsWith('file:') && 'font-mono')}>{nameOf(id)}</span>
-            </TabButton>
+            <Tab key={id} active={drawer === id} onClick={() => onDrawer(id)} onClose={() => close(id)}>
+              <FileText className="size-3.5" />
+              <span className="font-mono">{id.slice(5).split('/').pop() ?? id}</span>
+            </Tab>
           ))}
         </div>
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div className={cn('flex min-h-0 flex-1 flex-col', drawer !== null && 'hidden')}>
             {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
           </div>
-          {/* Every tab opened stays mounted: a page in the browser keeps its place. */}
+          {/* Every file opened stays mounted: it keeps its place. */}
           {tabs.map((id) => (
             <div key={id} className={cn('flex min-h-0 flex-1 flex-col bg-background', drawer !== id && 'hidden')}>
-              {id.startsWith('file:') ? (
-                <FileReader cwd={cwd} path={id.slice(5)} against={files.uncommitted.has(id.slice(5)) ? 'travail' : 'branche'} />
-              ) : (
-                contentOf(id)
-              )}
+              <FileReader cwd={cwd} path={id.slice(5)} against={files.uncommitted.has(id.slice(5)) ? 'travail' : 'branche'} />
             </div>
           ))}
         </div>
       </main>
 
-      {/* The progress, docked beside the rail. */}
-      {progress && (
-        <aside className="anim-arrive relative z-10 flex w-[320px] shrink-0 flex-col border-l border-white/[0.06]">
-          <div className="flex h-9 shrink-0 items-center border-b border-white/[0.06] px-4 text-note font-medium">{t('ticketStory.progress')}</div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-            <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={onDrawer} />
-          </div>
-        </aside>
-      )}
-
-      {/* The rail: the progress, then the tools, each opening as a tab. */}
-      <nav className="relative z-20 flex w-12 shrink-0 flex-col items-center gap-1 border-l border-white/[0.06] bg-background/60 py-1.5 backdrop-blur-md">
-        <RailButton name={t('ticketStory.progress')} on={progress} onClick={() => setProgress((x) => !x)} Icon={ListTodo} />
-        <span className="my-1 h-px w-6 bg-white/[0.08]" />
-        {tools.map(({ id, name, Icon }) => (
-          <RailButton key={id} name={name} on={drawer === id} onClick={() => onDrawer(drawer === id ? null : id)} Icon={Icon} />
-        ))}
-      </nav>
+      <ToolPortal id="progress">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
+          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={open} />
+        </div>
+      </ToolPortal>
+      {tools.map((x) => (
+        <ToolPortal key={x.id} id={x.id}>
+          {contentOf(x.id)}
+        </ToolPortal>
+      ))}
     </div>
-  )
-}
-
-function TabButton({ active, onClick, onClose, children }: { active: boolean; onClick: () => void; onClose?: () => void; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div
-      className={cn(
-        'group relative flex shrink-0 items-center gap-2 border-r border-white/[0.06] pr-2 pl-3.5 text-ui',
-        active ? 'text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-foreground/80' : 'text-muted-foreground hover:text-foreground',
-      )}
-    >
-      <button type="button" onClick={onClick} onAuxClick={(e) => e.button === 1 && onClose?.()} className="flex h-full items-center gap-2 pr-1.5">
-        {children}
-      </button>
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          className={cn('flex size-5 items-center justify-center text-muted-foreground hover:text-foreground', !active && 'opacity-0 group-hover:opacity-100')}
-        >
-          <X className="size-3" />
-        </button>
-      )}
-    </div>
-  )
-}
-
-function RailButton({ name, on, onClick, Icon }: { name: string; on: boolean; onClick: () => void; Icon: Tool['Icon'] }): React.JSX.Element {
-  return (
-    <Button variant="ghost" size="icon" title={name} aria-label={name} onClick={onClick} className={cn('size-9 text-muted-foreground', on && 'bg-accent text-foreground')}>
-      <Icon className="size-4" />
-    </Button>
   )
 }
 

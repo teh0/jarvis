@@ -377,6 +377,15 @@
       "newTab": "Nouvel onglet"
     }
   },
+  "toolArea": {
+    "browser": "Navigateur",
+    "simulator": "Simulateur",
+    "open": "Ouvrir la zone d’outils",
+    "close": "Fermer la zone d’outils",
+    "newPage": "Nouvelle page",
+    "noDevice": "Aucun appareil à l’écran. Une session l’ouvre quand elle lance l’app.",
+    "byJarvis": "Ouvert par Jarvis"
+  },
   "discussions": {
     "delete": "Supprimer la discussion",
     "deleteTitle": "Supprimer cette discussion ?",

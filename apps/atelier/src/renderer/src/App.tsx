@@ -117,7 +117,7 @@ const gigabytes = (bytes: number): string =>
   bytes >= 1024 ** 3
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
-import { AlertTriangle, PanelLeft, PanelRight } from '@/components/design/icons'
+import { AlertTriangle, PanelLeft } from '@/components/design/icons'
 import Projects from './Projects'
 import Budget from './Budget'
 import System from './System'
@@ -134,6 +134,7 @@ import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
+import { ToolArea, ToolButtons, ToolsProvider, useTools } from './Tools'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
@@ -300,7 +301,7 @@ export default function App(): React.JSX.Element {
   const [railOpen, setRailOpen] = useState(
     () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.rail') ?? ''),
   )
-  const [rightPanelOpen, setRightPanelOpen] = useState(
+  const [rightPanelOpen] = useState(
     () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.panneau') ?? ''),
   )
   useEffect(() => {
@@ -365,7 +366,20 @@ export default function App(): React.JSX.Element {
   // starts at the top, level with the window's buttons — no empty band over it (Theo, 2026-10-16).
   // Folded, the rail is too narrow for the window's buttons: the bar spans the width, as before.
   const merged = railOpen && !settingsOpen
+  // Whose pages the tool area shows: the screen on display (a ticket, a setup, a discussion), else
+  // the pages of no screen in particular.
+  const scope = capture
+    ? `ticket:${capture.id}`
+    : settingUp
+      ? `setup:${settingUp.path}`
+      : page === 'chat' && discussion
+        ? `discussion:${discussion.project}`
+        : 'global'
+  // The screens without a header of their own get the tool buttons at the top right.
+  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases'].includes(page)
   return (
+    <ToolsProvider scope={scope}>
+    <ScreenPages scope={scope} />
     <div className="relative flex h-full flex-col">
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
           loses its clicks, even when painted on top. So it only covers the
@@ -410,20 +424,7 @@ export default function App(): React.JSX.Element {
           {/* With the rail open, the player lives at its foot (there's no room up here). */}
           {!merged && <MiniPlayer />}
           <ThemeToggle />
-          {/* The ticket's right panel: only there when a ticket is open — elsewhere it did nothing,
-              and looked like the rail's toggle. */}
-          {capture && (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-7"
-              onClick={() => setRightPanelOpen((v) => !v)}
-              title={rightPanelOpen ? t('app.collapsePanel') : t('app.expandPanel')}
-              aria-label={t('app.togglePanel')}
-            >
-              <PanelRight className="size-4" />
-            </Button>
-          )}
+          {/* The right side is the tool area's now, opened from each screen's header (Tools.tsx). */}
         </div>
       </header>
 
@@ -612,7 +613,9 @@ export default function App(): React.JSX.Element {
               )}
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
+              {bare && <ToolButtons className="absolute top-2 right-3 z-10" />}
             </SidebarInset>
+            <ToolArea />
 
           </SidebarProvider>
         )}
@@ -653,6 +656,29 @@ export default function App(): React.JSX.Element {
 
 
     </div>
+    </ToolsProvider>
   )
+}
+
+/**
+ * A page a session shows (`preview` or `screen_open` outside a ticket): in the tool area, in the
+ * pages of the screen it belongs to — this one if it's the session's project, else its discussion.
+ */
+function ScreenPages({ scope }: { scope: string }): null {
+  const tools = useTools()
+  const ref = useRef({ tools, scope })
+  ref.current = { tools, scope }
+  useEffect(
+    () =>
+      window.atelier.onScreenOpen((r) => {
+        if (r.what !== 'url' || !r.url) return
+        const { tools: x, scope: here } = ref.current
+        const project = r.project ?? ''
+        const to = !project || here.endsWith(`:${project}`) ? here : `discussion:${project}`
+        x.openUrl(r.url, { scope: to, by: 'jarvis' })
+      }),
+    [],
+  )
+  return null
 }
 

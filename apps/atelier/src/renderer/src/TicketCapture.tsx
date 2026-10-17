@@ -100,6 +100,7 @@ import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import { TicketWay } from './TicketStage'
 import TicketStory from './TicketStory'
+import { ToolButtons, useTools } from './Tools'
 import Shade, { useMotif } from './Shade'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -270,23 +271,11 @@ export default function TicketCapture({
   /** Open a view, or show it where it is. */
   const show = (v: View): void => setDisp((d) => openView(d, v))
   const motif = useMotif()
-  // Trying a ticket told as a story (TicketStory, Theo 2026-10-17: « rebattre les cartes »), against
-  // the bench; remembered here while we compare. `drawer`: the tool open over the story.
-  const [story, setStory] = useState(() => {
-    try {
-      return localStorage.getItem('jarvis.ticket.layout') !== 'bench'
-    } catch {
-      return true
-    }
-  })
-  const chooseStory = (on: boolean): void => {
-    setStory(on)
-    try {
-      localStorage.setItem('jarvis.ticket.layout', on ? 'story' : 'bench')
-    } catch {
-      /* not kept */
-    }
-  }
+  // A ticket is told as a story (TicketStory, Theo 2026-10-17), its side views in the tool area every
+  // screen shares (Theo, 2026-10-17: one frame everywhere); the bench stays mounted under it for its
+  // session's terminals. `drawer`: the file open in the story's middle.
+  const story = true
+  const tools = useTools()
   const [drawer, setDrawer] = useState<string | null>(null)
   const drawerRef = useRef(drawer)
   drawerRef.current = drawer
@@ -1167,7 +1156,7 @@ export default function TicketCapture({
           {canLaunch && launchButton}
           {canShip && !(id && story) && prButton}
           {canStop && !sessionBlockShown && stopButton(workPhase)}
-          {hasTabs && (
+          {hasTabs && !(id && story) && (
             <Button
               size="sm"
               variant="ghost"
@@ -1179,12 +1168,8 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
-          {id && (
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-note" onClick={() => chooseStory(!story)}>
-              {story ? t('ticketStory.toBench') : t('ticketStory.toStory')}
-            </Button>
-          )}
           {workDir && <OpenMenu path={workDir} />}
+          <ToolButtons />
         </div>
       </div>
     </header>
@@ -1826,9 +1811,8 @@ export default function TicketCapture({
             onDrawer={setDrawer}
             tools={[
               ...(['ticket', 'plan', 'changes', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
-              ...(['browser', 'simulator'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
-              ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon })),
+              ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon, device: isDevice(a) })),
             ]}
             contentOf={(v) => viewContent(v as View)}
             conversation={
@@ -1844,18 +1828,12 @@ export default function TicketCapture({
                   type={onResume.type}
                   ask={turn ?? null}
                   onSession={rememberSession}
-                  onOpenInside={(u) => {
-                    setBrowserAddress(u)
-                    setDrawer('browser')
-                  }}
+                  onOpenInside={(u) => tools.openUrl(u)}
                   scene
                 />
               ) : null
             }
-            onOpenInside={(u) => {
-              setBrowserAddress(u)
-              setDrawer('browser')
-            }}
+            onOpenInside={(u) => tools.openUrl(u)}
           />
         )}
         {/* The bench, kept mounted under the story: its session's chat and terminals live in it. */}

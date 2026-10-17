@@ -32,11 +32,16 @@ type WebviewElement = HTMLElement & {
 export default function Browser({
   url,
   ticket,
+  onNavigate,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
   ticket: string
+  /** where the page went, for whoever keeps its tab (the tool area) */
+  onNavigate?: (url: string) => void
 }): React.JSX.Element {
+  // The address last reported: handed back as `url`, it's where the page already is.
+  const reported = useRef('')
   const webviewRef = useRef<WebviewElement | null>(null)
   const [address, setAddress] = useState(url)
   const [input, setInput] = useState(url)
@@ -65,6 +70,8 @@ export default function Browser({
       setAddress(v.getURL())
       setInput(v.getURL())
       updateNavigation()
+      reported.current = v.getURL()
+      onNavigate?.(v.getURL())
     }
     // A dev server opened too early isn't up yet. We SAY so, with a retry
     // button: a blank page suggests the preview is broken when it's the server
@@ -96,7 +103,7 @@ export default function Browser({
   // there. The first one is already its start page.
   const firstUrl = useRef(url)
   useEffect(() => {
-    if (!url || url === firstUrl.current) return
+    if (!url || url === firstUrl.current || url === reported.current) return
     firstUrl.current = ''
     navigate(url)
     // eslint-disable-next-line react-hooks/exhaustive-deps

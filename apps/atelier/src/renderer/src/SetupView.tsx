@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GitCompare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
+import { ToolButtons } from './Tools'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
@@ -121,6 +122,7 @@ export default function SetupView({
             {t('setupView.resume')}
           </Button>
         )}
+        <ToolButtons />
       </header>
 
       <div className="relative flex min-h-0 flex-1">

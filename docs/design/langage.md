@@ -373,11 +373,26 @@ de place (l'inventaire MCP). Le tableau des tickets, la discussion et l'écran d
 surfaces de travail : pleine largeur. Les colonnes du tableau ont une largeur fixe (300 px) ; une
 fenêtre trop étroite fait défiler le tableau horizontalement, à l'intérieur.
 
-**Discussion** — `Chat.tsx`. Sous l'en-tête, les onglets et les moitiés **du ticket**, même logique
-(`shared/layout.ts`) et même écran (`TabPane` de `Dock.tsx`) : deux vues, Session (le chat, ou le
-terminal si on l'y a envoyée ; jamais démontée) et Modifs (ce qui attend dans le dossier du projet, compté sur l'onglet). On scinde comme sur
-un ticket : le bouton de la barre, ⌘\, le menu d'un onglet ou en le glissant sur un bord ; chaque
-moitié a sa barre. La disposition est retenue.
+**Zone d'outils** — `Tools.tsx` (Theo, 2026-10-17, d'après Claude Code desktop et Linear : un seul
+cadre partout). **Un seul endroit à droite de chaque écran** pour ce qui se tient à côté du travail :
+le navigateur de Jarvis et le simulateur, joignables de partout, puis les vues de côté de l'écran (les
+Modifs d'une discussion ; l'avancement, le ticket, le plan, les Modifs, la démo, Figma d'un ticket ;
+les pages et appareils qu'une session montre).
+- **Trois boutons, toujours au bout de l'en-tête** de l'écran, au même endroit : Navigateur, Simulateur,
+  la zone (⌘\). Les écrans sans en-tête (accueil, projets, budget) les ont en haut à droite.
+- **Ses onglets** gardent le motif « Onglets », sur une barre de 44 px alignée sur l'en-tête : les vues
+  de l'écran d'abord (sans croix), puis ses pages (croix, clic du milieu), « + » pour une nouvelle page.
+  L'onglet devant reste toujours en vue.
+- **Elle suit l'écran** : chaque ticket, discussion ou mise en place garde ses pages, avec leurs
+  cookies. Sans rien à montrer sur un écran (l'accueil), elle s'efface ; fermée, elle ne prend aucune
+  place. Ce n'est pas une seconde barre : rien n'y reste quand elle ne sert pas.
+- **La personne et la session ouvrent la même chose** : une page qu'une session montre s'y ouvre, mais
+  ne passe devant que si la zone était fermée.
+- Un ticket l'ouvre la première fois sur son avancement. Sa largeur se tire par son bord gauche et se retient.
+
+**Discussion** — `Chat.tsx`. Sous l'en-tête, la conversation sur toute la largeur ; ses Modifs (ce qui
+attend dans le dossier du projet, compté sur l'onglet) et les pages de ses liens sont dans la zone
+d'outils.
 
 **Chat** — `ChatThread.tsx`, façon Claude Desktop (décision 024). Le même Claude Code que le
 terminal, piloté par l'Agent SDK (`main/chat.ts`) : même rôle, mêmes outils, même conversation sur
@@ -724,7 +739,7 @@ déclenche — bouton, entrée de palette — pour qu'on l'apprenne en le voyant
 | `⌥1`…`⌥6` | ouvrir ou montrer Ticket, Plan, Journal, Modifs, Fichiers, Démo (hors d'un champ) |
 | `⌘W` | fermer l'onglet actif (jamais le dernier, jamais la fenêtre) |
 | `⌘⇧T` | rouvrir le dernier onglet fermé |
-| `⌘\` | scinder l'onglet actif à droite, ou rassembler les deux moitiés |
+| `⌘\` | ouvrir ou fermer la zone d'outils, sur tous les écrans |
 | `Esc` | fermer la boîte ouverte, sinon le ticket |
 
 ## Ce qui reste à reprendre

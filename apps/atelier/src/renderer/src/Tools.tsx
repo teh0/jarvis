@@ -1,0 +1,317 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { cn } from 'cn'
+import { Globe, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { Button } from '@/components/ui/button'
+import { Tab } from '@/components/design/tabs'
+import Browser from './Browser'
+import { t } from '../../shared/i18n'
+
+/**
+ * The tool area (Theo, 2026-10-17, after Claude Code desktop and Linear): ONE place on the right of
+ * every screen for what sits beside the work — Jarvis's browser and the simulator, reachable from
+ * anywhere, and the screen's own side views (a discussion's Modifs, a ticket's plan or demo). The
+ * person opens it from the header buttons, a session by showing a page; either way it's this area.
+ * It follows the screen: each screen (a ticket, a discussion, a setup) keeps its own pages, with
+ * their own cookies. Closed, it takes no room: there's never a second bar.
+ */
+
+/** A side view a screen brings: its content is portalled in with `ToolPortal`. */
+export type ToolView = { id: string; name: string; Icon: LucideIcon; count?: number; device?: boolean }
+/** A page opened in the area itself: a web page, or a device's stream. */
+type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
+type Scope = { pages: Page[]; active: string | null }
+type Saved = { open: boolean; width: number; scopes: Record<string, Scope> }
+
+const KEY = 'jarvis.tools'
+const MIN = 320
+const load = (): Saved => {
+  try {
+    const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null
+    if (x && typeof x.width === 'number' && x.scopes) return x
+  } catch {
+    /* private window: the default */
+  }
+  return { open: false, width: 440, scopes: {} }
+}
+const newId = (kind: Page['kind']): string => `${kind}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
+
+type Tools = {
+  /** the screen on display: whose pages the area shows */
+  scope: string
+  open: boolean
+  /** the view or page in front, in this screen */
+  active: string | null
+  views: ToolView[]
+  pages: Page[]
+  setOpen: (v: boolean) => void
+  /** open the area on a view or a page; `soft`: only if nothing else is in front (a view born alone) */
+  reveal: (id: string, soft?: boolean) => void
+  /** the first time this screen is on display: the area opens on this view */
+  revealFirst: (id: string) => void
+  /** a page in Jarvis's browser: the one in front goes there, or a new one */
+  openUrl: (url: string, o?: { scope?: string; by?: Page['by']; fresh?: boolean }) => void
+  /** the header's buttons: show the browser (or the device), hide the area if it's already in front */
+  toggle: (what: 'area' | 'browser' | 'device') => void
+  close: (id: string) => void
+  /** where a page went by itself (a click in it, an address typed) */
+  moved: (scope: string, id: string, url: string) => void
+  register: (owner: string, views: ToolView[]) => void
+  slot: HTMLElement | null
+  attach: (e: HTMLElement | null) => void
+  width: number
+  setWidth: (w: number) => void
+}
+
+const Ctx = createContext<Tools | null>(null)
+
+export function useTools(): Tools {
+  const c = useContext(Ctx)
+  if (!c) throw new Error('useTools outside ToolsProvider')
+  return c
+}
+
+export function ToolsProvider({ scope, children }: { scope: string; children: React.ReactNode }): React.JSX.Element {
+  const [saved, setSaved] = useState<Saved>(load)
+  const [owned, setOwned] = useState<Record<string, ToolView[]>>({})
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(saved))
+    } catch {
+      /* not kept */
+    }
+  }, [saved])
+
+  const views = useMemo(() => Object.values(owned).flat(), [owned])
+  const here = saved.scopes[scope] ?? { pages: [], active: null }
+  const ids = [...views.map((v) => v.id), ...here.pages.map((p) => p.id)]
+  const active = here.active && ids.includes(here.active) ? here.active : (ids[0] ?? null)
+  // Open, but nothing to show on this screen: it steps aside (the home has no side views).
+  const open = saved.open && ids.length > 0
+
+  const edit = useCallback(
+    (s: string, f: (x: Scope) => Scope, open?: boolean): void =>
+      setSaved((x) => ({ ...x, open: open ?? x.open, scopes: { ...x.scopes, [s]: f(x.scopes[s] ?? { pages: [], active: null }) } })),
+    [],
+  )
+
+  const value: Tools = {
+    scope,
+    open,
+    active,
+    views,
+    pages: here.pages,
+    setOpen: (v) => setSaved((x) => ({ ...x, open: v })),
+    reveal: (id, soft) =>
+      setSaved((x) => {
+        const s = x.scopes[scope] ?? { pages: [], active: null }
+        if (soft && x.open && s.active) return x
+        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, active: id } } }
+      }),
+    revealFirst: (id) =>
+      setSaved((x) => (x.scopes[scope] ? x : { ...x, open: true, scopes: { ...x.scopes, [scope]: { pages: [], active: id } } })),
+    openUrl: (url, o = {}) => {
+      const s = o.scope ?? scope
+      setSaved((x) => {
+        const c = x.scopes[s] ?? { pages: [], active: null }
+        const inFront = c.pages.find((p) => p.id === c.active && p.kind === 'browser') ?? (o.fresh ? undefined : c.pages.find((p) => p.kind === 'browser' && p.url === url))
+        // A page a session shows comes in front only if the area was closed: it never takes the place
+        // of what you're looking at (« une vue qui naît seule… sans passer devant »).
+        const front = o.by !== 'jarvis' || !x.open || s !== scope
+        if (inFront && !o.fresh) {
+          const pages = c.pages.map((p) => (p.id === inFront.id ? { ...p, url } : p))
+          return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages, active: front ? inFront.id : c.active } } }
+        }
+        const page: Page = { id: newId('browser'), kind: 'browser', url, by: o.by ?? 'you' }
+        return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages: [...c.pages, page], active: front ? page.id : c.active } } }
+      })
+    },
+    toggle: (what) => {
+      const kindOf = (id: string | null): string =>
+        id === null ? '' : here.pages.find((p) => p.id === id)?.kind ?? (views.find((v) => v.id === id)?.device ? 'device' : 'view')
+      if (open && (what === 'area' || kindOf(active) === what)) return setSaved((x) => ({ ...x, open: false }))
+      if (what === 'area' && ids.length > 0) return setSaved((x) => ({ ...x, open: true }))
+      if (what === 'area') what = 'browser'
+      const found = what === 'device' ? (views.find((v) => v.device)?.id ?? here.pages.find((p) => p.kind === 'device')?.id) : here.pages.find((p) => p.kind === 'browser')?.id
+      if (found) return edit(scope, (c) => ({ ...c, active: found }), true)
+      const page: Page = { id: newId(what), kind: what, url: '', by: 'you' }
+      edit(scope, (c) => ({ pages: [...c.pages, page], active: page.id }), true)
+    },
+    close: (id) =>
+      edit(scope, (c) => {
+        const k = ids.indexOf(id)
+        const pages = c.pages.filter((p) => p.id !== id)
+        const rest = ids.filter((x) => x !== id)
+        return { pages, active: c.active === id || active === id ? (rest[k - 1] ?? rest[k] ?? null) : c.active }
+      }),
+    moved: (s, id, url) => edit(s, (c) => ({ ...c, pages: c.pages.map((p) => (p.id === id && p.url !== url ? { ...p, url } : p)) })),
+    register: (owner, l) => setOwned((x) => ({ ...x, [owner]: l })),
+    slot,
+    attach: setSlot,
+    width: saved.width,
+    setWidth: (w) => setSaved((x) => ({ ...x, width: w })),
+  }
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** A screen's side views: shown in the area while the screen is on display. */
+export function useToolViews(owner: string, views: ToolView[]): void {
+  const { register } = useTools()
+  const sig = views.map((v) => `${v.id}|${v.name}|${v.count ?? ''}|${v.device ? 1 : 0}`).join(';')
+  useEffect(() => {
+    register(owner, views)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [owner, sig])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => register(owner, []), [owner])
+}
+
+/**
+ * A side view's content, rendered by its screen (its state stays there) into the area. Mounted the
+ * first time it comes in front, then kept: a page or a scroll keeps its place.
+ */
+export function ToolPortal({ id, children }: { id: string; children: React.ReactNode }): React.ReactNode {
+  const { slot, active, open } = useTools()
+  const shown = open && active === id
+  const [seen, setSeen] = useState(shown)
+  useEffect(() => {
+    if (shown) setSeen(true)
+  }, [shown])
+  if (!slot || !(seen || shown)) return null
+  return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto bg-surface-travail', !shown && 'hidden')}>{children}</div>, slot)
+}
+
+/** The header's buttons, the same on every screen: the area, the browser, the simulator. */
+export function ToolButtons({ className }: { className?: string }): React.JSX.Element {
+  const tools = useTools()
+  const kind = (): string => {
+    if (!tools.open || !tools.active) return ''
+    const p = tools.pages.find((x) => x.id === tools.active)
+    return p?.kind ?? (tools.views.find((v) => v.id === tools.active)?.device ? 'device' : 'view')
+  }
+  const on = kind()
+  const item = (what: 'area' | 'browser' | 'device', Icon: LucideIcon, name: string, pressed: boolean): React.JSX.Element => (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={cn('size-7 text-muted-foreground', pressed && 'bg-accent text-foreground')}
+      title={name}
+      aria-label={name}
+      aria-pressed={pressed}
+      onClick={() => tools.toggle(what)}
+    >
+      <Icon className="size-4" />
+    </Button>
+  )
+  return (
+    <div className={cn('flex shrink-0 items-center gap-0.5', className)}>
+      {item('browser', Globe, t('toolArea.browser'), on === 'browser')}
+      {item('device', Smartphone, t('toolArea.simulator'), on === 'device')}
+      {item('area', PanelRight, `${tools.open ? t('toolArea.close') : t('toolArea.open')} (⌘\\)`, tools.open)}
+    </div>
+  )
+}
+
+const hostOf = (url: string): string => {
+  try {
+    return new URL(url).host || url
+  } catch {
+    return url
+  }
+}
+
+/**
+ * The area: on the right of the screen, its tabs (the screen's views, then its pages), « + » for a
+ * new page, a cross to close. Always mounted, hidden when closed: the pages keep their place.
+ */
+export function ToolArea(): React.JSX.Element {
+  const tools = useTools()
+  const { width, setWidth, attach } = tools
+  const [dragging, setDragging] = useState(false)
+  // The tab in front is always in sight, even when the row overflows.
+  const bar = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    bar.current?.querySelector('[data-front="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tools.active, tools.open, tools.scope])
+  const all = useRef<Record<string, Page[]>>({})
+  all.current[tools.scope] = tools.pages
+
+  // ⌘\ opens or closes it, on every screen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if ((e.metaKey || e.ctrlKey) && (e.key === '\\' || e.code === 'Backslash')) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        tools.toggle('area')
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  })
+  const drag = (e: React.PointerEvent): void => {
+    const x0 = e.clientX
+    const w0 = width
+    setDragging(true)
+    const move = (m: PointerEvent): void => setWidth(Math.round(Math.min(window.innerWidth * 0.7, Math.max(MIN, w0 + x0 - m.clientX))))
+    const up = (): void => {
+      setDragging(false)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
+
+  return (
+    <aside style={{ width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l bg-surface-panneau', !tools.open && 'hidden')}>
+      <div className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize" onPointerDown={drag} />
+      {/* A page under the pointer would swallow the drag. */}
+      {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
+      {/* Level with the screens' 44 px header, its line continuing theirs. */}
+      <div className="flex h-11 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]">
+        <div ref={bar} className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
+          {tools.views.map((v) => (
+            <Tab key={v.id} active={tools.active === v.id} onClick={() => tools.reveal(v.id)}>
+              <v.Icon className="size-3.5 shrink-0" />
+              <span>{v.name}</span>
+              {!!v.count && <span className="font-mono text-note text-muted-foreground">{v.count}</span>}
+            </Tab>
+          ))}
+          {tools.pages.map((p) => (
+            <Tab key={p.id} active={tools.active === p.id} onClick={() => tools.reveal(p.id)} onClose={() => tools.close(p.id)} title={p.by === 'jarvis' ? `${p.url} · ${t('toolArea.byJarvis')}` : p.url || undefined}>
+              {p.kind === 'device' ? <Smartphone className="size-3.5 shrink-0" /> : <Globe className="size-3.5 shrink-0" />}
+              <span className={cn(p.url && p.kind === 'browser' && 'font-mono text-note')}>
+                {p.kind === 'device' ? t('toolArea.simulator') : p.url ? hostOf(p.url) : t('toolArea.newPage')}
+              </span>
+            </Tab>
+          ))}
+          <Button variant="ghost" size="icon-xs" className="mx-1 shrink-0 self-center text-muted-foreground" title={t('toolArea.newPage')} aria-label={t('toolArea.newPage')} onClick={() => tools.openUrl('', { fresh: true })}>
+            <Plus className="size-3.5" />
+          </Button>
+        </div>
+        <Button variant="ghost" size="icon-xs" className="mx-1.5 shrink-0 self-center text-muted-foreground" title={`${t('toolArea.close')} (⌘\\)`} aria-label={t('toolArea.close')} onClick={() => tools.setOpen(false)}>
+          <X className="size-3.5" />
+        </Button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 bg-surface-travail">
+        {/* Every screen's pages stay mounted: going to a ticket and back keeps a page where it was. */}
+        {Object.entries(all.current).flatMap(([scope, pages]) =>
+          pages.map((p) => (
+            <div key={p.id} className={cn('absolute inset-0 flex flex-col', !(scope === tools.scope && tools.active === p.id) && 'hidden')}>
+              {p.kind === 'device' && !p.url ? (
+                <p className="m-auto max-w-[44ch] px-6 text-center text-ui text-muted-foreground">{t('toolArea.noDevice')}</p>
+              ) : (
+                <Browser url={p.url} ticket={partition(scope)} onNavigate={(u) => tools.moved(scope, p.id, u)} />
+              )}
+            </div>
+          )),
+        )}
+        <div ref={attach} className="contents" />
+      </div>
+    </aside>
+  )
+}
