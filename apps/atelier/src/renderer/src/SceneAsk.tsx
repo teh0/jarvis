@@ -81,7 +81,7 @@ export default function SceneAsk({
       variant="bare"
       className={cn(
         'border-b border-foreground/15 py-2 placeholder:text-muted-foreground/70 focus-visible:border-b focus-visible:border-foreground/50',
-        field && prominent ? 'h-auto text-[20px]' : 'text-[16px]',
+        field && prominent ? 'h-auto text-[20px]' : 'text-[15px]',
       )}
     />
   )
@@ -116,7 +116,7 @@ export default function SceneAsk({
             {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
           </p>
         )}
-        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[18px] leading-[1.45]')}>
+        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[16px] leading-[1.5]')}>
           <Inline text={question} />
         </h2>
         {lead && (
@@ -175,7 +175,7 @@ export default function SceneAsk({
                   <RadioGroupItem id={id} value={name} className={CELL_MARK} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={cn('text-[17px] leading-snug font-medium transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/85 group-hover:text-foreground')}>
+                  <span className={cn(prominent ? 'text-[17px]' : 'text-[15px]', 'leading-snug font-medium transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/85 group-hover:text-foreground')}>
                     {/* A technology shows its logo before its name. */}
                     {(o.stacks ?? []).filter(hasLogo).map((st) => (
                       <span key={st} className="mr-2 inline-block align-[-3px]">

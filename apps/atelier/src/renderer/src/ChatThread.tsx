@@ -880,7 +880,7 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? 'min-h-[44px] w-full text-[16px] leading-relaxed placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? 'min-h-[44px] w-full text-[15px] leading-relaxed placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
         {scene ? (
@@ -976,7 +976,7 @@ function Scene({
   // so who speaks reads at a glance (Theo, 2026-10-16).
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
     <div key={key} className="max-w-[78%] self-start">
-      <Words text={text} size={18} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+      <Words text={text} size={16} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
@@ -1007,7 +1007,7 @@ function Scene({
       : [
           <div key={w.id} className="flex max-w-[78%] flex-col gap-1 self-start">
             {w.questions.map((q, k) => (
-              <p key={k} className="text-[18px] leading-[1.45] text-foreground/80">
+              <p key={k} className="text-[16px] leading-[1.5] text-foreground/80">
                 {q.header && <span className="mr-3 align-middle font-display text-note tracking-tight text-muted-foreground">{q.header}</span>}
                 {q.question}
               </p>
@@ -1049,9 +1049,9 @@ function Scene({
             )}
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
-            {blocks(before, 18)}
+            {blocks(before, 16)}
             {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
-            {[...blocks(turn, 18), ...(writing ? [big(s.streaming, writing, true)] : [])]}
+            {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
             {ask && (
@@ -1075,7 +1075,7 @@ function Scene({
 /** Your words in the scene: on the right, on less than three quarters of the width, no bubble. */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[16px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
+    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[15px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
       {text}
     </p>
   )
