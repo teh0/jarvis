@@ -275,7 +275,16 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return (
         <div className={cn('flex items-center gap-2 text-note', item.tone === 'error' ? 'text-danger' : 'text-muted-foreground')}>
           {item.tone === 'error' && <StateIcon state="error" size={12} />}
-          {item.text === 'interrupted' ? t('chatView.interrupted') : item.text === 'compacted' ? t('chatView.compacted') : item.text}
+          {item.text === 'interrupted' ? (
+            t('chatView.interrupted')
+          ) : item.text === 'compacted' ? (
+            t('chatView.compacted')
+          ) : item.text.startsWith('jarvis:') ? (
+            // What Jarvis wrote to the session on its own: a quiet line, its words on hover.
+            <span title={item.text.slice(7)}>{t('chatView.fromJarvis')}</span>
+          ) : (
+            item.text
+          )}
         </div>
       )
   }

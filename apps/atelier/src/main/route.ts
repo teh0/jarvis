@@ -1,4 +1,5 @@
 import { maskable, redact } from '../shared/redact.js'
+import { fromJarvis } from '../shared/chat.js'
 import { exec } from 'node:child_process'
 import { join } from 'node:path'
 
@@ -9,10 +10,10 @@ import { join } from 'node:path'
 
 /** What Jarvis tells a session carried by jarvis:ticket: it starts, it resumes, the person sends the AI demo. */
 export const skillMessages = {
-  kickoff: 'The ticket is ready. Load the jarvis:ticket skill and carry it.',
-  resume: 'You are resuming this ticket. Load the jarvis:ticket skill: read the ticket and git, and pick up where it stands.',
+  kickoff: fromJarvis('The ticket is ready. Load the jarvis:ticket skill and carry it.'),
+  resume: fromJarvis('You are resuming this ticket. Load the jarvis:ticket skill: read the ticket and git, and pick up where it stands.'),
   demoAi: (attempt: number, dir: string): string =>
-    `AI demo (attempt ${attempt}): the person sends you to play the test plan. Dispatch the demo subagent from the jarvis:ticket skill. Screenshots go in ${dir}.`,
+    fromJarvis(`AI demo (attempt ${attempt}): the person sends you to play the test plan. Dispatch the demo subagent from the jarvis:ticket skill. Screenshots go in ${dir}.`),
 }
 
 /**

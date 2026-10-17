@@ -91,7 +91,16 @@ const QUIET = ['ToolSearch', 'TaskList', 'TaskGet']
 
 /** Text Claude Code writes as the user without anyone typing it. */
 const NOT_SAID = /^\s*(<command-|<local-command|<task-notification>|<system-reminder>|<bash-|Caveat:|\[Request interrupted)/
-/** The words Jarvis opens a session with (main/jarvis.ts, the setup's revision): its, not the person's. */
+/**
+ * What Jarvis writes to a session on its own — its kickoff, a resume, the AI demo it's sent to play —
+ * begins with this mark (Theo, 2026-10-17: the demo's message showed as his): the chat shows it as
+ * Jarvis's, a quiet line, never as the person's. A message that carries the person's words too (a
+ * request saved for later, joined to the kickoff) goes without it.
+ */
+export const FROM_JARVIS = '[Jarvis] '
+export const fromJarvis = (text: string): string => (text ? `${FROM_JARVIS}${text}` : text)
+
+/** The words Jarvis opened a session with before the mark (older transcripts): its, not the person's. */
 const KICKOFF = /Load the jarvis:\w+ skill|Lance le skill jarvis:\w+/
 
 const AGENT_TOOLS = ['Agent', 'Task']
@@ -259,7 +268,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
       const images = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'image').length : 0
       if (r.parent_tool_use_id) return s
-      if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
+      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
       return s
     }

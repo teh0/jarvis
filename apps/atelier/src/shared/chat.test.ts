@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memoryWrite, chatOf, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
+import { memoryWrite, chatOf, fromJarvis, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
 const ai = (content: unknown[], parent: string | null = null) => ({ type: 'assistant', uuid: Math.random().toString(), parent_tool_use_id: parent, message: { content } })
@@ -26,6 +26,12 @@ describe('the chat, from transcript or live records', () => {
       ['Read', 'done', 'contenu'],
       ['Bash', 'error', 'boom'],
     ])
+  })
+
+  it("shows what Jarvis wrote to the session on its own as its line, not as the person's (2026-10-17)", () => {
+    const s = chatOf([you(fromJarvis('AI demo (attempt 1): play the test plan.')), you('The ticket is ready.\n\nAjoute le tri par famille')])
+    expect(s.items.map((i) => i.kind)).toEqual(['note', 'you'])
+    expect(s.items[0]).toEqual(expect.objectContaining({ text: 'jarvis:AI demo (attempt 1): play the test plan.' }))
   })
 
   it("hides what nobody typed, and never shows a record twice", () => {

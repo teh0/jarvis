@@ -24,7 +24,7 @@ import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
-import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
+import { jarvisRole, jarvisKickoff, revisionKickoff, unmarked, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
@@ -1172,8 +1172,9 @@ app.whenReady().then(() => {
       // What it's told at startup: its kickoff, the pending request, or both.
       // One without the other gave either an agent receiving raw text without
       // knowing what to do with it, or a kickoff about nothing.
+      // Joined to the person's request, the kickoff loses Jarvis's mark: the message carries their words.
       const initialPrompt =
-        pendingRequest && kickoff ? `${kickoff}\n\n${pendingRequest}` : pendingRequest || kickoff || ''
+        pendingRequest && kickoff ? `${unmarked(kickoff)}\n\n${pendingRequest}` : pendingRequest || kickoff || ''
 
       // What happens when it stops — killed, finished, or ctrl-C'd in the terminal.
       const onExit = (code: number): void => {
