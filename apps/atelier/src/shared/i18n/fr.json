@@ -1406,7 +1406,10 @@
     "helper": "sous-agent",
     "workingOn": "Jarvis travaille sur l'étape {{phase}}.",
     "toBench": "Revenir à l'établi",
-    "toStory": "Essayer le fil"
+    "toStory": "Essayer le fil",
+    "files": "Modifié",
+    "noFiles": "Rien de modifié pour l'instant.",
+    "progress": "Progression"
   },
   "ticketStage": {
     "toTestEyebrow": "À toi",

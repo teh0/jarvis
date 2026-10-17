@@ -1828,7 +1828,7 @@ export default function TicketCapture({
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
               ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon })),
             ]}
-            drawerContent={drawer ? viewContent(drawer as View) : null}
+            contentOf={(v) => viewContent(v as View)}
             onOpenInside={(u) => {
               setBrowserAddress(u)
               setDrawer('browser')
