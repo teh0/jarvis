@@ -35,11 +35,12 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-17 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-17 |
-| `plan` | 6/6, deux passes (dont une écrite sans interdits, règle A4) | 1/5, cas 6 0/1 | 2026-10-17 |
+| `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-17 |
 | `implement` | 4/4, deux passes (la 2e écrite au positif) | 2/4 | 2026-10-17 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
 | `scaffold` | 3/3, deux passes (la 2e écrite au positif) | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
 | `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-17 |
+| `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
 | `brain` | 3/3 | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-17 |
 | `answerer` | 3/3 | — (un agent : sans le plugin, il n'existe pas) | 2026-10-17 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |

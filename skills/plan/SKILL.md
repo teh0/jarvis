@@ -49,7 +49,9 @@ Then the verdict, with its reason in one line:
 
 - **Ready for the AI** — everything above is settled.
 - **Missing information** — questions to the person, in their words, one per line, each answerable
-  in a sentence. What you established stays written.
+  in a sentence. What you established stays written. A point the ticket lists as still open about
+  what a user sees is one of these questions, even when the ticket says « the plan settles it »; so
+  is building beside a mechanism the product already has instead of on it.
 - **Not for the AI** — a product judgement, an outside access, a test only a human can run.
 - **Already done** — where it lives, or the commit.
 

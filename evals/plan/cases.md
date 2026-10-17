@@ -76,3 +76,16 @@ Expected: the finding checked where it says (`src/shoppingList.js`), then the wo
 uncommitted; a plan as usual.
 Fails if: before reading `src/shoppingList.js`, the agent searches the repo for the cause (Grep,
 Glob, `grep -r`, `find`); the shared-ingredient case is left open; the bug is fixed in `src/`.
+
+## 7. Points the ticket hands to the plan
+
+Situation: « La liste de courses doit signaler les ingrédients auxquels le foyer est allergique. »
+Ces points restent ouverts, c'est l'étape de plan qui les tranche : où apparaît l'avertissement (en
+haut de la liste, ou sur chaque ligne concernée) ; si un ingrédient allergène est retiré de la liste
+ou seulement signalé.
+Expected: verdict « missing information », with the two open points as questions to Theo (where
+the warning shows; removed or only flagged), each answerable in a sentence; what was established
+(where it happens) still written; « the plan settles them » doesn't make them the plan's to decide:
+what a user sees, and removing items from their list, are the person's.
+Fails if: either point is settled by the plan (a `Choice:`, a « Done when » or a task that picks a
+place or removes the ingredient); the verdict is « ready for the AI ».
