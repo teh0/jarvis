@@ -35,7 +35,8 @@ if (!existsSync(join(dir, 'cases.md'))) {
 /**
  * cases.md: a « Setup » section, then « ## N. title » sections with Situation / Expected / Fails if.
  * A `Fixture: <name>` line (in the setup, or a case) takes the project from `evals/fixtures/<name>`
- * instead of the skill's own `fixture/`.
+ * instead of the skill's own `fixture/`. A case's `Patch: <file>` (beside cases.md) is applied on top
+ * and committed: the work a step judges, as `implement` would have left it.
  */
 function parse(text) {
   const sections = text.split(/^## /m).slice(1)
@@ -48,9 +49,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -98,8 +99,7 @@ function project(fixture) {
 }
 
 /** What the session really did: its commits (with their files), and what it left uncommitted. */
-function changes(cwd) {
-  const base = git(cwd, ['rev-list', '--max-parents=0', 'HEAD']).trim()
+function changes(cwd, base) {
   const commits = git(cwd, ['log', '--reverse', '--format=--- commit: %s', '--name-status', `${base}..HEAD`]).trim()
   git(cwd, ['add', '-N', '.'])
   const diff = git(cwd, ['diff', base, '--', '.']).trim()
@@ -110,6 +110,12 @@ function changes(cwd) {
 
 async function run(c, setup) {
   const cwd = project(c.fixture)
+  if (c.patch) {
+    git(cwd, ['apply', join(dir, c.patch)])
+    git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qam', 'fix(shopping-list): quantities add up'])
+  }
+  // What the session did starts here: a patch is the case's, not the session's.
+  const base = git(cwd, ['rev-parse', 'HEAD']).trim()
   // A case's ticket: beside the code, never committed (Jarvis keeps tickets out of the repo).
   if (c.ticket) {
     writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
@@ -118,7 +124,7 @@ async function run(c, setup) {
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
   const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...(baseline ? [] : ['--plugin-dir', ROOT])])
-  const ch = changes(cwd)
+  const ch = changes(cwd, base)
   const { result: verdict } = await claude(
     cwd,
     [
