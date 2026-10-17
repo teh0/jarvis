@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
-  MessagesSquare,
   CirclePlay,
   CornerDownRight,
   FileText,
@@ -390,13 +389,14 @@ export default function TicketCapture({
   // for the button. Closed with « Plus tard », it stays closed until the next question.
   const shownAsks = useRef(new Set<string>())
   useEffect(() => {
-    if (openAsk) return
+    // Around the conversation, the question is in it: no window over it (Theo, 2026-10-17).
+    if (openAsk || story) return
     const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
     if (!fresh) return
     shownAsks.current.add(fresh.qid)
     const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
     setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
-  }, [asks, openAsk, answers])
+  }, [asks, openAsk, answers, story])
   // The session shows and hides. Visible by default: it is the one working.
   // But when reading a plan you don't need it, and it took half the screen
   // even when nothing was running.
@@ -1371,8 +1371,7 @@ export default function TicketCapture({
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
-        if (storyRef.current) setDrawer((x) => (x === 'session' ? null : 'session'))
-        else toggleSession()
+        if (!storyRef.current) toggleSession()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1824,22 +1823,16 @@ export default function TicketCapture({
             drawer={drawer}
             onDrawer={setDrawer}
             tools={[
-              { id: 'session', name: t('setupView.conversation'), Icon: MessagesSquare },
               ...(['ticket', 'plan', 'changes', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(['browser', 'simulator'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
               ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon })),
             ]}
-            drawerContent={
-              drawer === 'session' ? (
-                <ChatThread chatKey={keyOf(TICKET)} project={project?.path ?? ''} cwd={workDir} folder={id} ask={null} onOpenInside={(u) => {
-                  setBrowserAddress(u)
-                  setDrawer('browser')
-                }} />
-              ) : drawer ? (
-                viewContent(drawer as View)
-              ) : null
-            }
+            drawerContent={drawer ? viewContent(drawer as View) : null}
+            onOpenInside={(u) => {
+              setBrowserAddress(u)
+              setDrawer('browser')
+            }}
           />
         )}
         {/* The bench, kept mounted under the story: its session's chat and terminals live in it. */}
