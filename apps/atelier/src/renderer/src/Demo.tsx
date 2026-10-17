@@ -14,7 +14,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
-import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
@@ -322,69 +321,80 @@ function Attempt({
 type DemoStep = DemoAttempt['steps'][number]
 
 /**
- * The scenario as a storyboard (Theo, 2026-10-17: « il y a certainement moyen de faire un truc
- * cool »): a gauge of a cell per step, coloured by its outcome, then a card per step — its screenshot
- * in a phone's shape when there is one, its number, its state, the gesture, its duration —, the
- * failed ones outlined in red. A click opens the step large: the screenshot, what was expected, what
- * was seen.
+ * The scenario the AI played, as a list in the plan's language (Theo, 2026-10-17: the storyboard's
+ * grid of cropped screenshots was « très cafouilli »): a cell per step for where it stands, then one
+ * line per step — its state, its number, the gesture, its time; what Jarvis saw when it failed. A step
+ * opens in place: what was expected, what was seen, and its screenshot at a size you can read, which
+ * a click enlarges.
  */
 function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?: number; zoom: (e: DemoStep) => void }): React.JSX.Element {
-  // Without a single screenshot, no phone frames: compact cards, the gesture in full.
-  const shots = steps.some((x) => x.screenshot)
+  const [openId, setOpenId] = useState<number | null>(null)
   return (
-    <div className="flex flex-col gap-4 px-4 py-4">
-      <div className="flex gap-[3px]">
+    <div className="plat flex flex-col">
+      <div className="flex flex-wrap gap-[3px] px-4 pt-4 pb-2">
         {steps.map((x) => (
           <span
             key={x.id}
             title={`${x.n}. ${x.action}`}
             className={cn(
-              'h-2.5 flex-1',
-              x.id === currentId ? 'animate-pulse bg-etat-actif' : x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger' : x.status === 'blocked' ? 'bg-etat-attention/70' : 'bg-white/[0.08]',
+              'size-[7px]',
+              x.id === currentId ? 'animate-pulse bg-etat-actif' : x.status === 'ok' ? 'bg-etat-succes/70' : x.status === 'failed' ? 'bg-etat-danger/80' : x.status === 'blocked' ? 'bg-etat-attention/70' : 'bg-white/[0.1]',
             )}
           />
         ))}
       </div>
-      <div className={cn('grid gap-3', shots ? 'grid-cols-[repeat(auto-fill,minmax(150px,1fr))]' : 'grid-cols-[repeat(auto-fill,minmax(240px,1fr))]')}>
+      <ol className="divide-y divide-white/[0.06]">
         {steps.map((x) => {
-          const s = x.id === currentId ? { state: 'active' as StateName, label: tr('demo.attemptState.running') } : DEMO_STEP_STATE[x.status]
-          const shot = `atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`
+          const state: StateName = x.id === currentId ? 'active' : DEMO_STEP_STATE[x.status].state
+          const open = openId === x.id
           return (
-            <button
-              key={x.id}
-              type="button"
-              onClick={() => zoom(x)}
-              title={tr('demo.enlarge')}
-              className={cn(
-                cardClass,
-                'group flex flex-col overflow-hidden text-left outline-none transition-colors hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring/50',
-                x.status === 'failed' && 'border-etat-danger/60 dark:border-etat-danger/60',
-                x.id === currentId && 'border-etat-actif/60 dark:border-etat-actif/60',
+            <li key={x.id} className={cn(open && 'bg-white/[0.025]')}>
+              <button
+                type="button"
+                onClick={() => setOpenId(open ? null : x.id)}
+                className="grid w-full grid-cols-[14px_22px_minmax(0,1fr)_auto] items-start gap-x-2.5 px-4 py-2.5 text-left hover:bg-accent/40"
+              >
+                <StateIcon state={state} muted={x.status === 'ok' && !open} className="mt-[4px]" />
+                <span className="font-mono text-note tabular-nums text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className={cn('text-ui', !open && 'line-clamp-2')}>
+                    <Inline text={x.action} />
+                  </span>
+                  {x.status === 'failed' && x.note && !open && <span className="line-clamp-1 text-note text-etat-danger-texte">{x.note}</span>}
+                </span>
+                {x.duration !== null && <span className="font-mono text-note text-muted-foreground tabular-nums">{formatDuration(x.duration)}</span>}
+              </button>
+              {open && (
+                <div className="flex flex-col gap-3 pr-4 pb-4 pl-[50px]">
+                  <div className="mesure flex flex-col gap-1 border-l-2 border-foreground/25 pl-3">
+                    <span className="text-note text-muted-foreground">{tr('demo.expected')}</span>
+                    <p className="text-ui leading-relaxed">
+                      <Inline text={x.expected} />
+                    </p>
+                  </div>
+                  {x.note && (
+                    <div className={cn('mesure flex flex-col gap-1 border-l-2 pl-3', x.status === 'failed' ? 'border-etat-danger/60' : 'border-etat-succes/50')}>
+                      <span className="text-note text-muted-foreground">{tr('demo.seen')}</span>
+                      <p className={cn('text-ui leading-relaxed', x.status === 'failed' && 'text-etat-danger-texte')}>
+                        <Inline text={x.note} />
+                      </p>
+                    </div>
+                  )}
+                  {x.screenshot && (
+                    <button type="button" onClick={() => zoom(x)} title={tr('demo.enlarge')} className="self-start">
+                      <img
+                        src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`}
+                        alt={tr('demo.screenshotAlt', { n: x.n })}
+                        className="max-h-[420px] max-w-full border border-white/[0.08] object-contain"
+                      />
+                    </button>
+                  )}
+                </div>
               )}
-            >
-              {/* The screen as it was, in a phone's shape; without one, the step's number in the dark. */}
-              {shots && <div className="relative aspect-[9/16] w-full overflow-hidden border-b border-white/[0.06] bg-black/40">
-                {x.screenshot ? (
-                  <img src={shot} alt={tr('demo.screenshotAlt', { n: x.n })} className="h-full w-full object-cover object-top opacity-90 transition-opacity group-hover:opacity-100" />
-                ) : (
-                  <span className="absolute inset-0 flex items-center justify-center font-mono text-[28px] text-foreground/15">{x.n}</span>
-                )}
-              </div>}
-              <div className="flex flex-col gap-1.5 p-2.5">
-                <span className="flex items-center gap-1.5">
-                  <StateIcon state={s.state} size={11} muted={x.status === 'todo'} />
-                  <span className="font-mono text-note text-muted-foreground tabular-nums">{x.n}</span>
-                  <span className="flex-1" />
-                  {x.duration !== null && <span className="font-mono text-micro text-muted-foreground tabular-nums">{formatDuration(x.duration)}</span>}
-                </span>
-                <span className={cn('plat text-note leading-snug text-foreground/90', shots ? 'line-clamp-3' : 'line-clamp-4')}>
-                  <Inline text={x.action} />
-                </span>
-              </div>
-            </button>
+            </li>
           )
         })}
-      </div>
+      </ol>
     </div>
   )
 }
