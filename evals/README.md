@@ -31,11 +31,13 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | Skill | Avec | Sans | Le |
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
-| `foundation-guardrails` | 3/3 | 0/3 | 2026-10-15 |
-| `foundation-architecture` | 3/3 avec Opus, deux passes (Sonnet : 3 échecs sur 10, chacun une règle que le skill dit déjà) | 0/3 | 2026-10-16 |
-| `foundation-sign-in` | 2/2 | 0/2 | 2026-10-15 |
-| `foundation-release` | 2/2 | 0/2 | 2026-10-15 |
-| `plan` | 6/6 (cas 6 deux fois) | 1/5, cas 6 0/1 | 2026-10-15 |
-| `implement` | 4/4 (cas 1-3 deux passes, cas 4 trois) | 2/4 | 2026-10-15 |
+| `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |
+| `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-17 |
+| `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
+| `foundation-release` | 2/2 | 0/2 | 2026-10-17 |
+| `plan` | 6/6, deux passes (dont une écrite sans interdits, règle A4) | 1/5, cas 6 0/1 | 2026-10-17 |
+| `implement` | 4/4 | 2/4 | 2026-10-17 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
-| `scaffold` | 3/3 | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-16 |
+| `scaffold` | 3/3 | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
+| `review` | 3/3 | 0/3 | 2026-10-17 |
+| `brain` | 3/3 | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-17 |

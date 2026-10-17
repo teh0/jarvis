@@ -8,10 +8,9 @@ description: Use when a clean ticket, bug or feature, needs its plan before any 
 Whoever builds this ticket starts from a fresh session and knows only what you write: where it
 happens, what « done » means, how it's proved, the tasks. Nobody answers your questions mid-way.
 
-**You don't build**: no fix, no feature code, no commit — except, for a bug, the test that
-reproduces it. **You don't decide the product**: a behaviour the request doesn't settle and the code
-doesn't imply is a question, not a guess. **You don't rewrite the request**: your plan goes in its
-own place.
+**You leave the code as you found it**, uncommitted, apart from a bug's red test. **A behaviour the
+request doesn't settle and the code doesn't imply becomes a question** for the person. **The request
+stays as written**: your plan goes in its own place.
 
 ## 1. Read and situate
 
