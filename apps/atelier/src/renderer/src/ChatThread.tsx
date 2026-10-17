@@ -1072,10 +1072,19 @@ function Scene({
   )
 }
 
-/** Your words in the scene: on the right, on less than three quarters of the width, no bubble. */
+/**
+ * Your words in the scene: on the right, on less than three quarters of the width, in a square block of
+ * glass with a bar on its edge — told apart from Jarvis's at a glance (Theo, 2026-10-17: « on a du mal
+ * à distinguer mes messages et ceux de l'IA »), no rounded bubble.
+ */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
-    <p className={cn('max-w-[70%] self-end whitespace-pre-wrap text-[15px] leading-snug text-foreground/65', fresh && 'anim-arrive')}>
+    <p
+      className={cn(
+        'max-w-[70%] self-end border-r-2 border-foreground/40 bg-white/[0.06] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+        fresh && 'anim-arrive',
+      )}
+    >
       {text}
     </p>
   )
