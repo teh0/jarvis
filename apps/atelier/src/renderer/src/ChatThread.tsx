@@ -972,8 +972,8 @@ function Scene({
   const streamed = useRef(new Set<string>())
   const writing = s.streaming ? keyOf(rankOf.size) : null
   if (writing) streamed.current.add(writing)
-  // Everyone on the same left edge, on the whole width (Theo, 2026-10-17: « enlève le décalage pour
-  // gagner de la place »): your words in their block, Jarvis's after its mark.
+  // One column (Theo, 2026-10-17): Jarvis's words on its whole width after their mark, yours in their
+  // block at its right.
   // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
   // begins (Theo, 2026-10-17: « des points de repère »).
   const mark = <span aria-hidden className="absolute top-[9px] -left-5 size-[6px] bg-foreground/55" />
@@ -1079,15 +1079,15 @@ function Scene({
 }
 
 /**
- * Your words in the scene: in a square block of glass with a bar on its left edge — told apart from
- * Jarvis's at a glance (Theo, 2026-10-17: « on a du mal à distinguer mes messages et ceux de l'IA »),
- * no rounded bubble; on the same left edge as Jarvis, the room goes to the words (« enlève le décalage »).
+ * Your words in the scene: a square block of glass at the right of the same column (Theo, 2026-10-17,
+ * after ChatGPT: « un décalage interne entre mon message et le sien, mais toujours sur la même
+ * colonne ») — told apart from Jarvis's, which take the whole width, at a glance; no rounded bubble.
  */
 function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
   return (
     <p
       className={cn(
-        'self-start border-l-2 border-foreground/40 bg-white/[0.06] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+        'max-w-[80%] self-end bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
         fresh && 'anim-arrive',
       )}
     >
