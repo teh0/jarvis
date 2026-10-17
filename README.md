@@ -69,7 +69,6 @@ fabriquer et mettre à jour Jarvis.app : [`apps/atelier/README.md`](apps/atelier
 | `apps/atelier/src/mcp/server.mjs` | les outils que Jarvis donne aux sessions (le ticket, son état, les questions, les secrets, la démo…) |
 | `skills/` | les skills de Jarvis : `brain` (la carte), `ticket` (le cycle d'un ticket) et ses étapes, `foundation` (la mise en place) et un skill par pièce de la fondation, `release`… L'organigramme est dans Réglages › Skills |
 | `agents/` | `answerer`, qui répond aux questions des skills à la place de la personne quand il le peut |
-| `methods/` | les méthodes posées en prompt : la mise au propre, la création de projet |
 | `guardrails.md`, `architecture.md` | les garde-fous et l'architecture du studio, pour tous les projets |
 | `.claude-plugin/` | déclare le plugin ; Jarvis le passe en `--plugin-dir` à chaque session |
 | `docs/decisions/` | les décisions, une par fichier |

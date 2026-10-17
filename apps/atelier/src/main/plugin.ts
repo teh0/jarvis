@@ -48,28 +48,21 @@ export function mcpServerPath(): string {
 }
 
 /**
- * A method: a Markdown file from `methods/` put into a session's system
- * prompt, under a heading. Empty if the file is missing — the session keeps its
- * role, it loses the detail.
+ * A skill's body (its SKILL.md without the front matter), put into a session's
+ * system prompt under a heading. Empty if the file is missing — the session
+ * keeps its role, it loses the detail.
  *
- * `methods/` and `skills/` aren't the same thing, and the distinction is the
- * only one that matters here:
- *
- *   skills/    what an agent invokes SOMETIMES, when it needs to — /grilling
- *              to run an interview, /simulator to drive a device. They're
- *              declared in the manifest, so visible to it.
- *   methods/   what a session ALWAYS gets. Declared nowhere: the agent must
- *              not be able to invoke them, since it already has them.
- *
- * There is one, the cleanup's. The ticket session follows the jarvis:ticket
- * skill instead.
+ * A skill is usually invoked: its body arrives only when the agent needs it.
+ * The cleanup is the exception — it runs its skill on EVERY start, so invoking
+ * it would cost a turn for nothing. Its body goes straight into the prompt, from
+ * the same file other sessions invoke: one source.
  */
-export function method(name: string): string[] {
+export function skillBody(name: string): string[] {
   const root = pluginDir()
   if (!root) return []
   try {
-    const body = readFileSync(join(root, 'methods', `${name}.md`), 'utf8').trim()
-    return body === '' ? [] : ['', '═══ TA MÉTHODE ═══', '', body]
+    const body = readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
+    return body === '' ? [] : ['', '═══ YOUR METHOD ═══', '', body]
   } catch {
     return []
   }

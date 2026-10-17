@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { cleanupRole } from './cleanup.js'
 
-// The method is read from the plugin, which only Electron can locate.
-vi.mock('./plugin.js', () => ({ method: () => [] }))
+// The skill is read from the plugin, which only Electron can locate.
+vi.mock('./plugin.js', () => ({ skillBody: () => [] }))
 
 describe('the cleanup role', () => {
   it('carries the guardrails, the foundation\'s when the project has one', () => {
