@@ -43,7 +43,7 @@ a plausible command. `release` stops on it and asks; what it learns comes back h
 
 Every part has its trigger, its steps, its check that it's live, and its version, each from a file,
 the history or the person; the order across parts and the « before a test » line are written or
-« À compléter ». Committed alone, `docs(jarvis): release`.
+« À compléter ».
 
 ## What you'll tell yourself
 

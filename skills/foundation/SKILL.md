@@ -36,6 +36,7 @@ and `CLAUDE.md` (root and sub-folders), README, `docs/adr/`, manifests, CI, `.mc
 `.env.example`. A large repo: a subagent reads, your window stays for the interview. Say what you
 found in five lines, before any question.
 
+- **Several repositories** (the session names them): read [repositories.md](repositories.md) first.
 - **`.jarvis/` exists**: list the pieces this map expects that it lacks, and write only
   those. A revision (the session says so): reread each piece against today's code; one that holds,
   one line; one that changed, ask, then rewrite it.
@@ -65,8 +66,8 @@ rechecked, its source named.
 an import without « Créer », a new project without « Lecture du projet ». One that doesn't apply is
 `skipped`, its reason in `note`; none is invented, none reordered. What you ask inside each is yours.
 A chapter loads its skill: its method lives there and only there. It is `done` when its piece is
-written and committed alone (`docs(jarvis): <piece>`): Jarvis checks the commit, and shows a chapter
-declared done without it as such.
+written and committed alone (`docs(jarvis): <piece>`, the rule for every piece written at a setup):
+Jarvis checks the commit, and shows a chapter declared done without it as such.
 
 ## Versions
 
@@ -100,13 +101,6 @@ Changing what a foundation must hold means a new line here and the same number i
 - **After every round answered**: `project_sketch` — chapters, boxes, stakes, parts, tree, todo.
 - **Before the last chapter is done**: `project_sketch` `apply` — the branch the setup's pull request
   goes to, where the project's work lands (`release.md`), with why. Jarvis never merges it.
-
-## Several repositories
-
-The session names them. The primary holds the foundation; `jarvis.yaml` lists the others under
-`repos` (name, GitHub `owner/repo`, role — never a local path). Read each secondary like the
-primary. The whole foundation lives in the primary, the secondaries' rules included (« in
-`<the secondary's name>`: … »): nothing is written in a secondary, which is the person's own folder.
 
 ## Done when
 
