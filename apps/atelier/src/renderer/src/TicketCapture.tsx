@@ -1818,7 +1818,6 @@ export default function TicketCapture({
             now={ticketThread.now}
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
             plan={routePlan}
-            request={body}
             shipped={pr?.state === 'MERGED'}
             drawer={drawer}
             onDrawer={setDrawer}

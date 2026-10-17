@@ -5,10 +5,9 @@ import type { Chapter } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
-import { Prose } from '@/components/design/prose'
 import { FileText, ListTodo, MessagesSquare, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
-import ChatThread, { targetOf, verbOf } from './ChatThread'
+import ChatThread from './ChatThread'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
 import type { ChangedFile } from '../../shared/types'
 import { Frame } from '@/components/design/frame'
@@ -16,8 +15,6 @@ import { Inline } from './AskView'
 import { phasesOf } from './TicketStage'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
-import type { ChatItem } from '../../shared/chat'
-import { useChat } from './useChat'
 
 type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }> }
 
@@ -38,7 +35,6 @@ export default function TicketStory({
   now,
   life,
   plan,
-  request,
   shipped,
   tools,
   drawer,
@@ -56,8 +52,6 @@ export default function TicketStory({
   now: number
   life: { state: string; note: string } | null
   plan: string
-  /** the ticket's text, as the cleanup wrote it */
-  request: string
   shipped: boolean
   /** the tools of the rail: each opens as a tab */
   tools: Tool[]
@@ -81,7 +75,6 @@ export default function TicketStory({
     if (drawer === id) onDrawer(rest[k - 1] ?? rest[k] ?? null)
   }
   const [progress, setProgress] = useState(true)
-  const { s } = useChat(chatKey, project)
   const files = useChangedFiles(cwd)
   const nameOf = (id: string): string => (id.startsWith('file:') ? (id.slice(5).split('/').pop() ?? id) : (tools.find((x) => x.id === id)?.name ?? id))
 
@@ -138,7 +131,7 @@ export default function TicketStory({
         <aside className="anim-arrive relative z-10 flex w-[320px] shrink-0 flex-col border-l border-white/[0.06]">
           <div className="flex h-9 shrink-0 items-center border-b border-white/[0.06] px-4 text-note font-medium">{t('ticketStory.progress')}</div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-            <Progress chapters={chapters} now={now} life={life} plan={plan} request={request} shipped={shipped} items={s.items} cwd={cwd} onOpen={onDrawer} />
+            <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} onOpen={onDrawer} />
           </div>
         </aside>
       )}
@@ -219,26 +212,25 @@ function useChangedFiles(cwd: string): { list: FolderFile[]; uncommitted: Set<st
   return d
 }
 
-/** The ticket's progress: what's for you first (to test, in prod), the request, then each phase. */
+/**
+ * The ticket's progress, at a glance (Theo, 2026-10-17: « à la limite les agents oui, mais pour le
+ * reste ? »): what's for you first (to test, in prod); then each phase on one line — its state, its
+ * comings and goings, its time, the tasks done for the code —, and under the phase at work only its
+ * subagents. The request, the plan, the changes: the rail opens them.
+ */
 function Progress({
   chapters,
   now,
   life,
   plan,
-  request,
   shipped,
-  items,
-  cwd,
   onOpen,
 }: {
   chapters: Chapter[]
   now: number
   life: { state: string; note: string } | null
   plan: string
-  request: string
   shipped: boolean
-  items: ChatItem[]
-  cwd: string
   onOpen: (id: string) => void
 }): React.JSX.Element {
   const toTest = !shipped && (life?.state === 'to_test' || life?.state === 'ready')
@@ -249,8 +241,6 @@ function Progress({
     chapters
       .filter((c) => stepOfSkill(c.skill ?? '') === step)
       .reduce((n, c) => n + Math.max(0, (c.endedAt ? Date.parse(c.endedAt) : now) - Date.parse(c.startedAt)), 0)
-  // What Jarvis did last, as it happens: the session's last actions and its subagents at work.
-  const feed = liveOf(items, cwd)
   const done = tasks.filter((x) => x.state === 'done').length
   return (
     <>
@@ -270,58 +260,17 @@ function Progress({
           )}
         </Frame>
       )}
-      <Beat state="done" label={t('ticketStory.request')}>
-        {request.trim() ? (
-          // Faded by a mask, not a dark band: Jarvis lives behind it.
-          <div className="max-h-28 overflow-hidden" style={{ maskImage: 'linear-gradient(to bottom, black 50%, transparent)' }}>
-            <Prose text={request} className="text-note text-foreground/75" />
-          </div>
-        ) : (
-          <span className="text-note text-muted-foreground">{t('ticketStory.noRequest')}</span>
-        )}
-        <More onClick={() => onOpen('ticket')}>{t('ticketStory.readAll')}</More>
-      </Beat>
-
       {phases.map((p) => (
-        <Beat key={p.step} state={p.state} label={p.label} passes={p.passes} spent={p.state === 'pending' ? 0 : spent(p.step)}>
-          {/* The phase at work, live: what Jarvis and its subagents do right now. */}
-          {p.state === 'active' && feed.length > 0 && <Live feed={feed} />}
-          {(p.step === 'plan' || p.step === 'implement') && tasks.length > 0 ? (
-            <>
-              {p.step === 'implement' && (
-                <span className="font-mono text-note text-muted-foreground">{t('ticketStory.tasksDone', { done, total: tasks.length })}</span>
-              )}
-              <div className="flex flex-col gap-1.5">
-                {tasks.map((x) => (
-                  <span key={x.n} className={cn('flex items-start gap-2 text-note', x.state === 'todo' ? 'text-muted-foreground/70' : 'text-foreground/85')}>
-                    <StateIcon
-                      state={p.step === 'plan' ? 'done' : x.state === 'done' ? 'done' : x.state === 'inProgress' ? 'active' : 'pending'}
-                      muted={p.step === 'implement' && x.state === 'todo'}
-                      size={10}
-                      className="mt-[4px] shrink-0"
-                    />
-                    <span className="min-w-0">{x.title}</span>
-                  </span>
-                ))}
-              </div>
-            </>
-          ) : p.cards.length > 0 ? (
-            <div className="flex flex-col gap-2">
-              {p.cards.filter((c) => (c.description || c.name) !== p.label || c.result).map((c, k) => (
-                <span key={`${c.name}:${k}`} className="flex flex-col gap-0.5">
-                  <span className="text-note text-foreground/85">{c.description || c.name}</span>
-                  {c.result && !/^(\[Subagent hand-back\]|Async agent launched)/i.test(c.result) && <span className="text-note text-muted-foreground">{c.result}</span>}
-                </span>
-              ))}
-            </div>
-          ) : p.state === 'pending' ? null : (
-            <span className="text-note text-muted-foreground">{t('setupView.phase.nothing')}</span>
-          )}
-          {p.state !== 'pending' && p.step === 'plan' && <More onClick={() => onOpen('plan')}>{t('ticketStage.see.plan')}</More>}
-          {p.state !== 'pending' && (p.step === 'implement' || p.step === 'review') && (
-            <More onClick={() => onOpen('changes')}>{t('ticketStage.see.review')}</More>
-          )}
-          {p.state !== 'pending' && p.step === 'demo' && <More onClick={() => onOpen('demo')}>{t('ticketStage.see.demo')}</More>}
+        <Beat
+          key={p.step}
+          state={p.state}
+          label={p.label}
+          passes={p.passes}
+          spent={p.state === 'pending' ? 0 : spent(p.step)}
+          meta={p.step === 'implement' && tasks.length > 0 && p.state !== 'pending' ? `${done}/${tasks.length}` : ''}
+        >
+          {/* The phase at work: its subagents, the running ones pulsing. */}
+          {p.state === 'active' && helpersOf(chapters, p.step).length > 0 && <Live feed={helpersOf(chapters, p.step)} />}
         </Beat>
       ))}
     </>
@@ -337,6 +286,7 @@ function Beat({
   label,
   passes = 0,
   spent = 0,
+  meta = '',
   children,
 }: {
   state: 'pending' | 'active' | 'done'
@@ -344,6 +294,8 @@ function Beat({
   passes?: number
   /** how long the phase took so far, in ms */
   spent?: number
+  /** at the end of its line: the tasks done */
+  meta?: string
   children: React.ReactNode
 }): React.JSX.Element {
   return (
@@ -357,6 +309,7 @@ function Beat({
           <span className={cn('text-[15px] leading-tight font-medium', state === 'pending' && 'text-muted-foreground/60', state === 'active' && 'text-foreground')}>{label}</span>
           {passes > 1 && <span className="font-mono text-note text-muted-foreground">⟳{passes}</span>}
           {spent > 0 && <span className="font-mono text-note text-muted-foreground/70">{formatDuration(spent)}</span>}
+          {meta && <span className="ml-auto font-mono text-note text-muted-foreground tabular-nums">{meta}</span>}
         </span>
         {children}
       </div>
@@ -364,34 +317,12 @@ function Beat({
   )
 }
 
-function More({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <button type="button" onClick={onClick} className="self-start text-note text-muted-foreground hover:text-foreground">
-      {children} →
-    </button>
-  )
-}
-
 type LiveLine = { key: string; text: string; running: boolean; helper: boolean }
 
-/** The session's last actions, newest last, its subagents among them with what they do. */
-function liveOf(items: ChatItem[], cwd: string): LiveLine[] {
-  const out: LiveLine[] = []
-  for (const i of items) {
-    if (i.kind === 'tools')
-      for (const c of i.calls) {
-        // Housekeeping says nothing to the person: loading a skill, its own state, finding tools.
-        if (/^(Skill|ToolSearch|TodoWrite)$|ticket_state|project_sketch/.test(c.name)) continue
-        const why = String((c.input as Record<string, unknown> | undefined)?.description ?? '').trim()
-        out.push({ key: c.id, text: why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' '), running: c.status === 'running', helper: false })
-      }
-    if (i.kind === 'agent') {
-      const what = String((i.call.input as Record<string, unknown>).description ?? '')
-      const last = i.progress?.lastTool ? ` · ${verbOf(i.progress.lastTool)}` : ''
-      out.push({ key: i.id, text: `${what}${i.working ? last : ''}`, running: i.working === true, helper: true })
-    }
-  }
-  return out.slice(-6)
+/** The subagents of the chapter being lived — this pass of the phase, not the earlier ones —, in launch order. */
+function helpersOf(chapters: Chapter[], step: string): LiveLine[] {
+  const now = chapters.findLast((c) => c.inProgress && stepOfSkill(c.skill ?? '') === step)
+  return (now?.cards ?? []).map((c) => ({ key: `${c.name}:${c.startedAt}`, text: c.description || c.name, running: c.endedAt === null, helper: false }))
 }
 
 /**
