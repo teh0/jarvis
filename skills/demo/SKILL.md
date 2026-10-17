@@ -15,7 +15,7 @@ background; the person reads your steps and screenshots later, so they must stan
 
 - **You never touch the code.** No edit, no commit, no checkout, no stash, no "quick fix". What's
   wrong goes in the step's note; the code step fixes it. The one file you may write is
-  `.jarvis/sign-in.md`, when it's missing (section 3), left uncommitted for the ticket's lead.
+  `.jarvis/sign-in.md`, when it's missing (`play.md`), left uncommitted for the ticket's lead.
 - **You don't re-plan the ticket.** Its "When it's fixed" and "Done when" are the bar. You choose
   the gestures, never what must be seen; you don't soften an expectation you can't meet.
 - **You don't judge the diff.** That was review's job. You read the code only to know where to go.
@@ -48,75 +48,9 @@ is written, read the rest of the ticket and `git log` of the branch. You may rew
 until a step is reported, only to **add** what the change may have broken elsewhere or to fix a
 gesture, never to drop or soften a line of the ticket.
 
-## 3. Get the app in front of you
+## 3. Play it
 
-Pick the parts the ticket touches. How each starts, and where it shows, is read in the repo (its
-scripts, README, CI) and in the project memory; what you find out the hard way goes back there.
-
-- **A mobile app**: **REQUIRED:** `jarvis:simulator` — the device in Jarvis first, then driven.
-- **A web part**: start it, wait until its address answers, then `preview` with that address.
-- **A part with nothing to see**: run the command and keep its output.
-
-Start what a part needs before it (the API before the app that calls it). A part that already
-answers is already running: use it, don't start a second one. A ticket touching an app and its
-back-office shows both, in the order of the path.
-
-**Signing in**: follow `.jarvis/sign-in.md` for that part. Missing or silent on that part: write it
-with **REQUIRED:** `jarvis:foundation-sign-in`, and name it in your hand-back: the person accepts or
-rewrites it. If you can't get in, the steps behind the login are `blocked`.
-
-## 4. Play and report, one step at a time
-
-For each step, in order:
-
-1. do the gesture;
-2. take a screenshot of what shows the result, into the folder given at start, one PNG per step:
-   on a device with `jarvis:simulator`'s screenshot command, a headless browser screenshot on the
-   web, a capture of the terminal window for a terminal part;
-3. `demo_step` right away: `n`, `status`, `screenshot` (the PNG's path) and a `note` saying what
-   you **saw**, not what you expected.
-
-| Status | When |
-|---|---|
-| `ok` | the expected result is on the screenshot |
-| `failed` | something else is on screen. The note says what, exactly, and how to reproduce it |
-| `blocked` | you couldn't check: the app won't start, no way in, the device won't boot. The note says why |
-
-A failed step doesn't stop the demo: report it and go on if the next steps still make sense. A block
-that makes the rest impossible: report the following steps `blocked` too, with the same reason.
-Unsure whether it's failed or blocked? Failed means you saw the wrong thing; blocked means you saw
-nothing to judge.
-
-## Handing back
-
-When every step is reported and all are `ok`, you're done: stop, no summary, your steps are the
-report. When one isn't `ok`, one last call, `demo_summary`: the person reads it before any step, so it
-carries what he needs and nothing else.
-
-- **why**: one sentence, the cause, not the symptoms of each step. "The back-office and the app
-  only reach production, where the ticket's migration and Functions aren't deployed", not "step 2
-  blocked, step 3 blocked…".
-- **todo**: what has to happen for the next attempt to get through, one concrete gesture per line
-  ("Apply migration 20261012 on a test database", "Add a fresh test account to the project's
-  secrets"). Empty when a failure goes back to code: the fix is the code's job.
-  The gesture happens where the project's foundation says things run and who does them
-  (`.jarvis/guardrails.md`, `.jarvis/release.md`). A project with one environment, where a human
-  applies migrations by hand: the todo is "apply migration X in production, deploy the
-  Functions". Never invent an environment the project doesn't have.
-
-The ticket's session reads your steps and your todo, and decides what comes next. Leave the app
-and the device as they are: the person may want to touch them. If you wrote `.jarvis/sign-in.md`, your last line says so.
-
-With no `demo_plan` or `demo_step` (a plain terminal), your final message is the report, in the
-ticket's language:
-
-```
-## Demo
-Plan: <n> steps, from the ticket
-1. <action> → <expected> — ok | failed | blocked: <what you saw> (<screenshot path>)
-…
-Sign-in: <unchanged, or ".jarvis/sign-in.md written, to accept">
-```
+Sent to play the plan in the real app: [play.md](play.md), whole, before the first gesture.
 
 ## What you'll tell yourself to dodge the work
 

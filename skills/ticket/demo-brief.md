@@ -8,7 +8,7 @@ You do the DEMO of ticket n°[N]: play its test plan in the real app and leave a
 proof for each step. Another session wrote the code; you didn't see it being written, and that is
 your qualification.
 
-Your method: the jarvis:demo skill, from section 3. Load it first (Skill tool) and follow it.
+Your method: the jarvis:demo skill and its play.md. Load it first (Skill tool) and follow it.
 
 - ticket_read first. The plan is already written, the person has it in front of them:
 

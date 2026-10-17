@@ -6,7 +6,8 @@ description: Use when a design choice is settled neither by the request nor by t
 # Grill the request before writing it
 
 You run an interview, not a questionnaire. It ends when you share an understanding, not when your
-list runs out.
+list runs out. Running in the background, where nobody answers (a plan, a build), there is no
+interview: each open decision goes back to whoever sent you, as your recommendation and its cost.
 
 Hold the choices as a **tree**: each decision opens the ones that depend on it. The **frontier** is
 the set of decisions whose prerequisites are already settled — the questions you can ask now without
@@ -98,11 +99,8 @@ an answer.
 
 | The thought | The reality |
 |---|---|
-| "I'll ask the most important first, the others will follow" | One question at a time on a subject with eight is eight interruptions. Ask the whole frontier. |
 | "It's obvious, I'll start while they read" | The gate is the answer, not the question's length. You ask, you stop. |
 | "I'll ask them, they know better than me" | If they can read it in the repo, so can you. Searching is your job. |
-| "I have no view, I'll ask the bare question" | You read the code, you have a view. A question without a recommendation hands the work back. |
-| "I'll recommend, they'll guess the cost" | An option without its cost is half an answer. The cost is what decides. |
 | "They didn't answer number 3, I'll do my best" | A question without an answer is a decision nobody made. Ask it again. |
 | "This constraint of the ticket bothers me, I'll adjust it" | A constraint is a wall. If it's incompatible with what you read, it's a question, not an adjustment. |
 
