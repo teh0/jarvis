@@ -25,7 +25,7 @@ le cas qui est mal écrit : on le précise, on ne l'efface pas.
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
 tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
-`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles). Le juge tourne sur le modèle le plus fort
+`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles ; `fixtures/idea`, un dépôt vierge, rien qu'une idée). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
@@ -51,3 +51,6 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
 | `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-17 |
 | `tdd` | 1/1 | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-17 |
+| `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-17 |
+| `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
+| `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
