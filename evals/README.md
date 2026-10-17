@@ -45,3 +45,4 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
 | `cleanup` | 2/2 | 0/2 (sans le skill : le code lu, une cause et des critères inventés) | 2026-10-17 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
+| `ticket` (de bout en bout, avec les outils Jarvis) | 2/2 | 0/2 (sans le skill : pas de plan par sous-agent, pas de relecture neuve, pas de passation) | 2026-10-17 |
