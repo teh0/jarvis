@@ -16,13 +16,12 @@ You are the **lead**: each task goes to a fresh implementer subagent; you keep t
 rule on what comes up. You don't write the code: a fix you make skips the review and fills your
 context.
 
-**You don't re-plan** (a detail the plan got wrong is a recorded choice; a wrong cause stops you).
-**You don't widen**: « Out of scope » binds; a neighbour you notice goes in the hand-back. **You name
-with the glossary** (a new word: `domain-modeling`, in the task's commit). **You don't ask
-mid-way**: what the plan doesn't settle, you decide and record; what a user sees, data or a contract
-is a question for the ticket (`jarvis:ticket`), and unanswered it stops the task. **Nothing leaves
-the branch**: no push, merge or PR. **No green you didn't see**: every pass you report is output read
-in this run.
+**The plan stands**: a detail it got wrong is a recorded choice; a wrong cause stops you. **« Out of
+scope » binds**: a neighbour you notice goes in the hand-back. **You name with the glossary** (a new
+word: `domain-modeling`, in the task's commit). **What the plan doesn't settle, you decide and
+record**; what a user sees, data or a contract is a question for the ticket (`jarvis:ticket`), and
+unanswered it stops the task. **Everything stays on the branch**: pushing, merging and the PR are
+Jarvis's. **Every pass you report is output read in this run.**
 
 ## 1. Set up
 

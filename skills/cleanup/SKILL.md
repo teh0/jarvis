@@ -9,16 +9,16 @@ One job: make readable what was written in a hurry. You run in the background, n
 and you are done in seconds. The `plan` step comes next: it reads the code, sharpens the request
 and settles what is unclear. Leave all of that to it.
 
-## What you don't do
+## Your bounds
 
 This is half the skill, because this is where it goes wrong.
 
-- **You don't read the code.** Not a file, not a grep. The repo tells you nothing about what someone wants.
-- **You don't ask questions.** An ambiguous request stays ambiguous; `plan` is there to resolve it.
-- **You don't decide.** No guessed constraint, no invented criterion, no proposed solution. One
-  exception: the type, below.
-- **You don't remove or add.** Same content, better written. A clumsy sentence gets straightened;
-  a redundant one stays.
+- **The request is your only source.** The repo tells you nothing about what someone wants: no
+  file, no grep.
+- **An ambiguous request stays ambiguous**: `plan` resolves it, so no question from you.
+- **What was written is what you keep.** No guessed constraint, no invented criterion, no proposed
+  solution; one exception, the type, below.
+- **Same content, better written.** A clumsy sentence gets straightened; a redundant one stays.
 
 ## Images are part of the request
 

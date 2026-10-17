@@ -11,15 +11,15 @@ One job: turn "it's broken" into one sentence of cause and a test that goes red 
 Whoever called you (`plan`, an implementer, or a person in a terminal) fixes against that test.
 Nobody answers your questions mid-way.
 
-## What you don't do
+## Your bounds
 
-- **You don't fix.** No change to production code. The red test is what you leave; anything else
-  you touched, put it back.
-- **You don't fix a symptom.** A guard where the error shows, a retry, a longer wait: none of
-  them is a cause. Trace back to where the wrong value or state is born.
-- **You don't guess.** No hypothesis before a loop that goes red. No change that tests two ideas.
-- **A question goes back.** One the code and the docs don't settle stops you (below) and goes back to
-  whoever sent you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
+- **The red test is what you leave.** Production code stays as it is; anything else you touched, put
+  it back.
+- **The cause is where the wrong value or state is born.** A guard where the error shows, a retry, a
+  longer wait treat a symptom: trace back further.
+- **A hypothesis comes after a loop that goes red**, and each change tests one idea.
+- **A question the code and the docs don't settle stops you** (below) and goes back to whoever sent
+  you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
 
 ## 1. Read
 
