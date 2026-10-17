@@ -62,9 +62,10 @@ rechecked, its source named.
 | Livrer | every project | `.jarvis/release.md` | `jarvis:foundation-release` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
-**These chapters, under these names, in this order**, declared all at your first `project_sketch`:
-an import without « Créer », a new project without « Lecture du projet ». One that doesn't apply is
-`skipped`, its reason in `note`; none is invented, none reordered. What you ask inside each is yours.
+**These chapters, under these names, in this order**, declared at your first `project_sketch` —
+except « Créer », never declared for an import, and « Lecture du projet », never declared for a new
+project. A declared chapter that turns out not to apply (no part with a sign-in) is `skipped`, its
+reason in `note`; none is invented, none reordered. What you ask inside each is yours.
 A chapter loads its skill: its method lives there and only there. It is `done` when its piece is
 written and committed alone (`docs(jarvis): <piece>`, the rule for every piece written at a setup):
 Jarvis checks the commit, and shows a chapter declared done without it as such.
