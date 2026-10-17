@@ -935,6 +935,7 @@
       "ok": "Vérifiée"
     },
     "reading": "Lecture de la démo…",
+    "live": "Ce que fait Jarvis",
     "toTest": {
       "aiDemo": "Lancer la démo IA",
       "send": "Envoyer le résultat",

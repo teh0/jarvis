@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
 import { Inline } from './AskView'
+import { targetOf, verbOf } from './ChatThread'
+import { useChat } from './useChat'
+import type { ChatItem } from '../../shared/chat'
 import { cn } from 'cn'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
@@ -46,8 +49,11 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 export default function Demo({
   ticket,
   beforeTest = '',
+  live,
 }: {
   ticket: string
+  /** the ticket's session, to show what its demo subagent does while the demo runs */
+  live?: { chatKey: string; project: string; cwd: string }
   /** what the session said when it declared the ticket to test: what to know or do first */
   beforeTest?: string
 }): React.JSX.Element {
@@ -106,6 +112,7 @@ export default function Demo({
       {current && (
         <Attempt
           t={current}
+          live={live}
           action={testButtons}
           zoom={setZoomed}
           mark={testing ? (stepId, status, note) => void window.atelier.demoMark(ticket, stepId, status, note).then(after) : undefined}
@@ -174,7 +181,9 @@ function Attempt({
   zoom,
   mark,
   beforeTest = '',
+  live,
 }: {
+  live?: { chatKey: string; project: string; cwd: string }
   /** the session's sentence for the person about to test, shown above the steps */
   beforeTest?: string
   t: DemoAttempt
@@ -301,6 +310,7 @@ function Attempt({
               </p>
             )}
             {mark && <HandTest steps={t.steps} mark={mark} />}
+            {t.state === 'running' && live && <DemoLive {...live} />}
             {!mark && t.steps.length > 0 && <Storyboard steps={t.steps} currentId={currentStepId} zoom={zoom} />}
           </div>
         </CollapsibleContent>
@@ -367,12 +377,59 @@ function Storyboard({ steps, currentId, zoom }: { steps: DemoStep[]; currentId?:
                   <span className="flex-1" />
                   {x.duration !== null && <span className="font-mono text-micro text-muted-foreground tabular-nums">{formatDuration(x.duration)}</span>}
                 </span>
-                <span className={cn('text-note leading-snug text-foreground/90', shots ? 'line-clamp-3' : 'line-clamp-4')}>{x.action}</span>
+                <span className={cn('plat text-note leading-snug text-foreground/90', shots ? 'line-clamp-3' : 'line-clamp-4')}>
+                  <Inline text={x.action} />
+                </span>
               </div>
             </button>
           )
         })}
       </div>
+    </div>
+  )
+}
+
+/**
+ * What Jarvis does while the demo runs (Theo, 2026-10-17: « je ne vois pas trop ce qu'elle fait »):
+ * the demo subagent's last gestures and words, live — a command and what it's for, a file read, what
+ * it concluded —, the newest at the bottom, the running one pulsing.
+ */
+function DemoLive({ chatKey, project, cwd }: { chatKey: string; project: string; cwd: string }): React.JSX.Element | null {
+  const { s } = useChat(chatKey, project)
+  const agents = s.items.filter((i): i is Extract<ChatItem, { kind: 'agent' }> => i.kind === 'agent')
+  const agent = agents.findLast((a) => a.working) ?? agents.at(-1)
+  if (!agent) return null
+  const lines: { key: string; text: string; running: boolean; said: boolean }[] = []
+  for (const i of agent.items) {
+    if (i.kind === 'ai') lines.push({ key: i.id, text: i.text.split('\n').find((l) => l.trim()) ?? '', running: false, said: true })
+    if (i.kind === 'tools')
+      for (const c of i.calls) {
+        if (/^(Skill|ToolSearch|TodoWrite)$/.test(c.name)) continue
+        const why = String((c.input as Record<string, unknown> | undefined)?.description ?? '').trim()
+        lines.push({ key: c.id, text: why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' '), running: c.status === 'running', said: false })
+      }
+  }
+  const shown = lines.slice(-8)
+  return (
+    <div className="mx-4 mt-4 flex flex-col gap-2">
+      <span className="flex items-center gap-2 text-note text-muted-foreground">
+        <StateIcon state={agent.working ? 'active' : 'done'} size={11} />
+        {tr('demo.live')}
+      </span>
+      {shown.length === 0 ? (
+        <span className="text-ui text-muted-foreground">{agent.progress?.lastTool ? verbOf(agent.progress.lastTool) : tr('demo.planning')}</span>
+      ) : (
+        <div className="plat flex flex-col gap-1.5 border-l border-etat-actif/40 pl-3">
+          {shown.map((l, k) => (
+            <span key={l.key} className="anim-arrive flex min-w-0 items-start gap-2 text-ui" style={{ opacity: 0.4 + (0.6 * (k + 1)) / shown.length }}>
+              {!l.said && <StateIcon state={l.running ? 'active' : 'done'} size={10} muted={!l.running} className="mt-[5px] shrink-0" />}
+              <span className={cn('min-w-0', l.said ? 'text-foreground' : 'truncate text-foreground/80')} title={l.text}>
+                {l.said ? <Inline text={l.text} /> : l.text}
+              </span>
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
