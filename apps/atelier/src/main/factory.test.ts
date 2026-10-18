@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SILENT_AFTER, factoryCost, movesOf, overBudget, wakeAction, wakeMessage, type FactoryTicket } from './factory.js'
+import { SILENT_AFTER, answersOf, factoryCost, movesOf, overBudget, wakeAction, wakeMessage, type FactoryTicket } from './factory.js'
 
 const now = Date.parse('2026-10-18T12:00:00Z')
 const ago = (ms: number): string => new Date(now - ms).toISOString()
@@ -68,6 +68,26 @@ describe('the wake', () => {
         'Follow your wake routine.',
       ].join('\n'),
     )
+  })
+
+  it('brings back the person’s answers first, several in one wake', () => {
+    expect(wakeMessage([], [{ question: 'Stripe ou RevenueCat ?', answer: 'RevenueCat' }, { question: 'Quel nom ?', answer: 'Ritmo' }])).toBe(
+      [
+        'The person answered your question « Stripe ou RevenueCat ? »: RevenueCat',
+        'The person answered your question « Quel nom ? »: Ritmo',
+        '',
+        'Follow your wake routine.',
+      ].join('\n'),
+    )
+  })
+
+  it('splits a round’s answer by question, as the screen writes it', () => {
+    const reply = 'Paiement — Stripe ou RevenueCat ?\nRéponse : RevenueCat\n\nNom — Quel nom ?\nRéponse : Ritmo\n\nsur deux paragraphes'
+    expect(answersOf(['Stripe ou RevenueCat ?', 'Quel nom ?'], reply)).toEqual([
+      { question: 'Stripe ou RevenueCat ?', answer: 'RevenueCat' },
+      { question: 'Quel nom ?', answer: 'Ritmo\n\nsur deux paragraphes' },
+    ])
+    expect(answersOf(['Quel nom ?'], 'Ritmo')).toEqual([{ question: 'Quel nom ?', answer: 'Ritmo' }])
   })
 
   it('joins a working site manager, restarts an idle one, opens one that stopped', () => {

@@ -21,7 +21,7 @@ import {
   setDriver, setLife, takePendingSecrets,
   factoryProjects, setFactory, setFactoryBudget, factoryTickets, markFactorySeen, recordFactorySession, factorySessions,
 } from './db.js'
-import { movesOf, overBudget, factoryCost, wakeMessage, wakeAction, RESUME_MESSAGE } from './factory.js'
+import { movesOf, overBudget, factoryCost, wakeMessage, wakeAction, answersOf, RESUME_MESSAGE } from './factory.js'
 import { fromJarvis } from '../shared/chat.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
@@ -1976,7 +1976,8 @@ app.whenReady().then(() => {
 
   /**
    * Every running factory: paused once it spent its budget; else its site manager is woken, in
-   * one message, when its tickets moved (main/factory.ts). Each move is told once.
+   * one message, when its tickets moved or the person answered one of its kept questions
+   * (main/factory.ts). Each move and each answer is told once.
    */
   const factoryTick = async (): Promise<void> => {
     const live = new Set(sessions.alive())
@@ -2007,9 +2008,12 @@ app.whenReady().then(() => {
         }),
         Date.now(),
       )
-      if (moves.length === 0) continue
+      const folder = PROJECT_SESSION_FOLDER_ID('factory', f.slug)
+      const kept = draft.answeredKeptAsks(folder)
+      if (moves.length === 0 && kept.length === 0) continue
       for (const m of moves) markFactorySeen(m.id, m.at)
-      await wakeFactory(f.path, wakeMessage(moves))
+      for (const a of kept) draft.dropAsk(folder, a.qid)
+      await wakeFactory(f.path, wakeMessage(moves, kept.flatMap((a) => answersOf(a.questions, a.answer))))
     }
   }
   // Apart from the screen's loop, slower, and never twice at once: a wake can take a while.
@@ -2050,6 +2054,8 @@ app.whenReady().then(() => {
         alive: live.has(key),
         busy: chat.isOpen(key) ? chat.isBusy(key) : live.has(key),
         tickets: factoryTickets(f.path),
+        // What it asked the person without waiting: on top of its block, as everywhere.
+        asks: draft.pendingAsks(PROJECT_SESSION_FOLDER_ID('factory', f.slug)).filter((a) => a.later),
       }
     })
   })
@@ -2861,6 +2867,12 @@ app.whenReady().then(() => {
       if (l.session) sessionsRead.push(l.session)
       const ask = l.state === 'running' ? pendingAsksOf(RELEASE_FOLDER_ID(l.id))[0] : undefined
       if (ask) waiting.push({ kind: 'question', where: 'release', id: String(l.id), label: releaseName(l.created_at), project: nameOf(l.project), detail: ask.questions[0]?.question ?? '' })
+    }
+    // The site manager's kept questions: it went on without the answer, the factory waits on it.
+    for (const f of factoryProjects()) {
+      if (f.factory === '') continue
+      for (const ask of draft.pendingAsks(PROJECT_SESSION_FOLDER_ID('factory', f.slug)).filter((a) => a.later))
+        waiting.push({ kind: 'question', where: 'factory', id: f.path, label: tr('home.factoryQuestion'), project: f.name, detail: ask.questions[0]?.question ?? '' })
     }
     const discussions: HomeData['discussions'] = []
     for (const r of discussionsAll()) {

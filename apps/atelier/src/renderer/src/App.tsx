@@ -290,6 +290,8 @@ export default function App(): React.JSX.Element {
     setPage('tickets')
     setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase })
   }
+  // The Usine page, on a project's block: what waits on you there is at its top.
+  const [factoryFocus, setFactoryFocus] = useState<string | null>(null)
   // The small creation dialog. The ticket doesn't exist yet at this point.
   const [creatingTicket, setCreatingTicket] = useState(false)
   // The command palette, ⌘K.
@@ -493,7 +495,7 @@ export default function App(): React.JSX.Element {
           )}
           {page === 'factory' && (
             <PageContainer>
-              <Factory projects={projects ?? []} onOpenTicket={openTicket} />
+              <Factory projects={projects ?? []} onOpenTicket={openTicket} focus={factoryFocus} />
             </PageContainer>
           )}
           {page === 'budget' && (
@@ -526,6 +528,10 @@ export default function App(): React.JSX.Element {
                 })
               }
               onOpenReleases={() => setPage('releases')}
+              onOpenFactory={(project) => {
+                setFactoryFocus(project)
+                setPage('factory')
+              }}
               onNewTicket={() => {
                 setPage('tickets')
                 setCreatingTicket(true)

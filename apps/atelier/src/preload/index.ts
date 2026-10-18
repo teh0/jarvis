@@ -42,6 +42,8 @@ export type FactoryView = {
   alive: boolean
   busy: boolean
   tickets: TicketRow[]
+  /** what the site manager asked the person without waiting */
+  asks: Ask[]
 }
 
 /** What the atelier sees of a ticket's folder: its pending questions. */

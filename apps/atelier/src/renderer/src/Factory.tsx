@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MessagesSquare, Pause, Play, Stop } from '@/components/design/icons'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -11,6 +11,7 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { StateLabel, type StateName } from '@/components/design/state'
 import ChatThread from './ChatThread'
+import QuestionCard from './QuestionCard'
 import { TicketLine } from './Release'
 import { dollars } from './SessionUsage'
 import { ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
@@ -24,7 +25,16 @@ type FactoryView = Awaited<ReturnType<typeof window.atelier.factory.list>>[numbe
  * for you, the open questions) and the tickets it wrote — they live in Tickets, a row opens one.
  * The site manager's conversation is in the tool area, as every session's.
  */
-export default function Factory({ projects, onOpenTicket }: { projects: Project[]; onOpenTicket: (t: TicketRow) => void }): React.JSX.Element {
+export default function Factory({
+  projects,
+  onOpenTicket,
+  focus = null,
+}: {
+  projects: Project[]
+  onOpenTicket: (t: TicketRow) => void
+  /** the project to bring into view (from « À toi »: its question waits at the top of its block) */
+  focus?: string | null
+}): React.JSX.Element {
   const [list, setList] = useState<FactoryView[] | null>(null)
   const read = (): void => void window.atelier.factory.list().then(setList)
   useEffect(() => {
@@ -43,7 +53,8 @@ export default function Factory({ projects, onOpenTicket }: { projects: Project[
     setWatched(path)
     tools.reveal('manager')
   }
-  // A question it asks (it shouldn't: the person is away) waits in its card, as in a discussion.
+  // A question it waits on (it shouldn't: the person is away) in its card, as in a discussion; those
+  // it asked without waiting are on top of its block.
   const [asks, setAsks] = useState<Ask[]>([])
   const folder = manager?.folder ?? ''
   useEffect(() => {
@@ -54,6 +65,14 @@ export default function Factory({ projects, onOpenTicket }: { projects: Project[
       if (which === folder) setAsks(x.asks)
     })
   }, [folder])
+  const blocks = useRef(new Map<string, HTMLElement>())
+  const focused = useRef<string | null>(null)
+  useEffect(() => {
+    const el = focus ? blocks.current.get(focus) : undefined
+    if (!el || focused.current === focus) return
+    focused.current = focus
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [focus, list])
 
   const act = (p: Promise<unknown>): void => void p.then(read)
   const inside = (list ?? []).filter((f) => f.state !== '' || f.tickets.length > 0)
@@ -69,14 +88,16 @@ export default function Factory({ projects, onOpenTicket }: { projects: Project[
         )}
         <div className="flex flex-col gap-6">
           {inside.map((f) => (
-            <InFactory
+            <div
               key={f.path}
-              f={f}
-              projects={projects}
-              onOpenTicket={onOpenTicket}
-              onWatch={() => watch(f.path)}
-              onAct={act}
-            />
+              className="scroll-mt-6"
+              ref={(el) => {
+                if (el) blocks.current.set(f.path, el)
+                else blocks.current.delete(f.path)
+              }}
+            >
+              <InFactory f={f} projects={projects} onOpenTicket={onOpenTicket} onWatch={() => watch(f.path)} onAct={act} />
+            </div>
           ))}
         </div>
       </SettingsSection>
@@ -106,7 +127,7 @@ export default function Factory({ projects, onOpenTicket }: { projects: Project[
             project={manager.path}
             cwd={manager.path}
             folder={manager.folder}
-            ask={asks[0] ?? null}
+            ask={asks.find((a) => !a.later) ?? null}
             closed={manager.alive ? '' : manager.session}
             footer={manager.alive ? undefined : <p className="border-t px-4 py-3 text-ui text-muted-foreground">{t('factory.managerAsleep')}</p>}
             onOpenInside={(u) => tools.openUrl(u)}
@@ -144,6 +165,7 @@ function InFactory({
   onAct: (p: Promise<unknown>) => void
 }): React.JSX.Element {
   const s = stateOf(f)
+  const onAnswered = (): void => onAct(Promise.resolve())
   const factory = window.atelier.factory
   return (
     <RowGroup>
@@ -184,6 +206,15 @@ function InFactory({
           </Button>
         )}
       </div>
+      {/* What it asked you without waiting, before anything else: the factory goes on, but it waits on you there. */}
+      {f.asks.length > 0 && (
+        <div className="flex flex-col gap-3 px-4 py-3">
+          <h3 className="text-note text-muted-foreground">{t('factory.questions', { count: f.asks.length })}</h3>
+          {f.asks.map((a) => (
+            <QuestionCard key={a.qid} ask={a} folderId={f.folder} onSent={onAnswered} />
+          ))}
+        </div>
+      )}
       {/* The site manager's map, as the skill writes it. */}
       <div className="px-4 py-3">
         <h3 className="mb-2 text-note text-muted-foreground">{t('factory.map')}</h3>

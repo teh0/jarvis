@@ -4,7 +4,7 @@
  * the site manager when one of its tickets moves, and stops it when it has spent its budget.
  *
  * What is decided here, apart from the main process so that it's tested: which tickets moved, the
- * budget, the wake message, and how a wake reaches the site manager.
+ * budget, the answers to its kept questions, the wake message, and how a wake reaches the site manager.
  */
 
 /** A ticket the site manager wrote, as the wake loop reads it. */
@@ -57,14 +57,36 @@ export function factoryCost(sessions: string[], costOf: (session: string) => num
   return [...new Set(sessions.filter(Boolean))].reduce((sum, s) => sum + costOf(s), 0)
 }
 
-/** The site manager's wake: one line per move, then its routine. In English: the AI reads it. */
-export function wakeMessage(moves: FactoryMove[]): string {
+/** The person's answer to one question the site manager asked without waiting (`ask` with `wait: false`). */
+export type FactoryAnswer = { question: string; answer: string }
+
+/**
+ * A kept question's answer, one per question: the screen answers a round as « header — question »
+ * then « Réponse : … » for each, blank-line apart. A reply it can't split stays whole.
+ */
+export function answersOf(questions: string[], reply: string): FactoryAnswer[] {
+  const marks = questions.map((q) => reply.indexOf(` — ${q}\nRéponse : `))
+  const ordered = marks.every((m, k) => m >= 0 && (k === 0 || m > marks[k - 1]))
+  if (questions.length === 0 || !ordered) return [{ question: questions.join(' '), answer: reply.trim() }]
+  return questions.map((q, k) => {
+    const start = marks[k] + ` — ${q}\nRéponse : `.length
+    const end = k + 1 < marks.length ? reply.lastIndexOf('\n\n', marks[k + 1]) : reply.length
+    return { question: q, answer: reply.slice(start, end).trim() }
+  })
+}
+
+/**
+ * The site manager's wake: one line per answer the person gave and per move, then its routine. In
+ * English: the AI reads it.
+ */
+export function wakeMessage(moves: FactoryMove[], answers: FactoryAnswer[] = []): string {
+  const answered = answers.map((a) => `The person answered your question « ${a.question} »: ${a.answer}`)
   const lines = moves.map((m) => {
     const ticket = `Ticket n°${m.number ?? '?'} « ${m.title} »`
     if (m.silent) return `${ticket} has gone silent: its session stopped without saying where it stands.`
     return m.note ? `${ticket} is now ${m.state}: ${m.note}` : `${ticket} is now ${m.state}.`
   })
-  return [...lines, '', 'Follow your wake routine.'].join('\n')
+  return [...answered, ...lines, '', 'Follow your wake routine.'].join('\n')
 }
 
 /** When the factory resumes after a pause. */

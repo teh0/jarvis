@@ -19,12 +19,14 @@ import Shade, { useMotif } from './Shade'
 export default function Home({
   onOpenTicket,
   onOpenReleases,
+  onOpenFactory,
   onNewTicket,
   onNewDiscussion,
   onOpenDiscussion,
 }: {
   onOpenTicket: (id: string) => void
   onOpenReleases: () => void
+  onOpenFactory: (project: string) => void
   onNewTicket: () => void
   onNewDiscussion: () => void
   onOpenDiscussion: (project: string, session: string) => void
@@ -88,8 +90,10 @@ export default function Home({
               ) : (
                 d.waiting.map((w) => (
                   <Row
-                    key={`${w.where}:${w.id}`}
-                    onClick={() => (w.where === 'ticket' ? onOpenTicket(w.id) : onOpenReleases())}
+                    key={`${w.where}:${w.id}:${w.detail}`}
+                    onClick={() =>
+                      w.where === 'ticket' ? onOpenTicket(w.id) : w.where === 'factory' ? onOpenFactory(w.id) : onOpenReleases()
+                    }
                     lead={<StateIcon state="waitingOnYou" />}
                     title={w.label}
                     meta={w.kind === 'demo' ? t('home.demoToTest') : w.detail}
