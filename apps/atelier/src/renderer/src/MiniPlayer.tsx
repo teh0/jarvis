@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 /**
  * The Spotify app of the Mac, as a small icon in the footer (Theo, 2026-10-15; there since 2026-10-18): the track's cover,
- * and on a click the track up close — its cover, title, artist, album, how far it has played — with
+ * and on a click a small landscape card — its cover, title, artist, album, how far it has played — with
  * its three buttons (main/spotify.ts). Closed or stopped, nothing shows. Read every five seconds,
  * every second while open.
  */
@@ -41,7 +41,7 @@ export default function MiniPlayer({ side = 'bottom' }: { /** where its card ope
             </svg>
           </Button>
         </PopoverTrigger>
-        <PopoverContent side={side} align="end" className="flex w-[240px] flex-col items-start gap-2 p-3">
+        <PopoverContent side={side} align="end" sideOffset={8} className="flex w-[240px] flex-col items-start gap-2 p-3">
           <span className="text-ui text-muted-foreground">{t('miniPlayer.nothing')}</span>
           <Button
             size="sm"
@@ -82,11 +82,17 @@ export default function MiniPlayer({ side = 'bottom' }: { /** where its card ope
           </Scrolling>
         </Button>
       </PopoverTrigger>
-      <PopoverContent side={side} align="end" className="w-[280px] p-3">
-        {p.artwork && <img src={p.artwork} alt="" className="mb-3 aspect-square w-full rounded-md object-cover" />}
-        <div className="truncate text-ui font-medium">{p.track}</div>
-        <div className="truncate text-note text-muted-foreground">{p.artist}</div>
-        {p.album && <div className="truncate text-note text-muted-foreground">{p.album}</div>}
+      {/* Landscape and small (Theo, 2026-10-18: the tall card with its big cover was « énorme, en 9:16 »):
+          the cover beside the track, the time across, the buttons on one line, Spotify itself at the end. */}
+      <PopoverContent side={side} align="end" sideOffset={8} className="w-[320px] p-3">
+        <div className="flex items-center gap-3">
+          {p.artwork ? <img src={p.artwork} alt="" className="size-14 shrink-0 object-cover" /> : <Music className="size-6 shrink-0 text-muted-foreground" />}
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-ui font-medium">{p.track}</div>
+            <div className="truncate text-note text-muted-foreground">{p.artist}</div>
+            {p.album && <div className="truncate text-note text-muted-foreground/70">{p.album}</div>}
+          </div>
+        </div>
         {p.duration > 0 && (
           <div className="mt-3 flex items-center gap-2 font-mono text-micro text-muted-foreground tabular-nums">
             <span>{clockOf(p.position)}</span>
@@ -94,32 +100,34 @@ export default function MiniPlayer({ side = 'bottom' }: { /** where its card ope
             <span>{clockOf(p.duration)}</span>
           </div>
         )}
-        <div className="mt-2 flex items-center justify-center gap-1">
+        <div className="mt-2 flex items-center gap-1">
           <Button variant="ghost" size="icon" className="size-8" onClick={() => send('previous')} aria-label={t('miniPlayer.previous')}>
             <SkipBack className="size-4" />
           </Button>
-          <Button variant="ghost" size="icon" className="size-9" onClick={() => send('playpause')} aria-label={p.playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
-            {p.playing ? <Pause className="size-5" /> : <Play className="size-5" />}
+          <Button variant="ghost" size="icon" className="size-8" onClick={() => send('playpause')} aria-label={p.playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+            {p.playing ? <Pause className="size-4" /> : <Play className="size-4" />}
           </Button>
           <Button variant="ghost" size="icon" className="size-8" onClick={() => send('next')} aria-label={t('miniPlayer.next')}>
             <SkipForward className="size-4" />
           </Button>
+          <span className="flex-1" />
+          {/* Spotify itself, brought to the front: for what the player doesn't do (a playlist, a search). */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 text-muted-foreground"
+            title={t('miniPlayer.inSpotify')}
+            aria-label={t('miniPlayer.inSpotify')}
+            onClick={() => {
+              setOpen(false)
+              void window.atelier.spotify.open()
+            }}
+          >
+            <svg viewBox="0 0 24 24" className="size-4" role="img" aria-hidden>
+              <path d={siSpotify.path} fill="currentColor" />
+            </svg>
+          </Button>
         </div>
-        {/* Spotify itself, brought to the front: for what the player doesn't do (a playlist, a search). */}
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-1 h-7 w-full gap-2 text-ui text-muted-foreground"
-          onClick={() => {
-            setOpen(false)
-            void window.atelier.spotify.open()
-          }}
-        >
-          <svg viewBox="0 0 24 24" className="size-3.5" role="img" aria-hidden>
-            <path d={siSpotify.path} fill="currentColor" />
-          </svg>
-          {t('miniPlayer.inSpotify')}
-        </Button>
       </PopoverContent>
     </Popover>
   )
