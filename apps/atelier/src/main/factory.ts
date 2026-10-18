@@ -17,7 +17,6 @@ export type FactoryTicket = {
   life_at: string | null
   /** the last `life_at` the site manager was told of */
   origin_seen: string
-  /** its session runs */
   /** its session is mid-turn (a chat open but idle is not) */
   alive: boolean
 }
