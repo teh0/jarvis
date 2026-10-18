@@ -18,6 +18,10 @@ headings and states below are given in English; write them in that language too.
 States: next · in progress · done · not yet precise: <what's missing> · waits: question <n> ·
 blocked: <what failed>.
 
+The state cell starts with one of these words, then « : » and one short phrase of where it stands:
+the screen draws a cell per journey from that word. In French: à venir · en cours · fait · pas encore
+précis · attend · bloqué.
+
 ## Questions for the person
 
 1. <the question, plain words> — <the journeys it holds> — asked <date>, notified.
