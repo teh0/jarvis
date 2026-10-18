@@ -457,6 +457,8 @@ export default function App(): React.JSX.Element {
                 // An open ticket sits ON TOP of the page: going back to it
                 // closes the ticket, otherwise the click does nothing visible.
                 setCapture(null)
+                // The Usine from the rail: its overview, not the project « À toi » last opened.
+                if (p === 'factory') setFactoryFocus(null)
                 setPage(p)
               }}
               badges={{}}
