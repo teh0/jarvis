@@ -1,0 +1,61 @@
+import { DatabaseSync } from 'node:sqlite'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { migrate } from '../main/db.js'
+
+/** The MCP server as the factory's site manager sees it, then as the session of a ticket it wrote. */
+const folder = mkdtempSync(join(tmpdir(), 'mcp-factory-'))
+const dbPath = join(folder, 'atelier.db')
+let db: DatabaseSync
+
+const connect = async (args: string[]): Promise<Client> => {
+  const client = new Client({ name: 'test', version: '1' })
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [join(import.meta.dirname, 'server.mjs'), '--db', dbPath, '--folder', folder, '--session', 's1', ...args],
+      stderr: 'ignore',
+    }),
+  )
+  return client
+}
+const callTool = async (client: Client, name: string, args: Record<string, unknown> = {}) => {
+  const r = (await client.callTool({ name, arguments: args })) as { content: { text: string }[]; isError?: boolean }
+  return { text: r.content[0]?.text ?? '', isError: r.isError === true }
+}
+
+let manager: Client
+beforeAll(async () => {
+  db = new DatabaseSync(dbPath)
+  migrate(db)
+  db.prepare("insert into project (path, slug, name, added_at) values ('/p/basta', 'b/basta', 'Basta', '')").run()
+  manager = await connect(['--ticket', 'factory-basta', '--phase', 'factory', '--project', '/p/basta'])
+}, 20_000)
+
+afterAll(async () => {
+  await manager.close()
+})
+
+describe('the factory’s site manager', () => {
+  it('has every Jarvis tool', async () => {
+    const names = (await manager.listTools()).tools.map((t) => t.name)
+    for (const n of ['ticket_create', 'ticket_start', 'board_read', 'notify', 'ask']) expect(names).toContain(n)
+  })
+
+  it('writes tickets marked as the factory’s, which their session reads as such', async () => {
+    expect((await callTool(manager, 'ticket_create', { body: '# Login\n\n## Why\n\nx', type: 'feature' })).isError).toBe(false)
+    const t = db.prepare("select id, origin from ticket where title = 'Login'").get() as { id: string; origin: string }
+    expect(t.origin).toBe('factory')
+    const session = await connect(['--ticket', t.id, '--phase', 'ticket'])
+    const r = await callTool(session, 'ticket_read')
+    await session.close()
+    expect(r.text.split('\n').slice(0, 2)).toEqual([
+      'Ticket type: feature',
+      'Carried by the factory: the person is away. The site manager reads your hand-off.',
+    ])
+  }, 20_000)
+})

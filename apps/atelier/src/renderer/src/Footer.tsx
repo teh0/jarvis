@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Box, Check, Cpu, ListTodo, MessagesSquare, Plus, Rocket, SquareTerminal, X } from '@/components/design/icons'
+import { Box, Check, Cpu, Factory, ListTodo, MessagesSquare, Plus, Rocket, SquareTerminal, X } from '@/components/design/icons'
 import { Progress } from '@/components/ui/progress'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
@@ -108,7 +108,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
 }
 
 /** Each kind of session with the icon of its page in the sidebar; the setup with its « Réviser la fondation » one. */
-const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, ticket: ListTodo, release: Rocket, setup: Box }
+const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, ticket: ListTodo, release: Rocket, setup: Box, factory: Factory }
 
 /** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
 function nameOf(w: FooterData['plan'][number]): string {

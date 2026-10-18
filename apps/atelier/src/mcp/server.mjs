@@ -53,7 +53,7 @@ const titleOf = (body) => {
 const readTicket = () =>
   db
     .prepare(
-      'select title, body, plan, phase, type from ticket where id = ?',
+      'select title, body, plan, phase, type, origin from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
@@ -497,7 +497,7 @@ const TOOLS = [
   {
     name: 'ticket_create',
     description:
-      "Create a ticket on Jarvis's board when the person asks — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
+      "Create a ticket on Jarvis's board when the person asks, or when the factory's site manager writes the next ticket — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -518,7 +518,7 @@ const TOOLS = [
   {
     name: 'ticket_start',
     description:
-      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is.",
+      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks, or when the factory's site manager starts the next ticket. A ticket already running is left as it is.",
     inputSchema: {
       type: 'object',
       properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
@@ -1013,8 +1013,8 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
-   setup get the same tools; the skill it follows makes the job. What it is attached to — a
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release, the
+   setup and the factory get the same tools; the skill it follows makes the job. What it is attached to — a
    ticket, a release, or nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
@@ -1027,6 +1027,7 @@ const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   discussion: JARVIS_TOOLS,
   setup: JARVIS_TOOLS,
+  factory: JARVIS_TOOLS,
   ticket: JARVIS_TOOLS,
   release: JARVIS_TOOLS,
 }
@@ -1057,8 +1058,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
+      // A factory ticket: nobody answers its questions, the site manager reads what it hands off.
+      const factory = readTicket()?.origin === 'factory' ? '\nCarried by the factory: the person is away. The site manager reads your hand-off.' : ''
       return textResult(
-        `Ticket type: ${type}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
+        `Ticket type: ${type}${factory}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
       )
     }
 
@@ -1635,10 +1638,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         shown.push(`![](atelier://image/${id}/${encodeURIComponent(name)})`)
       }
       const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
+      // Written by the factory's site manager: its own, Jarvis wakes it each time the ticket moves.
+      const origin = PHASE === 'factory' ? 'factory' : ''
       db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody)
+        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin)
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?)`,
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,

@@ -1,0 +1,73 @@
+/**
+ * The factory (Theo, 2026-10-18): a site manager session builds the app ticket after ticket, while
+ * the person is away. Jarvis doesn't run the factory, the `factory` skill does; Jarvis only wakes
+ * the site manager when one of its tickets moves, and stops it when it has spent its budget.
+ *
+ * What is decided here, apart from the main process so that it's tested: which tickets moved, the
+ * budget, the wake message, and how a wake reaches the site manager.
+ */
+
+/** A ticket the site manager wrote, as the wake loop reads it. */
+export type FactoryTicket = {
+  id: string
+  number: number | null
+  title: string
+  life_state: string
+  life_note: string
+  life_at: string | null
+  /** the last `life_at` the site manager was told of */
+  origin_seen: string
+  /** its session runs */
+  alive: boolean
+}
+
+/** A move the site manager is told of: a ticket that needs it, or one that went quiet. */
+export type FactoryMove = { id: string; number: number | null; title: string; state: string; note: string; silent: boolean; at: string }
+
+/** A ticket said to work, whose session stopped this long ago without a word: gone silent. */
+export const SILENT_AFTER = 10 * 60_000
+
+/**
+ * The moves to report: a ticket at test or waiting since the last wake, and a working one whose
+ * session stopped without saying where it stands. Each is reported once per `life_at`.
+ */
+export function movesOf(tickets: FactoryTicket[], now: number): FactoryMove[] {
+  const out: FactoryMove[] = []
+  for (const t of tickets) {
+    if (!t.life_at || t.life_at === t.origin_seen) continue
+    const silent = t.life_state === 'working' && !t.alive && now - Date.parse(t.life_at) >= SILENT_AFTER
+    if (t.life_state !== 'to_test' && t.life_state !== 'waiting' && !silent) continue
+    out.push({ id: t.id, number: t.number, title: t.title, state: t.life_state, note: t.life_note.trim(), silent, at: t.life_at })
+  }
+  return out
+}
+
+/** The factory has spent what it may: it pauses rather than wake the site manager again. */
+export const overBudget = (cost: number, budget: number): boolean => cost >= budget
+
+/** What the factory cost so far: each session once, as the API would bill it. */
+export function factoryCost(sessions: string[], costOf: (session: string) => number): number {
+  return [...new Set(sessions.filter(Boolean))].reduce((sum, s) => sum + costOf(s), 0)
+}
+
+/** The site manager's wake: one line per move, then its routine. In English: the AI reads it. */
+export function wakeMessage(moves: FactoryMove[]): string {
+  const lines = moves.map((m) => {
+    const ticket = `Ticket n°${m.number ?? '?'} « ${m.title} »`
+    if (m.silent) return `${ticket} has gone silent: its session stopped without saying where it stands.`
+    return m.note ? `${ticket} is now ${m.state}: ${m.note}` : `${ticket} is now ${m.state}.`
+  })
+  return [...lines, '', 'Follow your wake routine.'].join('\n')
+}
+
+/** When the factory resumes after a pause. */
+export const RESUME_MESSAGE = 'The factory resumes. Follow your wake routine.'
+
+/**
+ * How a wake reaches the site manager: into its turn if it is working (it reads it next), else in a
+ * fresh session — a fresh context for each wake is the design; the skill keeps its state on disk.
+ */
+export function wakeAction(alive: boolean, busy: boolean): 'send' | 'restart' | 'open' {
+  if (!alive) return 'open'
+  return busy ? 'send' : 'restart'
+}

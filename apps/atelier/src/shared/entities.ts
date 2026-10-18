@@ -51,6 +51,10 @@ export type TicketRow = {
   /** the parts to launch to test it, comma-separated, from .jarvis/jarvis.yaml */
   life_parts?: string
   life_at?: string | null
+  /** 'factory': written by the project's site manager, which Jarvis wakes each time it moves */
+  origin?: '' | 'factory'
+  /** the last `life_at` the site manager was told of */
+  origin_seen?: string
   branch: string
   /** the isolated worktree, empty until it exists */
   worktree: string

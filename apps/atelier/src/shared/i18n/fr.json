@@ -688,6 +688,10 @@
         "setup": {
           "label": "Mise en place",
           "help": "L’écriture de la fondation d’un projet"
+        },
+        "factory": {
+          "label": "Usine",
+          "help": "Le chef de chantier qui construit l’app, ticket après ticket"
         }
       }
     }
@@ -1122,6 +1126,7 @@
     "projects": "Projets",
     "budget": "Budget",
     "releases": "Livraisons",
+    "factory": "Usine",
     "home": "Accueil",
     "system": "Système",
     "search": "Rechercher"
@@ -1693,11 +1698,13 @@
     "sessionsTitle": "Les sessions de Jarvis au travail en ce moment ; un clic pour toutes les voir",
     "setupOf": "{{name}}",
     "discussionOf": "{{name}}",
+    "factoryOf": "{{name}}",
     "kinds": {
       "discussion": "Discussion",
       "ticket": "Ticket",
       "release": "Livraison",
-      "setup": "Fondation"
+      "setup": "Fondation",
+      "factory": "Usine"
     },
     "openSessions": "Sessions ouvertes",
     "noSession": "Aucune session ouverte.",
@@ -1739,5 +1746,33 @@
       "newName": "Nom du dossier",
       "create": "Créer"
     }
+  }
+,
+  "factory": {
+    "inside": "Dans l'usine",
+    "canEnter": "Peuvent entrer",
+    "none": "Aucun projet.",
+    "start": "Lancer l'usine",
+    "needsFoundation": "Termine la mise en place d'abord",
+    "on": "En marche",
+    "paused": "En pause",
+    "stopped": "Arrêtée",
+    "budgetReached": "budget atteint",
+    "pausedByYou": "mise en pause par toi",
+    "of": "sur",
+    "budget": "Budget",
+    "budgetTitle": "Ce que l'usine peut dépenser sur ce projet, en dollars, au prix de l'API",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "seeManager": "Voir le chef de chantier",
+    "manager": "Chef de chantier",
+    "managerAsleep": "Le chef de chantier dort : Jarvis le réveille quand un de ses tickets bouge.",
+    "map": "La carte",
+    "noMap": "Le chef de chantier n'a pas encore écrit sa carte.",
+    "tickets": "Ses tickets",
+    "noTickets": "Aucun ticket pour l'instant.",
+    "notifyBudgetTitle": "Usine en pause · {{name}}",
+    "notifyBudgetBody": "Le budget de {{budget}} $ est atteint. Reprends-la depuis la page Usine."
   }
 }

@@ -181,7 +181,7 @@ export type Memory = {
 /** An open Jarvis session, as the footer lists it: what it is, where a click leads, whether it works now. */
 export type FooterSession = {
   key: string
-  kind: 'ticket' | 'release' | 'setup' | 'discussion'
+  kind: 'ticket' | 'release' | 'setup' | 'discussion' | 'factory'
   /** where a click leads: the ticket's id, the release's id, the project's path, the discussion's session */
   target: string
   project: string

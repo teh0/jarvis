@@ -49,6 +49,7 @@ import {
   GitRepo as CGitRepo,
   Home as CHome,
   Image as CImage,
+  Industry as CIndustry,
   ImageCopy as CImageCopy,
   InProgress as CInProgress,
   Information as CInformation,
@@ -170,6 +171,7 @@ export const Ellipsis = icon(COverflowMenuHorizontal)
 export const ExternalLink = icon(CLaunch)
 export const Eye = icon(CView)
 export const EyeOff = icon(CViewOff)
+export const Factory = icon(CIndustry)
 export const FileJson = icon(CJson)
 export const FileText = icon(CDocument)
 export const Folder = icon(CFolder)

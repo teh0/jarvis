@@ -970,6 +970,28 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         drop table if exists project_setup;
       `),
   },
+  {
+    // The factory (Theo, 2026-10-18): a site manager session builds the app ticket after ticket
+    // while the person is away. A ticket it wrote says so (`origin`), with the last move it was
+    // told of (`origin_seen`, a `life_at`); a project says whether its factory runs, why it
+    // paused, and what it may spend (USD, measured as the API would bill). The site manager's
+    // sessions are kept, to add up what the factory cost.
+    name: 'the factory: its tickets, its state per project, its sessions',
+    run: (d) => {
+      addColumn(d, 'ticket', 'origin', "text not null default ''")
+      addColumn(d, 'ticket', 'origin_seen', "text not null default ''")
+      addColumn(d, 'project', 'factory', "text not null default ''")
+      addColumn(d, 'project', 'factory_reason', "text not null default ''")
+      addColumn(d, 'project', 'factory_budget', 'real not null default 50')
+      d.exec(`
+        create table if not exists factory_session (
+          session    text primary key,
+          project    text not null,
+          started_at text not null
+        );
+      `)
+    },
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */
@@ -1550,6 +1572,41 @@ export function setDriver(id: string, driver: '' | 'skill'): void {
 /** What the board shows for a ticket the session carries, until the session says otherwise. */
 export function setLife(id: string, state: string, note: string): void {
   open(dbPath()).prepare('update ticket set life_state = ?, life_note = ?, life_at = ? where id = ?').run(state, note, new Date().toISOString(), id)
+}
+
+// ── The factory ─────────────────────────────────────────────────────────────
+
+/** A project's factory: '' stopped, 'on' running, 'paused' (its reason: 'budget', or the person). */
+export type FactoryRow = { path: string; slug: string; name: string; factory: '' | 'on' | 'paused'; factory_reason: string; factory_budget: number }
+
+export function factoryProjects(): FactoryRow[] {
+  return open(dbPath()).prepare('select path, slug, name, factory, factory_reason, factory_budget from project order by name').all() as FactoryRow[]
+}
+
+export function setFactory(project: string, state: '' | 'on' | 'paused', reason = ''): void {
+  open(dbPath()).prepare('update project set factory = ?, factory_reason = ? where path = ?').run(state, reason, project)
+}
+
+export function setFactoryBudget(project: string, usd: number): void {
+  open(dbPath()).prepare('update project set factory_budget = ? where path = ?').run(usd, project)
+}
+
+/** The tickets the project's site manager wrote, by number. */
+export function factoryTickets(project: string): TicketRow[] {
+  return open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as TicketRow[]
+}
+
+/** The site manager was told of this move: the next wake leaves it out. */
+export function markFactorySeen(id: string, lifeAt: string): void {
+  open(dbPath()).prepare('update ticket set origin_seen = ? where id = ?').run(lifeAt, id)
+}
+
+export function recordFactorySession(session: string, project: string): void {
+  open(dbPath()).prepare('insert or ignore into factory_session (session, project, started_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
+}
+
+export function factorySessions(project: string): string[] {
+  return (open(dbPath()).prepare('select session from factory_session where project = ? order by started_at').all(project) as { session: string }[]).map((r) => r.session)
 }
 
 /** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */

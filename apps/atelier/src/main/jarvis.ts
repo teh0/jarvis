@@ -2,9 +2,9 @@ import { guardrailsRole } from '../shared/demo.js'
 import { FROM_JARVIS, fromJarvis } from '../shared/chat.js'
 
 /**
- * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
- * setup are the same agent, with the same rights and the same tools. The skill it follows makes
- * the job; Jarvis only says where it works, what it is attached to, and how it starts.
+ * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release, the
+ * setup and the factory are the same agent, with the same rights and the same tools. The skill it
+ * follows makes the job; Jarvis only says where it works, what it is attached to, and how it starts.
  *
  * One session stays apart: the cleanup (a few seconds of formatting, in the background).
  */
@@ -13,6 +13,7 @@ import { FROM_JARVIS, fromJarvis } from '../shared/chat.js'
 export type JarvisJob =
   | { kind: 'discussion' }
   | { kind: 'setup' }
+  | { kind: 'factory' }
   | { kind: 'ticket'; number: number | null }
   | { kind: 'release'; id: number }
 
@@ -42,6 +43,12 @@ function jobLines(job: JarvisJob): string[] {
         'in its own folder on the branch jarvis/setup; the person applies it from the setup screen, you never push. Beside the',
         'conversation, the screen draws the project from what you declare with project_sketch.',
         'Your method: the jarvis:foundation skill. Load it after the map and follow it. The foundation is written in English.',
+      ]
+    case 'factory':
+      return [
+        "This session is the project's site manager: it builds the app from its foundation, mockup and brief, ticket",
+        "after ticket, in the project's own folder. Your method: the jarvis:factory skill. Load it after the map and follow it.",
+        'Jarvis wakes you with a message each time one of your tickets moves. You never write the app\'s code yourself.',
       ]
     case 'discussion':
       return [
@@ -133,6 +140,8 @@ function kickoffOf(job: JarvisJob, projectName: string): string {
       return `Ship release ${job.id} of ${projectName}. Load the jarvis:release skill, then release_read.`
     case 'setup':
       return 'Load the jarvis:foundation skill and run it on this project.'
+    case 'factory':
+      return 'Load the jarvis:factory skill and run the factory on this project.'
     case 'discussion':
       return ''
   }
