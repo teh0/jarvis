@@ -109,7 +109,7 @@ describe('Framelink in a session', () => {
     expect(s.servers['figma-acme-session']).toEqual({
       command: 'npx',
       args: ['-y', 'figma-developer-mcp@0.13.2', '--stdio', '--env=/dev/null', '--no-telemetry', '--skip-image-downloads'],
-      env: { FIGMA_API_KEY: '${JARVIS_FIGMA_TOKEN_ACME_SESSION}' },
+      env: { FIGMA_API_KEY: '${JARVIS_FIGMA_TOKEN_ACME_SESSION}', NODE_ENV: 'production' },
     })
     expect(s.env).toEqual({ JARVIS_FIGMA_TOKEN_ACME_SESSION: TOKEN })
 

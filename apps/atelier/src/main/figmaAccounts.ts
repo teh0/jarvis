@@ -125,7 +125,9 @@ export const FRAMELINK_ARGS = [
 export const framelinkServer = (slug: string): Record<string, unknown> => ({
   command: 'npx',
   args: [...FRAMELINK_ARGS],
-  env: { FIGMA_API_KEY: `\${${tokenVarOf(slug)}}` },
+  // NODE_ENV: a development Jarvis passes its own on, and Framelink then writes its debug logs into
+  // the session's folder — the person's repo.
+  env: { FIGMA_API_KEY: `\${${tokenVarOf(slug)}}`, NODE_ENV: 'production' },
 })
 
 /**
