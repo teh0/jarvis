@@ -391,7 +391,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
+      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -467,6 +467,11 @@ const TOOLS = [
             },
             required: ['header', 'question'],
           },
+        },
+        wait: {
+          type: 'boolean',
+          description:
+            "false: the card stays for the person and you go on; their answer comes back to you later as a message — for a session that must not stop, like the factory's. Otherwise you wait.",
         },
       },
       required: ['questions'],
@@ -1157,11 +1162,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!FOLDER) return textResult("Jarvis didn't say where to drop the questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
+      // Kept (`later`): the card outlives this session, and Jarvis brings the answer back as a message.
+      const later = a.wait === false
       writeFileSync(
         join(FOLDER, `ask-${qid}.json`),
-        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a }),
+        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a, ...(later ? { later: true } : {}) }),
         'utf8',
       )
+      if (later) return textResult('Asked: the card waits for the person; their answer will wake you.')
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??

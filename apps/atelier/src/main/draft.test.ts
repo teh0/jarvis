@@ -7,6 +7,11 @@ import {
   busySessions,
   create,
   ATELIER_SERVER_TIMEOUT_MS,
+  answeredKeptAsks,
+  clearAsks,
+  dropAsk,
+  replyAsk,
+  sweepAsks,
   SESSION_ENV,
   folderOf,
   init,
@@ -118,6 +123,39 @@ describe('the questions of a closed session', () => {
     expect(pendingAsks('t4', new Set(['tuee'])).map((a) => a.qid)).toEqual(['b'])
     expect(existsSync(join(folderOf('t4'), 'ask-a.json'))).toBe(false)
     expect(existsSync(join(folderOf('t4'), 'ask-b.json'))).toBe(true)
+  })
+})
+
+describe('a kept question (`ask` with `wait: false`)', () => {
+  beforeEach(() => {
+    init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
+    create('t5')
+  })
+
+  const writeKept = (qid: string): void =>
+    writeFileSync(
+      join(folderOf('t5'), `ask-${qid}.json`),
+      JSON.stringify({ session_id: 'partie', tool_name: 'ask', tool_input: { questions: [{ header: 'Nom', question: 'Quel nom ?' }] }, later: true }),
+    )
+
+  it('outlives its session and Jarvis’s restart, until answered', () => {
+    writeKept('a')
+    clearAsks('t5', 'partie')
+    expect(pendingAsks('t5', new Set(['partie']))).toMatchObject([{ qid: 'a', later: true }])
+    sweepAsks()
+    expect(pendingAsks('t5').map((a) => a.qid)).toEqual(['a'])
+  })
+
+  it('once answered, gives back its answer alone, and goes when dropped', () => {
+    writeKept('a')
+    expect(answeredKeptAsks('t5')).toEqual([])
+    replyAsk('t5', 'a', 'Ritmo')
+    sweepAsks()
+    expect(pendingAsks('t5')).toEqual([])
+    expect(answeredKeptAsks('t5')).toEqual([{ qid: 'a', questions: ['Quel nom ?'], answer: 'Ritmo' }])
+    dropAsk('t5', 'a')
+    expect(answeredKeptAsks('t5')).toEqual([])
+    expect(existsSync(join(folderOf('t5'), 'ask-a.json'))).toBe(false)
   })
 })
 

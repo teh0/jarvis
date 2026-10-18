@@ -157,6 +157,8 @@ export type Ask = {
   qid: string
   /** the session that asked the question */
   session: string
+  /** kept (`ask` with `wait: false`): it outlives its session, and its answer comes back as a message */
+  later?: boolean
   questions: {
     /** the question ALONE, one interrogative sentence */
     question: string

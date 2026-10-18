@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -79,5 +79,14 @@ describe('the factory’s site manager', () => {
     await session.close()
     expect(r.isError).toBe(true)
     expect(r.text).toContain('holds the simulator')
+  }, 20_000)
+
+  it('asks without waiting: the card is kept for the person, the tool returns at once', async () => {
+    const r = await callTool(manager, 'ask', { wait: false, questions: [{ header: 'Paiement', question: 'Stripe ou RevenueCat ?' }] })
+    expect(r.text).toBe('Asked: the card waits for the person; their answer will wake you.')
+    const file = readdirSync(folder).find((n) => n.startsWith('ask-') && n.endsWith('.json'))
+    const d = JSON.parse(readFileSync(join(folder, file ?? ''), 'utf8'))
+    expect(d.later).toBe(true)
+    expect(d.tool_input.questions[0].question).toBe('Stripe ou RevenueCat ?')
   }, 20_000)
 })
