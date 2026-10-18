@@ -391,7 +391,8 @@ les pages et appareils qu'une session montre).
 - **Le simulateur** : sans appareil à l'écran, l'onglet propose « Lancer le simulateur iOS » (ou
   Android) — Jarvis démarre lui-même la diffusion (serve-sim, serve-emu) et l'arrête en quittant. Une
   session l'ouvre de même par `device`, depuis n'importe quelle session, ticket ou non.
-- Un ticket l'ouvre la première fois sur son avancement. Sa largeur se tire par son bord gauche et se retient.
+- Un ticket l'ouvre la première fois sur son avancement. Sa largeur se tire par son bord gauche et se retient ;
+  « Agrandir », à côté de sa croix, lui donne 60 % de l'écran (le trajet d'une livraison, une page, un diff), un second clic la remet.
 
 **Discussion** — `Chat.tsx`. Sous l'en-tête, la conversation sur toute la largeur ; ses Modifs (ce qui
 attend dans le dossier du projet, compté sur l'onglet) et les pages de ses liens sont dans la zone

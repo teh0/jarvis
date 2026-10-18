@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { Globe, Loader2, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { Globe, Loader2, Maximize2, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Tab } from '@/components/design/tabs'
 import Browser from './Browser'
@@ -21,7 +21,7 @@ export type ToolView = { id: string; name: string; Icon: LucideIcon; count?: num
 /** A page opened in the area itself: a web page, or a device's stream. */
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 type Scope = { pages: Page[]; active: string | null }
-type Saved = { open: boolean; width: number; scopes: Record<string, Scope> }
+type Saved = { open: boolean; width: number; wide?: boolean; scopes: Record<string, Scope> }
 
 const KEY = 'jarvis.tools'
 const MIN = 320
@@ -64,6 +64,9 @@ type Tools = {
   attach: (e: HTMLElement | null) => void
   width: number
   setWidth: (w: number) => void
+  /** « Agrandir »: the area takes most of the screen (a release's drawing, a page, a diff) */
+  wide: boolean
+  setWide: (v: boolean) => void
 }
 
 const Ctx = createContext<Tools | null>(null)
@@ -169,7 +172,9 @@ export function ToolsProvider({ scope: base, children }: { scope: string; childr
     slot,
     attach: setSlot,
     width: saved.width,
-    setWidth: (w) => setSaved((x) => ({ ...x, width: w })),
+    setWidth: (w) => setSaved((x) => ({ ...x, width: w, wide: false })),
+    wide: saved.wide === true,
+    setWide: (v) => setSaved((x) => ({ ...x, wide: v })),
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
@@ -257,7 +262,7 @@ const hostOf = (url: string): string => {
  */
 export function ToolArea(): React.JSX.Element {
   const tools = useTools()
-  const { width, setWidth, attach } = tools
+  const { width, setWidth, attach, wide, setWide } = tools
   const [dragging, setDragging] = useState(false)
   // The tab in front is always in sight, even when the row overflows.
   const bar = useRef<HTMLDivElement | null>(null)
@@ -281,7 +286,8 @@ export function ToolArea(): React.JSX.Element {
   })
   const drag = (e: React.PointerEvent): void => {
     const x0 = e.clientX
-    const w0 = width
+    // Dragged from wide, it starts from where it stands.
+    const w0 = wide ? Math.round(window.innerWidth * 0.6) : width
     setDragging(true)
     const move = (m: PointerEvent): void => setWidth(Math.round(Math.min(window.innerWidth * 0.7, Math.max(MIN, w0 + x0 - m.clientX))))
     const up = (): void => {
@@ -296,7 +302,7 @@ export function ToolArea(): React.JSX.Element {
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
 
   return (
-    <aside style={{ width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l bg-surface-panneau', !tools.open && 'hidden')}>
+    <aside style={{ width: wide ? '60%' : width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l bg-surface-panneau', !tools.open && 'hidden')}>
       <div className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize" onPointerDown={drag} />
       {/* A page under the pointer would swallow the drag. */}
       {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
@@ -322,6 +328,17 @@ export function ToolArea(): React.JSX.Element {
             <Plus className="size-3.5" />
           </Button>
         </div>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className={cn('ml-1.5 shrink-0 self-center text-muted-foreground', wide && 'bg-accent text-foreground')}
+          title={wide ? t('toolArea.narrow') : t('toolArea.widen')}
+          aria-label={wide ? t('toolArea.narrow') : t('toolArea.widen')}
+          aria-pressed={wide}
+          onClick={() => setWide(!wide)}
+        >
+          <Maximize2 className="size-3.5" />
+        </Button>
         <Button variant="ghost" size="icon-xs" className="mx-1.5 shrink-0 self-center text-muted-foreground" title={`${t('toolArea.close')} (⌘\\)`} aria-label={t('toolArea.close')} onClick={() => tools.setOpen(false)}>
           <X className="size-3.5" />
         </Button>

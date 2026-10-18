@@ -382,6 +382,8 @@
     "simulator": "Simulateur",
     "open": "Ouvrir la zone d’outils",
     "close": "Fermer la zone d’outils",
+    "widen": "Agrandir",
+    "narrow": "Remettre à sa largeur",
     "newPage": "Nouvelle page",
     "noDevice": "Aucun appareil à l’écran. Jarvis le démarre, et l’arrête quand tu le quittes ; une session l’ouvre aussi quand elle lance l’app.",
     "deviceStarting": "L’appareil démarre…",
