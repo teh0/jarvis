@@ -1,5 +1,4 @@
-import { useRef } from 'react'
-import { BEND_DEFAULTS, MetalFx, useMetalBend, type MetalFxReflectionTarget } from 'metal-fx'
+import { MetalFx, type MetalFxReflectionTarget } from 'metal-fx'
 import { useTheme } from '@/components/theme'
 
 /**
@@ -10,11 +9,9 @@ import { useTheme } from '@/components/theme'
  */
 export function Metal({ children, reflect = [] }: { children: React.ReactElement; /** neighbours that catch its light */ reflect?: MetalFxReflectionTarget[] }): React.JSX.Element {
   const { theme } = useTheme()
-  // The ring leans toward the pointer as it comes near, like a magnet (the page's « cursor that bends the ring »).
-  const ring = useRef<HTMLDivElement>(null)
-  useMetalBend(ring, () => ({ ...BEND_DEFAULTS, applyTo: 'all' }))
+  // It never moves under the pointer (tried, Theo 2026-10-18: « pas si fan »): only the liquid flows.
   return (
-    <MetalFx ref={ring} preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
+    <MetalFx preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
       {children}
     </MetalFx>
   )
