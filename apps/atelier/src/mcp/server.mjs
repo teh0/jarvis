@@ -173,6 +173,8 @@ const factoryDemo = () => {
   if (PHASE !== 'ticket' || db.prepare('select origin from ticket where id = ?').get(TICKET)?.origin !== 'factory') return null
   const d = db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET)
   if (!d) return null
+  // One AI demo at a time (main/demo.ts): two would fight over the simulator.
+  if (db.prepare("select id from demo where state = 'running'").get()) return 'busy'
   db.prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?").run(now(), SESSION ?? '', d.id)
   return runningDemo()
 }
@@ -1426,6 +1428,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'demo_step': {
       const d = runningDemo() ?? factoryDemo()
+      if (d === 'busy')
+        return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then report this step again.", true)
       if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)

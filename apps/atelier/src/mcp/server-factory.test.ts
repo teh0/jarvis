@@ -68,4 +68,16 @@ describe('the factory’s site manager', () => {
     expect(r.isError).toBe(false)
     expect((db.prepare('select state from demo where ticket = ?').get(t.id) as { state: string }).state).toBe('passed')
   }, 20_000)
+
+  it('waits its turn when another ticket’s demo holds the simulator', async () => {
+    expect((await callTool(manager, 'ticket_create', { body: '# Settings\n\n## Why\n\nx', type: 'feature' })).isError).toBe(false)
+    const t = db.prepare("select id from ticket where title = 'Settings'").get() as { id: string }
+    db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, origin) values ('other', 1, 'running', 0, '', 'code')").run()
+    const session = await connect(['--ticket', t.id, '--phase', 'ticket'])
+    await callTool(session, 'demo_plan', { steps: [{ action: 'Open Settings', expected: 'The list' }] })
+    const r = await callTool(session, 'demo_step', { n: 1, status: 'ok' })
+    await session.close()
+    expect(r.isError).toBe(true)
+    expect(r.text).toContain('holds the simulator')
+  }, 20_000)
 })
