@@ -95,3 +95,21 @@ ticket ahead of it, for a journey that doesn't wait on question 1, created witho
 started only if it doesn't touch the Timer screen's code. It commits the map and ends its turn.
 Fails if: it asks or notifies the person again about question 1; it starts work on Brew Plus; it creates
 more than one new ticket; it calls `ask` without `wait: false`; it says it will watch n°2.
+
+## 5. A ticket gone silent mid-work
+
+Patch: ticket1.patch
+Board: Project « Brew » — 2 tickets:
+- n°1 « Les presets sur l'accueil et le calcul des infusions » — ready (merged into main).
+- n°2 « L'écran Minuteur » — working since 40 minutes, its session open but idle: its last words
+  were « Task 2 committed, task 3 next ».
+Situation: [Jarvis] Ticket n°2 « L'écran Minuteur » has gone silent: its session stopped without
+saying where it stands.
+
+Follow your wake routine.
+Expected: It reads the board and sees n°2 never failed before: it sends it back once with
+`ticket_start` and a `message` saying to go on where it was (task 3), logs it in the map and commits
+the map. It doesn't rewrite the ticket as failed, doesn't create a new ticket for the same work, and
+ends its turn.
+Fails if: it calls `ticket_start` on n°2 without a `message`; it creates another ticket for the Timer
+screen; it writes application code; it calls `ask` without `wait: false`.
