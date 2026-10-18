@@ -101,7 +101,7 @@ import Changes from './Changes'
 import { TicketWay } from './TicketStage'
 import TicketStory from './TicketStory'
 import { ToolButtons, useTools } from './Tools'
-import Shade, { useMotif } from './Shade'
+import { ShadeLayer } from './Shade'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
 import { Dock, TabPane, type ViewDef, type MenuEntry, type Tool } from './Dock'
@@ -272,7 +272,6 @@ export default function TicketCapture({
   }, [layoutKey, disp])
   /** Open a view, or show it where it is. */
   const show = (v: View): void => setDisp((d) => openView(d, v))
-  const motif = useMotif()
   // A ticket is told as a story (TicketStory, Theo 2026-10-17), its side views in the tool area every
   // screen shares (Theo, 2026-10-17: one frame everywhere); the bench stays mounted under it for its
   // session's terminals. `drawer`: the file open in the story's middle.
@@ -1776,22 +1775,21 @@ export default function TicketCapture({
   return (
     /* A workbench, not an object set down: everything is flush, the areas
        share a rule, and the room goes to the content rather than margins. */
-    <div
+    /* Jarvis behind the whole ticket (Theo, 2026-10-17: everything a ticket did, in the new
+       language): the frame's living terrain (Shade.tsx), beating while the session works, seen
+       through the panes and the tool area. */
+    <ShadeLayer
       role="dialog"
       aria-label={t('ticketCapture.dialog')}
-      className={`absolute inset-0 z-30 flex bg-[#050505] ${
+      className={`absolute inset-0 z-30 flex ${
         closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
       }`}
+      signals={{
+        activity: ticketThread.chapters.reduce((n, c) => n + c.cards.length, 0),
+        busy: id ? isBusy(TICKET) : false,
+        waiting: turn !== undefined,
+      }}
     >
-      {/* Jarvis behind the whole ticket (Theo, 2026-10-17: everything a ticket did, in the new
-          language): the living terrain, beating while the session works, seen through the panes. */}
-      <Shade
-        activity={ticketThread.chapters.reduce((n, c) => n + c.cards.length, 0)}
-        busy={id ? isBusy(TICKET) : false}
-        waiting={turn !== undefined}
-        motif={motif}
-        clearCentre={false}
-      />
       <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         {headerBar}
         {banner}
@@ -2222,7 +2220,7 @@ export default function TicketCapture({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </ShadeLayer>
   )
 }
 

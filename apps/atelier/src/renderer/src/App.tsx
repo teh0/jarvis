@@ -135,6 +135,7 @@ import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
 import { ToolArea, ToolButtons, ToolsProvider, useTools } from './Tools'
+import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
@@ -384,6 +385,7 @@ export default function App(): React.JSX.Element {
   const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases', 'factory'].includes(page)
   return (
     <ToolsProvider scope={scope}>
+    <ShadeFrameProvider>
     <ScreenPages scope={scope} />
     <div className="relative flex h-full flex-col">
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
@@ -481,8 +483,9 @@ export default function App(): React.JSX.Element {
 
             {/* `relative`: a ticket's sheet sits HERE, over the content, and
                 leaves both side panels visible. */}
-            <SidebarInset className="relative min-h-0 overflow-hidden">
-              <div className="h-full overflow-y-auto">
+            <ScreenFrame>
+            <FrameInset>
+              <FramePage>
               {error && (
                 <Alert variant="destructive" className="m-6 w-auto">
                   <AlertTriangle />
@@ -570,7 +573,7 @@ export default function App(): React.JSX.Element {
             />
           )}
 
-              </div>
+              </FramePage>
 
               {/* The dialog phrases the request; the ticket screen works on
                   it. We land straight in the latter, its cleanup session
@@ -623,8 +626,9 @@ export default function App(): React.JSX.Element {
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
               {bare && <ToolButtons className="absolute top-2 right-3 z-10" />}
-            </SidebarInset>
+            </FrameInset>
             <ToolArea />
+            </ScreenFrame>
 
           </SidebarProvider>
         )}
@@ -666,6 +670,7 @@ export default function App(): React.JSX.Element {
 
 
     </div>
+    </ShadeFrameProvider>
     </ToolsProvider>
   )
 }
@@ -693,3 +698,30 @@ function ScreenPages({ scope }: { scope: string }): null {
   return null
 }
 
+
+/**
+ * The frame: the screen and the tool area, one terrain under both (Shade.tsx, `ShadeBackdrop`) while
+ * the screen on display asks for it — behind the side panels too, through their glass.
+ */
+function ScreenFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const tools = useTools()
+  // « Agrandir » gives it 60 % of the frame: near enough for where the figure stands.
+  const aside = !tools.open ? 0 : tools.wide ? Math.round(window.innerWidth * 0.6) : tools.width
+  return (
+    <ShadeBackdrop aside={aside} className="flex min-h-0 min-w-0 flex-1">
+      {children}
+    </ShadeBackdrop>
+  )
+}
+
+/** The screen's place: see-through while the terrain is drawn under it. */
+function FrameInset({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const on = useShadeOn()
+  return <SidebarInset className={cn('relative min-h-0 overflow-hidden', on && 'bg-transparent')}>{children}</SidebarInset>
+}
+
+/** The page: out of sight under a screen opened over it (a ticket, a setup), which is see-through. */
+function FramePage({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const covered = useShadeCovered()
+  return <div className={cn('h-full overflow-y-auto', covered && 'invisible')}>{children}</div>
+}

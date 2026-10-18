@@ -33,7 +33,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import { METAL_BUTTON, Metal } from '@/components/design/metal'
-import Shade, { useMotif } from './Shade'
+import { useFrameShade } from './Shade'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -1043,7 +1043,8 @@ function Scene({
   composer: React.ReactNode
   kept: Ask[]
 }): React.JSX.Element {
-  const motif = useMotif()
+  // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
+  useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
@@ -1122,8 +1123,13 @@ function Scene({
     )
 
   return (
-    <div className="relative flex h-full min-h-0 overflow-hidden bg-white text-foreground dark:bg-black">
-      <Shade activity={s.calls.size + s.items.length} busy={s.busy} waiting={ask !== null} motif={motif} />
+    <div className="relative flex h-full min-h-0 overflow-hidden text-foreground">
+      {/* Behind the words the terrain is a quarter of itself: it lives on their two sides. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-black/75"
+        style={{ maskImage: 'linear-gradient(to right, transparent, black 18%, black 82%, transparent)' }}
+      />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* No fade at the top any more (Theo, 2026-10-16): the words scroll up plainly. */}
         <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">

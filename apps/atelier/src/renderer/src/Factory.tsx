@@ -14,7 +14,7 @@ import { PageContainer } from '@/components/design/page'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import ChatThread from './ChatThread'
-import Shade, { useMotif } from './Shade'
+import Shade, { ShadeLayer, useMotif } from './Shade'
 import { TicketLine } from './Release'
 import { dollars } from './SessionUsage'
 import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
@@ -274,7 +274,12 @@ function FactoryProject({
   const project = projects.find((p) => p.path === f.path)
 
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
+    /* Over the overview, in the frame's terrain (Shade.tsx): it beats while a ticket of the project
+       works, behind the conversation and the tool area alike. */
+    <ShadeLayer
+      className="absolute inset-0 z-30 flex flex-col"
+      signals={{ activity: f.tickets.length, busy: f.state === 'on' && f.tickets.some((x) => x.life_state === 'working'), waiting: f.asks.length > 0 }}
+    >
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')} title={t('common.close')}>
           <X className="size-4" />
@@ -312,7 +317,7 @@ function FactoryProject({
       </div>
 
       {/* The site manager's latest session: a fresh one at each wake; asleep, its last one, to read. */}
-      <div className="min-h-0 flex-1 bg-surface-panneau">
+      <div className="min-h-0 flex-1">
         <ChatThread
           key={`${f.key}:${f.session}`}
           chatKey={f.key}
@@ -349,7 +354,7 @@ function FactoryProject({
           </RowGroup>
         </div>
       </ToolPortal>
-    </div>
+    </ShadeLayer>
   )
 }
 

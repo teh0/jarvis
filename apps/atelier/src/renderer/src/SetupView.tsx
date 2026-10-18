@@ -17,7 +17,7 @@ import SceneAsk from './SceneAsk'
 import { readable } from './LinkField'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
 import { Card } from '@/components/ui/card'
-import Shade, { useMotif } from './Shade'
+import { ShadeLayer, useFrameShade } from './Shade'
 import { useChat } from './useChat'
 
 /**
@@ -109,7 +109,8 @@ export default function SetupView({
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
-    <div className="dark absolute inset-0 z-30 flex flex-col overflow-hidden bg-[#050505] text-foreground">
+    /* Dark whatever the theme: the frame goes dark with it, its terrain behind the tool area too. */
+    <ShadeLayer className="dark absolute inset-0 z-30 flex flex-col overflow-hidden text-foreground" signals={{ activity: 0, busy: false, waiting: false, dark: true }}>
       <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 px-3">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
@@ -162,7 +163,7 @@ export default function SetupView({
         {session && sketch.chapters.length > 0 && (
           <ToolPortal id="progress">
             {/* The interview's own dark, in the area too. */}
-            <div className="dark flex min-h-0 flex-1 flex-col bg-[#050505] text-foreground">
+            <div className="dark flex min-h-0 flex-1 flex-col text-foreground">
               <Journey chatKey={session.key} project={project.path} sketch={sketch} picked={picked} onPick={setPicked} />
             </div>
           </ToolPortal>
@@ -179,7 +180,7 @@ export default function SetupView({
         )}
       </div>
 
-    </div>
+    </ShadeLayer>
   )
 }
 
@@ -315,7 +316,6 @@ function Interview({
   // What the living terrain reacts to: each thing Jarvis does, whether it works, whether it waits.
   const activity = s.items.reduce((n, x) => n + (x.kind === 'tools' ? x.calls.length : x.kind === 'agent' ? 1 + (x.progress?.tools ?? 0) : 0), 0)
   const first = said.split(/\n\s*\n/)[0] ?? ''
-  const motif = useMotif()
   const ctx = { cwd, links: {}, chatKey, project }
   // The questions already sent, to go back through one by one (Theo, 2026-10-16: no history on
   // screen, « juste pouvoir revenir en arrière »). `look`: the one shown, null for the current one.
@@ -346,11 +346,11 @@ function Interview({
     if (sent.length) setLook(sent.length - 1)
   }
   const canBack = look !== null ? look > 0 : (q !== null && i > 0) || sent.length > 0
+  // Behind, the frame's living terrain (Shade.tsx); it gathers into the figure the AI chose for the question.
+  useFrameShade({ activity, busy: working || done, waiting: q !== null, figure: q?.figure ?? (done ? '🚀' : ''), depth: true, dark: true })
 
   return (
     <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      {/* Behind, the living terrain; it gathers into the figure the AI chose for the question. */}
-      <Shade activity={activity} busy={working || done} waiting={q !== null} motif={motif} clearCentre={false} figure={q?.figure ?? (done ? '🚀' : '')} depth />
       {/* The interview, one question at a time (Theo, 2026-10-16), its choices right there; the ones
           already sent are behind « Précédente ». */}
       {stage && (
