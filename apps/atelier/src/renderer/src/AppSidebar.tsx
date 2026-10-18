@@ -1,4 +1,4 @@
-import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Rocket } from '@/components/design/icons'
+import { Factory, FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Rocket } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +20,7 @@ import { cn } from 'cn'
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'projects' | 'budget' | 'system'
+export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'factory' | 'projects' | 'budget' | 'system'
 
 /** Projects are configuration: they live in settings. This rail carries only
  *  the work. Neutral line icons, one per entry. */
@@ -29,6 +29,7 @@ const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   { id: 'chat', label: t('appSidebar.chat'), Icon: MessagesSquare },
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
+  { id: 'factory', label: t('appSidebar.factory'), Icon: Factory },
   { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
   // The design system, while Jarvis is being built (System.tsx): not in a built app, which reads its
   // files (file:) where the dev window is served (http:).

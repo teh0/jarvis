@@ -308,7 +308,7 @@ terminal :
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Accueil, Discussion, Tickets, Livraisons, Projets, Système, Réglages (Budget retiré, 2026-10-18 : sans usage pour l'instant), puis
+- **La barre latérale ne change jamais** : Accueil, Discussion, Tickets, Livraisons, Usine, Projets, Système, Réglages (Budget retiré, 2026-10-18 : sans usage pour l'instant), puis
   l'historique des discussions (titre généré par Claude Code, icône du projet, filtre par projet,
   « + »), ticket ouvert ou non. Jamais une seconde barre dans la page : Theo, 2026-10-12, sur le
   modèle d'Orca. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
@@ -660,6 +660,15 @@ livrés** (ils ont quitté le board) : une ligne par ticket, sa livraison, sa PR
 ticket.
 Tout vient de `release_progress` : la
 vue ne calcule rien.
+
+**Usine** — `Factory.tsx` (Theo, 2026-10-18) : le chef de chantier construit l'app ticket après ticket
+pendant que tu n'es pas là. La page ne montre que ce qui est propre à l'usine, dans le conteneur de
+page : « Dans l'usine », un cadre par projet — en tête son nom, son `Etat` (En marche ; En pause, en
+attention si le budget est atteint ; Arrêtée), ce qu'il a coûté sur son budget (un champ, en dollars
+au prix de l'API), puis le geste du moment (Pause, Reprendre, Arrêter, « Voir le chef de chantier »
+qui ouvre sa conversation dans la zone d'outils) ; dessous la carte (`.jarvis/factory.md`, écrite par
+le skill, en Markdown) et ses tickets, une ligne chacun qui ouvre le ticket — ils vivent dans Tickets.
+Puis « Peuvent entrer » : « Lancer l'usine », grisé avec « Termine la mise en place d'abord » sans fondation.
 
 **Mémoire** — un onglet de la page projet, à côté de Décisions : ce que les sessions ont retenu en
 travaillant (la mémoire de Claude Code, une par projet, partagée par toutes ses sessions). Le motif

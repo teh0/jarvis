@@ -7,6 +7,7 @@ import AppSidebar, { type Page } from './AppSidebar'
 import Home from './Home'
 import Footer from './Footer'
 import { Releases } from './Release'
+import Factory from './Factory'
 import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -376,7 +377,7 @@ export default function App(): React.JSX.Element {
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
   // The screens without a header of their own get the tool buttons at the top right.
-  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases'].includes(page)
+  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases', 'factory'].includes(page)
   return (
     <ToolsProvider scope={scope}>
     <ScreenPages scope={scope} />
@@ -488,6 +489,11 @@ export default function App(): React.JSX.Element {
           {page === 'releases' && (
             <PageContainer>
               <Releases projects={projects ?? []} onOpenTicket={openTicket} />
+            </PageContainer>
+          )}
+          {page === 'factory' && (
+            <PageContainer>
+              <Factory projects={projects ?? []} onOpenTicket={openTicket} />
             </PageContainer>
           )}
           {page === 'budget' && (
@@ -622,6 +628,7 @@ export default function App(): React.JSX.Element {
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
           if (s.kind === 'release') return setPage('releases')
+          if (s.kind === 'factory') return setPage('factory')
           if (s.kind === 'setup') {
             const p = (projects ?? []).find((x) => x.path === s.target)
             if (p) setSettingUp(p)
