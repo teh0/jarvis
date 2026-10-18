@@ -30,6 +30,9 @@ task's "For the builder" block has the files, the tests and the commands.
   commits. Only the task's files: anything a command changed on its own (a lock file, a
   generated file), put it back.
 
+To see your change on a simulator or an emulator, load the jarvis:simulator skill first: the device
+then shows in Jarvis, beside the person's work, not in a window of its own.
+
 A test that breaks when you didn't expect it: find the cause with the jarvis:debug skill before
 changing anything. Two fixes that didn't hold mean you're guessing: report BLOCKED.
 
