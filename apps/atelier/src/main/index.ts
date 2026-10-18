@@ -1996,7 +1996,8 @@ app.whenReady().then(() => {
           life_note: t.life_note ?? '',
           life_at: t.life_at ?? null,
           origin_seen: t.origin_seen ?? '',
-          alive: live.has(termKey(t.id, TICKET)),
+          // Mid-turn, not merely open: a chat whose turn ended on an error stays open, and idle.
+          alive: chat.isOpen(termKey(t.id, TICKET)) ? chat.isBusy(termKey(t.id, TICKET)) : live.has(termKey(t.id, TICKET)),
         })),
         Date.now(),
       )

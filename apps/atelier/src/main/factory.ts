@@ -18,13 +18,17 @@ export type FactoryTicket = {
   /** the last `life_at` the site manager was told of */
   origin_seen: string
   /** its session runs */
+  /** its session is mid-turn (a chat open but idle is not) */
   alive: boolean
 }
 
 /** A move the site manager is told of: a ticket that needs it, or one that went quiet. */
 export type FactoryMove = { id: string; number: number | null; title: string; state: string; note: string; silent: boolean; at: string }
 
-/** A ticket said to work, whose session stopped this long ago without a word: gone silent. */
+/**
+ * A ticket said to work, whose session stopped this long ago without a word: gone silent. Stopped
+ * means not mid-turn: a turn that ended on an API error leaves its chat open, and idle.
+ */
 export const SILENT_AFTER = 10 * 60_000
 
 /**
