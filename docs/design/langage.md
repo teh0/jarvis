@@ -634,9 +634,10 @@ sous-agents compris : entrée neuve, mise en cache et sortie, chaque message com
 relit tout le contexte, et les compter ferait d'une heure de travail des millions qui ne disent
 rien. La fenêtre de contexte reste dans la jauge : `contexte 97 k / 200 k`.
 
-**Livraison** — la vue d'une mise en prod se lit sans le terminal (Theo, 2026-10-14) : sous
-l'en-tête, la bande des étapes sur toute la largeur (Lire, Rassembler, Vérifier, Plan validé,
-Fusion, Mise en ligne, Livrée), chacune avec son icône d'état et quelques mots ou son heure ; au
+**Livraison** — la vue d'une mise en prod se lit sans le terminal (Theo, 2026-10-14), comme un ticket
+(Theo, 2026-10-18) : l'en-tête, la session au centre, et dans la zone d'outils sa **Progression** — la
+fin en une ligne quand il y en a une, puis les étapes l'une sous l'autre (Lire, Rassembler, Vérifier,
+Plan validé, Fusion, Mise en ligne, Livrée), au motif des phases d'un ticket (`Beat`), chacune avec son icône d'état et quelques mots ou son heure ; au
 centre, **le trajet** — les tickets entrent dans la branche de release, qui envoie en ligne les
 parties « avant la fusion », puis la PR de release monte sur `main`, qui envoie les autres. Un
 lien fait est vert et se trace une fois, un lien qui travaille coule (`trajet-flux`), une partie
@@ -648,8 +649,7 @@ ligne) —, les notes de version et ce qui reste à la main dépliables : le ré
 le chat, pas en double. Le schéma est posé sur un **plan de travail** (`Canvas`, comme une frame Figma) : il garde sa
 taille quelle que soit la fenêtre ; on s'y déplace en glissant ou à la molette, on zoome au pincer
 ou ⌘ + molette ; « Ajuster » le recadre. Il s'ouvre ajusté, jamais sous 75 %.
-La session au centre, sous la bande et la fin ; dans la zone d'outils (comme un ticket, Theo
-2026-10-18 : un cadre partout), ouverte la première fois sur le Trajet : **Trajet** (le schéma, s'il y a de quoi dessiner — pas pour une
+La zone s'ouvre la première fois sur la Progression ; suivent **Trajet** (le schéma, s'il y a de quoi dessiner — pas pour une
 livraison d'avant `release_progress` ; ses cartes de tickets ouvrent leur ticket), **Tickets** (une
 ligne par ticket, ce qu'il change, sa PR ; elle ouvre le ticket), **Modifs** : le diff de la PR de release (main avant elle → sa fusion), dans la même vue
 que les Modifs d'un ticket — tous les tickets d'un coup —, et **Récap**, quand la session l'a écrit : tout ce qui est parti, en Markdown libre ;

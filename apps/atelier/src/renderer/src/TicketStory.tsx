@@ -4,7 +4,7 @@ import type { Ask } from '../../shared/entities'
 import type { Chapter } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
-import { StateIcon } from '@/components/design/state'
+import { StateIcon, type StateName } from '@/components/design/state'
 import { FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import ChatThread from './ChatThread'
@@ -272,9 +272,9 @@ function Progress({
 
 /**
  * A chapter of the story: on the thread at the left, its state; its name, the comings and goings;
- * then what it holds.
+ * then what it holds. A release's stages are told with it too (Release.tsx).
  */
-function Beat({
+export function Beat({
   state,
   label,
   passes = 0,
@@ -284,7 +284,7 @@ function Beat({
   onOpen,
   children,
 }: {
-  state: 'pending' | 'active' | 'done'
+  state: StateName
   label: string
   passes?: number
   /** how long the phase took so far, in ms */
@@ -295,7 +295,7 @@ function Beat({
   outcome?: string
   /** opens its tab: the plan, the changes, the demo */
   onOpen?: () => void
-  children: React.ReactNode
+  children?: React.ReactNode
 }): React.JSX.Element {
   return (
     <section className="flex gap-3">

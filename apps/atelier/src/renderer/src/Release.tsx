@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Check, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
 import type { Ask, TicketRow } from '../../shared/entities'
@@ -28,6 +28,7 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
+import { Beat } from './TicketStory'
 import QuestionDialog from './QuestionDialog'
 import Changes from './Changes'
 import type { DiffRange } from '../../shared/types'
@@ -66,14 +67,15 @@ export default function Release({
   const scope = `release:${id}`
   useToolScope(scope)
   useToolViews('release', [
+    { id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo },
     { id: 'journey', name: t('releaseView.tabs.journey'), Icon: Route },
-    { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListTodo, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
+    { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
     { id: 'changes', name: t('releaseView.tabs.changes'), Icon: GitCompare },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
-  // The first time, the area opens on the drawing.
+  // The first time, the area opens on its progress, as a ticket's.
   useEffect(() => {
-    if (tools.scope === scope) tools.revealFirst('journey')
+    if (tools.scope === scope) tools.revealFirst('progress')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tools.scope])
   // The part clicked in the drawing: the recap opens on its section.
@@ -228,13 +230,10 @@ export default function Release({
         )}
         <ToolButtons />
       </div>
-      <StageBand l={l} waiting={pendingAsk !== null} />
-      {l.state !== 'running' && (
-        <div className="shrink-0 border-b px-6 py-3">
-          <Outcome l={l} count={shipping.length} />
-        </div>
-      )}
       <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      <ToolPortal id="progress">
+        <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} />
+      </ToolPortal>
       {(['journey', 'tickets', 'changes', 'recap'] as const).map((v) => (
         <ToolPortal key={v} id={v}>
           {content(v)}
@@ -290,40 +289,23 @@ function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] 
   })
 }
 
-function StageBand({ l, waiting }: { l: ReleaseView; waiting: boolean }): React.JSX.Element {
+/**
+ * A release's progress, in the tool area as a ticket's (Theo, 2026-10-18): how it ended, once it has —
+ * the one line that says it —, then its stages one under the other, told as a ticket's phases (Beat).
+ */
+function Progress({ l, waiting, count }: { l: ReleaseView; waiting: boolean; count: number }): React.JSX.Element {
   const j = journey(l)
   const states = stageStates(l, j, waiting)
   return (
-    <div className="flex shrink-0 items-start border-b px-6 pt-3 pb-2.5">
-      {j.stages.map((stage, i) => {
-        const state = states[i]
-        const note = stage.note || clock(stage.at)
-        const last = i === j.stages.length - 1
-        return (
-          <div key={stage.key} className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <StateIcon state={state} className={cn(last && state === 'done' && 'anim-pop')} />
-              {!last && (
-                <span className="relative h-px flex-1 overflow-hidden bg-border">
-                  {state === 'done' && <span className="absolute inset-0 bg-etat-succes/70" />}
-                  {state === 'active' && <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />}
-                </span>
-              )}
-            </div>
-            <span
-              className={cn(
-                'truncate pr-3 text-ui font-medium',
-                state === 'pending' ? 'text-muted-foreground' : 'text-foreground',
-                state === 'waitingOnYou' && 'text-etat-attention-texte',
-                state === 'error' && 'text-etat-danger-texte',
-              )}
-            >
-              {stage.label}
-            </span>
-            <span className="truncate pr-3 text-note text-muted-foreground">{note || ' '}</span>
-          </div>
-        )
-      })}
+    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
+      {l.state !== 'running' && (
+        <div className="mb-6">
+          <Outcome l={l} count={count} />
+        </div>
+      )}
+      {j.stages.map((stage, i) => (
+        <Beat key={stage.key} state={states[i]} label={stage.label} outcome={stage.note || clock(stage.at)} />
+      ))}
     </div>
   )
 }
