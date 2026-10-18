@@ -58,4 +58,14 @@ describe('the factory’s site manager', () => {
       'Carried by the factory: the person is away. The site manager reads your hand-off.',
     ])
   }, 20_000)
+
+  it('lets a factory ticket play its own AI demo: nobody is there to start it', async () => {
+    const t = db.prepare("select id from ticket where title = 'Login'").get() as { id: string }
+    const session = await connect(['--ticket', t.id, '--phase', 'ticket'])
+    await callTool(session, 'demo_plan', { steps: [{ action: 'Open the app', expected: 'The login screen' }] })
+    const r = await callTool(session, 'demo_step', { n: 1, status: 'ok' })
+    await session.close()
+    expect(r.isError).toBe(false)
+    expect((db.prepare('select state from demo where ticket = ?').get(t.id) as { state: string }).state).toBe('passed')
+  }, 20_000)
 })

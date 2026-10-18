@@ -165,6 +165,18 @@ const runningDemo = () =>
   db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
   null
 
+/**
+ * A factory ticket plays its own AI demo (skills/ticket, « When the factory carries it »): nobody is
+ * there to start it, so its first reported step starts the attempt waiting to be tested.
+ */
+const factoryDemo = () => {
+  if (PHASE !== 'ticket' || db.prepare('select origin from ticket where id = ?').get(TICKET)?.origin !== 'factory') return null
+  const d = db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET)
+  if (!d) return null
+  db.prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?").run(now(), SESSION ?? '', d.id)
+  return runningDemo()
+}
+
 const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError })
 
 /**
@@ -1413,7 +1425,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_step': {
-      const d = runningDemo()
+      const d = runningDemo() ?? factoryDemo()
       if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
