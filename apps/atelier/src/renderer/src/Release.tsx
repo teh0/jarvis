@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeftRight, Box, Check, Columns2, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, MessageSquare, RotateCcw, Route, ScrollText, Server, Smartphone, Square, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons } from './Tools'
+import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -29,51 +29,8 @@ import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/setting
 import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
 import QuestionDialog from './QuestionDialog'
-import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import {
-  activatePane,
-  closable,
-  closeView,
-  moveToOtherPane,
-  openView,
-  placeView,
-  readLayout,
-  resizePanes,
-  splitView,
-  toggleSplit,
-  type Layout,
-  type View,
-} from '../../shared/layout'
 import Changes from './Changes'
 import type { DiffRange } from '../../shared/types'
-
-/** A release's views, in tabs and halves with the ticket's logic (shared/layout.ts, Dock.tsx). */
-const RELEASE_VIEWS = ['journey', 'tickets', 'changes', 'recap', 'session'] as const
-type ReleaseViewName = (typeof RELEASE_VIEWS)[number]
-const releaseLayout = (): Layout => ({
-  panes: [
-    { tabs: ['journey', 'tickets', 'changes', 'recap'], active: 'journey' },
-    { tabs: ['session'], active: 'session' },
-  ],
-  focus: 0,
-  size: 64,
-  closed: [],
-  known: [],
-})
-const LAYOUT_KEY = 'jarvis.release.layout'
-/** The saved layout, if it only holds a release's views; the session always somewhere. */
-function savedReleaseLayout(): Layout {
-  try {
-    const raw = localStorage.getItem(LAYOUT_KEY)
-    const d = raw ? readLayout(raw) : null
-    if (d && d.panes.every((g) => g.tabs.every((v) => (RELEASE_VIEWS as readonly string[]).includes(v))))
-      return d.panes.some((g) => g.tabs.includes('session')) ? d : openView(d, 'session', 0)
-  } catch {
-    /* private window: the default */
-  }
-  return releaseLayout()
-}
 
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
 
@@ -103,29 +60,22 @@ export default function Release({
   onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
-  const [disp, setDispRaw] = useState<Layout>(savedReleaseLayout)
-  const setDisp = (f: (d: Layout) => Layout): void =>
-    setDispRaw((d) => {
-      const n = f(d)
-      try {
-        localStorage.setItem(LAYOUT_KEY, JSON.stringify(n))
-      } catch {
-        /* not kept */
-      }
-      return n
-    })
-  const [dragging, setDragging] = useState(false)
-  // ⌘\ splits or merges, as on a ticket.
+  // Its side views in the tool area every screen shares (Tools.tsx): the drawing, its tickets, what it
+  // brings to main, the recap; its session in the middle. It has its own pages there, as a ticket has.
+  const tools = useTools()
+  const scope = `release:${id}`
+  useToolScope(scope)
+  useToolViews('release', [
+    { id: 'journey', name: t('releaseView.tabs.journey'), Icon: Route },
+    { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListTodo, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
+    { id: 'changes', name: t('releaseView.tabs.changes'), Icon: GitCompare },
+    { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
+  ])
+  // The first time, the area opens on the drawing.
   useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
-        e.preventDefault()
-        setDisp(toggleSplit)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+    if (tools.scope === scope) tools.revealFirst('journey')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tools.scope])
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -202,42 +152,7 @@ export default function Release({
           ? { state: 'waitingOnYou', label: t('tickets.waitingOnYou') }
           : { state: 'active', label: t('releaseView.running') }
 
-  const show = (v: View): void => setDisp((d) => openView(d, v))
-  const viewDef = (v: View): ViewDef => {
-    const name = t(`releaseView.tabs.${v as ReleaseViewName}`)
-    switch (v) {
-      case 'journey':
-        return { id: v, name, Icon: Route, category: 'document', dimmed: !drawn }
-      case 'tickets':
-        return { id: v, name, Icon: ListTodo, category: 'document', badge: <span className="font-mono text-note text-muted-foreground">{shipping.length}</span> }
-      case 'changes':
-        return { id: v, name, Icon: GitCompare, category: 'document' }
-      case 'recap':
-        return { id: v, name, Icon: ScrollText, category: 'document', dimmed: !l.progress.recap }
-      default:
-        return { id: v, name, Icon: MessageSquare, category: 'tool', keepMounted: true, notice: pendingAsk ? 'waitingOnYou' : undefined }
-    }
-  }
-  const openSet = new Set(disp.panes.flatMap((g) => g.tabs))
-  const viewMenu = (v: View): MenuEntry[][] => [
-    [{ key: 'fermer', name: t('ticketCapture.close'), Icon: X, shortcut: '⌘W', disabled: !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) }],
-    disp.panes.length === 2
-      ? [
-          { key: 'deplacer', name: t('ticketCapture.menu.moveToOther'), Icon: ArrowLeftRight, run: () => setDisp((d) => moveToOtherPane(d, v)) },
-          { key: 'fusionner', name: t('ticketCapture.menu.merge'), Icon: Square, shortcut: '⌘\\', run: () => setDisp(toggleSplit) },
-        ]
-      : [
-          {
-            key: 'scinder',
-            name: t('ticketCapture.splitRight'),
-            Icon: Columns2,
-            shortcut: '⌘\\',
-            disabled: splitView(disp, v, 'right') === disp,
-            run: () => setDisp((d) => splitView(d, v, 'right')),
-          },
-        ],
-  ]
-  const content = (v: View): React.ReactNode => {
+  const content = (v: 'journey' | 'tickets' | 'changes' | 'recap'): React.ReactNode => {
     switch (v) {
       case 'journey':
         return drawn ? (
@@ -250,7 +165,7 @@ export default function Release({
               l.progress.recap
                 ? (name) => {
                     setPart(name)
-                    show('recap')
+                    tools.reveal('recap')
                   }
                 : undefined
             }
@@ -264,60 +179,37 @@ export default function Release({
         return <ReleaseChanges id={id} />
       case 'recap':
         return l.progress.recap ? <Recap text={l.progress.recap} part={part} /> : <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noRecap')}</p>
-      default:
-        return (
-          <div className="min-h-0 flex-1 bg-surface-panneau">
-            <ChatThread
-              key={l.alive ? 'live' : 'closed'}
-              chatKey={RELEASE_TERMINAL_KEY(id)}
-              project={l.project}
-              cwd={l.worktree}
-              folder={draftFolder}
-              ask={pendingAsk}
-              closed={l.session}
-              onOpenInside={(u) => window.open(u, '_blank')}
-              footer={
-                l.alive ? undefined : (
-                  <div className="flex flex-col items-start gap-2 border-t p-3">
-                    <p className="text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
-                    {l.session && (
-                      <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" disabled={resuming} onClick={resume}>
-                        <RotateCcw className="size-3.5" />
-                        {t('releaseView.resume')}
-                      </Button>
-                    )}
-                    {resumeError && <p className="text-note text-etat-danger-texte">{resumeError}</p>}
-                  </div>
-                )
-              }
-            />
-          </div>
-        )
     }
   }
-  const tabPane = (i: number): React.ReactNode => (
-    <TabPane
-      pane={disp.panes[i]}
-      focus={disp.focus === i}
-      isSplit={disp.panes.length === 2}
-      defs={viewDef}
-      allViews={RELEASE_VIEWS.map(viewDef)}
-      openViews={openSet}
-      closable={(v) => closable(disp, v)}
-      dragging={dragging}
-      setDragging={setDragging}
-      activate={(v) => setDisp((d) => activatePane(d, i, v))}
-      open={(v) => setDisp((d) => openView(d, v, i))}
-      close={(v) => setDisp((d) => closeView(d, v))}
-      place={(v, k) => setDisp((d) => placeView(d, v, i, k))}
-      split={(v, side) => setDisp((d) => splitView(d, v, side))}
-      toggleSplit={() => setDisp(toggleSplit)}
-      reset={() => setDisp(() => releaseLayout())}
-      menu={viewMenu}
-      content={content}
-    />
+  // The session, in the middle: what it says and does, its questions in the thread.
+  const session = (
+    <div className="min-h-0 flex-1 bg-surface-panneau">
+      <ChatThread
+        key={l.alive ? 'live' : 'closed'}
+        chatKey={RELEASE_TERMINAL_KEY(id)}
+        project={l.project}
+        cwd={l.worktree}
+        folder={draftFolder}
+        ask={pendingAsk}
+        closed={l.session}
+        onOpenInside={(u) => tools.openUrl(u)}
+        footer={
+          l.alive ? undefined : (
+            <div className="flex flex-col items-start gap-2 border-t p-3">
+              <p className="text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
+              {l.session && (
+                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" disabled={resuming} onClick={resume}>
+                  <RotateCcw className="size-3.5" />
+                  {t('releaseView.resume')}
+                </Button>
+              )}
+              {resumeError && <p className="text-note text-etat-danger-texte">{resumeError}</p>}
+            </div>
+          )
+        }
+      />
+    </div>
   )
-
   return (
     <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
@@ -342,25 +234,12 @@ export default function Release({
           <Outcome l={l} count={shipping.length} />
         </div>
       )}
-      <ResizablePanelGroup
-        orientation="horizontal"
-        className="min-h-0 flex-1"
-        onLayoutChanged={(x, meta) => {
-          if (meta.isUserInteraction && typeof x.gauche === 'number' && disp.panes.length === 2) setDisp((d) => resizePanes(d, x.gauche))
-        }}
-      >
-        <ResizablePanel id="gauche" defaultSize={disp.panes.length === 2 ? String(disp.size) : '100'} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
-          {tabPane(0)}
-        </ResizablePanel>
-        {disp.panes.length === 2 && (
-          <>
-            <ResizableHandle />
-            <ResizablePanel id="droite" defaultSize={String(100 - disp.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
-              {tabPane(1)}
-            </ResizablePanel>
-          </>
-        )}
-      </ResizablePanelGroup>
+      <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      {(['journey', 'tickets', 'changes', 'recap'] as const).map((v) => (
+        <ToolPortal key={v} id={v}>
+          {content(v)}
+        </ToolPortal>
+      ))}
 
       {/* One question, alone, with all the room; keeping an answer opens the next one of the round. */}
       {openAsk &&

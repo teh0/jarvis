@@ -59,6 +59,7 @@ type Tools = {
   /** where a page went by itself (a click in it, an address typed) */
   moved: (scope: string, id: string, url: string) => void
   register: (owner: string, views: ToolView[]) => void
+  name: (scope: string | null) => void
   slot: HTMLElement | null
   attach: (e: HTMLElement | null) => void
   width: number
@@ -73,7 +74,11 @@ export function useTools(): Tools {
   return c
 }
 
-export function ToolsProvider({ scope, children }: { scope: string; children: React.ReactNode }): React.JSX.Element {
+export function ToolsProvider({ scope: base, children }: { scope: string; children: React.ReactNode }): React.JSX.Element {
+  // A screen App doesn't know of (a release, opened inside its page) names itself with `useToolScope`;
+  // a screen App does know (a ticket opened over it) still wins.
+  const [named, setNamed] = useState<string | null>(null)
+  const scope = base === 'global' && named ? named : base
   const [saved, setSaved] = useState<Saved>(load)
   const [owned, setOwned] = useState<Record<string, ToolView[]>>({})
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -160,6 +165,7 @@ export function ToolsProvider({ scope, children }: { scope: string; children: Re
       }),
     moved: (s, id, url) => edit(s, (c) => ({ ...c, pages: c.pages.map((p) => (p.id === id && p.url !== url ? { ...p, url } : p)) })),
     register: (owner, l) => setOwned((x) => ({ ...x, [owner]: l })),
+    name: setNamed,
     slot,
     attach: setSlot,
     width: saved.width,
@@ -167,6 +173,16 @@ export function ToolsProvider({ scope, children }: { scope: string; children: Re
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
+}
+
+/** A screen App doesn't know of names itself while it's on display: its pages are its own. */
+export function useToolScope(scope: string): void {
+  const { name } = useTools()
+  useEffect(() => {
+    name(scope)
+    return () => name(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scope])
 }
 
 /** A screen's side views: shown in the area while the screen is on display. */
