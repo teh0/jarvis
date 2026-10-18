@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { journeyStateOf, journeysOf } from './factoryMap'
+import { journeyStateOf, journeysOf, managerLine } from './factoryMap'
 
 describe('journeyStateOf', () => {
   it('reads the closed vocabulary, in English or French, and keeps the phrase after it', () => {
@@ -79,5 +79,14 @@ describe('journeysOf', () => {
     expect(journeysOf('# Factory\n\nNothing yet.')).toBeNull()
     expect(journeysOf('## Journeys\n\nNot written yet.\n\n## Log\n\n| a | b |\n|---|---|\n| 1 | 2 |')).toBeNull()
     expect(journeysOf('## Journeys\n\n| # | Screens |\n|---|---|\n| 1 | Home |')).toBeNull()
+  })
+})
+
+describe('managerLine', () => {
+  it('follows the factory state: nothing while it works, asleep while on, paused, stopped', () => {
+    expect(managerLine('on', true)).toBe('none')
+    expect(managerLine('on', false)).toBe('asleep')
+    expect(managerLine('paused', false)).toBe('paused')
+    expect(managerLine('', false)).toBe('stopped')
   })
 })

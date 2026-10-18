@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronRight, MessagesSquare, Pause, Play, ScrollText, Stop, X } from '@/components/design/icons'
+import { ChevronRight, ListChecks, Pause, Play, Route, ScrollText, Stop, X } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -8,48 +8,23 @@ import { lifeBoardState } from '../../shared/board'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { PageContainer } from '@/components/design/page'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import ChatThread from './ChatThread'
-import QuestionCard from './QuestionCard'
 import { TicketLine } from './Release'
 import { dollars } from './SessionUsage'
 import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
-import { journeysOf, type Journey, type JourneyState } from './lib/factoryMap'
+import { journeysOf, managerLine, type Journey, type JourneyState } from './lib/factoryMap'
 
 type FactoryView = Awaited<ReturnType<typeof window.atelier.factory.list>>[number]
 
 /**
- * The screen's new words. They stay here, not in `shared/i18n/fr.json`: the main process bundles
- * that catalogue, and a test Jarvis running from this tree would restart on any change to it.
- */
-const TEXT = {
-  journeys: 'Parcours',
-  done: (n: number, total: number): string => `${n}/${total} parcours`,
-  waiting: (n: number): string => (n === 1 ? 'Une question t’attend' : `${n} questions t’attendent`),
-  noneWaiting: 'Aucune question ne t’attend',
-  questions: (n: number): string => (n === 1 ? '1 question' : `${n} questions`),
-  running: 'En cours',
-  noJourneys: 'Le chef de chantier n’a pas encore écrit ses parcours.',
-  state: {
-    done: 'Fait',
-    running: 'En cours',
-    next: 'À venir',
-    vague: 'Pas encore précis',
-    waiting: 'Attend',
-    blocked: 'Bloqué',
-  },
-}
-
-/**
  * The Usine page (Theo, 2026-10-18): an overview, one row per project in the factory — its journeys
  * as a strip of cells, what runs now, what waits on you, what it cost — then the projects that can
- * enter. A row opens that project's factory over the page, as a release opens over its list: its
- * questions, its journeys one line each; the full map and the site manager's conversation are side
- * views in the tool area.
+ * enter. A row opens that project's factory over the page, as a release opens over its list: the
+ * site manager's conversation in the centre, its journeys, map and tickets in the tool area.
  */
 export default function Factory({
   projects,
@@ -92,9 +67,9 @@ export default function Factory({
           list !== null &&
           inside.length > 0 &&
           (asked > 0 ? (
-            <StateLabel state="waitingOnYou" label={TEXT.waiting(asked)} large ink />
+            <StateLabel state="waitingOnYou" label={t('factory.waiting', { count: asked })} large ink />
           ) : (
-            <span className="text-ui text-muted-foreground">{TEXT.noneWaiting}</span>
+            <span className="text-ui text-muted-foreground">{t('factory.noneWaiting')}</span>
           ))
         }
       >
@@ -159,7 +134,7 @@ const STATE_OF: Record<JourneyState, StateName> = {
   waiting: 'waitingOnYou',
   blocked: 'error',
 }
-const wordOf = (j: Journey): string => (j.vague ? TEXT.state.vague : TEXT.state[j.state])
+const wordOf = (j: Journey): string => (j.vague ? t('factory.journeyState.vague') : t(`factory.journeyState.${j.state}`))
 
 /**
  * The journeys as a strip of square cells, one each: done is filled at the text's ink, what comes
@@ -169,7 +144,7 @@ const wordOf = (j: Journey): string => (j.vague ? TEXT.state.vague : TEXT.state[
 function JourneyStrip({ journeys, live }: { journeys: Journey[]; live: boolean }): React.JSX.Element {
   const done = journeys.filter((j) => j.state === 'done').length
   return (
-    <span className="flex flex-wrap items-center gap-[3px]" role="img" aria-label={TEXT.done(done, journeys.length)}>
+    <span className="flex flex-wrap items-center gap-[3px]" role="img" aria-label={doneOf(done, journeys.length)}>
       {journeys.map((j) => (
         <span
           key={j.number}
@@ -192,6 +167,9 @@ function JourneyStrip({ journeys, live }: { journeys: Journey[]; live: boolean }
 /** « 52,74 $ / 200 $ »: what it cost against its budget, small. */
 const costOf = (f: FactoryView): string => `${dollars(f.cost)} / ${f.budget.toLocaleString('fr-FR')} $`
 
+/** « 5/18 parcours » */
+const doneOf = (done: number, total: number): string => t('factory.doneOf', { done, total })
+
 /** Idents in mono, joined: « RIT-5, RIT-7 ». */
 const Idents = ({ ids }: { ids: string[] }): React.JSX.Element => <span className="font-mono">{ids.join(', ')}</span>
 
@@ -212,7 +190,7 @@ function FactoryRow({ f, onOpen }: { f: FactoryView; onOpen: () => void }): Reac
             <JourneyStrip journeys={journeys} live={f.state === 'on'} />
           </span>
           <span className="shrink-0 font-mono text-note text-muted-foreground">
-            {TEXT.done(journeys.filter((j) => j.state === 'done').length, journeys.length)}
+            {doneOf(journeys.filter((j) => j.state === 'done').length, journeys.length)}
           </span>
         </>
       ) : (
@@ -223,13 +201,13 @@ function FactoryRow({ f, onOpen }: { f: FactoryView; onOpen: () => void }): Reac
           <span className="flex min-w-0 items-center gap-1.5 text-note text-muted-foreground">
             <StateIcon state="inProgress" muted />
             <span className="truncate">
-              {TEXT.running} <Idents ids={running} />
+              {t('factory.running')} <Idents ids={running} />
             </span>
           </span>
         ) : (
           <StateLabel state={s.state} label={s.label} muted={s.state === 'inProgress'} />
         )}
-        {f.asks.length > 0 && <StateLabel state="waitingOnYou" label={TEXT.questions(f.asks.length)} />}
+        {f.asks.length > 0 && <StateLabel state="waitingOnYou" label={t('factory.asks', { count: f.asks.length })} />}
       </span>
       <span className="shrink-0 font-mono text-note text-muted-foreground" title={t('factory.budgetTitle')}>
         {costOf(f)}
@@ -240,9 +218,11 @@ function FactoryRow({ f, onOpen }: { f: FactoryView; onOpen: () => void }): Reac
 }
 
 /**
- * A project's factory, over the page (as a release over its list): the header with its gestures,
- * a line of facts, its questions, its journeys one line each. The map and the site manager's
- * conversation are side views in the tool area.
+ * A project's factory, over the page (as a release over its list), in the frame every screen shares
+ * (Theo, 2026-10-18): the header with its gestures; in the centre, the conversation with the site
+ * manager, as a discussion shows it — its questions as cards in it, a message to it wakes it when it
+ * sleeps; in the tool area, its journeys (open first, with its cost on its budget), the map as the
+ * skill wrote it, and its tickets.
  */
 function FactoryProject({
   f,
@@ -258,16 +238,18 @@ function FactoryProject({
   onAct: (p: Promise<unknown>) => void
 }): React.JSX.Element {
   const journeys = useMemo(() => journeysOf(f.map), [f.map])
-  const running = runningOf(f, journeys)
   const s = stateOf(f)
   const factory = window.atelier.factory
   const tools = useTools()
   useToolViews('factory', [
+    { id: 'journeys', name: t('factory.journeys'), Icon: Route },
     ...(f.map.trim() ? [{ id: 'map', name: t('factory.map'), Icon: ScrollText }] : []),
-    ...(f.session ? [{ id: 'manager', name: t('factory.manager'), Icon: MessagesSquare }] : []),
+    { id: 'tickets', name: t('factory.tickets'), Icon: ListChecks, count: f.tickets.length },
   ])
-  // A question it waits on (it shouldn't: the person is away) in its conversation's card; those it
-  // asked without waiting are at the top of the view.
+  // The first time, the area opens on its journeys.
+  useEffect(() => tools.revealFirst('journeys'), [])
+  // A question it waits on (it shouldn't: the person is away), as a discussion's; those it asked
+  // without waiting are kept cards after it, and the composer still talks to it.
   const [asks, setAsks] = useState<Ask[]>([])
   useEffect(() => {
     setAsks([])
@@ -277,7 +259,7 @@ function FactoryProject({
       if (which === f.folder) setAsks(x.asks)
     })
   }, [f.folder, f.session])
-  const ticketOf = (id: string): TicketRow | undefined => f.tickets.find((x) => shortId(f.name, x.number) === id)
+  const line = managerLine(f.state, f.alive)
   const project = projects.find((p) => p.path === f.path)
 
   return (
@@ -287,15 +269,11 @@ function FactoryProject({
           <X className="size-4" />
         </Button>
         <ProjectIcon project={f.path} name={f.name} size={16} />
-        <span className="truncate text-page font-medium">{f.name}</span>
-        <StateLabel state={s.state} label={s.label} className="ml-2" />
-        <span className="flex-1" />
-        {f.session && (
-          <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => tools.reveal('manager')}>
-            <MessagesSquare className="size-3.5" />
-            {t('factory.manager')}
-          </Button>
-        )}
+        <span className="shrink-0 text-page font-medium">{f.name}</span>
+        {/* Narrow with the area open: its state gives way first, its name never. */}
+        <span className="ml-2 flex min-w-0 flex-1 overflow-hidden" title={s.label}>
+          <StateLabel state={s.state} label={s.label} className="min-w-0 truncate" />
+        </span>
         {f.state === 'on' && (
           <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => onAct(factory.pause(f.path))}>
             <Pause className="size-3.5" />
@@ -321,84 +299,92 @@ function FactoryProject({
         )}
         <ToolButtons />
       </div>
-      {/* The facts: its journeys at a glance, what runs, its cost against its budget. */}
-      <div className="flex min-h-8 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b px-4 py-1.5 text-note text-muted-foreground">
-        {journeys && journeys.length > 0 && (
-          <>
-            <JourneyStrip journeys={journeys} live={f.state === 'on'} />
-            <span className="font-mono">{TEXT.done(journeys.filter((j) => j.state === 'done').length, journeys.length)}</span>
-          </>
-        )}
-        {running.length > 0 && (
-          <span>
-            {TEXT.running} <Idents ids={running} />
-          </span>
-        )}
-        <span className="flex-1" />
-        <Budget f={f} onAct={onAct} />
+
+      {/* The site manager's latest session: a fresh one at each wake; asleep, its last one, to read. */}
+      <div className="min-h-0 flex-1 bg-surface-panneau">
+        <ChatThread
+          key={`${f.key}:${f.session}`}
+          chatKey={f.key}
+          project={f.path}
+          cwd={f.path}
+          folder={f.folder}
+          ask={asks.find((a) => !a.later) ?? null}
+          kept={f.asks}
+          closed={f.alive ? '' : f.session}
+          status={line === 'none' ? undefined : t(line === 'asleep' ? 'factory.managerAsleep' : line === 'paused' ? 'factory.managerPaused' : 'factory.managerStopped')}
+          onSend={f.alive ? undefined : (text) => onAct(window.atelier.startProjectSession(f.path, 'factory', false, text))}
+          onOpenInside={(u) => tools.openUrl(u)}
+          scene
+        />
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <PageContainer>
-          {/* What it asked you without waiting, before anything else: the factory goes on, but it waits on you there. */}
-          {f.asks.length > 0 && (
-            <SettingsSection title={t('factory.questions', { count: f.asks.length })}>
-              <div className="flex flex-col gap-3">
-                {f.asks.map((a) => (
-                  <QuestionCard key={a.qid} ask={a} folderId={f.folder} onSent={() => onAct(Promise.resolve())} />
-                ))}
-              </div>
-            </SettingsSection>
-          )}
-          {journeys ? (
-            <SettingsSection title={TEXT.journeys}>
-              <RowGroup>
-                {journeys.length === 0 && <EmptyRow>{TEXT.noJourneys}</EmptyRow>}
-                {journeys.map((j) => (
-                  <JourneyLine key={j.number} j={j} ticketOf={ticketOf} projectName={f.name} onOpenTicket={onOpenTicket} />
-                ))}
-              </RowGroup>
-            </SettingsSection>
-          ) : (
-            // No journeys table to read: the map as the skill wrote it, and its tickets, as before.
-            <>
-              <SettingsSection title={t('factory.map')}>
-                {f.map.trim() ? <Prose text={f.map} className="mesure" /> : <p className="text-ui text-muted-foreground">{t('factory.noMap')}</p>}
-              </SettingsSection>
-              <SettingsSection title={t('factory.tickets')}>
-                <RowGroup>
-                  {f.tickets.length === 0 && <EmptyRow>{t('factory.noTickets')}</EmptyRow>}
-                  {f.tickets.map((x) => (
-                    <TicketLine key={x.id} ticket={x} project={project} state={ticketState(x)} aside={x.life_note?.split('\n')[0]} onOpen={() => onOpenTicket(x)} />
-                  ))}
-                </RowGroup>
-              </SettingsSection>
-            </>
-          )}
-        </PageContainer>
-      </div>
-
+      <ToolPortal id="journeys">
+        <Journeys f={f} journeys={journeys} onOpenTicket={onOpenTicket} onAct={onAct} />
+      </ToolPortal>
       {f.map.trim() && (
         <ToolPortal id="map">
-          <div className="px-6 py-5">
-            <Prose text={f.map} className="mesure" />
+          <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+            <Prose text={f.map} />
           </div>
         </ToolPortal>
       )}
-      {f.session && (
-        <ToolPortal id="manager">
-          <ChatThread
-            key={`${f.key}:${f.session}`}
-            chatKey={f.key}
-            project={f.path}
-            cwd={f.path}
-            folder={f.folder}
-            ask={asks.find((a) => !a.later) ?? null}
-            closed={f.alive ? '' : f.session}
-            footer={f.alive ? undefined : <p className="border-t px-4 py-3 text-ui text-muted-foreground">{t('factory.managerAsleep')}</p>}
-            onOpenInside={(u) => tools.openUrl(u)}
-          />
-        </ToolPortal>
+      <ToolPortal id="tickets">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+          <RowGroup>
+            {f.tickets.length === 0 && <EmptyRow>{t('factory.noTickets')}</EmptyRow>}
+            {f.tickets.map((x) => (
+              <TicketLine key={x.id} ticket={x} project={project} state={ticketState(x)} onOpen={() => onOpenTicket(x)} />
+            ))}
+          </RowGroup>
+        </div>
+      </ToolPortal>
+    </div>
+  )
+}
+
+/**
+ * The journeys, beside the conversation, as a setup's progression: on top the strip of cells, how
+ * many are done, what runs and what it cost on its budget; then one compact line per journey.
+ */
+function Journeys({
+  f,
+  journeys,
+  onOpenTicket,
+  onAct,
+}: {
+  f: FactoryView
+  journeys: Journey[] | null
+  onOpenTicket: (t: TicketRow) => void
+  onAct: (p: Promise<unknown>) => void
+}): React.JSX.Element {
+  const running = runningOf(f, journeys)
+  const ticketOf = (id: string): TicketRow | undefined => f.tickets.find((x) => shortId(f.name, x.number) === id)
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
+      <div className="flex flex-col gap-2.5">
+        {journeys && journeys.length > 0 && <JourneyStrip journeys={journeys} live={f.state === 'on'} />}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted-foreground">
+          {journeys && journeys.length > 0 && (
+            <span className="font-mono">{doneOf(journeys.filter((j) => j.state === 'done').length, journeys.length)}</span>
+          )}
+          {running.length > 0 && (
+            <span>
+              {t('factory.running')} <Idents ids={running} />
+            </span>
+          )}
+          <span className="flex-1" />
+          <Budget f={f} onAct={onAct} />
+        </div>
+      </div>
+      {journeys === null ? (
+        <p className="text-ui text-muted-foreground">{f.map.trim() ? t('factory.noJourneys') : t('factory.noMap')}</p>
+      ) : (
+        <div className="-mx-2 flex flex-col">
+          {journeys.length === 0 && <p className="px-2 text-ui text-muted-foreground">{t('factory.noJourneys')}</p>}
+          {journeys.map((j) => (
+            <JourneyLine key={j.number} j={j} ticketOf={ticketOf} projectName={f.name} onOpenTicket={onOpenTicket} />
+          ))}
+        </div>
       )}
     </div>
   )
@@ -409,7 +395,10 @@ const Phrase = ({ text }: { text: string }): React.JSX.Element => (
   <>{text.split('`').map((part, k) => (k % 2 ? <span key={k} className="font-mono">{part}</span> : part))}</>
 )
 
-/** A journey, on one line: its state, number and name, its tickets (each opens its page), where it stands. */
+/**
+ * A journey, compact for the narrow area: its state, number, name on one line, its tickets (each
+ * opens its page); under it, muted, where it stands in a word and a phrase — whole on hover.
+ */
 function JourneyLine({
   j,
   ticketOf,
@@ -421,31 +410,34 @@ function JourneyLine({
   projectName: string
   onOpenTicket: (t: TicketRow) => void
 }): React.JSX.Element {
+  const where = j.note ? `${wordOf(j)} · ${j.note.replaceAll('`', '')}` : wordOf(j)
   return (
-    <div className="flex h-9 items-center gap-3 px-3" title={j.screens ? `${j.name}\n${j.screens}` : j.name}>
-      {/* Colour only where something moves or asks: done and next stay at the text's ink, as in the strip. */}
-      <StateLabel state={STATE_OF[j.state]} label={wordOf(j)} showWord={false} muted={j.state === 'done' || j.state === 'next'} />
-      <span className="w-7 shrink-0 font-mono text-note text-muted-foreground">{j.number}</span>
-      <span className="min-w-0 flex-1 truncate text-ui">
-        <Phrase text={j.name} />
-      </span>
-      {j.tickets.length > 0 && (
-        <span className="flex shrink-0 items-center gap-2 font-mono text-note">
-          {j.tickets.map((id) => {
-            const x = ticketOf(id)
-            return x ? (
-              <button key={id} type="button" className="text-foreground hover:underline" onClick={() => onOpenTicket(x)} aria-label={`${id} — ${projectName}`}>
-                {id}
-              </button>
-            ) : (
-              <span key={id} className="text-muted-foreground">
-                {id}
-              </span>
-            )
-          })}
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-md px-2 py-1.5 hover:bg-accent/40" title={[j.name, j.screens, where].filter(Boolean).join('\n')}>
+      <div className="flex min-w-0 items-center gap-2.5">
+        {/* Colour only where something moves or asks: done and next stay at the text's ink, as in the strip. */}
+        <StateLabel state={STATE_OF[j.state]} label={wordOf(j)} showWord={false} muted={j.state === 'done' || j.state === 'next'} />
+        <span className="w-6 shrink-0 font-mono text-note text-muted-foreground">{j.number}</span>
+        <span className="min-w-0 flex-1 truncate text-ui">
+          <Phrase text={j.name} />
         </span>
-      )}
-      <span className="w-[38%] shrink-0 truncate text-note text-muted-foreground" title={j.note || undefined}>
+        {j.tickets.length > 0 && (
+          <span className="flex shrink-0 items-center gap-2 font-mono text-note">
+            {j.tickets.map((id) => {
+              const x = ticketOf(id)
+              return x ? (
+                <button key={id} type="button" className="text-foreground hover:underline" onClick={() => onOpenTicket(x)} aria-label={`${id} — ${projectName}`}>
+                  {id}
+                </button>
+              ) : (
+                <span key={id} className="text-muted-foreground">
+                  {id}
+                </span>
+              )
+            })}
+          </span>
+        )}
+      </div>
+      <span className="truncate pl-[calc(12px+0.625rem+1.5rem+0.625rem)] text-note text-muted-foreground">
         {wordOf(j)}
         {j.note && (
           <>

@@ -662,12 +662,16 @@ Tout vient de `release_progress` : la
 vue ne calcule rien.
 
 **Usine** — `Factory.tsx` (Theo, 2026-10-18) : le chef de chantier construit l'app ticket après ticket
-pendant que tu n'es pas là. La page ne montre que ce qui est propre à l'usine, dans le conteneur de
-page : « Dans l'usine », un cadre par projet — en tête son nom, son `Etat` (En marche ; En pause, en
-attention si le budget est atteint ; Arrêtée), ce qu'il a coûté sur son budget (un champ, en dollars
-au prix de l'API), puis le geste du moment (Pause, Reprendre, Arrêter, « Voir le chef de chantier »
-qui ouvre sa conversation dans la zone d'outils) ; dessous la carte (`.jarvis/factory.md`, écrite par
-le skill, en Markdown) et ses tickets, une ligne chacun qui ouvre le ticket — ils vivent dans Tickets.
+pendant que tu n'es pas là. La page est une vue d'ensemble : « Dans l'usine », une ligne par projet
+(ses parcours en cases, « 5/18 parcours », ce qui tourne, ses questions, son coût sur son budget). Une
+ligne ouvre l'usine du projet dans le cadre commun : l'en-tête (fermer, nom, `Etat`, Pause ou Reprendre,
+Arrêter, les trois boutons) ; **au centre, la conversation avec le chef** telle qu'une discussion la
+montre — sa dernière session (il repart à neuf à chaque réveil) ; endormi, sa dernière conversation se
+relit, une ligne dit pourquoi il dort, et ton message le réveille ; ses questions gardées
+(`ask` sans attente) sont des cartes dans la conversation. Dans la zone d'outils : **Parcours** (ouvert
+d'abord : les cases, le compte, ce qui tourne, le budget en champ, puis une ligne compacte par parcours,
+où il en est en gris dessous), **La carte** (`.jarvis/factory.md` en Markdown ; un tableau large défile
+de côté plutôt que de s'écraser) et **Tickets** (ses lignes de ticket).
 Puis « Peuvent entrer » : « Lancer l'usine », grisé avec « Termine la mise en place d'abord » sans fondation.
 
 **Mémoire** — un onglet de la page projet, à côté de Décisions : ce que les sessions ont retenu en

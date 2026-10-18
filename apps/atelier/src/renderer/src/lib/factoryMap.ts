@@ -100,3 +100,15 @@ export function journeysOf(map: string): Journey[] | null {
     }
   })
 }
+
+/**
+ * The one line under the site manager's conversation, by the factory's state: at work, none; the
+ * factory on, asleep between two wakes — Jarvis wakes it when a ticket moves; paused, nothing wakes it
+ * but your message; stopped, said as such. Whenever it isn't at work, a message wakes it.
+ */
+export type ManagerLine = 'none' | 'asleep' | 'paused' | 'stopped'
+
+export function managerLine(factory: string, alive: boolean): ManagerLine {
+  if (alive) return 'none'
+  return factory === 'on' ? 'asleep' : factory === 'paused' ? 'paused' : 'stopped'
+}

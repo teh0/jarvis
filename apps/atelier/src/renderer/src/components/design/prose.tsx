@@ -26,10 +26,32 @@ export function Prose({
         className,
       )}
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...components }}>{wrapped ? text : withBreaks(text)}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...tables, ...components }}>{wrapped ? text : withBreaks(text)}</Markdown>
     </div>
   )
 }
 
 /** A line break the AI typed stays one, as in its text; lists and paragraphs keep theirs. */
 const withBreaks = (text: string): string => text.replace(/([^\n])\n(?!\n|\s*(?:[-*+]|\d+\.)\s)/g, '$1  \n')
+
+/**
+ * A wide table keeps readable columns: each cell wraps at a measure, and in a narrow column (a side
+ * view) the table scrolls sideways rather than squeezing its words one per line.
+ */
+const tables: Components = {
+  table: ({ children }) => (
+    <div className="my-3 overflow-x-auto">
+      <table className="my-0 w-max min-w-full">{children}</table>
+    </div>
+  ),
+  th: ({ children, style }) => (
+    <th style={style}>
+      <div className="max-w-[32ch]">{children}</div>
+    </th>
+  ),
+  td: ({ children, style }) => (
+    <td style={style}>
+      <div className="max-w-[32ch]">{children}</div>
+    </td>
+  ),
+}

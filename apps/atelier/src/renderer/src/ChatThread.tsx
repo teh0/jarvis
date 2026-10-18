@@ -54,6 +54,9 @@ export default function ChatThread({
   onToTerminal,
   closed = '',
   footer,
+  status,
+  kept = [],
+  onSend,
   scene = false,
 }: {
   chatKey: string
@@ -72,6 +75,12 @@ export default function ChatThread({
   closed?: string
   /** in place of the composer, when the session can't be written to */
   footer?: React.ReactNode
+  /** one line above the composer: where the session stands (asleep, say) */
+  status?: React.ReactNode
+  /** questions it asked without waiting (ask wait: false): cards at the end; the composer still talks to it */
+  kept?: Ask[]
+  /** where a message goes instead of the live chat: a session asleep is woken with it */
+  onSend?: (text: string) => void
   /** the discussion as a scene (Scene, below): the words very large, the work in a panel on the right */
   scene?: boolean
 }): React.JSX.Element {
@@ -123,8 +132,20 @@ export default function ChatThread({
       void window.atelier.replyAsk(folder, ask.qid, `${asked}\nRéponse : ${text}`)
       return
     }
+    if (onSend) return onSend(text)
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
   }
+  const composer = (big: boolean): React.ReactNode =>
+    footer ?? (
+      <>
+        {status && (
+          <div className="px-6">
+            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{status}</div>
+          </div>
+        )}
+        <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
+      </>
+    )
 
   // The same link component across renders: a new one each time would remount the link and replay
   // its words' animation forever — the words of a link stayed invisible (2026-10-17).
@@ -171,7 +192,8 @@ export default function ChatThread({
         ctx={ctx}
         busySince={busySince}
         scroll={{ ref: scroller, onScroll, onWheel }}
-        composer={footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene />}
+        kept={kept}
+        composer={composer(true)}
       />
     )
 
@@ -196,10 +218,13 @@ export default function ChatThread({
           )}
           {s.streaming && <Prose text={s.streaming} links={links} />}
           {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
+          {kept.map((a) => (
+            <QuestionCard key={a.qid} ask={a} folderId={folder} />
+          ))}
           {s.busy && !ask && <Working since={busySince} />}
         </div>
       </div>
-      {footer ?? <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} />}
+      {composer(false)}
     </div>
   )
 }
@@ -1006,6 +1031,7 @@ function Scene({
   busySince,
   scroll,
   composer,
+  kept,
 }: {
   s: ChatState
   known: Set<string>
@@ -1015,6 +1041,7 @@ function Scene({
   busySince: number | null
   scroll: { ref: React.RefObject<HTMLDivElement | null>; onScroll: (e: React.UIEvent<HTMLDivElement>) => void; onWheel: (e: React.WheelEvent) => void }
   composer: React.ReactNode
+  kept: Ask[]
 }): React.JSX.Element {
   const motif = useMotif()
   // The turn being lived: from your last message on. Before it, what was said.
@@ -1120,15 +1147,15 @@ function Scene({
             {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
-            {ask && (
-              <div className="anim-arrive mt-2 flex flex-col gap-3">
+            {[...(ask ? [ask] : []), ...kept].map((a) => (
+              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-3">
                 <span className="flex items-center gap-2 font-display text-note tracking-tight text-muted-foreground">
                   <StateIcon state="waitingOnYou" size={12} />
                   {t('chatView.scene.asks')}
                 </span>
-                <QuestionCard key={ask.qid} ask={ask} folderId={folder} bare />
+                <QuestionCard ask={a} folderId={folder} bare />
               </div>
-            )}
+            ))}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}
           </div>
         </div>
