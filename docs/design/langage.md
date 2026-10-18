@@ -582,8 +582,9 @@ champ**, quand elle demande une information (le lien Figma : `input` de l'outil 
 devenant les autres sorties en boutons discrets. Un tour arrive entier et se montre question par
 question. Entre deux questions, ce que Jarvis dit (son premier paragraphe) et ce qu'il fait, en une
 ligne. En haut, à 12 px : la sortie, les chapitres que la session a déclarés (le courant en clair, les
-faits cochés), **Conversation ⌘J** et **Le projet**, qui s'ouvrent sur le côté (le chat ; le panneau
-de propriétés de `project_sketch`). En bas, la dernière réponse en une ligne grise. Le blob essayé à
+faits cochés). À côté, dans la zone d'outils comme partout (Theo, 2026-10-18) : **Progression** (les
+chapitres déclarés par `project_sketch`, l'ouvert avec ses cases — elle garde le noir de l'entretien),
+**Conversation** (⌘J) et **Modifs** (ce que la mise en place a changé dans le dépôt). En bas, la dernière réponse en une ligne grise. Le blob essayé à
 droite est retiré (Theo, 2026-10-15) : l'écran sera repris dans une refonte d'ensemble.
 
 **Création d'un ticket** — façon « New issue » de Linear : en haut le projet et le type en puces,

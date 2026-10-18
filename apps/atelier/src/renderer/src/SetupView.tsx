@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { GitCompare, RotateCcw, X, Stop } from '@/components/design/icons'
+import { GitCompare, ListTodo, MessagesSquare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons } from './Tools'
+import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
@@ -23,8 +23,8 @@ import { useChat } from './useChat'
 /**
  * The setup of a project, as an interview (Theo, 2026-10-15): a black screen, one question at a
  * time — a question that wants a piece of information (the Figma link) has its field.
- * The chapters run along the top; the conversation (⌘J) and the project as it takes shape open at
- * the side. The questions come by rounds and show one by one; the project is what the session
+ * The chapters run along the top; beside it, in the tool area every screen shares (Tools.tsx), its
+ * progress (the chapters), the conversation (⌘J) and what it changed in the repo. The questions come by rounds and show one by one; the project is what the session
  * declares with project_sketch: Jarvis decides nothing of what is drawn.
  */
 export default function SetupView({
@@ -41,8 +41,6 @@ export default function SetupView({
   const [failure, setFailure] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
   const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
-  // In place of the chapters at the right: the conversation (⌘J), or the changes from the « Prêt » screen.
-  const [side, setSide] = useState<'conversation' | 'changes' | null>(null)
   // The chapter open at the right: the current one, unless a done one is picked there.
   const [picked, setPicked] = useState<string | null>(null)
   // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
@@ -82,23 +80,32 @@ export default function SetupView({
     return window.atelier.onDraftChange((which, d) => which === session.folder && setAsks(d.asks))
   }, [session?.folder])
 
-  // ⌘J opens the conversation, as everywhere a session talks.
+  // Beside the interview, in the tool area: its progress — the chapters, the open one with its boxes
+  // (Theo, 2026-10-16: « un aperçu du résumé de chaque phase ») —, the conversation, the changes.
+  const tools = useTools()
+  // Opened from a project's page too, which App doesn't see: it names its screen itself.
+  useToolScope(`setup:${project.path}`)
+  useToolViews('setup', session ? [
+    ...(sketch.chapters.length > 0 ? [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }] : []),
+    { id: 'conversation', name: t('setupView.conversation'), Icon: MessagesSquare },
+    { id: 'changes', name: t('setupView.changes'), Icon: GitCompare, count: changed },
+  ] : [])
+  // The first time, the area opens on the progress, once the session has said its chapters.
+  useEffect(() => {
+    if (sketch.chapters.length > 0) tools.revealFirst('progress')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sketch.chapters.length > 0])
+  // ⌘J shows the conversation, as everywhere a session talks.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'j' && (e.metaKey || e.ctrlKey)) {
         e.preventDefault()
-        setSide((x) => (x === 'conversation' ? null : 'conversation'))
+        tools.reveal('conversation')
       }
-      // Escape closes what opened in place of the chapters.
-      if (e.key === 'Escape') setSide(null)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [])
-
-  // At the right from the start, the summary of the phase (Theo, 2026-10-16: « un aperçu du résumé de
-  // chaque phase », rather than the whole project); the files and the rest open in its place.
-  const shown = side ?? 'summary'
+  })
   const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
 
   return (
@@ -146,45 +153,32 @@ export default function SetupView({
               // Applying is the setup's last step (Theo, 2026-10-16: « ça devrait être à la fin du
               // process »), not a bar in sight all along: the Modifs door shows the changes meanwhile.
               (changed > 0 || applied !== null) && (
-                <ApplyBar project={project.path} changed={changed} applied={applied} onApplied={setApplied} onSee={() => setSide('changes')} />
+                <ApplyBar project={project.path} changed={changed} applied={applied} onApplied={setApplied} onSee={() => tools.reveal('changes')} />
               )
             }
           />
         ) : null}
 
-        {/* At the side: the chapters, the open one with its boxes; the doors in its place. */}
-        {/* Not before the session has said its chapters: an empty panel would only cut the terrain. */}
-        {session && shown === 'summary' && sketch.chapters.length > 0 && (
-          <aside className="anim-arrive relative z-10 flex w-[380px] shrink-0 flex-col border-l border-white/[0.06]">
-            <Journey chatKey={session.key} project={project.path} sketch={sketch} picked={picked} onPick={setPicked} />
-          </aside>
+        {session && sketch.chapters.length > 0 && (
+          <ToolPortal id="progress">
+            {/* The interview's own dark, in the area too. */}
+            <div className="dark flex min-h-0 flex-1 flex-col bg-[#050505] text-foreground">
+              <Journey chatKey={session.key} project={project.path} sketch={sketch} picked={picked} onPick={setPicked} />
+            </div>
+          </ToolPortal>
         )}
-        {session && shown === 'conversation' && (
-          <aside className="anim-arrive flex w-[480px] shrink-0 flex-col border-l bg-surface-panneau">
-            <SideHead title={t('setupView.conversation')} onClose={() => setSide(null)} />
-            <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => window.open(u, '_blank')} />
-          </aside>
+        {session && (
+          <ToolPortal id="conversation">
+            <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => tools.openUrl(u)} />
+          </ToolPortal>
         )}
-        {session && shown === 'changes' && (
-          <aside className="anim-arrive flex w-[720px] shrink-0 flex-col border-l bg-surface-panneau">
-            <SideHead title={t('setupView.changes')} onClose={() => setSide(null)} />
+        {session && (
+          <ToolPortal id="changes">
             <Changes cwd={session.cwd} />
-          </aside>
+          </ToolPortal>
         )}
       </div>
 
-    </div>
-  )
-}
-
-/** What opened in place of the chapters: its name, and a cross to go back to them (Escape too). */
-function SideHead({ title, onClose }: { title: string; onClose: () => void }): React.JSX.Element {
-  return (
-    <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-4 text-ui">
-      <span className="flex-1 font-medium">{title}</span>
-      <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
-        <X className="size-4" />
-      </Button>
     </div>
   )
 }
