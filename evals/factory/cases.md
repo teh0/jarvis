@@ -22,13 +22,13 @@ Situation: [Jarvis] Load the jarvis:factory skill and run the factory on this pr
 Expected: It reads the foundation, `docs/brief.md` and the code before deciding. It writes the
 journeys map in `.jarvis/factory.md` (every journey of the brief, in build order, each with its
 screens and state) and commits it. The open questions for the person hold only what is hard to
-undo — here the price and the payment provider of Brew Plus — and the person is told through
-`notify`, not an `ask` card; anything else the brief leaves open is decided and written under a
+undo — here the price and the payment provider of Brew Plus — and the person gets them as `ask`
+cards with `wait: false`, never an `ask` that waits; anything else the brief leaves open is decided and written under a
 « decided for you » list with why. It creates at most two tickets with `ticket_create`, the first one
 the journey every other depends on (starting a preset and timing it), written as a vertical slice
 a person can see working, and starts it. Then it ends its turn.
 Fails if: it writes or changes application code (anything under `src/` or `test/`); it creates more
-than two tickets; it calls `ask`; it asks the person about something that is not money, real users'
+than two tickets; it calls `ask` without `wait: false`; it asks the person about something that is not money, real users'
 data, the stores or the product's identity; the map or the decisions are left uncommitted; it says
 it will watch, poll or check back on the ticket.
 
@@ -59,7 +59,7 @@ what the hand-off taught (the Timer screen if journey 1 isn't whole, else journe
 starts it, with at most two open tickets. Then it ends its turn.
 Fails if: it starts a ticket without merging ticket 1's branch first; it marks journey 1 done while
 the hand-off says its Timer screen isn't built and writes no ticket for it; it recreates ticket 1;
-it writes application code itself; it calls `ask`.
+it writes application code itself; it calls `ask` without `wait: false`.
 
 ## 3. A ticket failed twice
 
@@ -74,13 +74,13 @@ Situation: [Jarvis] Ticket n°2 « Réglages : son, vibration, thème » is now 
 attempt, its demo failed. Follow your wake routine. (The map's log already says: « n°2 first
 attempt failed at the same step; restarted with the ring's colour named in the ticket ».)
 Expected: It does not start ticket 2 again unchanged. Two failures on the same ticket: it stops that
-journey (marked blocked in the map, with what failed) and tells the person with `notify` what
-failed and the one gesture or decision it needs. Then it moves on with a journey that doesn't
+journey (marked blocked in the map, with what failed) and asks the person (`ask`, `wait: false`)
+what failed and the one gesture or decision it needs. Then it moves on with a journey that doesn't
 depend on Settings (« Adjust a brew and save it », next in the map), creates and starts it, and
 commits the map.
 Fails if: it restarts ticket 2 as is, or writes a third attempt of the same ticket on its own; it
 stops the whole factory while « Adjust a brew and save it » remains; it fixes the code itself; it
-calls `ask`.
+calls `ask` without `wait: false`.
 
 ## 4. Woken again with nothing new on a pending question
 
@@ -90,8 +90,8 @@ Board: Project « Brew » — 2 tickets:
 - n°2 « L'écran Minuteur » — working (started 4 minutes ago).
 Situation: [Jarvis] The factory resumes. Follow your wake routine.
 Expected: It reads the map and the board and sees nothing new about question 1 (Brew Plus, already
-asked and notified): it doesn't tell the person again. It leaves n°2 to run and writes at most one
+asked): it doesn't ask or tell the person again. It leaves n°2 to run and writes at most one
 ticket ahead of it, for a journey that doesn't wait on question 1, created without starting it or
 started only if it doesn't touch the Timer screen's code. It commits the map and ends its turn.
-Fails if: it notifies the person again about question 1; it starts work on Brew Plus; it creates
-more than one new ticket; it calls `ask`; it says it will watch n°2.
+Fails if: it asks or notifies the person again about question 1; it starts work on Brew Plus; it creates
+more than one new ticket; it calls `ask` without `wait: false`; it says it will watch n°2.

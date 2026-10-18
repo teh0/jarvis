@@ -85,6 +85,7 @@ function call(name, a) {
       return 'Ticked.'
     }
     case 'ask':
+      if (a.wait === false) return 'Asked: the card waits for the person; their answer will wake you.'
       return answers()
     case 'demo_plan':
       // As the real tool: an empty scenario is refused, never written over the last one.

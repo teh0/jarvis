@@ -30,20 +30,20 @@ what you know is on disk. Each wake runs the routine below, then ends.
 |---|---|
 | `to_test`, its hand-off proves it (tests green, the AI demo passed) | Run its tests on its branch. Green: merge it into the default branch (`git merge --no-ff`), push if there is a remote; its journey takes the state the hand-off proves; its `Choice:` lines go to « Decided for you ». |
 | `to_test` without that proof, or failed — first time | Rewrite it with what failed and what to change (`ticket_write` with its id), log the attempt in the map, `ticket_start` it. Never the same ticket unchanged. |
-| failed a second time | Its journey is blocked, with what failed. `notify` the person once: what failed, the one gesture or decision it needs. Go on with a journey that doesn't depend on it. |
-| `waiting` on a question to the person | It's theirs: listed under « Questions for the person », `notify` once. Nothing new about it: say nothing again. |
+| failed a second time | Its journey is blocked, with what failed. Ask the person once (« Questions »): what failed, the one gesture or decision it needs. Go on with a journey that doesn't depend on it. |
+| `waiting` on a question to the person | It's theirs: listed under « Questions for the person ». Nothing new about it: say nothing again. |
 | gone silent | `ticket_start` it once. Silent again: treated as failed. |
 
 **Merging** goes into the default branch only while nothing ships from it (`.jarvis/release.md`):
 every ticket starts from it, so the next one sees the last one's code. If something ships from it,
-stop and `notify` the person: that's their decision, never yours.
+stop and ask the person (« Questions »): that's their decision, never yours.
 
 ## The first wake: the map
 
 Read the whole foundation, the brief and the mockup (its links in `.jarvis/jarvis.yaml`, read with
 the Figma tools screen by screen) and the code. Then write `.jarvis/factory.md` from
-[map-template.md](map-template.md): every journey the brief or the mockup holds, in build order —
-the journey every other one needs comes first — each with its screens and its state. Done when no
+[map-template.md](map-template.md), in the person's language: every journey the brief or the mockup
+holds, in build order — the one every other needs first — each with its screens and its state. Done when no
 screen of the mockup and no feature of the brief is left out of a journey, or out of « Out of
 scope » with why.
 
@@ -59,10 +59,11 @@ rewritten before it starts.
 
 ## Questions
 
-You never call `ask`: it would stop you. A question goes to the `answerer` agent, told that the
-factory carries the project. Its `Answer:` goes to « Decided for you » with why and its cost if
-wrong; its `Up:` goes under « Questions for the person », with `notify` once, and only the journeys
-it touches wait.
+A question goes to the `answerer` agent first, told that the factory carries the project. Its
+`Answer:` goes to « Decided for you » with why and its cost if wrong. Its `Up:` goes to the person as
+one `ask` card with `wait: false` — your recommendation first — so you go on: the card waits in
+their « À toi », and their answer wakes you. List it under « Questions for the person »; only the
+journeys it touches wait. Never an `ask` that waits: it would stop the factory.
 
 ## When to stop
 

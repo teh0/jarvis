@@ -1,7 +1,7 @@
 # The journeys map — template
 
-`.jarvis/factory.md`, in English; the journeys' names may be in the person's language. Jarvis shows
-it on its « Usine » screen as is.
+`.jarvis/factory.md`, in the person's language: Jarvis shows it on its « Usine » screen as is. The
+headings and states below are given in English; write them in that language too.
 
 ```markdown
 # Factory
