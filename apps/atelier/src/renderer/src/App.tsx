@@ -267,6 +267,8 @@ export default function App(): React.JSX.Element {
     project: string
     session?: string
     phase?: TicketPhase
+    /** the side view to bring in front on opening (`demo`: a ticket to test) */
+    view?: string
   } | null>(null)
   // Ticket folders that could go: a short card that stands out, one click to free them (Theo, 2026-10-14).
   useEffect(
@@ -285,10 +287,10 @@ export default function App(): React.JSX.Element {
     [],
   )
   /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
-  const openTicket = (t: TicketRow): void => {
+  const openTicket = (t: TicketRow, view?: string): void => {
     setSettingsOpen(false)
     setPage('tickets')
-    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase })
+    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
   }
   // The Usine page, on a project's block: what waits on you there is at its top.
   const [factoryFocus, setFactoryFocus] = useState<string | null>(null)
@@ -521,10 +523,10 @@ export default function App(): React.JSX.Element {
 
           {page === 'home' && (
             <Home
-              onOpenTicket={(id) =>
+              onOpenTicket={(id, view) =>
                 void window.atelier.localTickets().then((l) => {
                   const x = l.find((y) => y.id === id)
-                  if (x) openTicket(x)
+                  if (x) openTicket(x, view)
                 })
               }
               onOpenReleases={() => setPage('releases')}

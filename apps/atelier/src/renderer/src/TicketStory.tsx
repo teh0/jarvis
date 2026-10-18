@@ -41,6 +41,7 @@ export default function TicketStory({
   ship,
   pr,
   tools,
+  firstView,
   drawer,
   onDrawer,
   contentOf,
@@ -64,6 +65,8 @@ export default function TicketStory({
   pr: { number: number; url: string } | null
   /** its side views, in the tool area */
   tools: Tool[]
+  /** the side view in front on opening, when it was opened for it (a ticket to test: `demo`) */
+  firstView?: string
   /** the file in front in the middle (`file:<path>`); null, the conversation */
   drawer: string | null
   onDrawer: (id: string | null) => void
@@ -87,10 +90,11 @@ export default function TicketStory({
   }
   const files = useChangedFiles(cwd)
 
-  // Its side views, in the tool area: the progress first, open the first time the ticket is.
+  // Its side views, in the tool area: the progress first, open the first time the ticket is — or the
+  // one it was opened for.
   const area = useTools()
   useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...tools])
-  useEffect(() => area.revealFirst('progress'), [])
+  useEffect(() => (firstView ? area.reveal(firstView) : area.revealFirst('progress')), [])
   // A page or a device a session just showed comes up once, without taking the place of what's in front.
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {

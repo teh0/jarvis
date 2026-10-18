@@ -192,6 +192,8 @@ export default function TicketCapture({
     project: string
     session?: string
     phase?: TicketPhase
+    /** the side view to bring in front on opening */
+    view?: string
   }
   onClose: () => void
   /** the right panel, driven from the top bar */
@@ -1809,6 +1811,7 @@ export default function TicketCapture({
             pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
             drawer={drawer}
             onDrawer={setDrawer}
+            firstView={onResume.view}
             tools={[
               ...(['ticket', 'plan', 'changes', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
