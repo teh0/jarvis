@@ -1988,17 +1988,23 @@ app.whenReady().then(() => {
         continue
       }
       const moves = movesOf(
-        factoryTickets(f.path).map((t) => ({
-          id: t.id,
-          number: t.number,
-          title: t.title,
-          life_state: t.life_state ?? '',
-          life_note: t.life_note ?? '',
-          life_at: t.life_at ?? null,
-          origin_seen: t.origin_seen ?? '',
+        factoryTickets(f.path).map((t) => {
           // Mid-turn, not merely open: a chat whose turn ended on an error stays open, and idle.
-          alive: chat.isOpen(termKey(t.id, TICKET)) ? chat.isBusy(termKey(t.id, TICKET)) : live.has(termKey(t.id, TICKET)),
-        })),
+          const alive = chat.isOpen(termKey(t.id, TICKET)) ? chat.isBusy(termKey(t.id, TICKET)) : live.has(termKey(t.id, TICKET))
+          // Its files are read only for a ticket that might have gone silent.
+          const session = t.life_state === 'working' && !alive ? sessionFor(t.id, TICKET)?.id : undefined
+          return {
+            id: t.id,
+            number: t.number,
+            title: t.title,
+            life_state: t.life_state ?? '',
+            life_note: t.life_note ?? '',
+            life_at: t.life_at ?? null,
+            origin_seen: t.origin_seen ?? '',
+            alive,
+            active_at: session ? transcript.lastActivity(session) : 0,
+          }
+        }),
         Date.now(),
       )
       if (moves.length === 0) continue

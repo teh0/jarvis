@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest'
-import { claudeProjectDir, fillPoints, lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
+import { mkdirSync, mkdtempSync, utimesSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { claudeProjectDir, fillPoints, lastActivity, lastText, spellsIn, sumUsage, windowSizeOf } from './transcript.js'
 
 const line = (id: string, u: Record<string, number>): string =>
   JSON.stringify({ type: 'assistant', message: { id, usage: u } })
@@ -82,5 +85,21 @@ describe('fillPoints: the main session\'s window over time', () => {
 describe("a folder's sessions", () => {
   it('are filed as Claude Code names the folder', () => {
     expect(claudeProjectDir('/Users/t/.jarvis-dev/worktrees/basta/release-3').endsWith('/.claude/projects/-Users-t--jarvis-dev-worktrees-basta-release-3')).toBe(true)
+  })
+})
+
+describe('lastActivity', () => {
+  it('is the latest write of the session or of one of its subagents', () => {
+    const home = mkdtempSync(join(tmpdir(), 'atelier-home-'))
+    vi.stubEnv('HOME', home)
+    const dir = join(home, '.claude', 'projects', '-p')
+    mkdirSync(join(dir, 's1', 'subagents'), { recursive: true })
+    writeFileSync(join(dir, 's1.jsonl'), '')
+    writeFileSync(join(dir, 's1', 'subagents', 'a.jsonl'), '')
+    utimesSync(join(dir, 's1.jsonl'), 1000, 1000)
+    utimesSync(join(dir, 's1', 'subagents', 'a.jsonl'), 2000, 2000)
+    expect(lastActivity('s1')).toBe(2_000_000)
+    expect(lastActivity('none')).toBe(0)
+    vi.unstubAllEnvs()
   })
 })

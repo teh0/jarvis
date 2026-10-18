@@ -19,6 +19,8 @@ export type FactoryTicket = {
   origin_seen: string
   /** its session is mid-turn (a chat open but idle is not) */
   alive: boolean
+  /** when its session or one of its subagents last wrote (ms, 0 if unknown) */
+  active_at: number
 }
 
 /** A move the site manager is told of: a ticket that needs it, or one that went quiet. */
@@ -26,7 +28,9 @@ export type FactoryMove = { id: string; number: number | null; title: string; st
 
 /**
  * A ticket said to work, whose session stopped this long ago without a word: gone silent. Stopped
- * means not mid-turn: a turn that ended on an API error leaves its chat open, and idle.
+ * means not mid-turn: a turn that ended on an API error leaves its chat open, and idle. Without a
+ * word means nothing written either: a session that sent its subagents in the background ends its
+ * turn while they work (seen on the real run).
  */
 export const SILENT_AFTER = 10 * 60_000
 
@@ -38,7 +42,7 @@ export function movesOf(tickets: FactoryTicket[], now: number): FactoryMove[] {
   const out: FactoryMove[] = []
   for (const t of tickets) {
     if (!t.life_at || t.life_at === t.origin_seen) continue
-    const silent = t.life_state === 'working' && !t.alive && now - Date.parse(t.life_at) >= SILENT_AFTER
+    const silent = t.life_state === 'working' && !t.alive && now - Math.max(Date.parse(t.life_at), t.active_at) >= SILENT_AFTER
     if (t.life_state !== 'to_test' && t.life_state !== 'waiting' && !silent) continue
     out.push({ id: t.id, number: t.number, title: t.title, state: t.life_state, note: t.life_note.trim(), silent, at: t.life_at })
   }

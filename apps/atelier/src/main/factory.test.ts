@@ -12,6 +12,7 @@ const ticket = (o: Partial<FactoryTicket>): FactoryTicket => ({
   life_at: ago(1000),
   origin_seen: '',
   alive: true,
+  active_at: 0,
   ...o,
 })
 
@@ -32,6 +33,12 @@ describe('the factory’s moves', () => {
     expect(movesOf([ticket({ alive: true, life_at: ago(SILENT_AFTER * 2) })], now)).toEqual([])
     const [m] = movesOf([ticket({ alive: false, life_at: ago(SILENT_AFTER) })], now)
     expect(m.silent).toBe(true)
+  })
+
+  it('leaves out an idle ticket whose subagents still write in the background', () => {
+    const idle = ticket({ alive: false, life_at: ago(SILENT_AFTER * 3) })
+    expect(movesOf([{ ...idle, active_at: now - 2 * 60_000 }], now)).toEqual([])
+    expect(movesOf([{ ...idle, active_at: now - SILENT_AFTER }], now)).toHaveLength(1)
   })
 })
 
