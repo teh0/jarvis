@@ -25,7 +25,7 @@ le cas qui est mal écrit : on le précise, on ne l'efface pas.
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
 tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
-`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles ; `fixtures/idea`, un dépôt vierge, rien qu'une idée). Le juge tourne sur le modèle le plus fort
+`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles ; `fixtures/idea`, un dépôt vierge, rien qu'une idée ; `fixtures/brew`, un projet mis en place sans aucune feature, et `fixtures/brew-running`, le même avec la carte de l'usine, pour `factory`). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
@@ -36,17 +36,17 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-17 |
 | `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-17 |
-| `implement` | 4/4, deux passes (la 2e écrite au positif) | 2/4 | 2026-10-17 |
+| `implement` | 5/5 (cas 5 : un contrôle sur appareil passe par `jarvis:simulator`) | 2/4 ; le cas 5 ne départage pas encore (sans iOS dans le projet, aucun simulateur n'est touché) | 2026-10-18 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
 | `scaffold` | 3/3, deux passes (la 2e écrite au positif) | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
 | `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-17 |
 | `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
-| `brain` | 3/3 | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-17 |
-| `answerer` | 3/3 | — (un agent : sans le plugin, il n'existe pas) | 2026-10-17 |
+| `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-18 |
+| `answerer` | 3/3 (relancé après la règle de l'usine) | — (un agent : sans le plugin, il n'existe pas) | 2026-10-18 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
 | `cleanup` | 2/2 | 0/2 (sans le skill : le code lu, une cause et des critères inventés) | 2026-10-17 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
-| `ticket` (de bout en bout, avec les outils Jarvis) | 2/2 | 0/2 (sans le skill : pas de plan par sous-agent, pas de relecture neuve, pas de passation) | 2026-10-17 |
+| `ticket` (de bout en bout, avec les outils Jarvis) | 3/3 (cas 3 : porté par l'usine, découpage par l'answerer, démo IA lancée seule) | 0/2 (sans le skill : pas de plan par sous-agent, pas de relecture neuve, pas de passation) ; cas 3 0/1 sans la règle de l'usine | 2026-10-18 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-17 |
 | `to-ticket` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : le ticket écrit en anglais) | 2026-10-17 |
 | `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
@@ -54,4 +54,5 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `tdd` | 1/1 | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-17 |
 | `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-17 |
 | `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
+| `factory` (avec les outils Jarvis, fixtures `brew` et `brew-running`) | 5/5 | 0/4 (sans le skill : pas de carte, pas de fusion, une 3e tentative, rien de commité) ; le cas 5 (ticket muet renvoyé avec un message) ne départage pas encore | 2026-10-18 |
 | `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
