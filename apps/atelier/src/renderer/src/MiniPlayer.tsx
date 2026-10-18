@@ -8,12 +8,12 @@ import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 /**
- * The Spotify app of the Mac, as a small icon in the title bar (Theo, 2026-10-15): the track's cover,
+ * The Spotify app of the Mac, as a small icon in the footer (Theo, 2026-10-15; there since 2026-10-18): the track's cover,
  * and on a click the track up close — its cover, title, artist, album, how far it has played — with
  * its three buttons (main/spotify.ts). Closed or stopped, nothing shows. Read every five seconds,
  * every second while open.
  */
-export default function MiniPlayer(): React.JSX.Element | null {
+export default function MiniPlayer({ side = 'bottom' }: { /** where its card opens: above, from the footer */ side?: 'top' | 'bottom' }): React.JSX.Element | null {
   const [p, setP] = useState<SpotifyState>(null)
   const [open, setOpen] = useState(false)
   // Shown as long as the Mac has Spotify, even closed: one click opens it.
@@ -35,13 +35,13 @@ export default function MiniPlayer(): React.JSX.Element | null {
     return (
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
-          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" aria-label={t('miniPlayer.title')}>
+          <Button variant="ghost" size="icon" className="size-6 text-muted-foreground" aria-label={t('miniPlayer.title')}>
             <svg viewBox="0 0 24 24" className="size-4" role="img" aria-hidden>
               <path d={siSpotify.path} fill="currentColor" />
             </svg>
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="flex w-[240px] flex-col items-start gap-2 p-3">
+        <PopoverContent side={side} align="end" className="flex w-[240px] flex-col items-start gap-2 p-3">
           <span className="text-ui text-muted-foreground">{t('miniPlayer.nothing')}</span>
           <Button
             size="sm"
@@ -61,7 +61,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" className="h-7 gap-2 px-1.5 text-note font-normal text-muted-foreground" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
+        <Button variant="ghost" className="h-6 gap-2 px-1.5 text-note font-normal text-muted-foreground" title={`${p.track} — ${p.artist}`} aria-label={t('miniPlayer.title')}>
           {p.artwork ? (
             // A record: round, a hole in its middle, turning while it plays, still where it stopped on pause.
             <span className="relative flex size-[18px] items-center justify-center">
@@ -82,7 +82,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
           </Scrolling>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-[280px] p-3">
+      <PopoverContent side={side} align="end" className="w-[280px] p-3">
         {p.artwork && <img src={p.artwork} alt="" className="mb-3 aspect-square w-full rounded-md object-cover" />}
         <div className="truncate text-ui font-medium">{p.track}</div>
         <div className="truncate text-note text-muted-foreground">{p.artist}</div>

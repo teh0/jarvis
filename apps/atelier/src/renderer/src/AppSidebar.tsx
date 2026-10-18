@@ -1,4 +1,4 @@
-import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Wallet, Rocket } from '@/components/design/icons'
+import { FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Rocket } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,
@@ -30,7 +30,6 @@ const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
   { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
-  { id: 'budget', label: t('appSidebar.budget'), Icon: Wallet },
   // The design system, while Jarvis is being built (System.tsx): not in a built app, which reads its
   // files (file:) where the dev window is served (http:).
   ...(window.location.protocol.startsWith('http') ? [{ id: 'system' as const, label: t('appSidebar.system'), Icon: Palette }] : []),
@@ -48,7 +47,6 @@ export default function AppSidebar({
   onSearch,
   ticketOpen,
   underBar = false,
-  foot,
   update,
   children,
 }: {
@@ -68,8 +66,6 @@ export default function AppSidebar({
   ticketOpen: boolean
   /** the window's bar lies over the rail's top (the rail runs up to the window's top) */
   underBar?: boolean
-  /** at the rail's foot, above Réglages: the player, when the bar has no room for it */
-  foot?: React.ReactNode
 }): React.JSX.Element {
   return (
     /* "icon", not "offcanvas": collapsed, the rail keeps its icons. Hiding the
@@ -130,7 +126,6 @@ export default function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="px-2 py-2">
-        {foot && <div className="px-1 pb-1 group-data-[collapsible=icon]:hidden">{foot}</div>}
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton onClick={onSettings} tooltip={t('appSidebar.settings')} className={MENU_BUTTON_CLASS}>

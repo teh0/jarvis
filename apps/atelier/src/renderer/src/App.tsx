@@ -124,7 +124,6 @@ import System from './System'
 import ProjectTunnel from './ProjectTunnel'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
-import MiniPlayer from './MiniPlayer'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
@@ -422,8 +421,6 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          {/* With the rail open, the player lives at its foot (there's no room up here). */}
-          {!merged && <MiniPlayer />}
           <ThemeToggle />
           {/* The right side is the tool area's now, opened from each screen's header (Tools.tsx). */}
         </div>
@@ -463,7 +460,6 @@ export default function App(): React.JSX.Element {
               onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
               underBar={merged}
-              foot={merged ? <MiniPlayer /> : null}
             >
               <Discussions
                 projects={projects ?? []}

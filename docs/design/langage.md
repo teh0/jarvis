@@ -308,7 +308,7 @@ terminal :
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Discussion, Tickets, Livraisons, Projets, Budget, Réglages, puis
+- **La barre latérale ne change jamais** : Accueil, Discussion, Tickets, Livraisons, Projets, Système, Réglages (Budget retiré, 2026-10-18 : sans usage pour l'instant), puis
   l'historique des discussions (titre généré par Claude Code, icône du projet, filtre par projet,
   « + »), ticket ouvert ou non. Jamais une seconde barre dans la page : Theo, 2026-10-12, sur le
   modèle d'Orca. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
@@ -724,8 +724,9 @@ rien ici n'est un second board. La palette des phases ne sert pas à distinguer 
 **Pied de page** — le long du bas de la fenêtre (d'après Orca), 32 px : à gauche le forfait Claude
 (logo Claude) — Session, Semaine, et la semaine d'un modèle (Fable) —, chacun une mini-jauge, son
 pourcentage et le temps avant sa remise à zéro, colorés comme le serveur les classe (normal, attention,
-critique) ; à droite les sessions ouvertes, la mémoire vive de Jarvis et de ses sessions, et la
-version de Jarvis avec son commit. Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
+critique) ; à droite le lecteur Spotify (sa carte s'ouvre vers le haut), les sessions ouvertes et la
+mémoire vive de Jarvis et de ses sessions. La version de Jarvis et son commit sont au pied de la
+navigation des réglages (Theo, 2026-10-18). Lu toutes les 10 s ; le forfait, toutes les minutes, par le SDK.
 
 ## Rédaction
 

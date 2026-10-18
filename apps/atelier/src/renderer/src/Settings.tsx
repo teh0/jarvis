@@ -67,6 +67,7 @@ export default function Settings({
   survey: Survey | null
 }): React.JSX.Element {
   const [section, setSection] = useState<SectionId>('appearance')
+  const build = useUpdateState()?.current
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
 
   return (
@@ -101,6 +102,13 @@ export default function Settings({
             ))}
           </div>
         ))}
+        {/* Which Jarvis runs, and the commit it is built from (it left the footer, Theo 2026-10-18). */}
+        {build && (
+          <span className="mt-auto flex flex-col px-2 font-mono text-note text-muted-foreground tabular-nums" title={t('footer.versionTitle')}>
+            <span className="truncate">Jarvis {build.version}</span>
+            {build.commit && <span className="truncate text-muted-foreground/70">{build.commit.slice(0, 7)}</span>}
+          </span>
+        )}
       </nav>
 
       {/* The skills' organigram takes the whole room: a board to move around in, not a page. */}

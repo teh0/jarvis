@@ -8,14 +8,15 @@ import type { ClaudeAccountView, FooterSession } from '../../shared/types'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StateIcon } from '@/components/design/state'
 import { Input } from '@/components/ui/input'
+import MiniPlayer from './MiniPlayer'
 
 type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
 
 /**
  * The footer, along the window's bottom (Theo, 2026-10-14, after Orca): on the left the Claude plan
  * — the session's five hours, the week, a model's own week — each a small gauge, its share and the
- * time left before it resets, coloured as the server grades it; on the right the sessions at work
- * and the memory Jarvis and its sessions hold. Read every ten seconds; the plan, every minute.
+ * time left before it resets, coloured as the server grades it; on the right the music, the sessions
+ * at work and the memory Jarvis and its sessions hold (its version is in the settings). Read every ten seconds; the plan, every minute.
  */
 export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSession) => void }): React.JSX.Element | null {
   const [listOpen, setListOpen] = useState(false)
@@ -53,6 +54,8 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
         ))
       )}
       <span className="flex-1" />
+      {/* The music, with the rest of what runs beside the work (Theo, 2026-10-18: « elle y sera mieux »). */}
+      <MiniPlayer side="top" />
       {/* The sessions at work; a click lists every open one, each a way back to it. */}
       <Popover open={listOpen} onOpenChange={setListOpen}>
         <PopoverTrigger asChild>
@@ -99,11 +102,6 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
       <span className="flex items-center gap-1.5" title={t('footer.memoryTitle')}>
         <Cpu className="size-3.5" />
         <span className="font-mono tabular-nums text-foreground/80">{gigabytes(d.memoryBytes)}</span>
-      </span>
-      <span className="h-3.5 w-px bg-border" />
-      <span className="font-mono tabular-nums" title={t('footer.versionTitle')}>
-        Jarvis {d.version}
-        {d.commit && <span className="text-muted-foreground/70"> · {d.commit}</span>}
       </span>
     </footer>
   )
