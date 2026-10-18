@@ -19,7 +19,10 @@ import {
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
   recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests, answerRequest,
   setDriver, setLife, takePendingSecrets,
+  factoryProjects, setFactory, setFactoryBudget, factoryTickets, markFactorySeen, recordFactorySession, factorySessions,
 } from './db.js'
+import { movesOf, overBudget, factoryCost, wakeMessage, wakeAction, answersOf, RESUME_MESSAGE, stalled, STALL_WAKES, STALL_MESSAGE } from './factory.js'
+import { fromJarvis } from '../shared/chat.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
@@ -1385,7 +1388,7 @@ app.whenReady().then(() => {
     return startSkillTicket(id)
   })
 
-  // ── A project's own sessions: the discussion and the setup ──────────────
+  // ── A project's own sessions: the discussion, the setup, the factory ────
 
   /** A live project session's Claude session, by terminal key. */
   const projectSessions = new Map<string, string>()
@@ -1447,7 +1450,8 @@ app.whenReady().then(() => {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }
     // A discussion is a conversation that outlives Jarvis: it resumes where it
-    // was until « Nouvelle discussion ». The setup starts fresh each time.
+    // was until « Nouvelle discussion ». The setup starts fresh each time, and so
+    // does the factory's site manager: a fresh context for each wake is its design.
     const saved = kind === 'discussion' ? savedConversation(folderId) : ''
     const resuming = saved !== '' && transcript.transcriptExists(saved)
     const session = resuming ? saved : randomUUID()
@@ -1457,6 +1461,8 @@ app.whenReady().then(() => {
       // A resumed one may predate the history: recorded too (once).
       recordDiscussion(session, project)
     }
+    // Each of the site manager's sessions counts in what the factory cost.
+    if (kind === 'factory') recordFactorySession(session, project)
     const kickoff =
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
@@ -1469,8 +1475,8 @@ app.whenReady().then(() => {
     }
     const launch = { job: { kind }, folderId, cwd, project, projectName: p.name, session, resuming, prompt: kickoff }
     try {
-      // A discussion and the setup are chats, unless the person moved one to the terminal.
-      if ((kind === 'discussion' || kind === 'setup') && !inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
+      // A project's sessions are chats, unless the person moved one to the terminal.
+      if (!inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
       else
         launchJarvis(key, {
           ...launch,
@@ -1866,6 +1872,18 @@ app.whenReady().then(() => {
       markVerdictHandled(r.id)
       if (!localTicket(r.ticket)) continue
       if (!existsSync(draft.folderOf(r.ticket))) draft.create(r.ticket)
+      // Sent back by the factory's site manager (`ticket_start` with a message): its session hears why.
+      let message = ''
+      try {
+        message = String(JSON.parse(r.note)?.message ?? '')
+      } catch {
+        /* a plain start */
+      }
+      if (message) {
+        setLife(r.ticket, 'working', tr('main.skill.sentBack'))
+        await tellTicketSession(r.ticket, fromJarvis(`The factory's site manager sends this ticket back: ${message}`))
+        continue
+      }
       await startSkillTicket(r.ticket)
     }
   }
@@ -1922,6 +1940,189 @@ app.whenReady().then(() => {
       }
     }
   }, 1000)
+
+  // ── The factory (main/factory.ts) ────────────────────────────────────────
+
+  /**
+   * What a session cost, as the API would bill it, read again at most every 20 s: the wake loop and
+   * the Usine page both add up every session of a factory, and a transcript can be long.
+   */
+  const costCache = new Map<string, { at: number; cost: number }>()
+  const sessionCost = (session: string): number => {
+    const c = costCache.get(session)
+    if (c && Date.now() - c.at < 20_000) return c.cost
+    const cost = transcript.contextUsage(session)?.cost ?? 0
+    costCache.set(session, { at: Date.now(), cost })
+    return cost
+  }
+  /** What a project's factory cost so far: its tickets' sessions and its site manager's. */
+  const factoryCostOf = (project: string): number =>
+    factoryCost(
+      [...factoryTickets(project).flatMap((t) => [t.session, ...sessionsOf(t.id).map((x) => x.id)]), ...factorySessions(project)],
+      sessionCost,
+    )
+
+  /** Wake the site manager with a message: into its turn if it works, else in a fresh session. */
+  const wakeFactory = async (project: string, text: string): Promise<{ ok: boolean; reason: string; key: string }> => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
+    const key = PROJECT_SESSION_KEY('factory', p.slug)
+    const alive = sessions.alive().includes(key)
+    // In the terminal, a message joins whatever it does.
+    if (wakeAction(alive, chat.isOpen(key) ? chat.isBusy(key) : alive) === 'restart') sessions.close(key)
+    return startProjectSession(project, 'factory', false, text ? fromJarvis(text) : '')
+  }
+
+  const notifyPerson = (title: string, body: string): void => {
+    if (!Notification.isSupported()) return
+    const note = new Notification({ title, body })
+    note.on('click', () => {
+      const w = BrowserWindow.getAllWindows()[0]
+      if (w) {
+        if (w.isMinimized()) w.restore()
+        w.focus()
+      }
+    })
+    note.show()
+  }
+
+  /**
+   * Every running factory: paused once it spent its budget; else its site manager is woken, in
+   * one message, when its tickets moved or the person answered one of its kept questions
+   * (main/factory.ts). Each move and each answer is told once.
+   */
+  const factoryTick = async (): Promise<void> => {
+    const live = new Set(sessions.alive())
+    for (const f of factoryProjects()) {
+      if (f.factory !== 'on') continue
+      if (overBudget(factoryCostOf(f.path), f.factory_budget)) {
+        setFactory(f.path, 'paused', 'budget')
+        notifyPerson(tr('factory.notifyBudgetTitle', { name: f.name }), tr('factory.notifyBudgetBody', { budget: f.factory_budget }))
+        continue
+      }
+      const moves = movesOf(
+        factoryTickets(f.path).map((t) => {
+          // Mid-turn, not merely open: a chat whose turn ended on an error stays open, and idle.
+          const alive = chat.isOpen(termKey(t.id, TICKET)) ? chat.isBusy(termKey(t.id, TICKET)) : live.has(termKey(t.id, TICKET))
+          // Its files are read only for a ticket that might have gone silent.
+          const session = t.life_state === 'working' && !alive ? sessionFor(t.id, TICKET)?.id : undefined
+          return {
+            id: t.id,
+            number: t.number,
+            title: t.title,
+            life_state: t.life_state ?? '',
+            life_note: t.life_note ?? '',
+            life_at: t.life_at ?? null,
+            origin_seen: t.origin_seen ?? '',
+            alive,
+            active_at: session ? transcript.lastActivity(session) : 0,
+          }
+        }),
+        Date.now(),
+      )
+      const folder = PROJECT_SESSION_FOLDER_ID('factory', f.slug)
+      const kept = draft.answeredKeptAsks(folder)
+      if (moves.length > 0 || kept.length > 0) {
+        for (const m of moves) markFactorySeen(m.id, m.at)
+        for (const a of kept) draft.dropAsk(folder, a.qid)
+        stalls.delete(f.path)
+        lastWake.set(f.path, Date.now())
+        await wakeFactory(f.path, wakeMessage(moves, kept.flatMap((a) => answersOf(a.questions, a.answer))))
+        continue
+      }
+      // Nothing moved: no ticket works and the site manager sleeps. It is woken once or twice; then
+      // the factory pauses, rather than wake it every quarter of an hour for nothing.
+      const tickets = factoryTickets(f.path)
+      const key = PROJECT_SESSION_KEY('factory', f.slug)
+      const managerBusy = chat.isOpen(key) ? chat.isBusy(key) : live.has(key)
+      const lastEvent = Math.max(lastWake.get(f.path) ?? 0, ...tickets.map((t) => Date.parse(t.life_at ?? '') || 0))
+      if (!stalled(tickets.map((t) => t.life_state ?? ''), managerBusy, lastEvent, Date.now())) continue
+      const n = (stalls.get(f.path) ?? 0) + 1
+      if (n > STALL_WAKES) {
+        stalls.delete(f.path)
+        setFactory(f.path, 'paused', 'stalled')
+        notifyPerson(tr('factory.notifyStalledTitle', { name: f.name }), tr('factory.notifyStalledBody'))
+        continue
+      }
+      stalls.set(f.path, n)
+      lastWake.set(f.path, Date.now())
+      await wakeFactory(f.path, STALL_MESSAGE)
+    }
+  }
+  /** Per project: when its site manager was last woken, and how many stall wakes in a row. */
+  const lastWake = new Map<string, number>()
+  const stalls = new Map<string, number>()
+  // Apart from the screen's loop, slower, and never twice at once: a wake can take a while.
+  let ticking = false
+  setInterval(() => {
+    if (ticking) return
+    ticking = true
+    factoryTick()
+      .catch((e) => console.log('[atelier] usine :', e instanceof Error ? e.message : String(e)))
+      .finally(() => {
+        ticking = false
+      })
+  }, 5000)
+
+  /**
+   * The Usine page: every project, whether it can enter the factory (its foundation), and for one
+   * in it, its state, what it cost against its budget, the site manager's map (`.jarvis/factory.md`,
+   * written by the skill) and the tickets it wrote.
+   */
+  ipcMain.handle('factory:list', () => {
+    const live = new Set(sessions.alive())
+    return factoryProjects().map((f) => {
+      const map = join(f.path, '.jarvis', 'factory.md')
+      const key = PROJECT_SESSION_KEY('factory', f.slug)
+      return {
+        path: f.path,
+        name: f.name,
+        state: f.factory,
+        reason: f.factory_reason,
+        budget: f.factory_budget,
+        cost: factoryCostOf(f.path),
+        canStart: foundationOf(f.path).foundation !== null,
+        map: existsSync(map) ? readFileSync(map, 'utf8') : '',
+        key,
+        folder: PROJECT_SESSION_FOLDER_ID('factory', f.slug),
+        // The running one, else the last: its conversation stays readable while it sleeps.
+        session: projectSessions.get(key) ?? factorySessions(f.path).at(-1) ?? '',
+        alive: live.has(key),
+        busy: chat.isOpen(key) ? chat.isBusy(key) : live.has(key),
+        tickets: factoryTickets(f.path),
+        // What it asked the person without waiting: on top of its block, as everywhere.
+        asks: draft.pendingAsks(PROJECT_SESSION_FOLDER_ID('factory', f.slug)).filter((a) => a.later),
+      }
+    })
+  })
+  /** « Lancer l'usine »: the site manager starts fresh, on its skill. */
+  ipcMain.handle('factory:start', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
+    setFactory(project, 'on')
+    sessions.close(PROJECT_SESSION_KEY('factory', p.slug))
+    return startProjectSession(project, 'factory')
+  })
+  /** Pause: no more wakes, and the site manager stops; the tickets at work go on. */
+  ipcMain.handle('factory:pause', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return
+    setFactory(project, 'paused')
+    sessions.close(PROJECT_SESSION_KEY('factory', p.slug))
+  })
+  ipcMain.handle('factory:resume', (_e, project: string) => {
+    setFactory(project, 'on')
+    return wakeFactory(project, RESUME_MESSAGE)
+  })
+  ipcMain.handle('factory:stop', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return
+    setFactory(project, '')
+    sessions.close(PROJECT_SESSION_KEY('factory', p.slug))
+  })
+  ipcMain.handle('factory:budget', (_e, project: string, usd: number) => {
+    if (Number.isFinite(usd) && usd >= 0) setFactoryBudget(project, usd)
+  })
 
   // ── Updating Jarvis.app (« version locale ») ────────────────────────────
 
@@ -2575,6 +2776,7 @@ app.whenReady().then(() => {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
         if (key === PROJECT_SESSION_KEY('discussion', p.slug))
           return [{ key, kind: 'discussion', target: projectSessions.get(key) ?? '', project: p.path, label: tr('footer.discussionOf', { name: p.name }), busy }]
+        if (key === PROJECT_SESSION_KEY('factory', p.slug)) return [{ key, kind: 'factory', target: p.path, project: p.path, label: tr('footer.factoryOf', { name: p.name }), busy }]
       }
       const t = localTicket(termTicket(key))
       if (!t) return []
@@ -2701,6 +2903,12 @@ app.whenReady().then(() => {
       if (l.session) sessionsRead.push(l.session)
       const ask = l.state === 'running' ? pendingAsksOf(RELEASE_FOLDER_ID(l.id))[0] : undefined
       if (ask) waiting.push({ kind: 'question', where: 'release', id: String(l.id), label: releaseName(l.created_at), project: nameOf(l.project), detail: ask.questions[0]?.question ?? '' })
+    }
+    // The site manager's kept questions: it went on without the answer, the factory waits on it.
+    for (const f of factoryProjects()) {
+      if (f.factory === '') continue
+      for (const ask of draft.pendingAsks(PROJECT_SESSION_FOLDER_ID('factory', f.slug)).filter((a) => a.later))
+        waiting.push({ kind: 'question', where: 'factory', id: f.path, label: tr('home.factoryQuestion'), project: f.name, detail: ask.questions[0]?.question ?? '' })
     }
     const discussions: HomeData['discussions'] = []
     for (const r of discussionsAll()) {

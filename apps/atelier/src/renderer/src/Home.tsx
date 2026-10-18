@@ -19,12 +19,15 @@ import Shade, { useMotif } from './Shade'
 export default function Home({
   onOpenTicket,
   onOpenReleases,
+  onOpenFactory,
   onNewTicket,
   onNewDiscussion,
   onOpenDiscussion,
 }: {
-  onOpenTicket: (id: string) => void
+  /** `view`: the side view to bring in front (`demo`, for a ticket to test) */
+  onOpenTicket: (id: string, view?: string) => void
   onOpenReleases: () => void
+  onOpenFactory: (project: string) => void
   onNewTicket: () => void
   onNewDiscussion: () => void
   onOpenDiscussion: (project: string, session: string) => void
@@ -88,8 +91,10 @@ export default function Home({
               ) : (
                 d.waiting.map((w) => (
                   <Row
-                    key={`${w.where}:${w.id}`}
-                    onClick={() => (w.where === 'ticket' ? onOpenTicket(w.id) : onOpenReleases())}
+                    key={`${w.where}:${w.id}:${w.detail}`}
+                    onClick={() =>
+                      w.where === 'ticket' ? onOpenTicket(w.id, w.kind === 'demo' ? 'demo' : undefined) : w.where === 'factory' ? onOpenFactory(w.id) : onOpenReleases()
+                    }
                     lead={<StateIcon state="waitingOnYou" />}
                     title={w.label}
                     meta={w.kind === 'demo' ? t('home.demoToTest') : w.detail}
@@ -499,7 +504,7 @@ function ago(iso: string): string {
 }
 
 
-/** What waits on you, counted by kind: « 1 question · 2 démos à tester ». */
+/** What waits on you, counted by kind: « 1 question · 2 tickets à tester ». */
 function waitingHint(w: HomeData['waiting']): string {
   const questions = w.filter((x) => x.kind === 'question').length
   const demos = w.filter((x) => x.kind === 'demo').length

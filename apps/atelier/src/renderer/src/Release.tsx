@@ -737,11 +737,23 @@ export function Releases({ projects, onOpenTicket }: { projects: Project[]; onOp
   )
 }
 
-/** A shipped ticket's line: its number, type, title, and on the right what situates it. */
-function TicketLine({ ticket, project, aside, onOpen }: { ticket: TicketRow; project?: Project; aside?: string; onOpen: () => void }): React.JSX.Element {
+/** A shipped ticket's line: its number, type, title, and on the right what situates it. Its state, when another page says it (Usine). */
+export function TicketLine({
+  ticket,
+  project,
+  aside,
+  state,
+  onOpen,
+}: {
+  ticket: TicketRow
+  project?: Project
+  aside?: string
+  state?: StateName
+  onOpen: () => void
+}): React.JSX.Element {
   return (
     <button type="button" onClick={onOpen} className="flex h-9 w-full items-center gap-3 px-3 text-left hover:bg-accent/50">
-      <StateIcon state={ticket.pr_state === 'MERGED' ? 'done' : 'inProgress'} muted />
+      <StateIcon state={state ?? (ticket.pr_state === 'MERGED' ? 'done' : 'inProgress')} muted />
       {project && <ProjectIcon project={project.path} name={project.name} size={14} />}
       <span className="w-14 shrink-0 font-mono text-note text-muted-foreground">{shortId(project?.name ?? '', ticket.number)}</span>
       <span className="flex w-[72px] shrink-0">

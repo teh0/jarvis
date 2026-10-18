@@ -308,7 +308,7 @@ terminal :
 
 **Onglets et dock** — la vue d'un ticket, façon WebStorm / VS Code (#24). La logique vit
 dans `shared/layout.ts` (testée), l'écran dans `Dock.tsx`.
-- **La barre latérale ne change jamais** : Accueil, Discussion, Tickets, Livraisons, Projets, Système, Réglages (Budget retiré, 2026-10-18 : sans usage pour l'instant), puis
+- **La barre latérale ne change jamais** : Accueil, Discussion, Tickets, Livraisons, Usine, Projets, Système, Réglages (Budget retiré, 2026-10-18 : sans usage pour l'instant), puis
   l'historique des discussions (titre généré par Claude Code, icône du projet, filtre par projet,
   « + »), ticket ouvert ou non. Jamais une seconde barre dans la page : Theo, 2026-10-12, sur le
   modèle d'Orca. Un projet est un objet de travail, pas un réglage ; l'inventaire des serveurs MCP,
@@ -660,6 +660,19 @@ livrés** (ils ont quitté le board) : une ligne par ticket, sa livraison, sa PR
 ticket.
 Tout vient de `release_progress` : la
 vue ne calcule rien.
+
+**Usine** — `Factory.tsx` (Theo, 2026-10-18) : le chef de chantier construit l'app ticket après ticket
+pendant que tu n'es pas là. La page est une vue d'ensemble : « Dans l'usine », une ligne par projet
+(ses parcours en cases, « 5/18 parcours », ce qui tourne, ses questions, son coût sur son budget). Une
+ligne ouvre l'usine du projet dans le cadre commun : l'en-tête (fermer, nom, `Etat`, Pause ou Reprendre,
+Arrêter, les trois boutons) ; **au centre, la conversation avec le chef** telle qu'une discussion la
+montre — sa dernière session (il repart à neuf à chaque réveil) ; endormi, sa dernière conversation se
+relit, une ligne dit pourquoi il dort, et ton message le réveille ; ses questions gardées
+(`ask` sans attente) sont des cartes dans la conversation. Dans la zone d'outils : **Parcours** (ouvert
+d'abord : les cases, le compte, ce qui tourne, le budget en champ, puis une ligne compacte par parcours,
+où il en est en gris dessous), **La carte** (`.jarvis/factory.md` en Markdown ; un tableau large défile
+de côté plutôt que de s'écraser) et **Tickets** (ses lignes de ticket).
+Puis « Peuvent entrer » : « Lancer l'usine », grisé avec « Termine la mise en place d'abord » sans fondation.
 
 **Mémoire** — un onglet de la page projet, à côté de Décisions : ce que les sessions ont retenu en
 travaillant (la mémoire de Claude Code, une par projet, partagée par toutes ses sessions). Le motif

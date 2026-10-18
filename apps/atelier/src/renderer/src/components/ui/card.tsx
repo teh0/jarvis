@@ -9,6 +9,12 @@ import { cn } from "cn"
 /** The glass itself, for what must stay its own element (a clickable card, an article). */
 const cardClass =
   "rounded-none border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]"
+/**
+ * A whole panel over the frame's terrain (the tool area, a ticket's side panel): a thinner glass,
+ * barely blurred, so the cells still read as cells, faint and dimmed under the words (Theo,
+ * 2026-10-18: the living cells behind the side panels too).
+ */
+const glassClass = "bg-white/40 backdrop-blur-[1.5px] dark:bg-black/30"
 
 /**
  * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the
@@ -42,4 +48,4 @@ function CardContent({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="card-content" className={cn("flex flex-col pb-2", className)} {...props} />
 }
 
-export { cardClass, Card, CardHeader, CardTitle, CardDescription, CardContent }
+export { cardClass, glassClass, Card, CardHeader, CardTitle, CardDescription, CardContent }

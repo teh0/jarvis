@@ -46,6 +46,14 @@ far, every `Choice:` made without the person, what can't be undone, the parts to
 their gesture comes back to you as a message. All good: `ready`. A `.jarvis/sign-in.md` the demo wrote is
 committed alone (`docs(jarvis): sign-in`) once the person accepts it.
 
+## When the factory carries it
+
+`ticket_read` says so: the person is away and the factory's site manager reads your hand-off. The
+path is the same, with two gestures moved off the person: the cut goes to the `answerer` instead of
+an `ask` card (its `Answer:` is the yes, a `Choice:` line), and before `to_test` you send the AI demo
+yourself (`jarvis:demo`, [demo-brief.md](demo-brief.md)) and its result goes in the hand-off. A demo
+that fails goes back through the code, like a review's finding.
+
 ## When something blocks
 
 It's yours to unblock. A subagent's block comes back to you, not to the person. Use what you have:

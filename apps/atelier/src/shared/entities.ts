@@ -51,6 +51,10 @@ export type TicketRow = {
   /** the parts to launch to test it, comma-separated, from .jarvis/jarvis.yaml */
   life_parts?: string
   life_at?: string | null
+  /** 'factory': written by the project's site manager, which Jarvis wakes each time it moves */
+  origin?: '' | 'factory'
+  /** the last `life_at` the site manager was told of */
+  origin_seen?: string
   branch: string
   /** the isolated worktree, empty until it exists */
   worktree: string
@@ -153,6 +157,8 @@ export type Ask = {
   qid: string
   /** the session that asked the question */
   session: string
+  /** kept (`ask` with `wait: false`): it outlives its session, and its answer comes back as a message */
+  later?: boolean
   questions: {
     /** the question ALONE, one interrogative sentence */
     question: string

@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
+import { glassClass } from '@/components/ui/card'
 import ChatThread from './ChatThread'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
 import { ToolPortal, useTools, useToolViews } from './Tools'
@@ -41,6 +42,7 @@ export default function TicketStory({
   ship,
   pr,
   tools,
+  firstView,
   drawer,
   onDrawer,
   contentOf,
@@ -64,6 +66,8 @@ export default function TicketStory({
   pr: { number: number; url: string } | null
   /** its side views, in the tool area */
   tools: Tool[]
+  /** the side view in front on opening, when it was opened for it (a ticket to test: `demo`) */
+  firstView?: string
   /** the file in front in the middle (`file:<path>`); null, the conversation */
   drawer: string | null
   onDrawer: (id: string | null) => void
@@ -87,10 +91,11 @@ export default function TicketStory({
   }
   const files = useChangedFiles(cwd)
 
-  // Its side views, in the tool area: the progress first, open the first time the ticket is.
+  // Its side views, in the tool area: the progress first, open the first time the ticket is — or the
+  // one it was opened for.
   const area = useTools()
   useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...tools])
-  useEffect(() => area.revealFirst('progress'), [])
+  useEffect(() => (firstView ? area.reveal(firstView) : area.revealFirst('progress')), [])
   // A page or a device a session just showed comes up once, without taking the place of what's in front.
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {
@@ -104,7 +109,7 @@ export default function TicketStory({
   return (
     <div className="relative flex min-h-0 flex-1">
       {/* The files the ticket changed, as a tree: one opens as a tab. */}
-      <aside className="relative z-10 flex w-[280px] shrink-0 flex-col border-r bg-background/60 backdrop-blur-md">
+      <aside className={cn('relative z-10 flex w-[280px] shrink-0 flex-col border-r', glassClass)}>
         <Explorer
           files={files.list}
           title={t('ticketStory.files')}
@@ -117,7 +122,7 @@ export default function TicketStory({
 
       {/* The tabs: the conversation first, always there; then the files opened. */}
       <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className="flex h-9 shrink-0 items-stretch overflow-x-auto bg-background/60 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-md [scrollbar-width:none]">
+        <div className={cn('flex h-9 shrink-0 items-stretch overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]', glassClass)}>
           <Tab active={drawer === null} onClick={() => onDrawer(null)}>
             <MessagesSquare className="size-3.5" />
             <span>{t('setupView.conversation')}</span>

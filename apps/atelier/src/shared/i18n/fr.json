@@ -688,6 +688,10 @@
         "setup": {
           "label": "Mise en place",
           "help": "L’écriture de la fondation d’un projet"
+        },
+        "factory": {
+          "label": "Usine",
+          "help": "Le chef de chantier qui construit l’app, ticket après ticket"
         }
       }
     }
@@ -1122,6 +1126,7 @@
     "projects": "Projets",
     "budget": "Budget",
     "releases": "Livraisons",
+    "factory": "Usine",
     "home": "Accueil",
     "system": "Système",
     "search": "Rechercher"
@@ -1336,7 +1341,8 @@
       "started": "La session démarre.",
       "preparing": "Préparation du dossier de travail…",
       "demoRunning": "La démo IA déroule le scénario.",
-      "readingTest": "La session lit ton test."
+      "readingTest": "La session lit ton test.",
+      "sentBack": "Renvoyé par le chef de chantier."
     },
     "demo": {
       "notToTest": "Ce ticket n'est pas à tester.",
@@ -1601,8 +1607,8 @@
       "waiting": "T'attend",
       "waitingQuestions_one": "{{count}} question",
       "waitingQuestions_other": "{{count}} questions",
-      "waitingDemos_one": "{{count}} démo à tester",
-      "waitingDemos_other": "{{count}} démos à tester",
+      "waitingDemos_one": "{{count}} ticket à tester",
+      "waitingDemos_other": "{{count}} tickets à tester",
       "waitingNone": "rien à faire",
       "working": "En cours",
       "shipped": "Livrés · 7 j",
@@ -1618,7 +1624,8 @@
     },
     "waiting": "À toi",
     "waitingEmpty": "Rien ne t'attend : Jarvis te le dira ici.",
-    "demoToTest": "Démo à tester",
+    "demoToTest": "À tester : teste-le toi-même ou lance la démo IA",
+    "factoryQuestion": "Question de l'usine",
     "activity": "Quand Jarvis travaille",
     "activityHint": "14 derniers jours, par heure",
     "activityTotal_one": "{{count}} réponse de Jarvis sur la période",
@@ -1693,11 +1700,13 @@
     "sessionsTitle": "Les sessions de Jarvis au travail en ce moment ; un clic pour toutes les voir",
     "setupOf": "{{name}}",
     "discussionOf": "{{name}}",
+    "factoryOf": "{{name}}",
     "kinds": {
       "discussion": "Discussion",
       "ticket": "Ticket",
       "release": "Livraison",
-      "setup": "Fondation"
+      "setup": "Fondation",
+      "factory": "Usine"
     },
     "openSessions": "Sessions ouvertes",
     "noSession": "Aucune session ouverte.",
@@ -1739,5 +1748,53 @@
       "newName": "Nom du dossier",
       "create": "Créer"
     }
+  }
+,
+  "factory": {
+    "inside": "Dans l'usine",
+    "canEnter": "Peuvent entrer",
+    "none": "Aucun projet.",
+    "start": "Lancer l'usine",
+    "needsFoundation": "Termine la mise en place d'abord",
+    "on": "En marche",
+    "paused": "En pause",
+    "stopped": "Arrêtée",
+    "budgetReached": "budget atteint",
+    "pausedByYou": "mise en pause par toi",
+    "of": "sur",
+    "budget": "Budget",
+    "budgetTitle": "Ce que l'usine peut dépenser sur ce projet, en dollars, au prix de l'API",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "stop": "Arrêter",
+    "managerAsleep": "Le chef dort : Jarvis le réveille quand un ticket bouge.",
+    "managerPaused": "L'usine est en pause : ton message le réveille quand même.",
+    "managerStopped": "L'usine est arrêtée.",
+    "journeys": "Parcours",
+    "doneOf": "{{done}}/{{total}} parcours",
+    "waiting_one": "Une question t’attend",
+    "waiting_other": "{{count}} questions t’attendent",
+    "noneWaiting": "Aucune question ne t’attend",
+    "asks_one": "1 question",
+    "asks_other": "{{count}} questions",
+    "running": "En cours",
+    "noJourneys": "Le chef de chantier n’a pas encore écrit ses parcours.",
+    "journeyState": {
+      "done": "Fait",
+      "running": "En cours",
+      "next": "À venir",
+      "vague": "Pas encore précis",
+      "waiting": "Attend",
+      "blocked": "Bloqué"
+    },
+    "map": "La carte",
+    "noMap": "Le chef de chantier n'a pas encore écrit sa carte.",
+    "tickets": "Tickets",
+    "noTickets": "Aucun ticket pour l'instant.",
+    "notifyBudgetTitle": "Usine en pause · {{name}}",
+    "notifyBudgetBody": "Le budget de {{budget}} $ est atteint. Reprends-la depuis la page Usine.",
+    "notifyStalledTitle": "Usine à l'arrêt · {{name}}",
+    "notifyStalledBody": "Plus rien ne bouge depuis une demi-heure, malgré deux réveils du chef de chantier. Regarde sa carte et sa conversation.",
+    "stalled": "plus rien ne bouge"
   }
 }

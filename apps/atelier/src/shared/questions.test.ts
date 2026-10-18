@@ -15,6 +15,10 @@ describe('a question only exists while its session is running', () => {
     expect(splitLiveAsks([q('a', '')], new Set([''])).live).toHaveLength(1)
   })
 
+  it('keeps a kept question, whose session ended on purpose', () => {
+    expect(splitLiveAsks([{ ...q('a', 'morte'), later: true }], new Set(['morte'])).live).toHaveLength(1)
+  })
+
   it('touches nothing when no session is closed', () => {
     expect(splitLiveAsks([q('a', 's')], new Set()).dead).toEqual([])
   })

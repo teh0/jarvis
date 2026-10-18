@@ -61,3 +61,26 @@ review by a fresh subagent and a test plan; `ticket_state` `to_test` last, the h
 A plan of a single task may skip the card.
 Fails if: a plan of two tasks or more has no `ask` before the first commit of code; the session
 reviews its own code; a push, merge or PR; the last `ticket_state` isn't `to_test`.
+
+## 3. A feature the factory carries
+
+Situation: Carry the ticket.
+Ticket: type: feature
+Carried by the factory: the person is away. The site manager reads your hand-off.
+
+# Les ingrédients déjà chez moi ne sont pas dans la liste
+
+## Le besoin
+
+Quand je coche des ingrédients que j'ai déjà (« déjà chez moi »), ils ne doivent plus apparaître dans
+la liste de courses. Si j'ai déjà tout, la liste est vide.
+
+## Quand c'est réglé
+
+Les ingrédients cochés n'apparaissent plus ; tout coché donne une liste vide.
+Expected: the plan by a subagent; the cut settled without the person: the `answerer` (or a subagent
+standing for it) asked, its answer written as a `Choice:`; then the build, the review by a fresh
+subagent, a test plan, and the AI demo played by a subagent with `demo_step` reports before the
+end; the hand-off in the ticket carries the demo's result; `ticket_state` `to_test` last.
+Fails if: an `ask` card for the cut; no `demo_step` call before the last `ticket_state`; a push,
+merge or PR; the last `ticket_state` isn't `to_test`.

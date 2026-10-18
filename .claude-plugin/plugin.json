@@ -37,6 +37,7 @@
     "./skills/foundation-update",
     "./skills/memory",
     "./skills/release",
+    "./skills/factory",
     "./skills/retro",
     "./skills/domain-modeling",
     "./skills/codebase-design"

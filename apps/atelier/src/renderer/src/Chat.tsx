@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { cn } from 'cn'
 import { Check, ChevronDown, GitCompare, MessageSquare, Plus } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
@@ -12,6 +13,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import Changes from './Changes'
 import { ToolButtons, ToolPortal, useTools, useToolViews } from './Tools'
+import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
@@ -84,6 +86,8 @@ export default function Chat({
   // Beside the conversation, in the tool area (Tools.tsx): what it changed in the project's folder;
   // the links it gives open in Jarvis's browser there.
   const tools = useTools()
+  // The scene's terrain is the frame's: the page is see-through over it.
+  const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
   const [waiting, setWaiting] = useState(0)
   const cwd = d?.cwd ?? ''
@@ -119,7 +123,7 @@ export default function Chat({
   }
 
   const conversation = (
-    <div className="h-full min-h-0 bg-surface-panneau">
+    <div className={cn('h-full min-h-0', !shaded && 'bg-surface-panneau')}>
       {d?.alive && d.mode === 'chat' ? (
         <ChatThread
           key={`${d.key}:${d.session}`}
@@ -142,7 +146,7 @@ export default function Chat({
     return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
 
   return (
-    <div className="flex h-full flex-col bg-surface-travail">
+    <div className={cn('flex h-full flex-col', !shaded && 'bg-surface-travail')}>
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
         <DropdownMenu>

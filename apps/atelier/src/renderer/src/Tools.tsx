@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import { Globe, Loader2, Maximize2, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
+import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
 import Browser from './Browser'
+import { useShadeOn } from './Shade'
 import { t } from '../../shared/i18n'
 
 /**
@@ -208,13 +210,14 @@ export function useToolViews(owner: string, views: ToolView[]): void {
  */
 export function ToolPortal({ id, children }: { id: string; children: React.ReactNode }): React.ReactNode {
   const { slot, active, open } = useTools()
+  const shaded = useShadeOn()
   const shown = open && active === id
   const [seen, setSeen] = useState(shown)
   useEffect(() => {
     if (shown) setSeen(true)
   }, [shown])
   if (!slot || !(seen || shown)) return null
-  return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto bg-surface-travail', !shown && 'hidden')}>{children}</div>, slot)
+  return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail', !shown && 'hidden')}>{children}</div>, slot)
 }
 
 /** The header's buttons, the same on every screen: the area, the browser, the simulator. */
@@ -263,6 +266,9 @@ const hostOf = (url: string): string => {
 export function ToolArea(): React.JSX.Element {
   const tools = useTools()
   const { width, setWidth, attach, wide, setWide } = tools
+  // While the frame draws Jarvis's terrain (Shade.tsx), the area is glass over it, like the home's
+  // cards: the terrain shows faintly through, blurred, under the words.
+  const shaded = useShadeOn()
   const [dragging, setDragging] = useState(false)
   // The tab in front is always in sight, even when the row overflows.
   const bar = useRef<HTMLDivElement | null>(null)
@@ -302,7 +308,7 @@ export function ToolArea(): React.JSX.Element {
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
 
   return (
-    <aside style={{ width: wide ? '60%' : width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l bg-surface-panneau', !tools.open && 'hidden')}>
+    <aside style={{ width: wide ? '60%' : width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l', shaded ? glassClass : 'bg-surface-panneau', !tools.open && 'hidden')}>
       <div className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize" onPointerDown={drag} />
       {/* A page under the pointer would swallow the drag. */}
       {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
@@ -343,7 +349,7 @@ export function ToolArea(): React.JSX.Element {
           <X className="size-3.5" />
         </Button>
       </div>
-      <div className="relative flex min-h-0 flex-1 bg-surface-travail">
+      <div className={cn('relative flex min-h-0 flex-1', !shaded && 'bg-surface-travail')}>
         {/* Every screen's pages stay mounted: going to a ticket and back keeps a page where it was. */}
         {Object.entries(all.current).flatMap(([scope, pages]) =>
           pages.map((p) => (

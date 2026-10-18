@@ -53,7 +53,7 @@ const titleOf = (body) => {
 const readTicket = () =>
   db
     .prepare(
-      'select title, body, plan, phase, type from ticket where id = ?',
+      'select title, body, plan, phase, type, origin from ticket where id = ?',
     )
     .get(TICKET) ?? null
 
@@ -164,6 +164,20 @@ const runningDemo = () =>
   (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(TICKET, SESSION) : null) ??
   db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
   null
+
+/**
+ * A factory ticket plays its own AI demo (skills/ticket, « When the factory carries it »): nobody is
+ * there to start it, so its first reported step starts the attempt waiting to be tested.
+ */
+const factoryDemo = () => {
+  if (PHASE !== 'ticket' || db.prepare('select origin from ticket where id = ?').get(TICKET)?.origin !== 'factory') return null
+  const d = db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET)
+  if (!d) return null
+  // One AI demo at a time (main/demo.ts): two would fight over the simulator.
+  if (db.prepare("select id from demo where state = 'running'").get()) return 'busy'
+  db.prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?").run(now(), SESSION ?? '', d.id)
+  return runningDemo()
+}
 
 const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError })
 
@@ -377,7 +391,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
+      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -454,6 +468,11 @@ const TOOLS = [
             required: ['header', 'question'],
           },
         },
+        wait: {
+          type: 'boolean',
+          description:
+            "false: the card stays for the person and you go on; their answer comes back to you later as a message — for a session that must not stop, like the factory's. Otherwise you wait.",
+        },
       },
       required: ['questions'],
       additionalProperties: false,
@@ -497,7 +516,7 @@ const TOOLS = [
   {
     name: 'ticket_create',
     description:
-      "Create a ticket on Jarvis's board when the person asks — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
+      "Create a ticket on Jarvis's board when the person asks, or when the factory's site manager writes the next ticket — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -518,10 +537,11 @@ const TOOLS = [
   {
     name: 'ticket_start',
     description:
-      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is.",
+      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks, or when the factory's site manager starts the next ticket. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
     inputSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+      properties: {
+        message: { type: 'string', description: "what its session is told when it already ran: why it's sent back, and what to do (the factory's site manager)" }, ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
       required: ['ticket'],
       additionalProperties: false,
     },
@@ -1013,8 +1033,8 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
-   setup get the same tools; the skill it follows makes the job. What it is attached to — a
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release, the
+   setup and the factory get the same tools; the skill it follows makes the job. What it is attached to — a
    ticket, a release, or nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
@@ -1027,6 +1047,7 @@ const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   discussion: JARVIS_TOOLS,
   setup: JARVIS_TOOLS,
+  factory: JARVIS_TOOLS,
   ticket: JARVIS_TOOLS,
   release: JARVIS_TOOLS,
 }
@@ -1057,8 +1078,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
+      // A factory ticket: nobody answers its questions, the site manager reads what it hands off.
+      const factory = readTicket()?.origin === 'factory' ? '\nCarried by the factory: the person is away. The site manager reads your hand-off.' : ''
       return textResult(
-        `Ticket type: ${type}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
+        `Ticket type: ${type}${factory}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
       )
     }
 
@@ -1140,11 +1163,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!FOLDER) return textResult("Jarvis didn't say where to drop the questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
+      // Kept (`later`): the card outlives this session, and Jarvis brings the answer back as a message.
+      const later = a.wait === false
       writeFileSync(
         join(FOLDER, `ask-${qid}.json`),
-        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a }),
+        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a, ...(later ? { later: true } : {}) }),
         'utf8',
       )
+      if (later) return textResult('Asked: the card waits for the person; their answer will wake you.')
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??
@@ -1410,7 +1436,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_step': {
-      const d = runningDemo()
+      const d = runningDemo() ?? factoryDemo()
+      if (d === 'busy')
+        return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then report this step again.", true)
       if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
@@ -1515,8 +1543,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-        t.id, SESSION, 'start', 'requested', `depuis la session ${PHASE}`, now(),
+        t.id, SESSION, 'start', 'requested', a.message ? JSON.stringify({ message: String(a.message) }) : `depuis la session ${PHASE}`, now(),
       )
+      if (a.message) return textResult(`${displayIdOf(t)} is sent back: its session gets your message.`)
       return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
     }
 
@@ -1635,10 +1664,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         shown.push(`![](atelier://image/${id}/${encodeURIComponent(name)})`)
       }
       const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
+      // Written by the factory's site manager: its own, Jarvis wakes it each time the ticket moves.
+      const origin = PHASE === 'factory' ? 'factory' : ''
       db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody)
+        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin)
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?)`,
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin)
       if (a.start === true)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,

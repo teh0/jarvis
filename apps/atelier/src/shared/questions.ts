@@ -11,7 +11,8 @@ import type { Ask } from './entities.js'
  *
  * The rule is read from the database, not the terminal: a closed session
  * (`ended_at` set) is finished, however it stopped. A question with no known
- * session stays: we don't know it is dead.
+ * session stays: we don't know it is dead. A kept question (`later`) stays too:
+ * nobody waits on it, its answer comes back as a message.
  */
 export function splitLiveAsks(
   asks: readonly Ask[],
@@ -19,6 +20,6 @@ export function splitLiveAsks(
 ): { live: Ask[]; dead: Ask[] } {
   const live: Ask[] = []
   const dead: Ask[] = []
-  for (const a of asks) (a.session && closedSessions.has(a.session) ? dead : live).push(a)
+  for (const a of asks) (!a.later && a.session && closedSessions.has(a.session) ? dead : live).push(a)
   return { live, dead }
 }

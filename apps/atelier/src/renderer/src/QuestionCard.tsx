@@ -15,9 +15,12 @@ export default function QuestionCard({
   ask,
   folderId,
   bare = false,
+  onSent,
 }: {
   ask: Ask
   folderId: string
+  /** the round went out whole */
+  onSent?: () => void
   /** in the discussion's scene: its own window, in the scene's language (SceneAsk) */
   bare?: boolean
 }): React.JSX.Element {
@@ -32,7 +35,7 @@ export default function QuestionCard({
     const next = ask.questions.findIndex((_, k) => !all[k])
     if (next >= 0) return setI(next)
     const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
-    void window.atelier.replyAsk(folderId, ask.qid, text)
+    void window.atelier.replyAsk(folderId, ask.qid, text).then(onSent)
   }
 
   if (!q) return <></>

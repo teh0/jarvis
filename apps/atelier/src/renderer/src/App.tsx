@@ -7,6 +7,7 @@ import AppSidebar, { type Page } from './AppSidebar'
 import Home from './Home'
 import Footer from './Footer'
 import { Releases } from './Release'
+import Factory from './Factory'
 import { PageContainer } from '@/components/design/page'
 import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -134,6 +135,7 @@ import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
 import { ToolArea, ToolButtons, ToolsProvider, useTools } from './Tools'
+import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
@@ -266,6 +268,8 @@ export default function App(): React.JSX.Element {
     project: string
     session?: string
     phase?: TicketPhase
+    /** the side view to bring in front on opening (`demo`: a ticket to test) */
+    view?: string
   } | null>(null)
   // Ticket folders that could go: a short card that stands out, one click to free them (Theo, 2026-10-14).
   useEffect(
@@ -284,11 +288,13 @@ export default function App(): React.JSX.Element {
     [],
   )
   /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
-  const openTicket = (t: TicketRow): void => {
+  const openTicket = (t: TicketRow, view?: string): void => {
     setSettingsOpen(false)
     setPage('tickets')
-    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase })
+    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
   }
+  // The Usine page, on a project's block: what waits on you there is at its top.
+  const [factoryFocus, setFactoryFocus] = useState<string | null>(null)
   // The small creation dialog. The ticket doesn't exist yet at this point.
   const [creatingTicket, setCreatingTicket] = useState(false)
   // The command palette, ⌘K.
@@ -376,9 +382,10 @@ export default function App(): React.JSX.Element {
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
   // The screens without a header of their own get the tool buttons at the top right.
-  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases'].includes(page)
+  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases', 'factory'].includes(page)
   return (
     <ToolsProvider scope={scope}>
+    <ShadeFrameProvider>
     <ScreenPages scope={scope} />
     <div className="relative flex h-full flex-col">
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
@@ -452,6 +459,8 @@ export default function App(): React.JSX.Element {
                 // An open ticket sits ON TOP of the page: going back to it
                 // closes the ticket, otherwise the click does nothing visible.
                 setCapture(null)
+                // The Usine from the rail: its overview, not the project « À toi » last opened.
+                if (p === 'factory') setFactoryFocus(null)
                 setPage(p)
               }}
               badges={{}}
@@ -474,8 +483,9 @@ export default function App(): React.JSX.Element {
 
             {/* `relative`: a ticket's sheet sits HERE, over the content, and
                 leaves both side panels visible. */}
-            <SidebarInset className="relative min-h-0 overflow-hidden">
-              <div className="h-full overflow-y-auto">
+            <ScreenFrame>
+            <FrameInset>
+              <FramePage>
               {error && (
                 <Alert variant="destructive" className="m-6 w-auto">
                   <AlertTriangle />
@@ -490,6 +500,7 @@ export default function App(): React.JSX.Element {
               <Releases projects={projects ?? []} onOpenTicket={openTicket} />
             </PageContainer>
           )}
+          {page === 'factory' && <Factory projects={projects ?? []} onOpenTicket={openTicket} focus={factoryFocus} />}
           {page === 'budget' && (
             <PageContainer>
               <Budget />
@@ -513,13 +524,17 @@ export default function App(): React.JSX.Element {
 
           {page === 'home' && (
             <Home
-              onOpenTicket={(id) =>
+              onOpenTicket={(id, view) =>
                 void window.atelier.localTickets().then((l) => {
                   const x = l.find((y) => y.id === id)
-                  if (x) openTicket(x)
+                  if (x) openTicket(x, view)
                 })
               }
               onOpenReleases={() => setPage('releases')}
+              onOpenFactory={(project) => {
+                setFactoryFocus(project)
+                setPage('factory')
+              }}
               onNewTicket={() => {
                 setPage('tickets')
                 setCreatingTicket(true)
@@ -558,7 +573,7 @@ export default function App(): React.JSX.Element {
             />
           )}
 
-              </div>
+              </FramePage>
 
               {/* The dialog phrases the request; the ticket screen works on
                   it. We land straight in the latter, its cleanup session
@@ -611,8 +626,9 @@ export default function App(): React.JSX.Element {
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
               {bare && <ToolButtons className="absolute top-2 right-3 z-10" />}
-            </SidebarInset>
+            </FrameInset>
             <ToolArea />
+            </ScreenFrame>
 
           </SidebarProvider>
         )}
@@ -622,6 +638,7 @@ export default function App(): React.JSX.Element {
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
           if (s.kind === 'release') return setPage('releases')
+          if (s.kind === 'factory') return setPage('factory')
           if (s.kind === 'setup') {
             const p = (projects ?? []).find((x) => x.path === s.target)
             if (p) setSettingUp(p)
@@ -653,6 +670,7 @@ export default function App(): React.JSX.Element {
 
 
     </div>
+    </ShadeFrameProvider>
     </ToolsProvider>
   )
 }
@@ -680,3 +698,30 @@ function ScreenPages({ scope }: { scope: string }): null {
   return null
 }
 
+
+/**
+ * The frame: the screen and the tool area, one terrain under both (Shade.tsx, `ShadeBackdrop`) while
+ * the screen on display asks for it — behind the side panels too, through their glass.
+ */
+function ScreenFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const tools = useTools()
+  // « Agrandir » gives it 60 % of the frame: near enough for where the figure stands.
+  const aside = !tools.open ? 0 : tools.wide ? Math.round(window.innerWidth * 0.6) : tools.width
+  return (
+    <ShadeBackdrop aside={aside} className="flex min-h-0 min-w-0 flex-1">
+      {children}
+    </ShadeBackdrop>
+  )
+}
+
+/** The screen's place: see-through while the terrain is drawn under it. */
+function FrameInset({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const on = useShadeOn()
+  return <SidebarInset className={cn('relative min-h-0 overflow-hidden', on && 'bg-transparent')}>{children}</SidebarInset>
+}
+
+/** The page: out of sight under a screen opened over it (a ticket, a setup), which is see-through. */
+function FramePage({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const covered = useShadeCovered()
+  return <div className={cn('h-full overflow-y-auto', covered && 'invisible')}>{children}</div>
+}

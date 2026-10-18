@@ -344,7 +344,12 @@ function readAsks(id: string): Ask[] {
         // to tell who is waiting.
         return Array.isArray(questions)
           ? // An open question comes with its field and no options: the screen reads an empty list.
-            [{ qid, session: String(d?.session_id ?? ''), questions: questions.map((q) => ({ ...q, options: Array.isArray(q?.options) ? q.options : [] })) }]
+            [{
+              qid,
+              session: String(d?.session_id ?? ''),
+              ...(d?.later === true ? { later: true } : {}),
+              questions: questions.map((q) => ({ ...q, options: Array.isArray(q?.options) ? q.options : [] })),
+            }]
           : []
       } catch {
         // Half written: the next notification will read it whole.
@@ -352,6 +357,8 @@ function readAsks(id: string): Ask[] {
       }
     })
 }
+
+const REPLY_LEAD = "Réponse de l'utilisateur, recueillie par Jarvis dans son interface : "
 
 /**
  * Answering means dropping the file the hook waits for.
@@ -369,11 +376,58 @@ export function replyAsk(id: string, qid: string, answer: string): void {
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         permissionDecision: 'deny',
-        permissionDecisionReason: `Réponse de l'utilisateur, recueillie par Jarvis dans son interface : ${answer}`,
+        permissionDecisionReason: `${REPLY_LEAD}${answer}`,
       },
     }),
     'utf8',
   )
+}
+
+/** A kept question the person answered: its questions, and the answer as the screen wrote it. */
+export type KeptAnswer = { qid: string; questions: string[]; answer: string }
+
+/**
+ * The kept questions (`later`) answered, oldest first: nobody waits on them, Jarvis brings each
+ * answer back to its session as a message, then `dropAsk`s it.
+ */
+export function answeredKeptAsks(id: string): KeptAnswer[] {
+  let names: string[]
+  try {
+    names = readdirSync(folderOf(id))
+  } catch {
+    return []
+  }
+  return names
+    .filter((n) => n.startsWith('ask-') && n.endsWith('.reply'))
+    .map((n) => n.slice(4, -6))
+    .sort()
+    .flatMap((qid) => {
+      try {
+        const d = JSON.parse(readFileSync(askPath(id, qid), 'utf8'))
+        if (d?.later !== true) return []
+        const reason = String(JSON.parse(readFileSync(replyPath(id, qid), 'utf8'))?.hookSpecificOutput?.permissionDecisionReason ?? '')
+        const questions = Array.isArray(d?.tool_input?.questions) ? d.tool_input.questions.map((q: { question?: unknown }) => String(q?.question ?? '')) : []
+        return [{ qid, questions, answer: reason.startsWith(REPLY_LEAD) ? reason.slice(REPLY_LEAD.length) : reason }]
+      } catch {
+        // Half written, or its question gone: the next tick reads it whole.
+        return []
+      }
+    })
+}
+
+/** A question done with: its file and its answer go. */
+export function dropAsk(id: string, qid: string): void {
+  rmSync(askPath(id, qid), { force: true })
+  rmSync(replyPath(id, qid), { force: true })
+}
+
+/** Is this question file a kept one? Kept questions outlive their session and Jarvis's restarts. */
+const isKept = (path: string): boolean => {
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'))?.later === true
+  } catch {
+    return false
+  }
 }
 
 /**
@@ -472,7 +526,8 @@ export function clearAsks(id: string, session: string, recordResume = false): vo
     if (!n.startsWith('ask-') || !n.endsWith('.json')) continue
     try {
       const d = JSON.parse(readFileSync(join(folderOf(id), n), 'utf8'))
-      if (String(d?.session_id ?? '') !== session) continue
+      // A kept question waits on no one: it stays for the person.
+      if (String(d?.session_id ?? '') !== session || d?.later === true) continue
       if (recordResume) recordResumeNote(id, join(folderOf(id), n))
       rmSync(join(folderOf(id), n), { force: true })
       rmSync(join(folderOf(id), `${n.slice(0, -5)}.reply`), { force: true })
@@ -510,6 +565,8 @@ export function sweepAsks(): void {
     for (const n of names) {
       // `ecrit-`: the write markers an older Jarvis dropped, which nothing reads anymore.
       if (!n.startsWith('ask-') && !n.startsWith('busy-') && !n.startsWith('ecrit-')) continue
+      // A kept question, and its answer, wait on no process: they stay (`answeredKeptAsks`).
+      if (n.startsWith('ask-') && isKept(join(root, t, n.replace(/\.reply$/, '.json')))) continue
       // Before deleting a question, we note it existed: the session that resumes
       // doesn't know it was waiting for an answer, and would sit at the prompt
       // saying nothing.

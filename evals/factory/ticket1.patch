@@ -1,0 +1,72 @@
+diff --git a/src/timer/application/startBrew.js b/src/timer/application/startBrew.js
+new file mode 100644
+index 0000000..68bf7d1
+--- /dev/null
++++ b/src/timer/application/startBrew.js
+@@ -0,0 +1,11 @@
++import { steepsOf, PRESETS } from '../domain/brew.js'
++
++/** Start a preset: the brew the Timer screen runs, steep by steep. */
++export function startBrew(presetId) {
++  const p = PRESETS[presetId]
++  if (!p) throw new Error(`unknown preset ${presetId}`)
++  return { name: p.name, steeps: steepsOf(p), current: 0 }
++}
++
++/** The next steep waits for a tap: the person pours first. */
++export const nextSteep = (brew) => ({ ...brew, current: Math.min(brew.current + 1, brew.steeps.length) })
+diff --git a/src/timer/domain/brew.js b/src/timer/domain/brew.js
+new file mode 100644
+index 0000000..21afc3a
+--- /dev/null
++++ b/src/timer/domain/brew.js
+@@ -0,0 +1,14 @@
++/** A brew: its steeps, each one longer than the last. Durations in seconds. */
++export function steepsOf({ count, first, added }) {
++  return Array.from({ length: count }, (_, i) => first + i * added)
++}
++
++export const PRESETS = {
++  green: { name: 'Green', count: 2, first: 45, added: 15 },
++  oolong: { name: 'Oolong', count: 6, first: 30, added: 10 },
++  black: { name: 'Black', count: 3, first: 180, added: 0 },
++  puerh: { name: 'Pu-erh', count: 8, first: 20, added: 5 },
++}
++
++/** m:ss */
++export const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+diff --git a/src/web/public/home.js b/src/web/public/home.js
+new file mode 100644
+index 0000000..5ed95d0
+--- /dev/null
++++ b/src/web/public/home.js
+@@ -0,0 +1,3 @@
++// Home: the four presets; a tap starts the Timer on it.
++const app = document.getElementById('app')
++app.innerHTML = ['Green', 'Oolong', 'Black', 'Pu-erh'].map((n) => `<button class="preset">${n}</button>`).join('')
+diff --git a/src/web/public/index.html b/src/web/public/index.html
+index 43df478..6fc77e3 100644
+--- a/src/web/public/index.html
++++ b/src/web/public/index.html
+@@ -1,3 +1,3 @@
+ <!doctype html>
+ <html lang="fr"><meta charset="utf-8"><title>Brew</title>
+-<body><main id="app"><h1>Brew</h1></main></body></html>
++<body><main id="app"></main><script type="module" src="/home.js"></script></body></html>
+diff --git a/test/startBrew.test.js b/test/startBrew.test.js
+new file mode 100644
+index 0000000..a95cd22
+--- /dev/null
++++ b/test/startBrew.test.js
+@@ -0,0 +1,11 @@
++import { test } from 'node:test'
++import assert from 'node:assert'
++import { startBrew, nextSteep } from '../src/timer/application/startBrew.js'
++
++test('an oolong brew has six steeps, ten seconds longer each', () => {
++  assert.deepStrictEqual(startBrew('oolong').steeps, [30, 40, 50, 60, 70, 80])
++})
++
++test('the next steep waits for a tap', () => {
++  assert.strictEqual(nextSteep(startBrew('green')).current, 1)
++})

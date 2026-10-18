@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
+import { cn } from 'cn'
 import { logoOf } from './StackLogo'
 
 /**
@@ -65,6 +66,7 @@ export default function Shade({
   clearCentre = true,
   figure = '',
   depth = false,
+  aside = 0,
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -86,9 +88,11 @@ export default function Shade({
    * its outline rippling — and its cells still set on the terrain's grid.
    */
   depth?: boolean
+  /** px covered on the right (the tool area, when it spans the frame): the figure stands left of it */
+  aside?: number
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
-  const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0 })
+  const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
   // A key typed in a field of the page: the body glows a little (it listens).
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -104,6 +108,7 @@ export default function Shade({
   }
   live.current.busy = busy
   live.current.waiting = waiting
+  live.current.aside = aside
 
   const last = useRef(activity)
   useEffect(() => {
@@ -142,7 +147,7 @@ export default function Shade({
     let shape: { key: string; w: number; h: number; alpha: Uint8ClampedArray; tone: Float32Array } | null = null
     let gather = 0
     const silhouette = (emoji: string, w: number, h: number): void => {
-      const key = `${emoji}:${w}:${h}`
+      const key = `${emoji}:${w}:${h}:${across}`
       if (shape?.key === key) return
       const off = document.createElement('canvas')
       off.width = Math.max(1, Math.round(w / 4))
@@ -471,7 +476,9 @@ export default function Shade({
     const rise = depth ? 0.42 : 0.5
     // In volume it stands at the right, beside the words at the top left (Theo, 2026-10-16: the text
     // « en haut de la page »): they never cross.
-    const across = depth ? 0.76 : 0.5
+    const ACROSS = depth ? 0.76 : 0.5
+    // Its share of the whole width, set at each frame: the same place within what the tool area leaves.
+    let across = ACROSS
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let frame = 0
     // Its own clock, faster while it works: speeding up never makes it jump.
@@ -489,6 +496,7 @@ export default function Shade({
         canvas.height = Math.round(h * ratio)
       }
       g.setTransform(ratio, 0, 0, ratio, 0, 0)
+      across = w > 0 ? (ACROSS * Math.max(0, w - s.aside)) / w : ACROSS
       const dt = Math.min(0.1, (now - before) / 1000)
       before = now
       work += ((s.busy && !still ? 1 : 0) - work) * Math.min(1, dt * 1.5)
@@ -523,7 +531,7 @@ export default function Shade({
         if (!held && !still) for (let k = 0; k < landed.length; k++) landed[k] = Math.min(1, landed[k] + dt * 0.15)
         if (still && !held) landed.fill(1)
       }
-      const wanted = `${s.figure}:${w}:${h}`
+      const wanted = `${s.figure}:${w}:${h}:${across}`
       if (wanted !== moversFor) {
         moversFor = wanted
         regroup(s.figure, w, h)
@@ -771,5 +779,145 @@ export default function Shade({
             : undefined
       }
     />
+  )
+}
+
+// ── The frame's Shade ──────────────────────────────────────────────────────
+
+/**
+ * Jarvis behind the whole frame (Theo, 2026-10-18: « on ne peut pas l'afficher aussi sur les
+ * drawers ? »): ONE terrain under the screen and the tool area together, so it shows faintly behind
+ * the side panels too, through their glass — never one per column. A screen says what it lives on
+ * (`useFrameShade`); the frame draws it. A screen opened over another (a ticket, a setup, a project's
+ * factory) is a `ShadeLayer`: only the top one is seen and only its signals count.
+ */
+export type ShadeSignals = {
+  activity: number
+  busy: boolean
+  waiting: boolean
+  figure?: string
+  depth?: boolean
+  /** the screen is dark whatever the theme (the setup): the frame goes dark with it */
+  dark?: boolean
+}
+
+type Frame = {
+  /** the layer a screen is in: 0, the page; then each screen opened over it, in order */
+  layer: number
+  declare: (owner: string, layer: number, s: ShadeSignals | null) => void
+  stack: (layer: number, on: boolean) => void
+  /** the layer on top, and whether the frame draws */
+  top: number
+  on: boolean
+  /** what the top layer's screens say, together: any one working or waiting, every pulse */
+  signals: ShadeSignals | null
+}
+const FrameCtx = createContext<Frame | null>(null)
+let layers = 0
+
+/** What the frame holds: the screens' signals, the layers. Wraps the screens and the tool area. */
+export function ShadeFrameProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const [said, setSaid] = useState<Record<string, { layer: number; s: ShadeSignals }>>({})
+  const [stacked, setStacked] = useState<number[]>([])
+  const top = stacked.length ? Math.max(...stacked) : 0
+  const here = Object.values(said).filter((d) => d.layer === top).map((d) => d.s)
+  const value: Frame = {
+    layer: 0,
+    declare: (owner, layer, s) =>
+      setSaid((x) => {
+        if (!s) {
+          if (!(owner in x)) return x
+          const rest = { ...x }
+          delete rest[owner]
+          return rest
+        }
+        return { ...x, [owner]: { layer, s } }
+      }),
+    stack: (layer, on) => setStacked((x) => (on ? [...x, layer] : x.filter((l) => l !== layer))),
+    top,
+    on: here.length > 0,
+    signals: here.length
+      ? {
+          activity: here.reduce((n, x) => n + x.activity, 0),
+          busy: here.some((x) => x.busy),
+          waiting: here.some((x) => x.waiting),
+          figure: here.find((x) => x.figure)?.figure ?? '',
+          depth: here.some((x) => x.depth),
+          dark: here.some((x) => x.dark),
+        }
+      : null,
+  }
+  return <FrameCtx.Provider value={value}>{children}</FrameCtx.Provider>
+}
+
+/** A screen says what the terrain lives on while it's on display; null, nothing. */
+export function useFrameShade(s: ShadeSignals | null): void {
+  const frame = useContext(FrameCtx)
+  useDeclare(frame, frame?.layer ?? 0, s)
+}
+
+function useDeclare(frame: Frame | null, layer: number, s: ShadeSignals | null): void {
+  const owner = useId()
+  const sig = s ? `${s.activity}|${s.busy}|${s.waiting}|${s.figure ?? ''}|${s.depth ? 1 : 0}|${s.dark ? 1 : 0}` : ''
+  useEffect(() => {
+    frame?.declare(owner, layer, s)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig, layer])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => frame?.declare(owner, layer, null), [layer])
+}
+
+/** Whether the frame draws the terrain behind this screen: its surfaces turn to glass then. */
+export function useShadeOn(): boolean {
+  return useContext(FrameCtx)?.on ?? false
+}
+
+/** Whether a layer covers the page: the page steps out of sight under it (its glass would show it). */
+export function useShadeCovered(): boolean {
+  return (useContext(FrameCtx)?.top ?? 0) > 0
+}
+
+/**
+ * A screen opened over another: its root element, with what the screen itself lives on. Seen only
+ * while on top; below another, it keeps its place out of sight.
+ */
+export function ShadeLayer({ signals = null, className, children, ...props }: React.ComponentProps<'div'> & { signals?: ShadeSignals | null }): React.JSX.Element {
+  const frame = useContext(FrameCtx)
+  const [layer] = useState(() => ++layers)
+  useDeclare(frame, layer, signals)
+  useEffect(() => {
+    frame?.stack(layer, true)
+    return () => frame?.stack(layer, false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const value = frame ? { ...frame, layer } : null
+  const seen = !frame || frame.top <= layer
+  return (
+    <FrameCtx.Provider value={value}>
+      <div className={cn(className, seen ? 'visible' : 'invisible')} {...props}>
+        {children}
+      </div>
+    </FrameCtx.Provider>
+  )
+}
+
+/**
+ * The frame itself: the screen and the tool area side by side, and under both, while a screen asks
+ * for it, the dark (or the white) and the terrain. `aside`: the tool area's width, the figure stands
+ * left of it.
+ */
+export function ShadeBackdrop({ aside, className, children }: { aside: number; className?: string; children: React.ReactNode }): React.JSX.Element {
+  const frame = useContext(FrameCtx)
+  const motif = useMotif()
+  const s = frame?.signals ?? null
+  return (
+    <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
+      {s && (
+        <div className="pointer-events-none absolute inset-0 bg-white dark:bg-black">
+          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} />
+        </div>
+      )}
+      {children}
+    </div>
   )
 }

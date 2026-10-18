@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { Usage } from '../shared/types.js'
@@ -319,6 +319,31 @@ export function consumption(session: string): {
   }
   const t = addUsage(main, subagents)
   return { total: t.input + t.cache + t.output, main, subagents, subagentCount }
+}
+
+/**
+ * When a session last wrote anything, its subagents included (ms, 0 if never): a session that sent
+ * its subagents in the background ends its turn, and they go on writing to their own files.
+ */
+export function lastActivity(session: string): number {
+  let last = 0
+  for (const p of sessionChain(session)) {
+    const dir = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    let names: string[] = []
+    try {
+      names = readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
+    } catch {
+      /* no subagent */
+    }
+    for (const f of [p, ...names.map((n) => join(dir, n))]) {
+      try {
+        last = Math.max(last, statSync(f).mtimeMs)
+      } catch {
+        /* file gone */
+      }
+    }
+  }
+  return last
 }
 
 /**
