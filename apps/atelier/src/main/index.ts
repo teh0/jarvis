@@ -21,7 +21,7 @@ import {
   setDriver, setLife, takePendingSecrets,
   factoryProjects, setFactory, setFactoryBudget, factoryTickets, markFactorySeen, recordFactorySession, factorySessions,
 } from './db.js'
-import { movesOf, overBudget, factoryCost, wakeMessage, wakeAction, answersOf, RESUME_MESSAGE } from './factory.js'
+import { movesOf, overBudget, factoryCost, wakeMessage, wakeAction, answersOf, RESUME_MESSAGE, stalled, STALL_WAKES, STALL_MESSAGE } from './factory.js'
 import { fromJarvis } from '../shared/chat.js'
 import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
@@ -1872,6 +1872,18 @@ app.whenReady().then(() => {
       markVerdictHandled(r.id)
       if (!localTicket(r.ticket)) continue
       if (!existsSync(draft.folderOf(r.ticket))) draft.create(r.ticket)
+      // Sent back by the factory's site manager (`ticket_start` with a message): its session hears why.
+      let message = ''
+      try {
+        message = String(JSON.parse(r.note)?.message ?? '')
+      } catch {
+        /* a plain start */
+      }
+      if (message) {
+        setLife(r.ticket, 'working', tr('main.skill.sentBack'))
+        await tellTicketSession(r.ticket, fromJarvis(`The factory's site manager sends this ticket back: ${message}`))
+        continue
+      }
       await startSkillTicket(r.ticket)
     }
   }
@@ -2010,12 +2022,36 @@ app.whenReady().then(() => {
       )
       const folder = PROJECT_SESSION_FOLDER_ID('factory', f.slug)
       const kept = draft.answeredKeptAsks(folder)
-      if (moves.length === 0 && kept.length === 0) continue
-      for (const m of moves) markFactorySeen(m.id, m.at)
-      for (const a of kept) draft.dropAsk(folder, a.qid)
-      await wakeFactory(f.path, wakeMessage(moves, kept.flatMap((a) => answersOf(a.questions, a.answer))))
+      if (moves.length > 0 || kept.length > 0) {
+        for (const m of moves) markFactorySeen(m.id, m.at)
+        for (const a of kept) draft.dropAsk(folder, a.qid)
+        stalls.delete(f.path)
+        lastWake.set(f.path, Date.now())
+        await wakeFactory(f.path, wakeMessage(moves, kept.flatMap((a) => answersOf(a.questions, a.answer))))
+        continue
+      }
+      // Nothing moved: no ticket works and the site manager sleeps. It is woken once or twice; then
+      // the factory pauses, rather than wake it every quarter of an hour for nothing.
+      const tickets = factoryTickets(f.path)
+      const key = PROJECT_SESSION_KEY('factory', f.slug)
+      const managerBusy = chat.isOpen(key) ? chat.isBusy(key) : live.has(key)
+      const lastEvent = Math.max(lastWake.get(f.path) ?? 0, ...tickets.map((t) => Date.parse(t.life_at ?? '') || 0))
+      if (!stalled(tickets.map((t) => t.life_state ?? ''), managerBusy, lastEvent, Date.now())) continue
+      const n = (stalls.get(f.path) ?? 0) + 1
+      if (n > STALL_WAKES) {
+        stalls.delete(f.path)
+        setFactory(f.path, 'paused', 'stalled')
+        notifyPerson(tr('factory.notifyStalledTitle', { name: f.name }), tr('factory.notifyStalledBody'))
+        continue
+      }
+      stalls.set(f.path, n)
+      lastWake.set(f.path, Date.now())
+      await wakeFactory(f.path, STALL_MESSAGE)
     }
   }
+  /** Per project: when its site manager was last woken, and how many stall wakes in a row. */
+  const lastWake = new Map<string, number>()
+  const stalls = new Map<string, number>()
   // Apart from the screen's loop, slower, and never twice at once: a wake can take a while.
   let ticking = false
   setInterval(() => {

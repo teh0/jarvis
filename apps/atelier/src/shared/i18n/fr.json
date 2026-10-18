@@ -1341,7 +1341,8 @@
       "started": "La session démarre.",
       "preparing": "Préparation du dossier de travail…",
       "demoRunning": "La démo IA déroule le scénario.",
-      "readingTest": "La session lit ton test."
+      "readingTest": "La session lit ton test.",
+      "sentBack": "Renvoyé par le chef de chantier."
     },
     "demo": {
       "notToTest": "Ce ticket n'est pas à tester.",
@@ -1776,6 +1777,9 @@
     "tickets": "Ses tickets",
     "noTickets": "Aucun ticket pour l'instant.",
     "notifyBudgetTitle": "Usine en pause · {{name}}",
-    "notifyBudgetBody": "Le budget de {{budget}} $ est atteint. Reprends-la depuis la page Usine."
+    "notifyBudgetBody": "Le budget de {{budget}} $ est atteint. Reprends-la depuis la page Usine.",
+    "notifyStalledTitle": "Usine à l'arrêt · {{name}}",
+    "notifyStalledBody": "Plus rien ne bouge depuis une demi-heure, malgré deux réveils du chef de chantier. Regarde sa carte et sa conversation.",
+    "stalled": "plus rien ne bouge"
   }
 }

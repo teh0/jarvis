@@ -69,6 +69,14 @@ describe('the factory’s site manager', () => {
     expect((db.prepare('select state from demo where ticket = ?').get(t.id) as { state: string }).state).toBe('passed')
   }, 20_000)
 
+  it('sends a ticket back with a message its session will hear', async () => {
+    const t = db.prepare("select id, number from ticket where title = 'Login'").get() as { id: string; number: number }
+    const r = await callTool(manager, 'ticket_start', { ticket: `n°${t.number}`, message: 'Integrate main first.' })
+    expect(r.text).toContain('sent back')
+    const v = db.prepare("select note from verdict where ticket = ? and step = 'start' order by rowid desc").get(t.id) as { note: string }
+    expect(JSON.parse(v.note)).toEqual({ message: 'Integrate main first.' })
+  }, 20_000)
+
   it('waits its turn when another ticket’s demo holds the simulator', async () => {
     expect((await callTool(manager, 'ticket_create', { body: '# Settings\n\n## Why\n\nx', type: 'feature' })).isError).toBe(false)
     const t = db.prepare("select id from ticket where title = 'Settings'").get() as { id: string }

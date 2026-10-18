@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SILENT_AFTER, answersOf, factoryCost, movesOf, overBudget, wakeAction, wakeMessage, type FactoryTicket } from './factory.js'
+import { SILENT_AFTER, STALL_AFTER, stalled, answersOf, factoryCost, movesOf, overBudget, wakeAction, wakeMessage, type FactoryTicket } from './factory.js'
 
 const now = Date.parse('2026-10-18T12:00:00Z')
 const ago = (ms: number): string => new Date(now - ms).toISOString()
@@ -94,5 +94,17 @@ describe('the wake', () => {
     expect(wakeAction(true, true)).toBe('send')
     expect(wakeAction(true, false)).toBe('restart')
     expect(wakeAction(false, false)).toBe('open')
+  })
+})
+
+describe('stalled', () => {
+  const now = Date.parse('2026-10-18T20:00:00Z')
+  it('wakes when nothing works and nothing moved for a quarter of an hour', () => {
+    expect(stalled(['to_test', 'ready'], false, now - STALL_AFTER, now)).toBe(true)
+  })
+  it('lets a working ticket, a busy site manager or a recent event be', () => {
+    expect(stalled(['working', 'to_test'], false, 0, now)).toBe(false)
+    expect(stalled(['to_test'], true, 0, now)).toBe(false)
+    expect(stalled(['to_test'], false, now - 60_000, now)).toBe(false)
   })
 })

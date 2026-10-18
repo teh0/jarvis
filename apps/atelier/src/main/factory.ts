@@ -89,6 +89,23 @@ export function wakeMessage(moves: FactoryMove[], answers: FactoryAnswer[] = [])
   return [...answered, ...lines, '', 'Follow your wake routine.'].join('\n')
 }
 
+/**
+ * Nothing moves: no ticket of the factory works, the site manager is between two wakes, and the last
+ * thing that happened is this old. Seen on the first run: the site manager sent a ticket back that
+ * nobody restarted, and both waited on each other for an hour.
+ */
+export const STALL_AFTER = 15 * 60_000
+
+/** How many stall wakes in a row, with nothing moving between them, before the factory pauses. */
+export const STALL_WAKES = 2
+
+export function stalled(states: string[], managerBusy: boolean, lastEvent: number, now: number): boolean {
+  return !managerBusy && !states.includes('working') && now - lastEvent >= STALL_AFTER
+}
+
+export const STALL_MESSAGE =
+  'Nothing has moved for 15 minutes: no ticket of yours is working. If a ticket waits on you (sent back, to merge, to start), act now; if everything waits on the person, say so in the map and end.\n\nFollow your wake routine.'
+
 /** When the factory resumes after a pause. */
 export const RESUME_MESSAGE = 'The factory resumes. Follow your wake routine.'
 

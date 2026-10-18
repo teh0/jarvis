@@ -537,10 +537,11 @@ const TOOLS = [
   {
     name: 'ticket_start',
     description:
-      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks, or when the factory's site manager starts the next ticket. A ticket already running is left as it is.",
+      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks, or when the factory's site manager starts the next ticket. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
     inputSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+      properties: {
+        message: { type: 'string', description: "what its session is told when it already ran: why it's sent back, and what to do (the factory's site manager)" }, ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
       required: ['ticket'],
       additionalProperties: false,
     },
@@ -1542,8 +1543,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-        t.id, SESSION, 'start', 'requested', `depuis la session ${PHASE}`, now(),
+        t.id, SESSION, 'start', 'requested', a.message ? JSON.stringify({ message: String(a.message) }) : `depuis la session ${PHASE}`, now(),
       )
+      if (a.message) return textResult(`${displayIdOf(t)} is sent back: its session gets your message.`)
       return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
     }
 

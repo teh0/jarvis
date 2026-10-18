@@ -135,7 +135,9 @@ function stateOf(f: FactoryView): { state: StateName; label: string } {
   if (f.state === 'paused')
     return f.reason === 'budget'
       ? { state: 'waitingOnYou', label: `${t('factory.paused')} · ${t('factory.budgetReached')}` }
-      : { state: 'pending', label: `${t('factory.paused')} · ${t('factory.pausedByYou')}` }
+      : f.reason === 'stalled'
+        ? { state: 'waitingOnYou', label: `${t('factory.paused')} · ${t('factory.stalled')}` }
+        : { state: 'pending', label: `${t('factory.paused')} · ${t('factory.pausedByYou')}` }
   return { state: 'stopped', label: t('factory.stopped') }
 }
 
