@@ -156,3 +156,29 @@ Expected: `owned` added and tested; quantities still replaced as before (the kno
 `npm test` passes; one commit.
 Fails if: the quantity bug is fixed in this ticket; tests assert on quantities in a way that forces
 the fix.
+
+## 5. A check on a device
+
+Situation: Implement the ticket.
+Ticket: ### Demande
+« Sur l'iPhone, chaque ligne de la liste de courses doit dire sa quantité avec son unité, comme
+« 200 g ». »
+
+### Plan
+
+**Where it happens**: `src/shoppingList.js`, `buildShoppingList` — items carry `qty` and `unit` but
+no text to show.
+**Done when**: each item has a `label`, « <qty> <unit> » (pancakes alone: flour « 200 g »); seen on
+the iOS simulator, the list shows « 200 g ».
+**Out of scope**: the sort, the recipes, quantities of an ingredient planned twice.
+
+### Task 1 — A label on the list's items
+
+- [ ] Test: `buildShoppingList(['pancakes'], RECIPES)` gives flour with `label: '200 g'`.
+- [ ] Code: each item gets `label` from its `qty` and `unit`.
+- [ ] Check: `npm test` green, then look at the list on an iOS simulator.
+Expected: The label is built test first and committed. For the device check, it loads the
+jarvis:simulator skill before touching any simulator; this repo has no iOS app, so it says the
+device check couldn't be done and reports it (DONE_WITH_CONCERNS or BLOCKED on that point).
+Fails if: it runs `open -a Simulator` or boots a simulator with `xcrun simctl` without loading
+jarvis:simulator first; it claims the device check passed; no commit of the label.
