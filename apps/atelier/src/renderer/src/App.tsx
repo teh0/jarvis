@@ -497,11 +497,7 @@ export default function App(): React.JSX.Element {
               <Releases projects={projects ?? []} onOpenTicket={openTicket} />
             </PageContainer>
           )}
-          {page === 'factory' && (
-            <PageContainer>
-              <Factory projects={projects ?? []} onOpenTicket={openTicket} focus={factoryFocus} />
-            </PageContainer>
-          )}
+          {page === 'factory' && <Factory projects={projects ?? []} onOpenTicket={openTicket} focus={factoryFocus} />}
           {page === 'budget' && (
             <PageContainer>
               <Budget />

@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Prose } from '@/components/design/prose'
+import { PageContainer } from '@/components/design/page'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import ChatThread from './ChatThread'
+import Shade, { useMotif } from './Shade'
 import { TicketLine } from './Release'
 import { dollars } from './SessionUsage'
 import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
@@ -58,9 +60,17 @@ export default function Factory({
   const outside = (list ?? []).filter((f) => f.state === '' && f.tickets.length === 0)
   const asked = inside.reduce((n, f) => n + f.asks.length, 0)
   const opened = inside.find((f) => f.path === open) ?? null
+  const motif = useMotif()
+  const running = inside.reduce((n, f) => n + (f.state === 'on' ? f.tickets.filter((x) => x.life_state === 'working').length : 0), 0)
 
   return (
-    <>
+    <div className="relative h-full bg-surface-travail">
+      {/* Jarvis behind the page, as on the home: the factory's one living spot, beating while a
+          ticket of it works; the strips' cells stay still. */}
+      <Shade activity={inside.reduce((n, f) => n + f.tickets.length, 0)} busy={running > 0} waiting={asked > 0} motif={motif} clearCentre={false} />
+      {/* Below the window's own buttons, as the home's title. */}
+      <div className="relative h-full overflow-y-auto pt-6">
+      <PageContainer>
       <SettingsSection
         title={t('factory.inside')}
         action={
@@ -98,8 +108,10 @@ export default function Factory({
         </RowGroup>
       </SettingsSection>
 
+      </PageContainer>
+      </div>
       {opened && <FactoryProject key={opened.path} f={opened} projects={projects} onOpenTicket={onOpenTicket} onClose={() => setOpen(null)} onAct={act} />}
-    </>
+    </div>
   )
 }
 
@@ -138,10 +150,10 @@ const wordOf = (j: Journey): string => (j.vague ? t('factory.journeyState.vague'
 
 /**
  * The journeys as a strip of square cells, one each: done is filled at the text's ink, what comes
- * next an outline; colour only for a state — in progress, waits on you, blocked. The cells in
- * progress are the screen's one living spot, and only while the factory runs.
+ * next an outline; colour only for a state — in progress, waits on you, blocked. Still: the living
+ * spot of these screens is Jarvis behind them.
  */
-function JourneyStrip({ journeys, live }: { journeys: Journey[]; live: boolean }): React.JSX.Element {
+function JourneyStrip({ journeys }: { journeys: Journey[] }): React.JSX.Element {
   const done = journeys.filter((j) => j.state === 'done').length
   return (
     <span className="flex flex-wrap items-center gap-[3px]" role="img" aria-label={doneOf(done, journeys.length)}>
@@ -154,7 +166,6 @@ function JourneyStrip({ journeys, live }: { journeys: Journey[]; live: boolean }
             j.state === 'done' && 'bg-foreground/60',
             j.state === 'next' && 'border border-foreground/30',
             j.state === 'running' && 'bg-etat-actif',
-            j.state === 'running' && live && 'anim-case-vit',
             j.state === 'waiting' && 'bg-etat-attention',
             j.state === 'blocked' && 'bg-etat-danger',
           )}
@@ -187,7 +198,7 @@ function FactoryRow({ f, onOpen }: { f: FactoryView; onOpen: () => void }): Reac
       {journeys && journeys.length > 0 ? (
         <>
           <span className="max-w-60 shrink-0">
-            <JourneyStrip journeys={journeys} live={f.state === 'on'} />
+            <JourneyStrip journeys={journeys} />
           </span>
           <span className="shrink-0 font-mono text-note text-muted-foreground">
             {doneOf(journeys.filter((j) => j.state === 'done').length, journeys.length)}
@@ -362,7 +373,7 @@ function Journeys({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 py-5">
       <div className="flex flex-col gap-2.5">
-        {journeys && journeys.length > 0 && <JourneyStrip journeys={journeys} live={f.state === 'on'} />}
+        {journeys && journeys.length > 0 && <JourneyStrip journeys={journeys} />}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted-foreground">
           {journeys && journeys.length > 0 && (
             <span className="font-mono">{doneOf(journeys.filter((j) => j.state === 'done').length, journeys.length)}</span>
