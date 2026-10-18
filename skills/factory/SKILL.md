@@ -28,11 +28,14 @@ what you know is on disk. Each wake runs the routine below, then ends.
 
 | The ticket | What you do |
 |---|---|
-| `to_test`, its hand-off proves it (tests green, the AI demo passed) | Run its tests on its branch. Green: merge it into the default branch (`git merge --no-ff`), push if there is a remote; its journey takes the state the hand-off proves; its `Choice:` lines go to « Decided for you ». |
-| `to_test` without that proof, or failed — first time | Rewrite it with what failed and what to change (`ticket_write` with its id), log the attempt in the map, `ticket_start` it. Never the same ticket unchanged. |
+| `to_test`, its hand-off proves it (tests green, the AI demo passed) | Run its tests on its branch. Green: merge it into the default branch (`git merge --no-ff`), push if there is a remote; its journey takes the state the hand-off proves; its `Choice:` lines go to « Decided for you ». It doesn't merge cleanly: send it back to integrate the default branch. |
+| `to_test` without that proof, or failed — first time | Rewrite it with what failed and what to change (`ticket_write` with its id), log the attempt in the map, send it back. Never the same ticket unchanged. |
 | failed a second time | Its journey is blocked, with what failed. Ask the person once (« Questions »): what failed, the one gesture or decision it needs. Go on with a journey that doesn't depend on it. |
 | `waiting` on a question to the person | It's theirs: listed under « Questions for the person ». Nothing new about it: say nothing again. |
 | gone silent | `ticket_start` it once. Silent again: treated as failed. |
+
+**Sending a ticket back** is `ticket_start` with `message`: why, and what to do. Its session hears it
+and goes on; without the message, a ticket that already ran stays where it is.
 
 **Merging** goes into the default branch only while nothing ships from it (`.jarvis/release.md`):
 every ticket starts from it, so the next one sees the last one's code. If something ships from it,
