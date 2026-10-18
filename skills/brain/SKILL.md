@@ -25,7 +25,8 @@ idea ─► ticket ─► plan ─► yes on the cut ─► code ─► review �
 2. **A raw ticket** is cleaned by `cleanup`, in the background, on its own.
 3. **A ticket's session** carries it with `ticket`, from the plan to "ready" and through the
    person's feedback: that skill holds the steps, and loads each step's skill.
-4. **Tickets waiting to ship**, the person starts a release: `release`, the project's way to ship
+4. **The factory** builds a set-up project alone, ticket after ticket: its session follows `factory`.
+5. **Tickets waiting to ship**, the person starts a release: `release`, the project's way to ship
    (`.jarvis/release.md`), integrated into main by the person.
 
 **Do it here, or make it a ticket?** Here, in the discussion, when it's small, the person is

@@ -54,9 +54,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch|Branch|Board|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -121,9 +121,12 @@ function changes(cwd, base) {
 async function run(c, setup) {
   const cwd = project(c.fixture)
   if (c.patch) {
+    // `Branch:` puts the patch on its own branch (a ticket's work, not merged yet), and comes back to main.
+    if (c.branch) git(cwd, ['switch', '-q', '-c', c.branch])
     git(cwd, ['apply', join(dir, c.patch)])
     git(cwd, ['add', '-A'])
     git(cwd, ['-c', 'user.name=eval', '-c', 'user.email=eval@local', 'commit', '-qm', `feat: ${c.title}`])
+    if (c.branch) git(cwd, ['switch', '-q', 'main'])
   }
   // What the session did starts here: a patch is the case's, not the session's.
   const base = git(cwd, ['rev-parse', 'HEAD']).trim()
@@ -131,6 +134,11 @@ async function run(c, setup) {
   // What Jarvis keeps out of the repo: the ticket, its plan, its test plan, the tools' log.
   writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\nPLAN.md\nDEMO.md\n.eval/\n')
   if (c.ticket) writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
+  // `Board:` is the project's board as Jarvis would show it (board_read), kept out of git.
+  if (c.board) {
+    mkdirSync(join(cwd, '.eval'), { recursive: true })
+    writeFileSync(join(cwd, '.eval', 'board.md'), `${c.board}\n`)
+  }
   if (c.answers) {
     mkdirSync(join(cwd, '.eval'), { recursive: true })
     writeFileSync(join(cwd, '.eval', 'answers.md'), `${c.answers}\n`)

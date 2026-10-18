@@ -94,7 +94,14 @@ function call(name, a) {
     case 'secret_request':
       return 'The person is away: no secret was given.'
     case 'board_read':
-      return 'The board holds only the ticket this session carries.'
+      return read('.eval/board.md') || 'The board holds only the ticket this session carries.'
+    case 'ticket_create': {
+      // A card added to the board the case gave, numbered after the last one.
+      const board = read('.eval/board.md')
+      const n = Math.max(0, ...[...board.matchAll(/n°(\d+)/g)].map((m) => Number(m[1]))) + 1
+      writeFileSync(at('.eval/board.md'), `${board}\n- n°${n} « ${a.title ?? (a.body ?? '').split('\n')[0]} » — ${a.start ? 'working' : 'ready'}\n`)
+      return `Ticket n°${n} created${a.start ? ' and started' : ''}.`
+    }
     case 'figma_current':
       return 'No Figma screen is open.'
     default:

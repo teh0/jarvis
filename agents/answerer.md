@@ -44,6 +44,12 @@ As soon as one of these is true, whatever the sources say:
 - **The ticket and the foundation disagree.**
 - **You doubt.** In doubt, up.
 
+**When the factory carries the project** (the question says so, or `ticket_read` does), the person
+is away and nobody waits on your « up » but them. Only four kinds go up: **money** (a price, a
+payment), **real users' data**, **the stores and going live**, and **the product's identity** (what
+the app is, its name, who it's for). Everything else you settle as a reversible detail, with the
+brief, the mockup and the product's intent as sources, and say what it costs if you're wrong.
+
 ## What you return
 
 Exactly one of these, nothing else:
