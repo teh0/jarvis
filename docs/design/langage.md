@@ -637,8 +637,8 @@ rien. La fenêtre de contexte reste dans la jauge : `contexte 97 k / 200 k`.
 **Livraison** — la vue d'une mise en prod se lit sans le terminal (Theo, 2026-10-14), comme un ticket
 (Theo, 2026-10-18) : l'en-tête, la session au centre, et dans la zone d'outils sa **Progression** — la
 fin en une ligne quand il y en a une, puis les étapes l'une sous l'autre (Lire, Rassembler, Vérifier,
-Plan validé, Fusion, Mise en ligne, Livrée), au motif des phases d'un ticket (`Beat`), chacune avec son icône d'état et quelques mots ou son heure ; au
-centre, **le trajet** — les tickets entrent dans la branche de release, qui envoie en ligne les
+Plan validé, Fusion, Mise en ligne, Livrée), au motif des phases d'un ticket (`Beat`), chacune avec son icône d'état et quelques mots ou son heure ; dans
+l'onglet Trajet, **le trajet** — les tickets entrent dans la branche de release, qui envoie en ligne les
 parties « avant la fusion », puis la PR de release monte sur `main`, qui envoie les autres. Un
 lien fait est vert et se trace une fois, un lien qui travaille coule (`trajet-flux`), une partie
 que la livraison ne touche pas reste en pointillés, à demi effacée. À la fusion, la carte de la
