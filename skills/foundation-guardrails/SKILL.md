@@ -46,7 +46,7 @@ Otherwise the line says what not to do, and the safe way is « À compléter ».
 
 Every writing path found has its line, or is named harmless in your report; the default target of
 commands is the first line; every question was asked; each line ends with its source
-(`_(file, or the person, date)_`). Committed alone, `docs(jarvis): guardrails`.
+(`_(file, or the person, date)_`).
 
 ## What you'll tell yourself
 

@@ -22,7 +22,7 @@ describe('one Jarvis for every job', () => {
   })
 
   it('without a foundation, says the project has no guardrails yet', () => {
-    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: false })).toMatch(/pas encore écrit de garde-fous/)
+    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: false })).toMatch(/hasn't written its guardrails yet/)
   })
 
   it('starts each job on its skill; a discussion waits for the person', () => {

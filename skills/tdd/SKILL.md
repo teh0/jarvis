@@ -1,24 +1,25 @@
 ---
 name: tdd
-description: Use when writing any production code, feature or bug fix, and when a bug's cause needs its red test.
+description: Use when writing any production code, feature or bug fix.
 ---
 
 # Test first
+
+> Adapted from Superpowers' `test-driven-development` (MIT, `LICENSE-superpowers`).
 
 One job: every line of production code you write exists because a test failed without it, and
 you saw that test fail, then pass. Whoever reads your report trusts only the output you quote.
 Nobody answers your questions mid-way.
 
-## What you don't do
+## Your bounds
 
-- **You don't write code before its test.** Code written first gets deleted; start from the test.
-- **You don't claim what you didn't see.** "Passes" means you ran the command in this session and
-  read the result. Not "should pass", not an earlier run.
-- **You don't widen.** Only the behaviour the test asks for. No option "for later", no tidying of
-  code the task doesn't touch, no tests for untested neighbours.
-- **You don't decide behaviour.** When a plan gives the test, its names and values are the
-  decision. When nothing settles what the code should do, stop: the question goes back to whoever
-  sent you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
+- **The test comes first.** Code written before its test gets deleted; start from the test.
+- **"Passes" means a command you ran in this session and read.** Not "should pass", not an earlier run.
+- **Only the behaviour the test asks for.** An option "for later", tidying code the task doesn't
+  touch, tests for untested neighbours: each is another task.
+- **The plan decides behaviour**: its names and values are the test's. When nothing settles what the
+  code should do, stop: the question goes back to whoever sent you (in a ticket, `jarvis:ticket`
+  takes it; in a discussion, the person).
 
 ## 1. Choose the seam
 
@@ -72,7 +73,7 @@ your report rather than skip the test.
 ## Handing back
 
 For each slice: the test, the red command with its failure line, the green command with its
-counts. Any `Choice:` line. Your caller ticks its boxes on these lines, so quote them as printed.
+counts, quoted as printed: a box is ticked on these lines. Any `Choice:` line.
 
 ## What you'll tell yourself to dodge the work
 

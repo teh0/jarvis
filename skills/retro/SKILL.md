@@ -9,17 +9,14 @@ One job: find **one** root cause in our system, and propose **one** correction, 
 would have prevented it. The product's bug isn't your subject; the ticket's own steps fix that.
 Your subject is why our skills, our foundation or our tools let it happen.
 
-## What you don't do
+## Your bounds
 
-- **You don't touch the product's code**, its tests, or the ticket's branch. Not even "while I'm
-  here".
-- **You don't apply the correction.** You propose a diff; the user applies it, or a ticket does.
-- **You don't claim without a citation.** Every finding cites `path:line` in a transcript, the
-  ticket, a skill or the foundation. No citation, no finding. Every number (turns, tokens,
-  minutes, rounds) comes from the transcript, never from memory.
-- **You don't list ten candidates.** One root cause. What else you saw goes in one line each under
-  "Also seen", without a fix.
-- **You don't modify a transcript.** Read-only.
+- **You read; you change nothing.** The product's code, its tests, the ticket's branch and the
+  transcripts stay as they are. The correction is a proposed diff: the person applies it, or a
+  ticket does.
+- **Every finding cites `path:line`** in a transcript, the ticket, a skill or the foundation, and
+  every number (turns, tokens, minutes, rounds) comes from the transcript.
+- **One root cause.** What else you saw goes in one line each under "Also seen", without a fix.
 
 ## 1. State the problem
 

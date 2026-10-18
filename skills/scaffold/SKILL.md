@@ -16,9 +16,8 @@ part's folder with its `stack`.
 ## 1. Read what is decided
 
 `architecture.md` (the parts, their stacks, how they talk), each part's `AGENTS.md` (its layers and
-what each may import, its model domain), `product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. For each
-stack, the studio's convention `conventions/<stack>.md` next to this file when there is one; without
-it, the part's `AGENTS.md` is the convention. A rule missing (how the layers are named, what may
+what each may import, its model domain), `product.md`, `glossary.md`, `guardrails.md`, and the mockups when `jarvis.yaml` has some. Each
+part's `AGENTS.md` is its stack's convention. A rule missing (how the layers are named, what may
 import what) is architecture's: settle it with `jarvis:foundation-architecture` before creating
 anything.
 
@@ -27,7 +26,8 @@ anything.
 Each part a folder of the one repository, created with its official generator, at today's version
 (`flutter create`, `create-next-app`, `supabase init`, `npm init`…), never a skeleton copied from
 another project; the workspace tooling `architecture.md` chose (a JS workspace, a root command). A tool missing on the
-Mac: say which, install it on a yes. Then the convention's wiring: dependency injection, router,
+Mac: say which, install it on a yes. An outside account (a Supabase or Firebase project) and its
+secrets are the person's: they wait, « À compléter ». Then the convention's wiring: dependency injection, router,
 theme, the environment's config (`.env.example`, no secret), lint and format, the test runner, a CI
 that runs them on each PR. **Done when** each part builds and its test run passes.
 
@@ -50,13 +50,6 @@ the first ticket fills them.
 The part's `AGENTS.md` points to the model domain's layers, one line each. One commit per part. End by
 saying what is laid, which checks bite, what waits for the person (accounts, secrets) as « À
 compléter », and that the first feature is the first ticket.
-
-## What you don't do
-
-- **No feature**, no screen beyond the generator's own, nothing « while I'm here » (a first use case,
-  sign-in, a profile): those are tickets.
-- **No outside account created, no secret invented.**
-- **No skeleton copied** from another project: the generator, then the convention.
 
 ## Done when
 

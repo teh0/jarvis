@@ -82,21 +82,14 @@ A habit nobody can settle, and a question with no answer, stay « À compléter 
 
 ## 4. A new project
 
-Nothing to read: the structure is decided with the person. **One repository, a folder per part: the
-studio's rule**; a second repository is an exception only the person decides. Within it, the stacks
-and the tooling are yours to propose, the best for this product (a studio recipe first when there is
-one): two or three ways, each keeping every part in its own folder, each as an `ask` option with its
-`stacks`, its why and its cost. The tooling follows the stacks: parts all in JS/TS share a workspace
-(pnpm, Turborepo); mixed stacks keep each part's own tools, a common command at the root if it helps. Once chosen, each part's `AGENTS.md`
-creates its folder, with the model domain the scaffold will build. Until they choose, the piece is
-« À compléter »: the templates' examples are examples, never defaults.
+Nothing to read: the structure is decided with the person, following [new-project.md](new-project.md).
 
 ## Done when
 
 Before committing, read each part's file against `.jarvis/architecture.md`: what both say is cut
 from the part's, its last line pointing there. Then every rule has its source (a file, an ADR, a doc, or the person's answer) and lives in one file,
 where it applies; every habit was asked; every tool a rule leans on ran; the map lists every part
-file and nothing else. Committed alone with the parts' files, `docs(jarvis): architecture`.
+file and nothing else. The parts' files are committed with the piece.
 
 ## What you'll tell yourself
 
@@ -104,10 +97,9 @@ file and nothing else. Committed alone with the parts' files, `docs(jarvis): arc
 |---|---|
 | "All the rules in architecture.md, one place is simpler" | An agent in one part would read every other's. A part's rules go in its folder, loaded there. |
 | "Every part gets its AGENTS.md" | A part with nothing of its own gets none. The tree shows it. |
-| "The three SDKs share their rules, one file each" | One file in the folder they share. Three copies drift. |
+| "The three SDKs share their rules: one file each, or architecture.md" | One file in the folder they share; their parity lives there, once. |
 | "The map line: Next.js, `pnpm dev`" | The repo says that. The line says when to read the file. |
 | "CONTRIBUTING.md says it well, I'll rewrite it" | One line pointing to it. Two copies drift. |
-| "The SDKs must stay alike: it spans parts, so architecture.md" | They share a file: their parity lives there, once. |
 | "The dashboard's agent won't open architecture.md, I'll repeat the schema rule" | Its file's last line points there. Repeated, the two drift. |
 | "Most features use `domain/`, `auth` is just the odd one out" | A majority is a habit. Ask; the team may want the opposite. |
 | "There's a script that checks translations" | Run it. A check that doesn't run, written as a rule, is a lie agents trust. |

@@ -39,7 +39,7 @@ function jobLines(job: JarvisJob): string[] {
     case 'setup':
       return [
         "This session sets the project up with the person: an interview, then its foundation (.jarvis/ and AGENTS.md),",
-        'in its own folder on the branch jarvis/setup; you push and open the PR only after their yes. Beside the',
+        'in its own folder on the branch jarvis/setup; the person applies it from the setup screen, you never push. Beside the',
         'conversation, the screen draws the project from what you declare with project_sketch.',
         'Your method: the jarvis:foundation skill. Load it after the map and follow it. The foundation is written in English.',
       ]

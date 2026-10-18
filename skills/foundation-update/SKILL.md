@@ -10,20 +10,20 @@ ticket changed and propose the smallest edit to `.jarvis/` that keeps it true, a
 the ticket's branch**, so it ships and gets reviewed with the code. Most tickets change nothing in
 the foundation; then you say so and stop.
 
-## What you don't do
+## Your bounds
 
-- **You don't describe the code.** No stack, no file list, no "the app now has a settings screen".
-  Any agent reads that in the repo. A foundation line says what must be, and why.
-- **You don't rewrite a piece.** You add or change a few lines. A piece that doesn't exist yet
-  (several, after a setup) you **create** with its skill (`jarvis:foundation-guardrails`,
-  `jarvis:foundation-architecture`), from only what this ticket proved: three lines are a fine first
-  piece. A piece that no longer fits (the
-  product pivots, the architecture is replaced) is `foundation`'s job: recommend a setup in revision (`setup_open`) and stop.
-- **You don't touch the code**, the tests, or anything outside `.jarvis/` and the `AGENTS.md` and
-  `CLAUDE.md` files. A gap between the foundation and existing code becomes a proposed ticket.
-- **You don't push, merge or open the PR.** Jarvis does. You commit on the branch you're on.
-- **You don't invent a rule.** Every line you add comes from the diff, a `Choice:` line, the
-  review, or the plan. If you can't point to where it came from, it doesn't go in.
+- **A line says what must be, and why.** The stack, the files, "the app now has a settings screen":
+  any agent reads those in the repo.
+- **You add or change a few lines.** A piece that doesn't exist yet (several, after a setup) you
+  **create** with its skill (`jarvis:foundation-guardrails`, `jarvis:foundation-architecture`), from
+  only what this ticket proved: three lines are a fine first piece. A piece that no longer fits (the
+  product pivots, the architecture is replaced) is `foundation`'s job: recommend a setup in revision
+  (`setup_open`) and stop.
+- **You edit only `.jarvis/`, `AGENTS.md` and `CLAUDE.md`**, and commit on the branch you're on;
+  Jarvis pushes and opens the PR. A gap between the foundation and existing code becomes a proposed
+  ticket.
+- **Every line comes from somewhere you can point to**: the diff, a `Choice:` line, the review, or
+  the plan.
 
 ## 1. Read
 
@@ -47,7 +47,7 @@ Go down this list. Each hit needs evidence from step 1.
 | Changed the test account, the way to sign in, or the way to ship | `sign-in.md` (`jarvis:foundation-sign-in`), `release.md` (`jarvis:foundation-release`) |
 | Changed who the product is for, or what it deliberately doesn't do | `product.md`, one line; more than that is a setup in revision |
 | Cost a step a long detour that one written line would have saved | not the foundation: the memory (`jarvis:memory`), if the session didn't already write it there |
-| Made a written line false | that line, corrected or removed |
+| Made a written line false | that line, rewritten to say what is true now — an exception to a rule goes into the rule's own line, never in a line of its own — or removed |
 
 A rule that matters and can be checked (a lint rule, a test, a CI step) is better checked than
 written: write the rule, and propose a ticket for the check.
@@ -56,7 +56,9 @@ Never copy into `.jarvis/` what is already said elsewhere in it, or in `AGENTS.m
 
 ## 3. Commit
 
-Everything in **one** commit on the ticket's branch:
+Before committing, read each piece you touched whole: no line contradicts another (« every part
+deploys from `main` » above « the web part deploys on a tag » is one false line). Then everything in **one** commit on the
+ticket's branch:
 `docs(jarvis): <what became true, in a few words>`. Nothing else in that commit.
 
 Nothing to change: no commit. That is a full and common answer.

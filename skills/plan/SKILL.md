@@ -8,10 +8,9 @@ description: Use when a clean ticket, bug or feature, needs its plan before any 
 Whoever builds this ticket starts from a fresh session and knows only what you write: where it
 happens, what « done » means, how it's proved, the tasks. Nobody answers your questions mid-way.
 
-**You don't build**: no fix, no feature code, no commit — except, for a bug, the test that
-reproduces it. **You don't decide the product**: a behaviour the request doesn't settle and the code
-doesn't imply is a question, not a guess. **You don't rewrite the request**: your plan goes in its
-own place.
+**You leave the code as you found it**, uncommitted, apart from a bug's red test. **A behaviour the
+request doesn't settle and the code doesn't imply becomes a question** for the person. **The request
+stays as written**: your plan goes in its own place.
 
 ## 1. Read and situate
 
@@ -25,10 +24,9 @@ open »; don't search again for what it located.
 
 ## 2. A bug fails first
 
-Use `debug` if it's there. Otherwise: read the path until you can state the cause in one sentence;
-write the smallest test that goes red **because of that cause**, at the closest seam; run it, see it
-fail for that reason. Leave it uncommitted — the only change you leave; put back anything a command
-changed. Can't make it fail: the cause is a lead, and the verdict is missing information (the steps,
+**REQUIRED:** `jarvis:debug` — the cause in one sentence, and the smallest test that goes red
+**because of that cause**. Leave it uncommitted — the only change you leave; put back anything a
+command changed. Can't make it fail: the cause is a lead, and the verdict is missing information (the steps,
 the version, the account).
 
 ## 3. The cases the request implies
@@ -51,7 +49,9 @@ Then the verdict, with its reason in one line:
 
 - **Ready for the AI** — everything above is settled.
 - **Missing information** — questions to the person, in their words, one per line, each answerable
-  in a sentence. What you established stays written.
+  in a sentence. What you established stays written. A point the ticket lists as still open about
+  what a user sees is one of these questions, even when the ticket says « the plan settles it »; so
+  is building beside a mechanism the product already has instead of on it.
 - **Not for the AI** — a product judgement, an outside access, a test only a human can run.
 - **Already done** — where it lives, or the commit.
 

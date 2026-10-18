@@ -21,19 +21,17 @@ what it printed, compare it with the plan's expected output, then tick in a sepa
 script that runs a step and ticks its box in the same go has ticked on output nobody saw. The
 task's "For the builder" block has the files, the tests and the commands.
 
-- Red: write the task's tests with the plan's exact names and values (a red test the plan left
-  in the working tree is your start). Run them. They must fail for the reason the task gives.
-  A test that passes before the change proves nothing: fix the test, not the code.
-- Green: the smallest change that makes them pass, in the files the task names, in the style of
-  the code around it.
+- Each box, one after the other, with the jarvis:tdd skill (load it first): its test red for the
+  reason the task gives, then green, then ticked. The plan's names and values are the tests'; a
+  red test the plan left in the working tree is your start. Only the files the task names.
 - Check: the task's check command, then the project's analyzer or type check on the files you
   touched. Each command's output is compared with the expected result the plan wrote.
 - Commit: one commit for the task, in the project's commit style and the language of its recent
   commits. Only the task's files: anything a command changed on its own (a lock file, a
   generated file), put it back.
 
-A test that breaks when you didn't expect it: find the cause before changing anything (use the
-`debug` skill if it is there). Two fixes that didn't hold mean you're guessing: report BLOCKED.
+A test that breaks when you didn't expect it: find the cause with the jarvis:debug skill before
+changing anything. Two fixes that didn't hold mean you're guessing: report BLOCKED.
 
 What the plan doesn't settle, you decide. Write each decision as one line under your task in the
 ticket: `Choice: <what you decided> — <why> — <what it costs if wrong>`. Report BLOCKED instead

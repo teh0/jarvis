@@ -34,17 +34,17 @@ carte, te demander un compte de test…). Elle ne t'attend que pour un geste que
   déclare.
 - **La page d'un ticket** : le ticket, son plan, ses modifs, ses fichiers, sa démo, et sa session.
 - **La session**, en terminal brut ou en vue lisible : les phases, le journal de ce qui compte
-  (verdicts, commits, tests, choix, questions), l'équipe de sous-agents, la barre de sorts (les
-  skills et outils qu'elle utilise) et la jauge de tokens.
+  (verdicts, commits, tests, choix, questions), l'équipe de sous-agents et la jauge de tokens.
 
 ## Un projet, sa fondation
 
 Ce qu'un projet sait de lui-même vit dans son dépôt, sous `.jarvis/`
 ([018](docs/decisions/018-lia-deduit-la-fondation-prescrit.md),
-[022](docs/decisions/022-la-fondation-s-ecrit-les-mains-dans-le-code.md)). La mise en place en écrit
-quatre pièces avec toi : les sous-projets (`jarvis.yaml` : comment installer, vérifier, lancer), le
-produit, le ménage du dépôt, et `AGENTS.md`. Le reste — garde-fous, architecture, glossaire,
-connexion, livraison — s'écrit au premier ticket qui en a besoin. Jusque-là, les
+[025](docs/decisions/025-une-piece-un-skill.md), [026](docs/decisions/026-jarvis-apprend.md)). La mise en place
+écrit avec toi une pièce par chapitre, chacune par son skill : le produit, les mots du métier, les
+règles, la technique, la connexion, la livraison, puis le rangement et `AGENTS.md`. Ce que personne
+ne sait reste « À compléter » : le premier ticket qui en a besoin le demande. Les commandes et les
+stacks se lisent dans le dépôt ; `jarvis.yaml` ne garde que les autres dépôts et les maquettes. Les
 [garde-fous du studio](guardrails.md) tiennent toutes les sessions.
 
 Le dépôt du client ne reçoit que du code et sa fondation ; le ticket et sa démo restent dans Jarvis
@@ -69,7 +69,7 @@ fabriquer et mettre à jour Jarvis.app : [`apps/atelier/README.md`](apps/atelier
 | `apps/atelier/src/mcp/server.mjs` | les outils que Jarvis donne aux sessions (le ticket, son état, les questions, les secrets, la démo…) |
 | `skills/` | les skills de Jarvis : `brain` (la carte), `ticket` (le cycle d'un ticket) et ses étapes, `foundation` (la mise en place) et un skill par pièce de la fondation, `release`… L'organigramme est dans Réglages › Skills |
 | `agents/` | `answerer`, qui répond aux questions des skills à la place de la personne quand il le peut |
-| `methods/` | les méthodes posées en prompt : la mise au propre, la création de projet |
+| `evals/` | les tests des skills : une vraie session avec puis sans le skill, jugée par une autre |
 | `guardrails.md`, `architecture.md` | les garde-fous et l'architecture du studio, pour tous les projets |
 | `.claude-plugin/` | déclare le plugin ; Jarvis le passe en `--plugin-dir` à chaque session |
 | `docs/decisions/` | les décisions, une par fichier |

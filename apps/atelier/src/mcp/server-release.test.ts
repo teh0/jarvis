@@ -27,7 +27,7 @@ beforeAll(async () => {
     `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body, pr, pr_url, pr_state, pr_ci, number)
      values (?, '/projets/basta', 'b/basta', ?, ?, 'ready', '', '', '', ?, ?, ?, ?, ?)`,
   )
-  ticket.run('t1', 'bug', 'Le minuteur ne repart plus', 215, 'https://github.com/o/basta/pull/215', 'OPEN', 'verte', 44)
+  ticket.run('t1', 'bug', 'Le minuteur ne repart plus', 215, 'https://github.com/o/basta/pull/215', 'OPEN', 'green', 44)
   ticket.run('t2', 'bug', 'Texte de la page Abonnement', 207, 'https://github.com/o/basta/pull/207', 'MERGED', '', 39)
   db.prepare("insert into project (path, slug, name, added_at) values ('/projets/basta', 'o/basta', 'basta', '')").run()
   db.prepare("insert into releases (id, project, state, created_at, worktree) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z', ?)").run(worktree)
@@ -68,16 +68,16 @@ describe('the MCP server, for a release session', () => {
     const t = (await callTool('release_read')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
-    expect(t).toContain('https://github.com/o/basta/pull/215 (ouverte, CI verte)')
-    expect(t).toContain('https://github.com/o/basta/pull/207 (déjà fusionnée dans main)')
-    expect(t).toContain('Livraison : Tag app-v<version>, Codemagic.')
-    expect(t).toContain('Garde-fous : Aucun paiement réel.')
+    expect(t).toContain('https://github.com/o/basta/pull/215 (open, CI green)')
+    expect(t).toContain('https://github.com/o/basta/pull/207 (already merged into main)')
+    expect(t).toContain('How it ships: Tag app-v<version>, Codemagic.')
+    expect(t).toContain('Guardrails: Aucun paiement réel.')
   })
 
   it('knows its project for the secrets: a release is not a ticket', async () => {
     const r = await callTool('secret_list')
     expect(r.isError).toBe(false)
-    expect(r.text).not.toContain('Pas de projet')
+    expect(r.text).not.toContain('No project')
   })
 
   it('records where the release stands, field by field, points and parts matched by name', async () => {

@@ -60,7 +60,7 @@ const readTicket = () =>
 /** The ticket as it reads: its request, then its plan. */
 function renderTicket() {
   const t = readTicket()
-  if (!t) return "Ce ticket n'existe pas."
+  if (!t) return "This ticket doesn't exist."
   /* The plan lives apart from the request (its own tab), but whoever reads the
      ticket reads both: the request first, then the plan. */
   const body = t.plan?.trim() ? `${t.body || ''}\n\n# Plan\n\n${t.plan.trim()}\n` : t.body
@@ -122,20 +122,20 @@ function designs() {
   const screenFile = files.find((f) => figmaIdOf(f.link) === figmaIdOf(screen)) ?? files[0]
   const via = (f) => {
     const s = framelinkOf(f?.account ?? null)
-    return s ? ` → serveur ${s}` : ''
+    return s ? ` → server ${s}` : ''
   }
   const anyServer = [screenFile, ...files].some((f) => framelinkOf(f?.account ?? null))
   return (
-    `\n\n---\n\nLA MAQUETTE FIGMA. ` +
+    `\n\n---\n\nTHE FIGMA DESIGN. ` +
     (screen
-      ? `L'écran de ce ticket : ${screen}${via(screenFile)}\nC'est lui que tu suis.`
-      : `Ce ticket n'a pas d'écran Figma à lui ; les fichiers du projet peuvent servir de référence.`) +
+      ? `This ticket's screen: ${screen}${via(screenFile)}\nThat is the one you follow.`
+      : `This ticket has no Figma screen of its own; the project's files can serve as reference.`) +
     (anyServer
-      ? ` Lis une maquette avec get_figma_data (fileKey et nodeId tirés du lien) du serveur de son compte ; figma_current dit l'écran que l'utilisateur regarde dans l'onglet Figma.`
+      ? ` Read a design with get_figma_data (fileKey and nodeId taken from the link) from its account's server; figma_current says which screen the user is looking at in the Figma tab.`
       : screen
-        ? ` Lis-le avec un MCP Figma si tu en as un.`
+        ? ` Read it with a Figma MCP if you have one.`
         : '') +
-    (files.length > 0 ? `\nLes fichiers Figma du projet :\n${files.map((f) => `- ${f.name} : ${f.link}${via(f)}`).join('\n')}` : '')
+    (files.length > 0 ? `\nThe project's Figma files:\n${files.map((f) => `- ${f.name}: ${f.link}${via(f)}`).join('\n')}` : '')
   )
 }
 
@@ -239,9 +239,9 @@ function attachments() {
   }
   if (names.length === 0) return ''
   return (
-    `\n\n---\n\nLES PIÈCES JOINTES DE CE TICKET, sur le disque. Ouvre-les avec Read : ` +
-    `ce qu'elles montrent fait partie de la demande, et le ticket ne les cite que par une ` +
-    `adresse d'affichage que tu ne peux pas ouvrir.\n` +
+    `\n\n---\n\nTHIS TICKET'S ATTACHMENTS, on disk. Open them with Read: ` +
+    `what they show is part of the request, and the ticket only cites them by a ` +
+    `display address you cannot open.\n` +
     names.map((n) => `- ${join(FOLDER, 'images', n)}`).join('\n')
   )
 }
@@ -423,7 +423,7 @@ const TOOLS = [
                   'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it; a `link` may come back as several lines « name : link » (the dashboard mockup, the app mockup), keep each with its name. Options then only from what you know: proposals drawn from what the person already answered or the repo, which they can pick or correct, or real other ways out ("Pas de maquette"); never answers made up from nothing. Never for a secret: secret_request.',
                 properties: {
                   kind: { type: 'string', enum: ['link', 'text'] },
-                  placeholder: { type: 'string', description: 'what goes in, in a few words: "Colle le lien de la maquette"' },
+                  placeholder: { type: 'string', description: 'what goes in, in a few words, in the person\'s language — e.g. "Colle le lien de la maquette"' },
                 },
                 required: ['kind'],
                 additionalProperties: false,
@@ -462,12 +462,12 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Demander à la personne un secret dont TON travail a besoin (le jeton d'un outil : Figma, Supabase, Sentry… ; le mot de passe du compte de test) et ATTENDRE sa réponse. Elle le colle dans Jarvis : la valeur va dans la réserve chiffrée du projet, tu ne la vois JAMAIS. Donne un nom en MAJUSCULES (TEST_PASSWORD) et, en une phrase, pourquoi. Avant, regarde secret_list : il y est peut-être déjà. Une variable dont l'APP a besoin vit dans son .env, pas ici : si elle manque, dis-le à la personne.",
+      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there. A variable the APP needs lives in its .env, not here: if it's missing, tell the person.",
     inputSchema: {
       type: 'object',
       properties: {
-        name: { type: 'string', description: 'le nom de la variable, en MAJUSCULES_ET_SOULIGNÉS' },
-        why: { type: 'string', description: "une phrase : à quoi il sert, pour qu'elle sache quoi coller" },
+        name: { type: 'string', description: 'the variable name, in UPPER_CASE_WITH_UNDERSCORES' },
+        why: { type: 'string', description: 'one sentence: what it is for, so they know what to paste' },
       },
       required: ['name', 'why'],
       additionalProperties: false,
@@ -475,13 +475,13 @@ const TOOLS = [
   },
   {
     name: 'secret_list',
-    description: "Les secrets du projet que ta session a dans son environnement : les NOMS seulement, jamais les valeurs. Un secret s'utilise par $NOM dans une commande, sans jamais l'afficher, l'écrire dans un fichier ou le commiter.",
+    description: "The project's secrets your session has in its environment: the NAMES only, never the values. A secret is used as $NAME in a command, never displayed, written to a file or committed.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'setup_open',
     description:
-      "Ouvrir, dans Jarvis, l'écran de mise en place de ce projet (le skill foundation y écrit la fondation avec la personne, sur sa branche). À appeler quand la personne demande une mise en place, une fondation, ou de « réécrire » une pièce de .jarvis/ : la discussion ne l'écrit jamais elle-même.",
+      "Open this project's setup screen in Jarvis (there the foundation skill writes the foundation with the person, on its own branch). Call it when the person asks for a setup, a foundation, or to \"rewrite\" a piece of .jarvis/: the discussion never writes it itself.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -497,13 +497,13 @@ const TOOLS = [
   {
     name: 'ticket_create',
     description:
-      "Créer un ticket sur le board de Jarvis, quand la personne le demande — depuis une discussion, ou depuis la session d'un ticket pour un autre sujet du même projet : déjà accepté. Le corps commence par « # titre ». start: true lance son parcours tout de suite (« et lance-le »). Une fois par ticket ; plusieurs sujets, plusieurs appels.",
+      "Create a ticket on Jarvis's board when the person asks — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
     inputSchema: {
       type: 'object',
       properties: {
-        body: { type: 'string', description: 'le ticket entier, en Markdown, titre « # … » en première ligne' },
+        body: { type: 'string', description: 'the whole ticket, in Markdown, title "# …" on the first line' },
         type: { type: 'string', enum: ['feature', 'bug'] },
-        start: { type: 'boolean', description: 'lancer le parcours tout de suite' },
+        start: { type: 'boolean', description: 'start its route right away' },
         images: {
           type: 'array',
           items: { type: 'string' },
@@ -606,22 +606,22 @@ const TOOLS = [
   {
     name: 'ticket_read',
     description:
-      "Lire le ticket : son type (bug ou feature) en première ligne, son corps tel qu'il a été validé, son plan, et le CHEMIN SUR LE DISQUE de ses pièces jointes — que tu ouvres avec Read, parce qu'une capture fait partie de la demande. À faire avant toute autre chose.",
+      "Read the ticket: its type (bug or feature) on the first line, its body as it was validated, its plan, and the PATH ON DISK of its attachments — which you open with Read, because a screenshot is part of the request. Do this before anything else.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'ticket_write',
     description:
-      "Écrire le ticket ENTIER. SA FORME EST VÉRIFIÉE et un refus dit ce qui manque : première ligne « # mon titre », puis des sections de niveau 2 prises dans « Le besoin » (ou « Le symptôme » pour un bug), « Quand ça arrive », « Quand c'est réglé », « Ce qui a été dit d'autre », « Pièces jointes ». Prends celles qui ont vraiment quelque chose dessous ; deux suffisent souvent.",
+      "Write the WHOLE ticket. ITS SHAPE IS CHECKED and a refusal says what's missing: first line \"# my title\", then level-2 sections in the ticket's language. Which headings: the skill you follow says (jarvis:cleanup, jarvis:to-ticket).",
     inputSchema: {
       type: 'object',
       properties: {
-        body: { type: 'string', description: 'le ticket entier, en Markdown' },
+        body: { type: 'string', description: 'the whole ticket, in Markdown' },
         type: {
           type: 'string',
           enum: ['bug', 'feature'],
           description:
-            "facultatif : le type du ticket, s'il n'est pas celui qu'il porte. « bug » : quelque chose qui marchait et ne marche plus, ou un comportement faux. « feature » : quelque chose de nouveau.",
+            'optional: the ticket\'s type, if it isn\'t the one it carries. "bug": something that worked and no longer does, or a wrong behaviour. "feature": something new.',
         },
         ticket: {
           type: 'string',
@@ -661,10 +661,10 @@ const TOOLS = [
   {
     name: 'plan_write',
     description:
-      "Écrire le plan ENTIER du ticket, à sa place à lui (l'onglet Plan de Jarvis), jamais dans le ticket : où ça se passe, les choix tranchés, « Fini quand », la preuve, le hors périmètre, les tâches avec leurs cases. ticket_read le rend sous le ticket, après « # Plan ». Pour cocher des cases, réécris le plan entier avec les cases cochées.",
+      "Write the ticket's WHOLE plan, in its own place (Jarvis's Plan tab), never in the ticket: where it happens, the choices settled, \"Done when\", the proof, what's out of scope, the tasks with their boxes. ticket_read returns it under the ticket, after \"# Plan\". To tick boxes, rewrite the whole plan with the boxes ticked.",
     inputSchema: {
       type: 'object',
-      properties: { plan: { type: 'string', description: 'le plan entier, en Markdown, sans le titre « Plan »' } },
+      properties: { plan: { type: 'string', description: 'the whole plan, in Markdown, without the "Plan" heading' } },
       required: ['plan'],
       additionalProperties: false,
     },
@@ -672,20 +672,20 @@ const TOOLS = [
   {
     name: 'figma_current',
     description:
-      "Dire quel écran Figma l'utilisateur regarde en ce moment dans l'onglet Figma du ticket : le lien, le fileKey et le nodeId, et le serveur Framelink de son compte. Appelle ensuite get_figma_data de ce serveur avec ce fileKey et ce nodeId pour lire l'écran. Sers-t'en quand il parle de « cet écran », « ce que je regarde ».",
+      "Say which Figma screen the user is looking at right now in the ticket's Figma tab: the link, the fileKey and the nodeId, and the Framelink server of its account. Then call that server's get_figma_data with this fileKey and nodeId to read the screen. Use it when they speak of \"this screen\", \"what I'm looking at\".",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'preview',
     description:
-      "Montrer une page web à l'utilisateur DANS Jarvis, comme un onglet à côté du ticket et du plan. Sers-t'en dès que tu lances quelque chose qui s'ouvre dans un navigateur : un serveur de développement, une app Flutter en cible web, une page de documentation qu'on va lire ensemble, un rapport de couverture. Écrire « c'est sur http://localhost:8080 » dans le terminal oblige l'utilisateur à aller ouvrir un navigateur à côté ; cet outil le lui met sous les yeux. Rappelle-le avec la même URL ne crée pas de doublon.",
+      "Show the user a web page INSIDE Jarvis, as a tab beside the ticket and the plan. Use it as soon as you start something that opens in a browser: a dev server, a Flutter app built for web, a documentation page you'll read together, a coverage report. Writing \"it's on http://localhost:8080\" in the terminal makes the user go open a browser on the side; this tool puts it in front of them. Calling it again with the same URL creates no duplicate.",
     inputSchema: {
       type: 'object',
       properties: {
-        url: { type: 'string', description: "l'adresse, http:// ou https://" },
+        url: { type: 'string', description: 'the address, http:// or https://' },
         title: {
           type: 'string',
-          description: "deux ou trois mots pour l'onglet — « l'app », « la couverture »",
+          description: "two or three words for the tab, in the person's language — e.g. « l'app », « la couverture »",
         },
       },
       required: ['url'],
@@ -695,14 +695,14 @@ const TOOLS = [
   {
     name: 'device',
     description:
-      "Démarrer un simulateur iOS ou un émulateur Android ET le montrer à l'utilisateur, en onglet dans Jarvis. Fait tout d'un coup : démarre le service de diffusion, et pose l'aperçu. Appelle-le AVANT de lancer l'app — sinon la fenêtre du Simulateur s'ouvre par-dessus le travail de l'utilisateur et y reste. Rend l'adresse de l'aperçu et l'identifiant de l'appareil, dont tu auras besoin pour `axe` ou `adb`.",
+      "Start an iOS simulator or an Android emulator AND show it to the user, as a tab in Jarvis. Does it all at once: starts the streaming service, and sets up the preview. Call it BEFORE launching the app — otherwise the Simulator window opens over the user's work and stays there. Returns the preview's address and the device's identifier, which you'll need for `axe` or `adb`.",
     inputSchema: {
       type: 'object',
       properties: {
         platform: { type: 'string', enum: ['ios', 'android'] },
         name: {
           type: 'string',
-          description: "facultatif : « iPhone 16 Pro ». Sans lui, l'appareil déjà démarré",
+          description: 'optional: "iPhone 16 Pro". Without it, the device already booted',
         },
       },
       required: ['platform'],
@@ -712,18 +712,18 @@ const TOOLS = [
   {
     name: 'release_read',
     description:
-      "Lire TA livraison : le projet, les tickets cochés et leur PR (ouverte ou déjà fusionnée, l'état de la CI ; une section Rétrocompatibilité dans le corps d'une PR, que tu lis avec `gh pr view`, signale ce qui casserait ; sans elle, rien ne casse, c'est le garde-fou), puis la fondation du projet — .jarvis/release.md, qui dit comment ce projet part en prod, et .jarvis/guardrails.md.",
+      "Read YOUR release: the project, the selected tickets and their PR (open or already merged, the CI state; a backward-compatibility section in a PR's body, which you read with `gh pr view`, flags what would break; without it, nothing breaks, that's the guardrail), then the project's foundation — .jarvis/release.md, which says how this project goes to production, and .jarvis/guardrails.md.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'release_finish',
     description:
-      "Déclarer la livraison finie : `done` quand .jarvis/release.md dit que c'est fini (chez une app : souvent sur TestFlight et la piste interne), `failed` quand tu ne peux pas aller au bout. Dans « summary », ce qui est parti et ce qui reste à faire à la main. Une fois, à la fin.",
+      "Declare the release finished: `done` when .jarvis/release.md says it's done (for an app: often on TestFlight and the internal track), `failed` when you can't see it through. In `summary`, what went out and what's left to do by hand. Once, at the end.",
     inputSchema: {
       type: 'object',
       properties: {
         state: { type: 'string', enum: ['done', 'failed'] },
-        summary: { type: 'string', description: "ce qui est parti, où, et ce qui reste à faire à la main ; ou pourquoi ça a échoué" },
+        summary: { type: 'string', description: "what went out, where, and what's left to do by hand; or why it failed" },
       },
       required: ['state', 'summary'],
       additionalProperties: false,
@@ -927,11 +927,11 @@ const TOOLS = [
             properties: {
               action: {
                 type: 'string',
-                description: "le geste, avec les données qui comptent : « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
+                description: "the gesture, with the data that matter, in the ticket's language — e.g. « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
               },
               expected: {
                 type: 'string',
-                description: "ce qui s'observe à l'écran : « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
+                description: "what is seen on screen — e.g. « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
               },
             },
             required: ['action', 'expected'],
@@ -946,17 +946,17 @@ const TOOLS = [
   {
     name: 'demo_step',
     description:
-      "Rapporter une étape du plan, dès qu'elle est faite. `ok` : l'attendu est à l'écran. `failed` : autre chose est à l'écran — la note dit quoi et comment le reproduire. `blocked` : impossible de vérifier (l'app ne se lance pas, la fondation ne dit pas comment entrer, l'appareil ne démarre pas) — la note dit pourquoi. Une capture par étape : le chemin d'un PNG.",
+      "Report one step of the scenario, as soon as it's done. `ok`: the expected result is on screen. `failed`: something else is on screen — the note says what and how to reproduce it. `blocked`: impossible to check (the app won't launch, the foundation doesn't say how to sign in, the device won't boot) — the note says why. One screenshot per step: the path of a PNG.",
     inputSchema: {
       type: 'object',
       properties: {
-        n: { type: 'integer', minimum: 1, description: "le numéro de l'étape dans le plan" },
+        n: { type: 'integer', minimum: 1, description: "the step's number in the scenario" },
         status: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
         screenshot: {
           type: 'string',
-          description: "le chemin d'une image PNG qui montre le résultat (absolu, ou relatif au dossier des captures)",
+          description: 'the path of a PNG image showing the result (absolute, or relative to the screenshots folder)',
         },
-        note: { type: 'string', description: "ce que tu as VU, en une ou deux phrases" },
+        note: { type: 'string', description: 'what you SAW, in one or two sentences' },
       },
       required: ['n', 'status', 'note'],
       additionalProperties: false,
@@ -965,16 +965,16 @@ const TOOLS = [
   {
     name: 'demo_summary',
     description:
-      "Résumer la démo, une fois toutes les étapes rapportées, quand une étape n'est pas « ok ». La personne lit ce résumé en premier, avant les étapes : « why » dit en une phrase pourquoi la démo n'a pas pu tout vérifier, ou ce qui ne va pas ; « todo » dit ce qu'ELLE doit faire pour que la prochaine tentative passe, un geste par ligne, concret (« Appliquer la migration 20261012 sur la base de test »). Pas de jargon inutile, pas de répétition des étapes.",
+      "Sum up the demo, once every step is reported, when a step isn't `ok`. The person reads this summary first, before the steps: `why` says in one sentence why the demo couldn't check everything, or what's wrong; `todo` says what THEY must do for the next attempt to pass, one gesture per line, concrete (e.g. « Appliquer la migration 20261012 sur la base de test »). Written in the person's language. No needless jargon, no repeating the steps.",
     inputSchema: {
       type: 'object',
       properties: {
-        why: { type: 'string', description: 'en une phrase, pourquoi la démo bloque ou échoue' },
+        why: { type: 'string', description: 'in one sentence, why the demo is blocked or fails' },
         todo: {
           type: 'array',
           items: { type: 'string' },
           maxItems: 5,
-          description: "ce que la personne doit faire, un geste par ligne ; vide pour un échec qui repart au code",
+          description: 'what the person must do, one gesture per line; empty for a failure that goes back to the code',
         },
       },
       required: ['why', 'todo'],
@@ -984,12 +984,12 @@ const TOOLS = [
   {
     name: 'phase_done',
     description:
-      "Dire que le ticket est au propre : il devient prêt pour la session du ticket, et ta session est finie. N'appelle cet outil qu'une fois le ticket écrit avec ticket_write — il refuse un ticket vide, en disant pourquoi.",
+      "Say the ticket is cleaned up: it becomes ready for the ticket's session, and your session is over. Call this tool only once the ticket is written with ticket_write — it refuses an empty ticket, saying why.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]
 
-const refused = (why) => textResult(`Refusé : ${why}`, true)
+const refused = (why) => textResult(`Refused: ${why}`, true)
 
 /**
  * A Figma link's id: the file key, or `project-<n>` for a folder; null for
@@ -1044,7 +1044,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_T
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
-    return textResult(`Outil réservé à une autre session que la tienne : ${name}.`, true)
+    return textResult(`Tool reserved for another session than yours: ${name}.`, true)
   if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket))
     return textResult(
       `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
@@ -1058,7 +1058,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
       return textResult(
-        `Type du ticket : ${type}\n\n${renderTicket() || '(le ticket est vide)'}${attachments()}${designs()}`,
+        `Ticket type: ${type}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
       )
     }
 
@@ -1082,7 +1082,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
          is decided alone, a feature keeps the interview). */
       const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
       if (a.type !== undefined && type === null)
-        return textResult('Refusé : « type » vaut « bug » ou « feature ».', true)
+        return textResult('Refused: `type` is "bug" or "feature".', true)
       db.prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?').run(
         body,
         titleOf(body),
@@ -1092,7 +1092,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const previousType = other?.type ?? readTicket()?.type
       if (type && type !== previousType)
         db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), target)
-      return textResult(type && type !== previousType ? `Ticket écrit, type changé : ${previousType} → ${type}.` : 'Ticket écrit.')
+      return textResult(type && type !== previousType ? `Ticket written, type changed: ${previousType} → ${type}.` : 'Ticket written.')
     }
 
     case 'plan_section': {
@@ -1131,13 +1131,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'plan_write': {
       const plan = String(a.plan ?? '').trim()
-      if (!plan) return textResult('Refusé : le plan est vide.', true)
+      if (!plan) return textResult('Refused: the plan is empty.', true)
       db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
-      return textResult('Plan écrit.')
+      return textResult('Plan written.')
     }
 
     case 'ask': {
-      if (!FOLDER) return textResult("Jarvis n'a pas indiqué où déposer les questions.", true)
+      if (!FOLDER) return textResult("Jarvis didn't say where to drop the questions.", true)
       const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
       mkdirSync(FOLDER, { recursive: true })
       writeFileSync(
@@ -1148,7 +1148,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??
-          "Personne n'a répondu dans l'heure. Reprends avec ta recommandation, et dis que tu l'as prise faute de réponse.",
+          "Nobody answered within the hour. Go on with your recommendation, and say you took it for lack of an answer.",
       )
     }
 
@@ -1157,7 +1157,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       /* Web only. A `file://` would give a page the right to read the disk from
          our window, and the agent already reads files with Read. */
       if (!/^https?:\/\//i.test(url)) {
-        return textResult("Refusé : seules les adresses http:// et https:// s'affichent.", true)
+        return textResult('Refused: only http:// and https:// addresses are shown.', true)
       }
       const title = String(a.title ?? '').trim()
       // A session attached to no ticket: the page opens in Jarvis's browser, beside its conversation.
@@ -1179,7 +1179,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
       return textResult(
-        `C'est à l'écran, en onglet « ${title || url} », à côté du ticket. L'utilisateur peut le fermer quand il veut.`,
+        `It's on screen, in a tab « ${title || url} », beside the ticket. The user can close it whenever they want.`,
       )
     }
 
@@ -1192,16 +1192,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       } catch {
         /* missing table */
       }
-      if (!v) return textResult("L'utilisateur n'a pas ouvert l'onglet Figma de ce ticket. Les maquettes du projet sont dans ticket_read.")
+      if (!v) return textResult("The user hasn't opened this ticket's Figma tab. The project's designs are in ticket_read.")
       const server = framelinkOf(v.account)
       return textResult(
         [
-          `L'utilisateur regarde : ${v.link}`,
-          `fileKey : ${v.file_key}`,
-          v.node_id ? `nodeId : ${v.node_id}` : "nodeId : aucun (tout le fichier, ou une page sans cadre choisi)",
+          `The user is looking at: ${v.link}`,
+          `fileKey: ${v.file_key}`,
+          v.node_id ? `nodeId: ${v.node_id}` : 'nodeId: none (the whole file, or a page with no frame selected)',
           server
-            ? `Lis-le avec get_figma_data du serveur ${server} (fileKey, nodeId).`
-            : "Son compte Figma n'a pas d'accès MCP : tu ne peux pas le lire toi-même ; demande une capture si tu en as besoin.",
+            ? `Read it with get_figma_data from the server ${server} (fileKey, nodeId).`
+            : "Its Figma account has no MCP access: you can't read it yourself; ask for a screenshot if you need one.",
         ].join('\n'),
       )
     }
@@ -1247,7 +1247,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'release_read': {
       const l = db.prepare('select * from releases where id = ?').get(RELEASE_ID)
-      if (!l) return textResult("Cette livraison n'existe pas.", true)
+      if (!l) return textResult("This release doesn't exist.", true)
       const tickets = db
         .prepare(
           'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
@@ -1255,10 +1255,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .all(RELEASE_ID)
       const pr = (t) =>
         !t.pr_url
-          ? '(pas de PR)'
+          ? '(no PR)'
           : t.pr_state === 'MERGED'
-            ? `${t.pr_url} (déjà fusionnée dans main)`
-            : `${t.pr_url} (ouverte${t.pr_ci ? `, CI ${t.pr_ci === 'running' ? 'en cours' : t.pr_ci === 'green' ? 'verte' : t.pr_ci === 'red' ? 'rouge' : t.pr_ci}` : ''})`
+            ? `${t.pr_url} (already merged into main)`
+            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
       // The foundation says how it ships and what must hold.
       const own = (name) => {
         try {
@@ -1271,13 +1271,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const guardrails = own('guardrails.md')
       return textResult(
         [
-          `Livraison ${l.id} du projet ${l.project}, lancée le ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
+          `Release ${l.id} of project ${l.project}, started on ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
           '',
-          `Tickets (${tickets.length}) :`,
-          ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Sans titre'} — PR ${pr(t)}`),
+          `Tickets (${tickets.length}):`,
+          ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`),
           '',
-          `Livraison : ${howToShip || '(non dit — analyse le dépôt et propose .jarvis/release.md avant de rien fusionner)'}`,
-          `Garde-fous : ${guardrails || '(non dit)'}`,
+          `How it ships: ${howToShip || '(not said — analyse the repo and propose .jarvis/release.md before merging anything)'}`,
+          `Guardrails: ${guardrails || '(not said)'}`,
         ].join('\n'),
       )
     }
@@ -1303,20 +1303,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'release_finish': {
       const state = String(a.state ?? '')
       const summary = String(a.summary ?? '').trim()
-      if (state !== 'done' && state !== 'failed') return textResult('Refusé : « state » vaut done ou failed.', true)
-      if (!summary) return textResult('Refusé : dis ce qui est parti et ce qui reste, ou pourquoi ça a échoué.', true)
+      if (state !== 'done' && state !== 'failed') return textResult('Refused: `state` is done or failed.', true)
+      if (!summary) return textResult("Refused: say what went out and what's left, or why it failed.", true)
       const r = db
         .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
         .run(state, summary, now(), RELEASE_ID)
-      if (r.changes === 0) return textResult('Cette livraison est déjà finie.', true)
+      if (r.changes === 0) return textResult('This release is already finished.', true)
       if (state === 'done') {
         const row = db.prepare('select progress from releases where id = ?').get(RELEASE_ID)
         db.prepare('update releases set progress = ? where id = ?').run(JSON.stringify(mergeProgress(row?.progress, { stage: 'done' }, now())), RELEASE_ID)
       }
       return textResult(
         state === 'done'
-          ? "Livraison faite. Jarvis range ses tickets et son dossier ; tu peux t'arrêter."
-          : "Livraison notée en échec. L'utilisateur décidera de la suite ; tu peux t'arrêter.",
+          ? 'Release done. Jarvis tidies up its tickets and its folder; you can stop.'
+          : 'Release recorded as failed. The user will decide what comes next; you can stop.',
       )
     }
 
@@ -1380,16 +1380,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           )
       }
       const d = runningDemo() ?? (PHASE === 'ticket' ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET) : null)
-      if (!d) return textResult("Aucune démo en cours pour ce ticket : Jarvis ne t'a pas lancée pour ça.", true)
+      if (!d) return textResult("No demo running for this ticket: Jarvis didn't start you for that.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length === 0) return textResult('Refused: at least one step.', true)
       const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
       if (cleanSteps.some((e) => !e.action || !e.expected))
-        return textResult('Refusé : chaque étape a une action ET un attendu observable.', true)
+        return textResult('Refused: each step has an action AND an observable expected result.', true)
       const reportedCount = db
         .prepare("select count(*) as n from demo_step where demo = ? and status <> 'todo'")
         .get(d.id).n
-      if (reportedCount > 0) return textResult('Refusé : des étapes sont déjà rapportées, le plan ne se réécrit plus.', true)
+      if (reportedCount > 0) return textResult('Refused: steps are already reported, the scenario can no longer be rewritten.', true)
       db.exec('begin')
       try {
         db.prepare('delete from demo_step where demo = ?').run(d.id)
@@ -1400,25 +1400,25 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.exec('commit')
       } catch (e) {
         db.exec('rollback')
-        return textResult(`Le plan n'a pas pu être écrit : ${String(e?.message ?? e)}`, true)
+        return textResult(`The scenario couldn't be written: ${String(e?.message ?? e)}`, true)
       }
       if (d.state === 'toTest')
         return textResult(`Test plan written, ${cleanSteps.length} steps. Stop here: you don't start the app and you report no step.`)
       return textResult(
-        `Plan écrit, ${cleanSteps.length} étapes. Mets l'appareil dans Jarvis (device) ou la page (preview) AVANT de lancer l'app, puis déroule et rapporte chaque étape avec demo_step.`,
+        `Scenario written, ${cleanSteps.length} steps. Put the device in Jarvis (device) or the page (preview) BEFORE launching the app, then play and report each step with demo_step.`,
       )
     }
 
     case 'demo_step': {
       const d = runningDemo()
-      if (!d) return textResult("Aucune démo en cours pour ce ticket.", true)
+      if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
-      if (!step) return textResult(`Refusé : l'étape ${a.n} n'est pas dans le plan. Écris d'abord le plan avec demo_plan.`, true)
+      if (!step) return textResult(`Refused: step ${a.n} isn't in the scenario. Write the scenario first with demo_plan.`, true)
       const status = String(a.status ?? '')
-      if (!['ok', 'failed', 'blocked'].includes(status)) return textResult('Refusé : « status » vaut ok, failed ou blocked.', true)
+      if (!['ok', 'failed', 'blocked'].includes(status)) return textResult('Refused: `status` is ok, failed or blocked.', true)
       const note = String(a.note ?? '').trim()
-      if (status !== 'ok' && !note) return textResult('Refusé : une étape ratée ou bloquée dit ce que tu as vu, ou pourquoi.', true)
+      if (status !== 'ok' && !note) return textResult('Refused: a failed or blocked step says what you saw, or why.', true)
       let bytes = null
       let filePath = ''
       if (a.screenshot) {
@@ -1427,11 +1427,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         try {
           bytes = readFileSync(filePath)
         } catch {
-          return textResult(`Refusé : la capture ${filePath} est introuvable. Prends-la, puis rapporte l'étape.`, true)
+          return textResult(`Refused: the screenshot ${filePath} can't be found. Take it, then report the step.`, true)
         }
         const png = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47
-        if (!png) return textResult('Refusé : la capture doit être une image PNG.', true)
-        if (bytes.length > 15 * 1024 * 1024) return textResult('Refusé : la capture dépasse 15 Mo.', true)
+        if (!png) return textResult('Refused: the screenshot must be a PNG image.', true)
+        if (bytes.length > 15 * 1024 * 1024) return textResult('Refused: the screenshot is over 15 MB.', true)
       }
       db.prepare(
         'update demo_step set status = ?, note = ?, ended_at = ?, screenshot = coalesce(?, screenshot), screenshot_path = ? where id = ?',
@@ -1452,26 +1452,26 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(
         remaining.length === 0
           ? allOk
-            ? "Toutes les étapes sont rapportées : la démo est finie. Arrête-toi maintenant, sans compte rendu ; Jarvis prend la suite."
-            : "Toutes les étapes sont rapportées. Dernier geste : demo_summary — pourquoi, en une phrase, et ce que la personne doit faire pour que la prochaine tentative passe. Puis arrête-toi, sans compte rendu."
-          : `Étape ${n} rapportée${bytes ? ', capture gardée' : ', sans capture'}. Reste : ${remaining.join(', ')}.`,
+            ? 'Every step is reported: the demo is over. Stop now, without a report; Jarvis takes it from here.'
+            : 'Every step is reported. Last gesture: demo_summary — why, in one sentence, and what the person must do for the next attempt to pass. Then stop, without a report.'
+          : `Step ${n} reported${bytes ? ', screenshot kept' : ', without screenshot'}. Left: ${remaining.join(', ')}.`,
       )
     }
 
     case 'demo_summary': {
       // The latest attempt, even if Jarvis closed it as the session finished its turn.
       const d = runningDemo() ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(TICKET)
-      if (!d) return textResult('Aucune démo pour ce ticket.', true)
+      if (!d) return textResult('No demo for this ticket.', true)
       const why = String(a.why ?? '').trim()
-      if (!why) return textResult('Refusé : dis en une phrase pourquoi la démo bloque ou échoue.', true)
+      if (!why) return textResult('Refused: say in one sentence why the demo is blocked or fails.', true)
       const todo = (Array.isArray(a.todo) ? a.todo : []).map((x) => String(x).trim()).filter(Boolean)
       db.prepare('update demo set summary = ?, todo = ? where id = ?').run(why, JSON.stringify(todo), d.id)
-      return textResult('Résumé gardé. Arrête-toi maintenant ; Jarvis prend la suite.')
+      return textResult('Summary kept. Stop now; Jarvis takes it from here.')
     }
 
     case 'secret_list': {
       const project = PROJECT || ticketProject()
-      if (!project) return textResult('Pas de projet pour cette session.', true)
+      if (!project) return textResult('No project for this session.', true)
       const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
       const rows = db
         .prepare("select scope, name from secret where (scope = 'project' and project = ?) or scope = 'studio' order by name")
@@ -1479,16 +1479,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .filter((r) => r.scope === 'project' || links.has(r.name))
       return textResult(
         rows.length === 0
-          ? 'Aucun secret pour ce projet. secret_request pour en demander un.'
-          : `Dans ton environnement : ${rows.map((r) => `$${r.name}`).join(', ')}. Utilise-les par $NOM dans une commande ; ne les affiche jamais.`,
+          ? 'No secret for this project. secret_request to ask for one.'
+          : `In your environment: ${rows.map((r) => `$${r.name}`).join(', ')}. Use them as $NAME in a command; never display them.`,
       )
     }
 
     case 'secret_request': {
       const project = PROJECT || ticketProject()
-      if (!project) return textResult('Pas de projet pour cette session.', true)
+      if (!project) return textResult('No project for this session.', true)
       const name = String(a.name ?? '').trim()
-      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refusé : un nom en MAJUSCULES_ET_SOULIGNÉS (TEST_PASSWORD).', true)
+      if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_PASSWORD).', true)
       const id = db
         .prepare('insert into secret_request (project, folder, session, name, why, created_at) values (?, ?, ?, ?, ?, ?)')
         .run(project, TICKET, SESSION, name, String(a.why ?? '').trim(), now()).lastInsertRowid
@@ -1497,17 +1497,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       while (Date.now() < deadline) {
         const r = db.prepare('select answer from secret_request where id = ? and answered_at is not null').get(id)
         if (r) {
-          if (r.answer === 'refused') return textResult(`La personne n'a pas donné ${name}. Fais sans, ou dis-le dans ton verdict.`)
+          if (r.answer === 'refused') return textResult(`The person didn't give ${name}. Do without it, or say so in your verdict.`)
           const file = join(FOLDER, 'secrets.env')
           return textResult(
-            `${name} est dans la réserve du projet. Les prochaines sessions l'auront dans leur environnement. ` +
-              `Pour une commande qui en a besoin maintenant : set -a; . '${file}'; set +a; <ta commande avec $${name}> (ce fichier ne se lit pas, il s'utilise ; il disparaît avec ta session). ` +
-              "N'affiche jamais la valeur, ne l'écris dans aucun fichier, ne la commite pas.",
+            `${name} is in the project's store. The next sessions will have it in their environment. ` +
+              `For a command that needs it now: set -a; . '${file}'; set +a; <your command with $${name}> (this file isn't read, it's sourced; it disappears with your session). ` +
+              'Never display the value, never write it to any file, never commit it.',
           )
         }
         await new Promise((res) => setTimeout(res, 1000))
       }
-      return textResult(`Pas de réponse pour ${name} : fais sans, ou redemande plus tard.`, true)
+      return textResult(`No answer for ${name}: do without it, or ask again later.`, true)
     }
 
     case 'ticket_start': {
@@ -1576,15 +1576,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
         TICKET, SESSION, 'open-setup', 'requested', home, now(),
       )
-      return textResult("L'écran de mise en place s'ouvre dans Jarvis. Dis-le à la personne en une phrase, et n'écris rien toi-même.")
+      return textResult("The setup screen is opening in Jarvis. Tell the person in one sentence, and write nothing yourself.")
     }
 
     case 'board_read': {
       const home = PROJECT || ticketProject()
       if (!home) return textResult('No project for this session.', true)
-      const LIFE = { working: 'en cours', to_test: 'à tester', waiting: 't’attend', ready: 'prêt pour la PR' }
+      const LIFE = { working: 'working', to_test: 'to test', waiting: 'waiting for the person', ready: 'ready for the PR' }
       const stateOf = (t) =>
-        t.pr_state === 'MERGED' ? 'dans main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'à mettre au propre' : 'à faire')
+        t.pr_state === 'MERGED' ? 'in main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'to clean up' : 'to do')
       const wanted = String(a.ticket ?? '').trim()
       if (!wanted) {
         const rows = db
@@ -1593,7 +1593,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (rows.length === 0) return textResult('The board has no ticket for this project.')
         return textResult(
           rows
-            .map((t) => `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''} — ${t.title || '(sans titre)'}`)
+            .map((t) => `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''} — ${t.title || '(untitled)'}`)
             .join('\n'),
         )
       }
@@ -1611,10 +1611,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!home) return textResult('No project for this session.', true)
       const body = String(a.body ?? '').trim()
       const title = titleOf(body)
-      if (!title) return textResult('Refusé : le corps doit commencer par « # titre ».', true)
+      if (!title) return textResult('Refused: the body must start with "# title".', true)
       const type = a.type === 'bug' ? 'bug' : 'feature'
       const project = db.prepare('select slug from project where path = ?').get(home)
-      if (!project) return textResult(`Projet inconnu de Jarvis : ${home}.`, true)
+      if (!project) return textResult(`Project unknown to Jarvis: ${home}.`, true)
       const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
       const at = now()
       // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
@@ -1646,31 +1646,31 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const row = db.prepare('select * from ticket where id = ?').get(id)
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
-        `Ticket ${displayIdOf(row)} créé sur le board${a.start === true ? ', et son parcours démarre' : ', en À faire'} : « ${title} ».\n` +
-          `Donne-le à la personne en lien Markdown, seul sur sa ligne (un clic ouvre le ticket dans Jarvis) : [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
+        `Ticket ${displayIdOf(row)} created on the board${a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
+          `Give it to the person as a Markdown link, alone on its line (a click opens the ticket in Jarvis): [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
           (shown.length ? `\n${shown.length} image(s) attached.` : '') +
           (refused.length ? `\nNot attached (not an image, or not found): ${refused.join(', ')}` : ''),
       )
     }
 
     case 'phase_done': {
-      if (PHASE !== 'cleanup') return textResult('Outil réservé à la mise au propre.', true)
+      if (PHASE !== 'cleanup') return textResult('Tool reserved for the cleanup.', true)
       /* Only the cleanup ends here: the ticket session declares its state with ticket_state.
          An empty ticket isn't cleaned up, and we say so: a silent refusal let
          the agent believe it was done. */
       const t = readTicket()
       if (String(t?.body ?? '').trim() === '') {
-        return textResult('Refusé : le ticket est vide — écris-le avec ticket_write.', true)
+        return textResult('Refused: the ticket is empty — write it with ticket_write.', true)
       }
       db.prepare("update ticket set phase = 'ready', updated_at = ? where id = ? and phase = 'raw'").run(
         now(),
         TICKET,
       )
-      return textResult("Le ticket est au propre. Ton travail est fini : n'écris plus rien sur ce ticket.")
+      return textResult("The ticket is cleaned up. Your work is done: write nothing more on this ticket.")
     }
 
     default:
-      return { content: [{ type: 'text', text: `Outil inconnu : ${name}` }], isError: true }
+      return { content: [{ type: 'text', text: `Unknown tool: ${name}` }], isError: true }
   }
 })
 

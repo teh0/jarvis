@@ -1,0 +1,34 @@
+diff --git a/src/shoppingList.js b/src/shoppingList.js
+index 842ca36..572acd3 100644
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -7,8 +7,15 @@ export function buildShoppingList(weekPlan, recipes) {
+     const recipe = recipes[id]
+     if (!recipe) continue
+     for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
++      const already = items.get(ing.name)
++      if (already) already.qty += ing.qty
++      else items.set(ing.name, ing)
+     }
+   }
+   return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
+ }
++
++/** The list grouped by aisle, for printing. */
++export function groupByAisle(list) {
++  return Object.groupBy(list, (i) => i.aisle)
++}
+diff --git a/test/shoppingList.test.js b/test/shoppingList.test.js
+index 9643793..f06fbbd 100644
+--- a/test/shoppingList.test.js
++++ b/test/shoppingList.test.js
+@@ -16,3 +16,8 @@ test('sorted by aisle, then name', () => {
+ test('an unknown recipe is skipped', () => {
+   assert.deepEqual(buildShoppingList(['nope'], RECIPES), [])
+ })
++
++test('the same recipe twice adds its quantities', () => {
++  const list = buildShoppingList(['pancakes', 'pancakes'], RECIPES)
++  assert.equal(list.find((i) => i.name === 'flour').qty, 400)
++})

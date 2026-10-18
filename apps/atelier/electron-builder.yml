@@ -20,12 +20,11 @@ extraResources:
   # Ce que la mise à jour lit : d'où vient cette version, et le dépôt d'où en tirer une autre.
   - from: out/build-info.json
     to: build-info.json
-  # Le plugin : les skills, les agents, les méthodes (plugin.ts le cherche là).
+  # Le plugin : les skills et les agents (plugin.ts le cherche là).
   # Un dossier qui commence par un point est ignoré sans ce filtre.
   - { from: ../../.claude-plugin, to: plugin/.claude-plugin, filter: ['**/*'] }
   - { from: ../../skills, to: plugin/skills }
   - { from: ../../agents, to: plugin/agents }
-  - { from: ../../methods, to: plugin/methods }
   - { from: ../../guardrails.md, to: plugin/guardrails.md }
   - { from: ../../architecture.md, to: plugin/architecture.md }
 mac:

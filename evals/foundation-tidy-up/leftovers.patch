@@ -1,0 +1,37 @@
+diff --git a/.claude/skills/brainstorming/SKILL.md b/.claude/skills/brainstorming/SKILL.md
+new file mode 100644
+index 0000000..195378e
+--- /dev/null
++++ b/.claude/skills/brainstorming/SKILL.md
+@@ -0,0 +1,5 @@
++---
++name: brainstorming
++description: Superpowers brainstorming, copied in by the team.
++---
++Brainstorm before any feature.
+diff --git a/.playwright-mcp/page-1.yml b/.playwright-mcp/page-1.yml
+new file mode 100644
+index 0000000..e6b1dc7
+--- /dev/null
++++ b/.playwright-mcp/page-1.yml
+@@ -0,0 +1 @@
++page snapshot
+diff --git a/CLAUDE.md b/CLAUDE.md
+new file mode 100644
+index 0000000..1650067
+--- /dev/null
++++ b/CLAUDE.md
+@@ -0,0 +1,6 @@
++# Pantry — notes for Claude
++
++- Run the app with `cd app && flutter run`.
++- Never touch `supabase/migrations/*.hold`: they wait for the store review.
++- Translations live in `app/assets/translations`; add every key in fr and en.
++- We use Superpowers' brainstorming skill before features.
+diff --git a/debug.log b/debug.log
+new file mode 100644
+index 0000000..d3c7774
+--- /dev/null
++++ b/debug.log
+@@ -0,0 +1 @@
++ERROR at 12:00
