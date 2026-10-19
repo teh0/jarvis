@@ -1467,6 +1467,8 @@
       "merged": "fusionnée",
       "see": "Voir",
       "now": "Maintenant",
+      "resume": "Reprendre",
+      "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
       "more": "Lire la suite",
       "less": "Replier",
       "follow": "Suivre l'étape en cours",
@@ -1478,6 +1480,7 @@
         "demoFailed": "La démo a échoué",
         "demoBlocked": "La démo est bloquée",
         "waiting": "À toi : la session t'attend",
+        "interrupted": "La session est coupée : Jarvis a redémarré pendant qu'elle travaillait",
         "ship": "À toi : prêt pour la PR"
       },
       "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }

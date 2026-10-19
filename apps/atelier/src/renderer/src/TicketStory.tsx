@@ -114,6 +114,8 @@ function TicketStoryV1({
   releaseNote: string
   /** where its demo stands: the Démo phase is green only once it passed */
   demoState: TicketDemoState
+  /** at work by what it last said, but its session doesn't run: cut off (Jarvis restarted) */
+  interrupted?: boolean
   /** the PR can be opened (demo passed, ticket ready): opens its preview; null otherwise */
   ship: (() => void) | null
   /** its PR, once opened and not merged yet */
@@ -582,6 +584,7 @@ function TicketPage({
   merged,
   releaseNote,
   demoState,
+  interrupted = false,
   ship,
   pr,
   tools,
@@ -628,7 +631,17 @@ function TicketPage({
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
   // Only what waits on you: a PR opened ends the ticket, and nothing waits any more.
-  const box: { title: string; note?: string; actions: React.ReactNode } | null = shipped || merged || pr
+  // Cut off first: what it last said isn't true any more, and only you can set it going again.
+  const box: { title: string; note?: string; actions: React.ReactNode } | null = interrupted
+    ? {
+        title: t('ticketStory.v2.box.interrupted'),
+        actions: (
+          <Button size="sm" className="h-7" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
+            {t('ticketStory.v2.resume')}
+          </Button>
+        ),
+      }
+    : shipped || merged || pr
     ? null
     : ship
           ? {

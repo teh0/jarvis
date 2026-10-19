@@ -1731,6 +1731,7 @@ export default function TicketCapture({
             shipped={released}
             merged={pr?.state === 'MERGED' && !released}
             demoState={demoFacts?.state ?? 'none'}
+            interrupted={boardState?.interrupted === true}
             releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
             pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
