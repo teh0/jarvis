@@ -211,15 +211,14 @@
     "boardHint": "Tableau en colonnes",
     "newTicket": "Nouveau ticket",
     "toShip": "À livrer",
-    "checkedToShip": "à livrer",
     "notInRelease": "Pas dans cette livraison",
     "releaseWaiting": "Livraison · t'attend",
     "releaseRunning": "Livraison en cours",
     "waitingOnYou": "T'attend",
-    "uncheckAll": "Tout décocher",
     "shipToProd": "Mettre en prod",
-    "shipThis": "Livrer ce ticket",
-    "inMain": "Dans main",
+    "shipAllTitle": "Tout ce qui attend part en prod, comme le dit le release.md du projet : la session de livraison suit sa méthode et te demande si un ticket doit rester",
+    "prOpenToMerge": "PR à relire",
+    "prMergedWaiting": "fusionnée, attend la prod",
     "ci": "CI",
     "question": "Question",
     "waitsOn": "attend {{tickets}}",
@@ -1309,10 +1308,6 @@
     "ticketScreen": "Écran du ticket"
   },
   "release": {
-    "projectReleasing": "Une livraison de ce projet est en cours.",
-    "oneProject": "Une livraison ne concerne qu’un projet.",
-    "ciFailing": "La CI de cette PR échoue.",
-    "ciRunning": "La CI de cette PR tourne encore.",
     "name": "Livraison du {{date}}"
   },
   "progress": {

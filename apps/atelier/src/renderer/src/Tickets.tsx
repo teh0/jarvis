@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import { ToolButtons } from './Tools'
-import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rows3, Trash2 } from '@/components/design/icons'
+import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rocket, Rows3, Trash2 } from '@/components/design/icons'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -21,7 +21,7 @@ import { submitOnCmdEnter } from '@/components/design/dialog'
 import { Ident, Shortcut } from '@/components/design/misc'
 import { StageProgress } from '@/components/design/progress'
 import { ProjectIcon } from '@/components/design/projectIcon'
-import { whyNotCheckable, type ReleaseRow } from '../../shared/release'
+import { type ReleaseRow } from '../../shared/release'
 import Release from './Release'
 import type { Progress } from '../../shared/progress'
 import {
@@ -93,8 +93,7 @@ export default function Tickets({
     running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
     shipped: string[]
   }>({ running: [], shipped: [] })
-  // Tickets checked for the next release, and the open release.
-  const [checked, setChecked] = useState<Set<string>>(new Set())
+  // The open release.
   const [openRelease, setOpenRelease] = useState<number | null>(null)
   const [releaseRefusal, setReleaseRefusal] = useState('')
   // List or board: a reading choice, remembered from one time to the next.
@@ -206,46 +205,20 @@ export default function Tickets({
     t.pr != null && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
   const toShip = visible.filter(isToShip)
 
-  // ── Check, then "Mettre en prod" ──
+  // ── « Mettre en prod »: whatever waits goes to the release's session, which follows the project's
+  // `.jarvis/release.md` — what ships and how is the project's (Theo, 2026-10-19: no ticking, a
+  // release ships a branch, not a pick).
   const inRelease = new Set(releases.running.flatMap((l) => l.tickets))
-  const releasingProjects = releases.running.map((l) => l.project)
-  const validChecked = toShip.filter((t) => checked.has(t.id))
-  const checkedProject = validChecked[0]?.project ?? null
-  const uncheckableReasonOf = (t: TicketRow): string =>
-    whyNotCheckable(
-      { project: t.project, pr_state: prState(t), pr_ci: t.pr_ci },
-      { checkedProject, releasingProjects },
-    )
-  // A PR merged by hand is already in main: it ships automatically.
-  const mergedByHand = (project: string): TicketRow[] =>
-    toShip.filter((t) => t.project === project && prState(t) === 'MERGED' && !inRelease.has(t.id))
-  const selection = (t: TicketRow): Selection | undefined =>
-    inRelease.has(t.id)
-      ? undefined
-      : {
-          checked: checked.has(t.id) || (prState(t) === 'MERGED' && t.project === checkedProject),
-          reason: uncheckableReasonOf(t),
-          visible: checkedProject !== null,
-          toggle: () =>
-            setChecked((c) => {
-              const n = new Set(c)
-              if (n.has(t.id)) n.delete(t.id)
-              else n.add(t.id)
-              return n
-            }),
-        }
+  const releasing = releases.running.some((l) => l.project === project.path)
+  const toRelease = toShip.filter((t) => !inRelease.has(t.id))
   const shipToProd = (): void => {
-    if (!checkedProject) return
-    const ids = [...new Set([...validChecked.map((t) => t.id), ...mergedByHand(checkedProject).map((t) => t.id)])]
     setReleaseRefusal('')
-    void window.atelier.startRelease(checkedProject, ids).then((r) => {
+    void window.atelier.startRelease(project.path, toRelease.map((t) => t.id)).then((r) => {
       if (!r.ok) return setReleaseRefusal(r.reason)
-      setChecked(new Set())
       if (r.id) setOpenRelease(r.id)
       load()
     })
   }
-  const checkedCount = checkedProject ? new Set([...validChecked, ...mergedByHand(checkedProject)].map((t) => t.id)).size : 0
   const visibleReleases = releases.running.filter((l) => l.project === project.path)
   // A row, a card: the same data, in both views.
   const lineOf = (t: TicketRow): TicketLine => {
@@ -352,6 +325,12 @@ export default function Tickets({
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
+                {!releasing && toRelease.length > 0 && (
+                  <Button size="sm" className="ml-auto h-6 px-2 text-note" title={t('tickets.shipAllTitle')} onClick={shipToProd}>
+                    <Rocket className="size-3" />
+                    {t('tickets.shipToProd')}
+                  </Button>
+                )}
               </div>
               {/* A running release: a row that opens its view, then what's shipping. */}
               {visibleReleases.map((l) => (
@@ -381,7 +360,7 @@ export default function Tickets({
               {toShip
                 .filter((t) => !inRelease.has(t.id))
                 .map((t) => (
-                  <TicketListRow key={t.id} l={lineOf(t)} state={prStateOf(prState(t)).state} selection={selection(t)} />
+                  <TicketListRow key={t.id} l={lineOf(t)} state={prStateOf(prState(t)).state} />
                 ))}
             </section>
           )}
@@ -412,6 +391,12 @@ export default function Tickets({
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
+                {!releasing && toRelease.length > 0 && (
+                  <Button size="sm" className="ml-auto h-6 px-2 text-note" title={t('tickets.shipAllTitle')} onClick={shipToProd}>
+                    <Rocket className="size-3" />
+                    {t('tickets.shipToProd')}
+                  </Button>
+                )}
               </div>
               <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
                 {visibleReleases.map((l) => (
@@ -443,7 +428,7 @@ export default function Tickets({
                 {toShip
                   .filter((t) => !inRelease.has(t.id))
                   .map((t) => (
-                    <TicketCard key={t.id} l={lineOf(t)} selection={selection(t)} />
+                    <TicketCard key={t.id} l={lineOf(t)} />
                   ))}
               </div>
             </section>
@@ -451,29 +436,14 @@ export default function Tickets({
         </div>
       )}
 
-      {/* The action bar takes the dock's surface: elevated, border, soft shadow, 8 px radius. */}
-      {checkedProject && checkedCount > 0 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex flex-col items-center gap-2">
-          {releaseRefusal && (
-            <p className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-surface-elevee px-3 py-1.5 text-ui text-etat-danger-texte shadow-haute">
-              <StateIcon state="error" />
-              {releaseRefusal}
-            </p>
-          )}
-          <div className="pointer-events-auto flex h-10 items-center gap-3 rounded-lg border bg-surface-elevee pr-1.5 pl-3 shadow-haute">
-            <span className="text-ui">
-              <span className="font-mono">{checkedCount}</span> {t('tickets.checkedToShip')}
-            </span>
-            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setChecked(new Set())}>
-              {t('tickets.uncheckAll')}
-            </Button>
-            <Button size="sm" className="h-7 text-ui" onClick={shipToProd}>
-              {t('tickets.shipToProd')}
-            </Button>
-          </div>
+      {releaseRefusal && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center">
+          <p className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-surface-elevee px-3 py-1.5 text-ui text-etat-danger-texte shadow-haute">
+            <StateIcon state="error" />
+            {releaseRefusal}
+          </p>
         </div>
       )}
-
 
       {openRelease !== null && (
         <Release
@@ -597,7 +567,8 @@ const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
  * shipping. A PR merged by hand is already in main.
  */
 function PrCi({ t: ticket }: { t: TicketRow }): React.JSX.Element | null {
-  if (prState(ticket) === 'MERGED') return <StateLabel state="done" label={t('tickets.inMain')} muted />
+  // Merged, its CI is behind it: the PR's word says where it stands.
+  if (prState(ticket) === 'MERGED') return null
   if (ticket.pr_ci === 'red') return <StateLabel state="error" label={t('tickets.ci')} />
   if (ticket.pr_ci === 'running') return <StateLabel state="active" label={t('tickets.ci')} muted />
   if (ticket.pr_ci === 'green') return <StateLabel state="done" label={t('tickets.ci')} muted />
@@ -680,25 +651,7 @@ function TicketMenu({ l }: { l: TicketLine }): React.JSX.Element {
  * The checkbox of a ticket to ship, Linear style: it replaces the icon on
  * hover, and everywhere once a ticket is checked. A grayed box says why.
  */
-type Selection = { checked: boolean; reason: string; visible: boolean; toggle: () => void }
-
-function ShipCheckbox({ s, icon }: { s: Selection; icon: React.ReactNode }): React.JSX.Element {
-  const show = s.checked || s.visible
-  return (
-    <span className="relative flex size-3.5 items-center justify-center" onClick={(e) => e.stopPropagation()} title={s.reason}>
-      <span className={show ? 'hidden' : 'flex group-hover:hidden'}>{icon}</span>
-      <Checkbox
-        checked={s.checked}
-        disabled={s.reason !== ''}
-        onCheckedChange={s.toggle}
-        className={`size-3.5 ${show ? '' : 'hidden group-hover:flex'}`}
-        aria-label={t('tickets.shipThis')}
-      />
-    </span>
-  )
-}
-
-function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateName; selection?: Selection }): React.JSX.Element {
+function TicketListRow({ l, state }: { l: TicketLine; state: StateName }): React.JSX.Element {
   const { t: ticket } = l
   return (
     <div
@@ -708,9 +661,7 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
       onKeyDown={(e) => e.key === 'Enter' && l.open()}
       className="group flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui outline-none hover:bg-accent focus-visible:bg-accent"
     >
-      {selection ? (
-        <ShipCheckbox s={selection} icon={<StateIcon state={state} muted />} />
-      ) : ticket.pr != null ? (
+      {ticket.pr != null ? (
         <span title={prStateOf(prState(ticket)).word} role="img" aria-label={prStateOf(prState(ticket)).word}>
           <StateIcon state={state} muted />
         </span>
@@ -727,7 +678,7 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
       <Activity l={l} />
       {ticket.pr != null && <PrCi t={ticket} />}
       {ticket.pr != null ? (
-        <span className="w-[104px] shrink-0 font-mono text-note text-muted-foreground">#{ticket.pr}</span>
+        <PrWord t={ticket} className="w-[200px]" />
       ) : (
         <StageProgress p={l.progress} className="w-[104px]" />
       )}
@@ -748,8 +699,19 @@ function TicketListRow({ l, state, selection }: { l: TicketLine; state: StateNam
   )
 }
 
+/** A PR, where it stands in words (Theo, 2026-10-19: « la transition est floue »): open, to review and merge; merged, waiting for prod. */
+function PrWord({ t: ticket, className }: { t: TicketRow; className?: string }): React.JSX.Element {
+  const merged = prState(ticket) === 'MERGED'
+  return (
+    <span className={cn('flex shrink-0 items-baseline gap-1.5 text-note whitespace-nowrap text-muted-foreground', className)}>
+      <span className="font-mono">#{ticket.pr}</span>
+      <span>{merged ? t('tickets.prMergedWaiting') : t('tickets.prOpenToMerge')}</span>
+    </span>
+  )
+}
+
 /** The board card: three tight lines, no sentence. */
-function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }): React.JSX.Element {
+function TicketCard({ l }: { l: TicketLine }): React.JSX.Element {
   const { t: ticket } = l
   return (
     <div
@@ -760,17 +722,6 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
       className={cn(cardClass, 'group flex flex-col gap-1.5 px-2.5 py-2 outline-none hover:border-input dark:hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50')}
     >
       <div className="flex h-5 items-center gap-2">
-        {selection && (
-          <span onClick={(e) => e.stopPropagation()} title={selection.reason} className="flex">
-            <Checkbox
-              checked={selection.checked}
-              disabled={selection.reason !== ''}
-              onCheckedChange={selection.toggle}
-              className="size-3.5"
-              aria-label={t('tickets.shipThis')}
-            />
-          </span>
-        )}
         <ProjectIcon project={ticket.project} name={l.project} size={14} />
         <Ident>{l.ident}</Ident>
         <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
@@ -786,7 +737,7 @@ function TicketCard({ l, selection }: { l: TicketLine; selection?: Selection }):
       <div className="flex min-w-0 items-center gap-2.5">
         <TicketTypeLabel type={ticket.type} />
         {ticket.pr != null ? (
-          <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>
+          <PrWord t={ticket} />
         ) : (
           // Interrupted, its label takes the room: the progress keeps its segments, its words on hover.
           <StageProgress p={l.progress} showWord={!l.interrupted} />

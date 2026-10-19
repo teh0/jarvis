@@ -1,29 +1,5 @@
-import type { PrCi } from './pr'
 import { describe, expect, it } from 'vitest'
-import { whyNotCheckable, releaseName, RELEASE_TERMINAL_KEY, releaseIdFromKey, journeyOf, progressOf } from './release'
-
-const t = (x: Partial<{ project: string; pr_state: string; pr_ci: PrCi }> = {}) => ({
-  project: '/basta',
-  pr_state: 'OPEN',
-  pr_ci: 'green' as PrCi,
-  ...x,
-})
-
-describe('whyNotCheckable', () => {
-  it('lets an open PR with green CI or no CI be checked', () => {
-    expect(whyNotCheckable(t(), { checkedProject: null, releasingProjects: [] })).toBe('')
-    expect(whyNotCheckable(t({ pr_ci: '' }), { checkedProject: null, releasingProjects: [] })).toBe('')
-  })
-  it('says why not: CI, other project, release running — a merged PR is checked like any other', () => {
-    const ctx = { checkedProject: null, releasingProjects: [] as string[] }
-    expect(whyNotCheckable(t({ pr_ci: 'red' }), ctx)).toBe('La CI de cette PR échoue.')
-    expect(whyNotCheckable(t({ pr_ci: 'running' }), ctx)).toBe('La CI de cette PR tourne encore.')
-    expect(whyNotCheckable(t(), { checkedProject: '/autre', releasingProjects: [] })).toBe('Une livraison ne concerne qu’un projet.')
-    expect(whyNotCheckable(t(), { checkedProject: null, releasingProjects: ['/basta'] })).toBe('Une livraison de ce projet est en cours.')
-    // Merged into the base the tickets go to (dev for appwin), it isn't in prod yet: the release takes it (Theo, 2026-10-19).
-    expect(whyNotCheckable(t({ pr_state: 'MERGED' }), ctx)).toBe('')
-  })
-})
+import { releaseName, RELEASE_TERMINAL_KEY, releaseIdFromKey, journeyOf, progressOf } from './release'
 
 describe('releaseName', () => {
   it('names a release after its date', () => {
