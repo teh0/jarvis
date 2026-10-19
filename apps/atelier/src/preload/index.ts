@@ -519,8 +519,8 @@ const atelier = {
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
   /** A folder's files as an IDE shows them: the Fichiers tool. */
   repoFiles: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('repo:files', cwd),
-  repoBranchDiff: (cwd: string, range?: DiffRange): Promise<BranchDiff | null> =>
-    ipcRenderer.invoke('repo:branchDiff', cwd, range),
+  repoBranchDiff: (cwd: string, range?: DiffRange, upstream?: boolean): Promise<BranchDiff | null> =>
+    ipcRenderer.invoke('repo:branchDiff', cwd, range, upstream),
   /** A file's diff, read when it's expanded. */
   repoFileDiff: (
     cwd: string,
@@ -529,8 +529,10 @@ const atelier = {
     range?: DiffRange,
     /** the whole file around its changes, not three lines of context */
     whole?: boolean,
+    /** counted from the branch's upstream (the project's folder) */
+    upstream?: boolean,
   ): Promise<{ text: string; truncated: boolean }> =>
-    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole),
+    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole, upstream),
 
   /** Where worktrees go: what's configured, and what applies. */
   /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */

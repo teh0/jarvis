@@ -6,9 +6,10 @@ import StackLogo, { hasLogo } from './StackLogo'
 import { parseDiff, type DiffLine } from './Changes'
 import { langOfFile, useTokens, type Token } from '@/components/design/code'
 import { openAtLine, useEditors } from './lib/editors'
+import type { BranchDiff, DiffRange } from '../../shared/types'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
-export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number }
+export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
 
 /** A folder of the explorer: its own files and sub-folders, by name. */
 type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
@@ -68,7 +69,14 @@ export function Explorer({
   const rows = (d: Dir, depth: number): React.ReactNode[] => [
     ...[...d.dirs.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .flatMap((sub) => {
+      .flatMap((top) => {
+        // A chain of folders that hold only one folder reads as one row (« apps/api/src »), as VS Code shows it.
+        let sub = top
+        let label = top.name
+        while (sub.files.length === 0 && sub.dirs.size === 1 && !words?.get(sub.path)) {
+          sub = [...sub.dirs.values()][0]
+          label = `${label}/${sub.name}`
+        }
         // `folded` holds the folders turned from their default: open, or folded for a whole project.
         const open = closed ? folded.has(sub.path) : !folded.has(sub.path)
         const w = words?.get(sub.path)
@@ -82,7 +90,7 @@ export function Explorer({
           >
             <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
             {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-trait" />}
-            <span className="shrink-0 truncate text-foreground/80">{sub.name}</span>
+            <span className="min-w-0 shrink truncate text-foreground/80">{label}</span>
             {w?.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{w.note}</span>}
           </button>,
           ...(open ? rows(sub, depth + 1) : []),
@@ -109,6 +117,11 @@ export function Explorer({
           >
             <FileText className="size-3.5 shrink-0 text-trait" />
             <span className={cn('min-w-0 flex-1 truncate text-foreground/90', f.mark === 'D' && 'text-muted-foreground line-through')}>{name}</span>
+            {f.stat && (
+              <span className="shrink-0 font-mono text-note tabular-nums">
+                <span className="text-diff-ajout-texte">+{f.stat[0]}</span> <span className="text-diff-retrait-texte">−{f.stat[1]}</span>
+              </span>
+            )}
             {f.mark && <span className={cn('shrink-0 font-mono text-note', MARK_TEXT[f.mark])}>{f.mark}</span>}
           </button>
         )
@@ -168,6 +181,74 @@ export function FilesTool({ cwd }: { cwd: string }): React.JSX.Element {
   )
 }
 
+const MARK_OF = { A: 'U', '?': 'U', M: 'M', D: 'D' } as const
+
+/**
+ * The Modifs tool: what changed, as a tree of files with their +/−, a file read with its changes in
+ * place — the same form as Fichiers. Counted from the screen's base (a ticket's branch from where it
+ * left), or for the project's folder from its branch's upstream: what you haven't pushed, and what
+ * isn't committed.
+ */
+export function ChangesTool({ cwd, range, upstream }: { cwd: string; range?: DiffRange; upstream?: boolean }): React.JSX.Element {
+  const [d, setD] = useState<BranchDiff | null | undefined>(undefined)
+  const [open, setOpen] = useState<string | null>(null)
+  const [commitsOpen, setCommitsOpen] = useState(false)
+  useEffect(() => {
+    setOpen(null)
+    const read = (): void => void window.atelier.repoBranchDiff(cwd, range, upstream).then(setD).catch(() => setD(null))
+    read()
+    const timer = setInterval(read, 4000)
+    return () => clearInterval(timer)
+  }, [cwd, range?.from, range?.to, upstream])
+  if (d === undefined) return <p className="p-4 text-ui text-muted-foreground">{t('changes.reading')}</p>
+  if (d === null) return <p className="p-4 text-ui text-muted-foreground">{t('changes.noRepo')}</p>
+  // One row per file: what isn't committed wins over what the commits did to it.
+  const byPath = new Map<string, FolderFile>()
+  for (const f of [...d.files, ...d.uncommitted]) byPath.set(f.path, { path: f.path, mark: MARK_OF[f.status], changedAt: 0, stat: [f.additions, f.deletions] })
+  const files = [...byPath.values()]
+  const loose = new Set(d.uncommitted.map((f) => f.path))
+  if (open)
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <FileReader cwd={cwd} path={open} against={loose.has(open) ? 'travail' : 'branche'} range={range} upstream={upstream} onBack={() => setOpen(null)} />
+      </div>
+    )
+  const base = d.base.replace(/^origin\//, 'origin/')
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {d.commits.length > 0 && (
+        <div className="shrink-0 border-b">
+          <button type="button" onClick={() => setCommitsOpen((v) => !v)} className="flex h-9 w-full items-center gap-1.5 px-2 text-left text-note hover:bg-accent/50">
+            <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', commitsOpen && 'rotate-90')} />
+            <span className="font-medium text-foreground">{t('changes.commits')}</span>
+            <span className="font-mono text-muted-foreground">{d.commits.length}</span>
+          </button>
+          {commitsOpen && (
+            <div className="max-h-48 overflow-y-auto pb-1.5">
+              {d.commits.map((c) => (
+                <div key={c.hash} className="flex h-7 items-center gap-2 px-4 text-ui" title={c.subject}>
+                  <span className="shrink-0 font-mono text-note text-muted-foreground">{c.short}</span>
+                  <span className="min-w-0 truncate">{c.subject}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="min-h-0 flex-1">
+        <Explorer
+          files={files}
+          title={t('changes.changedFiles')}
+          summary={<span className="truncate text-muted-foreground">{t('changes.since', { base })}</span>}
+          empty={t('changes.nothingChanged', { base })}
+          open={open}
+          onOpen={setOpen}
+        />
+      </div>
+    </div>
+  )
+}
+
 /** Unchanged lines kept around a change; a longer run of unchanged lines folds. */
 const AROUND = 4
 
@@ -186,10 +267,16 @@ export function FileReader({
   against = 'travail',
   mark,
   onBack,
+  range,
+  upstream,
 }: {
   cwd: string
   path: string
   against?: 'branche' | 'travail'
+  /** two commits compared (a release) */
+  range?: DiffRange
+  /** « branche » counted from the branch's upstream (the project's folder) */
+  upstream?: boolean
   /** its git mark, when known (the Fichiers tool): an unchanged file reads as itself, not as « new » */
   mark?: FolderFile['mark']
   /** back to the tree: an arrow before its name */
@@ -200,12 +287,12 @@ export function FileReader({
   const { defaultEditor } = useEditors()
   useEffect(() => {
     const read = (): void =>
-      void window.atelier.repoFileDiff(cwd, path, against, undefined, true).then(setD).catch(() => setD({ text: '', truncated: false }))
+      void window.atelier.repoFileDiff(cwd, path, against, range, true, upstream).then(setD).catch(() => setD({ text: '', truncated: false }))
     read()
     // The session may still be writing it.
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
-  }, [cwd, path, against])
+  }, [cwd, path, against, range?.from, range?.to, upstream])
 
   const parsed = d && d.text.startsWith('@@') ? parseDiff(d.text) : []
   const rows: Row[] = parsed.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))
@@ -258,9 +345,10 @@ export function FileReader({
             <ArrowLeft className="size-3.5" />
           </button>
         )}
-        <span className="min-w-0 flex-1 truncate font-mono">
-          {dir && <span className="text-muted-foreground">{dir}/</span>}
-          {path.split('/').pop()}
+        {/* The folder gives way, never the file's name. */}
+        <span className="flex min-w-0 flex-1 font-mono" title={path}>
+          {dir && <span className="min-w-0 truncate text-muted-foreground">{dir}/</span>}
+          <span className="shrink-0">{path.split('/').pop()}</span>
         </span>
         {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
           <span className="text-etat-succes-texte">{t('fileReader.new')}</span>
