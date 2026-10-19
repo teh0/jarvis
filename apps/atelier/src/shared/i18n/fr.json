@@ -1431,8 +1431,7 @@
       "freeText": "Ta réponse…",
       "skip": "Passer",
       "answer": "Répondre",
-      "skipped": "{{answer}} (recommandé, question passée)",
-      "skippedOpen": "Question passée : à compléter plus tard."
+      "skipped": "Question passée, sans réponse : ne tranche pas à ma place, garde-la ouverte."
     }
   },
   "budget": {
@@ -1484,7 +1483,7 @@
   "chatView": {
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
-    "placeholderAsk": "Ou réponds ici, dans tes mots…",
+    "placeholderAsk": "Ou écris ici : ta réponse, une précision, une question…",
     "fromJarvis": "Jarvis a écrit à la session",
     "send": "Envoyer",
     "stop": "Arrêter",

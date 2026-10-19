@@ -141,11 +141,16 @@ export default function ChatThread({
   const send = (text: string, images: Pasted[]): void => {
     stuck.current = true
     // A question waits: the session hears nothing else until it's answered — a message would wait
-    // behind it, read too late. Your words answer it instead, in place of a choice (Theo, 2026-10-17:
-    // « couper la phase de question pour apporter des précisions »).
+    // behind it, read too late. Your words go in its place (Theo, 2026-10-17: « couper la phase de
+    // question pour apporter des précisions »): an answer, a precision or a question of yours — never
+    // taken for every answer (Theo, 2026-10-19: « je suis obligé de skip toutes les questions »).
     if (ask && text && images.length === 0) {
       const asked = ask.questions.map((x) => `${x.header ? `${x.header} — ` : ''}${x.question}`).join('\n')
-      void window.atelier.replyAsk(folder, ask.qid, `${asked}\nRéponse : ${text}`)
+      void window.atelier.replyAsk(
+        folder,
+        ask.qid,
+        `The person didn't pick answers to:\n${asked}\n\nThey wrote instead: « ${text} »\n\nIf it answers some questions, take it for those only. If it's a question or a precision, answer it first. Then ask again what is still open; never settle a question they didn't answer.`,
+      )
       return
     }
     if (onSend) return onSend(text)

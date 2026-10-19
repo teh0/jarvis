@@ -40,13 +40,12 @@ export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée
  */
 export const withOptions = (q: AskQuestion): AskQuestion => (Array.isArray(q.options) ? q : { ...q, options: [] })
 
-export function skippedAnswer(given: AskQuestion): string {
-  const q = withOptions(given)
-  const recommended = q.options.filter((o) => o.recommended).map((o) => optionLabel(o.label))
-  const picked = q.multiSelect ? recommended.join(' · ') : recommended[0]
-  // An open question has nothing to recommend: it stays to complete.
-  if (!picked && q.options.length === 0) return t('creation.question.skippedOpen')
-  return t('creation.question.skipped', { answer: picked || optionLabel(q.options[0]?.label ?? '') })
+/**
+ * « Passer »: no answer — never the recommendation in its place (Theo, 2026-10-19: « il considère que
+ * chaque skip prend la proposition par défaut »). The recommendation is picked like any option.
+ */
+export function skippedAnswer(_given: AskQuestion): string {
+  return t('creation.question.skipped')
 }
 
 /**
