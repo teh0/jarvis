@@ -1097,12 +1097,12 @@
     "conversationHint": "ce qui s’est dit depuis le début",
     "free": "Libre",
     "freeHint": "avant le résumé automatique",
-    "gaugeTitle": "Fenêtre de contexte : {{percent}} % rempli — détail",
-    "gauge": "contexte {{used}} / {{size}}",
-    "context": "Contexte",
+    "gaugeTitle": "Mémoire de travail : {{percent}} % remplie, relue à chaque tour — détail",
+    "gauge": "mémoire {{used}} / {{size}}",
+    "context": "Mémoire de travail",
     "ifApi": "Si c'était l'API",
-    "tokens": "{{tokens}} jetons",
-    "tokensTitle": "{{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
+    "tokens": "{{tokens}} consommés",
+    "tokensTitle": "Consommés depuis le début : {{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
   },
   "app": {
     "appName": "Jarvis",
