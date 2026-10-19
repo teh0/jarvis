@@ -717,6 +717,13 @@ function TicketPage({
               </div>
             ))}
           </nav>
+          {/* What's happening, in one sentence the session keeps true (ticket_state): the story, not the machine. */}
+          {life?.note && !box && (
+            <p className={cn('shrink-0 truncate border-b px-5 py-2 text-ui text-foreground/85', glassClass)} title={life.note}>
+              <span className="mr-2 text-muted-foreground">{t('ticketStory.v2.now')}</span>
+              <Inline text={life.note} />
+            </p>
+          )}
           </StillMotion.Provider>
 
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">

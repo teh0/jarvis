@@ -616,7 +616,7 @@ const TOOLS = [
       type: 'object',
       properties: {
         state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
-        note: { type: 'string', description: "one sentence for the person, in the ticket's language: where you are, or what you need from them" },
+        note: { type: 'string', description: "one sentence for the person, in the ticket's language and the product's words: what you're doing now, and when you'll need them if you can tell (« Je code l'écran de consentement, 3e partie sur 5 ; je reviens vers toi pour tester dans une demi-heure ») — or what you need from them. Shown under the ticket's path at all times." },
         release_note: {
           type: 'string',
           description:

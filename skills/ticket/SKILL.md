@@ -18,7 +18,8 @@ helps. Nothing in Jarvis chains the steps for you.
   a fresh subagent that didn't write the code; you send them with the briefs beside this file and
   check their claims against the ticket and git. You never fix what they find yourself: it goes
   back through the code, test first.
-- **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
+- **Say where the ticket is** with `ticket_state`, at every step (each task of the code too) and always
+  before you stop: its note is the sentence the person reads under the ticket's path.
 - **Nothing leaves the branch**: no push, no merge, no PR. `.jarvis/guardrails.md` and the studio's
   guardrails hold.
 - **The ticket ends at its PR, opened.** What happens to it next — who merges it, when, in what
