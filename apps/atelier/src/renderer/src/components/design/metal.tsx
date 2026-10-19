@@ -1,4 +1,8 @@
-import { MetalFx, type MetalFxReflectionTarget } from 'metal-fx'
+import { MetalFx, setCursorLightConfig, type MetalFxReflectionTarget } from 'metal-fx'
+
+// The metal alone (Theo, 2026-10-19: « le halo mouvant, ça fait too much ») — no light following the
+// pointer, no halo wandering round the ring.
+setCursorLightConfig({ enabled: false })
 import { useTheme } from '@/components/theme'
 import { useShadeHidden } from '../../Shade'
 
@@ -16,7 +20,7 @@ export function Metal({ children, reflect = [] }: { children: React.ReactElement
   if (hidden) return children
   // It never moves under the pointer (tried, Theo 2026-10-18: « pas si fan »): only the liquid flows.
   return (
-    <MetalFx preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
+    <MetalFx preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} disableGlow reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
       {children}
     </MetalFx>
   )
