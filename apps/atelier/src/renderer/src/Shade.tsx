@@ -877,6 +877,12 @@ export function useShadeCovered(): boolean {
   return (useContext(FrameCtx)?.top ?? 0) > 0
 }
 
+/** Whether a screen opened over this one hides it — the page's, or a layer's below the top. */
+export function useShadeHidden(): boolean {
+  const f = useContext(FrameCtx)
+  return !!f && f.layer < f.top
+}
+
 /**
  * A screen opened over another: its root element, with what the screen itself lives on. Seen only
  * while on top; below another, it keeps its place out of sight.

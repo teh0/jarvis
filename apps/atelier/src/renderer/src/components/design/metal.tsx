@@ -1,5 +1,6 @@
 import { MetalFx, type MetalFxReflectionTarget } from 'metal-fx'
 import { useTheme } from '@/components/theme'
+import { useShadeHidden } from '../../Shade'
 
 /**
  * Liquid metal around a round control, exactly as metal-fx's own page sends from its chat box
@@ -9,6 +10,10 @@ import { useTheme } from '@/components/theme'
  */
 export function Metal({ children, reflect = [] }: { children: React.ReactElement; /** neighbours that catch its light */ reflect?: MetalFxReflectionTarget[] }): React.JSX.Element {
   const { theme } = useTheme()
+  // Its light is drawn on layers of its own over the whole window (metal-fx's cursor and spill): under a
+  // screen opened over it (a setup, a ticket), the button steps out, metal and all, or it shines through.
+  const hidden = useShadeHidden()
+  if (hidden) return children
   // It never moves under the pointer (tried, Theo 2026-10-18: « pas si fan »): only the liquid flows.
   return (
     <MetalFx preset="gold" variant="button" borderRadius={2} ringCssPx={2} strength={0.9} reflectionTargets={reflect} theme={theme === 'system' ? 'auto' : theme}>
