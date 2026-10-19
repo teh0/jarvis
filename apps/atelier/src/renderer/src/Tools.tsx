@@ -105,7 +105,14 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
 
   const views = useMemo(() => Object.values(owned).flat(), [owned])
   const [sources, setSources] = useState<Record<string, ChangesSource | null>>({})
-  const changes = Object.values(sources).filter((x): x is ChangesSource => !!x?.cwd).pop() ?? (cwd ? { cwd, local: true } : null)
+  // One rule for every screen: the project's own folder (where you, and a discussion, work) counts what
+  // isn't committed; a folder of its own (a ticket's worktree, a setup's branch) counts its branch's work.
+  const declared = Object.values(sources).filter((x): x is ChangesSource => !!x?.cwd).pop()
+  const changes = declared
+    ? { ...declared, local: declared.local ?? (!declared.range && declared.cwd.replace(/\/$/, '') === cwd?.replace(/\/$/, '')) }
+    : cwd
+      ? { cwd, local: true }
+      : null
   const here = saved.scopes[scope] ?? { pages: [], active: null }
   const ids = [...(changes ? ['files', 'changes'] : []), ...views.map((v) => v.id), ...here.pages.map((p) => p.id)]
   const active = here.active && ids.includes(here.active) ? here.active : (ids[0] ?? null)
