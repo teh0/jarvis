@@ -236,7 +236,7 @@ export default function Tickets({
         }
   const shipToProd = (): void => {
     if (!checkedProject) return
-    const ids = [...validChecked.map((t) => t.id), ...mergedByHand(checkedProject).map((t) => t.id)]
+    const ids = [...new Set([...validChecked.map((t) => t.id), ...mergedByHand(checkedProject).map((t) => t.id)])]
     setReleaseRefusal('')
     void window.atelier.startRelease(checkedProject, ids).then((r) => {
       if (!r.ok) return setReleaseRefusal(r.reason)
@@ -245,7 +245,7 @@ export default function Tickets({
       load()
     })
   }
-  const checkedCount = checkedProject ? validChecked.length + mergedByHand(checkedProject).length : 0
+  const checkedCount = checkedProject ? new Set([...validChecked, ...mergedByHand(checkedProject)].map((t) => t.id)).size : 0
   const visibleReleases = releases.running.filter((l) => l.project === project.path)
   // A row, a card: the same data, in both views.
   const lineOf = (t: TicketRow): TicketLine => {

@@ -1310,7 +1310,6 @@
   },
   "release": {
     "projectReleasing": "Une livraison de ce projet est en cours.",
-    "alreadyMerged": "Déjà dans main : elle part avec la prochaine livraison.",
     "oneProject": "Une livraison ne concerne qu’un projet.",
     "ciFailing": "La CI de cette PR échoue.",
     "ciRunning": "La CI de cette PR tourne encore.",

@@ -14,13 +14,14 @@ describe('whyNotCheckable', () => {
     expect(whyNotCheckable(t(), { checkedProject: null, releasingProjects: [] })).toBe('')
     expect(whyNotCheckable(t({ pr_ci: '' }), { checkedProject: null, releasingProjects: [] })).toBe('')
   })
-  it('says why not: CI, other project, release running, already in main', () => {
+  it('says why not: CI, other project, release running — a merged PR is checked like any other', () => {
     const ctx = { checkedProject: null, releasingProjects: [] as string[] }
     expect(whyNotCheckable(t({ pr_ci: 'red' }), ctx)).toBe('La CI de cette PR échoue.')
     expect(whyNotCheckable(t({ pr_ci: 'running' }), ctx)).toBe('La CI de cette PR tourne encore.')
     expect(whyNotCheckable(t(), { checkedProject: '/autre', releasingProjects: [] })).toBe('Une livraison ne concerne qu’un projet.')
     expect(whyNotCheckable(t(), { checkedProject: null, releasingProjects: ['/basta'] })).toBe('Une livraison de ce projet est en cours.')
-    expect(whyNotCheckable(t({ pr_state: 'MERGED' }), ctx)).toBe('Déjà dans main : elle part avec la prochaine livraison.')
+    // Merged into the base the tickets go to (dev for appwin), it isn't in prod yet: the release takes it (Theo, 2026-10-19).
+    expect(whyNotCheckable(t({ pr_state: 'MERGED' }), ctx)).toBe('')
   })
 })
 

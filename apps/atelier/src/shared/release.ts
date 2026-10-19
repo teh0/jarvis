@@ -39,7 +39,6 @@ export function whyNotCheckable(
   ctx: { checkedProject: string | null; releasingProjects: readonly string[] },
 ): string {
   if (ctx.releasingProjects.includes(ticket.project)) return t('release.projectReleasing')
-  if (ticket.pr_state === 'MERGED') return t('release.alreadyMerged')
   if (ctx.checkedProject && ctx.checkedProject !== ticket.project) return t('release.oneProject')
   if (ticket.pr_ci === 'red') return t('release.ciFailing')
   if (ticket.pr_ci === 'running') return t('release.ciRunning')
