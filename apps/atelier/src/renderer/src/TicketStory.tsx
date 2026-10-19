@@ -7,8 +7,9 @@ import { t } from '../../shared/i18n'
 import { StateIcon, StillMotion, type StateName } from '@/components/design/state'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
-import { glassClass } from '@/components/ui/card'
+import { cardClass, glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
+import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
@@ -612,17 +613,15 @@ function TicketPage({
     })),
     { id: 'pr', label: 'PR', state: prState, meta: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '' },
   ]
-  // The document follows the step at work; a click on the path, or a tab, takes it over.
+  // The step at work: its work shows, live, in the story; a click on the path opens a document on the side.
   const live = phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan'
-  const following: Doc = DOC_OF_STEP[live] ?? 'ticket'
-  const [picked, setPicked] = useState<Doc | null>(null)
-  const doc = picked ?? following
-  const docStep = phases.find((p) => DOC_OF_STEP[p.step] === doc && p.state === 'active') ?? phases.find((p) => p.step === live && DOC_OF_STEP[p.step] === doc)
+  const [side, setSide] = useState<Doc | 'conversation'>('conversation')
+  const sideStep = side === 'conversation' ? undefined : phases.find((p) => DOC_OF_STEP[p.step] === side && p.state === 'active') ?? phases.find((p) => p.step === live && DOC_OF_STEP[p.step] === side)
 
   const [focus, setFocus] = useState<string | null>(null)
   const showAgent = (callId: string): void => {
     const p = phases.find((x) => x.cards.some((c) => c.callId === callId))
-    if (p) setPicked(DOC_OF_STEP[p.step] ?? 'ticket')
+    if (p) setSide(DOC_OF_STEP[p.step] ?? 'ticket')
     setFocus(null)
     requestAnimationFrame(() => setFocus(callId))
   }
@@ -665,7 +664,7 @@ function TicketPage({
                 ),
               }
             : toTest && (demoState === 'failed' || demoState === 'blocked')
-              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked('demo')}>{t('ticketStory.v2.see')}</Button> }
+              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>{t('ticketStory.v2.see')}</Button> }
               : life?.state === 'waiting'
                 ? { title: t('ticketStory.v2.box.waiting'), note: life.note, actions: null }
               : toTest
@@ -677,7 +676,7 @@ function TicketPage({
                         <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketDemoAi(folder)}>
                           {t('ticketStory.v2.playAi')}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7" onClick={() => setPicked('demo')}>
+                        <Button size="sm" variant="ghost" className="h-7" onClick={() => setSide('demo')}>
                           {t('ticketStory.v2.playMe')}
                         </Button>
                       </>
@@ -696,7 +695,8 @@ function TicketPage({
     </div>
   ) : null
 
-  const DOCS: { id: Doc; name: string }[] = [
+  const DOCS: { id: Doc | 'conversation'; name: string }[] = [
+    { id: 'conversation', name: t('setupView.conversation') },
     { id: 'ticket', name: t('ticketStory.v2.docs.ticket') },
     { id: 'plan', name: t('ticketStory.v2.docs.plan') },
     { id: 'changes', name: t('ticketStory.v2.docs.changes') },
@@ -705,7 +705,7 @@ function TicketPage({
 
   return (
     <AgentsElsewhere.Provider value={showAgent}>
-      <ComposerStatus.Provider value={status}>
+      <ComposerStatus.Provider value={null}>
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
           {/* The path: where it is, at a glance; a step opens its document. Still: what moves is on the right. */}
           <StillMotion.Provider value>
@@ -716,11 +716,11 @@ function TicketPage({
                 <button
                   type="button"
                   disabled={x.state === 'pending'}
-                  onClick={() => (x.id === 'pr' ? (pr ? window.open(pr.url) : undefined) : setPicked(DOC_OF_STEP[x.id] ?? 'ticket'))}
+                  onClick={() => (x.id === 'pr' ? (pr ? window.open(pr.url) : undefined) : setSide(DOC_OF_STEP[x.id] ?? 'ticket'))}
                   className={cn(
                     'flex h-7 items-center gap-1.5 px-2 text-ui outline-none hover:bg-accent disabled:pointer-events-none',
                     x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground',
-                    x.id !== 'pr' && DOC_OF_STEP[x.id] === doc && 'bg-accent',
+                    x.id !== 'pr' && DOC_OF_STEP[x.id] === side && 'bg-accent',
                   )}
                 >
                   <StateIcon state={x.state} size={12} muted={x.state === 'pending'} />
@@ -730,48 +730,62 @@ function TicketPage({
               </div>
             ))}
           </nav>
-          {/* What's happening, in one sentence the session keeps true (ticket_state): the story, not the machine. */}
-          {life?.note && !box && (
-            <p className={cn('shrink-0 truncate border-b px-5 py-2 text-ui text-foreground/85', glassClass)} title={life.note}>
-              <span className="mr-2 text-muted-foreground">{t('ticketStory.v2.now')}</span>
-              <Inline text={life.note} />
-            </p>
-          )}
           </StillMotion.Provider>
 
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
-            <ResizablePanel id="conversation" defaultSize="52" minSize="30" className="min-h-0 min-w-0 overflow-hidden">
-              <div className="flex h-full min-h-0 flex-col">
-                <StillMotion.Provider value>
-                {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
-                </StillMotion.Provider>
+            {/* The story, in the middle (Theo, 2026-10-20: « je ne sais pas où regarder »): what's happening in
+                one sentence, what waits on you, and the work itself as it's made — the plan written task by task,
+                the files changed one after the other, the test's steps. Not the workers' monologues. */}
+            <ResizablePanel id="story" defaultSize="58" minSize="35" className="min-h-0 min-w-0 overflow-hidden">
+              <div className="h-full overflow-y-auto">
+                <div className="mx-auto flex max-w-[760px] flex-col gap-6 px-8 pt-8 pb-12">
+                  {life?.note && !interrupted && (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-note text-muted-foreground">{t('ticketStory.v2.now')}</span>
+                      <p className="text-[22px] leading-snug font-medium tracking-[-0.01em] text-foreground">
+                        <Inline text={life.note} />
+                      </p>
+                    </div>
+                  )}
+                  {status}
+                  {ask && (
+                    <div className="flex flex-col gap-2">
+                      <span className="text-note text-muted-foreground">{t('ticketStory.v2.question')}</span>
+                      <QuestionCard ask={ask} folderId={folder} />
+                    </div>
+                  )}
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={life?.state === 'working'} demo={contentOf('demo')} />
+                </div>
               </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel id="document" defaultSize="48" minSize="25" className="min-h-0 min-w-0 overflow-hidden">
+            <ResizablePanel id="document" defaultSize="42" minSize="25" className="min-h-0 min-w-0 overflow-hidden">
               <div className={cn('flex h-full min-h-0 flex-col border-l', glassClass)}>
                 <div className="flex h-9 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]">
                   {DOCS.map((d) => (
-                    <Tab key={d.id} active={doc === d.id} onClick={() => setPicked(d.id)}>
+                    <Tab key={d.id} active={side === d.id} onClick={() => setSide(d.id)}>
                       <span>{d.name}</span>
                     </Tab>
                   ))}
-                  <span className="flex-1" />
-                  {picked && picked !== following && (
-                    <button type="button" onClick={() => setPicked(null)} className="px-3 text-note text-muted-foreground hover:text-foreground">
-                      {t('ticketStory.v2.follow')}
-                    </button>
-                  )}
                 </div>
-                {/* The step's subagents at work, over its document. */}
-                {docStep && docStep.cards.length > 0 && (
-                  <div className="max-h-[45%] shrink-0 overflow-y-auto border-b px-4 py-3">
-                    <Helpers cards={docStep.cards} work={work} focus={focus} now={now} />
-                  </div>
+                {/* The conversation: to talk to Jarvis, or to dig; the step's subagents with its document. */}
+                <div className={cn('flex min-h-0 flex-1 flex-col', side !== 'conversation' && 'hidden')}>
+                  <StillMotion.Provider value>
+                    {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
+                  </StillMotion.Provider>
+                </div>
+                {side !== 'conversation' && (
+                  <>
+                    {sideStep && sideStep.cards.length > 0 && (
+                      <div className="max-h-[45%] shrink-0 overflow-y-auto border-b px-4 py-3">
+                        <Helpers cards={sideStep.cards} work={work} focus={focus} now={now} />
+                      </div>
+                    )}
+                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                      {side === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(side)}
+                    </div>
+                  </>
                 )}
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  {doc === 'changes' ? <ChangesTool cwd={cwd} live={life?.state === 'working' || live === 'implement' || live === 'review'} /> : contentOf(doc)}
-                </div>
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>
@@ -784,4 +798,58 @@ function TicketPage({
       </ComposerStatus.Provider>
     </AgentsElsewhere.Provider>
   )
+}
+
+/**
+ * The work of the step at hand, as it's made (Theo, 2026-10-20: « voir en direct les changements des
+ * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
+ * other; the test's steps.
+ */
+function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: string; cwd: string; working: boolean; demo: React.ReactNode }): React.JSX.Element | null {
+  const tasks = plan ? parsePlan(plan).tasks : []
+  if (step === 'plan')
+    return (
+      <section className="flex flex-col gap-2">
+        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.plan')}</span>
+        {tasks.length === 0 ? (
+          <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planEmpty')}</p>
+        ) : (
+          <ol className={cn('flex flex-col', cardClass)}>
+            {tasks.map((x) => (
+              <li key={x.n} className="anim-arrive flex items-center gap-3 border-b border-border/60 px-4 py-2.5 text-ui last:border-b-0">
+                <span className="w-5 font-mono text-note text-muted-foreground">{x.n}</span>
+                <span className="min-w-0 flex-1">{x.title}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+    )
+  if (step === 'implement' || step === 'review')
+    return (
+      <section className="flex flex-col gap-2">
+        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
+        {tasks.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {tasks.map((x) => (
+              <span key={x.n} title={x.title} className={cn('flex items-center gap-1.5 border px-2 py-0.5 text-note', x.state === 'done' ? 'border-etat-succes/40 text-foreground/85' : x.state === 'inProgress' ? 'border-etat-actif/50 text-foreground' : 'border-border text-muted-foreground')}>
+                <StateIcon state={x.state === 'done' ? 'done' : x.state === 'inProgress' ? 'active' : 'pending'} size={10} muted={x.state === 'todo'} />
+                <span className="max-w-[220px] truncate">{x.title}</span>
+              </span>
+            ))}
+          </div>
+        )}
+        <div className={cn('h-[460px] overflow-hidden', cardClass)}>
+          <ChangesTool cwd={cwd} live={working} />
+        </div>
+      </section>
+    )
+  if (step === 'demo')
+    return (
+      <section className="flex flex-col gap-2">
+        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
+        <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>{demo}</div>
+      </section>
+    )
+  return null
 }
