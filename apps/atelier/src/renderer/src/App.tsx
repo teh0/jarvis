@@ -134,7 +134,7 @@ import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
-import { ToolArea, ToolButtons, ToolsProvider, useTools } from './Tools'
+import { ToolArea, ToolRail, ToolsProvider, useTools } from './Tools'
 import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
@@ -405,8 +405,6 @@ export default function App(): React.JSX.Element {
         ? // With no project remembered, the discussion shows the first one (Chat.tsx): so does its scope.
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
-  // The screens without a header of their own get the tool buttons at the top right.
-  const bare = !capture && !settingUp && !creating && ['home', 'budget', 'system', 'releases', 'factory', 'foundation', 'memory', 'figma', 'secrets', 'mcp'].includes(page)
   return (
     <ToolsProvider scope={scope}>
     <ShadeFrameProvider>
@@ -649,9 +647,9 @@ export default function App(): React.JSX.Element {
               )}
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
-              {bare && <ToolButtons className="absolute top-2 right-3 z-10" />}
             </FrameInset>
             <ToolArea />
+            <ToolRail />
             </ScreenFrame>
 
           </SidebarProvider>

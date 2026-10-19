@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { Globe, Loader2, Maximize2, PanelRight, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { Globe, Loader2, Maximize2, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Browser from './Browser'
 import { useShadeHidden, useShadeOn } from './Shade'
 import { t } from '../../shared/i18n'
@@ -232,8 +233,17 @@ export function ToolPortal({ id, children }: { id: string; children: React.React
   return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail', !shown && 'hidden')}>{children}</div>, slot)
 }
 
-/** The header's buttons, the same on every screen: the area, the browser, the simulator. */
-export function ToolButtons({ className }: { className?: string }): React.JSX.Element {
+/** The header's buttons used to open the area; the rail on the right (`ToolRail`) carries them now. */
+export function ToolButtons(_: { className?: string }): null {
+  return null
+}
+
+/**
+ * The rail on the right, the twin of the folded rail on the left (Theo, 2026-10-19, after WebStorm's
+ * tool strips): the project's tools on top, always there, then the views of the screen in front.
+ * A click opens the tool's panel, a second closes it.
+ */
+export function ToolRail(): React.JSX.Element {
   const tools = useTools()
   const kind = (): string => {
     if (!tools.open || !tools.active) return ''
@@ -241,25 +251,37 @@ export function ToolButtons({ className }: { className?: string }): React.JSX.El
     return p?.kind ?? (tools.views.find((v) => v.id === tools.active)?.device ? 'device' : 'view')
   }
   const on = kind()
-  const item = (what: 'area' | 'browser' | 'device', Icon: LucideIcon, name: string, pressed: boolean): React.JSX.Element => (
-    <Button
-      variant="ghost"
-      size="icon"
-      className={cn('size-7 text-muted-foreground', pressed && 'bg-accent text-foreground')}
-      title={name}
-      aria-label={name}
-      aria-pressed={pressed}
-      onClick={() => tools.toggle(what)}
-    >
-      <Icon className="size-4" />
-    </Button>
+  const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
+    <Tooltip key={key}>
+      <TooltipTrigger asChild>
+        <button
+          type="button"
+          aria-label={name}
+          aria-pressed={pressed}
+          onClick={onClick}
+          className={cn(
+            'relative flex size-8 items-center justify-center rounded-md text-sidebar-foreground/90 outline-none hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
+            pressed && 'bg-sidebar-accent text-sidebar-accent-foreground',
+          )}
+        >
+          <Icon className="size-4" />
+          {!!count && <span className="absolute right-0.5 bottom-0 font-mono text-[10px] leading-none text-muted-foreground">{count}</span>}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="left">{name}</TooltipContent>
+    </Tooltip>
   )
+  // The screen's own views; one that shows a device is the Simulateur, already on top.
+  const views = tools.views.filter((v) => !v.device)
   return (
-    <div className={cn('flex shrink-0 items-center gap-0.5', className)}>
-      {item('browser', Globe, t('toolArea.browser'), on === 'browser')}
-      {item('device', Smartphone, t('toolArea.simulator'), on === 'device')}
-      {item('area', PanelRight, `${tools.open ? t('toolArea.close') : t('toolArea.open')} (⌘\\)`, tools.open)}
-    </div>
+    <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pt-1.5 pb-2">
+      {item('browser', Globe, t('toolArea.browser'), on === 'browser', () => tools.toggle('browser'))}
+      {item('device', Smartphone, t('toolArea.simulator'), on === 'device', () => tools.toggle('device'))}
+      {views.length > 0 && <span aria-hidden className="my-1.5 h-px w-5 bg-sidebar-border" />}
+      {views.map((v) =>
+        item(v.id, v.Icon, v.name, tools.open && tools.active === v.id, () => (tools.open && tools.active === v.id ? tools.setOpen(false) : tools.reveal(v.id)), v.count),
+      )}
+    </nav>
   )
 }
 
@@ -317,6 +339,7 @@ export function ToolArea(): React.JSX.Element {
     window.addEventListener('pointerup', up)
   }
 
+  const front = tools.views.find((v) => v.id === tools.active) ?? null
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
 
   return (
@@ -327,14 +350,15 @@ export function ToolArea(): React.JSX.Element {
       {/* Level with the screens' 44 px header, its line continuing theirs. */}
       <div className="flex h-11 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]">
         <div ref={bar} className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
-          {tools.views.map((v) => (
-            <Tab key={v.id} active={tools.active === v.id} onClick={() => tools.reveal(v.id)}>
-              <v.Icon className="size-3.5 shrink-0" />
-              <span>{v.name}</span>
-              {!!v.count && <span className="font-mono text-note text-muted-foreground">{v.count}</span>}
-            </Tab>
-          ))}
-          {tools.pages.map((p) => (
+          {/* A view: its name, as WebStorm titles a tool window. The rail switches between them. */}
+          {front && (
+            <span className="flex items-center gap-2 px-3 text-ui font-medium">
+              {front.name}
+              {!!front.count && <span className="font-mono text-note font-normal text-muted-foreground">{front.count}</span>}
+            </span>
+          )}
+          {/* The browser and the device: their pages, as tabs — several can be open. */}
+          {!front && tools.pages.map((p) => (
             <Tab key={p.id} active={tools.active === p.id} onClick={() => tools.reveal(p.id)} onClose={() => tools.close(p.id)} title={p.by === 'jarvis' ? `${p.url} · ${t('toolArea.byJarvis')}` : p.url || undefined}>
               {p.kind === 'device' ? <Smartphone className="size-3.5 shrink-0" /> : <Globe className="size-3.5 shrink-0" />}
               <span className={cn(p.url && p.kind === 'browser' && 'font-mono text-note')}>
@@ -342,9 +366,9 @@ export function ToolArea(): React.JSX.Element {
               </span>
             </Tab>
           ))}
-          <Button variant="ghost" size="icon-xs" className="mx-1 shrink-0 self-center text-muted-foreground" title={t('toolArea.newPage')} aria-label={t('toolArea.newPage')} onClick={() => tools.openUrl('', { fresh: true })}>
+          {!front && <Button variant="ghost" size="icon-xs" className="mx-1 shrink-0 self-center text-muted-foreground" title={t('toolArea.newPage')} aria-label={t('toolArea.newPage')} onClick={() => tools.openUrl('', { fresh: true })}>
             <Plus className="size-3.5" />
-          </Button>
+          </Button>}
         </div>
         <Button
           variant="ghost"

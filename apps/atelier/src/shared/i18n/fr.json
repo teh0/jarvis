@@ -390,7 +390,8 @@
     "deviceFailed": "L’appareil n’a pas démarré.",
     "startIos": "Lancer le simulateur iOS",
     "startAndroid": "Android",
-    "byJarvis": "Ouvert par Jarvis"
+    "byJarvis": "Ouvert par Jarvis",
+    "rail": "Outils"
   },
   "discussions": {
     "delete": "Supprimer la discussion",
