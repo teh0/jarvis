@@ -232,6 +232,8 @@ const atelier = {
     send: (key: string, text: string, images: { mediaType: string; data: string }[] = []): Promise<boolean> =>
       ipcRenderer.invoke('chat:send', key, text, images),
     stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
+    /** The Claude session behind a chat: what it consumed is read from it. */
+    session: (key: string, closed = ''): Promise<string> => ipcRenderer.invoke('chat:session', key, closed),
     /** What a subagent did, from its own transcript. */
     agent: (key: string, callId: string, project: string): Promise<ChatRecord[]> => ipcRenderer.invoke('chat:agent', key, callId, project),
     onRecord: (f: (key: string, r: ChatRecord) => void): (() => void) => {

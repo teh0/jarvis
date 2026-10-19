@@ -1609,6 +1609,8 @@ app.whenReady().then(() => {
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  /** The Claude session behind a chat, for what it consumed (empty before its first message). */
+  ipcMain.handle('chat:session', (_e, key: string, closed = '') => chat.sessionOf(key) || String(closed))
   /** What a subagent of this chat did, from its own transcript: shown in its card as it goes. */
   ipcMain.handle('chat:agent', (_e, key: string, callId: string, project: string) => {
     const session = chat.sessionOf(key)

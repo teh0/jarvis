@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import { useFrameShade } from './Shade'
+import { DiscussionUsage } from './SessionUsage'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -54,7 +55,6 @@ export default function ChatThread({
   closed = '',
   footer,
   status,
-  below,
   kept = [],
   onSend,
   scene = false,
@@ -78,7 +78,6 @@ export default function ChatThread({
   /** one line above the composer: where the session stands (asleep, say) */
   status?: React.ReactNode
   /** one line under the composer: what the session has spent (a discussion's tokens) */
-  below?: React.ReactNode
   /** questions it asked without waiting (ask wait: false): cards at the end; the composer still talks to it */
   kept?: Ask[]
   /** where a message goes instead of the live chat: a session asleep is woken with it */
@@ -87,6 +86,20 @@ export default function ChatThread({
   scene?: boolean
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project, closed)
+  // Its Claude session, for what it consumed under the box — every chat, not the discussion's alone
+  // (Theo, 2026-10-19: « partout où il y en a »). None before the first message: asked again until there is.
+  const [session, setSession] = useState('')
+  useEffect(() => {
+    setSession('')
+    let alive = true
+    const read = (): void => void window.atelier.chat.session?.(chatKey, closed).then((x) => alive && setSession(x))
+    read()
+    const timer = setInterval(read, 5000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [chatKey, closed])
   const [busySince, setBusySince] = useState<number | null>(null)
   useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
 
@@ -137,8 +150,9 @@ export default function ChatThread({
     if (onSend) return onSend(text)
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
   }
-  const composer = (big: boolean): React.ReactNode =>
-    footer ?? (
+  const composer = (big: boolean): React.ReactNode => (
+    <>
+      {footer ?? (
       <>
         {status && (
           <div className="px-6">
@@ -146,13 +160,17 @@ export default function ChatThread({
           </div>
         )}
         <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
-        {below && (
-          <div className="px-6">
-            <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{below}</div>
-          </div>
-        )}
       </>
-    )
+      )}
+      {session && (
+        <div className="px-6">
+          <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
+            <DiscussionUsage session={session} />
+          </div>
+        </div>
+      )}
+    </>
+  )
 
   // The same link component across renders: a new one each time would remount the link and replay
   // its words' animation forever — the words of a link stayed invisible (2026-10-17).
