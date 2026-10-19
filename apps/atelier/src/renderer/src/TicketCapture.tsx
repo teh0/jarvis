@@ -99,7 +99,7 @@ import { useSessionThread } from './useSessionThread'
 import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import { TicketWay } from './TicketStage'
-import TicketStory from './TicketStory'
+import TicketStory, { STORY_DOCS } from './TicketStory'
 import { ToolButtons, useTools } from './Tools'
 import { ShadeLayer } from './Shade'
 import Demo from './Demo'
@@ -270,8 +270,11 @@ export default function TicketCapture({
       /* storage unavailable: the layout holds for this opening only */
     }
   }, [layoutKey, disp])
-  /** Open a view, or show it where it is. */
-  const show = (v: View): void => setDisp((d) => openView(d, v))
+  /** Open a view, or show it where it is: told as a story, a document in its middle tabs, a tool in the area. */
+  const show = (v: View): void => {
+    if (story && id) return (STORY_DOCS as readonly string[]).includes(v) ? setDrawer(v) : tools.reveal(v)
+    setDisp((d) => openView(d, v))
+  }
   // A ticket is told as a story (TicketStory, Theo 2026-10-17), its side views in the tool area every
   // screen shares (Theo, 2026-10-17: one frame everywhere); the bench stays mounted under it for its
   // session's terminals. `drawer`: the file open in the story's middle.

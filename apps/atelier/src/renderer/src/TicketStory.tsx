@@ -21,6 +21,13 @@ import { formatDuration } from '../../shared/format'
 type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }>; device?: boolean }
 
 /**
+ * The ticket's own documents, tabs beside the conversation (Theo, 2026-10-19: « plus logique de les avoir
+ * ici ») — the rail on the right stays for what isn't the ticket's text: its progress, its tools.
+ */
+export const STORY_DOCS = ['ticket', 'plan', 'demo'] as const
+const isDoc = (id: string): boolean => (STORY_DOCS as readonly string[]).includes(id)
+
+/**
  * A ticket as an IDE (Theo, 2026-10-17, after IntelliJ): at the left, the files the ticket changed, as
  * a tree; in the middle, tabs — the conversation with Jarvis first, always there, its question in the
  * thread; then a file you open from the tree. On the right, in the tool area every screen shares
@@ -80,7 +87,7 @@ export default function TicketStory({
   // The files opened in the middle, in their order; the one in front is `drawer`.
   const [tabs, setTabs] = useState<string[]>([])
   useEffect(() => {
-    if (drawer && !tabs.includes(drawer)) setTabs((x) => [...x, drawer])
+    if (drawer?.startsWith('file:') && !tabs.includes(drawer)) setTabs((x) => [...x, drawer])
   }, [drawer, tabs])
   const close = (id: string): void => {
     const k = tabs.indexOf(id)
@@ -92,10 +99,21 @@ export default function TicketStory({
   // Its side views, in the tool area: the progress first, open the first time the ticket is — or the
   // one it was opened for.
   const area = useTools()
-  useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...tools])
+  const docs = tools.filter((x) => isDoc(x.id))
+  const aside = tools.filter((x) => !isDoc(x.id))
+  useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...aside])
+  // A document stays mounted once opened: the demo keeps its run, the plan its place.
+  const [seen, setSeen] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    if (drawer && isDoc(drawer) && !seen.has(drawer)) setSeen((x) => new Set([...x, drawer]))
+  }, [drawer, seen])
   // Modifs, the project's tool, reads the ticket's worktree while it's in front.
   useToolChanges(cwd ? { cwd } : null)
-  useEffect(() => (firstView ? area.reveal(firstView) : area.revealFirst('progress')), [])
+  useEffect(() => {
+    if (firstView && isDoc(firstView)) onDrawer(firstView)
+    if (firstView && !isDoc(firstView)) area.reveal(firstView)
+    else area.revealFirst('progress')
+  }, [])
   // A page or a device a session just showed comes up once, without taking the place of what's in front.
   const known = useRef<Set<string> | null>(null)
   useEffect(() => {
@@ -103,8 +121,8 @@ export default function TicketStory({
     if (known.current) for (const id of ids) if (!known.current.has(id)) area.reveal(id, true)
     known.current = new Set(ids)
   })
-  /** A view asked from the progress or the conversation: a file in the middle, the rest in the area. */
-  const open = (id: string | null): void => (id === null || id.startsWith('file:') ? onDrawer(id) : area.reveal(id))
+  /** A view asked from the progress or the conversation: a file or a document in the middle, the rest in the area. */
+  const open = (id: string | null): void => (id === null || id.startsWith('file:') || isDoc(id) ? onDrawer(id) : area.reveal(id))
   // A subagent's card in the conversation: its work is in Progression, open and in view.
   const [focus, setFocus] = useState<string | null>(null)
   const showAgent = (callId: string): void => {
@@ -116,13 +134,19 @@ export default function TicketStory({
   return (
     <AgentsElsewhere.Provider value={showAgent}>
     <div className="relative flex min-h-0 flex-1">
-      {/* The tabs: the conversation first, always there; then the files opened. */}
+      {/* The tabs: the conversation first, always there; the ticket's documents; then the files opened. */}
       <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         <div className={cn('flex h-9 shrink-0 items-stretch overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]', glassClass)}>
           <Tab active={drawer === null} onClick={() => onDrawer(null)}>
             <MessagesSquare className="size-3.5" />
             <span>{t('setupView.conversation')}</span>
           </Tab>
+          {docs.map((d) => (
+            <Tab key={d.id} active={drawer === d.id} onClick={() => onDrawer(d.id)}>
+              <d.Icon className="size-3.5" />
+              <span>{d.name}</span>
+            </Tab>
+          ))}
           {tabs.map((id) => (
             <Tab key={id} active={drawer === id} onClick={() => onDrawer(id)} onClose={() => close(id)}>
               <FileText className="size-3.5" />
@@ -134,6 +158,11 @@ export default function TicketStory({
           <div className={cn('flex min-h-0 flex-1 flex-col', drawer !== null && 'hidden')}>
             {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
           </div>
+          {docs.filter((d) => seen.has(d.id)).map((d) => (
+            <div key={d.id} className={cn('flex min-h-0 flex-1 flex-col', drawer !== d.id && 'hidden')}>
+              {contentOf(d.id)}
+            </div>
+          ))}
           {/* Every file opened stays mounted: it keeps its place. */}
           {tabs.map((id) => (
             <div key={id} className={cn('flex min-h-0 flex-1 flex-col bg-background', drawer !== id && 'hidden')}>
@@ -148,7 +177,7 @@ export default function TicketStory({
           <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
         </div>
       </ToolPortal>
-      {tools.map((x) => (
+      {aside.map((x) => (
         <ToolPortal key={x.id} id={x.id}>
           {contentOf(x.id)}
         </ToolPortal>
