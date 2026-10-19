@@ -312,7 +312,14 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
           <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture')}>
-            {item.images > 0 && <div className="mb-1 text-note text-muted-foreground">{t('chatView.images', { count: item.images })}</div>}
+            {/* What you sent, as you saw it (Theo, 2026-10-19): its thumbnail. */}
+            {item.images.length > 0 && (
+              <div className={cn('flex flex-wrap gap-1.5', item.text && 'mb-2')}>
+                {item.images.map((src, k) => (
+                  <img key={k} src={src} alt={t('chatView.images', { count: 1 })} className="max-h-40 max-w-[240px] border border-border object-contain" />
+                ))}
+              </div>
+            )}
             {item.text}
           </div>
           <MessageActions text={item.text} end />

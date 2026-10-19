@@ -34,6 +34,12 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items[0]).toEqual(expect.objectContaining({ text: 'jarvis:AI demo (attempt 1): play the test plan.' }))
   })
 
+  it('keeps the images you sent, to show them in your message (Theo, 2026-10-19: « pas de preview de l’image »)', () => {
+    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'regarde' }] } }
+    const s = chatOf([r])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'regarde', images: ['data:image/png;base64,AAAA'] })])
+  })
+
   it("hides what nobody typed, and never shows a record twice", () => {
     const s = chatOf([you('<system-reminder>x</system-reminder>'), you('Load the jarvis:foundation skill and run it on this project.'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])
@@ -139,7 +145,7 @@ describe('the thread in steps', () => {
   const tools = (id: string): ChatItem => ({ kind: 'tools', id, calls: [] })
   it('what Jarvis says and the work after it make a step; its answer, and you, stay plain', () => {
     const blocks = stepsOf([
-      { kind: 'you', id: 'y', text: 'go', images: 0 },
+      { kind: 'you', id: 'y', text: 'go', images: [] },
       tools('t0'),
       ai('a1'),
       tools('t1'),

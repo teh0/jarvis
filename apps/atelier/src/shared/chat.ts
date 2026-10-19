@@ -27,7 +27,8 @@ export type AgentProgress = { tools: number; tokens: number; durationMs: number;
 export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
 
 export type ChatItem =
-  | { kind: 'you'; id: string; text: string; images: number }
+  /** `images`: what you sent, as data URLs, shown in your message */
+  | { kind: 'you'; id: string; text: string; images: string[] }
   | { kind: 'ai'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string }
   /** tool calls in a row, between two things said */
@@ -266,10 +267,16 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           call.status = b.is_error === true ? 'error' : 'done'
         }
       const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
-      const images = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'image').length : 0
+      const images = Array.isArray(content)
+        ? (content as Json[])
+            .filter((b) => b.type === 'image')
+            .map((b) => (b.source ?? {}) as Json)
+            .filter((x) => x.type === 'base64' && x.data)
+            .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
+        : []
       if (r.parent_tool_use_id) return s
       if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
-      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
       return s
     }
