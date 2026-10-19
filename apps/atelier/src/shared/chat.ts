@@ -57,6 +57,8 @@ export type ChatState = {
   /** Claude Code's task list (TaskCreate, TaskUpdate), shown as one card that updates */
   tasks: (Todo & { id: string })[]
   taskCard: Extract<ChatItem, { kind: 'todos' }> | null
+  /** the last item id given (`nextId`) */
+  seq: number
 }
 
 export const newChat = (): ChatState => ({
@@ -68,6 +70,7 @@ export const newChat = (): ChatState => ({
   seen: new Set(),
   tasks: [],
   taskCard: null,
+  seq: 0,
 })
 
 /** A subagent's report, without the frame Claude Code puts around it. */
@@ -116,8 +119,10 @@ const textOf = (content: unknown): string => {
     .join('\n')
 }
 
-let counter = 0
-const nextId = (): string => `i${++counter}`
+/** An item's id, counted per conversation: the same transcript read again gives the same ids, so a
+ *  thread re-read every two seconds (a subagent's) keeps its rows instead of remounting them — they
+ *  blinked, their words' animation replayed (Theo, 2026-10-19). */
+const nextId = (s: ChatState): string => `i${++s.seq}`
 
 /** Where an item goes: the conversation, or the subagent that wrote it. */
 function target(s: ChatState, parent: unknown): ChatItem[] {
@@ -127,7 +132,7 @@ function target(s: ChatState, parent: unknown): ChatItem[] {
 
 function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   const call: ToolCall = {
-    id: String(block.id ?? nextId()),
+    id: String(block.id ?? nextId(s)),
     name: String(block.name ?? ''),
     input: (block.input as Json) ?? {},
     status: 'running',
@@ -191,7 +196,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   }
   const last = into.at(-1)
   if (last?.kind === 'tools') last.calls.push(call)
-  else into.push({ kind: 'tools', id: nextId(), calls: [call] })
+  else into.push({ kind: 'tools', id: nextId(s), calls: [call] })
 }
 
 /** Claude Code's memory folder: `~/.claude/projects/<folder>/memory/<remark>.md`. */
@@ -228,8 +233,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         s.busy = false
         s.streaming = ''
       }
-      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'error' })
-      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'info' })
+      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
+      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
       return s
     }
     case 'stream_event': {
@@ -246,10 +251,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (!Array.isArray(content)) return s
       for (const b of content) {
         if (b.type === 'text' && String(b.text ?? '').trim()) {
-          into.push({ kind: 'ai', id: nextId(), text: String(b.text) })
+          into.push({ kind: 'ai', id: nextId(s), text: String(b.text) })
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-          into.push({ kind: 'thinking', id: nextId(), text: String(b.thinking) })
+          into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking) })
         else if (b.type === 'tool_use') addCall(s, into, b)
       }
       return s
@@ -278,9 +283,9 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
             .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
         : []
       if (r.parent_tool_use_id) return s
-      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
-      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
-      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
+      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0) s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images })
+      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }
     case 'system': {
@@ -305,7 +310,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           }
         return s
       }
-      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(), text: 'compacted', tone: 'info' })
+      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(s), text: 'compacted', tone: 'info' })
       return s
     }
     case 'result': {
@@ -313,7 +318,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       s.streaming = ''
       // A turn that ended without its answer: what stopped it.
       if (r.subtype !== 'success' && r.subtype !== undefined)
-        s.items.push({ kind: 'note', id: nextId(), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
+        s.items.push({ kind: 'note', id: nextId(s), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
       // Calls left running belong to a turn that is over.
       for (const c of s.calls.values()) if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) c.status = 'done'
       return s

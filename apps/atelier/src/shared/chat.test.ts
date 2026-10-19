@@ -41,6 +41,11 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'regarde', images: ['data:image/png;base64,AAAA'] })])
   })
 
+  it('gives the same ids when the same transcript is read again: a re-read thread keeps its rows (Theo, 2026-10-19: « ça blink »)', () => {
+    const records = [you('go', 'a'), { type: 'assistant', uuid: 'b', message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } }]
+    expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))
+  })
+
   it("hides what nobody typed, and never shows a record twice", () => {
     const s = chatOf([you('<system-reminder>x</system-reminder>'), you('Load the jarvis:foundation skill and run it on this project.'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])
