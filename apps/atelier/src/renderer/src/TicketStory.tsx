@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import ChatThread from './ChatThread'
 import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
-import { ToolPortal, useTools, useToolViews } from './Tools'
+import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { Tab } from '@/components/design/tabs'
 import type { ChangedFile } from '../../shared/types'
 import { Frame } from '@/components/design/frame'
@@ -95,6 +95,8 @@ export default function TicketStory({
   // one it was opened for.
   const area = useTools()
   useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...tools])
+  // Modifs, the project's tool, reads the ticket's worktree while it's in front.
+  useToolChanges(cwd ? { cwd } : null)
   useEffect(() => (firstView ? area.reveal(firstView) : area.revealFirst('progress')), [])
   // A page or a device a session just showed comes up once, without taking the place of what's in front.
   const known = useRef<Set<string> | null>(null)

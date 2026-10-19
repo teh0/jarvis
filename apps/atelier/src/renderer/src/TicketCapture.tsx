@@ -1811,7 +1811,7 @@ export default function TicketCapture({
             onDrawer={setDrawer}
             firstView={onResume.view}
             tools={[
-              ...(['ticket', 'plan', 'changes', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
+              ...(['ticket', 'plan', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
               ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon, device: isDevice(a) })),
             ]}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { GitCompare, MessageSquare, Plus } from '@/components/design/icons'
+import { MessageSquare, Plus } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -10,8 +10,7 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import Changes from './Changes'
-import { ToolButtons, ToolPortal, useTools, useToolViews } from './Tools'
+import { ToolButtons, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 
@@ -86,19 +85,9 @@ export default function Chat({
   // The scene's terrain is the frame's: the page is see-through over it.
   const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
-  const [waiting, setWaiting] = useState(0)
   const cwd = d?.cwd ?? ''
-  useEffect(() => {
-    setWaiting(0)
-    if (!cwd) return
-    const read = (): void =>
-      void window.atelier.repoBranchDiff(cwd).then((r) => setWaiting(r ? r.commits.length + r.uncommitted.length : 0))
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [cwd])
-
-  useToolViews('discussion', cwd ? [{ id: 'changes', name: t('layout.documents.changes'), Icon: GitCompare, count: waiting }] : [])
+  // Modifs, the project's tool, reads the discussion's folder while it's in front.
+  useToolChanges(cwd ? { cwd } : null)
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -184,11 +173,6 @@ export default function Chat({
         </div>
       )}
       <div className="min-h-0 flex-1">{conversation}</div>
-      {cwd && (
-        <ToolPortal id="changes">
-          <Changes cwd={cwd} />
-        </ToolPortal>
-      )}
 
       {openAsk &&
         (() => {

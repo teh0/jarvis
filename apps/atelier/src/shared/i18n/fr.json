@@ -391,7 +391,8 @@
     "startIos": "Lancer le simulateur iOS",
     "startAndroid": "Android",
     "byJarvis": "Ouvert par Jarvis",
-    "rail": "Outils"
+    "rail": "Outils",
+    "changes": "Modifs"
   },
   "discussions": {
     "delete": "Supprimer la discussion",

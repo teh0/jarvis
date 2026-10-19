@@ -406,7 +406,7 @@ export default function App(): React.JSX.Element {
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
   return (
-    <ToolsProvider scope={scope}>
+    <ToolsProvider scope={scope} cwd={project?.path}>
     <ShadeFrameProvider>
     <ScreenPages scope={scope} />
     <div className="relative flex h-full flex-col">

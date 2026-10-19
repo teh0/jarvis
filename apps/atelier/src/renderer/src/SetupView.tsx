@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GitCompare, ListTodo, MessagesSquare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolPortal, ToolViews, useTools, useToolScope } from './Tools'
+import { ToolButtons, ToolChanges, ToolPortal, ToolViews, useTools, useToolScope } from './Tools'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
@@ -11,7 +11,6 @@ import { StateIcon } from '@/components/design/state'
 import { Frame } from '@/components/design/frame'
 import { Button } from '@/components/ui/button'
 import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
-import Changes from './Changes'
 import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import SceneAsk from './SceneAsk'
 import { readable } from './LinkField'
@@ -89,7 +88,6 @@ export default function SetupView({
   const views = session ? [
     ...(sketch.chapters.length > 0 ? [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }] : []),
     { id: 'conversation', name: t('setupView.conversation'), Icon: MessagesSquare },
-    { id: 'changes', name: t('setupView.changes'), Icon: GitCompare, count: changed },
   ] : []
   // The first time, the area opens on the progress, once the session has said its chapters.
   useEffect(() => {
@@ -113,6 +111,7 @@ export default function SetupView({
     /* Dark whatever the theme: the frame goes dark with it, its terrain behind the tool area too. */
     <ShadeLayer className="dark absolute inset-0 z-30 flex flex-col overflow-hidden text-foreground" signals={{ activity: 0, busy: false, waiting: false, dark: true }}>
       <ToolViews owner="setup" views={views} />
+      {session && <ToolChanges cwd={session.cwd} />}
       <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 px-3">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
@@ -173,11 +172,6 @@ export default function SetupView({
         {session && (
           <ToolPortal id="conversation">
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => tools.openUrl(u)} />
-          </ToolPortal>
-        )}
-        {session && (
-          <ToolPortal id="changes">
-            <Changes cwd={session.cwd} />
           </ToolPortal>
         )}
       </div>

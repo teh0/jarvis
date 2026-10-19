@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolButtons, ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -30,7 +30,6 @@ import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
 import { Beat } from './TicketStory'
 import QuestionDialog from './QuestionDialog'
-import Changes from './Changes'
 import type { DiffRange } from '../../shared/types'
 
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
@@ -70,7 +69,6 @@ export default function Release({
     { id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo },
     { id: 'journey', name: t('releaseView.tabs.journey'), Icon: Route },
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
-    { id: 'changes', name: t('releaseView.tabs.changes'), Icon: GitCompare },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
   // The first time, the area opens on its progress, as a ticket's.
@@ -154,7 +152,7 @@ export default function Release({
           ? { state: 'waitingOnYou', label: t('tickets.waitingOnYou') }
           : { state: 'active', label: t('releaseView.running') }
 
-  const content = (v: 'journey' | 'tickets' | 'changes' | 'recap'): React.ReactNode => {
+  const content = (v: 'journey' | 'tickets' | 'recap'): React.ReactNode => {
     switch (v) {
       case 'journey':
         return drawn ? (
@@ -177,8 +175,6 @@ export default function Release({
         )
       case 'tickets':
         return <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />
-      case 'changes':
-        return <ReleaseChanges id={id} />
       case 'recap':
         return l.progress.recap ? <Recap text={l.progress.recap} part={part} /> : <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noRecap')}</p>
     }
@@ -234,7 +230,8 @@ export default function Release({
       <ToolPortal id="progress">
         <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} />
       </ToolPortal>
-      {(['journey', 'tickets', 'changes', 'recap'] as const).map((v) => (
+      <ReleaseChanges id={id} />
+      {(['journey', 'tickets', 'recap'] as const).map((v) => (
         <ToolPortal key={v} id={v}>
           {content(v)}
         </ToolPortal>
@@ -567,8 +564,8 @@ function Node({
  * Every ticket's changes at once: the release PR's diff, in the Modifs view a ticket has — main
  * before it to its merge (or to its head while it's open), read in the project's folder.
  */
-function ReleaseChanges({ id }: { id: number }): React.JSX.Element {
-  const [d, setD] = useState<{ cwd: string; range: DiffRange } | null | undefined>(undefined)
+function ReleaseChanges({ id }: { id: number }): null {
+  const [d, setD] = useState<{ cwd: string; range: DiffRange } | null>(null)
   useEffect(() => {
     let alive = true
     void window.atelier.releaseDiffRange(id).then((r) => alive && setD(r))
@@ -576,13 +573,9 @@ function ReleaseChanges({ id }: { id: number }): React.JSX.Element {
       alive = false
     }
   }, [id])
-  if (d === undefined) return <p className="p-6 text-ui text-muted-foreground">{t('changes.reading')}</p>
-  if (d === null) return <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noPr')}</p>
-  return (
-    <div className="min-h-0 flex-1">
-      <Changes cwd={d.cwd} range={d.range} />
-    </div>
-  )
+  // Modifs, the project's tool, reads the release's range while it's in front.
+  useToolChanges(d)
+  return null
 }
 
 // ── The recap ──────────────────────────────────────────────────────────────

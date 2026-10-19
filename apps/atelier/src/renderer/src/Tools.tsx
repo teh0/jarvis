@@ -1,12 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { Globe, Loader2, Maximize2, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { GitCompare, Globe, Loader2, Maximize2, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Browser from './Browser'
+import Changes from './Changes'
+import type { DiffRange } from '../../shared/types'
 import { useShadeHidden, useShadeOn } from './Shade'
 import { t } from '../../shared/i18n'
 
@@ -21,6 +23,8 @@ import { t } from '../../shared/i18n'
 
 /** A side view a screen brings: its content is portalled in with `ToolPortal`. */
 export type ToolView = { id: string; name: string; Icon: LucideIcon; count?: number; device?: boolean }
+/** What the Modifs tool reads: the front screen's folder (a ticket's worktree, a setup's branch), else the project's. */
+export type ChangesSource = { cwd: string; range?: DiffRange }
 /** A page opened in the area itself: a web page, or a device's stream. */
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 type Scope = { pages: Page[]; active: string | null }
@@ -62,6 +66,9 @@ type Tools = {
   /** where a page went by itself (a click in it, an address typed) */
   moved: (scope: string, id: string, url: string) => void
   register: (owner: string, views: ToolView[]) => void
+  /** the Modifs tool, the project's: what it reads now (null: no folder) */
+  changes: ChangesSource | null
+  declareChanges: (owner: string, source: ChangesSource | null) => void
   name: (scope: string | null) => void
   slot: HTMLElement | null
   attach: (e: HTMLElement | null) => void
@@ -80,7 +87,7 @@ export function useTools(): Tools {
   return c
 }
 
-export function ToolsProvider({ scope: base, children }: { scope: string; children: React.ReactNode }): React.JSX.Element {
+export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /** the project's folder: Modifs reads it when no screen says otherwise */ cwd?: string; children: React.ReactNode }): React.JSX.Element {
   // A screen App doesn't know of (a release, opened inside its page) names itself with `useToolScope`;
   // a screen App does know (a ticket opened over it) still wins.
   const [named, setNamed] = useState<string | null>(null)
@@ -97,8 +104,10 @@ export function ToolsProvider({ scope: base, children }: { scope: string; childr
   }, [saved])
 
   const views = useMemo(() => Object.values(owned).flat(), [owned])
+  const [sources, setSources] = useState<Record<string, ChangesSource | null>>({})
+  const changes = Object.values(sources).filter((x): x is ChangesSource => !!x?.cwd).pop() ?? (cwd ? { cwd } : null)
   const here = saved.scopes[scope] ?? { pages: [], active: null }
-  const ids = [...views.map((v) => v.id), ...here.pages.map((p) => p.id)]
+  const ids = [...(changes ? ['changes'] : []), ...views.map((v) => v.id), ...here.pages.map((p) => p.id)]
   const active = here.active && ids.includes(here.active) ? here.active : (ids[0] ?? null)
   // Open, but nothing to show on this screen: it steps aside (the home has no side views).
   const open = saved.open && ids.length > 0
@@ -171,6 +180,8 @@ export function ToolsProvider({ scope: base, children }: { scope: string; childr
       }),
     moved: (s, id, url) => edit(s, (c) => ({ ...c, pages: c.pages.map((p) => (p.id === id && p.url !== url ? { ...p, url } : p)) })),
     register: (owner, l) => setOwned((x) => ({ ...x, [owner]: l })),
+    changes,
+    declareChanges: (owner, source) => setSources((x) => ({ ...x, [owner]: source })),
     name: setNamed,
     slot,
     attach: setSlot,
@@ -207,6 +218,26 @@ export function useToolViews(owner: string, views: ToolView[]): void {
   }, [owner, sig])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => register(owner, []), [owner])
+}
+
+/** The folder a screen works in: Modifs reads it while the screen is in front. */
+export function useToolChanges(source: ChangesSource | null): void {
+  const { declareChanges } = useTools()
+  const owner = useId()
+  const hidden = useShadeHidden()
+  const sig = hidden || !source ? '' : `${source.cwd}|${source.range ? JSON.stringify(source.range) : ''}`
+  useEffect(() => {
+    declareChanges(owner, sig ? source : null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sig])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => declareChanges(owner, null), [])
+}
+
+/** The same, as an element: inside a screen that is its own layer. */
+export function ToolChanges(source: ChangesSource): null {
+  useToolChanges(source.cwd ? source : null)
+  return null
 }
 
 /** The same, as an element: for a screen that is its own layer (a setup), declared inside it. */
@@ -273,10 +304,23 @@ export function ToolRail(): React.JSX.Element {
   )
   // The screen's own views; one that shows a device is the Simulateur, already on top.
   const views = tools.views.filter((v) => !v.device)
+  // Modifs' count: commits and files not yet committed, in the folder it reads.
+  const [count, setCount] = useState(0)
+  const cwd = tools.changes?.cwd ?? ''
+  useEffect(() => {
+    setCount(0)
+    if (!cwd) return
+    const read = (): void => void window.atelier.repoBranchDiff(cwd).then((r) => setCount(r ? r.commits.length + r.uncommitted.length : 0)).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [cwd])
+  const changesOn = tools.open && tools.active === 'changes'
   return (
     <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pt-1.5 pb-2">
       {item('browser', Globe, t('toolArea.browser'), on === 'browser', () => tools.toggle('browser'))}
       {item('device', Smartphone, t('toolArea.simulator'), on === 'device', () => tools.toggle('device'))}
+      {tools.changes && item('changes', GitCompare, t('toolArea.changes'), changesOn, () => (changesOn ? tools.setOpen(false) : tools.reveal('changes')), count)}
       {views.length > 0 && <span aria-hidden className="my-1.5 h-px w-5 bg-sidebar-border" />}
       {views.map((v) =>
         item(v.id, v.Icon, v.name, tools.open && tools.active === v.id, () => (tools.open && tools.active === v.id ? tools.setOpen(false) : tools.reveal(v.id)), v.count),
@@ -339,7 +383,7 @@ export function ToolArea(): React.JSX.Element {
     window.addEventListener('pointerup', up)
   }
 
-  const front = tools.views.find((v) => v.id === tools.active) ?? null
+  const front = tools.active === 'changes' ? { name: t('toolArea.changes'), count: 0 } : (tools.views.find((v) => v.id === tools.active) ?? null)
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
 
   return (
@@ -397,6 +441,12 @@ export function ToolArea(): React.JSX.Element {
               )}
             </div>
           )),
+        )}
+        {/* Modifs, the project's tool: drawn here, whatever the screen, on the folder the screen says. */}
+        {tools.open && tools.active === 'changes' && tools.changes && (
+          <div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail')}>
+            <Changes key={`${tools.changes.cwd}|${JSON.stringify(tools.changes.range ?? null)}`} cwd={tools.changes.cwd} range={tools.changes.range} />
+          </div>
         )}
         <div ref={attach} className="contents" />
       </div>
