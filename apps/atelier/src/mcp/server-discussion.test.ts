@@ -209,4 +209,16 @@ describe('tickets that wait on others (Theo, 2026-10-19: « livré dans l’ordr
     expect((await callTool('ticket_start', { ticket: m })).isError).toBe(false)
     expect((await callTool('board_read')).text).not.toContain('waits on')
   })
+
+  it('sets what an existing ticket waits on, alone, without rewriting it; an empty list frees it', async () => {
+    const a = /\w+-(\d+) created/.exec((await callTool('ticket_create', { body: '# Events API', type: 'feature' })).text)![1]
+    const b = /\w+-(\d+) created/.exec((await callTool('ticket_create', { body: '# Events catalogue\n\nThe need.', type: 'feature' })).text)![1]
+    expect((await callTool('ticket_write', { ticket: b, blocked_by: ['BAS-99'] })).isError).toBe(true)
+    expect((await callTool('ticket_write', { ticket: b, blocked_by: [`BAS-${a}`] })).isError).toBe(false)
+    expect((await callTool('board_read')).text).toContain(`waits on BAS-${a} — Events catalogue`)
+    expect((db.prepare('select body from ticket where number = ?').get(Number(b)) as { body: string }).body).toContain('The need.')
+    expect((await callTool('ticket_write', { ticket: b, blocked_by: [] })).isError).toBe(false)
+    expect((await callTool('board_read')).text).not.toContain('Events catalogue · ')
+    expect((await callTool('board_read')).text).not.toContain(`waits on BAS-${a}`)
+  })
 })

@@ -661,8 +661,13 @@ const TOOLS = [
           type: 'string',
           description: "another ticket of the project (BAS-2, or its number), when the person asks to change it; read it first with board_read. Without it: the ticket this session carries.",
         },
+        blocked_by: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'What the ticket waits on (ids like BAS-2), as ticket_create takes it: given alone, without `body`, only that changes; an empty list frees it.',
+        },
       },
-      required: ['body'],
       additionalProperties: false,
     },
   },
@@ -1104,6 +1109,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const other = a.ticket ? projectTicket(a.ticket) : null
       if (a.ticket && !other) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       const target = other?.id ?? TICKET
+      // What it waits on, alone: the ticket itself isn't rewritten.
+      if (a.body === undefined && Array.isArray(a.blocked_by)) {
+        const refs = a.blocked_by.map(String)
+        const blockers = refs.map((r) => projectTicket(r))
+        const unknown = refs.filter((_, k) => !blockers[k])
+        if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board.`, true)
+        db.prepare('update ticket set blocked_by = ?, updated_at = ? where id = ?').run(blockers.map((b) => b.id).join(','), now(), target)
+        const t = db.prepare('select * from ticket where id = ?').get(target)
+        return textResult(blockers.length ? `${displayIdOf(t)} waits on ${blockers.map(displayIdOf).join(', ')}: it starts once their PR is merged.` : `${displayIdOf(t)} waits on nothing.`)
+      }
+      if (a.body === undefined) return textResult('Refused: give `body` (the whole ticket), or `blocked_by` alone.', true)
       /* The plan comes back with ticket_read, under « # Plan »: a step that
          rewrites the whole ticket from it must not copy it into the request. */
       const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()

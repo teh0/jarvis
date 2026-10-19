@@ -48,7 +48,8 @@ A big task cut in several: each ticket a slice that works and ships on its own, 
 the tickets it **waits on**: only a real gate, the one that must be merged first because this one
 builds on it or calls it in prod (the API before the SDK that calls it). In that one message, show
 it beside the title ("waits on 1"): the user checks the edges with the cut. Create the blockers
-first, then pass `blocked_by`; a ticket that waits stays in « À faire » until they're merged.
+first, then pass `blocked_by` (`ticket_write` sets it on a ticket already created); a ticket that
+waits stays in « À faire » until they're merged.
 
 ## Handing back
 
