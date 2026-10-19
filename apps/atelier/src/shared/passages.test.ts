@@ -175,7 +175,7 @@ describe('swimlanes: live time, or flattened', () => {
 
 describe('swimlanes: a subagent working for another phase', () => {
   const card = (name: string, skill: string, start: number, end: number | null) => ({
-    name, agentType: '', model: '', description: `${name} desc`, startedAt: at(start), endedAt: end === null ? null : at(end),
+    name, callId: '', agentType: '', model: '', description: `${name} desc`, startedAt: at(start), endedAt: end === null ? null : at(end),
     status: '', result: '', duration: null, tokens: null, skill,
   })
   const review: Passage = {

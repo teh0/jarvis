@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
-import type { Chapter } from '../../shared/readable'
+import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
+import { ChevronRight, FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
-import ChatThread from './ChatThread'
+import ChatThread, { AgentsElsewhere, SubagentWork } from './ChatThread'
 import { FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { Tab } from '@/components/design/tabs'
@@ -105,8 +105,16 @@ export default function TicketStory({
   })
   /** A view asked from the progress or the conversation: a file in the middle, the rest in the area. */
   const open = (id: string | null): void => (id === null || id.startsWith('file:') ? onDrawer(id) : area.reveal(id))
+  // A subagent's card in the conversation: its work is in Progression, open and in view.
+  const [focus, setFocus] = useState<string | null>(null)
+  const showAgent = (callId: string): void => {
+    setFocus(null)
+    requestAnimationFrame(() => setFocus(callId))
+    area.reveal('progress')
+  }
 
   return (
+    <AgentsElsewhere.Provider value={showAgent}>
     <div className="relative flex min-h-0 flex-1">
       {/* The tabs: the conversation first, always there; then the files opened. */}
       <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
@@ -137,7 +145,7 @@ export default function TicketStory({
 
       <ToolPortal id="progress">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={open} />
+          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
         </div>
       </ToolPortal>
       {tools.map((x) => (
@@ -146,6 +154,7 @@ export default function TicketStory({
         </ToolPortal>
       ))}
     </div>
+    </AgentsElsewhere.Provider>
   )
 }
 
@@ -164,6 +173,8 @@ function Progress({
   ship,
   pr,
   onOpen,
+  work,
+  focus,
 }: {
   chapters: Chapter[]
   now: number
@@ -173,6 +184,10 @@ function Progress({
   ship: (() => void) | null
   pr: { number: number; url: string } | null
   onOpen: (id: string) => void
+  /** where its subagents' work is read */
+  work: Work
+  /** the subagent asked from the conversation: open, and in view */
+  focus: string | null
 }): React.JSX.Element {
   // What's for you, the furthest first: in prod, the PR open, the PR to open, the test to do.
   const now_ = shipped ? 'shipped' : pr ? 'pr' : ship ? 'ship' : life?.state === 'to_test' || life?.state === 'ready' ? 'toTest' : null
@@ -224,8 +239,14 @@ function Progress({
           outcome={p.state === 'pending' ? '' : outcomeOf(p.step, p.cards, tasks.length)}
           onOpen={p.state === 'pending' ? undefined : () => onOpen(p.step === 'plan' ? 'plan' : p.step === 'demo' ? 'demo' : 'changes')}
         >
-          {/* The phase at work: its subagents, the running ones pulsing. */}
-          {p.state === 'active' && helpersOf(chapters, p.step).length > 0 && <Live feed={helpersOf(chapters, p.step)} />}
+          {/* Its subagents, each with its work: the one at work open, as it goes. */}
+          {p.state !== 'pending' && p.cards.length > 0 && (
+            <div className="flex flex-col gap-1">
+              {p.cards.map((c) => (
+                <Helper key={`${c.name}:${c.startedAt}`} card={c} work={work} focus={focus} now={now} />
+              ))}
+            </div>
+          )}
         </Beat>
       ))}
     </>
@@ -296,35 +317,46 @@ function outcomeOf(step: string, cards: Chapter['cards'], tasks: number): string
   return cards.findLast((c) => c.result && !/^(\[Subagent hand-back\]|Async agent launched)/i.test(c.result))?.result ?? ''
 }
 
-type LiveLine = { key: string; text: string; running: boolean; helper: boolean }
-
-/** The subagents of the chapter being lived — this pass of the phase, not the earlier ones —, in launch order. */
-function helpersOf(chapters: Chapter[], step: string): LiveLine[] {
-  const now = chapters.findLast((c) => c.inProgress && stepOfSkill(c.skill ?? '') === step)
-  return (now?.cards ?? []).map((c) => ({ key: `${c.name}:${c.startedAt}`, text: c.description || c.name, running: c.endedAt === null, helper: false }))
-}
+type Work = { chatKey: string; project: string; cwd: string; onOpenInside: (url: string) => void }
 
 /**
- * Live, in the phase at work (Theo, 2026-10-17: « pour qu'on comprenne bien ce que fait Jarvis »):
- * its last six actions, the newest at the bottom and brightest, the running ones pulsing; a subagent
- * shows as such, with what it does.
+ * A subagent of the phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »): its
+ * task, its kind, its time, what it gave; opened, its work as it goes — open by itself while it works,
+ * or when the conversation's card asks for it.
  */
-function Live({ feed }: { feed: LiveLine[] }): React.JSX.Element {
+function Helper({ card, work, focus, now }: { card: SubagentCard; work: Work; focus: string | null; now: number }): React.JSX.Element {
+  const running = card.endedAt === null
+  const [open, setOpen] = useState(running)
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (running) setOpen(true)
+  }, [running])
+  useEffect(() => {
+    if (!focus || focus !== card.callId) return
+    setOpen(true)
+    row.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+  }, [focus])
+  const took = card.duration ?? (running ? now - Date.parse(card.startedAt) : null)
+  // What it gave, in its first words: not the hand-back's or the launch's notice, Claude's own.
+  const gave = card.status || (/^(\[Subagent hand-back\]|Async agent launched)/i.test(card.result) ? '' : card.result)
   return (
-    <div className="flex flex-col gap-1.5 border-l border-etat-actif/40 pl-3">
-      {feed.map((l, k) => (
-        <span
-          key={l.key}
-          className="anim-arrive flex min-w-0 items-center gap-2 text-ui"
-          style={{ opacity: 0.35 + (0.65 * (k + 1)) / feed.length }}
-        >
-          <StateIcon state={l.running ? 'active' : 'done'} size={10} muted={!l.running} className="shrink-0" />
-          {l.helper && <span className="shrink-0 font-mono text-micro text-etat-actif-texte">{t('ticketStory.helper')}</span>}
-          <span className="min-w-0 truncate text-foreground/85" title={l.text}>
-            {l.text}
-          </span>
+    <div ref={row} className="min-w-0">
+      <button type="button" onClick={() => setOpen(!open)} className="group flex w-full min-w-0 items-center gap-2 py-0.5 text-left">
+        <StateIcon state={running ? 'active' : card.status ? 'error' : 'done'} size={10} muted={!running} className="shrink-0" />
+        <span className="min-w-0 truncate text-ui text-foreground/85" title={card.description}>
+          {card.description || card.name}
         </span>
-      ))}
+        <span className="shrink-0 font-mono text-micro text-muted-foreground">{card.agentType}</span>
+        <span className="flex-1" />
+        {took != null && took > 0 && <span className="shrink-0 font-mono text-micro text-muted-foreground tabular-nums">{formatDuration(took)}</span>}
+        <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+      </button>
+      {!open && gave && <p className="truncate pl-[18px] text-note text-muted-foreground">{gave}</p>}
+      {open && card.callId && (
+        <div className={cn('mt-1.5 mb-2 border-l pl-3', running ? 'border-etat-actif/40' : 'border-border')}>
+          <SubagentWork chatKey={work.chatKey} project={work.project} cwd={work.cwd} callId={card.callId} running={running} onOpenInside={work.onOpenInside} />
+        </div>
+      )}
     </div>
   )
 }

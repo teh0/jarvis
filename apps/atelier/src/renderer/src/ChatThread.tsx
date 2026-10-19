@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -9,6 +9,7 @@ import {
   Bot,
   Brain,
   Check,
+  ArrowRight,
   ChevronRight,
   Copy,
   CornerDownRight,
@@ -172,27 +173,9 @@ export default function ChatThread({
     </>
   )
 
-  // The same link component across renders: a new one each time would remount the link and replay
-  // its words' animation forever — the words of a link stayed invisible (2026-10-17).
-  const openInside = useRef(onOpenInside)
-  openInside.current = onOpenInside
-  const links = useMemo<Components>(() => ({
-    a: ({ href, children }) => (
-      <a
-        href={href}
-        onClick={(e) => {
-          e.preventDefault()
-          if (!href) return
-          if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
-          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : openInside.current(href)
-        }}
-        title={href}
-      >
-        {children}
-      </a>
-    ),
-  }), [])
-  const ctx: Ctx = { cwd, links, chatKey, project }
+  const links = useLinks(onOpenInside)
+  const onAgent = useContext(AgentsElsewhere) ?? undefined
+  const ctx: Ctx = { cwd, links, chatKey, project, onAgent }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
     if (following.current) return
@@ -254,7 +237,36 @@ export default function ChatThread({
   )
 }
 
-export type Ctx = { cwd: string; links: Components; chatKey: string; project: string }
+export type Ctx = { cwd: string; links: Components; chatKey: string; project: string; onAgent?: (callId: string) => void }
+
+/** A screen that shows its subagents' work itself (a ticket's Progression): their cards in the thread lead there. */
+export const AgentsElsewhere = createContext<((callId: string) => void) | null>(null)
+
+/**
+ * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The
+ * same component across renders: a new one each time would remount the link and replay its words'
+ * animation forever — the words of a link stayed invisible (2026-10-17).
+ */
+function useLinks(onOpenInside: (url: string) => void): Components {
+  const openInside = useRef(onOpenInside)
+  openInside.current = onOpenInside
+  return useMemo<Components>(() => ({
+    a: ({ href, children }) => (
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault()
+          if (!href) return
+          if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
+          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : openInside.current(href)
+        }}
+        title={href}
+      >
+        {children}
+      </a>
+    ),
+  }), [])
+}
 
 /**
  * A step (shared/chat.ts `stepsOf`): a dot in the margin — at work while one of its tools runs, at
@@ -637,22 +649,17 @@ function editLines(before: string, after: string): { sign: ' ' | '-' | '+'; text
  * from its transcript every two seconds while it works: it runs apart, and the chat's stream
  * doesn't carry it.
  */
-function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  const c = item.call
-  const running = c.status === 'running'
-  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const first = c.result.split('\n').find((l) => l.trim()) ?? ''
+/** A subagent's own thread, from its transcript: while it works, every two seconds; once done, when `wanted`. */
+function useAgentLog(chatKey: string, project: string, callId: string, running: boolean, wanted: boolean): ChatState | null {
   const [log, setLog] = useState<ChatState | null>(null)
   useEffect(() => {
-    if (typeof window.atelier.chat.agent !== 'function') return
+    if (typeof window.atelier.chat.agent !== 'function' || !callId) return
     let alive = true
     const read = (): void =>
-      void window.atelier.chat.agent(ctx.chatKey, c.id, ctx.project).then((records) => {
+      void window.atelier.chat.agent(chatKey, callId, project).then((records) => {
         if (alive && records.length > 0) setLog(chatOf(records))
       })
-    // While it works, as it goes; once done, when opened.
-    if (!running && !open) return
+    if (!running && !wanted) return
     read()
     if (!running) return
     const timer = setInterval(read, 2000)
@@ -660,7 +667,63 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
       alive = false
       clearInterval(timer)
     }
-  }, [running, open, ctx.chatKey, c.id])
+  }, [running, wanted, chatKey, callId])
+  return log
+}
+
+/**
+ * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
+ * Progression, under its phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »).
+ */
+export function SubagentWork({
+  chatKey,
+  project,
+  cwd,
+  callId,
+  running,
+  onOpenInside,
+}: {
+  chatKey: string
+  project: string
+  cwd: string
+  callId: string
+  running: boolean
+  onOpenInside: (url: string) => void
+}): React.JSX.Element {
+  const links = useLinks(onOpenInside)
+  const log = useAgentLog(chatKey, project, callId, running, true)
+  const ctx: Ctx = { cwd, links, chatKey, project }
+  // Its brief, folded: the row already says its task, the work is what's looked at.
+  const [brief, setBrief] = useState(false)
+  if (!log) return <p className="text-note text-muted-foreground">{t('chatView.agentStarting')}</p>
+  const [first, ...rest] = log.items
+  const briefed = first?.kind === 'you'
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {briefed && (
+        <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
+          <ChevronRight className={cn('size-3 transition-transform', brief && 'rotate-90')} />
+          {t('chatView.agentBrief')}
+        </button>
+      )}
+      {briefed && brief && <Prose text={first.text} links={ctx.links} />}
+      {(briefed ? rest : log.items).map((x) => (
+        <Item key={x.id} item={x} ctx={ctx} />
+      ))}
+      {running && <Working since={null} />}
+    </div>
+  )
+}
+
+function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const c = item.call
+  const running = c.status === 'running'
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const first = c.result.split('\n').find((l) => l.trim()) ?? ''
+  // Its work shown elsewhere (a ticket's Progression): the card leads there, and stays a line here.
+  const elsewhere = ctx.onAgent
+  const log = useAgentLog(ctx.chatKey, ctx.project, c.id, running, open)
   const items = log?.items ?? item.items
   // What it does right now: its last call, else its last words.
   const lastCall = [...(log?.calls.values() ?? [])].at(-1)
@@ -669,7 +732,7 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : ''] : []
   return (
     <div className={cn(cardClass, '')}>
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-2.5 px-3 py-2 text-left">
+      <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setOpen(!open))} className="flex w-full items-center gap-2.5 px-3 py-2 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -680,7 +743,7 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
             {running ? [now || t('chatView.agentStarting'), ...figures].filter(Boolean).join(' · ') : first}
           </span>
         </span>
-        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+        {elsewhere ? <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />}
       </button>
       {open && (
         <div className="flex flex-col gap-3 border-t px-3 py-3">
