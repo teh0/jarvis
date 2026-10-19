@@ -19,9 +19,11 @@ helps. Nothing in Jarvis chains the steps for you.
   check their claims against the ticket and git. You never fix what they find yourself: it goes
   back through the code, test first.
 - **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
-- **Nothing leaves the branch**: no push, no merge, no PR. Production only the way the project's
-  foundation says, and after the person's yes. `.jarvis/guardrails.md` and the studio's guardrails
-  hold.
+- **Nothing leaves the branch**: no push, no merge, no PR. `.jarvis/guardrails.md` and the studio's
+  guardrails hold.
+- **Production is the release's, not yours.** Once the ticket's PR is merged, it's done: say it goes
+  out with the project's next release (« Mettre en prod » on the board), and nothing on how — the
+  release session follows `.jarvis/release.md`.
 
 ## The usual path
 
@@ -43,7 +45,7 @@ ticket's phase by the skill loaded.
 asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
 far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
 `ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
-their gesture comes back to you as a message. All good: `ready`. A `.jarvis/sign-in.md` the demo wrote is
+their gesture comes back to you as a message. All good, or an AI demo that passed: `ready`. A `.jarvis/sign-in.md` the demo wrote is
 committed alone (`docs(jarvis): sign-in`) once the person accepts it.
 
 ## When the factory carries it
