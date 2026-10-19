@@ -14,7 +14,9 @@ export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: 
 /** A folder of the explorer: its own files and sub-folders, by name. */
 type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
 
-const MARK_TEXT = { U: 'text-etat-succes-texte/70', M: 'text-etat-attention-texte/70', D: 'text-etat-danger-texte/70', '': '' } as const
+const MARK_TEXT = { U: 'text-etat-succes-texte/70', M: 'text-etat-actif-texte/70', D: 'text-etat-danger-texte/70', '': '' } as const
+/** A changed file's name in its git colour, as an IDE shows it (Theo, 2026-10-19): new green, modified blue, deleted struck through. */
+const NAME_TEXT = { U: 'text-diff-ajout-texte', M: 'text-etat-actif-texte', D: 'text-muted-foreground line-through', '': 'text-foreground/90' } as const
 
 /**
  * A project's files as an IDE shows them (Theo, 2026-10-16), in the setup as in a ticket: folders that
@@ -116,7 +118,7 @@ export function Explorer({
             title={f.path}
           >
             <FileText className="size-3.5 shrink-0 text-trait" />
-            <span className={cn('min-w-0 flex-1 truncate text-foreground/90', f.mark === 'D' && 'text-muted-foreground line-through')}>{name}</span>
+            <span className={cn('min-w-0 flex-1 truncate', NAME_TEXT[f.mark])}>{name}</span>
             {f.stat && (
               <span className="shrink-0 font-mono text-note tabular-nums">
                 <span className="text-diff-ajout-texte">+{f.stat[0]}</span> <span className="text-diff-retrait-texte">−{f.stat[1]}</span>
