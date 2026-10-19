@@ -4,6 +4,7 @@ import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, 
 import { join, dirname } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
+import { foundationOf } from './foundation.js'
 
 export type { BranchDiff }
 
@@ -323,8 +324,24 @@ export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
   return []
 }
 
-/** The repo's default branch, the one tickets start from. */
+/**
+ * The branch the foundation names (`base:` in .jarvis/jarvis.yaml), when it exists here: a project whose
+ * work goes to `dev` while GitHub's default is `main` (appwin, Theo 2026-10-19). '' otherwise.
+ */
+async function foundationBase(cwd: string): Promise<{ name: string; ref: string } | null> {
+  const name = foundationOf(cwd).foundation?.base ?? ''
+  if (!name) return null
+  for (const ref of [`origin/${name}`, name]) {
+    const ok = await git(cwd, ['rev-parse', '--verify', '--quiet', ref]).then(() => true).catch(() => false)
+    if (ok) return { name, ref }
+  }
+  return null
+}
+
+/** The branch tickets start from and their PRs target: the foundation's base, else the repo's default. */
 export async function defaultBranch(cwd: string): Promise<string> {
+  const named = await foundationBase(cwd)
+  if (named) return named.name
   for (const args of [
     ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
     ['rev-parse', '--abbrev-ref', 'HEAD'],
@@ -600,6 +617,8 @@ export async function restoreTracked(cwd: string): Promise<void> {
 
 /** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
 async function baseRef(cwd: string): Promise<string> {
+  const named = await foundationBase(cwd)
+  if (named) return named.ref
   // Not `defaultBranch`: without a remote, it answers with the current branch,
   // the very one we measure.
   const remote = await git(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')

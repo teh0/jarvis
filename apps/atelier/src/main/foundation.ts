@@ -32,6 +32,8 @@ export type Foundation = {
   name: string
   /** the version of Jarvis's expectations it was written for (`jarvis:`), 1 when unsaid */
   version: number
+  /** the branch tickets start from and their PRs target (`base:`), when it isn't the repo's default one; '' otherwise */
+  base: string
   repos: FoundationRepo[]
   parts: Part[]
   figma: { name: string; url: string }[]
@@ -70,7 +72,7 @@ export function parseFoundation(text: string): Foundation {
   const figma = (Array.isArray(d['figma']) ? (d['figma'] as Record<string, unknown>[]) : [])
     .map((f) => ({ name: str(f['name']), url: str(f['url']) }))
     .filter((f) => f.url)
-  return { name: str(d['name']), version: foundationVersionOf(d['jarvis']), repos, parts, figma }
+  return { name: str(d['name']), version: foundationVersionOf(d['jarvis']), base: str(d['base']), repos, parts, figma }
 }
 
 /** The foundation of a repo (or a worktree). Null without one; an error if it's broken. */
