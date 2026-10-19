@@ -317,12 +317,9 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
           <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture')}>
-            {/* What you sent, as you saw it (Theo, 2026-10-19): its thumbnail. */}
             {item.images.length > 0 && (
-              <div className={cn('flex flex-wrap gap-1.5', item.text && 'mb-2')}>
-                {item.images.map((src, k) => (
-                  <img key={k} src={src} alt={t('chatView.images', { count: 1 })} className="max-h-40 max-w-[240px] border border-border object-contain" />
-                ))}
+              <div className={cn(item.text && 'mb-2')}>
+                <Thumbnails images={item.images} />
               </div>
             )}
             {item.text}
@@ -1212,7 +1209,7 @@ function Scene({
       b.kind === 'step'
         ? [...(b.text ? [said(b.text, size)] : []), ...work(b)]
         : b.item.kind === 'you'
-          ? [<You key={b.id} text={b.item.text} />]
+          ? [<You key={b.id} text={b.item.text} images={b.item.images} />]
           : b.item.kind === 'ai'
             ? [said(b.item, size)]
             : b.item.kind === 'question'
@@ -1247,7 +1244,7 @@ function Scene({
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
             {blocks(before, 16)}
-            {you && <You key={you.id} text={you.text} fresh={!known.has(you.id)} />}
+            {you && <You key={you.id} text={you.text} images={you.images} fresh={!known.has(you.id)} />}
             {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
@@ -1274,16 +1271,29 @@ function Scene({
  * after ChatGPT: « un décalage interne entre mon message et le sien, mais toujours sur la même
  * colonne ») — told apart from Jarvis's, which take the whole width, at a glance; no rounded bubble.
  */
-function You({ text, fresh = false }: { text: string; fresh?: boolean }): React.JSX.Element {
+function You({ text, images = [], fresh = false }: { text: string; images?: string[]; fresh?: boolean }): React.JSX.Element {
   return (
-    <p
+    <div
       className={cn(
-        'max-w-[80%] self-end bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+        'flex max-w-[80%] flex-col gap-2 self-end bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
         fresh && 'anim-arrive',
       )}
     >
-      {text}
-    </p>
+      <Thumbnails images={images} />
+      {text && <p>{text}</p>}
+    </div>
+  )
+}
+
+/** What you sent, as you saw it (Theo, 2026-10-19: « l'image n'apparaît pas »): its thumbnails. */
+function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null {
+  if (images.length === 0) return null
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {images.map((src, k) => (
+        <img key={k} src={src} alt={t('chatView.images', { count: 1 })} className="max-h-40 max-w-[240px] border border-border object-contain" />
+      ))}
+    </div>
   )
 }
 

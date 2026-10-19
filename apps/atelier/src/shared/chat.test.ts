@@ -35,7 +35,8 @@ describe('the chat, from transcript or live records', () => {
   })
 
   it('keeps the images you sent, to show them in your message (Theo, 2026-10-19: « pas de preview de l’image »)', () => {
-    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'regarde' }] } }
+    // Claude Code adds a line naming the file it kept: the thumbnail says it, the words don't repeat it.
+    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'regarde' }, { type: 'text', text: '[Image: source: /tmp/x/images/1.png, original 2700x372, displayed at 2000x276. Multiply coordinates by 1.35 to map to original image.]' }] } }
     const s = chatOf([r])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'regarde', images: ['data:image/png;base64,AAAA'] })])
   })

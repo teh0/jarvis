@@ -266,7 +266,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           call.result = AGENT_TOOLS.includes(call.name) ? reportOf(textOf(b.content)) : textOf(b.content)
           call.status = b.is_error === true ? 'error' : 'done'
         }
-      const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
+      // The line Claude Code adds to name the image it kept (« [Image: source: …] ») is the thumbnail's, not words.
+      const said = (Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content))
+        .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
+        .trim()
       const images = Array.isArray(content)
         ? (content as Json[])
             .filter((b) => b.type === 'image')
