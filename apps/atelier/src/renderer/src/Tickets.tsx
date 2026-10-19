@@ -11,6 +11,7 @@ import {
   type TicketRow,
   type TicketPhase,
 } from '../../shared/entities'
+import { useFrameShade } from './Shade'
 import { BOARD_COLUMNS, waitingOn, type BoardState, type BoardStatus } from '../../shared/board'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
@@ -183,6 +184,9 @@ export default function Tickets({
     () => (tickets ?? []).filter((t) => t.project === project.path && !releases.shipped.includes(t.id)),
     [tickets, project.path, releases.shipped],
   )
+  // The frame's terrain under the board too (Theo, 2026-10-19: « une des seules pages où on ne voit pas les
+  // cellules »): it beats while one of its tickets works, a question waits on you.
+  useFrameShade({ activity: visible.length, busy: visible.some(works), waiting: visible.some((t) => waiting.has(t.id)) })
 
   if (!tickets) return <p className="m-4 text-ui text-muted-foreground">{t('tickets.reading')}</p>
 
