@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { Check, ChevronDown, GitCompare, MessageSquare, Plus } from '@/components/design/icons'
+import { GitCompare, MessageSquare, Plus } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
@@ -37,13 +36,11 @@ let freshStarted = -1
 export default function Chat({
   projects,
   target,
-  onProject,
   onNew,
   onSession,
 }: {
   projects: Project[]
   target: DiscussionTarget | null
-  onProject: (path: string) => void
   onNew: (path: string) => void
   /** the session on screen, for the rail */
   onSession: (session: string | null) => void
@@ -149,24 +146,11 @@ export default function Chat({
     <div className={cn('flex h-full flex-col', !shaded && 'bg-surface-travail')}>
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-ui" title={t('chat.switchProject')}>
-              <ProjectIcon project={project.path} name={project.name} size={16} />
-              <span className="max-w-[200px] truncate font-medium">{project.name}</span>
-              <ChevronDown className="size-3.5 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[220px]">
-            {projects.map((p) => (
-              <DropdownMenuItem key={p.path} onSelect={() => onProject(p.path)} className="gap-2 text-ui">
-                <ProjectIcon project={p.path} name={p.name} size={16} />
-                <span className="flex-1 truncate">{p.name}</span>
-                {p.path === project.path && <Check className="size-3.5" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {/* The project is the rail's: named here, chosen there. */}
+        <span className="flex items-center gap-1.5 px-1 text-ui">
+          <ProjectIcon project={project.path} name={project.name} size={16} />
+          <span className="max-w-[200px] truncate font-medium">{project.name}</span>
+        </span>
         <span className="text-trait">/</span>
         <span className="min-w-0 truncate text-page font-medium">{title || t('chat.untitled')}</span>
         <span className="flex-1" />

@@ -151,21 +151,24 @@ export default function App(): React.JSX.Element {
   // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
   // Jarvis opens on its home: what waits on you, what moves without you (Theo, 2026-10-14).
   const [page, setPage] = useState<Page>('home')
-  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
+  // The project the rail is about: everything but the home belongs to it. Remembered.
+  const [projectPath, setProjectPath] = useState<string | null>(() => {
     try {
-      const project = localStorage.getItem('atelier.chat.project')
-      return project ? { project, session: null, fresh: false, n: 0 } : null
+      return localStorage.getItem('atelier.project')
     } catch {
       return null
     }
   })
+  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(null)
   const [discussionOnScreen, setDiscussionOnScreen] = useState<string | null>(null)
   const showDiscussion = (project: string, session: string | null, fresh = false): void => {
+    // A discussion belongs to a project: opening one moves the rail onto it.
     try {
-      localStorage.setItem('atelier.chat.project', project)
+      localStorage.setItem('atelier.project', project)
     } catch {
       /* private window: not remembered */
     }
+    setProjectPath(project)
     setCapture(null)
     setSettingsOpen(false)
     setPage('chat')
@@ -315,14 +318,6 @@ export default function App(): React.JSX.Element {
     localStorage.setItem('atelier.panneau', rightPanelOpen ? 'open' : 'closed')
   }, [railOpen, rightPanelOpen])
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
-  // The project the rail is about: everything but the home belongs to it. Remembered.
-  const [projectPath, setProjectPath] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem('atelier.project')
-    } catch {
-      return null
-    }
-  })
   const project = (projects ?? []).find((p) => p.path === projectPath) ?? (projects ?? [])[0] ?? null
   const chooseProject = (path: string): void => {
     try {
@@ -575,14 +570,7 @@ export default function App(): React.JSX.Element {
                 setCreatingTicket(true)
               }}
               onNewDiscussion={() => {
-                let last = ''
-                try {
-                  last = localStorage.getItem('atelier.chat.project') ?? ''
-                } catch {
-                  /* private window */
-                }
-                const p = (projects ?? []).find((x) => x.path === last) ?? (projects ?? [])[0]
-                if (p) showDiscussion(p.path, null, true)
+                if (project) showDiscussion(project.path, null, true)
               }}
               onOpenDiscussion={(project, session) => showDiscussion(project, session)}
             />
@@ -591,8 +579,8 @@ export default function App(): React.JSX.Element {
           {page === 'chat' && (
             <Chat
               projects={projects ?? []}
-              target={discussion}
-              onProject={(p) => showDiscussion(p, null)}
+              // The rail's project, always: its last discussion unless one was asked for in it.
+              target={discussion?.project === project?.path ? discussion : project ? { project: project.path, session: null, fresh: false, n: 0 } : null}
               onNew={(p) => showDiscussion(p, null, true)}
               onSession={setDiscussionOnScreen}
             />
