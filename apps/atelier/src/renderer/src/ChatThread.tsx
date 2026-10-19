@@ -160,9 +160,9 @@ export default function ChatThread({
     <>
       {footer ?? (
       <>
-        {status && (
+        {shownStatus && (
           <div className="px-6">
-            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{status}</div>
+            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{shownStatus}</div>
           </div>
         )}
         <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
@@ -180,6 +180,8 @@ export default function ChatThread({
 
   const links = useLinks(onOpenInside)
   const onAgent = useContext(AgentsElsewhere) ?? undefined
+  const aroundStatus = useContext(ComposerStatus)
+  const shownStatus = status ?? aroundStatus
   const ctx: Ctx = { cwd, links, chatKey, project, onAgent }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
@@ -246,6 +248,9 @@ export type Ctx = { cwd: string; links: Components; chatKey: string; project: st
 
 /** A screen that shows its subagents' work itself (a ticket's Progression): their cards in the thread lead there. */
 export const AgentsElsewhere = createContext<((callId: string) => void) | null>(null)
+
+/** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
+export const ComposerStatus = createContext<React.ReactNode>(null)
 
 /**
  * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The

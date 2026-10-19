@@ -8,10 +8,11 @@ import { StateIcon, type StateName } from '@/components/design/state'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, SubagentWork } from './ChatThread'
-import { FileReader } from './ProjectFiles'
+import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
+import { ChangesTool, FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
+import { Tab } from '@/components/design/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
   activatePane,
@@ -54,7 +55,24 @@ const storyLayout = (): Layout => ({ panes: [{ tabs: [CONVERSATION, ...STORY_DOC
  * (Tools.tsx): the progress — the request, each phase a chapter, the one at work live —, then the
  * plan, the changes, the demo, Figma, the pages and devices its sessions show.
  */
-export default function TicketStory({
+type StoryProps = Parameters<typeof TicketStoryV1>[0]
+
+/**
+ * The ticket's page. A rework is being tried (Theo, 2026-10-19: « décousu »): one path at the top, the
+ * conversation with one « À toi » box, the current phase's document on the right — on the trial
+ * Jarvis only, behind `atelier.ticketV2`, until it's seen and chosen.
+ */
+export default function TicketStory(props: StoryProps): React.JSX.Element {
+  let v2 = false
+  try {
+    v2 = localStorage.getItem('atelier.ticketV2') === '1'
+  } catch {
+    /* storage unavailable: the page as it is */
+  }
+  return v2 ? <TicketPage {...props} /> : <TicketStoryV1 {...props} />
+}
+
+function TicketStoryV1({
   chatKey,
   project,
   cwd,
@@ -518,5 +536,214 @@ function Helper({ card, work, focus, now }: { card: SubagentCard; work: Work; fo
         </div>
       )}
     </div>
+  )
+}
+
+// ── The page reworked (trial) ───────────────────────────────────────────────
+
+type Doc = 'ticket' | 'plan' | 'changes' | 'demo'
+const DOC_OF_STEP: Record<string, Doc> = { plan: 'plan', implement: 'changes', review: 'changes', demo: 'demo' }
+
+/**
+ * Three places, one role each (Theo, 2026-10-19: « ça me semble décousu »): at the top, the ticket's path
+ * — Plan, Code, Relecture, Démo, PR —, each step its state, a click opens it; in the middle, the
+ * conversation, and over its box the one thing to do now; on the right, the current step's document,
+ * following on its own — the plan, the changes, the demo —, its subagents at work in it.
+ */
+function TicketPage({
+  chatKey,
+  project,
+  cwd,
+  folder,
+  ask,
+  chapters,
+  now,
+  life,
+  plan,
+  shipped,
+  merged,
+  releaseNote,
+  demoState,
+  ship,
+  pr,
+  tools,
+  contentOf,
+  onOpenInside,
+  conversation,
+}: StoryProps): React.JSX.Element {
+  // The tools stay in the rail (a page, a device, Figma); the documents are the page's own.
+  const aside = tools.filter((x) => !isDoc(x.id))
+  useToolViews('ticket', aside)
+  useToolChanges(cwd ? { cwd } : null)
+
+  const phases = phasesOf(chapters)
+  const tasks = plan ? parsePlan(plan).tasks : []
+  const done = tasks.filter((x) => x.state === 'done').length
+  const stateOf = (p: (typeof phases)[number]): StateName => (p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state)
+  const prState: StateName = shipped || merged ? 'done' : pr ? 'active' : ship ? 'waitingOnYou' : 'pending'
+  const steps: { id: string; label: string; state: StateName; meta: string }[] = [
+    ...phases.map((p) => ({
+      id: p.step,
+      label: p.label,
+      state: stateOf(p),
+      meta: p.step === 'implement' && tasks.length ? `${done}/${tasks.length}` : p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '',
+    })),
+    { id: 'pr', label: 'PR', state: prState, meta: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '' },
+  ]
+  // The document follows the step at work; a click on the path, or a tab, takes it over.
+  const live = phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan'
+  const following: Doc = DOC_OF_STEP[live] ?? 'ticket'
+  const [picked, setPicked] = useState<Doc | null>(null)
+  const doc = picked ?? following
+  const docStep = phases.find((p) => DOC_OF_STEP[p.step] === doc && p.state === 'active') ?? phases.find((p) => p.step === live && DOC_OF_STEP[p.step] === doc)
+
+  const [focus, setFocus] = useState<string | null>(null)
+  const showAgent = (callId: string): void => {
+    const p = phases.find((x) => x.cards.some((c) => c.callId === callId))
+    if (p) setPicked(DOC_OF_STEP[p.step] ?? 'ticket')
+    setFocus(null)
+    requestAnimationFrame(() => setFocus(callId))
+  }
+  const work: Work = { chatKey, project, cwd, onOpenInside }
+
+  // The one thing to do now, over the box; nothing when nothing waits on you.
+  const toTest = life?.state === 'to_test'
+  const box: { title: string; note?: string; actions: React.ReactNode } | null = shipped
+    ? null
+    : merged
+      ? { title: t('ticketStory.v2.box.merged'), note: releaseNote, actions: null }
+      : pr
+        ? { title: t('ticketStory.v2.box.pr', { n: pr.number }), note: releaseNote, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => window.open(pr.url)}>{t('ticketStage.now.pr.open')}</Button> }
+        : ship
+          ? {
+              title: t('ticketStory.v2.box.ship'),
+              note: releaseNote || life?.note,
+              actions: (
+                <Button size="sm" className="h-7 gap-1.5" onClick={ship}>
+                  <GitPullRequest className="size-3.5" />
+                  {t('ticketCapture.pr.button')}
+                </Button>
+              ),
+            }
+          : toTest && demoState === 'passed'
+            ? {
+                title: t('ticketStory.v2.box.demoPassed'),
+                note: life?.note,
+                actions: (
+                  <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketApproveDemo(folder)}>
+                    {t('demo.toTest.approve')}
+                  </Button>
+                ),
+              }
+            : toTest && demoState === 'failed'
+              ? { title: t('ticketStory.v2.box.demoFailed'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked('demo')}>{t('ticketStory.v2.see')}</Button> }
+              : toTest
+                ? {
+                    title: t('ticketStory.v2.box.toPlay'),
+                    note: life?.note,
+                    actions: (
+                      <>
+                        <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketDemoAi(folder)}>
+                          {t('ticketStory.v2.playAi')}
+                        </Button>
+                        <Button size="sm" variant="ghost" className="h-7" onClick={() => setPicked('demo')}>
+                          {t('ticketStory.v2.playMe')}
+                        </Button>
+                      </>
+                    ),
+                  }
+                : null
+  const status = box ? (
+    <div className="flex flex-col gap-2 border border-etat-attention/40 bg-etat-attention/[0.06] px-3.5 py-2.5 text-foreground">
+      <div className="flex items-center gap-2">
+        <StateIcon state="waitingOnYou" size={12} />
+        <span className="text-ui font-medium">{box.title}</span>
+        <span className="flex-1" />
+        {box.actions}
+      </div>
+      {box.note && (
+        <p className="text-note text-muted-foreground">
+          <Inline text={box.note} />
+        </p>
+      )}
+    </div>
+  ) : null
+
+  const DOCS: { id: Doc; name: string }[] = [
+    { id: 'ticket', name: t('ticketStory.v2.docs.ticket') },
+    { id: 'plan', name: t('ticketStory.v2.docs.plan') },
+    { id: 'changes', name: t('ticketStory.v2.docs.changes') },
+    { id: 'demo', name: t('ticketStory.v2.docs.demo') },
+  ]
+
+  return (
+    <AgentsElsewhere.Provider value={showAgent}>
+      <ComposerStatus.Provider value={status}>
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+          {/* The path: where it is, at a glance; a step opens its document. */}
+          <nav className={cn('flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-4 [scrollbar-width:none]', glassClass)}>
+            {steps.map((x, k) => (
+              <div key={x.id} className="flex shrink-0 items-center gap-1">
+                {k > 0 && <span aria-hidden className="mx-1 h-px w-6 bg-border" />}
+                <button
+                  type="button"
+                  disabled={x.state === 'pending'}
+                  onClick={() => (x.id === 'pr' ? (pr ? window.open(pr.url) : undefined) : setPicked(DOC_OF_STEP[x.id] ?? 'ticket'))}
+                  className={cn(
+                    'flex h-7 items-center gap-1.5 px-2 text-ui outline-none hover:bg-accent disabled:pointer-events-none',
+                    x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground',
+                    x.id !== 'pr' && DOC_OF_STEP[x.id] === doc && 'bg-accent',
+                  )}
+                >
+                  <StateIcon state={x.state} size={12} muted={x.state === 'pending'} />
+                  <span className="font-medium">{x.label}</span>
+                  {x.meta && <span className="font-mono text-note text-muted-foreground">{x.meta}</span>}
+                </button>
+              </div>
+            ))}
+          </nav>
+
+          <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
+            <ResizablePanel id="conversation" defaultSize="52" minSize="30" className="min-h-0 min-w-0 overflow-hidden">
+              <div className="flex h-full min-h-0 flex-col">
+                {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
+              </div>
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel id="document" defaultSize="48" minSize="25" className="min-h-0 min-w-0 overflow-hidden">
+              <div className={cn('flex h-full min-h-0 flex-col border-l', glassClass)}>
+                <div className="flex h-9 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]">
+                  {DOCS.map((d) => (
+                    <Tab key={d.id} active={doc === d.id} onClick={() => setPicked(d.id)}>
+                      <span>{d.name}</span>
+                    </Tab>
+                  ))}
+                  <span className="flex-1" />
+                  {picked && picked !== following && (
+                    <button type="button" onClick={() => setPicked(null)} className="px-3 text-note text-muted-foreground hover:text-foreground">
+                      {t('ticketStory.v2.follow')}
+                    </button>
+                  )}
+                </div>
+                {/* The step's subagents at work, over its document. */}
+                {docStep && docStep.cards.length > 0 && (
+                  <div className="max-h-[45%] shrink-0 overflow-y-auto border-b px-4 py-3">
+                    <Helpers cards={docStep.cards} work={work} focus={focus} now={now} />
+                  </div>
+                )}
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                  {doc === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(doc)}
+                </div>
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
+        {aside.map((x) => (
+          <ToolPortal key={x.id} id={x.id}>
+            {contentOf(x.id)}
+          </ToolPortal>
+        ))}
+      </ComposerStatus.Provider>
+    </AgentsElsewhere.Provider>
   )
 }

@@ -1453,6 +1453,23 @@
     "progress": "Progression",
     "helpersDone_one": "1 sous-agent terminé",
     "helpersDone_other": "{{count}} sous-agents terminés",
+    "v2": {
+      "inProd": "en prod",
+      "merged": "fusionnée",
+      "see": "Voir",
+      "follow": "Suivre l'étape en cours",
+      "playAi": "Faire jouer par l'IA",
+      "playMe": "Je la joue",
+      "box": {
+        "toPlay": "À toi : la démo est à jouer",
+        "demoPassed": "À toi : la démo IA est passée, valide-la",
+        "demoFailed": "La démo a échoué",
+        "ship": "À toi : prêt pour la PR",
+        "pr": "La PR #{{n}} est ouverte : à relire et fusionner",
+        "merged": "Fusionné : il part en prod avec la prochaine livraison"
+      },
+      "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }
+    },
     "outcome": {
       "plan_one": "{{count}} tâche",
       "plan_other": "{{count}} tâches",
