@@ -1673,6 +1673,8 @@ app.whenReady().then(() => {
     const dir = setupDirOf(project)
     return dir && existsSync(dir) ? repo.folderFiles(dir) : []
   })
+  /** Any folder of a project as an IDE shows it (the Fichiers tool): every file, its git mark, its time. */
+  ipcMain.handle('repo:files', async (_e, cwd: string) => (cwd && existsSync(cwd) ? repo.folderFiles(cwd, 20000) : []))
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())

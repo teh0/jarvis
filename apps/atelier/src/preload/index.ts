@@ -517,6 +517,8 @@ const atelier = {
     lastCommitAt: string | null
   } | null> => ipcRenderer.invoke('repo:branch', cwd),
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
+  /** A folder's files as an IDE shows them: the Fichiers tool. */
+  repoFiles: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('repo:files', cwd),
   repoBranchDiff: (cwd: string, range?: DiffRange): Promise<BranchDiff | null> =>
     ipcRenderer.invoke('repo:branchDiff', cwd, range),
   /** A file's diff, read when it's expanded. */

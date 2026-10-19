@@ -392,7 +392,13 @@
     "startAndroid": "Android",
     "byJarvis": "Ouvert par Jarvis",
     "rail": "Outils",
-    "changes": "Modifs"
+    "changes": "Modifs",
+    "files": "Fichiers"
+  },
+  "files": {
+    "back": "Revenir aux fichiers",
+    "changed_one": "{{count}} modifié",
+    "changed_other": "{{count}} modifiés"
   },
   "discussions": {
     "delete": "Supprimer la discussion",

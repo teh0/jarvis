@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, FileText, Folder } from '@/components/design/icons'
+import { ArrowLeft, ChevronRight, FileText, Folder } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import StackLogo, { hasLogo } from './StackLogo'
@@ -26,6 +26,7 @@ export function Explorer({
   summary,
   empty,
   words,
+  closed = false,
   open: opened,
   onOpen,
 }: {
@@ -37,6 +38,8 @@ export function Explorer({
   empty: string
   /** the session's words, by a folder's full path */
   words?: Map<string, { note: string; stack: string }>
+  /** folders start folded (a whole project), rather than open (a setup's few files) */
+  closed?: boolean
   /** the file open beside */
   open?: string | null
   onOpen?: (path: string) => void
@@ -66,7 +69,8 @@ export function Explorer({
     ...[...d.dirs.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
       .flatMap((sub) => {
-        const open = !folded.has(sub.path)
+        // `folded` holds the folders turned from their default: open, or folded for a whole project.
+        const open = closed ? folded.has(sub.path) : !folded.has(sub.path)
         const w = words?.get(sub.path)
         return [
           <button
@@ -124,6 +128,46 @@ export function Explorer({
   )
 }
 
+/**
+ * The Fichiers tool (Theo, 2026-10-19: « un aperçu des fichiers dans mon projet »): the folder the
+ * screen in front works in, as an IDE's project view — folded at first, a file read in place, back to
+ * the tree by the arrow.
+ */
+export function FilesTool({ cwd }: { cwd: string }): React.JSX.Element {
+  const [files, setFiles] = useState<FolderFile[]>([])
+  const [open, setOpen] = useState<string | null>(null)
+  useEffect(() => {
+    setOpen(null)
+    const read = (): void => void window.atelier.repoFiles(cwd).then(setFiles).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 4000)
+    return () => clearInterval(timer)
+  }, [cwd])
+  if (open)
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <FileReader cwd={cwd} path={open} mark={files.find((f) => f.path === open)?.mark ?? ''} onBack={() => setOpen(null)} />
+      </div>
+    )
+  const changed = files.filter((f) => f.mark).length
+  return (
+    <Explorer
+      files={files}
+      title={cwd.split('/').pop() ?? cwd}
+      summary={
+        <>
+          <span className="font-mono text-muted-foreground tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
+          {changed > 0 && <span className="font-mono text-etat-attention-texte/80">{t('files.changed', { count: changed })}</span>}
+        </>
+      }
+      empty={t('setupView.emptyFolder')}
+      closed
+      open={open}
+      onOpen={setOpen}
+    />
+  )
+}
+
 /** Unchanged lines kept around a change; a longer run of unchanged lines folds. */
 const AROUND = 4
 
@@ -136,7 +180,21 @@ type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[]
  * red removed, the removed lines kept faint in place —; long stretches unchanged fold into one line you
  * open. `against`: since its last commit (`travail`), or since the branch left its base (`branche`).
  */
-export function FileReader({ cwd, path, against = 'travail' }: { cwd: string; path: string; against?: 'branche' | 'travail' }): React.JSX.Element {
+export function FileReader({
+  cwd,
+  path,
+  against = 'travail',
+  mark,
+  onBack,
+}: {
+  cwd: string
+  path: string
+  against?: 'branche' | 'travail'
+  /** its git mark, when known (the Fichiers tool): an unchanged file reads as itself, not as « new » */
+  mark?: FolderFile['mark']
+  /** back to the tree: an arrow before its name */
+  onBack?: () => void
+}): React.JSX.Element {
   const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)
   const [opened, setOpened] = useState<Set<number>>(new Set())
   const { defaultEditor } = useEditors()
@@ -194,12 +252,17 @@ export function FileReader({ cwd, path, against = 'travail' }: { cwd: string; pa
   const dir = path.split('/').slice(0, -1).join('/')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] px-4 text-note">
+      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] text-note', onBack ? 'pr-4 pl-2' : 'px-4')}>
+        {onBack && (
+          <button type="button" onClick={onBack} className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title={t('files.back')} aria-label={t('files.back')}>
+            <ArrowLeft className="size-3.5" />
+          </button>
+        )}
         <span className="min-w-0 flex-1 truncate font-mono">
           {dir && <span className="text-muted-foreground">{dir}/</span>}
           {path.split('/').pop()}
         </span>
-        {fresh ? (
+        {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
           <span className="text-etat-succes-texte">{t('fileReader.new')}</span>
         ) : (
           <span className="font-mono tabular-nums">
