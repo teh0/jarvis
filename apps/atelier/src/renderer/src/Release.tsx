@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -29,7 +29,8 @@ import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/setting
 import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
 import { Beat } from './TicketStory'
-import QuestionDialog from './QuestionDialog'
+import { ShadeLayer, useFrameShade } from './Shade'
+import { glassClass } from '@/components/ui/card'
 import type { DiffRange } from '../../shared/types'
 
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
@@ -45,20 +46,29 @@ const clock = (iso?: string): string =>
  * session in the chat. Everything drawn is what the session declared with `release_progress`:
  * the screen computes nothing.
  */
-export default function Release({
-  id,
-  projects,
-  tickets,
-  onClose,
-  onOpenTicket,
-}: {
+type ReleaseProps = {
   id: number
   projects: Project[]
   tickets: TicketRow[]
   onClose: () => void
   /** a ticket of the release clicked: its page */
   onOpenTicket: (t: TicketRow) => void
-}): React.JSX.Element {
+}
+
+/**
+ * A release, over the page in the frame's terrain, as a ticket or the factory (Theo, 2026-10-19: « du
+ * gros legacy en termes d'UI »): its session in the middle, its questions in the thread, its views in
+ * the tool area. Its hooks live inside its layer: declared outside, its views counted as covered.
+ */
+export default function Release(props: ReleaseProps): React.JSX.Element {
+  return (
+    <ShadeLayer className="absolute inset-0 z-30 flex flex-col">
+      <ReleaseScreen {...props} />
+    </ShadeLayer>
+  )
+}
+
+function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: ReleaseProps): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
   // Its side views in the tool area every screen shares (Tools.tsx): the drawing, its tickets, what it
   // brings to main, the recap; its session in the middle. It has its own pages there, as a ticket has.
@@ -108,37 +118,15 @@ export default function Release({
     })
   }, [draftFolder])
 
-  // A question that arrives opens by itself, once, as on a ticket: the release waits on you, no need
-  // to look for it. Closed with « Plus tard », it stays in the chat until the next one.
-  const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
-  const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
-  const shownAsks = useRef(new Set<string>())
-  useEffect(() => {
-    if (openAsk) return
-    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
-    if (!fresh) return
-    shownAsks.current.add(fresh.qid)
-    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
-    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
-  }, [asks, openAsk, answers])
-  /** A complete round goes out on its own: the session is waiting, there is nothing to confirm. */
-  const sendAnswers = (a: Ask, r: Record<number, string>): void => {
-    const text = a.questions.map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`).join('\n\n')
-    void window.atelier.replyAsk(draftFolder, a.qid, text)
-    setAsks((x) => x.filter((y) => y.qid !== a.qid))
-    setAnswers((m) => {
-      const n = { ...m }
-      delete n[a.qid]
-      return n
-    })
-  }
+  const pendingAsk = asks[0] ?? null
+  const shipping = l ? tickets.filter((ticket) => l.tickets.includes(ticket.id)) : []
+  // The terrain beats while it works, glows while it waits on you.
+  useFrameShade(l ? { activity: shipping.length, busy: l.state === 'running' && l.alive && !pendingAsk, waiting: pendingAsk !== null } : null)
 
-  if (!l) return <div className="absolute inset-0 z-30 bg-surface-travail" />
+  if (!l) return <></>
 
   const project = projects.find((p) => p.path === l.project)
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
-  const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
-  const pendingAsk = asks[0] ?? null
   // Each in its tab, in halves like a ticket's (Theo, 2026-10-14): the drawing (dimmed while there is
   // nothing to draw — a release from before release_progress), its tickets, what it brings to main,
   // the recap (dimmed until written), and the session.
@@ -181,7 +169,7 @@ export default function Release({
   }
   // The session, in the middle: what it says and does, its questions in the thread.
   const session = (
-    <div className="min-h-0 flex-1 bg-surface-panneau">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ChatThread
         key={l.alive ? 'live' : 'closed'}
         chatKey={RELEASE_TERMINAL_KEY(id)}
@@ -191,6 +179,7 @@ export default function Release({
         ask={pendingAsk}
         closed={l.session}
         onOpenInside={(u) => tools.openUrl(u)}
+        scene
         footer={
           l.alive ? undefined : (
             <div className="flex flex-col items-start gap-2 border-t p-3">
@@ -209,8 +198,8 @@ export default function Release({
     </div>
   )
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+    <>
+      <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b px-3', glassClass)}>
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>
@@ -224,7 +213,6 @@ export default function Release({
             {t('releaseView.stop')}
           </Button>
         )}
-        <ToolButtons />
       </div>
       <div className="flex min-h-0 flex-1 flex-col">{session}</div>
       <ToolPortal id="progress">
@@ -237,34 +225,7 @@ export default function Release({
         </ToolPortal>
       ))}
 
-      {/* One question, alone, with all the room; keeping an answer opens the next one of the round. */}
-      {openAsk &&
-        (() => {
-          const a = asks.find((x) => x.qid === openAsk.qid)
-          const q = a?.questions[openAsk.i]
-          if (!a || !q) return null
-          return (
-            <QuestionDialog
-              key={`${a.qid}:${openAsk.i}`}
-              q={q}
-              position={openAsk.i + 1}
-              total={a.questions.length}
-              answer={answers[a.qid]?.[openAsk.i] ?? ''}
-              onAnswer={(r) => {
-                const soFar = { ...(answers[a.qid] ?? {}), [openAsk.i]: r }
-                setAnswers((x) => ({ ...x, [a.qid]: soFar }))
-                const next = a.questions.findIndex((_, i) => !soFar[i])
-                if (next >= 0) setTimeout(() => setOpenAsk({ qid: a.qid, i: next }), 0)
-                else {
-                  setOpenAsk(null)
-                  sendAnswers(a, soFar)
-                }
-              }}
-              onClose={() => setOpenAsk(null)}
-            />
-          )
-        })()}
-    </div>
+    </>
   )
 }
 
