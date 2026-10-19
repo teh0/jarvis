@@ -5,13 +5,29 @@ import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { ChevronRight, FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components/design/icons'
+import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, SubagentWork } from './ChatThread'
 import { FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
-import { Tab } from '@/components/design/tabs'
+import { TabPane, type MenuEntry, type ViewDef } from './Dock'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import {
+  activatePane,
+  closable,
+  closeView,
+  moveToOtherPane,
+  openView,
+  openViews,
+  placeView,
+  readLayout,
+  resizePanes,
+  splitView,
+  toggleSplit,
+  type Layout,
+  type View,
+} from '../../shared/layout'
 import { Frame } from '@/components/design/frame'
 import { Inline } from './AskView'
 import { phasesOf } from './TicketStage'
@@ -26,6 +42,9 @@ type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: 
  */
 export const STORY_DOCS = ['ticket', 'plan', 'demo'] as const
 const isDoc = (id: string): boolean => (STORY_DOCS as readonly string[]).includes(id)
+const CONVERSATION = 'conversation'
+/** The conversation in front, the documents beside it, one pane. */
+const storyLayout = (): Layout => ({ panes: [{ tabs: [CONVERSATION, ...STORY_DOCS], active: CONVERSATION }], focus: 0, size: 50, closed: [], known: [] })
 
 /**
  * A ticket as an IDE (Theo, 2026-10-17, after IntelliJ): at the left, the files the ticket changed, as
@@ -84,33 +103,46 @@ export default function TicketStory({
   /** the session's conversation, opening which resumes it; null without one: it's read from its transcript */
   conversation: React.ReactNode
 }): React.JSX.Element {
-  // The files opened in the middle, in their order; the one in front is `drawer`.
-  const [tabs, setTabs] = useState<string[]>([])
-  useEffect(() => {
-    if (drawer?.startsWith('file:') && !tabs.includes(drawer)) setTabs((x) => [...x, drawer])
-  }, [drawer, tabs])
-  const close = (id: string): void => {
-    const k = tabs.indexOf(id)
-    const rest = tabs.filter((x) => x !== id)
-    setTabs(rest)
-    if (drawer === id) onDrawer(rest[k - 1] ?? rest[k] ?? null)
-  }
-
   // Its side views, in the tool area: the progress first, open the first time the ticket is — or the
   // one it was opened for.
   const area = useTools()
   const docs = tools.filter((x) => isDoc(x.id))
   const aside = tools.filter((x) => !isDoc(x.id))
   useToolViews('ticket', [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }, ...aside])
-  // A document stays mounted once opened: the demo keeps its run, the plan its place.
-  const [seen, setSeen] = useState<Set<string>>(new Set())
+
+  // The middle: the conversation and the ticket's documents in tabs, one pane or two side by side, a
+  // tab dragged from one to the other (Theo, 2026-10-19: « comme à l'époque ») — shared/layout.ts, the
+  // bench's own; remembered per ticket.
+  const layoutKey = `atelier.story.${folder}`
+  const [disp, setDisp] = useState<Layout>(() => {
+    try {
+      const saved = localStorage.getItem(layoutKey)
+      if (saved) return readLayout(saved)
+    } catch {
+      /* storage unavailable: the default layout */
+    }
+    return storyLayout()
+  })
   useEffect(() => {
-    if (drawer && isDoc(drawer) && !seen.has(drawer)) setSeen((x) => new Set([...x, drawer]))
-  }, [drawer, seen])
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(disp))
+    } catch {
+      /* this opening only */
+    }
+  }, [layoutKey, disp])
+  const [dragging, setDragging] = useState(false)
+  const exists = (v: View): boolean => v === CONVERSATION || v.startsWith('file:') || docs.some((d) => d.id === v)
+  // A document or a file asked from elsewhere (Progression, the demo's banner, a link): shown where it is,
+  // or opened in the pane that has focus.
+  useEffect(() => {
+    if (!drawer) return
+    setDisp((d) => openView(d, drawer))
+    onDrawer(null)
+  }, [drawer])
   // Modifs, the project's tool, reads the ticket's worktree while it's in front.
   useToolChanges(cwd ? { cwd } : null)
   useEffect(() => {
-    if (firstView && isDoc(firstView)) onDrawer(firstView)
+    if (firstView && isDoc(firstView)) setDisp((d) => openView(d, firstView))
     if (firstView && !isDoc(firstView)) area.reveal(firstView)
     else area.revealFirst('progress')
   }, [])
@@ -122,7 +154,8 @@ export default function TicketStory({
     known.current = new Set(ids)
   })
   /** A view asked from the progress or the conversation: a file or a document in the middle, the rest in the area. */
-  const open = (id: string | null): void => (id === null || id.startsWith('file:') || isDoc(id) ? onDrawer(id) : area.reveal(id))
+  const open = (id: string | null): void =>
+    id === null ? setDisp((d) => openView(d, CONVERSATION)) : id.startsWith('file:') || isDoc(id) ? setDisp((d) => openView(d, id)) : area.reveal(id)
   // A subagent's card in the conversation: its work is in Progression, open and in view.
   const [focus, setFocus] = useState<string | null>(null)
   const showAgent = (callId: string): void => {
@@ -131,45 +164,80 @@ export default function TicketStory({
     area.reveal('progress')
   }
 
+  const defOf = (v: View): ViewDef => {
+    if (v === CONVERSATION) return { id: v, name: t('setupView.conversation'), Icon: MessagesSquare, category: 'document', keepMounted: true }
+    if (v.startsWith('file:')) return { id: v, name: v.slice(5).split('/').pop() ?? v, Icon: FileText, category: 'tool', keepMounted: true }
+    const d = docs.find((x) => x.id === v)
+    return { id: v, name: d?.name ?? v, Icon: d?.Icon ?? FileText, category: 'document', keepMounted: true }
+  }
+  const contentOfView = (v: View): React.ReactNode => {
+    if (v === CONVERSATION) return conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />
+    if (v.startsWith('file:'))
+      return (
+        <div className="flex min-h-0 flex-1 flex-col bg-background">
+          <FileReader cwd={cwd} path={v.slice(5)} against="branche" />
+        </div>
+      )
+    return contentOf(v)
+  }
+  const menuOf = (v: View): MenuEntry[][] => [
+    [{ key: 'close', name: t('ticketCapture.close'), Icon: X, disabled: v === CONVERSATION || !closable(disp, v), run: () => setDisp((d) => closeView(d, v)) }],
+    disp.panes.length === 2
+      ? [
+          { key: 'move', name: t('ticketCapture.menu.moveToOther'), Icon: ArrowLeftRight, run: () => setDisp((d) => moveToOtherPane(d, v)) },
+          { key: 'merge', name: t('ticketCapture.menu.merge'), Icon: Square, run: () => setDisp(toggleSplit) },
+        ]
+      : [{ key: 'split', name: t('ticketCapture.splitRight'), Icon: Columns2, disabled: splitView(disp, v, 'right') === disp, run: () => setDisp((d) => splitView(d, v, 'right')) }],
+  ]
+  const allViews = [CONVERSATION, ...docs.map((d) => d.id)].map(defOf)
+  const openSet = new Set(openViews(disp))
+  const pane = (i: number): React.ReactNode => (
+    <TabPane
+      pane={disp.panes[i]}
+      focus={disp.focus === i}
+      isSplit={disp.panes.length === 2}
+      defs={defOf}
+      allViews={allViews}
+      openViews={openSet}
+      closable={(v) => v !== CONVERSATION && closable(disp, v)}
+      dragging={dragging}
+      setDragging={setDragging}
+      activate={(v) => setDisp((d) => activatePane(d, i, v))}
+      open={(v) => setDisp((d) => openView(d, v, i))}
+      close={(v) => setDisp((d) => closeView(d, v))}
+      place={(v, k) => setDisp((d) => placeView(d, v, i, k))}
+      split={(v, side) => setDisp((d) => splitView(d, v, side))}
+      toggleSplit={() => setDisp(toggleSplit)}
+      reset={() => setDisp(storyLayout())}
+      menu={menuOf}
+      content={(v) => (exists(v) ? contentOfView(v) : null)}
+    />
+  )
+
   return (
     <AgentsElsewhere.Provider value={showAgent}>
     <div className="relative flex min-h-0 flex-1">
-      {/* The tabs: the conversation first, always there; the ticket's documents; then the files opened. */}
-      <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
-        <div className={cn('flex h-9 shrink-0 items-stretch overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]', glassClass)}>
-          <Tab active={drawer === null} onClick={() => onDrawer(null)}>
-            <MessagesSquare className="size-3.5" />
-            <span>{t('setupView.conversation')}</span>
-          </Tab>
-          {docs.map((d) => (
-            <Tab key={d.id} active={drawer === d.id} onClick={() => onDrawer(d.id)}>
-              <d.Icon className="size-3.5" />
-              <span>{d.name}</span>
-            </Tab>
-          ))}
-          {tabs.map((id) => (
-            <Tab key={id} active={drawer === id} onClick={() => onDrawer(id)} onClose={() => close(id)}>
-              <FileText className="size-3.5" />
-              <span className="font-mono">{id.slice(5).split('/').pop() ?? id}</span>
-            </Tab>
-          ))}
-        </div>
-        <div className="relative flex min-h-0 flex-1 flex-col">
-          <div className={cn('flex min-h-0 flex-1 flex-col', drawer !== null && 'hidden')}>
-            {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
-          </div>
-          {docs.filter((d) => seen.has(d.id)).map((d) => (
-            <div key={d.id} className={cn('flex min-h-0 flex-1 flex-col', drawer !== d.id && 'hidden')}>
-              {contentOf(d.id)}
-            </div>
-          ))}
-          {/* Every file opened stays mounted: it keeps its place. */}
-          {tabs.map((id) => (
-            <div key={id} className={cn('flex min-h-0 flex-1 flex-col bg-background', drawer !== id && 'hidden')}>
-              <FileReader cwd={cwd} path={id.slice(5)} against="branche" />
-            </div>
-          ))}
-        </div>
+      {/* The middle: one pane, or two side by side. */}
+      <main className={cn('relative z-10 flex min-h-0 min-w-0 flex-1 flex-col', glassClass)}>
+        <ResizablePanelGroup
+          orientation="horizontal"
+          className="min-h-0 min-w-0 flex-1"
+          onLayoutChanged={(l, meta) => {
+            if (meta.isUserInteraction && typeof l.gauche === 'number' && disp.panes.length === 2) setDisp((d) => resizePanes(d, l.gauche))
+          }}
+        >
+          <ResizablePanel id="gauche" defaultSize={disp.panes.length === 2 ? String(disp.size) : '100'} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
+            {pane(0)}
+          </ResizablePanel>
+          {disp.panes.length === 2 && (
+            <>
+              <ResizableHandle />
+              <ResizablePanel id="droite" defaultSize={String(100 - disp.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
+                {pane(1)}
+              </ResizablePanel>
+            </>
+          )}
+        </ResizablePanelGroup>
       </main>
 
       <ToolPortal id="progress">

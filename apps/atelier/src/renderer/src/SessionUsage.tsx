@@ -88,7 +88,7 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
   if (!usage || usage.total <= 0) return null
   const fresh = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
   return (
-    <div className="flex h-8 items-center justify-end gap-3 font-mono text-note text-muted-foreground tabular-nums">
+    <div className="flex min-h-8 flex-wrap items-center justify-end gap-x-3 font-mono text-note whitespace-nowrap text-muted-foreground tabular-nums">
       <span
         title={t('sessionUsage.tokensTitle', {
           main: formatTokens(fresh(usage.main)),
