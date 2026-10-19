@@ -2365,6 +2365,8 @@ app.whenReady().then(() => {
     const ended = (code: number): void => {
       resumedReleases.delete(id)
       draft.clearSecretsFile(releaseFolderId)
+      // Cut by Jarvis closing: the release goes on at the next launch, its view resumes it.
+      if (quitting) return
       closeOutRelease(id, tr('main.release.sessionEnded'))
       toAllWindows('term:onExit', key, code)
     }
@@ -3159,9 +3161,12 @@ app.whenReady().then(() => {
 
 /** Stops following the captures (its Spotlight query, the clipboard's script): on quit. */
 let stopScreenshots = (): void => {}
+/** Jarvis is closing: a session that ends now was cut by it, not finished — its release stays running. */
+let quitting = false
 
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
+  quitting = true
   stopScreenshots()
   stopDevices()
   // Close the rows BEFORE killing the terminals: `close` cuts the exit
