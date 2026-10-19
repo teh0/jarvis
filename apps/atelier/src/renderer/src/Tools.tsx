@@ -404,7 +404,7 @@ export function ToolArea(): React.JSX.Element {
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
 
   return (
-    <aside style={{ width: wide ? '60%' : width }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l', shaded ? glassClass : 'bg-surface-panneau', !tools.open && 'hidden')}>
+    <aside style={{ width: wide ? '60%' : `min(${width}px, 55%)` }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l', shaded ? glassClass : 'bg-surface-panneau', !tools.open && 'hidden')}>
       <div className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize" onPointerDown={drag} />
       {/* A page under the pointer would swallow the drag. */}
       {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
