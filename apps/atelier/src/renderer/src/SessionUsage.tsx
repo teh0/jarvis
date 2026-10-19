@@ -77,6 +77,33 @@ export function useSessionUsage(session: string): SessionUsage | null {
   return c
 }
 
+/**
+ * A discussion's spend, one line under its composer (Theo, 2026-10-19): the tokens it consumed,
+ * subagents included, what the API would have billed, and its context window — the same numbers as
+ * a ticket's, in the same words.
+ */
+export function DiscussionUsage({ session }: { session: string }): React.JSX.Element | null {
+  const usage = useSessionUsage(session)
+  const c = useContextWindow(session)
+  if (!usage || usage.total <= 0) return null
+  const fresh = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
+  return (
+    <div className="flex h-8 items-center justify-end gap-3 font-mono text-note text-muted-foreground tabular-nums">
+      <span
+        title={t('sessionUsage.tokensTitle', {
+          main: formatTokens(fresh(usage.main)),
+          sub: formatTokens(fresh(usage.subagents)),
+          cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead),
+        })}
+      >
+        {t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}
+      </span>
+      {c && c.cost > 0 && <span title={t('sessionUsage.ifApi')}>{dollars(c.cost)}</span>}
+      <ContextGauge c={c} />
+    </div>
+  )
+}
+
 /** What the API would have billed: "1,74 $". */
 export const dollars = (n: number): string =>
   `${n.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`

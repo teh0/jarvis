@@ -55,6 +55,7 @@ export default function ChatThread({
   closed = '',
   footer,
   status,
+  below,
   kept = [],
   onSend,
   scene = false,
@@ -77,6 +78,8 @@ export default function ChatThread({
   footer?: React.ReactNode
   /** one line above the composer: where the session stands (asleep, say) */
   status?: React.ReactNode
+  /** one line under the composer: what the session has spent (a discussion's tokens) */
+  below?: React.ReactNode
   /** questions it asked without waiting (ask wait: false): cards at the end; the composer still talks to it */
   kept?: Ask[]
   /** where a message goes instead of the live chat: a session asleep is woken with it */
@@ -144,6 +147,11 @@ export default function ChatThread({
           </div>
         )}
         <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
+        {below && (
+          <div className="px-6">
+            <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{below}</div>
+          </div>
+        )}
       </>
     )
 

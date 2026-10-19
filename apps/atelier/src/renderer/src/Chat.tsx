@@ -11,6 +11,7 @@ import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolButtons, useToolChanges, useTools } from './Tools'
+import { DiscussionUsage } from './SessionUsage'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 
@@ -119,6 +120,7 @@ export default function Chat({
           folder={d.folder}
           ask={pendingAsk ?? null}
           onOpenInside={openInside}
+          below={<DiscussionUsage session={d.session} />}
           scene
         />
       ) : d?.alive ? (

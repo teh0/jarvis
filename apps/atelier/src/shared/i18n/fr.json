@@ -1100,7 +1100,9 @@
     "gaugeTitle": "Fenêtre de contexte : {{percent}} % rempli — détail",
     "gauge": "contexte {{used}} / {{size}}",
     "context": "Contexte",
-    "ifApi": "Si c'était l'API"
+    "ifApi": "Si c'était l'API",
+    "tokens": "{{tokens}} jetons",
+    "tokensTitle": "{{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
   },
   "app": {
     "appName": "Jarvis",
