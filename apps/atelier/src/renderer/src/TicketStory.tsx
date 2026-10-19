@@ -479,9 +479,11 @@ type Work = { chatKey: string; project: string; cwd: string; onOpenInside: (url:
  * ones at work, open as they go; the finished ones behind one line, opened on a click — or by itself
  * when the conversation asks for one of them.
  */
-function Helpers({ cards, work, focus, now }: { cards: SubagentCard[]; work: Work; focus: string | null; now: number }): React.JSX.Element {
-  const running = cards.filter((c) => c.endedAt === null)
-  const done = cards.filter((c) => c.endedAt !== null)
+function Helpers({ cards, work, focus, now, cut = false }: { cards: SubagentCard[]; work: Work; focus: string | null; now: number; /** its session is cut: none of them works any more */ cut?: boolean }): React.JSX.Element {
+  // Its session cut off, a subagent never gave its end: it died with it, it doesn't work for ever.
+  const shown = cut ? cards.map((c) => (c.endedAt === null ? { ...c, endedAt: c.startedAt, status: c.status || t('ticketStory.v2.cut') } : c)) : cards
+  const running = shown.filter((c) => c.endedAt === null)
+  const done = shown.filter((c) => c.endedAt !== null)
   const [open, setOpen] = useState(false)
   useEffect(() => {
     if (focus && done.some((c) => c.callId === focus)) setOpen(true)
@@ -609,7 +611,7 @@ function TicketPage({
       id: p.step,
       label: p.label,
       state: stateOf(p),
-      meta: p.step === 'implement' && tasks.length ? `${done}/${tasks.length}` : p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '',
+      meta: p.step === 'implement' && p.state !== 'pending' && tasks.length ? `${done}/${tasks.length}` : p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '',
     })),
     { id: 'pr', label: 'PR', state: prState, meta: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '' },
   ]
@@ -778,7 +780,7 @@ function TicketPage({
                   <>
                     {sideStep && sideStep.cards.length > 0 && (
                       <div className="max-h-[45%] shrink-0 overflow-y-auto border-b px-4 py-3">
-                        <Helpers cards={sideStep.cards} work={work} focus={focus} now={now} />
+                        <Helpers cards={sideStep.cards} work={work} focus={focus} now={now} cut={interrupted} />
                       </div>
                     )}
                     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -816,9 +818,19 @@ function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: stri
         ) : (
           <ol className={cn('flex flex-col', cardClass)}>
             {tasks.map((x) => (
-              <li key={x.n} className="anim-arrive flex items-center gap-3 border-b border-border/60 px-4 py-2.5 text-ui last:border-b-0">
-                <span className="w-5 font-mono text-note text-muted-foreground">{x.n}</span>
-                <span className="min-w-0 flex-1">{x.title}</span>
+              <li key={x.n} className="anim-arrive flex items-start gap-3 border-b border-border/60 px-4 py-2.5 text-ui last:border-b-0">
+                <span className="w-5 pt-px font-mono text-note text-muted-foreground">{x.n}</span>
+                {/* What you'll see working once it's done: the task in your words; its title in a builder's under it. */}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-foreground">
+                    <Inline text={x.shows || x.title} />
+                  </span>
+                  {x.shows && (
+                    <span className="truncate text-note text-muted-foreground">
+                      <Inline text={x.title} />
+                    </span>
+                  )}
+                </span>
               </li>
             ))}
           </ol>

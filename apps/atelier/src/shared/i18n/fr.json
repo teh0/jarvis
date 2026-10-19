@@ -1467,6 +1467,7 @@
       "merged": "fusionnée",
       "see": "Voir",
       "now": "Maintenant",
+      "cut": "arrêté avec la session",
       "question": "Jarvis te pose une question",
       "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "files": "Les fichiers, en direct", "demo": "Le test, en direct" },
       "resume": "Reprendre",

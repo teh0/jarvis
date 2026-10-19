@@ -65,7 +65,7 @@ A wide mechanical change goes new-beside-old, callers in batches, old removed. A
 task, a small feature one or two; each fits one fresh session.
 
 ````markdown
-### Task N: <what works when it's done, in a few words>
+### Task N: <what works when it's done, in a few words — the product's, readable by the person: no file, queue or field name>
 
 **You'll see:** <what a person sees working, in one sentence>
 **Blocked by:** <Task M>, or none
