@@ -1462,6 +1462,8 @@
       "inProd": "en prod",
       "merged": "fusionnée",
       "see": "Voir",
+      "more": "Lire la suite",
+      "less": "Replier",
       "follow": "Suivre l'étape en cours",
       "playAi": "Tester avec l'IA",
       "playMe": "Je teste moi-même",
@@ -1469,6 +1471,8 @@
         "toPlay": "À toi : le ticket est à tester",
         "demoPassed": "À toi : la démo IA est passée, valide-la",
         "demoFailed": "La démo a échoué",
+        "demoBlocked": "La démo est bloquée",
+        "waiting": "À toi : la session t'attend",
         "ship": "À toi : prêt pour la PR",
         "pr": "La PR #{{n}} est ouverte : à relire et fusionner",
         "merged": "Fusionné : il part en prod avec la prochaine livraison"

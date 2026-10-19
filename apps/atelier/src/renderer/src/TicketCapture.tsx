@@ -70,7 +70,6 @@ import { splitLiveAsks } from '../../shared/questions'
 import { Copyable, Ident, Shortcut } from '@/components/design/misc'
 import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
 import { StageProgress } from '@/components/design/progress'
-import { Banner } from '@/components/design/banner'
 import { PropertyGroup, Property } from '@/components/design/properties'
 import { TypeIcon } from '@/components/design/type'
 import { OpenWithItems } from '@/components/design/openWith'
@@ -736,21 +735,6 @@ export default function TicketCapture({
   /** What is already answered in a turn. */
   const answered = (qid: string): Record<number, string> => answers[qid] ?? {}
 
-  /** A complete turn sends itself: the agent is waiting, there is nothing to confirm. */
-  const sendAnswers = (a: Ask): void => {
-    if (!id) return
-    const r = answered(a.qid)
-    const text = a.questions
-      .map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`)
-      .join('\n\n')
-    void window.atelier.replyAsk(id, a.qid, text)
-    setAsks((l) => l.filter((x) => x.qid !== a.qid))
-    setAnswers((m) => {
-      const n = { ...m }
-      delete n[a.qid]
-      return n
-    })
-  }
 
   /** Show or hide the session block, for as long as we stay on it. */
   const toggleSession = (): void => setSessionVisible((v) => !v)
@@ -1011,80 +995,10 @@ export default function TicketCapture({
     </Button>
   )
 
-  // ── The questions: a banner below the header, wherever you are ────────────
+  // ── The questions: cards in the conversation; ⌘K and the header count them ──
   const turn = asks[0]
   const questionCount = asks.reduce((n, a) => n + a.questions.length, 0)
-  const answeredInTurn = turn ? turn.questions.filter((_, i) => answered(turn.qid)[i]).length : 0
-  const turnComplete = !!turn && answeredInTurn === turn.questions.length
   const nextQuestion = turn ? turn.questions.findIndex((_, i) => !answered(turn.qid)[i]) : -1
-  const banner = turn ? (
-    <Banner
-      title={t('ticketCapture.questions.waiting', { count: questionCount })}
-      detail={
-        turnComplete
-          ? t('ticketCapture.questions.allAnswered')
-          : (turn.questions[nextQuestion]?.question ?? '') +
-            (turn.questions.length > 1
-              ? ' ' + t('ticketCapture.questions.progress', { answered: answeredInTurn, total: turn.questions.length })
-              : '')
-      }
-      action={
-        turnComplete ? (
-          <Button size="sm" className="h-7" onClick={() => sendAnswers(turn)}>
-            {t('ticketCapture.questions.send')}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7"
-            onClick={() => setOpenAsk({ qid: turn.qid, i: Math.max(0, nextQuestion) })}
-          >
-            {t('ticketCapture.questions.answer')}
-          </Button>
-        )
-      }
-    />
-  ) : questTop?.life?.state === 'waiting' && questTop.life.note ? (
-    /* The session waits on a gesture only you can make (deploy, plug a phone, apply a migration):
-       its own sentence, where one acts, whatever the tab. */
-    <Banner
-      title={t('ticketCapture.waitingOnYou')}
-      detail={questTop.life.note}
-      action={
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7"
-          onClick={() => {
-            setSessionTab(TICKET)
-            setSessionVisible(true)
-          }}
-        >
-          {t('ticketCapture.openSession')}
-        </Button>
-      }
-    />
-  ) : demoFacts?.state === 'blocked' ? (
-    /* The demo blocked: we say on which step — without having to open the tab
-       to find out. */
-    <Banner
-      title={t('ticketCapture.demo.blocked')}
-      detail={
-        demoFacts.summary
-          ? demoFacts.summary
-          : demoFacts.step
-          ? t('ticketCapture.demo.step', { n: demoFacts.step.n, text: demoFacts.step.note || demoFacts.step.action })
-          : demoFacts.reason
-      }
-      action={
-        <Button size="sm" variant="outline" className="h-7" onClick={() => show('demo')}>
-          {t('ticketCapture.demo.see')}
-        </Button>
-      }
-    />
-  ) : null
-
   // ── The current actions, on the right of the header ───────────────────────
   const canCleanup = phase === 'raw' && !hasSession(CLEANUP) && !isAlive(CLEANUP)
   const launchButton = (
@@ -1799,7 +1713,7 @@ export default function TicketCapture({
     >
       <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         {headerBar}
-        {banner}
+        {/* The ticket page says it in its « À toi » box and its path (Theo, 2026-10-19: no banner over it). */}
         {id && story && (
           <TicketStory
             chatKey={keyOf(TICKET)}

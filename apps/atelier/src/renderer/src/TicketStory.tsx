@@ -539,7 +539,25 @@ function Helper({ card, work, focus, now }: { card: SubagentCard; work: Work; fo
   )
 }
 
-// ── The page reworked (trial) ───────────────────────────────────────────────
+// ── The page reworked ───────────────────────────────────────────────────────
+
+/** The box's note, two lines; the rest a click away (Theo, 2026-10-19: « il est gros ce pavé »). */
+function BoxNote({ text }: { text: string }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const long = text.length > 160 || text.includes('\n')
+  return (
+    <div className="flex flex-col items-start gap-0.5 text-note text-muted-foreground">
+      <p className={cn('whitespace-pre-line', !open && 'line-clamp-2')}>
+        <Inline text={text} />
+      </p>
+      {long && (
+        <button type="button" onClick={() => setOpen(!open)} className="text-foreground/70 hover:text-foreground">
+          {open ? t('ticketStory.v2.less') : t('ticketStory.v2.more')}
+        </button>
+      )}
+    </div>
+  )
+}
 
 type Doc = 'ticket' | 'plan' | 'changes' | 'demo'
 const DOC_OF_STEP: Record<string, Doc> = { plan: 'plan', implement: 'changes', review: 'changes', demo: 'demo' }
@@ -635,8 +653,10 @@ function TicketPage({
                   </Button>
                 ),
               }
-            : toTest && demoState === 'failed'
-              ? { title: t('ticketStory.v2.box.demoFailed'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked('demo')}>{t('ticketStory.v2.see')}</Button> }
+            : toTest && (demoState === 'failed' || demoState === 'blocked')
+              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setPicked('demo')}>{t('ticketStory.v2.see')}</Button> }
+              : life?.state === 'waiting'
+                ? { title: t('ticketStory.v2.box.waiting'), note: life.note, actions: null }
               : toTest
                 ? {
                     title: t('ticketStory.v2.box.toPlay'),
@@ -661,11 +681,7 @@ function TicketPage({
         <span className="flex-1" />
         {box.actions}
       </div>
-      {box.note && (
-        <p className="text-note text-muted-foreground">
-          <Inline text={box.note} />
-        </p>
-      )}
+      {box.note && <BoxNote text={box.note} />}
     </div>
   ) : null
 
