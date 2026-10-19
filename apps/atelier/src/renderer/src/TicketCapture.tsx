@@ -1813,6 +1813,7 @@ export default function TicketCapture({
             plan={routePlan}
             shipped={released}
             merged={pr?.state === 'MERGED' && !released}
+            demoState={demoFacts?.state ?? 'none'}
             releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
             pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}

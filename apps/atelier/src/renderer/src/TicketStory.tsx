@@ -33,6 +33,7 @@ import { Inline } from './AskView'
 import { phasesOf } from './TicketStage'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
+import type { TicketDemoState } from '../../shared/demo'
 
 type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }>; device?: boolean }
 
@@ -66,6 +67,7 @@ export default function TicketStory({
   shipped,
   merged,
   releaseNote,
+  demoState,
   ship,
   pr,
   tools,
@@ -92,6 +94,8 @@ export default function TicketStory({
   merged: boolean
   /** what its session left for the release */
   releaseNote: string
+  /** where its demo stands: the Démo phase is green only once it passed */
+  demoState: TicketDemoState
   /** the PR can be opened (demo passed, ticket ready): opens its preview; null otherwise */
   ship: (() => void) | null
   /** its PR, once opened and not merged yet */
@@ -249,7 +253,7 @@ export default function TicketStory({
 
       <ToolPortal id="progress">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} merged={merged} releaseNote={releaseNote} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
+          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} merged={merged} releaseNote={releaseNote} demoState={demoState} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
         </div>
       </ToolPortal>
       {aside.map((x) => (
@@ -276,6 +280,7 @@ function Progress({
   shipped,
   merged,
   releaseNote,
+  demoState,
   ship,
   pr,
   onOpen,
@@ -289,6 +294,7 @@ function Progress({
   shipped: boolean
   merged: boolean
   releaseNote: string
+  demoState: TicketDemoState
   ship: (() => void) | null
   pr: { number: number; url: string } | null
   onOpen: (id: string) => void
@@ -348,12 +354,12 @@ function Progress({
       {phases.map((p) => (
         <Beat
           key={p.step}
-          state={p.state}
+          state={p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state}
           label={p.label}
           passes={p.passes}
           spent={p.state === 'pending' ? 0 : spent(p.step)}
           meta={p.step === 'implement' && tasks.length > 0 && p.state !== 'pending' ? `${done}/${tasks.length}` : ''}
-          outcome={p.state === 'pending' ? '' : outcomeOf(p.step, p.cards, tasks.length)}
+          outcome={p.state === 'pending' ? '' : p.step === 'demo' ? t(`ticketStory.outcome.demo_${demoState}`) : outcomeOf(p.step, p.cards, tasks.length)}
           onOpen={p.state === 'pending' ? undefined : () => onOpen(p.step === 'plan' ? 'plan' : p.step === 'demo' ? 'demo' : 'changes')}
         >
           {p.state !== 'pending' && p.cards.length > 0 && <Helpers cards={p.cards} work={work} focus={focus} now={now} />}
@@ -430,6 +436,19 @@ function outcomeOf(step: string, cards: Chapter['cards'], tasks: number): string
   if (step !== 'review') return ''
   const verdict = /^\W*(accepted|to_fix|to_rule)\b/i.exec(cards.findLast((c) => /^\W*(accepted|to_fix|to_rule)\b/i.test(c.result))?.result ?? '')?.[1]
   return verdict ? t(`ticketStory.outcome.${verdict.toLowerCase() as 'accepted' | 'to_fix' | 'to_rule'}`) : ''
+}
+
+/**
+ * The Démo phase by its demo, not by the subagent that wrote the scenario (Theo, 2026-10-19: « la démo
+ * est en vert, c'est chelou »): green once it passed; to play, it waits on you.
+ */
+const DEMO_PHASE: Record<TicketDemoState, StateName> = {
+  none: 'waitingOnYou',
+  toTest: 'waitingOnYou',
+  running: 'active',
+  passed: 'done',
+  failed: 'error',
+  blocked: 'waitingOnYou',
 }
 
 type Work = { chatKey: string; project: string; cwd: string; onOpenInside: (url: string) => void }

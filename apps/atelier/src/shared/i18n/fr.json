@@ -1458,7 +1458,13 @@
       "plan_other": "{{count}} tâches",
       "accepted": "acceptée",
       "to_fix": "à corriger",
-      "to_rule": "à trancher par toi"
+      "to_rule": "à trancher par toi",
+      "demo_none": "à jouer",
+      "demo_toTest": "à jouer",
+      "demo_running": "en cours",
+      "demo_passed": "passée",
+      "demo_failed": "échouée",
+      "demo_blocked": "bloquée"
     }
   },
   "ticketStage": {
