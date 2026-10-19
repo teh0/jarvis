@@ -198,3 +198,16 @@ describe("a subagent's answer", () => {
     expect(end?.result).toBe('accepted')
   })
 })
+
+describe('a foreground subagent cut with its turn', () => {
+  it('ends when the person writes again without its result: it died with the turn, it does not work for ever', () => {
+    const e = newThreadState()
+    const line = (o: unknown): string => JSON.stringify(o)
+    ingestLine(e, line({ type: 'assistant', timestamp: '2026-10-20T00:00:00Z', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'fg', name: 'Agent', input: { description: 'Plan', subagent_type: 'jarvis-plan' } }, { type: 'tool_use', id: 'bg', name: 'Agent', input: { description: 'Revue', subagent_type: 'jarvis-review', run_in_background: true } }] } }))
+    expect(activeSubagents(e)).toBe(2)
+    const out = ingestLine(e, line({ type: 'user', timestamp: '2026-10-20T00:05:00Z', message: { role: 'user', content: 'Reprends où tu en étais' } }))
+    expect(out.filter((x) => x.kind === 'finished').map((x) => x.callId ?? x.agent)).toHaveLength(1)
+    // The background one may outlive its turn.
+    expect(activeSubagents(e)).toBe(1)
+  })
+})

@@ -83,6 +83,8 @@ export type LaunchedAgent = {
   /** its name in the thread */
   name: string
   finished: boolean
+  /** launched in the background: it may outlive its turn */
+  background?: boolean
 }
 
 /** A session's reading state, advancing line by line. */
@@ -332,6 +334,19 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
 
   const out: ThreadEvent[] = []
 
+  // A new prompt from the person while a subagent launched in the foreground never gave its result: it
+  // died with the turn (an interruption, Jarvis restarted under a resumed chat, which writes no
+  // SessionStart) — it would read « at work » forever (Theo, 2026-10-20: two « Plan » at 43 min).
+  const content = message?.content
+  const prompt =
+    d.type === 'user' &&
+    !isSubagent &&
+    d.isMeta !== true &&
+    (typeof content === 'string' || (Array.isArray(content) && content.some((b) => (b as JsonLine)?.type === 'text') && !content.some((b) => (b as JsonLine)?.type === 'tool_result')))
+  if (prompt)
+    for (const l of [...state.launched.values()])
+      if (!l.finished && !l.background) out.push(...finish(state, l.callId, at, t('thread.stoppedWithSession')))
+
   if (d.type === 'assistant' && Array.isArray(message?.content)) {
     for (const c of message.content as JsonLine[]) {
       if (c?.type === 'text') {
@@ -349,7 +364,7 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
       if (AGENT_TOOLS.has(name)) {
         if (!callId || state.launched.has(callId)) continue
         const description = String(e.description ?? '')
-        const l: LaunchedAgent = { callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false }
+        const l: LaunchedAgent = { callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false, background: e.run_in_background === true }
         state.launched.set(callId, l)
         const model = typeof e.model === 'string' ? e.model : ''
         out.push({
