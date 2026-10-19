@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, FileText, Folder } from '@/components/design/icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -6,7 +6,8 @@ import StackLogo, { hasLogo } from './StackLogo'
 import { parseDiff, type DiffLine } from './Changes'
 import { langOfFile, useTokens, type Token } from '@/components/design/code'
 import { openAtLine, useEditors } from './lib/editors'
-import type { BranchDiff, DiffRange } from '../../shared/types'
+import type { BranchDiff, ChangedFile, DiffRange } from '../../shared/types'
+import { StateIcon } from '@/components/design/state'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
@@ -190,22 +191,63 @@ const MARK_OF = { A: 'U', '?': 'U', M: 'M', D: 'D' } as const
  * place — the same form as Fichiers. Counted from the screen's base (a ticket's branch from where it
  * left), or for the project's folder what isn't committed yet (an IDE's « Local Changes »).
  */
-export function ChangesTool({ cwd, range, local }: { cwd: string; range?: DiffRange; local?: boolean }): React.JSX.Element {
+type Touch = { path: string; kind: 'U' | 'M' | 'D'; stat: [number, number]; at: number }
+
+export function ChangesTool({
+  cwd,
+  range,
+  local,
+  live = false,
+}: {
+  cwd: string
+  range?: DiffRange
+  local?: boolean
+  /** the session writes now: the files as they're created, changed, deleted, one after the other (Theo, 2026-10-19) */
+  live?: boolean
+}): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null | undefined>(undefined)
   const [open, setOpen] = useState<string | null>(null)
   const [commitsOpen, setCommitsOpen] = useState(false)
+  // What moved since the last reading: when each file changed, and the latest moves, newest first.
+  const seen = useRef<Map<string, string> | null>(null)
+  const touchedAt = useRef(new Map<string, number>())
+  const [touches, setTouches] = useState<Touch[]>([])
   useEffect(() => {
     setOpen(null)
-    const read = (): void => void window.atelier.repoBranchDiff(cwd, range, local).then(setD).catch(() => setD(null))
+    seen.current = null
+    setTouches([])
+    const read = (): void =>
+      void window.atelier
+        .repoBranchDiff(cwd, range, local)
+        .then((x) => {
+          setD(x)
+          if (!x) return
+          const now = new Map<string, string>()
+          const all = new Map<string, ChangedFile>()
+          for (const f of [...x.files, ...x.uncommitted]) all.set(f.path, f)
+          for (const f of all.values()) now.set(f.path, `${f.status}:${f.additions}:${f.deletions}`)
+          const before = seen.current
+          seen.current = now
+          if (!before) return
+          const at = Date.now()
+          const fresh: Touch[] = []
+          for (const f of all.values())
+            if (before.get(f.path) !== now.get(f.path)) {
+              touchedAt.current.set(f.path, at)
+              fresh.push({ path: f.path, kind: f.status === 'D' ? 'D' : before.has(f.path) ? 'M' : MARK_OF[f.status] === 'U' ? 'U' : 'M', stat: [f.additions, f.deletions], at })
+            }
+          if (fresh.length) setTouches((t) => [...fresh, ...t].slice(0, 6))
+        })
+        .catch(() => setD(null))
     read()
-    const timer = setInterval(read, 4000)
+    const timer = setInterval(read, live ? 1500 : 4000)
     return () => clearInterval(timer)
-  }, [cwd, range?.from, range?.to, local])
+  }, [cwd, range?.from, range?.to, local, live])
   if (d === undefined) return <p className="p-4 text-ui text-muted-foreground">{t('changes.reading')}</p>
   if (d === null) return <p className="p-4 text-ui text-muted-foreground">{t('changes.noRepo')}</p>
   // One row per file: what isn't committed wins over what the commits did to it.
   const byPath = new Map<string, FolderFile>()
-  for (const f of [...d.files, ...d.uncommitted]) byPath.set(f.path, { path: f.path, mark: MARK_OF[f.status], changedAt: 0, stat: [f.additions, f.deletions] })
+  for (const f of [...d.files, ...d.uncommitted]) byPath.set(f.path, { path: f.path, mark: MARK_OF[f.status], changedAt: touchedAt.current.get(f.path) ?? 0, stat: [f.additions, f.deletions] })
   const files = [...byPath.values()]
   const loose = new Set(d.uncommitted.map((f) => f.path))
   if (open)
@@ -234,6 +276,26 @@ export function ChangesTool({ cwd, range, local }: { cwd: string; range?: DiffRa
               ))}
             </div>
           )}
+        </div>
+      )}
+      {/* Live: the files as the session touches them, one after the other, the newest on top. */}
+      {live && touches.length > 0 && (
+        <div className="shrink-0 border-b px-3 py-2">
+          <div className="mb-1 flex items-center gap-1.5 text-note text-muted-foreground">
+            <StateIcon state="active" size={10} />
+            {t('changes.live')}
+          </div>
+          {touches.map((x) => (
+            <button key={`${x.path}:${x.at}`} type="button" onClick={() => setOpen(x.path)} className="anim-arrive flex h-6 w-full items-center gap-2 text-left text-ui hover:bg-accent/50" title={x.path}>
+              <span className={cn('w-16 shrink-0 text-note', x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte' : 'text-etat-actif-texte')}>{t(`changes.touch.${x.kind}`)}</span>
+              <span className={cn('min-w-0 flex-1 truncate', x.kind === 'D' && 'line-through text-muted-foreground')}>{x.path.split('/').pop()}</span>
+              {x.kind !== 'D' && (
+                <span className="shrink-0 font-mono text-note tabular-nums">
+                  <span className="text-diff-ajout-texte">+{x.stat[0]}</span> <span className="text-diff-retrait-texte">−{x.stat[1]}</span>
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       )}
       <div className="min-h-0 flex-1">

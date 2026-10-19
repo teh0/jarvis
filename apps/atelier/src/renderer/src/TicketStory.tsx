@@ -757,7 +757,7 @@ function TicketPage({
                   </div>
                 )}
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                  {doc === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(doc)}
+                  {doc === 'changes' ? <ChangesTool cwd={cwd} live={life?.state === 'working' || live === 'implement' || live === 'review'} /> : contentOf(doc)}
                 </div>
               </div>
             </ResizablePanel>

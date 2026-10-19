@@ -919,6 +919,8 @@
     "since": "depuis {{base}}",
     "local": "non commités",
     "nothingLocal": "Rien de modifié en local : tout est commité.",
+    "live": "En direct",
+    "touch": { "U": "créé", "M": "modifié", "D": "supprimé" },
     "copyHash": "Copier le hash complet",
     "changedFiles": "Fichiers modifiés",
     "uncommitted": "Non commité",
