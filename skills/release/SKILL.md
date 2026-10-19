@@ -50,7 +50,10 @@ terminal. Keep it ahead of them:
 
 The release (`release_read`: the tickets, their PRs, what each ticket's session left « for the
 release », the way to ship, the guardrails), then `release.md` and `guardrails.md`. A ticket's note
-goes into your plan and its card: what goes first, a migration, a secret to set, what can't be undone. A guardrail that contradicts the release (« never change the
+goes into your plan and its card: what goes first, a migration, a secret to set, what can't be undone.
+What ships is the branch, not the list: read what it holds (`git log`) and the board (`board_read`:
+what waits on what). On your first card, say whether it can go now or had better wait, and why,
+your recommendation first. A guardrail that contradicts the release (« never change the
 version » when it bumps one): propose the corrected line, this release named as allowed, and wait.
 Each PR (`gh pr view`): its files, its CI, its « Rétrocompatibilité » section. One that says an
 installed version breaks: stop and ask before anything ships.
