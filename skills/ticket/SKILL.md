@@ -21,9 +21,9 @@ helps. Nothing in Jarvis chains the steps for you.
 - **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
 - **Nothing leaves the branch**: no push, no merge, no PR. `.jarvis/guardrails.md` and the studio's
   guardrails hold.
-- **Production is the release's, not yours.** Once the ticket's PR is merged, it's done: say it goes
-  out with the project's next release (« Mettre en prod » on the board), and nothing on how — the
-  release session follows `.jarvis/release.md`.
+- **The ticket ends at its PR, opened.** What happens to it next — who merges it, when, in what
+  order — is the release's, the way `.jarvis/release.md` says: say it waits for the project's next
+  release (« Mettre en prod » on the board), and nothing on how.
 
 ## The usual path
 

@@ -598,7 +598,8 @@ function TicketPage({
   const tasks = plan ? parsePlan(plan).tasks : []
   const done = tasks.filter((x) => x.state === 'done').length
   const stateOf = (p: (typeof phases)[number]): StateName => (p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state)
-  const prState: StateName = shipped || merged ? 'done' : pr ? 'active' : ship ? 'waitingOnYou' : 'pending'
+  // Its PR opened, the ticket is done (Theo, 2026-10-19): what happens to it next is the release's.
+  const prState: StateName = shipped || merged || pr ? 'done' : ship ? 'waitingOnYou' : 'pending'
   const steps: { id: string; label: string; state: StateName; meta: string }[] = [
     ...phases.map((p) => ({
       id: p.step,
@@ -626,13 +627,10 @@ function TicketPage({
 
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
-  const box: { title: string; note?: string; actions: React.ReactNode } | null = shipped
+  // Only what waits on you: a PR opened ends the ticket, and nothing waits any more.
+  const box: { title: string; note?: string; actions: React.ReactNode } | null = shipped || merged || pr
     ? null
-    : merged
-      ? { title: t('ticketStory.v2.box.merged'), note: releaseNote, actions: null }
-      : pr
-        ? { title: t('ticketStory.v2.box.pr', { n: pr.number }), note: releaseNote, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => window.open(pr.url)}>{t('ticketStage.now.pr.open')}</Button> }
-        : ship
+    : ship
           ? {
               title: t('ticketStory.v2.box.ship'),
               note: releaseNote || life?.note,

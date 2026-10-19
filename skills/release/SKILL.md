@@ -61,7 +61,8 @@ installed version breaks: stop and ask before anything ships.
 ## 2. Gather and check
 
 Bring the tickets together the way `release.md` says (by default, the release branch: each ticket's
-branch merged in, oldest first, `git merge --no-ff`). Conflicts: keep both intents.
+branch merged in, oldest first, `git merge --no-ff`); a ticket's PR still open is merged the way it
+says — by the person when it's theirs (ask, its link). Conflicts: keep both intents.
 - **The foundation** (`.jarvis/`, `AGENTS.md`): additions from both sides, each in its place; a real
   disagreement goes to the person, both versions quoted, your recommendation first.
 - **The code**: only what's mechanical (imports, neighbouring lines). The same logic changed by two

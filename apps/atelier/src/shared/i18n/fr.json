@@ -1473,9 +1473,7 @@
         "demoFailed": "La démo a échoué",
         "demoBlocked": "La démo est bloquée",
         "waiting": "À toi : la session t'attend",
-        "ship": "À toi : prêt pour la PR",
-        "pr": "La PR #{{n}} est ouverte : à relire et fusionner",
-        "merged": "Fusionné : il part en prod avec la prochaine livraison"
+        "ship": "À toi : prêt pour la PR"
       },
       "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }
     },
