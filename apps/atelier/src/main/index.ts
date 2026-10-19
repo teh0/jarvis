@@ -677,6 +677,10 @@ app.whenReady().then(() => {
       // The PR, once open: the ticket is delivered. Its state is reread from
       // GitHub in the background, at most once a minute.
       pr: prOf(t),
+      // In prod once a release took it — a merged PR is only in the branch tickets go to (dev for appwin).
+      released: releases.shippedTickets().includes(id),
+      // What its session left for the release (ticket_state).
+      releaseNote: t?.release_note ?? '',
     }
   })
 

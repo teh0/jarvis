@@ -999,6 +999,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a ticket waits on others',
     run: (d) => addColumn(d, 'ticket', 'blocked_by', "text not null default ''"),
   },
+  {
+    // What the release must know about a ticket, left by its session (Theo, 2026-10-19): what goes
+    // first, migrations, secrets to set in prod, what can't be undone, what to publish after.
+    name: 'a ticket leaves a note for the release',
+    run: (d) => addColumn(d, 'ticket', 'release_note', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

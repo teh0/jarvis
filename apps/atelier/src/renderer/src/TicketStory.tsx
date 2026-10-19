@@ -64,6 +64,8 @@ export default function TicketStory({
   life,
   plan,
   shipped,
+  merged,
+  releaseNote,
   ship,
   pr,
   tools,
@@ -84,7 +86,12 @@ export default function TicketStory({
   now: number
   life: { state: string; note: string } | null
   plan: string
+  /** a release took it to production */
   shipped: boolean
+  /** its PR is merged, not yet in production */
+  merged: boolean
+  /** what its session left for the release */
+  releaseNote: string
   /** the PR can be opened (demo passed, ticket ready): opens its preview; null otherwise */
   ship: (() => void) | null
   /** its PR, once opened and not merged yet */
@@ -242,7 +249,7 @@ export default function TicketStory({
 
       <ToolPortal id="progress">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
-          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
+          <Progress chapters={chapters} now={now} life={life} plan={plan} shipped={shipped} merged={merged} releaseNote={releaseNote} ship={ship} pr={pr} onOpen={open} work={{ chatKey, project, cwd, onOpenInside }} focus={focus} />
         </div>
       </ToolPortal>
       {aside.map((x) => (
@@ -267,6 +274,8 @@ function Progress({
   life,
   plan,
   shipped,
+  merged,
+  releaseNote,
   ship,
   pr,
   onOpen,
@@ -278,6 +287,8 @@ function Progress({
   life: { state: string; note: string } | null
   plan: string
   shipped: boolean
+  merged: boolean
+  releaseNote: string
   ship: (() => void) | null
   pr: { number: number; url: string } | null
   onOpen: (id: string) => void
@@ -287,7 +298,7 @@ function Progress({
   focus: string | null
 }): React.JSX.Element {
   // What's for you, the furthest first: in prod, the PR open, the PR to open, the test to do.
-  const now_ = shipped ? 'shipped' : pr ? 'pr' : ship ? 'ship' : life?.state === 'to_test' || life?.state === 'ready' ? 'toTest' : null
+  const now_ = shipped ? 'shipped' : merged ? 'merged' : pr ? 'pr' : ship ? 'ship' : life?.state === 'to_test' || life?.state === 'ready' ? 'toTest' : null
   const phases = phasesOf(chapters)
   const tasks = plan ? parsePlan(plan).tasks : []
   // How long each phase took, from its chapters.
@@ -306,6 +317,15 @@ function Progress({
             <p className="text-ui text-muted-foreground">
               <Inline text={life.note} />
             </p>
+          )}
+          {/* What its session left for the release (Theo, 2026-10-19): read by it, shown here. */}
+          {releaseNote && (now_ === 'ship' || now_ === 'pr' || now_ === 'merged') && (
+            <div className="flex flex-col gap-1 border-l border-border pl-3">
+              <span className="font-mono text-note text-muted-foreground">{t('ticketStage.releaseNote')}</span>
+              <p className="text-ui text-foreground/85">
+                <Inline text={releaseNote} />
+              </p>
+            </div>
           )}
           {now_ === 'toTest' && (
             <Button className="h-8 self-start px-3" onClick={() => onOpen('demo')}>

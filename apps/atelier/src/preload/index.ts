@@ -64,6 +64,10 @@ export type TicketContent = {
   plan: string
   /** the PR, once open: the ticket is delivered */
   pr: { number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
+  /** a release took it to production */
+  released: boolean
+  /** what its session left for the release */
+  releaseNote: string
 }
 
 /** A preview of a ticket's PR, before opening it. */

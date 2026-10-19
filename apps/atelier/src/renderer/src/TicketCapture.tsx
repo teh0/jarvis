@@ -222,6 +222,8 @@ export default function TicketCapture({
   const [boardState, setBoardState] = useState<BoardStatus | null>(null)
   // The PR, once open: the ticket is shipped (decision 015).
   const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
+  const [released, setReleased] = useState(false)
+  const [releaseNote, setReleaseNote] = useState('')
   const [prDialogOpen, setPrDialogOpen] = useState(false)
   // Launching prepares the worktree before opening the session: the terminal
   // mounts only afterwards, or it would open a second session.
@@ -504,6 +506,8 @@ export default function TicketCapture({
         setRoutePlan(c.plan ?? '')
         setBoardState(c.boardState)
         setPr(c.pr ?? null)
+        setReleased(c.released === true)
+        setReleaseNote(c.releaseNote ?? '')
         // Cleaned up: the cleanup says so by calling phase_done, and the main
         // process closes its session once its turn is over. The screen only
         // follows.
@@ -1807,7 +1811,9 @@ export default function TicketCapture({
             now={ticketThread.now}
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
             plan={routePlan}
-            shipped={pr?.state === 'MERGED'}
+            shipped={released}
+            merged={pr?.state === 'MERGED' && !released}
+            releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
             pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
             drawer={drawer}

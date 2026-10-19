@@ -72,6 +72,14 @@ describe('the ticket session', () => {
     ])
   })
 
+  it('keeps what the release must know, with the state that says it', async () => {
+    expect((await callTool('ticket_state', { state: 'ready', note: 'Prêt.', release_note: 'Aucune migration.' })).isError).toBe(false)
+    expect(db.prepare("select release_note from ticket where id = 't1'").get()).toEqual({ release_note: 'Aucune migration.' })
+    // Said once, it stays when a later state says nothing about it.
+    await callTool('ticket_state', { state: 'working', note: 'Je reprends.' })
+    expect(db.prepare("select release_note from ticket where id = 't1'").get()).toEqual({ release_note: 'Aucune migration.' })
+  })
+
   it('creates another ticket in its own project, when the person asks', async () => {
     const r = await callTool('ticket_create', { body: '# Deploy rule in the foundation', type: 'feature' })
     expect(r.text).toContain('created')

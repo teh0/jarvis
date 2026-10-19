@@ -48,8 +48,9 @@ terminal. Keep it ahead of them:
 
 ## 1. Read
 
-The release (`release_read`: the tickets, their PRs, the way to ship, the guardrails), then
-`release.md` and `guardrails.md`. A guardrail that contradicts the release (« never change the
+The release (`release_read`: the tickets, their PRs, what each ticket's session left « for the
+release », the way to ship, the guardrails), then `release.md` and `guardrails.md`. A ticket's note
+goes into your plan and its card: what goes first, a migration, a secret to set, what can't be undone. A guardrail that contradicts the release (« never change the
 version » when it bumps one): propose the corrected line, this release named as allowed, and wait.
 Each PR (`gh pr view`): its files, its CI, its « Rétrocompatibilité » section. One that says an
 installed version breaks: stop and ask before anything ships.

@@ -1463,8 +1463,10 @@
     "shipped": "Le ticket est en prod.",
     "toTest": "Prêt à tester.",
     "openDemo": "Ouvrir la démo",
+    "releaseNote": "Pour la mise en prod",
     "now": {
       "shipped": { "eyebrow": "Livré", "title": "Le ticket est en prod." },
+      "merged": { "eyebrow": "Fusionné", "title": "Il part en prod avec la prochaine livraison." },
       "pr": { "eyebrow": "En revue", "title": "La PR #{{n}} est ouverte.", "open": "Voir la PR" },
       "ship": { "eyebrow": "À toi", "title": "Prêt pour la PR." },
       "toTest": { "eyebrow": "À toi", "title": "Prêt à tester." }

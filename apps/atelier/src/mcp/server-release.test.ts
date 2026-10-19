@@ -32,7 +32,9 @@ beforeAll(async () => {
   db.prepare("insert into project (path, slug, name, added_at) values ('/projets/basta', 'o/basta', 'basta', '')").run()
   db.prepare("insert into releases (id, project, state, created_at, worktree) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z', ?)").run(worktree)
   db.prepare("insert into release_tickets (release_id, ticket) values (1, 't1'), (1, 't2')").run()
+  db.prepare("update ticket set release_note = 'Aucune migration. La PR infra #42 passe avant.' where id = 't1'").run()
   mkdirSync(join(worktree, '.jarvis'))
+  writeFileSync(join(worktree, '.jarvis', 'jarvis.yaml'), 'jarvis: 3\nbase: dev\n')
   writeFileSync(join(worktree, '.jarvis', 'release.md'), 'Tag app-v<version>, Codemagic.\n')
   writeFileSync(join(worktree, '.jarvis', 'guardrails.md'), 'Aucun paiement réel.\n')
   await client.connect(
@@ -64,12 +66,14 @@ describe('the MCP server, for a release session', () => {
     expect(db.prepare("select project from ticket where title = 'Un souci vu pendant la livraison'").get()).toEqual({ project: '/projets/basta' })
   })
 
-  it('reads the release: its tickets, their PRs, and the foundation', async () => {
+  it('reads the release: its tickets, their PRs, what each ticket left for the release, and the foundation', async () => {
     const t = (await callTool('release_read')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
     expect(t).toContain('https://github.com/o/basta/pull/215 (open, CI green)')
-    expect(t).toContain('https://github.com/o/basta/pull/207 (already merged into main)')
+    // Merged into the branch tickets go to, not into prod (Theo, 2026-10-19).
+    expect(t).toContain('https://github.com/o/basta/pull/207 (merged into dev)')
+    expect(t).toContain('For the release: Aucune migration. La PR infra #42 passe avant.')
     expect(t).toContain('How it ships: Tag app-v<version>, Codemagic.')
     expect(t).toContain('Guardrails: Aucun paiement réel.')
   })

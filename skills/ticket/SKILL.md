@@ -45,7 +45,9 @@ ticket's phase by the skill loaded.
 asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
 far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
 `ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
-their gesture comes back to you as a message. All good, or an AI demo that passed: `ready`. A `.jarvis/sign-in.md` the demo wrote is
+their gesture comes back to you as a message. All good, or an AI demo that passed: `ready`, with its
+`release_note` — what the release must know (what goes first, migrations, secrets, what can't be
+undone, what to publish after), « Rien de particulier » when nothing. A `.jarvis/sign-in.md` the demo wrote is
 committed alone (`docs(jarvis): sign-in`) once the person accepts it.
 
 ## When the factory carries it

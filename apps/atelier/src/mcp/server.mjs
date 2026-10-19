@@ -617,6 +617,11 @@ const TOOLS = [
       properties: {
         state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
         note: { type: 'string', description: "one sentence for the person, in the ticket's language: where you are, or what you need from them" },
+        release_note: {
+          type: 'string',
+          description:
+            "With ready, in the ticket's language: what the release must know to put it in production — what must go first (a PR of another repo, a ticket), migrations, secrets or variables to set in prod, what can't be undone, what to publish after (SDK, stores). « Rien de particulier » when nothing. Kept until you say it again.",
+        },
       },
       required: ['state', 'note'],
       additionalProperties: false,
@@ -1309,12 +1314,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
         )
         .all(RELEASE_ID)
-      const pr = (t) =>
-        !t.pr_url
-          ? '(no PR)'
-          : t.pr_state === 'MERGED'
-            ? `${t.pr_url} (already merged into main)`
-            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
       // The foundation says how it ships and what must hold.
       const own = (name) => {
         try {
@@ -1323,6 +1322,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return ''
         }
       }
+      // Merged into the branch tickets go to (`base:` in jarvis.yaml), not into prod: dev for appwin.
+      const base = /^base:\s*([^\s#]+)/m.exec(own('jarvis.yaml'))?.[1] ?? 'the main branch'
+      const pr = (t) =>
+        !t.pr_url
+          ? '(no PR)'
+          : t.pr_state === 'MERGED'
+            ? `${t.pr_url} (merged into ${base})`
+            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
       const howToShip = own('release.md')
       const guardrails = own('guardrails.md')
       return textResult(
@@ -1330,7 +1337,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Release ${l.id} of project ${l.project}, started on ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
           '',
           `Tickets (${tickets.length}):`,
-          ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`),
+          ...tickets.flatMap((t) => [
+            `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`,
+            ...(t.release_note?.trim() ? [`  For the release: ${t.release_note.trim().replace(/\n/g, '\n  ')}`] : []),
+          ]),
           '',
           `How it ships: ${howToShip || '(not said — analyse the repo and propose .jarvis/release.md before merging anything)'}`,
           `Guardrails: ${guardrails || '(not said)'}`,
@@ -1402,6 +1412,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         now(),
         TICKET,
       )
+      if (typeof a.release_note === 'string') db.prepare('update ticket set release_note = ? where id = ?').run(a.release_note.trim(), TICKET)
       return textResult(
         state === 'to_test' || state === 'ready'
           ? "Noted. Stop now: the person chooses, and their gesture will reach you as a message."
