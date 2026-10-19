@@ -51,13 +51,13 @@ import { cardClass } from '@/components/ui/card'
  * that isn't the truth.
  */
 export default function Tickets({
-  projects,
+  project,
   onCapture,
   onResume,
-  onSettings,
   onDiscuss,
 }: {
-  projects: Project[]
+  /** the project the rail is about: its board, and only its */
+  project: Project
   /** « Discuter »: the project's conversation, on the chat page */
   onDiscuss: (project: Project) => void
   onCapture: () => void
@@ -68,7 +68,6 @@ export default function Tickets({
     session?: string
     phase?: TicketPhase
   }) => void
-  onSettings: () => void
 }): React.JSX.Element {
   const [tickets, setTickets] = useState<TicketRow[] | null>(null)
   // Live keys are "ticket:session". A ticket is running if its cleanup
@@ -88,7 +87,6 @@ export default function Tickets({
   // Its session at work, whatever the column: one « à vérifier » still builds the app for the person.
   const works = (t: TicketRow): boolean =>
     busy.has(termKey(t.id, CLEANUP)) || busy.has(termKey(t.id, TICKET)) || boardStates[t.id]?.state === 'inProgress'
-  const [filter, setFilter] = useState('Tous')
   // Running releases, and tickets already shipped (they leave "À livrer").
   const [releases, setReleases] = useState<{
     running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
@@ -182,22 +180,9 @@ export default function Tickets({
 
   // A shipped ticket leaves the board: its release (page Livraisons) is where it lives now.
   const visible = useMemo(
-    () => (tickets ?? []).filter((t) => (filter === 'Tous' || t.slug === filter) && !releases.shipped.includes(t.id)),
-    [tickets, filter, releases.shipped],
+    () => (tickets ?? []).filter((t) => t.project === project.path && !releases.shipped.includes(t.id)),
+    [tickets, project.path, releases.shipped],
   )
-
-  if (projects.length === 0)
-    return (
-      <EmptyState
-        title={t('tickets.noProject')}
-        text={t('tickets.noProjectText')}
-        action={
-          <Button size="sm" onClick={onSettings}>
-            {t('tickets.openSettings')}
-          </Button>
-        }
-      />
-    )
 
   if (!tickets) return <p className="m-4 text-ui text-muted-foreground">{t('tickets.reading')}</p>
 
@@ -209,7 +194,6 @@ export default function Tickets({
       session: t.session || undefined,
       phase: t.phase,
     })
-  const projectOf = (t: TicketRow): Project | undefined => projects.find((p) => p.path === t.project)
   const boardStateOf = (t: TicketRow): BoardState => boardStates[t.id]?.state ?? 'todo'
   // Once its PR is open, the ticket moves to "À livrer": it awaits a release,
   // open or already merged by hand. A PR closed without merging returns it to
@@ -258,19 +242,16 @@ export default function Tickets({
     })
   }
   const checkedCount = checkedProject ? validChecked.length + mergedByHand(checkedProject).length : 0
-  const projectNameOf = (path: string): string =>
-    projects.find((p) => p.path === path)?.name ?? path.split('/').pop() ?? ''
-  const visibleReleases = releases.running.filter((l) => filter === 'Tous' || visible.some((t) => t.project === l.project) || projects.find((p) => p.path === l.project)?.slug === filter)
+  const visibleReleases = releases.running.filter((l) => l.project === project.path)
   // A row, a card: the same data, in both views.
   const lineOf = (t: TicketRow): TicketLine => {
-    const p = projectOf(t)
-    const projectName = p?.name ?? t.slug.split('/').pop() ?? ''
+    const projectName = project.name
     return {
       t,
       ident: shortId(projectName, t.number),
       project: projectName,
       progress: boardStates[t.id]?.progress ?? null,
-      multipleProjects: projects.length > 1,
+      multipleProjects: false,
       subagents: boardStates[t.id]?.subagents ?? 0,
       working: works(t),
       interrupted: boardStates[t.id]?.interrupted === true,
@@ -287,22 +268,6 @@ export default function Tickets({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
         <h1 className="text-page font-medium">{t('tickets.title')}</h1>
         <span className="font-mono text-note text-muted-foreground">{visible.length}</span>
-
-        {projects.length > 1 && (
-          <ToggleGroup
-            type="single"
-            size="sm"
-            value={filter}
-            onValueChange={(v) => v && setFilter(v)}
-            className="ml-3"
-          >
-            {['Tous', ...projects.map((p) => p.slug)].map((n) => (
-              <ToggleGroupItem key={n} value={n} className="h-6 px-2 text-note">
-                {n === 'Tous' ? t('tickets.all') : n.split('/').pop()}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        )}
 
         <span className="flex-1" />
 
@@ -323,37 +288,17 @@ export default function Tickets({
             {t('tickets.board')}
           </ToggleGroupItem>
         </ToggleGroup>
-        {/* « Discuter »: the filtered project, or a choice among them. */}
-        {projects.length > 0 &&
-          (filter !== 'Tous' || projects.length === 1 ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 gap-1.5 px-2.5"
-              title={t('discussion.buttonHint')}
-              onClick={() => onDiscuss(projects.find((p) => p.slug === filter) ?? projects[0])}
-            >
-              <MessagesSquare className="size-3.5" />
-              {t('discussion.button')}
-            </Button>
-          ) : (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button size="sm" variant="outline" className="h-7 gap-1.5 px-2.5" title={t('discussion.buttonHint')}>
-                  <MessagesSquare className="size-3.5" />
-                  {t('discussion.button')}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                {projects.map((p) => (
-                  <DropdownMenuItem key={p.path} onSelect={() => onDiscuss(p)}>
-                    <ProjectIcon project={p.path} name={p.name} size={14} />
-                    {p.name}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ))}
+        {/* « Discuter »: the project's conversation. */}
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 gap-1.5 px-2.5"
+          title={t('discussion.buttonHint')}
+          onClick={() => onDiscuss(project)}
+        >
+          <MessagesSquare className="size-3.5" />
+          {t('discussion.button')}
+        </Button>
         {/* No "reload" button: the list re-reads itself every 1.5 s, and the
             top bar already has "Relire le disque". */}
         <Button size="sm" className="h-7 gap-1.5 px-2.5" onClick={onCapture}>
@@ -412,7 +357,6 @@ export default function Tickets({
                     className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
                   >
                     <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.releaseWaiting') : t('tickets.releaseRunning')} />
-                    {projects.length > 1 && <span className="text-note text-muted-foreground">{projectNameOf(l.project)}</span>}
                     <span className="text-note text-muted-foreground">{l.name}</span>
                     <span className="flex-1" />
                     <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
@@ -481,7 +425,7 @@ export default function Tickets({
                       .filter((ticket) => l.tickets.includes(ticket.id))
                       .map((ticket) => (
                         <span key={ticket.id} className="flex h-8 items-center gap-2 border-t border-border/60 px-2.5 text-ui">
-                          <ProjectIcon project={ticket.project} name={projectNameOf(ticket.project)} size={14} />
+                          <ProjectIcon project={ticket.project} name={project.name} size={14} />
                           <Ident>{lineOf(ticket).ident}</Ident>
                           <span className="min-w-0 flex-1 truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
                         </span>
@@ -514,7 +458,6 @@ export default function Tickets({
           <div className="pointer-events-auto flex h-10 items-center gap-3 rounded-lg border bg-surface-elevee pr-1.5 pl-3 shadow-haute">
             <span className="text-ui">
               <span className="font-mono">{checkedCount}</span> {t('tickets.checkedToShip')}
-              {projects.length > 1 ? ` · ${projectNameOf(checkedProject)}` : ''}
             </span>
             <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setChecked(new Set())}>
               {t('tickets.uncheckAll')}
@@ -530,7 +473,7 @@ export default function Tickets({
       {openRelease !== null && (
         <Release
           id={openRelease}
-          projects={projects}
+          projects={[project]}
           tickets={tickets}
           onClose={() => setOpenRelease(null)}
           onOpenTicket={(t) => {

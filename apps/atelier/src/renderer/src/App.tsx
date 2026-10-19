@@ -289,6 +289,7 @@ export default function App(): React.JSX.Element {
   )
   /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
   const openTicket = (t: TicketRow, view?: string): void => {
+    followProject(t.project)
     setSettingsOpen(false)
     setPage('tickets')
     setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
@@ -332,6 +333,15 @@ export default function App(): React.JSX.Element {
     setProjectPath(path)
     setCapture(null)
     if (page === 'chat') showDiscussion(path, null)
+  }
+  /** Something of another project opens (a ticket from ⌘K, the home, a link): the rail follows it. */
+  const followProject = (path: string): void => {
+    try {
+      localStorage.setItem('atelier.project', path)
+    } catch {
+      /* private window: not remembered */
+    }
+    setProjectPath(path)
   }
 
   const reload = (): void => {
@@ -588,13 +598,13 @@ export default function App(): React.JSX.Element {
             />
           )}
 
-          {page === 'tickets' && (
+          {page === 'tickets' && project && (
             <Tickets
-              projects={projects ?? []}
+              key={project.path}
+              project={project}
               onDiscuss={(p) => showDiscussion(p.path, null)}
               onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
-              onSettings={() => setSettingsOpen(true)}
             />
           )}
 
@@ -606,6 +616,7 @@ export default function App(): React.JSX.Element {
               {creatingTicket && (
                 <NewTicketDialog
                   projects={projects ?? []}
+                  current={project?.path}
                   onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
                     // The ticket exists with its request held back. We open

@@ -37,10 +37,13 @@ import { Textarea } from '@/components/ui/textarea'
  */
 export default function NewTicketDialog({
   projects,
+  current,
   onClose,
   onCreate,
 }: {
   projects: Project[]
+  /** the project the rail is about: the ticket's, unless you pick another */
+  current?: string
   onClose: () => void
   onCreate: (d: {
     id: string
@@ -49,7 +52,7 @@ export default function NewTicketDialog({
   }) => void
 }): React.JSX.Element {
   const [type, setType] = useState<TicketType>('feature')
-  const [project, setProject] = useState<Project | null>(projects[0] ?? null)
+  const [project, setProject] = useState<Project | null>(projects.find((p) => p.path === current) ?? projects[0] ?? null)
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   // The request stays ONE text, as before: the title on the first line, the
