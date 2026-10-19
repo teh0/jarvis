@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
 import Browser from './Browser'
-import { useShadeOn } from './Shade'
+import { useShadeHidden, useShadeOn } from './Shade'
 import { t } from '../../shared/i18n'
 
 /**
@@ -195,13 +195,23 @@ export function useToolScope(scope: string): void {
 /** A screen's side views: shown in the area while the screen is on display. */
 export function useToolViews(owner: string, views: ToolView[]): void {
   const { register } = useTools()
-  const sig = views.map((v) => `${v.id}|${v.name}|${v.count ?? ''}|${v.device ? 1 : 0}`).join(';')
+  // A screen under another (a discussion under its setup) lends the area nothing: only the screen
+  // in front has its views there, or each screen's Modifs would stack up.
+  const hidden = useShadeHidden()
+  const shown = hidden ? [] : views
+  const sig = `${hidden ? 1 : 0}:` + shown.map((v) => `${v.id}|${v.name}|${v.count ?? ''}|${v.device ? 1 : 0}`).join(';')
   useEffect(() => {
-    register(owner, views)
+    register(owner, shown)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [owner, sig])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => () => register(owner, []), [owner])
+}
+
+/** The same, as an element: for a screen that is its own layer (a setup), declared inside it. */
+export function ToolViews({ owner, views }: { owner: string; views: ToolView[] }): null {
+  useToolViews(owner, views)
+  return null
 }
 
 /**
@@ -211,12 +221,14 @@ export function useToolViews(owner: string, views: ToolView[]): void {
 export function ToolPortal({ id, children }: { id: string; children: React.ReactNode }): React.ReactNode {
   const { slot, active, open } = useTools()
   const shaded = useShadeOn()
-  const shown = open && active === id
+  // Its screen under another: its content stays out, the one in front draws alone.
+  const hidden = useShadeHidden()
+  const shown = open && active === id && !hidden
   const [seen, setSeen] = useState(shown)
   useEffect(() => {
     if (shown) setSeen(true)
   }, [shown])
-  if (!slot || !(seen || shown)) return null
+  if (!slot || hidden || !(seen || shown)) return null
   return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail', !shown && 'hidden')}>{children}</div>, slot)
 }
 
