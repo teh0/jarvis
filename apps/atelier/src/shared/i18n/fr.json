@@ -1814,5 +1814,9 @@
     "notifyStalledTitle": "Usine à l'arrêt · {{name}}",
     "notifyStalledBody": "Plus rien ne bouge depuis une demi-heure, malgré deux réveils du chef de chantier. Regarde sa carte et sa conversation.",
     "stalled": "plus rien ne bouge"
+  },
+  "links": {
+    "inJarvis": "Ouvrir dans Jarvis",
+    "outside": "Ouvrir dans le navigateur"
   }
 }

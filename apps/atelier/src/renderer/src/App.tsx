@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import LinkChooser from './LinkChooser'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
 import Home from './Home'
@@ -407,6 +408,7 @@ export default function App(): React.JSX.Element {
         : 'global'
   return (
     <ToolsProvider scope={scope} cwd={project?.path}>
+    <LinkChooser />
     <ShadeFrameProvider>
     <ScreenPages scope={scope} />
     <div className="relative flex h-full flex-col">

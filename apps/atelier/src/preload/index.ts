@@ -209,6 +209,12 @@ const atelier = {
   checkUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
   buildUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:build'),
   installUpdate: (): Promise<void> => ipcRenderer.invoke('update:install'),
+  /** A link that would have taken the window away: the screen asks where to open it. */
+  onLinkNavigate: (f: (url: string) => void): (() => void) => {
+    const h = (_e: unknown, url: string): void => f(url)
+    ipcRenderer.on('link:navigate', h)
+    return () => ipcRenderer.removeListener('link:navigate', h)
+  },
   onUpdateState: (f: (s: UpdateState) => void): (() => void) => {
     const h = (_e: unknown, s: UpdateState): void => f(s)
     ipcRenderer.on('update:state', h)

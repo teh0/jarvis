@@ -262,8 +262,8 @@ function useLinks(onOpenInside: (url: string) => void): Components {
         onClick={(e) => {
           e.preventDefault()
           if (!href) return
+          // A web link is LinkChooser's (App): Jarvis's browser or the Mac's, asked where it was clicked.
           if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
-          else if (/^https?:/.test(href)) e.metaKey ? void window.open(href) : openInside.current(href)
         }}
         title={href}
       >

@@ -379,6 +379,14 @@ function createWindow(): void {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+  // The window never leaves Jarvis (Theo, 2026-10-19: a link took the whole window to GitHub): a link
+  // that would navigate it goes to the screen, which asks where to open it.
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    const own = url.startsWith('file:') || (!!process.env['ELECTRON_RENDERER_URL'] && url.startsWith(process.env['ELECTRON_RENDERER_URL']))
+    if (own) return
+    e.preventDefault()
+    if (/^https?:\/\//.test(url)) mainWindow.webContents.send('link:navigate', url)
+  })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL'])
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
