@@ -43,7 +43,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { cardClass } from '@/components/ui/card'
+import { cardClass, glassClass } from '@/components/ui/card'
 
 /**
  * The board only reads the database. No network calls: a ticket lives in the
@@ -335,7 +335,7 @@ export default function Tickets({
             const inColumn = visible.filter((t) => !isToShip(t) && boardStateOf(t) === c.id)
             return (
               <section key={c.id}>
-                <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
+                <div className={cn('sticky top-0 z-10 flex h-8 items-center gap-2 border-b px-4 backdrop-blur-md', glassClass)}>
                   <StateLabel state={c.id} large ink />
                   <span className="font-mono text-note text-muted-foreground">{inColumn.length}</span>
                 </div>
@@ -348,7 +348,7 @@ export default function Tickets({
           {/* To ship: after the four states, in the same fixed order. */}
           {toShip.length > 0 && (
             <section>
-              <div className="sticky top-0 z-10 flex h-8 items-center gap-2 border-b bg-muted px-4">
+              <div className={cn('sticky top-0 z-10 flex h-8 items-center gap-2 border-b px-4 backdrop-blur-md', glassClass)}>
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
@@ -394,7 +394,7 @@ export default function Tickets({
             {BOARD_COLUMNS.map((c) => {
               const inColumn = visible.filter((t) => !isToShip(t) && boardStateOf(t) === c.id)
               return (
-                <section key={c.id} className="flex w-[300px] shrink-0 flex-col rounded-md bg-surface-panneau">
+                <section key={c.id} className={cn('flex w-[300px] shrink-0 flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
                   <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                     <StateLabel state={c.id} large ink />
                     <span className="font-mono text-note text-muted-foreground">{inColumn.length}</span>
@@ -407,7 +407,7 @@ export default function Tickets({
                 </section>
               )
             })}
-            <section className="flex w-[300px] shrink-0 flex-col rounded-md bg-surface-panneau">
+            <section className={cn('flex w-[300px] shrink-0 flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
               <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
