@@ -190,6 +190,8 @@ const atelier = {
     ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
   /** Every step ticked: the result goes to the ticket session. */
   ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
+  /** « Valider »: the AI demo that passed is accepted as played. */
+  ticketApproveDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:approveDemo', ticket),
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
   startProjectSession: (
     project: string,

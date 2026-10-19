@@ -61,6 +61,7 @@ import {
   demoFacts,
   demoOutcome,
   testResultMessage,
+  approvalMessage,
   demoProgress,
   type DemoRow,
   type DemoFacts,
@@ -2567,6 +2568,19 @@ app.whenReady().then(() => {
     demos.closeDemo(d.id, demoOutcome(steps) ?? 'failed')
     setLife(ticket, 'working', tr('main.skill.readingTest'))
     await tellTicketSession(ticket, testResultMessage(d.attempt, steps))
+    return { ok: true, reason: '' }
+  })
+
+  /**
+   * « Valider »: the AI demo passed and the ticket is to test — the person accepts it as played, without
+   * ticking its steps again by hand (Theo, 2026-10-19); its session reads it and makes it ready.
+   */
+  ipcMain.handle('ticket:approveDemo', async (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const latest = demos.demosOf(ticket).at(-1)
+    if (t?.driver !== 'skill' || t.life_state !== 'to_test' || latest?.state !== 'passed') return { ok: false, reason: tr('main.demo.notToTest') }
+    setLife(ticket, 'working', tr('main.skill.readingTest'))
+    await tellTicketSession(ticket, approvalMessage(latest.attempt))
     return { ok: true, reason: '' }
   })
 

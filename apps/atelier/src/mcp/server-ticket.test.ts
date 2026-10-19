@@ -59,6 +59,19 @@ describe('the ticket session', () => {
     expect(db.prepare("select life_state from ticket where id = 't1'").get()).toEqual({ life_state: 'to_test' })
   })
 
+  it('after an AI demo that passed, « to test » opens no blank attempt: the person validates the one played (Theo, 2026-10-19)', async () => {
+    db.prepare("update demo set state = 'passed' where ticket = 't1'").run()
+    expect((await callTool('ticket_state', { state: 'to_test', note: 'Démo IA passée, à toi de valider.' })).isError).toBe(false)
+    expect(db.prepare("select attempt, state from demo where ticket = 't1' order by id").all()).toEqual([{ attempt: 1, state: 'passed' }])
+    // A demo that failed, though, is tested again from a fresh attempt.
+    db.prepare("update demo set state = 'failed' where ticket = 't1'").run()
+    expect((await callTool('ticket_state', { state: 'to_test', note: 'Corrigé, à retester.' })).isError).toBe(false)
+    expect(db.prepare("select attempt, state from demo where ticket = 't1' order by id").all()).toEqual([
+      { attempt: 1, state: 'failed' },
+      { attempt: 2, state: 'toTest' },
+    ])
+  })
+
   it('creates another ticket in its own project, when the person asks', async () => {
     const r = await callTool('ticket_create', { body: '# Deploy rule in the foundation', type: 'feature' })
     expect(r.text).toContain('created')

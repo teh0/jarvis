@@ -1383,10 +1383,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const note = String(a.note ?? '').trim()
       if (!note) return textResult('Refused: one sentence for the person.', true)
       if (state === 'to_test') {
-        // The person tests the latest plan: an attempt to test, with its steps.
+        // The person tests the latest plan: an attempt to test, with its steps. Not after an AI demo that
+        // passed: it was played, the person validates it — ticking it again by hand made no sense (Theo, 2026-10-19).
         const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
         const steps = latest ? db.prepare('select n, action, expected from demo_step where demo = ? order by n').all(latest.id) : []
-        if (steps.length > 0 && latest.state !== 'toTest') {
+        if (steps.length > 0 && latest.state !== 'toTest' && latest.state !== 'passed') {
           const id = db
             .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
             .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid

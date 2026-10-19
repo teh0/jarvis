@@ -216,6 +216,11 @@ export function todoOf(raw: string | undefined): string[] {
  * What the person's hand test sends the ticket session (the jarvis:ticket skill):
  * every step, working or not, with what they saw. The session sorts it.
  */
+/** The person accepts an AI demo that passed (Theo, 2026-10-19: no ticking again what the AI played): the ticket is good. */
+export function approvalMessage(attempt: number): string {
+  return `Test (attempt ${attempt}): the person accepts the AI demo that passed — all good, nothing to test again.`
+}
+
 export function testResultMessage(attempt: number, steps: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'status' | 'note'>[]): string {
   return [
     `Test (attempt ${attempt}): the person tested by hand.`,

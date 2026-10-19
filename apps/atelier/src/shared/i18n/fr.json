@@ -969,6 +969,8 @@
     "toTest": {
       "aiDemo": "Lancer la démo IA",
       "send": "Envoyer le résultat",
+      "approve": "Valider",
+      "approveTitle": "La démo IA est passée : tu l'acceptes telle qu'elle a été jouée, sans recocher ses étapes",
       "works": "Ça marche",
       "broken": "Ça ne marche pas",
       "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",

@@ -103,6 +103,14 @@ export default function Demo({
     refresh()
   }
   const left = current ? current.steps.filter((x) => x.status === 'todo').length : 0
+  // The AI demo passed and the ticket waits on you: you validate it as played, nothing to tick again.
+  const approvable = d.skill && current?.state === 'passed' && beforeTest !== ''
+  const approveButton = approvable ? (
+    <Button size="sm" className="h-6 shrink-0 px-2 text-note" title={tr('demo.toTest.approveTitle')} onClick={() => void window.atelier.ticketApproveDemo(ticket).then(after)}>
+      <Check className="size-3" />
+      {tr('demo.toTest.approve')}
+    </Button>
+  ) : null
   const testButtons = testing ? (
     <span className="flex items-center gap-1.5">
       <Button size="sm" variant="outline" className="h-6 shrink-0 px-2 text-note" onClick={() => void window.atelier.ticketDemoAi(ticket).then(after)}>
@@ -130,7 +138,7 @@ export default function Demo({
         <Attempt
           t={current}
           live={live}
-          action={testButtons}
+          action={testButtons ?? approveButton}
           zoom={setZoomed}
           mark={testing ? (stepId, status, note) => void window.atelier.demoMark(ticket, stepId, status, note).then(after) : undefined}
           beforeTest={testing ? beforeTest : ''}
