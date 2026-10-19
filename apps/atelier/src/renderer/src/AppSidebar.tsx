@@ -187,7 +187,7 @@ export default function AppSidebar({
                       <ProjectIcon project={p.path} name={p.name} size={16} />
                       <span className="flex-1 truncate">{p.name}</span>
                       <span className="flex items-center gap-2">
-                        <BoardSummaryBadge s={boards[p.path] ?? null} />
+                        <BoardSummaryBadge s={boards[p.path] ?? null} small />
                       </span>
                       <Check className={cn('size-3.5', project?.path !== p.path && 'invisible')} />
                     </DropdownMenuItem>
