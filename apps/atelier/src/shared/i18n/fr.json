@@ -1373,8 +1373,7 @@
       "sessionEnded": "La session s’est arrêtée avant la fin.",
       "notStarted": "La livraison n'a pas démarré : {{error}}",
       "stoppedByYou": "Arrêtée par toi.",
-      "cantResume": "Cette livraison n'a pas de session à reprendre.",
-      "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
+      "cantResume": "Cette livraison n'a pas de session à reprendre."
     },
     "sessions": {
       "ticket": "Session du ticket",

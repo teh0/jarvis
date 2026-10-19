@@ -102,6 +102,16 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
     })
   }
 
+  // Cut off (Jarvis restarted) while it was running: its session resumes on its own, once — no button
+  // to look for (Theo, 2026-10-19: « reprendre par défaut la session »).
+  const autoResumed = useRef(false)
+  useEffect(() => {
+    if (!l || autoResumed.current || l.state !== 'running' || l.alive || !l.session) return
+    autoResumed.current = true
+    resume()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l?.state, l?.alive, l?.session])
+
   // The release is re-read like the list: a database write doesn't stir a folder watcher.
   useEffect(() => {
     const read = (): void => void window.atelier.release(id).then(setL)

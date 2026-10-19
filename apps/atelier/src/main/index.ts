@@ -2490,10 +2490,15 @@ app.whenReady().then(() => {
 
   // A finished release (via `release_finish`) is tidied up once the agent has
   // finished its turn: its session is no longer needed, nor its folder. A
-  // release "running" at startup lost its session with the previous atelier.
+  // release "running" at startup lost its session with the previous atelier: it
+  // stays running, cut off, and its view resumes it — a restart of Jarvis isn't a
+  // failed release (Theo, 2026-10-19). Only what that session left goes: its busy
+  // mark, its questions (their call died with it; resumed, it asks again).
   for (const l of releases.runningReleases())
-    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
-      closeOutRelease(l.id, tr('main.release.atelierStopped'))
+    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id))) {
+      draft.clearBusy(RELEASE_FOLDER_ID(l.id), l.session)
+      draft.clearAsks(RELEASE_FOLDER_ID(l.id), l.session)
+    }
   setInterval(() => {
     for (const key of sessions.alive()) {
       const id = releaseIdFromKey(key)
