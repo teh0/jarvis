@@ -356,14 +356,7 @@ function Progress({
           outcome={p.state === 'pending' ? '' : outcomeOf(p.step, p.cards, tasks.length)}
           onOpen={p.state === 'pending' ? undefined : () => onOpen(p.step === 'plan' ? 'plan' : p.step === 'demo' ? 'demo' : 'changes')}
         >
-          {/* Its subagents, each with its work: the one at work open, as it goes. */}
-          {p.state !== 'pending' && p.cards.length > 0 && (
-            <div className="flex flex-col gap-1">
-              {p.cards.map((c) => (
-                <Helper key={`${c.name}:${c.startedAt}`} card={c} work={work} focus={focus} now={now} />
-              ))}
-            </div>
-          )}
+          {p.state !== 'pending' && p.cards.length > 0 && <Helpers cards={p.cards} work={work} focus={focus} now={now} />}
         </Beat>
       ))}
     </>
@@ -427,14 +420,48 @@ export function Beat({
   )
 }
 
-/** What a phase gave, in a few words: the plan's tasks; the review's verdict or the demo's outcome, from its last subagent. */
+/**
+ * What a phase gave, in a word: the plan's tasks; the review's verdict, its report's first word
+ * (review-brief.md) — never a subagent's raw sentence (Theo, 2026-10-19: « illisible »). The demo's
+ * outcome has its tab and the card above.
+ */
 function outcomeOf(step: string, cards: Chapter['cards'], tasks: number): string {
   if (step === 'plan') return tasks ? t('ticketStory.outcome.plan', { count: tasks }) : ''
-  if (step !== 'review' && step !== 'demo') return ''
-  return cards.findLast((c) => c.result && !/^(\[Subagent hand-back\]|Async agent launched)/i.test(c.result))?.result ?? ''
+  if (step !== 'review') return ''
+  const verdict = /^\W*(accepted|to_fix|to_rule)\b/i.exec(cards.findLast((c) => /^\W*(accepted|to_fix|to_rule)\b/i.test(c.result))?.result ?? '')?.[1]
+  return verdict ? t(`ticketStory.outcome.${verdict.toLowerCase() as 'accepted' | 'to_fix' | 'to_rule'}`) : ''
 }
 
 type Work = { chatKey: string; project: string; cwd: string; onOpenInside: (url: string) => void }
+
+/**
+ * A phase's subagents, read at a glance (Theo, 2026-10-19: « beaucoup trop de détails, illisible »): the
+ * ones at work, open as they go; the finished ones behind one line, opened on a click — or by itself
+ * when the conversation asks for one of them.
+ */
+function Helpers({ cards, work, focus, now }: { cards: SubagentCard[]; work: Work; focus: string | null; now: number }): React.JSX.Element {
+  const running = cards.filter((c) => c.endedAt === null)
+  const done = cards.filter((c) => c.endedAt !== null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    if (focus && done.some((c) => c.callId === focus)) setOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus])
+  return (
+    <div className="flex flex-col gap-1">
+      {running.map((c) => (
+        <Helper key={`${c.name}:${c.startedAt}`} card={c} work={work} focus={focus} now={now} />
+      ))}
+      {done.length > 0 && (
+        <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-1.5 self-start py-0.5 text-note text-muted-foreground hover:text-foreground">
+          <ChevronRight className={cn('size-3 transition-transform', open && 'rotate-90')} />
+          {t('ticketStory.helpersDone', { count: done.length })}
+        </button>
+      )}
+      {open && done.map((c) => <Helper key={`${c.name}:${c.startedAt}`} card={c} work={work} focus={focus} now={now} />)}
+    </div>
+  )
+}
 
 /**
  * A subagent of the phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »): its
@@ -454,8 +481,6 @@ function Helper({ card, work, focus, now }: { card: SubagentCard; work: Work; fo
     row.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
   }, [focus])
   const took = card.duration ?? (running ? now - Date.parse(card.startedAt) : null)
-  // What it gave, in its first words: not the hand-back's or the launch's notice, Claude's own.
-  const gave = card.status || (/^(\[Subagent hand-back\]|Async agent launched)/i.test(card.result) ? '' : card.result)
   return (
     <div ref={row} className="min-w-0">
       <button type="button" onClick={() => setOpen(!open)} className="group flex w-full min-w-0 items-center gap-2 py-0.5 text-left">
@@ -468,7 +493,6 @@ function Helper({ card, work, focus, now }: { card: SubagentCard; work: Work; fo
         {took != null && took > 0 && <span className="shrink-0 font-mono text-micro text-muted-foreground tabular-nums">{formatDuration(took)}</span>}
         <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
       </button>
-      {!open && gave && <p className="truncate pl-[18px] text-note text-muted-foreground">{gave}</p>}
       {open && card.callId && (
         <div className={cn('mt-1.5 mb-2 border-l pl-3', running ? 'border-etat-actif/40' : 'border-border')}>
           <SubagentWork chatKey={work.chatKey} project={work.project} cwd={work.cwd} callId={card.callId} running={running} onOpenInside={work.onOpenInside} />

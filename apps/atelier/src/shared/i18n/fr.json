@@ -1451,9 +1451,14 @@
     "toBench": "Revenir à l'établi",
     "toStory": "Essayer le fil",
     "progress": "Progression",
+    "helpersDone_one": "1 sous-agent terminé",
+    "helpersDone_other": "{{count}} sous-agents terminés",
     "outcome": {
       "plan_one": "{{count}} tâche",
-      "plan_other": "{{count}} tâches"
+      "plan_other": "{{count}} tâches",
+      "accepted": "acceptée",
+      "to_fix": "à corriger",
+      "to_rule": "à trancher par toi"
     }
   },
   "ticketStage": {
