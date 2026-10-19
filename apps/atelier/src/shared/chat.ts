@@ -28,7 +28,7 @@ export type Todo = { content: string; status: 'pending' | 'in_progress' | 'compl
 
 export type ChatItem =
   /** `images`: what you sent, as data URLs, shown in your message */
-  | { kind: 'you'; id: string; text: string; images: string[] }
+  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean }
   | { kind: 'ai'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string }
   /** tool calls in a row, between two things said */
@@ -232,6 +232,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'idle') {
         s.busy = false
         s.streaming = ''
+        for (const i of s.items) if (i.kind === 'you' && i.pending) i.pending = false
       }
       if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
       if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
@@ -284,7 +285,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         : []
       if (r.parent_tool_use_id) return s
       if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
-      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0) s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
+        // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
+        // its turn's end — said so, not shown as read (Theo, 2026-10-19).
+        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }

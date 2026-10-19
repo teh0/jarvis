@@ -46,6 +46,13 @@ describe('the chat, from transcript or live records', () => {
     expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))
   })
 
+  it('shows a message sent while Jarvis works as waiting, until its turn ends and it is read (Theo, 2026-10-19: « il ne semble pas être lu »)', () => {
+    const s = chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'user', uuid: 'q', queued: true, message: { role: 'user', content: 'arrête-toi sur le lint' } }])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'arrête-toi sur le lint', pending: true })])
+    reduceChat(s, { type: 'jarvis', event: 'idle' })
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', pending: false })])
+  })
+
   it("hides what nobody typed, and never shows a record twice", () => {
     const s = chatOf([you('<system-reminder>x</system-reminder>'), you('Load the jarvis:foundation skill and run it on this project.'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])

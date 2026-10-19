@@ -321,7 +321,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
     case 'you':
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
-          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture')}>
+          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture', item.pending && 'border-dashed text-foreground/60')}>
             {item.images.length > 0 && (
               <div className={cn(item.text && 'mb-2')}>
                 <Thumbnails images={item.images} />
@@ -329,7 +329,16 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
             )}
             {item.text}
           </div>
-          <MessageActions text={item.text} end />
+          {item.pending ? (
+            <span className="mt-1 flex items-center justify-end gap-2 text-note text-muted-foreground">
+              {t('chatView.pending')}
+              <button type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-foreground/80 hover:text-foreground hover:underline">
+                {t('chatView.interruptToSay')}
+              </button>
+            </span>
+          ) : (
+            <MessageActions text={item.text} end />
+          )}
         </div>
       )
     case 'ai':
@@ -1213,7 +1222,7 @@ function Scene({
       b.kind === 'step'
         ? [...(b.text ? [said(b.text, size)] : []), ...work(b)]
         : b.item.kind === 'you'
-          ? [<You key={b.id} text={b.item.text} images={b.item.images} />]
+          ? [<You key={b.id} text={b.item.text} images={b.item.images} pending={b.item.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} />]
           : b.item.kind === 'ai'
             ? [said(b.item, size)]
             : b.item.kind === 'question'
@@ -1248,7 +1257,7 @@ function Scene({
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
             {blocks(before, 16)}
-            {you && <You key={you.id} text={you.text} images={you.images} fresh={!known.has(you.id)} />}
+            {you && <You key={you.id} text={you.text} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />}
             {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
@@ -1275,16 +1284,43 @@ function Scene({
  * after ChatGPT: « un décalage interne entre mon message et le sien, mais toujours sur la même
  * colonne ») — told apart from Jarvis's, which take the whole width, at a glance; no rounded bubble.
  */
-function You({ text, images = [], fresh = false }: { text: string; images?: string[]; fresh?: boolean }): React.JSX.Element {
+function You({
+  text,
+  images = [],
+  fresh = false,
+  pending = false,
+  onInterrupt,
+}: {
+  text: string
+  images?: string[]
+  fresh?: boolean
+  /** sent while Jarvis works: not read yet */
+  pending?: boolean
+  onInterrupt?: () => void
+}): React.JSX.Element {
   return (
-    <div
-      className={cn(
-        'flex max-w-[80%] flex-col gap-2 self-end bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
-        fresh && 'anim-arrive',
+    <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
+      <div
+        className={cn(
+          'flex flex-col gap-2 bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+          fresh && 'anim-arrive',
+          pending && 'border border-dashed border-border bg-transparent text-foreground/60',
+        )}
+      >
+        <Thumbnails images={images} />
+        {text && <p>{text}</p>}
+      </div>
+      {/* The truth about it (Theo, 2026-10-19: « il ne semble pas être lu »): it waits, and how to say it now. */}
+      {pending && (
+        <span className="flex items-center gap-2 text-note text-muted-foreground">
+          {t('chatView.pending')}
+          {onInterrupt && (
+            <button type="button" onClick={onInterrupt} className="text-foreground/80 underline-offset-2 hover:text-foreground hover:underline">
+              {t('chatView.interruptToSay')}
+            </button>
+          )}
+        </span>
       )}
-    >
-      <Thumbnails images={images} />
-      {text && <p>{text}</p>}
     </div>
   )
 }

@@ -1618,6 +1618,8 @@
     "agentStarting": "Démarre…",
     "agentInProgress": "Son travail est dans Progression",
     "agentBrief": "Sa consigne",
+    "pending": "En attente : Jarvis le lira après son action en cours.",
+    "interruptToSay": "L'interrompre pour le lui dire maintenant",
     "remembered": "Mémorisé :",
     "screenshotTitle": "Nouvelle capture",
     "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",

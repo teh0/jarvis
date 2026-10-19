@@ -223,11 +223,13 @@ export function send(key: string, text: string, images: { mediaType: string; dat
     ...images.map((i) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: i.mediaType as 'image/png', data: i.data } })),
     ...(text.trim() ? [{ type: 'text' as const, text }] : []),
   ]
+  // Sent while it works: queued by the session, read later — the screen says it waits.
+  const queued = c.busy
   c.busy = true
   // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
   // the transcript will keep.
   const uuid = randomUUID()
-  c.onRecord({ type: 'user', uuid, message: { role: 'user', content } })
+  c.onRecord({ type: 'user', uuid, message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
   c.onRecord({ type: 'jarvis', event: 'busy' })
   c.push?.({ type: 'user', uuid, message: { role: 'user', content }, parent_tool_use_id: null, origin: { kind: 'human' } } as SDKUserMessage)
   return true
