@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
+import { Check, ChevronDown, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
 import { Inline } from './AskView'
 import { targetOf, verbOf } from './ChatThread'
 import { useChat } from './useChat'
@@ -15,6 +15,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -63,7 +64,26 @@ function StepCell({ status, running = false, className }: { status: DemoStepStat
  * During the demo, the device stays in its tab alongside: you watch it
  * happen, and you can touch it.
  */
-export default function Demo({
+type DemoProps = {
+  ticket: string
+  /** the ticket's session, to show what its demo subagent does while the demo runs */
+  live?: { chatKey: string; project: string; cwd: string }
+  /** what the session said when it declared the ticket to test: what to know or do first */
+  beforeTest?: string
+}
+
+/** The Démo tab, reworked (Theo, 2026-10-19); the one before stays behind `atelier.ticketV1` while the new one settles. */
+export default function Demo(props: DemoProps): React.JSX.Element {
+  let v2 = false
+  try {
+    v2 = localStorage.getItem('atelier.ticketV1') !== '1'
+  } catch {
+    v2 = true
+  }
+  return v2 ? <DemoRun {...props} /> : <DemoV1 {...props} />
+}
+
+function DemoV1({
   ticket,
   beforeTest = '',
   live,
@@ -571,5 +591,261 @@ function OpenStep({
         )}
       </div>
     </li>
+  )
+}
+
+// ── The demo reworked (trial) ───────────────────────────────────────────────
+
+type Filter = 'all' | 'todo' | 'failed'
+
+/**
+ * A test run, as test tools show one (Theo, 2026-10-19: « il faut vraiment que ce soit pratique ») —
+ * TestRail's run, Playwright's steps: at the top, the attempt (a menu), a bar of the steps' colours, the
+ * counts; on the left, the steps, one line each, filtered; on the right, the step at hand, large — what
+ * to do, what must show, what the AI saw and its screenshot —, answered from the keyboard (⏎ works, F
+ * doesn't), the next one opening by itself. What to do with the whole lives in the ticket's « À toi ».
+ */
+function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Element {
+  const [d, setD] = useState<{ skill: boolean; attempts: DemoAttempt[] } | null>(null)
+  const [attemptId, setAttemptId] = useState<number | null>(null)
+  const [filter, setFilter] = useState<Filter>('all')
+  const [selected, setSelected] = useState<number | null>(null)
+  const [failing, setFailing] = useState(false)
+  const [note, setNote] = useState('')
+  const [zoom, setZoom] = useState(false)
+  const [refusal, setRefusal] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    const read = (): void => void window.atelier.demo(ticket).then((r) => alive && setD(r))
+    read()
+    const timer = setInterval(read, 1500)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [ticket])
+
+  const attempts = d?.attempts ?? []
+  const a = attempts.find((x) => x.id === attemptId) ?? attempts[0]
+  const steps = a?.steps ?? []
+  const testing = !!d?.skill && a === attempts[0] && a?.state === 'toTest'
+  const shown = steps.filter((x) => (filter === 'todo' ? x.status === 'todo' : filter === 'failed' ? x.status === 'failed' || x.status === 'blocked' : true))
+  const running = a?.state === 'running' ? steps.find((x) => x.status === 'todo')?.id : undefined
+  const step = steps.find((x) => x.id === selected) ?? steps.find((x) => x.id === running) ?? steps.find((x) => x.status === 'failed') ?? steps.find((x) => x.status === 'todo') ?? steps[0]
+  const k = step ? steps.indexOf(step) : -1
+
+  const go = (delta: number): void => {
+    const list = shown.length ? shown : steps
+    const i = list.findIndex((x) => x.id === step?.id)
+    const next = list[Math.min(list.length - 1, Math.max(0, i + delta))]
+    if (next) setSelected(next.id)
+    setFailing(false)
+  }
+  const mark = (status: 'ok' | 'failed', why = ''): void => {
+    if (!step || !testing) return
+    void window.atelier.demoMark(ticket, step.id, status, why).then((r) => {
+      setRefusal(r.ok ? '' : r.reason)
+      void window.atelier.demo(ticket).then(setD)
+    })
+    setFailing(false)
+    setNote('')
+    const after = steps.slice(k + 1).find((x) => x.status === 'todo') ?? steps.find((x) => x.status === 'todo' && x.id !== step.id)
+    if (after) setSelected(after.id)
+  }
+  // The keyboard, as a test runner's: ↑ ↓ to move, ⏎ it works, F it doesn't.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      const typing = (e.target as HTMLElement | null)?.closest?.('textarea, input, [contenteditable="true"]')
+      if (typing) return
+      if (e.key === 'ArrowDown') { e.preventDefault(); go(1) }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); go(-1) }
+      else if (testing && e.key === 'Enter') { e.preventDefault(); mark('ok') }
+      else if (testing && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); setFailing(true) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+
+  if (!d) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.reading')}</p>
+  if (!a) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.none')}</p>
+
+  const e = ATTEMPT_STATE[a.state]
+  const count = (f: (x: DemoStep) => boolean): number => steps.filter(f).length
+  const failed = count((x) => x.status === 'failed' || x.status === 'blocked')
+  const todoLeft = count((x) => x.status === 'todo')
+  const todo = todoOf(a.todo)
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      {/* The run: which attempt, its state, its bar, its counts; sending what you ticked. */}
+      <div className="flex shrink-0 flex-col gap-2 border-b px-4 py-3">
+        <div className="flex items-center gap-2.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex items-center gap-1.5 font-mono text-note text-muted-foreground outline-none hover:text-foreground">
+              {tr('demo.attempt', { n: a.attempt })}
+              {a.origin && <span className="font-sans">· {tr(`demo.origin.${a.origin}`)}</span>}
+              {attempts.length > 1 && <ChevronDown className="size-3" />}
+            </DropdownMenuTrigger>
+            {attempts.length > 1 && (
+              <DropdownMenuContent align="start" className="w-64">
+                {attempts.map((x) => (
+                  <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setSelected(null) }}>
+                    <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
+                    <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
+                    <span className="text-note text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            )}
+          </DropdownMenu>
+          <StateLabel state={e.state} label={e.label} />
+          <span className="flex-1" />
+          {testing && (
+            <Button size="sm" className="h-7 gap-1.5" disabled={todoLeft > 0} title={todoLeft > 0 ? tr('demo.toTest.left', { left: todoLeft }) : undefined} onClick={() => void window.atelier.ticketTestResult(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
+              <Send className="size-3" />
+              {tr('demo.toTest.send')}
+            </Button>
+          )}
+        </div>
+        {steps.length > 0 && (
+          <div className="flex items-center gap-3">
+            <div className="flex h-1.5 flex-1 gap-px">
+              {steps.map((x) => (
+                <button key={x.id} type="button" title={`${x.n}. ${x.action}`} onClick={() => setSelected(x.id)} className={cn('h-full flex-1', x.status === 'ok' ? 'bg-etat-succes/80' : x.status === 'failed' ? 'bg-etat-danger/85' : x.status === 'blocked' ? 'bg-etat-attention/80' : x.id === running ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.12]', x.id === step?.id && 'outline outline-1 outline-foreground/60')} />
+              ))}
+            </div>
+            <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">
+              {steps.length - todoLeft}/{steps.length}
+              {failed > 0 && <span className="text-etat-danger-texte"> · {tr('demo.run.failed', { count: failed })}</span>}
+            </span>
+          </div>
+        )}
+        {refusal && <p className="text-note text-etat-danger-texte">{refusal}</p>}
+      </div>
+
+      {(a.summary || todo.length > 0 || (testing && beforeTest)) && (
+        <div className="shrink-0 border-b px-4 py-2.5 text-ui text-muted-foreground">
+          {testing && beforeTest && <Inline text={beforeTest} />}
+          {a.summary && <p className="text-foreground/85">{a.summary}</p>}
+          {todo.length > 0 && (
+            <ul className="mt-1 flex flex-col">
+              {todo.map((line, i) => (
+                <li key={i} className="flex items-start gap-2 py-0.5">
+                  <Circle className="mt-[5px] size-2 shrink-0 text-trait" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {steps.length === 0 ? (
+        <p className="px-4 py-3 text-ui text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
+      ) : (
+        <div className="flex min-h-0 flex-1">
+          {/* The steps: one line each, filtered. */}
+          <div className="flex w-[38%] min-w-[220px] shrink-0 flex-col border-r">
+            <div className="flex h-8 shrink-0 items-center gap-1 border-b px-2 text-note">
+              {(['all', 'todo', 'failed'] as Filter[]).map((f) => {
+                const n = f === 'all' ? steps.length : f === 'todo' ? todoLeft : failed
+                return (
+                  <button key={f} type="button" onClick={() => setFilter(f)} className={cn('px-2 py-0.5', filter === f ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}>
+                    {tr(`demo.run.filter.${f}`)} <span className="font-mono">{n}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <ol className="min-h-0 flex-1 overflow-y-auto">
+              {shown.map((x) => (
+                <li key={x.id}>
+                  <button type="button" onClick={() => { setSelected(x.id); setFailing(false) }} className={cn('flex w-full items-start gap-2.5 px-3 py-1.5 text-left text-ui hover:bg-accent/60', x.id === step?.id && 'bg-accent')}>
+                    <StepCell status={x.status} running={x.id === running} className="mt-[6px]" />
+                    <span className="w-5 shrink-0 font-mono text-note text-muted-foreground">{String(x.n).padStart(2, '0')}</span>
+                    <span className="line-clamp-2 min-w-0 flex-1 text-foreground/90">
+                      <Inline text={x.action} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* The step at hand, large. */}
+          {step && (
+            <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-5 py-4">
+              <div className="flex items-center gap-2 text-note text-muted-foreground">
+                <span>{tr('demo.toTest.stepOf', { n: step.n, total: steps.length })}</span>
+                <StateLabel state={step.id === running ? 'active' : DEMO_STEP_STATE[step.status].state} label={step.id === running ? tr('demo.attemptState.running') : DEMO_STEP_STATE[step.status].label} muted />
+                {step.duration !== null && <span className="font-mono">{formatDuration(step.duration)}</span>}
+                <span className="flex-1" />
+                <span className="font-mono text-micro">↑ ↓</span>
+              </div>
+              <div className="mt-3 flex flex-col gap-1">
+                <span className="text-note text-muted-foreground">{tr('demo.toTest.do')}</span>
+                <p className="text-lecture">
+                  <Inline text={step.action} />
+                </p>
+              </div>
+              <div className="mt-4 flex flex-col gap-1 border-l border-border pl-3">
+                <span className="text-note text-muted-foreground">{tr('demo.toTest.see')}</span>
+                <p className="text-lecture">
+                  <Inline text={step.expected} />
+                </p>
+              </div>
+              {step.note && (
+                <div className="mt-4 flex flex-col gap-1">
+                  <span className="text-note text-muted-foreground">{tr('demo.seen')}</span>
+                  <p className={cn('text-lecture', step.status === 'failed' && 'text-etat-danger-texte')}>{step.note}</p>
+                </div>
+              )}
+              {step.screenshot && (
+                <button type="button" onClick={() => setZoom(true)} className="mt-4 self-start border bg-muted" title={tr('demo.enlarge')}>
+                  <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: step.n })} className="max-h-[360px] w-auto object-contain" />
+                </button>
+              )}
+              {step.id === running && live && <DemoLive {...live} />}
+              {testing && (
+                <div className="mt-5 flex flex-col gap-2">
+                  {failing ? (
+                    <>
+                      <Textarea autoFocus value={note} onChange={(ev) => setNote(ev.target.value)} placeholder={tr('demo.toTest.notePlaceholder')} className="min-h-20" onKeyDown={(ev) => { if (ev.key === 'Enter' && ev.metaKey) mark('failed', note.trim()); if (ev.key === 'Escape') setFailing(false) }} />
+                      <div className="flex gap-2">
+                        <Button size="sm" className="h-8" onClick={() => mark('failed', note.trim())}>{tr('demo.toTest.broken')}</Button>
+                        <Button size="sm" variant="ghost" className="h-8" onClick={() => setFailing(false)}>{tr('common.cancel')}</Button>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Button size="sm" className="h-8 gap-1.5" onClick={() => mark('ok')}>
+                        <Check className="size-3.5" />
+                        {tr('demo.toTest.works')}
+                        <span className="font-mono text-micro opacity-60">⏎</span>
+                      </Button>
+                      <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => setFailing(true)}>
+                        <X className="size-3.5" />
+                        {tr('demo.toTest.broken')}
+                        <span className="font-mono text-micro opacity-60">F</span>
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      <Dialog open={zoom && !!step?.screenshot} onOpenChange={(o) => !o && setZoom(false)}>
+        <DialogContent className="max-w-[min(92vw,1200px)] sm:max-w-[min(92vw,1200px)]">
+          <DialogHeader>
+            <DialogTitle className="text-page font-semibold">{step ? tr('demo.step', { n: step.n, action: step.action }) : ''}</DialogTitle>
+            <DialogDescription className="sr-only">{step?.expected}</DialogDescription>
+          </DialogHeader>
+          {step && <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: step.n })} className="max-h-[78vh] w-full object-contain" />}
+        </DialogContent>
+      </Dialog>
+    </div>
   )
 }

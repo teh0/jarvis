@@ -58,16 +58,16 @@ const storyLayout = (): Layout => ({ panes: [{ tabs: [CONVERSATION, ...STORY_DOC
 type StoryProps = Parameters<typeof TicketStoryV1>[0]
 
 /**
- * The ticket's page. A rework is being tried (Theo, 2026-10-19: « décousu »): one path at the top, the
- * conversation with one « À toi » box, the current phase's document on the right — on the trial
- * Jarvis only, behind `atelier.ticketV2`, until it's seen and chosen.
+ * The ticket's page, reworked (Theo, 2026-10-19: « décousu »): one path at the top, the conversation
+ * with one « À toi » box, the current phase's document on the right. The page before stays behind
+ * `atelier.ticketV1` while the new one settles, then goes.
  */
 export default function TicketStory(props: StoryProps): React.JSX.Element {
   let v2 = false
   try {
-    v2 = localStorage.getItem('atelier.ticketV2') === '1'
+    v2 = localStorage.getItem('atelier.ticketV1') !== '1'
   } catch {
-    /* storage unavailable: the page as it is */
+    v2 = true
   }
   return v2 ? <TicketPage {...props} /> : <TicketStoryV1 {...props} />
 }
