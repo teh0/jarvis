@@ -188,20 +188,19 @@ const MARK_OF = { A: 'U', '?': 'U', M: 'M', D: 'D' } as const
 /**
  * The Modifs tool: what changed, as a tree of files with their +/−, a file read with its changes in
  * place — the same form as Fichiers. Counted from the screen's base (a ticket's branch from where it
- * left), or for the project's folder from its branch's upstream: what you haven't pushed, and what
- * isn't committed.
+ * left), or for the project's folder what isn't committed yet (an IDE's « Local Changes »).
  */
-export function ChangesTool({ cwd, range, upstream }: { cwd: string; range?: DiffRange; upstream?: boolean }): React.JSX.Element {
+export function ChangesTool({ cwd, range, local }: { cwd: string; range?: DiffRange; local?: boolean }): React.JSX.Element {
   const [d, setD] = useState<BranchDiff | null | undefined>(undefined)
   const [open, setOpen] = useState<string | null>(null)
   const [commitsOpen, setCommitsOpen] = useState(false)
   useEffect(() => {
     setOpen(null)
-    const read = (): void => void window.atelier.repoBranchDiff(cwd, range, upstream).then(setD).catch(() => setD(null))
+    const read = (): void => void window.atelier.repoBranchDiff(cwd, range, local).then(setD).catch(() => setD(null))
     read()
     const timer = setInterval(read, 4000)
     return () => clearInterval(timer)
-  }, [cwd, range?.from, range?.to, upstream])
+  }, [cwd, range?.from, range?.to, local])
   if (d === undefined) return <p className="p-4 text-ui text-muted-foreground">{t('changes.reading')}</p>
   if (d === null) return <p className="p-4 text-ui text-muted-foreground">{t('changes.noRepo')}</p>
   // One row per file: what isn't committed wins over what the commits did to it.
@@ -212,7 +211,7 @@ export function ChangesTool({ cwd, range, upstream }: { cwd: string; range?: Dif
   if (open)
     return (
       <div className="flex h-full min-h-0 flex-col">
-        <FileReader cwd={cwd} path={open} against={loose.has(open) ? 'travail' : 'branche'} range={range} upstream={upstream} onBack={() => setOpen(null)} />
+        <FileReader cwd={cwd} path={open} against={loose.has(open) ? 'travail' : 'branche'} range={range} local={local} onBack={() => setOpen(null)} />
       </div>
     )
   const base = d.base.replace(/^origin\//, 'origin/')
@@ -241,8 +240,8 @@ export function ChangesTool({ cwd, range, upstream }: { cwd: string; range?: Dif
         <Explorer
           files={files}
           title={t('changes.changedFiles')}
-          summary={<span className="truncate text-muted-foreground">{t('changes.since', { base })}</span>}
-          empty={t('changes.nothingChanged', { base })}
+          summary={<span className="truncate text-muted-foreground">{local ? t('changes.local') : t('changes.since', { base })}</span>}
+          empty={local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })}
           open={open}
           onOpen={setOpen}
         />
@@ -270,15 +269,15 @@ export function FileReader({
   mark,
   onBack,
   range,
-  upstream,
+  local,
 }: {
   cwd: string
   path: string
   against?: 'branche' | 'travail'
   /** two commits compared (a release) */
   range?: DiffRange
-  /** « branche » counted from the branch's upstream (the project's folder) */
-  upstream?: boolean
+  /** the project's folder: only what isn't committed */
+  local?: boolean
   /** its git mark, when known (the Fichiers tool): an unchanged file reads as itself, not as « new » */
   mark?: FolderFile['mark']
   /** back to the tree: an arrow before its name */
@@ -289,12 +288,12 @@ export function FileReader({
   const { defaultEditor } = useEditors()
   useEffect(() => {
     const read = (): void =>
-      void window.atelier.repoFileDiff(cwd, path, against, range, true, upstream).then(setD).catch(() => setD({ text: '', truncated: false }))
+      void window.atelier.repoFileDiff(cwd, path, against, range, true, local).then(setD).catch(() => setD({ text: '', truncated: false }))
     read()
     // The session may still be writing it.
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
-  }, [cwd, path, against, range?.from, range?.to, upstream])
+  }, [cwd, path, against, range?.from, range?.to, local])
 
   const parsed = d && d.text.startsWith('@@') ? parseDiff(d.text) : []
   const rows: Row[] = parsed.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))

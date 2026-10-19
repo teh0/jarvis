@@ -917,6 +917,8 @@
     "nothingChanged": "Rien de changé depuis {{base}}.",
     "commits": "Commits",
     "since": "depuis {{base}}",
+    "local": "non commités",
+    "nothingLocal": "Rien de modifié en local : tout est commité.",
     "copyHash": "Copier le hash complet",
     "changedFiles": "Fichiers modifiés",
     "uncommitted": "Non commité",

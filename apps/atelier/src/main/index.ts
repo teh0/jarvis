@@ -766,9 +766,9 @@ app.whenReady().then(() => {
 
   // ── A repo's state, to check what the agent claims ───────────────────────
   ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
-  ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange, upstream?: boolean) => repo.branchDiff(cwd, range, upstream === true))
-  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange, whole?: boolean, upstream?: boolean) =>
-    repo.fileDiff(cwd, filePath, from, range, whole === true, upstream === true),
+  ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange, local?: boolean) => repo.branchDiff(cwd, range, local === true))
+  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange, whole?: boolean, local?: boolean) =>
+    repo.fileDiff(cwd, filePath, from, range, whole === true, local === true),
   )
 
   /**

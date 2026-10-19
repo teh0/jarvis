@@ -24,7 +24,7 @@ import { t } from '../../shared/i18n'
 /** A side view a screen brings: its content is portalled in with `ToolPortal`. */
 export type ToolView = { id: string; name: string; Icon: LucideIcon; count?: number; device?: boolean }
 /** What the Modifs tool reads: the front screen's folder (a ticket's worktree, a setup's branch), else the project's. */
-export type ChangesSource = { cwd: string; range?: DiffRange; /** the project's own folder: counted from its branch's upstream */ upstream?: boolean }
+export type ChangesSource = { cwd: string; range?: DiffRange; /** the project's own folder: only what isn't committed */ local?: boolean }
 /** A page opened in the area itself: a web page, or a device's stream. */
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 type Scope = { pages: Page[]; active: string | null }
@@ -105,7 +105,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
 
   const views = useMemo(() => Object.values(owned).flat(), [owned])
   const [sources, setSources] = useState<Record<string, ChangesSource | null>>({})
-  const changes = Object.values(sources).filter((x): x is ChangesSource => !!x?.cwd).pop() ?? (cwd ? { cwd, upstream: true } : null)
+  const changes = Object.values(sources).filter((x): x is ChangesSource => !!x?.cwd).pop() ?? (cwd ? { cwd, local: true } : null)
   const here = saved.scopes[scope] ?? { pages: [], active: null }
   const ids = [...(changes ? ['files', 'changes'] : []), ...views.map((v) => v.id), ...here.pages.map((p) => p.id)]
   const active = here.active && ids.includes(here.active) ? here.active : (ids[0] ?? null)
@@ -307,7 +307,7 @@ export function ToolRail(): React.JSX.Element {
   // Modifs' count: the files it lists, in the folder (or the range) it reads.
   const [count, setCount] = useState(0)
   const cwd = tools.changes?.cwd ?? ''
-  const upstream = tools.changes?.upstream === true
+  const local = tools.changes?.local === true
   const range = tools.changes?.range
   useEffect(() => {
     setCount(0)
@@ -315,14 +315,14 @@ export function ToolRail(): React.JSX.Element {
     // The files changed, as the panel lists them: one per path.
     const read = (): void =>
       void window.atelier
-        .repoBranchDiff(cwd, range, upstream)
+        .repoBranchDiff(cwd, range, local)
         .then((r) => setCount(r ? new Set([...r.files, ...r.uncommitted].map((f) => f.path)).size : 0))
         .catch(() => undefined)
     read()
     const timer = setInterval(read, 5000)
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cwd, upstream, range?.from, range?.to])
+  }, [cwd, local, range?.from, range?.to])
   const changesOn = tools.open && tools.active === 'changes'
   const filesOn = tools.open && tools.active === 'files'
   return (
@@ -455,7 +455,7 @@ export function ToolArea(): React.JSX.Element {
         {/* Modifs, the project's tool: drawn here, whatever the screen, on the folder the screen says. */}
         {tools.open && tools.active === 'changes' && tools.changes && (
           <div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail')}>
-            <ChangesTool key={`${tools.changes.cwd}|${JSON.stringify(tools.changes.range ?? null)}`} cwd={tools.changes.cwd} range={tools.changes.range} upstream={tools.changes.upstream} />
+            <ChangesTool key={`${tools.changes.cwd}|${JSON.stringify(tools.changes.range ?? null)}`} cwd={tools.changes.cwd} range={tools.changes.range} local={tools.changes.local} />
           </div>
         )}
         {tools.open && tools.active === 'files' && tools.changes && (

@@ -138,16 +138,11 @@ export async function branchStats(cwd: string): Promise<BranchStats | null> {
 }
 
 /**
- * Where the work on the current branch starts, as an IDE counts it (the project's own folder, not a
- * ticket's): its upstream (`origin/dev` for `dev`), else HEAD — then only what isn't committed.
+ * The project's own folder, as an IDE's « Local Changes » (Theo, 2026-10-19: « les fichiers modifiés
+ * localement », not what is already committed): counted from HEAD, so only what isn't committed.
  */
-async function findUpstreamBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
-  try {
-    const base = (await git(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])).trim()
-    return { base, mergeBase: (await git(cwd, ['merge-base', base, 'HEAD'])).trim() }
-  } catch {
-    return { base: 'HEAD', mergeBase: (await git(cwd, ['rev-parse', 'HEAD'])).trim() }
-  }
+async function findLocalBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
+  return { base: 'HEAD', mergeBase: (await git(cwd, ['rev-parse', 'HEAD'])).trim() }
 }
 
 /**
@@ -213,9 +208,9 @@ function countLines(path: string): number {
  * the files they touch, and separately what's lying around uncommitted. Read
  * through `git`, like the rest: the agent's truth.
  */
-export async function branchDiff(cwd: string, range?: DiffRange, upstream = false): Promise<BranchDiff | null> {
+export async function branchDiff(cwd: string, range?: DiffRange, local = false): Promise<BranchDiff | null> {
   try {
-    const { base, mergeBase } = range ? { base: range.from, mergeBase: range.from } : upstream ? await findUpstreamBase(cwd) : await findMergeBase(cwd)
+    const { base, mergeBase } = range ? { base: range.from, mergeBase: range.from } : local ? await findLocalBase(cwd) : await findMergeBase(cwd)
     const head = range?.to ?? 'HEAD'
     const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${mergeBase}..${head}`])).trim()
     const commits: Commit[] = log
@@ -259,8 +254,8 @@ export async function fileDiff(
   against: 'branche' | 'travail',
   range?: DiffRange,
   whole = false,
-  /** "branche" counted from the branch's upstream (the project's folder), not from the base */
-  upstream = false,
+  /** the project's folder: « branche » counted from HEAD — only what isn't committed */
+  local = false,
 ): Promise<{ text: string; truncated: boolean }> {
   let text = ''
   // The whole file around its changes, as an editor shows it, rather than three lines of context.
@@ -268,7 +263,7 @@ export async function fileDiff(
   try {
     if (range) text = await git(cwd, ['diff', '--no-renames', ...context, range.from, range.to, '--', path])
     else if (against === 'branche') {
-      const { mergeBase } = upstream ? await findUpstreamBase(cwd) : await findMergeBase(cwd)
+      const { mergeBase } = local ? await findLocalBase(cwd) : await findMergeBase(cwd)
       text = await git(cwd, ['diff', '--no-renames', ...context, mergeBase, 'HEAD', '--', path])
     } else {
       text = await git(cwd, ['diff', '--no-renames', ...context, 'HEAD', '--', path])
