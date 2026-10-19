@@ -9,10 +9,9 @@ import { FileText, GitPullRequest, ListTodo, MessagesSquare } from '@/components
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import ChatThread from './ChatThread'
-import { Explorer, FileReader, type FolderFile } from './ProjectFiles'
+import { FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { Tab } from '@/components/design/tabs'
-import type { ChangedFile } from '../../shared/types'
 import { Frame } from '@/components/design/frame'
 import { Inline } from './AskView'
 import { phasesOf } from './TicketStage'
@@ -89,7 +88,6 @@ export default function TicketStory({
     setTabs(rest)
     if (drawer === id) onDrawer(rest[k - 1] ?? rest[k] ?? null)
   }
-  const files = useChangedFiles(cwd)
 
   // Its side views, in the tool area: the progress first, open the first time the ticket is — or the
   // one it was opened for.
@@ -110,18 +108,6 @@ export default function TicketStory({
 
   return (
     <div className="relative flex min-h-0 flex-1">
-      {/* The files the ticket changed, as a tree: one opens as a tab. */}
-      <aside className={cn('relative z-10 flex w-[280px] shrink-0 flex-col border-r', glassClass)}>
-        <Explorer
-          files={files.list}
-          title={t('ticketStory.files')}
-          summary={files.list.length > 0 && <span className="font-mono text-muted-foreground tabular-nums">{files.list.length}</span>}
-          empty={t('ticketStory.noFiles')}
-          open={drawer?.startsWith('file:') ? drawer.slice(5) : null}
-          onOpen={(p) => onDrawer(`file:${p}`)}
-        />
-      </aside>
-
       {/* The tabs: the conversation first, always there; then the files opened. */}
       <main className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
         <div className={cn('flex h-9 shrink-0 items-stretch overflow-x-auto shadow-[inset_0_-1px_0_var(--border)] [scrollbar-width:none]', glassClass)}>
@@ -143,7 +129,7 @@ export default function TicketStory({
           {/* Every file opened stays mounted: it keeps its place. */}
           {tabs.map((id) => (
             <div key={id} className={cn('flex min-h-0 flex-1 flex-col bg-background', drawer !== id && 'hidden')}>
-              <FileReader cwd={cwd} path={id.slice(5)} against={files.uncommitted.has(id.slice(5)) ? 'travail' : 'branche'} />
+              <FileReader cwd={cwd} path={id.slice(5)} against="branche" />
             </div>
           ))}
         </div>
@@ -161,37 +147,6 @@ export default function TicketStory({
       ))}
     </div>
   )
-}
-
-/**
- * The files the ticket changed since its branch left its base, committed or not, for the tree: new
- * (U), modified (M), deleted (D); one whose lines just moved lit a moment.
- */
-function useChangedFiles(cwd: string): { list: FolderFile[]; uncommitted: Set<string> } {
-  const [d, setD] = useState<{ list: FolderFile[]; uncommitted: Set<string> }>({ list: [], uncommitted: new Set() })
-  const seen = useRef(new Map<string, { size: number; at: number }>())
-  useEffect(() => {
-    if (!cwd) return
-    const read = (): void =>
-      void window.atelier.repoBranchDiff(cwd).then((b) => {
-        if (!b) return
-        const all = new Map<string, ChangedFile>()
-        for (const f of [...b.files, ...b.uncommitted]) all.set(f.path, f)
-        const list = [...all.values()].map((f) => {
-          const size = f.additions + f.deletions
-          const was = seen.current.get(f.path)
-          // Lit only when it moves under our eyes, not on the first reading.
-          const at = !was ? 0 : was.size !== size ? Date.now() : was.at
-          seen.current.set(f.path, { size, at })
-          return { path: f.path, mark: f.status === 'M' ? ('M' as const) : f.status === 'D' ? ('D' as const) : ('U' as const), changedAt: at }
-        })
-        setD({ list, uncommitted: new Set(b.uncommitted.map((f) => f.path)) })
-      }).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 3000)
-    return () => clearInterval(timer)
-  }, [cwd])
-  return d
 }
 
 /**

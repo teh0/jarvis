@@ -1455,8 +1455,6 @@
     "workingOn": "Jarvis travaille sur l'étape {{phase}}.",
     "toBench": "Revenir à l'établi",
     "toStory": "Essayer le fil",
-    "files": "Modifié",
-    "noFiles": "Rien de modifié pour l'instant.",
     "progress": "Progression",
     "outcome": {
       "plan_one": "{{count}} tâche",
