@@ -30,6 +30,7 @@ export default function SceneAsk({
   total,
   onAnswer,
   onSkip,
+  onDecide,
   prominent = false,
 }: {
   /**
@@ -42,6 +43,8 @@ export default function SceneAsk({
   total: number
   onAnswer: (answer: string) => void
   onSkip: () => void
+  /** « Décide pour moi » */
+  onDecide?: () => void
 }): React.JSX.Element {
   const q = withOptions(given)
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
@@ -208,6 +211,11 @@ export default function SceneAsk({
 
       {/* At the right, as the discussion's send: the answer last, where the eye ends. */}
       <div className="flex items-center justify-end gap-6">
+        {onDecide && (
+          <button type="button" onClick={onDecide} className="text-ui text-muted-foreground hover:text-foreground">
+            {t('creation.question.decide')}
+          </button>
+        )}
         <button type="button" onClick={onSkip} className="text-ui text-muted-foreground hover:text-foreground">
           {t('creation.question.skip')}
         </button>

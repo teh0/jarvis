@@ -399,7 +399,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
+      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). Ask only what is theirs to decide — the product, a door that doesn't open back: a technical choice you can settle, settle it and write it as a `Choice:` line. They don't do the work, you do: they read each question cold. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -417,7 +417,7 @@ const TOOLS = [
               lead: {
                 type: 'string',
                 description:
-                  "One sentence: why you ask, what's at stake. Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
+                  "One sentence for someone who didn't follow your work: what you're doing, in the product's words, then what's at stake — no file, path, function or internal acronym (they go in context). Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
               },
               context: {
                 type: 'string',
@@ -458,8 +458,8 @@ const TOOLS = [
                   type: 'object',
                   properties: {
                     label: { type: 'string', description: 'the choice, in a few words' },
-                    why: { type: 'string', description: 'one sentence: why take it' },
-                    cost: { type: 'string', description: 'one sentence: what it costs if followed' },
+                    why: { type: 'string', description: 'one sentence: why take it — what it changes for the product or the person, not for the code' },
+                    cost: { type: 'string', description: 'one sentence: what it costs if followed, in the same words' },
                     recommended: { type: 'boolean', description: 'true on your recommendation: one choice, or each you advise when multiSelect' },
                     group: { type: 'string', description: 'in a catalogue: its family, in the person\'s language ("Mobile", "Backend", "Paiement")' },
                     stacks: {

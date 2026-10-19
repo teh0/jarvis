@@ -41,10 +41,12 @@ export default function QuestionCard({
   if (!q) return <></>
   const skip = (): void =>
     answer(skippedAnswer(q))
+  // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this question goes to the AI's own judgment.
+  const decide = (): void => answer(t('creation.question.decided'))
   // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
   const options = q.options ?? []
   if (bare && !options.some((o) => (o.stacks ?? []).length > 0) && !(options.length > 6 && options.some((o) => o.group)))
-    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
+    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} onDecide={decide} />
   return (
     <div className={cn(!bare && cardClass, !bare && 'p-4')}>
       <AskView
@@ -54,6 +56,7 @@ export default function QuestionCard({
         total={ask.questions.length}
         onAnswer={answer}
         secondary={{ label: t('creation.question.skip'), run: skip }}
+        onDecide={decide}
       />
     </div>
   )

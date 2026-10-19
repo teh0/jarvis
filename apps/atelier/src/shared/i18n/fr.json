@@ -1434,6 +1434,8 @@
       "recommended": "recommandé",
       "freeText": "Ta réponse…",
       "skip": "Passer",
+      "decide": "Décide pour moi",
+      "decided": "Décide pour moi : prends ta recommandation, et dis-moi en une ligne ce que tu as choisi.",
       "answer": "Répondre",
       "skipped": "Question passée, sans réponse : ne tranche pas à ma place, garde-la ouverte."
     }

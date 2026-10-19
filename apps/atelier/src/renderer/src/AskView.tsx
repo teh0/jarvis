@@ -138,6 +138,7 @@ export function AskView({
   initial = '',
   onAnswer,
   secondary,
+  onDecide,
   autoFocus = true,
   bare = false,
 }: {
@@ -149,6 +150,8 @@ export function AskView({
   onAnswer: (answer: string) => void
   /** the way out: « Plus tard » in the dialog, « Passer » in the chat */
   secondary: { label: string; shortcut?: string; run: () => void }
+  /** « Décide pour moi »: the AI takes its recommendation and says which */
+  onDecide?: () => void
   autoFocus?: boolean
   /** without its header and its lead: the screen says them its own way (the setup's interview) */
   bare?: boolean
@@ -443,6 +446,11 @@ export function AskView({
           </Button>
         )}
         <span className="flex-1" />
+        {onDecide && (
+          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onDecide}>
+            {t('creation.question.decide')}
+          </Button>
+        )}
         <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={secondary.run}>
           {secondary.label}
           {secondary.shortcut && <Shortcut keys={secondary.shortcut} className="text-muted-foreground" />}
