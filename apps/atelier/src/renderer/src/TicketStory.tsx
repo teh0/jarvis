@@ -35,6 +35,7 @@ import { Inline } from './AskView'
 import { phasesOf } from './TicketStage'
 import { stepOfSkill } from '../../shared/phases'
 import { formatDuration } from '../../shared/format'
+import { RelativeTime } from '@/components/design/misc'
 import type { TicketDemoState } from '../../shared/demo'
 
 type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: string }>; device?: boolean }
@@ -105,7 +106,8 @@ function TicketStoryV1({
   chapters: Chapter[]
   /** the thread's clock, for the phases' durations */
   now: number
-  life: { state: string; note: string } | null
+  /** what its session last declared, and when */
+  life: { state: string; note: string; at?: string | null } | null
   plan: string
   /** a release took it to production */
   shipped: boolean
@@ -580,7 +582,6 @@ function TicketPage({
   folder,
   ask,
   chapters,
-  now,
   life,
   plan,
   shipped,
@@ -618,16 +619,6 @@ function TicketPage({
   // The step at work: its work shows, live, in the story; a click on the path opens a document on the side.
   const live = phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan'
   const [side, setSide] = useState<Doc | 'conversation'>('conversation')
-  const sideStep = side === 'conversation' ? undefined : phases.find((p) => DOC_OF_STEP[p.step] === side && p.state === 'active') ?? phases.find((p) => p.step === live && DOC_OF_STEP[p.step] === side)
-
-  const [focus, setFocus] = useState<string | null>(null)
-  const showAgent = (callId: string): void => {
-    const p = phases.find((x) => x.cards.some((c) => c.callId === callId))
-    if (p) setSide(DOC_OF_STEP[p.step] ?? 'ticket')
-    setFocus(null)
-    requestAnimationFrame(() => setFocus(callId))
-  }
-  const work: Work = { chatKey, project, cwd, onOpenInside }
 
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
@@ -647,7 +638,7 @@ function TicketPage({
     : ship
           ? {
               title: t('ticketStory.v2.box.ship'),
-              note: releaseNote || life?.note,
+              note: releaseNote,
               actions: (
                 <Button size="sm" className="h-7 gap-1.5" onClick={ship}>
                   <GitPullRequest className="size-3.5" />
@@ -658,7 +649,7 @@ function TicketPage({
           : toTest && demoState === 'passed'
             ? {
                 title: t('ticketStory.v2.box.demoPassed'),
-                note: life?.note,
+                
                 actions: (
                   <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketApproveDemo(folder)}>
                     {t('demo.toTest.approve')}
@@ -666,13 +657,13 @@ function TicketPage({
                 ),
               }
             : toTest && (demoState === 'failed' || demoState === 'blocked')
-              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'), note: life?.note, actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>{t('ticketStory.v2.see')}</Button> }
+              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'),  actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>{t('ticketStory.v2.see')}</Button> }
               : life?.state === 'waiting'
-                ? { title: t('ticketStory.v2.box.waiting'), note: life.note, actions: null }
+                ? { title: t('ticketStory.v2.box.waiting'), actions: null }
               : toTest
                 ? {
                     title: t('ticketStory.v2.box.toPlay'),
-                    note: life?.note,
+                    
                     actions: (
                       <>
                         <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketDemoAi(folder)}>
@@ -706,7 +697,7 @@ function TicketPage({
   ]
 
   return (
-    <AgentsElsewhere.Provider value={showAgent}>
+    <AgentsElsewhere.Provider value={null}>
       <ComposerStatus.Provider value={null}>
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
           {/* The path: where it is, at a glance; a step opens its document. Still: what moves is on the right. */}
@@ -743,7 +734,11 @@ function TicketPage({
                 <div className="mx-auto flex max-w-[760px] flex-col gap-6 px-8 pt-8 pb-12">
                   {life?.note && !interrupted && (
                     <div className="flex flex-col gap-1.5">
-                      <span className="text-note text-muted-foreground">{t('ticketStory.v2.now')}</span>
+                      <span className="flex items-center gap-2 text-note text-muted-foreground">
+                        {t('ticketStory.v2.now')}
+                        {/* Its age: a sentence left behind shows it, instead of passing for the present. */}
+                        {life.at && <RelativeTime date={life.at} />}
+                      </span>
                       <p className="text-[22px] leading-snug font-medium tracking-[-0.01em] text-foreground">
                         <Inline text={life.note} />
                       </p>
@@ -776,17 +771,11 @@ function TicketPage({
                     {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
                   </StillMotion.Provider>
                 </div>
+                {/* The document alone: the subagents' work stays in the conversation, where its card opens. */}
                 {side !== 'conversation' && (
-                  <>
-                    {sideStep && sideStep.cards.length > 0 && (
-                      <div className="max-h-[45%] shrink-0 overflow-y-auto border-b px-4 py-3">
-                        <Helpers cards={sideStep.cards} work={work} focus={focus} now={now} cut={interrupted} />
-                      </div>
-                    )}
-                    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                      {side === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(side)}
-                    </div>
-                  </>
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                    {side === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(side)}
+                  </div>
                 )}
               </div>
             </ResizablePanel>
@@ -813,6 +802,7 @@ function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: stri
     return (
       <section className="flex flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.plan')}</span>
+        <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>
         {tasks.length === 0 ? (
           <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planEmpty')}</p>
         ) : (
@@ -820,16 +810,8 @@ function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: stri
             {tasks.map((x) => (
               <li key={x.n} className="anim-arrive flex items-start gap-3 border-b border-border/60 px-4 py-2.5 text-ui last:border-b-0">
                 <span className="w-5 pt-px font-mono text-note text-muted-foreground">{x.n}</span>
-                {/* What you'll see working once it's done: the task in your words; its title in a builder's under it. */}
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-foreground">
-                    <Inline text={x.shows || x.title} />
-                  </span>
-                  {x.shows && (
-                    <span className="truncate text-note text-muted-foreground">
-                      <Inline text={x.title} />
-                    </span>
-                  )}
+                <span className="min-w-0 flex-1 text-foreground">
+                  <Inline text={x.title} />
                 </span>
               </li>
             ))}

@@ -1726,7 +1726,7 @@ export default function TicketCapture({
             ask={turn ?? null}
             chapters={ticketThread.chapters}
             now={ticketThread.now}
-            life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '' } : null}
+            life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '', at: questTop.life.at ?? null } : null}
             plan={routePlan}
             shipped={released}
             merged={pr?.state === 'MERGED' && !released}

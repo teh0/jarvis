@@ -1469,7 +1469,7 @@
       "now": "Maintenant",
       "cut": "arrêté avec la session",
       "question": "Jarvis te pose une question",
-      "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "files": "Les fichiers, en direct", "demo": "Le test, en direct" },
+      "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "planNext": "Quand il sera prêt, tu valideras le découpage ici.", "files": "Les fichiers, en direct", "demo": "Le test, en direct" },
       "resume": "Reprendre",
       "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
       "more": "Lire la suite",
