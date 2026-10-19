@@ -83,6 +83,14 @@ const projectTicket = (ref) => {
   return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
 }
 
+/** The tickets it waits on whose PR isn't merged yet: it doesn't start before (a ticket's `blocked_by`). */
+const waitingOn = (t) =>
+  String(t.blocked_by ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((id) => db.prepare('select * from ticket where id = ?').get(id))
+    .filter((b) => b && b.pr_state !== 'MERGED')
+
 /** A request for the screen: Jarvis's main process reads it within a second (verdict table). */
 const screenRequest = (step, note) =>
   db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
@@ -523,6 +531,12 @@ const TOOLS = [
         body: { type: 'string', description: 'the whole ticket, in Markdown, title "# …" on the first line' },
         type: { type: 'string', enum: ['feature', 'bug'] },
         start: { type: 'boolean', description: 'start its route right away' },
+        blocked_by: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'The tickets that must be merged before this one starts (ids like BAS-2), when a task is cut in tickets that ship in order: the API before the SDK that calls it. Only a real gate; create the blockers first.',
+        },
         images: {
           type: 'array',
           items: { type: 'string' },
@@ -1542,6 +1556,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const t = projectTicket(a.ticket)
       if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
+      const waits = t.driver === 'skill' ? [] : waitingOn(t)
+      if (waits.length)
+        return textResult(`${displayIdOf(t)} waits on ${waits.map((b) => `${displayIdOf(b)} (« ${b.title} »)`).join(', ')}: it starts once their PR is merged.`, true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
         t.id, SESSION, 'start', 'requested', a.message ? JSON.stringify({ message: String(a.message) }) : `depuis la session ${PHASE}`, now(),
       )
@@ -1622,7 +1639,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (rows.length === 0) return textResult('The board has no ticket for this project.')
         return textResult(
           rows
-            .map((t) => `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''} — ${t.title || '(untitled)'}`)
+            .map((t) => {
+              const waits = t.driver === 'skill' ? [] : waitingOn(t)
+              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''} — ${t.title || '(untitled)'}`
+            })
             .join('\n'),
         )
       }
@@ -1644,6 +1664,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const type = a.type === 'bug' ? 'bug' : 'feature'
       const project = db.prepare('select slug from project where path = ?').get(home)
       if (!project) return textResult(`Project unknown to Jarvis: ${home}.`, true)
+      const blockerRefs = (Array.isArray(a.blocked_by) ? a.blocked_by : []).map(String)
+      const blockers = blockerRefs.map((r) => projectTicket(r))
+      const unknown = blockerRefs.filter((_, k) => !blockers[k])
+      if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board — create the blockers first.`, true)
       const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
       const at = now()
       // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
@@ -1667,17 +1691,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // Written by the factory's site manager: its own, Jarvis wakes it each time the ticket moves.
       const origin = PHASE === 'factory' ? 'factory' : ''
       db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin)
-      if (a.start === true)
+        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin, blocked_by)
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?, ?)`,
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin, blockers.map((b) => b.id).join(','))
+      const waits = waitingOn(db.prepare('select * from ticket where id = ?').get(id))
+      if (a.start === true && waits.length === 0)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,
         )
       const row = db.prepare('select * from ticket where id = ?').get(id)
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
-        `Ticket ${displayIdOf(row)} created on the board${a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
+        `Ticket ${displayIdOf(row)} created on the board${waits.length ? `, in « À faire »; it waits on ${waits.map(displayIdOf).join(', ')} and starts once their PR is merged` : a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
           `Give it to the person as a Markdown link, alone on its line (a click opens the ticket in Jarvis): [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
           (shown.length ? `\n${shown.length} image(s) attached.` : '') +
           (refused.length ? `\nNot attached (not an image, or not found): ${refused.join(', ')}` : ''),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { lifeBoardState } from './board.js'
+import { lifeBoardState, waitingOn } from './board.js'
+import type { TicketRow } from './entities.js'
 
 describe('lifeBoardState: a ticket carried by jarvis:ticket says where it is', () => {
   it('the declared state gives the column; a question waits on you first', () => {
@@ -9,5 +10,19 @@ describe('lifeBoardState: a ticket carried by jarvis:ticket says where it is', (
     expect(lifeBoardState('ready', false)).toBe('toReview')
     expect(lifeBoardState('waiting', false)).toBe('waitingOnYou')
     expect(lifeBoardState('to_test', true)).toBe('waitingOnYou')
+  })
+})
+
+describe('waitingOn: a ticket starts once the tickets it waits on are merged', () => {
+  const row = (id: string, more: Partial<TicketRow> = {}): TicketRow => ({ id, blocked_by: '', pr_state: '', driver: '', ...more }) as TicketRow
+  it('names the blockers whose PR is not merged, and forgets a blocker deleted since', () => {
+    const api = row('api', { pr_state: 'OPEN' })
+    const done = row('done', { pr_state: 'MERGED' })
+    const sdk = row('sdk', { blocked_by: 'api,done,gone' })
+    expect(waitingOn(sdk, [api, done, sdk]).map((t) => t.id)).toEqual(['api'])
+    expect(waitingOn(sdk, [{ ...api, pr_state: 'MERGED' }, done, sdk])).toEqual([])
+  })
+  it('a ticket already started waits on nothing: its session goes on', () => {
+    expect(waitingOn(row('sdk', { blocked_by: 'api', driver: 'skill' }), [row('api')])).toEqual([])
   })
 })

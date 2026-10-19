@@ -11,7 +11,7 @@ import {
   type TicketRow,
   type TicketPhase,
 } from '../../shared/entities'
-import { BOARD_COLUMNS, type BoardState, type BoardStatus } from '../../shared/board'
+import { BOARD_COLUMNS, waitingOn, type BoardState, type BoardStatus } from '../../shared/board'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { TicketTypeLabel } from '@/components/design/type'
@@ -256,6 +256,7 @@ export default function Tickets({
       working: works(t),
       interrupted: boardStates[t.id]?.interrupted === true,
       waitingOnYou: waiting.has(t.id),
+      waitsOn: waitingOn(t, tickets).map((b) => shortId(projectName, b.number)),
       open: () => openTicket(t),
       remove: () => setDoomed(t),
     }
@@ -615,6 +616,8 @@ type TicketLine = {
   interrupted: boolean
   /** the agent asked a question and won't proceed until answered */
   waitingOnYou: boolean
+  /** the tickets it waits on, not merged yet (« BAS-3 »): it can't start before */
+  waitsOn: string[]
   open: () => void
   remove: () => void
 }
@@ -628,6 +631,7 @@ function Activity({ l }: { l: TicketLine }): React.JSX.Element | null {
   if (l.waitingOnYou) return <StateLabel state="waitingOnYou" label={t('tickets.question')} muted />
   // In red: nothing will resume it but you.
   if (l.interrupted) return <StateLabel state="error" label={t('tickets.interrupted')} />
+  if (l.waitsOn.length > 0) return <StateLabel state="pending" label={t('tickets.waitsOn', { tickets: l.waitsOn.join(', ') })} muted />
   if (l.working)
     return (
       <StateLabel

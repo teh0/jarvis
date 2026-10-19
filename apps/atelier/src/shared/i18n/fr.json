@@ -222,6 +222,7 @@
     "inMain": "Dans main",
     "ci": "CI",
     "question": "Question",
+    "waitsOn": "attend {{tickets}}",
     "active": "Actif",
     "agents_one": "{{count}} agent",
     "agents_other": "{{count}} agents",
@@ -1350,6 +1351,7 @@
   },
   "main": {
     "ticketNotFound": "Ticket introuvable.",
+    "waitsOn": "Ce ticket attend {{tickets}} : il démarre une fois leur PR fusionnée.",
     "unknownProject": "Projet inconnu.",
     "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
     "setupPrTitle": "Mise en place de Jarvis",

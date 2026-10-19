@@ -992,6 +992,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    // A big task cut in tickets that ship in order (Theo, 2026-10-19: the API in prod before the SDK
+    // that calls it): a ticket names those it waits on — their ids, comma-separated — and starts once
+    // their PR is merged.
+    name: 'a ticket waits on others',
+    run: (d) => addColumn(d, 'ticket', 'blocked_by', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

@@ -8,6 +8,7 @@
 import type { Progress } from './progress.js'
 import { t } from './i18n/index.js'
 import type { DemoFacts } from './demo.js'
+import type { TicketRow } from './entities.js'
 
 export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
 
@@ -50,4 +51,15 @@ export function lifeBoardState(life: string, question: boolean): BoardState {
   if (life === 'to_test' || life === 'ready') return 'toReview'
   if (life === 'waiting') return 'waitingOnYou'
   return 'inProgress'
+}
+
+/**
+ * The tickets it waits on whose PR isn't merged yet (its `blocked_by`): it doesn't start before — a task
+ * cut in tickets that ship in order, the API in prod before the SDK that calls it (Theo, 2026-10-19). A
+ * ticket already started waits on nothing: its session goes on. The MCP server (mcp/server.mjs) says the same.
+ */
+export function waitingOn(t: TicketRow, all: TicketRow[]): TicketRow[] {
+  if (t.driver === 'skill') return []
+  const ids = (t.blocked_by ?? '').split(',').filter(Boolean)
+  return all.filter((b) => ids.includes(b.id) && b.pr_state !== 'MERGED')
 }

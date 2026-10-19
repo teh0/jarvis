@@ -185,3 +185,28 @@ describe('acting on its environment, from a discussion', () => {
     expect(r.text).toContain('ABC-123')
   })
 })
+
+describe('tickets that wait on others (Theo, 2026-10-19: « livré dans l’ordre »)', () => {
+  it('refuses a blocker that is not on the board', async () => {
+    expect((await callTool('ticket_create', { body: '# SDK', type: 'feature', blocked_by: ['BAS-99'] })).isError).toBe(true)
+  })
+
+  it('keeps the blockers, shows them on the board, and starts the ticket only once their PR is merged', async () => {
+    const backend = await callTool('ticket_create', { body: '# Consent in the backend', type: 'feature' })
+    const n = /\w+-(\d+) created/.exec(backend.text)![1]
+    const sdk = await callTool('ticket_create', { body: '# Consent in the SDK', type: 'feature', blocked_by: [`BAS-${n}`], start: true })
+    expect(sdk.isError).toBe(false)
+    expect(sdk.text).toContain(`waits on BAS-${n}`)
+    const m = /\w+-(\d+) created/.exec(sdk.text)![1]
+    // Asked to start at creation: not while it waits.
+    const sdkId = (db.prepare('select id from ticket where number = ?').get(Number(m)) as { id: string }).id
+    expect(db.prepare("select * from verdict where step = 'start' and ticket = ?").all(sdkId)).toHaveLength(0)
+    expect((await callTool('board_read')).text).toMatch(new RegExp(`BAS-${m} · feature · to do · waits on BAS-${n} — Consent in the SDK`))
+    const refused = await callTool('ticket_start', { ticket: m })
+    expect(refused.isError).toBe(true)
+    expect(refused.text).toContain(`BAS-${n}`)
+    db.prepare("update ticket set pr_state = 'MERGED' where number = ?").run(Number(n))
+    expect((await callTool('ticket_start', { ticket: m })).isError).toBe(false)
+    expect((await callTool('board_read')).text).not.toContain('waits on')
+  })
+})

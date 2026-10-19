@@ -41,7 +41,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { lifeBoardState, type BoardStatus, type BoardSummary } from '../shared/board.js'
+import { lifeBoardState, waitingOn, type BoardStatus, type BoardSummary } from '../shared/board.js'
 import {
   newPreparation,
   withInstalls,
@@ -1841,6 +1841,13 @@ app.whenReady().then(() => {
    */
   const startSkillTicket = async (id: string): Promise<{ ok: boolean; reason: string }> => {
     const first = localTicket(id)?.driver !== 'skill'
+    // Cut from a bigger task, it ships after others: not before their PR is merged.
+    const t = localTicket(id)
+    const blockers = t ? waitingOn(t, localTickets()) : []
+    if (blockers.length) {
+      const name = declaredProjects().find((p) => p.path === t?.project)?.name ?? ''
+      return { ok: false, reason: tr('main.waitsOn', { tickets: blockers.map((b) => shortId(name, b.number)).join(', ') }) }
+    }
     // The board and the header react at the click, even if the worktree takes a minute.
     const before = localTicket(id)
     const waits = preparing.has(id) || !before?.worktree

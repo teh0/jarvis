@@ -55,6 +55,8 @@ export type TicketRow = {
   origin?: '' | 'factory'
   /** the last `life_at` the site manager was told of */
   origin_seen?: string
+  /** the tickets it waits on, by id, comma-separated: it starts once their PR is merged */
+  blocked_by?: string
   branch: string
   /** the isolated worktree, empty until it exists */
   worktree: string

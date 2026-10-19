@@ -44,6 +44,12 @@ One ticket gives one PR. If the conversation covered two things that would ship 
 unrelated feature, two screens with no shared change), say so in one message: the titles, one line
 each, and "two tickets, or one?". Recommend one; split only what really ships apart. Then write.
 
+A big task cut in several: each ticket a slice that works and ships on its own, and each one names
+the tickets it **waits on**: only a real gate, the one that must be merged first because this one
+builds on it or calls it in prod (the API before the SDK that calls it). In that one message, show
+it beside the title ("waits on 1"): the user checks the edges with the cut. Create the blockers
+first, then pass `blocked_by`; a ticket that waits stays in « À faire » until they're merged.
+
 ## Handing back
 
 Tickets live in Jarvis, nowhere else. When the session gives you Jarvis's tool to create tickets,
