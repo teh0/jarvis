@@ -45,11 +45,14 @@ const readFilter = (): string => {
  */
 export default function Discussions({
   projects,
+  project,
   current,
   onOpen,
   onNew,
 }: {
   projects: Project[]
+  /** the project the rail is about: only its discussions, no filter */
+  project: string | null
   /** the session on screen, if the discussion page is open */
   current: string | null
   onOpen: (d: PastDiscussion) => void
@@ -82,14 +85,14 @@ export default function Discussions({
     if (doomed.session === current) onNew(doomed.project)
     setDoomed(null)
   }
-  const filtered = projects.find((p) => p.path === filter) ?? null
+  const filtered = projects.find((p) => p.path === (project ?? filter)) ?? null
   const shown = list.filter((d) => !filtered || d.project === filtered.path)
 
   return (
     <SidebarGroup className="min-h-0 flex-1 px-2 py-1 group-data-[collapsible=icon]:hidden">
       <SidebarGroupLabel className="h-7 gap-1 px-2 text-note">
-        <span className="flex-1 truncate">{filtered ? filtered.name : t('discussions.title')}</span>
-        <DropdownMenu>
+        <span className="flex-1 truncate">{t('discussions.title')}</span>
+        {!project && <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -116,7 +119,7 @@ export default function Discussions({
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
         <Button
           variant="ghost"
           size="icon-xs"

@@ -1129,7 +1129,16 @@
     "factory": "Usine",
     "home": "Accueil",
     "system": "Système",
-    "search": "Rechercher"
+    "search": "Rechercher",
+    "foundation": "Fondation",
+    "memory": "Mémoire",
+    "figma": "Figma",
+    "secrets": "Secrets",
+    "mcp": "MCP",
+    "projectGroup": "Projet",
+    "pickProject": "Choisir un projet",
+    "newProject": "Créer ou importer un projet…",
+    "elsewhere": "Un autre projet t'attend"
   },
   "system": {
     "title": "Système",

@@ -44,15 +44,18 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
  * its section. Two stacked tab bars make you lose track of the level you're
  * working on.
  */
+/** A project's sections, each an entry of the rail: its tabs are the section's only. */
+export type ProjectSection = 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
+
 export default function ProjectPage({
   project,
+  section,
   link,
-  back,
   remove,
 }: {
   project: Project
+  section: ProjectSection
   link: RepoLink | undefined
-  back: () => void
   remove: () => void
 }): React.JSX.Element {
   const [servers, setServers] = useState(0)
@@ -65,7 +68,9 @@ export default function ProjectPage({
   const moved = gitMoves(project.git)
 
   type Tab = 'scopes' | 'guardrails' | 'product' | 'glossary' | 'architecture' | 'signin' | 'release' | 'decisions' | 'memory' | 'secrets' | 'mcp' | 'figma'
-  const [tab, setTab] = useState<Tab>('scopes')
+  const [tab, setTab] = useState<Tab>(
+    section === 'foundation' ? 'scopes' : section === 'memory' ? 'memory' : section,
+  )
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
   const [setupOpen, setSetupOpen] = useState<{ revision: boolean } | null>(null)
@@ -105,19 +110,15 @@ export default function ProjectPage({
     notifyIconChanged(project.path)
   }
 
+  const foundationTabs: Tab[] = ['scopes', ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map((p) => p.id as Tab)]
+  const sectionTabs: Tab[] =
+    section === 'foundation' ? foundationTabs : section === 'memory' ? ['memory', 'decisions'] : [section]
+
   return (
     <div>
       {/* The breadcrumb IS the title: « Projets › basta », just once. */}
       <header className="flex h-8 items-center gap-2">
         <h2 className="flex min-w-0 flex-1 items-center gap-1 truncate text-page font-semibold">
-          <button
-            type="button"
-            onClick={back}
-            className="-mx-1 rounded-none px-1 font-normal text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50"
-          >
-            {t('appSidebar.projects')}
-          </button>
-          <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
@@ -131,6 +132,9 @@ export default function ProjectPage({
           >
             <ProjectIcon project={project.path} name={project.name} size={20} />
           </button>
+          <span className="font-normal text-muted-foreground">{project.name}</span>
+          <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
+          {t(`appSidebar.${section}`)}
           <input
             ref={fileInput}
             type="file"
@@ -141,10 +145,9 @@ export default function ProjectPage({
               e.target.value = ''
             }}
           />
-          {project.name}
           {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
         </h2>
-        {inRepo && (
+        {inRepo && section === 'foundation' && (
           <Button
             variant="outline"
             size="sm"
@@ -202,7 +205,7 @@ export default function ProjectPage({
       )}
 
       {/* The facts, on one line, like an object page's header. */}
-      <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
+      {section === 'foundation' && <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
         <span className="shrink-0">{project.slug}</span>
         <span className="flex min-w-0 items-center gap-1">
           <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
@@ -215,9 +218,9 @@ export default function ProjectPage({
             {t('projects.issues', { count: link.openIssues })}
           </span>
         )}
-      </p>
+      </p>}
 
-      {f && !inRepo && (
+      {f && !inRepo && section === 'foundation' && (
         <div className="mt-4 overflow-hidden rounded-md border">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
@@ -232,7 +235,7 @@ export default function ProjectPage({
         </div>
       )}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4 mb-4">
+      {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4 mb-4">
         <TabsList>
           {(
             [
@@ -246,14 +249,15 @@ export default function ProjectPage({
               ['mcp', t('projectPage.tabs.mcp'), servers],
               ['figma', t('projectPage.tabs.figma'), figmas],
             ] as const
-          ).map(([id, label, n]) => (
+          ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
             <TabsTrigger key={id} value={id}>
               {label}
               {n !== null && <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>}
             </TabsTrigger>
           ))}
         </TabsList>
-      </Tabs>
+      </Tabs>}
+      {sectionTabs.length <= 1 && <div className="h-4" />}
 
       {/* The parts as the repo shows them today: detected, never kept in a config. */}
       {tab === 'scopes' && (

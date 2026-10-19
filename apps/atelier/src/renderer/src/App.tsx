@@ -119,7 +119,7 @@ const gigabytes = (bytes: number): string =>
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
 import { AlertTriangle, PanelLeft } from '@/components/design/icons'
-import Projects from './Projects'
+import ProjectPage from './ProjectPage'
 import Budget from './Budget'
 import System from './System'
 import ProjectTunnel from './ProjectTunnel'
@@ -225,7 +225,7 @@ export default function App(): React.JSX.Element {
   }, [projects])
 
   // The board at a glance, beside « Tickets » in the rail.
-  const [boardSummary, setBoardSummary] = useState<BoardSummary | null>(null)
+  const [boardSummary, setBoardSummary] = useState<Record<string, BoardSummary>>({})
   useEffect(() => {
     if (typeof window.atelier.boardSummary !== 'function') return
     const read = (): void => void window.atelier.boardSummary().then(setBoardSummary)
@@ -314,6 +314,25 @@ export default function App(): React.JSX.Element {
     localStorage.setItem('atelier.panneau', rightPanelOpen ? 'open' : 'closed')
   }, [railOpen, rightPanelOpen])
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
+  // The project the rail is about: everything but the home belongs to it. Remembered.
+  const [projectPath, setProjectPath] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('atelier.project')
+    } catch {
+      return null
+    }
+  })
+  const project = (projects ?? []).find((p) => p.path === projectPath) ?? (projects ?? [])[0] ?? null
+  const chooseProject = (path: string): void => {
+    try {
+      localStorage.setItem('atelier.project', path)
+    } catch {
+      /* private window: not remembered */
+    }
+    setProjectPath(path)
+    setCapture(null)
+    if (page === 'chat') showDiscussion(path, null)
+  }
 
   const reload = (): void => {
     setError(null)
@@ -382,7 +401,7 @@ export default function App(): React.JSX.Element {
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
   // The screens without a header of their own get the tool buttons at the top right.
-  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases', 'factory'].includes(page)
+  const bare = !capture && !settingUp && !creating && ['home', 'budget', 'system', 'releases', 'factory', 'foundation', 'memory', 'figma', 'secrets', 'mcp'].includes(page)
   return (
     <ToolsProvider scope={scope}>
     <ShadeFrameProvider>
@@ -464,19 +483,25 @@ export default function App(): React.JSX.Element {
                 setPage(p)
               }}
               badges={{}}
-              summaries={{ tickets: <BoardSummaryBadge s={boardSummary} /> }}
+              summaries={{ tickets: <BoardSummaryBadge s={project ? (boardSummary[project.path] ?? null) : null} /> }}
+              boards={boardSummary}
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
               underBar={merged}
+              projects={projects ?? []}
+              project={project}
+              onProject={chooseProject}
+              onNewProject={() => setCreating(true)}
             >
               <Discussions
                 projects={projects ?? []}
+                project={project?.path ?? null}
                 current={page === 'chat' ? discussionOnScreen : null}
                 onOpen={(d) => showDiscussion(d.project, d.session)}
                 onNew={(p) => {
-                  const project = p ?? discussion?.project ?? projects?.[0]?.path
-                  if (project) showDiscussion(project, null, true)
+                  const where = p ?? project?.path
+                  if (where) showDiscussion(where, null, true)
                 }}
               />
             </AppSidebar>
@@ -507,16 +532,16 @@ export default function App(): React.JSX.Element {
             </PageContainer>
           )}
           {page === 'system' && <System />}
-          {page === 'projects' && (
+          {project && (['foundation', 'memory', 'figma', 'secrets', 'mcp'] as const).includes(page as 'mcp') && (
             <PageContainer>
-              <Projects
-                projects={projects ?? []}
-                openAdd={() => setCreating(true)}
-                repoLinks={repoLinks}
-                gh={gh}
-                remove={(path) => {
-                  setProjects((l) => (l ?? []).filter((p) => p.path !== path))
-                  window.atelier.remove(path)
+              <ProjectPage
+                key={`${project.path}:${page}`}
+                project={project}
+                section={page as 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'}
+                link={repoLinks.get(project.slug)}
+                remove={() => {
+                  setProjects((l) => (l ?? []).filter((p) => p.path !== project.path))
+                  window.atelier.remove(project.path)
                 }}
               />
             </PageContainer>

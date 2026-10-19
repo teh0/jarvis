@@ -385,7 +385,7 @@ const atelier = {
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** The board at a glance, for the rail. */
-  boardSummary: (): Promise<BoardSummary> => ipcRenderer.invoke('tickets:summary'),
+  boardSummary: (): Promise<Record<string, BoardSummary>> => ipcRenderer.invoke('tickets:summary'),
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),

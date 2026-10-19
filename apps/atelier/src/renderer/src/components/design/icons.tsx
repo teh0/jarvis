@@ -18,6 +18,7 @@ import {
   Checkmark as CCheckmark,
   CheckmarkOutline as CCheckmarkOutline,
   ChevronDown as CChevronDown,
+  ChevronSort as CChevronSort,
   ChevronRight as CChevronRight,
   ChevronUp as CChevronUp,
   Chip as CChip,
@@ -149,6 +150,7 @@ export const Camera = icon(CCamera)
 export const Check = icon(CCheckmark)
 export const CheckIcon = icon(CCheckmark)
 export const ChevronDown = icon(CChevronDown)
+export const ChevronsUpDown = icon(CChevronSort)
 export const ChevronDownIcon = icon(CChevronDown)
 export const ChevronRight = icon(CChevronRight)
 export const ChevronRightIcon = icon(CChevronRight)

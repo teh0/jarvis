@@ -2732,17 +2732,19 @@ app.whenReady().then(() => {
    * The board at a glance, for the rail: the tickets on the board (not shipped, not waiting to
    * ship) by what they ask of you.
    */
-  ipcMain.handle('tickets:summary', (): BoardSummary => {
+  ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
     const aliveKeys = new Set(sessions.alive())
     const shipped = new Set(releases.shippedTickets())
-    const out: BoardSummary = { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 }
+    // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
+    const out: Record<string, BoardSummary> = {}
     for (const t of localTickets()) {
       if (shipped.has(t.id) || (t.pr != null && t.pr_state !== 'CLOSED')) continue
+      const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 })
       const b = ticketBoardStatus(t, aliveKeys)
-      if (b.state === 'waitingOnYou') out.waitingOnYou++
-      else if (b.interrupted) out.interrupted++
-      else if (b.state === 'inProgress') out.inProgress++
-      else if (b.state === 'toReview') out.toReview++
+      if (b.state === 'waitingOnYou') s.waitingOnYou++
+      else if (b.interrupted) s.interrupted++
+      else if (b.state === 'inProgress') s.inProgress++
+      else if (b.state === 'toReview') s.toReview++
     }
     return out
   })
