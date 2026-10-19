@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 
@@ -86,6 +87,13 @@ const grid = (lit: [number, number][], key = ''): React.JSX.Element[] =>
  * blindness, black-and-white screenshot). Only « active » lives: a glider churning on the spot — Geist
  * only animates what is working; still for whoever turned motion off.
  */
+/**
+ * Motion held still: « active » keeps its colour and its shape, without churning — one place moves on a
+ * screen, where the work is done; everywhere else the state is only told (Theo, 2026-10-19: « on abuse
+ * de ce loading, je ne sais pas où regarder »).
+ */
+export const StillMotion = createContext(false)
+
 export function StateIcon({
   state,
   size = 14,
@@ -99,10 +107,13 @@ export function StateIcon({
   className?: string
 }): React.JSX.Element {
   const { shape } = STATES[state]
+  const still = useContext(StillMotion)
   const tone: Tone = muted ? 'neutral' : STATES[state].tone
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], className)}>
-      {shape === 'glider'
+      {shape === 'glider' && still
+        ? grid(GLIDER[0], 'still')
+        : shape === 'glider'
         ? GLIDER.map((phase, k) => (
             <g key={k} className="etat-planeur" style={{ animationDelay: `${k * 0.18}s` }}>
               {grid(phase, `g${k}`)}

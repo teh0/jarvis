@@ -724,7 +724,6 @@ export function SubagentWork({
       {(briefed ? rest : log.items).map((x) => (
         <Item key={x.id} item={x} ctx={ctx} />
       ))}
-      {running && <Working since={null} />}
     </div>
   )
 }

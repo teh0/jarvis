@@ -68,7 +68,7 @@ import type { BoardStatus } from '../../shared/board'
 import { formatDuration, shortId, formatTokens } from '../../shared/format'
 import { splitLiveAsks } from '../../shared/questions'
 import { Copyable, Ident, Shortcut } from '@/components/design/misc'
-import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
+import { StateLabel, StateIcon, StillMotion, prStateOf, type StateName } from '@/components/design/state'
 import { StageProgress } from '@/components/design/progress'
 import { PropertyGroup, Property } from '@/components/design/properties'
 import { TypeIcon } from '@/components/design/type'
@@ -1063,7 +1063,9 @@ export default function TicketCapture({
             </a>
           </span>
         ) : (
-          <StateLabel state={boardState?.state ?? 'todo'} />
+          <StillMotion.Provider value>
+            <StateLabel state={boardState?.state ?? 'todo'} />
+          </StillMotion.Provider>
         )}
         <h1 className="min-w-0 flex-1 truncate text-page font-medium" title={title}>
           {title.trim() || <span className="text-muted-foreground">{m.hint}</span>}
@@ -1322,7 +1324,8 @@ export default function TicketCapture({
             document={<Document key="plan" text={routePlan} readOnly onChange={() => {}} />}
           />
         ) : tab === 'plan' && planWriting ? (
-          <WritingPlaceholder label={t('planView.writing')} />
+          // Its subagent shows the work, live, over it: no shimmer here too.
+          <p className="text-ui text-muted-foreground">{t('planView.writing')}</p>
         ) : tab === 'plan' ? (
           <p className="text-ui text-muted-foreground">
             {phase === 'raw'

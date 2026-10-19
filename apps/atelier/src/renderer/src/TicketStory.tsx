@@ -4,7 +4,7 @@ import type { Ask } from '../../shared/entities'
 import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
-import { StateIcon, type StateName } from '@/components/design/state'
+import { StateIcon, StillMotion, type StateName } from '@/components/design/state'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
@@ -694,7 +694,8 @@ function TicketPage({
     <AgentsElsewhere.Provider value={showAgent}>
       <ComposerStatus.Provider value={status}>
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-          {/* The path: where it is, at a glance; a step opens its document. */}
+          {/* The path: where it is, at a glance; a step opens its document. Still: what moves is on the right. */}
+          <StillMotion.Provider value>
           <nav className={cn('flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-4 [scrollbar-width:none]', glassClass)}>
             {steps.map((x, k) => (
               <div key={x.id} className="flex shrink-0 items-center gap-1">
@@ -716,11 +717,14 @@ function TicketPage({
               </div>
             ))}
           </nav>
+          </StillMotion.Provider>
 
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
             <ResizablePanel id="conversation" defaultSize="52" minSize="30" className="min-h-0 min-w-0 overflow-hidden">
               <div className="flex h-full min-h-0 flex-col">
+                <StillMotion.Provider value>
                 {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
+                </StillMotion.Provider>
               </div>
             </ResizablePanel>
             <ResizableHandle />

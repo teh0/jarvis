@@ -17,6 +17,7 @@ import { Shortcut } from '@/components/design/misc'
 import { cn } from 'cn'
 import type { BoardSummary } from '../../shared/board'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import { StillMotion } from '@/components/design/state'
 import type { Project } from '../../shared/types'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -128,7 +129,9 @@ export default function AppSidebar({
         <span>{label}</span>
       </SidebarMenuButton>
       {summaries[id] ? (
-        <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">{summaries[id]}</SidebarMenuBadge>
+        <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">
+          <StillMotion.Provider value>{summaries[id]}</StillMotion.Provider>
+        </SidebarMenuBadge>
       ) : badges[id] ? (
         <SidebarMenuBadge className="top-1 h-5 font-mono text-note font-normal text-muted-foreground">
           {badges[id]}
