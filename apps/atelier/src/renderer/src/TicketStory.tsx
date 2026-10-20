@@ -944,8 +944,8 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
 
 type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[] }
 
-/** Between two landings: room for a few dozen notches. */
-const GAP = 200
+/** Between two landings, as in the mock-up (Theo: « plus espacé, ça donne l'impression d'un plus grand chemin »). */
+const GAP = 460
 /** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
 const CHAT_WIDTH = 400
 const LINE_X = 16 + CHAT_WIDTH + 112
