@@ -112,7 +112,7 @@ export default function SetupView({
     <ShadeLayer className="dark absolute inset-0 z-30 flex flex-col overflow-hidden text-foreground" signals={{ activity: 0, busy: false, waiting: false, dark: true }}>
       <ToolViews owner="setup" views={views} />
       {session && <ToolChanges cwd={session.cwd} />}
-      <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 px-3">
+      <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>

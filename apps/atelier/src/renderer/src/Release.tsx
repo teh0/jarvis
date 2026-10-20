@@ -209,7 +209,7 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
   )
   return (
     <>
-      <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b px-3', glassClass)}>
+      <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]', glassClass)}>
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>

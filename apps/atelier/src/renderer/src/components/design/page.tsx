@@ -7,7 +7,7 @@ import { cn } from 'cn'
  */
 export function PageContainer({ children, wide = false }: { children: React.ReactNode; wide?: boolean }): React.JSX.Element {
   return (
-    <div className="w-full px-8 py-6">
+    <div className="w-full px-8 pt-[max(1.5rem,var(--bar-clear,0px))] pb-6">
       <div className={cn('mx-auto w-full', wide ? 'max-w-[1280px]' : 'max-w-[960px]')}>{children}</div>
     </div>
   )

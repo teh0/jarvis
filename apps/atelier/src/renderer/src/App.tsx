@@ -10,7 +10,6 @@ import Footer from './Footer'
 import { Releases } from './Release'
 import Factory from './Factory'
 import { PageContainer } from '@/components/design/page'
-import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
@@ -396,6 +395,10 @@ export default function App(): React.JSX.Element {
   // starts at the top, level with the window's buttons — no empty band over it (Theo, 2026-10-16).
   // Folded, the rail is too narrow for the window's buttons: the bar spans the width, as before.
   const merged = railOpen && !settingsOpen
+  // Folded, no bar of its own either (Theo, 2026-10-20: « pourquoi un double header quand le rail est replié ? »):
+  // the window's buttons and the toggle sit over the rail's top and the start of the page's header, which
+  // makes room for them (`--bar-inset`, `--bar-clear`).
+  const folded = !railOpen && !settingsOpen
   // Whose pages the tool area shows: the screen on display (a ticket, a setup, a discussion), else
   // the pages of no screen in particular.
   const scope = capture
@@ -411,7 +414,10 @@ export default function App(): React.JSX.Element {
     <LinkChooser />
     <ShadeFrameProvider>
     <ScreenPages scope={scope} />
-    <div className="relative flex h-full flex-col">
+    <div
+      className="relative flex h-full flex-col"
+      style={{ '--bar-inset': folded ? '68px' : '0px', '--bar-clear': folded ? '44px' : '0px' } as React.CSSProperties}
+    >
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
           loses its clicks, even when painted on top. So it only covers the
           title block — a centered dialog can no longer land on it and lose
@@ -426,7 +432,7 @@ export default function App(): React.JSX.Element {
           'flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5',
           // Folded rail: the bar spans the width over the page, its line under it (a line up the rail
           // would cross the window's buttons).
-          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : 'relative border-b',
+          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : folded ? 'absolute top-0 left-0 z-20 w-[120px] bg-transparent' : 'relative border-b',
         )}
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
@@ -452,7 +458,6 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <ThemeToggle />
           {/* The right side is the tool area's now, opened from each screen's header (Tools.tsx). */}
         </div>
       </header>
@@ -493,7 +498,7 @@ export default function App(): React.JSX.Element {
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
-              underBar={merged}
+              underBar={merged || folded}
               projects={projects ?? []}
               project={project}
               onProject={chooseProject}

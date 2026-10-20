@@ -243,7 +243,7 @@ export default function Tickets({
     <div className="relative flex h-full min-h-0 flex-col">
       {/* A tool page header: one line, a counter, the actions. No poster
           title or tagline (Linear, Geist). */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-4">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-4 pl-[calc(1rem+var(--bar-inset,0px))]">
         <h1 className="text-page font-medium">{t('tickets.title')}</h1>
         <span className="font-mono text-note text-muted-foreground">{visible.length}</span>
 

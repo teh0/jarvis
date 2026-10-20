@@ -280,7 +280,7 @@ function FactoryProject({
       className="absolute inset-0 z-30 flex flex-col"
       signals={{ activity: f.tickets.length, busy: f.state === 'on' && f.tickets.some((x) => x.life_state === 'working'), waiting: f.asks.length > 0 }}
     >
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')} title={t('common.close')}>
           <X className="size-4" />
         </Button>

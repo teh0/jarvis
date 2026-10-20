@@ -1032,7 +1032,7 @@ export default function TicketCapture({
 
   const headerBar = (
     <header className="shrink-0 border-b">
-      <div className="flex h-11 items-center gap-2 pl-2 pr-3">
+      <div className="flex h-11 items-center gap-2 pr-3 pl-[calc(0.5rem+var(--bar-inset,0px))]">
         <Button
           variant="ghost"
           size="icon"

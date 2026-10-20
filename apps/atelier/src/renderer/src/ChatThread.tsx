@@ -1324,6 +1324,18 @@ function Scene({
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
   const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
+  // Your last message, kept in sight at the top once the feed has scrolled past it (Theo, 2026-10-20: « fixe en
+  // haut l'aperçu de mon dernier message quand il n'est plus visible »): what I'm answering stays in mind.
+  const youRef = useRef<HTMLDivElement>(null)
+  const [youAbove, setYouAbove] = useState(false)
+  useEffect(() => {
+    const el = youRef.current
+    const root = scroll.ref.current
+    if (!el || !root) return setYouAbove(false)
+    const seen = new IntersectionObserver(([e]) => setYouAbove(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), { root })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [you?.id])
   const turn = s.items.slice(lastYou + 1)
   // The question stays in its window while the window closes.
 
@@ -1387,7 +1399,18 @@ function Scene({
   const blocks = (items: ChatItem[], size: number): React.JSX.Element[] =>
     stepsOf(items).flatMap((b) =>
       b.kind === 'step'
-        ? [...(b.text ? [said(b.text, size)] : []), ...work(b)]
+        ? // A step holds together — what I said, then what I did, close under it —; the air goes between steps
+          // (Theo, 2026-10-20: « aère un peu les messages »). One with nothing to show takes no room: an empty
+          // child would double the air.
+          ((w) =>
+            !b.text && w.length === 0
+              ? []
+              : [
+                  <div key={`step:${b.id}`} className="flex min-w-0 flex-col gap-3">
+                    {b.text && said(b.text, size)}
+                    {w.length > 0 && <div className="flex min-w-0 flex-col gap-2">{w}</div>}
+                  </div>,
+                ])(work(b))
         : b.item.kind === 'you'
           ? [<You key={b.id} text={b.item.text} images={b.item.images} pending={b.item.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} />]
           : b.item.kind === 'ai'
@@ -1408,10 +1431,25 @@ function Scene({
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
         {/* No fade at the top any more (Theo, 2026-10-16): the words scroll up plainly. */}
         <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
+          {you && youAbove && (
+            <div className="sticky top-0 z-20 h-0">
+              <div className={cn('mx-auto w-full max-w-[880px] pt-3', narrow ? 'pr-4 pl-8' : 'px-10')}>
+                <button
+                  type="button"
+                  onClick={() => youRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+                  title={t('chatView.toYourMessage')}
+                  className="anim-arrive ml-auto flex max-w-[80%] items-baseline gap-2 border border-foreground/10 bg-background/85 px-3.5 py-2 text-left backdrop-blur-md hover:border-foreground/25"
+                >
+                  <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youSaid')}</span>
+                  <span className="min-w-0 truncate text-ui text-foreground/90">{you.text || t('chatView.anImage')}</span>
+                </button>
+              </div>
+            </div>
+          )}
           <div
             className={cn(
               'mx-auto flex min-h-full w-full max-w-[880px] flex-col',
-              narrow ? 'gap-4 pr-4 pb-4 pl-8' : 'gap-5 px-10 pb-8',
+              narrow ? 'gap-7 pr-4 pb-4 pl-8' : 'gap-10 px-10 pb-8',
               s.items.length === 0 && !s.streaming ? 'justify-center' : narrow ? 'justify-end pt-6' : 'justify-end pt-[30vh]',
             )}
           >
@@ -1425,7 +1463,11 @@ function Scene({
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
             {blocks(before, size)}
-            {you && <You key={you.id} text={you.text} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />}
+            {you && (
+              <div ref={youRef} className="flex min-w-0 flex-col items-end">
+                <You key={you.id} text={you.text} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />
+              </div>
+            )}
             {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
