@@ -34,6 +34,8 @@ type Saved = { open: boolean; width: number; wide?: boolean; scopes: Record<stri
 
 const KEY = 'jarvis.tools'
 const MIN = 320
+/** The width it opens at. */
+const OPENING = 400
 const load = (): Saved => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null
@@ -41,7 +43,7 @@ const load = (): Saved => {
   } catch {
     /* private window: the default */
   }
-  return { open: false, width: 440, scopes: {} }
+  return { open: false, width: OPENING, scopes: {} }
 }
 const newId = (kind: Page['kind']): string => `${kind}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 
@@ -129,6 +131,14 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   const active = here.active
   // Open, but nothing to show on this screen: it steps aside (the home has no side views).
   const open = saved.open && shown.length > 0
+
+  // It opens narrow, whatever width it was dragged to last time (Theo, 2026-10-21: « pas aussi large à
+  // l'ouverture »): the conversation keeps most of the room; a drag widens it for as long as it stays open.
+  const wasOpen = useRef(open)
+  useEffect(() => {
+    if (open && !wasOpen.current) setSaved((x) => (x.width > OPENING || x.wide ? { ...x, width: OPENING, wide: false } : x))
+    wasOpen.current = open
+  }, [open])
 
   const edit = useCallback(
     (s: string, f: (x: Scope) => Scope, open?: boolean): void =>
