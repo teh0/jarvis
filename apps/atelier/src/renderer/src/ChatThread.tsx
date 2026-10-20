@@ -34,7 +34,7 @@ import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import { useFrameShade } from './Shade'
-import { DiscussionUsage } from './SessionUsage'
+import { DiscussionUsage, useContextWindow } from './SessionUsage'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -90,6 +90,9 @@ export default function ChatThread({
   // Its Claude session, for what it consumed under the box — every chat, not the discussion's alone
   // (Theo, 2026-10-19: « partout où il y en a »). None before the first message: asked again until there is.
   const [session, setSession] = useState('')
+  // How full its context is, in the terrain's colour: past half, the cells warm (Shade's `strain`).
+  const context = useContextWindow(session)
+  useFrameShade({ activity: 0, busy: false, waiting: false, strain: context && context.windowSize > 0 ? (context.baseline + context.conversation) / context.windowSize : 0 })
   useEffect(() => {
     setSession('')
     let alive = true

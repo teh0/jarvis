@@ -74,6 +74,7 @@ export default function Shade({
   depth = false,
   aside = 0,
   ripples = [],
+  strain = 0,
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -99,7 +100,13 @@ export default function Shade({
   aside?: number
   /** each thing an agent does: a wave across the whole terrain from the figure, its colour the tool's */
   ripples?: Ripple[]
+  /** how full the session's context is, 0 to 1: past half, the cells warm toward amber */
+  strain?: number
 }): React.JSX.Element {
+  // The session's state in the terrain's colour (Theo, 2026-10-20: « la saturation du contexte… que ça
+  // reste raisonnable »): nothing up to half the window, then a warming to a little over half amber when
+  // it's full — the moment a session starts to forget and to slow.
+  const warm = Math.round(Math.min(1, Math.max(0, (strain - 0.5) / 0.45)) ** 1.5 * 55)
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
   // A key typed in a field of the page: the body glows a little (it listens).
@@ -814,14 +821,16 @@ export default function Shade({
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
       // Behind the words it is a quarter of itself: it lives on their two sides.
-      style={
-        clearCentre
+      style={{
+        ...(clearCentre
           ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }
           : // In volume the words sit at the left: behind them, under half of itself, fading in toward the right.
             depth
             ? { maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0.45) 40%, black 70%)' }
-            : undefined
-      }
+            : {}),
+        // The ink the cells are drawn with (read each frame): warmed by a full context.
+        ...(warm > 0 ? { color: `color-mix(in oklab, var(--etat-attention) ${warm}%, var(--foreground))` } : {}),
+      }}
     />
   )
 }
@@ -850,6 +859,8 @@ export type ShadeSignals = {
   strength?: number
   /** the screen is dark whatever the theme (the setup): the frame goes dark with it */
   dark?: boolean
+  /** how full the session's context is, 0 to 1 (Shade's `strain`) */
+  strain?: number
 }
 
 type Frame = {
@@ -897,6 +908,7 @@ export function ShadeFrameProvider({ children }: { children: React.ReactNode }):
           ripples: here.flatMap((x) => x.ripples ?? []),
           strength: Math.max(1, ...here.map((x) => x.strength ?? 1)),
           dark: here.some((x) => x.dark),
+          strain: Math.max(0, ...here.map((x) => x.strain ?? 0)),
         }
       : null,
   }
@@ -911,7 +923,7 @@ export function useFrameShade(s: ShadeSignals | null): void {
 
 function useDeclare(frame: Frame | null, layer: number, s: ShadeSignals | null): void {
   const owner = useId()
-  const sig = s ? `${s.activity}|${s.busy}|${s.waiting}|${s.figure ?? ''}|${s.depth ? 1 : 0}|${s.dark ? 1 : 0}` : ''
+  const sig = s ? `${s.activity}|${s.busy}|${s.waiting}|${s.figure ?? ''}|${s.depth ? 1 : 0}|${s.dark ? 1 : 0}|${Math.round((s.strain ?? 0) * 50)}` : ''
   useEffect(() => {
     frame?.declare(owner, layer, s)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -973,7 +985,7 @@ export function ShadeBackdrop({ aside, className, children }: { aside: number; c
     <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
       {s && (
         <div className="pointer-events-none absolute inset-0 bg-white dark:bg-black">
-          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} />
+          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} strain={s.strain} />
         </div>
       )}
       {children}
