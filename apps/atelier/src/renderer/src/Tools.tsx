@@ -357,7 +357,10 @@ export function ToolRail(): React.JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cwd, local, range?.from, range?.to])
   return (
-    <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pt-1.5 pb-2">
+    <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pb-2">
+      {/* The screens' header runs to the window's edge (Theo, 2026-10-20: « pousse le header jusqu'au bout »):
+          its band and its line continue over the rail, the tools under it. */}
+      <div aria-hidden className="relative -mx-2 mb-1.5 h-11 shrink-0 self-stretch shadow-[inset_0_-1px_0_var(--border)]" />
       {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
       {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
       {tools.changes && item('files', FolderTree, t('toolArea.files'), isOn('files'), () => tools.toggleBlock('files'))}
