@@ -169,7 +169,7 @@ export default function ChatThread({
       </>
       )}
       {session && (
-        <div className="px-6">
+        <div className={narrow ? 'px-4' : 'px-6'}>
           <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
             <DiscussionUsage session={session} />
           </div>
@@ -182,6 +182,7 @@ export default function ChatThread({
   const onAgent = useContext(AgentsElsewhere) ?? undefined
   const aroundStatus = useContext(ComposerStatus)
   const askElsewhere = useContext(AskShownElsewhere)
+  const narrow = useContext(ChatNarrow)
   const shownStatus = status ?? aroundStatus
   const ctx: Ctx = { cwd, links, chatKey, project, onAgent }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
@@ -504,6 +505,13 @@ function Thinking({ text }: { text: string }): React.JSX.Element {
 }
 
 // ── Tool calls ─────────────────────────────────────────────────────────────
+
+/**
+ * The conversation in a narrow block (a ticket's page, beside its climb): tighter margins, smaller words,
+ * a lighter composer — the same thread (Theo, 2026-10-20: « le padding est un peu gros, pas adapté pour une
+ * si petite fenêtre »).
+ */
+export const ChatNarrow = createContext(false)
 
 export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
 
@@ -943,6 +951,7 @@ function Composer({
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
+  const narrow = useContext(ChatNarrow)
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
@@ -1008,7 +1017,7 @@ function Composer({
   }
 
   return (
-    <div className="shrink-0 px-6 pb-4">
+    <div className={cn('shrink-0', narrow ? 'px-3 pb-3' : 'px-6 pb-4')}>
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
         <div className="anim-apparait mx-auto mb-2 flex w-full max-w-[760px] items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm">
@@ -1035,7 +1044,7 @@ function Composer({
         className={cn(
           'mx-auto w-full',
           scene
-            ? 'max-w-[880px] rounded-lg border border-white/[0.12] bg-white/[0.035] px-4 pt-3 pb-2.5 backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]'
+            ? cn('max-w-[880px] border border-white/[0.12] bg-white/[0.035] backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]', narrow ? 'px-3 pt-2 pb-2' : 'rounded-lg px-4 pt-3 pb-2.5')
             : 'max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30',
         )}
         onDragOver={(e) => e.preventDefault()}
@@ -1117,7 +1126,7 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? 'min-h-[44px] w-full text-[15px] leading-relaxed placeholder:text-muted-foreground/60' : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', narrow ? 'min-h-[32px] text-[13px]' : 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
         {scene ? (
@@ -1126,14 +1135,14 @@ function Composer({
             <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
               <Paperclip className="size-3.5" />
             </Button>
-            <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>
+            {!narrow && <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>}
             <span className="flex-1" />
             {busy && !ready ? (
-              <button type="button" className={SEND_BUTTON} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+              <button type="button" className={cn(SEND_BUTTON, narrow && 'size-8')} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                 <Stop className="size-3" />
               </button>
             ) : (
-              <button type="button" className={cn(SEND_BUTTON, 'disabled:opacity-60')} title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+              <button type="button" className={cn(SEND_BUTTON, 'disabled:opacity-60', narrow && 'size-8')} title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
                 <ArrowUp className="size-4" />
               </button>
             )}
@@ -1203,6 +1212,8 @@ function Scene({
 }): React.JSX.Element {
   // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
   const askElsewhere = useContext(AskShownElsewhere)
+  const narrow = useContext(ChatNarrow)
+  const size = narrow ? 13 : 16
   useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
@@ -1223,11 +1234,11 @@ function Scene({
   // block at its right.
   // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
   // begins (Theo, 2026-10-17: « des points de repère »).
-  const mark = <span aria-hidden className="absolute top-[9px] -left-5 size-[6px] bg-foreground/55" />
+  const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', narrow ? 'top-[7px] -left-4 size-[5px]' : 'top-[9px] -left-5')} />
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
     <div key={key} className="relative min-w-0">
       {mark}
-      <Words text={text} size={16} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+      <Words text={text} size={size} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
@@ -1286,7 +1297,7 @@ function Scene({
       {/* Behind the words the terrain is a quarter of itself: it lives on their two sides. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-black/75"
+        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-black/75', narrow && 'hidden')}
         style={{ maskImage: 'linear-gradient(to right, transparent, black 18%, black 82%, transparent)' }}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
@@ -1294,8 +1305,9 @@ function Scene({
         <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
           <div
             className={cn(
-              'mx-auto flex min-h-full w-full max-w-[880px] flex-col gap-5 px-10 pb-8',
-              s.items.length === 0 && !s.streaming ? 'justify-center' : 'justify-end pt-[30vh]',
+              'mx-auto flex min-h-full w-full max-w-[880px] flex-col',
+              narrow ? 'gap-4 pr-4 pb-4 pl-8' : 'gap-5 px-10 pb-8',
+              s.items.length === 0 && !s.streaming ? 'justify-center' : narrow ? 'justify-end pt-6' : 'justify-end pt-[30vh]',
             )}
           >
             {/* Empty: Jarvis speaks first, to you, in the middle of the page (Theo: « c'est Jarvis qui
@@ -1307,9 +1319,9 @@ function Scene({
             )}
             {/* What was said before keeps its look: a message never changes once said (Theo); only the
                 fade into the dark at the top gives depth. */}
-            {blocks(before, 16)}
+            {blocks(before, size)}
             {you && <You key={you.id} text={you.text} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />}
-            {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
+            {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
             {askElsewhere && ask && <p className="mt-2 text-note text-muted-foreground">{t('chatView.askElsewhere')}</p>}
@@ -1350,11 +1362,13 @@ function You({
   pending?: boolean
   onInterrupt?: () => void
 }): React.JSX.Element {
+  const narrow = useContext(ChatNarrow)
   return (
     <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
       <div
         className={cn(
-          'flex flex-col gap-2 bg-white/[0.07] px-3.5 py-2 whitespace-pre-wrap text-[15px] leading-snug text-foreground/90',
+          'flex flex-col gap-2 bg-white/[0.07] whitespace-pre-wrap leading-snug text-foreground/90',
+          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-3.5 py-2 text-[15px]',
           fresh && 'anim-arrive',
           pending && 'border border-dashed border-border bg-transparent text-foreground/60',
         )}

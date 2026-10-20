@@ -10,7 +10,7 @@ import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListT
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow, useTrails, type Category, type TrailStep } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ComposerStatus, SubagentWork, useAgentNow, useTrails, type Category, type TrailStep } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import type { ChangedFile } from '../../shared/types'
@@ -781,7 +781,9 @@ function TicketPage({
                   {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="ml-auto" />}
                 </div>
               </div>
-              <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
+              <ChatNarrow.Provider value>
+                <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
+              </ChatNarrow.Provider>
             </div>
           </div>
 
