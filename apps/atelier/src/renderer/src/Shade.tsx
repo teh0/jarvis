@@ -16,6 +16,12 @@ const CELL = 7
 const GAP = 1.5
 
 /**
+ * How far the terrain has slid, in pixels: a screen that travels through it (a ticket's climb, Theo: « c'est
+ * le jalon qui vient à la ligne ») sets it each frame, and the terrain moves with what's drawn over it.
+ */
+export const shadeScroll = { y: 0 }
+
+/**
  * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
  * and light up with the body, the brightest glowing — tried after his references (barcode, scan
  * lines), shown beside the other on the System page; `leds`, after another reference: each cell a
@@ -480,7 +486,7 @@ export default function Shade({
         return raw(x, y) * (landed[k] ?? 1)
       }
       const X = x / 230
-      const Y = y / 230
+      const Y = (y + shadeScroll.y) / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = beat(x, y, Math.min(1, Math.max(0, (n - level) / 0.22)))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
@@ -653,7 +659,7 @@ export default function Shade({
             }
         }
       if (motif === 'cells')
-        for (let y = 0; y < h; y += CELL)
+        for (let y = depth ? 0 : -((((shadeScroll.y % CELL) + CELL) % CELL)); y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
             const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1) * (1 - 0.92 * (halo[Math.floor(y / CELL) * haloCols + Math.floor(x / CELL)] ?? 0))

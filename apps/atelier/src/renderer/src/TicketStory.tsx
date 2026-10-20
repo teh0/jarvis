@@ -5,7 +5,7 @@ import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { useFrameShade } from './Shade'
+import { shadeScroll, useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -714,7 +714,8 @@ function TicketPage({
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : ask ? ask.questions[0]?.question ?? '' : life?.note ?? ''
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
-  useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou' })
+  // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
+  useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
   const trails = useTrails(chatKey, project, cwd, landings.flatMap((x) => x.cards ?? []))
   const open = landings.findIndex((x) => x.state !== 'done')
   const here = landings[open < 0 ? landings.length - 1 : open]
@@ -729,16 +730,15 @@ function TicketPage({
               it's made; the conversation on the left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
             <Climb landings={landings} working={working} trails={trails} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
-            <div className="absolute inset-y-0 right-0 left-1/2 overflow-y-auto">
-              <div className="flex max-w-[720px] flex-col gap-5 pt-6 pr-8 pb-24 pl-12">
-                <div className="flex items-baseline gap-2">
-                  <span className="font-mono text-note text-muted-foreground">{String(landings.indexOf(here) + 1).padStart(2, '0')}</span>
-                  <span className="text-ui font-semibold text-foreground">{here.label}</span>
-                  {here.detail && <span className="min-w-0 truncate text-ui text-muted-foreground">{here.detail}</span>}
+            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
+              <div className="flex max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-24">
+                <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
+                  <span>{String(landings.indexOf(here) + 1).padStart(2, '0')} · {here.label}</span>
+                  {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
                   <span className="flex-1" />
                   {/* The documents, a click away: they open over the page, never beside it. */}
                   {DOCS.filter((d) => d.id !== 'conversation').map((d) => (
-                    <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-6 shrink-0 px-1.5 text-note text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-6 shrink-0 px-1.5 font-sans text-note tracking-normal normal-case hover:bg-accent hover:text-foreground">
                       {d.name}
                     </button>
                   ))}
@@ -759,15 +759,27 @@ function TicketPage({
             </div>
             {/* The conversation, a free column on the left (Theo: « ne pas la containeriser, on gagnera en
                 légèreté »): what I'm doing at its head, the thread under it, up to the landings' names. */}
-            <div className="absolute inset-y-0 left-0 flex w-[max(320px,calc(50%-250px))] flex-col">
-              <div className="flex shrink-0 flex-col gap-1.5 px-6 pt-6 pb-4">
+            <div style={{ width: CHAT_WIDTH }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
+              <div className="flex shrink-0 flex-col gap-2 border-b px-4 pt-4 pb-3">
                 {saying && (
-                  <p className="text-lecture leading-snug font-medium text-foreground">
+                  <p className="text-page leading-snug font-medium text-foreground">
                     <Inline text={saying} />
                   </p>
                 )}
                 {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
-                {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="text-note text-muted-foreground" />}
+                {/* Where the climb stands: a square per landing, then which one is next. */}
+                <div className="flex items-center gap-2 font-mono text-micro text-muted-foreground">
+                  <span className="flex gap-[3px]">
+                    {landings.map((x, k) => (
+                      <span
+                        key={x.id}
+                        className={cn('size-2 border', x.state === 'done' ? 'border-etat-succes bg-etat-succes' : x.state === 'error' || x.state === 'waitingOnYou' ? 'border-etat-attention bg-etat-attention' : k === landings.indexOf(here) ? 'border-foreground bg-foreground' : 'border-muted-foreground/50')}
+                      />
+                    ))}
+                  </span>
+                  <span>{t('ticketStory.v3.where', { n: landings.indexOf(here) + 1, of: landings.length, name: here.label.toLowerCase() })}</span>
+                  {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="ml-auto" />}
+                </div>
               </div>
               <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
             </div>
@@ -934,50 +946,68 @@ type Landing = { id: string; label: string; detail?: string; state: StateName; d
 
 /** Between two landings: room for a few dozen notches. */
 const GAP = 200
+/** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
+const CHAT_WIDTH = 400
+const LINE_X = 16 + CHAT_WIDTH + 112
 
 /**
- * The climb (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui monte rejoindre des
- * paliers »): one landing per step, from the bottom, its name on the line's left; on the way up to it, a
- * notch per file its subagents read (blue) or wrote (green, longer); the way done, white, light running
- * up it; me at its end, a cell pulsing while I work, climbing with each thing I do; above, dotted, the
- * way left. The view rides up with me. A landing reached opens its document.
+ * The climb, drawn as in the mock-up (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui
+ * monte rejoindre des paliers », then « la différence de lisibilité est folle avec la maquette »): one
+ * landing per step, a level across the page, a small square on the line, its name and number on the left;
+ * on the way up, a notch per file a subagent read (blue) or wrote (green, longer), fading in; the way done,
+ * white and glowing, light running up it; above, dotted, the way left; me at its end, a bright cell with a
+ * slow pulse while I work, gliding on, creeping between two things I do. The view rides up with me. A
+ * landing's name, once reached, opens its document.
  */
 function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; working: boolean; trails: Record<string, TrailStep[]>; onOpen: (x: Landing) => void }): React.JSX.Element {
   const n = landings.length
   const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
-  const notches = landings.map((x, k) => {
+  const notches = landings.flatMap((x, k) => {
     const steps = (x.cards ?? []).flatMap((c) => (trails[c.callId] ?? []).map((s, j) => ({ ...s, key: `${c.callId}:${j}` })))
-    const room = GAP - 34
-    const step = steps.length ? Math.min(9, room / steps.length) : 0
+    const step = steps.length ? Math.min(9, (GAP - 34) / steps.length) : 0
     return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
   })
   const open = landings.findIndex((x) => x.state !== 'done')
   const cur = open < 0 ? n - 1 : open
-  const head =
-    open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches[cur].at(-1)?.at ?? 0) + 10) : y(cur)
-  const top = y(n - 1) + GAP / 2
+  const head = open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches.filter((x) => x.at <= y(cur)).at(-1)?.at ?? 0) + 10) : y(cur)
+  const target = useRef({ landings, notches, head, working, cur, cap: y(cur) - 10 })
+  target.current = { landings, notches, head, working, cur, cap: y(cur) - 10 }
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
 
-  // The motion, frame by frame as in the mock-up (Theo: « la smoothitude »): the line's end glides to where
-  // I am, creeping on slowly between two things I do (never past the next landing); the view follows it.
-  const box = useRef<HTMLDivElement>(null)
-  const inner = useRef<HTMLDivElement>(null)
-  const done = useRef<HTMLSpanElement>(null)
-  const rest = useRef<HTMLSpanElement>(null)
-  const cell = useRef<HTMLSpanElement>(null)
-  const target = useRef({ head, working, cap: y(cur) - 10 })
-  target.current = { head, working, cap: y(cur) - 10 }
   useEffect(() => {
+    const el = canvas.current
+    const g = el?.getContext('2d')
+    if (!el || !g) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const css = getComputedStyle(el)
+    const v = (name: string): string => css.getPropertyValue(name).trim()
+    const ink = v('--foreground') || '#ececef'
+    const ok = v('--etat-succes') || '#4fbf74'
+    const read = v('--etat-actif') || '#4f8ff7'
+    const watch = v('--etat-attention') || '#d9a54a'
+    const mono = `500 11px ${v('--font-mono') || 'ui-monospace, monospace'}`
+    const seen = new Map<string, number>()
     let frame = 0
     let before = performance.now()
     let shown = 0
     let offset = 0
     let creep = 0
     let from = target.current.head
-    const tick = (now: number): void => {
+    const draw = (now: number): void => {
       const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
       before = now
       const t = target.current
+      const w = el.clientWidth
+      const h = el.clientHeight
+      const ratio = window.devicePixelRatio || 1
+      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
+        el.width = Math.round(w * ratio)
+        el.height = Math.round(h * ratio)
+      }
+      g.setTransform(ratio, 0, 0, ratio, 0, 0)
+      g.clearRect(0, 0, w, h)
+      // Where I am: gliding to it, creeping on between two things I do; the view following.
       if (t.head !== from) {
         creep = 0
         from = t.head
@@ -985,55 +1015,150 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
       if (t.working && !still) creep = Math.min(22, creep + dt * 1.2)
       const want = t.working ? Math.min(t.cap, t.head + creep) : t.head
       shown += (want - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
-      const height = box.current?.clientHeight ?? 0
-      offset += (Math.max(0, shown - height * 0.6) - offset) * (still ? 1 : 1 - Math.exp(-dt * 1.8))
-      if (inner.current) inner.current.style.transform = `translateY(${offset}px)`
-      if (done.current) done.current.style.height = `${shown}px`
-      if (rest.current) rest.current.style.bottom = `${shown}px`
-      if (cell.current) cell.current.style.bottom = `${shown}px`
-      frame = requestAnimationFrame(tick)
+      // The line's end stays put, two thirds down; the world comes down to it — the landings, the notches,
+      // the terrain behind (Theo: « c'est le jalon qui vient à elle, mais ça donne le sentiment que c'est la ligne qui bouge »).
+      offset = shown - h * 0.38
+      shadeScroll.y = -offset
+      const lineX = LINE_X + 0.5
+      const SY = (wy: number): number => h - wy + offset
+      const nl = t.landings.length
+      // Landings: a level across, a small square on the line, the name on the left.
+      g.font = mono
+      g.textBaseline = 'middle'
+      g.textAlign = 'right'
+      const boxes: typeof hits.current = []
+      t.landings.forEach((x, k) => {
+        const ly = SY((k + 1) * GAP)
+        if (ly < -40 || ly > h + 40) return
+        const reached = x.state === 'done' || x.state === 'error'
+        const here = k === t.cur
+        const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
+        g.save()
+        g.globalAlpha = here ? 0.55 : reached ? 0.18 : 0.1
+        const fade = g.createLinearGradient(lineX, 0, w, 0)
+        fade.addColorStop(0, ink)
+        fade.addColorStop(1, 'transparent')
+        g.strokeStyle = fade
+        g.lineWidth = 1
+        g.setLineDash(reached ? [] : [2, 6])
+        g.beginPath()
+        g.moveTo(lineX - 24, ly)
+        g.lineTo(w, ly)
+        g.stroke()
+        g.restore()
+        const r = here ? 4.5 : 3.5
+        g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
+        g.fillRect(lineX - r, ly - r, r * 2, r * 2)
+        g.globalAlpha = reached || here ? 0.9 : 0.35
+        g.strokeStyle = here && !reached && x.state === 'waitingOnYou' ? watch : ink
+        g.strokeRect(lineX - r + 0.5, ly - r + 0.5, r * 2 - 1, r * 2 - 1)
+        g.globalAlpha = 1
+        if (reached) {
+          g.fillStyle = tone
+          g.fillRect(lineX - r + 2, ly - r + 2, r * 2 - 4, r * 2 - 4)
+        }
+        g.globalAlpha = reached || here ? 0.85 : 0.5
+        g.fillStyle = ink
+        g.fillText(x.label.toLowerCase(), lineX - 18, ly - 9)
+        g.globalAlpha = 0.45
+        g.fillText(String(k + 1).padStart(2, '0'), lineX - 18, ly + 8)
+        g.globalAlpha = 1
+        const tw = g.measureText(x.label).width
+        boxes.push({ k, x0: lineX - 22 - tw, x1: lineX - 10, y0: ly - 18, y1: ly + 16 })
+      })
+      hits.current = boxes
+      // The way left: dotted, up to the last landing.
+      g.strokeStyle = ink
+      g.globalAlpha = 0.25
+      g.lineWidth = 1.5
+      g.setLineDash([2, 6])
+      g.beginPath()
+      g.moveTo(lineX, SY(shown))
+      g.lineTo(lineX, SY(nl * GAP))
+      g.stroke()
+      g.setLineDash([])
+      // The way done: white, glowing, light running up it.
+      g.globalAlpha = 0.85
+      g.shadowColor = ink
+      g.shadowBlur = 8
+      g.lineWidth = 1.25
+      g.beginPath()
+      g.moveTo(lineX, h + 10)
+      g.lineTo(lineX, SY(shown))
+      g.stroke()
+      g.shadowBlur = 0
+      if (!still) {
+        g.globalAlpha = 1
+        g.setLineDash([2, 80])
+        g.lineDashOffset = (now / 1000) * 80
+        g.lineWidth = 2
+        g.strokeStyle = '#fff'
+        g.beginPath()
+        g.moveTo(lineX, h + 10)
+        g.lineTo(lineX, SY(shown))
+        g.stroke()
+        g.setLineDash([])
+        g.lineDashOffset = 0
+      }
+      // The notches: what was read, what was written, on the way.
+      g.lineWidth = 1
+      for (const s of t.notches) {
+        if (s.at > shown + 2) continue
+        const ny = SY(s.at)
+        if (ny < -10 || ny > h + 10) continue
+        if (!seen.has(s.key)) seen.set(s.key, now)
+        const L = s.kind === 'edit' ? 8 : 3.5
+        g.globalAlpha = Math.min(1, (now - (seen.get(s.key) ?? now)) / 600) * (s.kind === 'edit' ? 0.9 : 0.7)
+        g.strokeStyle = s.kind === 'edit' ? ok : read
+        g.beginPath()
+        g.moveTo(lineX - L, ny)
+        g.lineTo(lineX + L, ny)
+        g.stroke()
+      }
+      g.globalAlpha = 1
+      // Me, at the end of the way: a bright cell, a slow pulse, while I work.
+      if (t.working) {
+        const hy = SY(shown)
+        const pulse = still ? 0 : ((now / 1000) * 0.7) % 1
+        const R = 5 + pulse * 18
+        g.globalAlpha = 0.35 * (1 - pulse)
+        g.strokeStyle = ink
+        g.lineWidth = 0.75
+        g.strokeRect(lineX - R, hy - R, R * 2, R * 2)
+        g.globalAlpha = 1
+        g.shadowColor = '#fff'
+        g.shadowBlur = 14
+        g.fillStyle = '#fff'
+        g.fillRect(lineX - 3, hy - 3, 6, 6)
+        g.shadowBlur = 0
+      }
+      frame = requestAnimationFrame(draw)
     }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(draw)
+    return () => {
+      cancelAnimationFrame(frame)
+      shadeScroll.y = 0
+    }
   }, [])
 
+  const hit = (e: React.MouseEvent<HTMLCanvasElement>): Landing | null => {
+    const b = e.currentTarget.getBoundingClientRect()
+    const mx = e.clientX - b.left
+    const my = e.clientY - b.top
+    const box = hits.current.find((x) => mx >= x.x0 && mx <= x.x1 && my >= x.y0 && my <= x.y1)
+    const x = box ? landings[box.k] : null
+    return x && x.state !== 'pending' && (x.doc || x.url) ? x : null
+  }
   return (
-    <div ref={box} className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-      <div ref={inner} className="absolute inset-x-0 bottom-0" style={{ height: top }}>
-        <div className="absolute inset-y-0 right-0 w-px">
-          <span ref={done} className="montee-fait absolute inset-x-0 bottom-0" />
-          <span ref={rest} className="montee-reste absolute inset-x-0 top-0" />
-          {notches.flat().map((s) => (
-            <span
-              key={s.key}
-              title={s.file}
-              className={cn('montee-encoche absolute left-1/2 h-px -translate-x-1/2', s.kind === 'edit' ? 'w-4 bg-etat-succes' : 'w-2 bg-etat-actif/80')}
-              style={{ bottom: s.at }}
-            />
-          ))}
-          <span ref={cell} className={cn('absolute left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 bg-foreground shadow-[0_0_10px_white] transition-opacity duration-500', !working && 'opacity-0')}>
-            <span className="montee-pouls absolute inset-0 border border-foreground/60" />
-          </span>
-        </div>
-        {landings.map((x, k) => (
-          <button
-            key={x.id}
-            type="button"
-            disabled={x.state === 'pending' || (!x.doc && !x.url)}
-            onClick={() => onOpen(x)}
-            style={{ bottom: y(k) }}
-            className="group absolute right-[-6px] flex w-[220px] translate-y-1/2 flex-row-reverse items-center gap-2.5 text-right outline-none disabled:pointer-events-none"
-          >
-            <span className="flex size-[11px] shrink-0 items-center justify-center bg-background">
-              <StateIcon state={x.state} size={11} muted={x.state === 'pending'} />
-            </span>
-            <span className="flex min-w-0 flex-col items-end">
-              <span className={cn('text-ui transition-colors duration-700', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
-              {x.detail && <span className="max-w-full truncate text-note text-muted-foreground">{x.detail}</span>}
-            </span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <canvas
+      ref={canvas}
+      aria-label={landings.map((x) => x.label).join(', ')}
+      className="absolute inset-0 size-full"
+      onMouseMove={(e) => (e.currentTarget.style.cursor = hit(e) ? 'pointer' : '')}
+      onClick={(e) => {
+        const x = hit(e)
+        if (x) onOpen(x)
+      }}
+    />
   )
 }
