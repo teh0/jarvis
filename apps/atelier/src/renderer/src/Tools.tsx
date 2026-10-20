@@ -325,8 +325,10 @@ export function ToolButtons(_: { className?: string }): null {
  */
 export function ToolRail(): React.JSX.Element | null {
   const tools = useTools()
-  // A discussion has its « + » in its own corner instead (Theo, 2026-10-21: « vire le rail de droite »).
-  const bare = tools.scope.startsWith('discussion:')
+  // Only for a screen with views of its own (a ticket's plan, a release's progress), which it reopens. A
+  // discussion has its « + » in its corner instead, and a page with none needs no rail (Theo, 2026-10-21:
+  // « vire le rail de droite », « pourquoi tu affiches toujours le rail de droite ? »).
+  const bare = tools.scope.startsWith('discussion:') || tools.views.length === 0
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
     <Tooltip key={key}>
