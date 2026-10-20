@@ -363,7 +363,9 @@ export function ToolRail(): React.JSX.Element {
           its band and its line continue over the rail, the tools under it. */}
       <div className="relative -mx-2 mb-1.5 flex h-11 shrink-0 items-center justify-center self-stretch shadow-[inset_0_-1px_0_var(--border)]">
         {/* A new tab in the tool area (Theo, 2026-10-20: « un nouvel onglet qui peut être de type navigateur,
-            simulateur, git diff »): every block this screen can show, the ones already shown ticked. */}
+            simulateur, git diff »): every block this screen can show, the ones already shown ticked. On a
+            discussion only (Theo: « que sur les vues de discussion, pas en global »). */}
+        {tools.scope.startsWith('discussion:') && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -409,6 +411,7 @@ export function ToolRail(): React.JSX.Element {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
       </div>
       {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
       {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
