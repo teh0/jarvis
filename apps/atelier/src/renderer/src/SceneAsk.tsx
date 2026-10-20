@@ -10,6 +10,7 @@ import { type AskQuestion, Inline, RecommendedPill, optionLabel, splitContext, s
 import StackLogo, { hasLogo } from './StackLogo'
 import LinkField from './LinkField'
 import { Button } from '@/components/ui/button'
+import { StateIcon } from '@/components/design/state'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -34,7 +35,10 @@ export default function SceneAsk({
   onDecide,
   prominent = false,
   ownElsewhere = false,
+  voice,
 }: {
+  /** my own words before the question, its subject and place after them on the same line */
+  voice?: string
   /** your own words go in the composer under it (the discussion): no second field here */
   ownElsewhere?: boolean
   /**
@@ -118,10 +122,21 @@ export default function SceneAsk({
       }}
     >
       <div className="flex flex-col gap-3">
-        {!prominent && (q.header || total > 1) && (
-          <p className="font-display text-note tracking-tight text-muted-foreground">
-            {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
+        {voice ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-ui">
+            <StateIcon state="waitingOnYou" size={12} />
+            <span className="font-medium text-etat-attention-texte">{voice}</span>
+            {(q.header || total > 1) && (
+              <span className="text-muted-foreground">· {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}</span>
+            )}
           </p>
+        ) : (
+          !prominent &&
+          (q.header || total > 1) && (
+            <p className="font-display text-note tracking-tight text-muted-foreground">
+              {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
+            </p>
+          )
         )}
         <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[19px] leading-[1.4] font-medium tracking-[-0.005em]')}>
           <Inline text={question} />

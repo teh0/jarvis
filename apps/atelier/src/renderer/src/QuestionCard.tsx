@@ -16,8 +16,11 @@ export default function QuestionCard({
   folderId,
   bare = false,
   ownElsewhere = false,
+  voice,
   onSent,
 }: {
+  /** my own words before the question (« J'ai une question pour toi »), on its first line */
+  voice?: string
   /** your own words go in the composer under it */
   ownElsewhere?: boolean
   ask: Ask
@@ -49,7 +52,7 @@ export default function QuestionCard({
   // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
   const options = q.options ?? []
   if (bare && !options.some((o) => (o.stacks ?? []).length > 0) && !(options.length > 6 && options.some((o) => o.group)))
-    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} onDecide={decide} ownElsewhere={ownElsewhere} />
+    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} onDecide={decide} ownElsewhere={ownElsewhere} voice={voice} />
   return (
     <div className={cn(!bare && cardClass, !bare && 'p-4')}>
       <AskView

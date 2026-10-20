@@ -1544,7 +1544,7 @@
     "keys": "↵ envoyer · ⇧↵ nouvelle ligne",
     "scene": {
       "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui\u202f?",
-      "asks": "Jarvis te demande",
+      "asks": "J'ai une question pour toi",
       "answerThere": "Il attend ta réponse, à droite",
       "reply": "Répondre",
       "position": "{{position}} sur {{total}}"
