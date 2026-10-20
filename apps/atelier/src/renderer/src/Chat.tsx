@@ -9,7 +9,7 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolButtons, useToolChanges, useTools } from './Tools'
+import { ToolAdd, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 
@@ -142,7 +142,7 @@ export default function Chat({
             {t('chatView.toChat')}
           </Button>
         )}
-        <ToolButtons />
+        <ToolAdd />
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
         <Banner

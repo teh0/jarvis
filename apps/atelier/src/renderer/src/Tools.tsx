@@ -313,8 +313,10 @@ export function ToolButtons(_: { className?: string }): null {
  * tool strips): the project's tools on top, always there, then the views of the screen in front.
  * A click opens the tool's panel, a second closes it.
  */
-export function ToolRail(): React.JSX.Element {
+export function ToolRail(): React.JSX.Element | null {
   const tools = useTools()
+  // A discussion has its « + » in its own corner instead (Theo, 2026-10-21: « vire le rail de droite »).
+  const bare = tools.scope.startsWith('discussion:')
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
     <Tooltip key={key}>
@@ -357,15 +359,32 @@ export function ToolRail(): React.JSX.Element {
     return () => clearInterval(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cwd, local, range?.from, range?.to])
+  if (bare) return null
   return (
     <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pb-2">
       {/* The screens' header runs to the window's edge (Theo, 2026-10-20: « pousse le header jusqu'au bout »):
           its band and its line continue over the rail, the tools under it. */}
-      <div className="relative -mx-2 mb-1.5 flex h-11 shrink-0 items-center justify-center self-stretch shadow-[inset_0_-1px_0_var(--border)]">
-        {/* A new tab in the tool area (Theo, 2026-10-20: « un nouvel onglet qui peut être de type navigateur,
-            simulateur, git diff »): every block this screen can show, the ones already shown ticked. On a
-            discussion only (Theo: « que sur les vues de discussion, pas en global »). */}
-        {tools.scope.startsWith('discussion:') && (
+      <div aria-hidden className="relative -mx-2 mb-1.5 h-11 shrink-0 self-stretch shadow-[inset_0_-1px_0_var(--border)]" />
+      {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
+      {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
+      {tools.changes && item('files', FolderTree, t('toolArea.files'), isOn('files'), () => tools.toggleBlock('files'))}
+      {tools.changes && item('changes', GitCompare, t('toolArea.changes'), isOn('changes'), () => tools.toggleBlock('changes'), count)}
+      {views.length > 0 && <span aria-hidden className="my-1.5 h-px w-5 bg-sidebar-border" />}
+      {views.map((v) => item(v.id, v.Icon, v.name, isOn(v.id), () => tools.toggleBlock(v.id), v.count))}
+    </nav>
+  )
+}
+
+/**
+ * « + »: a new tab in the tool area (Theo, 2026-10-20: « un nouvel onglet qui peut être de type navigateur,
+ * simulateur, git diff »), in the discussion's own corner (2026-10-21): every block this screen can show,
+ * the ones already shown ticked.
+ */
+export function ToolAdd(): React.JSX.Element {
+  const tools = useTools()
+  const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
+  const views = tools.views.filter((v) => !v.device)
+  return (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
@@ -411,15 +430,6 @@ export function ToolRail(): React.JSX.Element {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        )}
-      </div>
-      {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
-      {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
-      {tools.changes && item('files', FolderTree, t('toolArea.files'), isOn('files'), () => tools.toggleBlock('files'))}
-      {tools.changes && item('changes', GitCompare, t('toolArea.changes'), isOn('changes'), () => tools.toggleBlock('changes'), count)}
-      {views.length > 0 && <span aria-hidden className="my-1.5 h-px w-5 bg-sidebar-border" />}
-      {views.map((v) => item(v.id, v.Icon, v.name, isOn(v.id), () => tools.toggleBlock(v.id), v.count))}
-    </nav>
   )
 }
 
