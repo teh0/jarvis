@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { MessageSquare } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
@@ -12,6 +12,7 @@ import ChatThread from './ChatThread'
 import { ToolAdd, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
+import { useTrail } from './LiveTrail'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -85,6 +86,19 @@ export default function Chat({
   const cwd = d?.cwd ?? ''
   // Modifs, the project's tool, reads the discussion's folder while it's in front.
   useToolChanges(cwd ? { cwd } : null)
+  // The first change it makes to the project opens Modifs beside it, its diff in sight (Theo, 2026-10-21:
+  // « si elle commence à faire un changement, ça devrait ouvrir un onglet git diff »). Once per discussion:
+  // closed afterwards, it stays closed.
+  const { events: trail, since } = useTrail(d?.folder ?? '')
+  const opened = useRef(new Set<string>())
+  useEffect(() => {
+    const session = d?.session
+    if (!session || !cwd || opened.current.has(session)) return
+    if (trail.some((e) => e.kind === 'edit' && e.session === session && e.at >= since && e.file.startsWith(`${cwd}/`))) {
+      opened.current.add(session)
+      tools.reveal('changes')
+    }
+  }, [trail.length, d?.session, cwd])
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
