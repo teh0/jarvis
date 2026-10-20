@@ -30,6 +30,7 @@ import { skillMessages, runCommands } from './route.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, unmarked, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
+import { planUsage } from './planUsage.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import { installsOf } from './installs.js'
@@ -2856,7 +2857,7 @@ app.whenReady().then(() => {
   let loginEnded: boolean | null = null
   ipcMain.handle('claude:accounts', async () => {
     const list = await accounts.listAccounts()
-    const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await chat.planUsage(a.slug) : [] })))
+    const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await planUsage(a.slug) : [] })))
     return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded } }
   })
   ipcMain.handle('claude:use', (_e, slug: string) => accounts.useAccount(slug))
@@ -2894,7 +2895,7 @@ app.whenReady().then(() => {
     }
     // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
     const c = updateState.current
-    return { plan: await chat.planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
+    return { plan: await planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
   })
 
   ipcMain.handle('home:read', (): HomeData => {

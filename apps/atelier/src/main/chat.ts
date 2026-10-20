@@ -1,5 +1,5 @@
 import { query, type Query, type SDKUserMessage, type Options } from '@anthropic-ai/claude-agent-sdk'
-import { accountEnv, activeAccount } from './claudeAccounts.js'
+import { accountEnv } from './claudeAccounts.js'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -133,48 +133,6 @@ export function availableModels(): Promise<ModelChoice[]> {
     })
     .finally(() => (modelsAsked = null))
   return modelsAsked
-}
-
-/** One window of the Claude plan, as the usage endpoint gives it (`/usage`): its share used, when it resets. */
-export type PlanWindow = { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }
-
-const plans = new Map<string, { at: number; list: PlanWindow[] }>()
-
-/**
- * The Claude plan's windows — the session's five hours, the week, a model's own week (Fable) — for
- * the footer (Theo, 2026-10-14, after Orca). Read through the SDK, the way `/usage` reads them, without
- * Jarvis touching the account's token; kept a minute. EXPERIMENTAL in the SDK: a failure gives the last
- * reading, or nothing.
- */
-// One reading at a time per account: the footer (10 s) and the accounts menu ask meanwhile get the same.
-const planAsked = new Map<string, Promise<PlanWindow[]>>()
-export function planUsage(account = activeAccount()): Promise<PlanWindow[]> {
-  const plan = plans.get(account)
-  if (plan && Date.now() - plan.at < 60_000) return Promise.resolve(plan.list)
-  const asked = planAsked.get(account)
-  if (asked) return asked
-  // Its declared type lags what it sends: the server's rows (`limits`) are read as they come.
-  type Row = { kind: string; percent: number; resets_at: string | null; severity: string; scope?: { model?: { display_name: string } | null; surface?: { display_name: string } | null } | null }
-  const reading = askSilently(account, (q) => q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }))
-    .then((answer) => {
-      const u = answer as unknown as { rate_limits?: { limits?: Row[] | null } | null }
-      return (u.rate_limits?.limits ?? []).map((l) => ({
-        kind: l.kind,
-        label: l.scope?.model?.display_name ?? l.scope?.surface?.display_name ?? l.kind,
-        percent: l.percent,
-        resetsAt: l.resets_at,
-        severity: l.severity,
-      }))
-    })
-    // A failure keeps the last reading and waits its minute too, rather than asking again at once.
-    .catch(() => plans.get(account)?.list ?? [])
-    .then((list) => {
-      plans.set(account, { at: Date.now(), list })
-      return list
-    })
-    .finally(() => planAsked.delete(account))
-  planAsked.set(account, reading)
-  return reading
 }
 
 /** Register a chat. Nothing runs until its first message. */
