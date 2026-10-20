@@ -626,7 +626,9 @@ function TicketPage({
             id: `task-${x.n}`,
             label: t('ticketStory.v3.task', { n: x.n }),
             detail: x.title,
-            state: x.state === 'done' ? 'done' : implement?.state === 'active' && k === firstOpen ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
+            // The first open task is at work as soon as the code is: its phase says so, or the session working past
+            // the plan (« je code la 8e ») before any of its boxes is ticked.
+            state: x.state === 'done' ? 'done' : k === firstOpen && (implement?.state === 'active' || (life?.state === 'working' && !interrupted && phases.find((q) => q.step === 'plan')?.state === 'done')) ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
             // A click on it opens the plan on this task (Theo, 2026-10-20).
             doc: 'plan',
             // Its steps on the line, the line the guarantor of where it stands (Theo, 2026-10-20).
