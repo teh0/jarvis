@@ -237,7 +237,7 @@ export default function ChatThread({
             ),
           )}
           {s.streaming && <Prose text={s.streaming} links={links} />}
-          {ask && (askElsewhere ? <p className="text-note text-muted-foreground">{t('chatView.askElsewhere')}</p> : <QuestionCard key={ask.qid} ask={ask} folderId={folder} />)}
+          {ask && (askElsewhere ? <AskBlock ask={ask} /> : <QuestionCard key={ask.qid} ask={ask} folderId={folder} />)}
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
           ))}
@@ -256,6 +256,27 @@ export const AgentsElsewhere = createContext<((callId: string) => void) | null>(
 
 /** The screen around shows the question that waits (a ticket's story): the conversation only points to it. */
 export const AskShownElsewhere = createContext(false)
+/** When the question waits in a window of its own (a ticket's page): what reopens it once closed. */
+export const ReopenAsk = createContext<(() => void) | null>(null)
+
+/**
+ * A question shown elsewhere, as a block in the conversation (Theo, 2026-10-20: « une popup, et si on la
+ * ferme, on reclique sur un bloc dans la conversation pour la rouvrir »): its first line, a click away.
+ */
+export function AskBlock({ ask }: { ask: Ask }): React.JSX.Element {
+  const reopen = useContext(ReopenAsk)
+  if (!reopen) return <p className="text-note text-muted-foreground">{t('chatView.askElsewhere')}</p>
+  return (
+    <button type="button" onClick={reopen} className="anim-arrive flex w-full flex-col gap-1.5 border border-etat-attention/40 bg-etat-attention/[0.06] px-3 py-2.5 text-left hover:bg-etat-attention/[0.12]">
+      <span className="flex items-center gap-2 text-note text-etat-attention-texte">
+        <StateIcon state="waitingOnYou" size={10} />
+        {t('chatView.askWaiting')}
+      </span>
+      <span className="line-clamp-2 text-ui text-foreground">{ask.questions[0]?.question}</span>
+      <span className="text-note font-medium text-foreground/80">{t('chatView.askReopen')} →</span>
+    </button>
+  )
+}
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
@@ -1290,7 +1311,7 @@ function Scene({
             {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
-            {askElsewhere && ask && <p className="mt-2 text-note text-muted-foreground">{t('chatView.askElsewhere')}</p>}
+            {askElsewhere && ask && <div className="mt-2"><AskBlock ask={ask} /></div>}
             {[...(ask && !askElsewhere ? [ask] : []), ...kept].map((a) => (
               <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-3">
                 <span className="flex items-center gap-2 font-display text-note tracking-tight text-muted-foreground">

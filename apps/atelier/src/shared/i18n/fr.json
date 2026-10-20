@@ -1632,7 +1632,7 @@
     "agentStarting": "Démarre…",
     "agentInProgress": "Son travail est dans Progression",
     "agentBrief": "Sa consigne",
-    "askElsewhere": "Question en cours : réponds-y au centre.",
+    "askElsewhere": "Question en cours : réponds-y au centre.", "askWaiting": "Je t'ai posé une question", "askReopen": "Répondre",
     "pending": "En attente : Jarvis le lira après son action en cours.",
     "interruptToSay": "L'interrompre pour le lui dire maintenant",
     "remembered": "Mémorisé :",

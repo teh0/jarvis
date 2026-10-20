@@ -10,8 +10,9 @@ import { shadeScroll, useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, CirclePlay, GitCompare, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ComposerStatus, SubagentWork, useAgentNow, type Category, type TrailStep } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category, type TrailStep } from './ChatThread'
 import { LiveEdits, LiveTerminal, relativeTo, useTrail } from './LiveTrail'
 import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
@@ -731,6 +732,17 @@ function TicketPage({
   // What I say right now, in my own words: the question that waits, a cut session, or my sentence.
   // The question itself is in its card, under: the title doesn't say it twice.
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
+  // A question opens over the page, once (Theo, 2026-10-20: « un système de popup »); closed, a block in
+  // the conversation and a button under the title open it again.
+  const [askOpen, setAskOpen] = useState(false)
+  const askSeen = useRef('')
+  useEffect(() => {
+    if (ask && ask.qid !== askSeen.current) {
+      askSeen.current = ask.qid
+      setAskOpen(true)
+    }
+    if (!ask) setAskOpen(false)
+  }, [ask])
   // The ticket's documents go in its top bar (TicketCapture leaves them a place): they're the ticket's, not a landing's.
   const [docsSlot, setDocsSlot] = useState<HTMLElement | null>(null)
   useEffect(() => {
@@ -752,6 +764,7 @@ function TicketPage({
   return (
     <AgentsElsewhere.Provider value={null}>
       <AskShownElsewhere.Provider value>
+       <ReopenAsk.Provider value={() => setAskOpen(true)}>
         <ComposerStatus.Provider value={null}>
           {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
               line rising through the page, one landing per step, a notch per file read or written on the
@@ -779,7 +792,9 @@ function TicketPage({
                 </div>
                 {/* The one prompt: what waits on you. */}
                 {ask ? (
-                  <QuestionCard ask={ask} folderId={folder} bare />
+                  <Button className="h-9 self-start px-4" onClick={() => setAskOpen(true)}>
+                    {t('chatView.askReopen')}
+                  </Button>
                 ) : interrupted ? (
                   <Button className="h-9 self-start px-4" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
                     {t('ticketStory.v2.resume')}
@@ -830,6 +845,18 @@ function TicketPage({
             </ToolPortal>
           ))}
         </ComposerStatus.Provider>
+          {ask && (
+            <Dialog open={askOpen} onOpenChange={setAskOpen}>
+              <DialogContent className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto rounded-none p-6 sm:max-w-[680px]">
+                <DialogTitle className="flex items-center gap-2 text-page font-medium">
+                  <StateIcon state="waitingOnYou" size={12} />
+                  {t('ticketStory.v3.asking')}
+                </DialogTitle>
+                <QuestionCard key={ask.qid} ask={ask} folderId={folder} bare onSent={() => setAskOpen(false)} />
+              </DialogContent>
+            </Dialog>
+          )}
+       </ReopenAsk.Provider>
       </AskShownElsewhere.Provider>
     </AgentsElsewhere.Provider>
   )
