@@ -254,6 +254,16 @@ const atelier = {
       return () => ipcRenderer.off('chat:record', h)
     },
   },
+  /** What a ticket's sessions read and write (main/trail.ts): all of it so far, then each call as it lands. */
+  trail: {
+    open: (id: string): Promise<import('../shared/trail').TrailEvent[]> => ipcRenderer.invoke('trail:open', id),
+    close: (id: string): Promise<void> => ipcRenderer.invoke('trail:close', id),
+    onAdd: (f: (id: string, events: import('../shared/trail').TrailEvent[]) => void): (() => void) => {
+      const h = (_e: unknown, id: string, events: import('../shared/trail').TrailEvent[]): void => f(id, events)
+      ipcRenderer.on('trail:add', h)
+      return () => ipcRenderer.off('trail:add', h)
+    },
+  },
   /** Each phase's agent (Réglages › Agents), and the models the account offers. */
   phaseAgents: (): Promise<PhaseAgents> => ipcRenderer.invoke('settings:phaseAgents'),
   setPhaseAgents: (m: Partial<PhaseAgents>): Promise<PhaseAgents> => ipcRenderer.invoke('settings:setPhaseAgents', m),

@@ -31,6 +31,7 @@ import { jarvisRole, jarvisKickoff, revisionKickoff, unmarked, reposRole, JARVIS
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planUsage } from './planUsage.js'
+import { trailOf, watchTrail } from './trail.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import { installsOf } from './installs.js'
@@ -638,6 +639,22 @@ app.whenReady().then(() => {
 
   // ── A ticket's draft, and the session writing it ──────────────────────
   const watchers = new Map<string, { close: () => void }>()
+
+  // What the ticket's sessions read and write, as they do it (main/trail.ts): the whole trail at
+  // opening, then each call as it lands, while the page is open.
+  const trailWatchers = new Map<string, { close: () => void }>()
+  ipcMain.handle('trail:open', (e, id: string) => {
+    trailWatchers.get(id)?.close()
+    const w = watchTrail(draft.folderOf(id), (events) => {
+      if (!e.sender.isDestroyed()) e.sender.send('trail:add', id, events)
+    })
+    if (w) trailWatchers.set(id, w)
+    return trailOf(draft.folderOf(id))
+  })
+  ipcMain.handle('trail:close', (_e, id: string) => {
+    trailWatchers.get(id)?.close()
+    trailWatchers.delete(id)
+  })
 
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
