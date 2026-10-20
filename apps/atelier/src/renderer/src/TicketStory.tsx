@@ -12,8 +12,8 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category, type TrailStep } from './ChatThread'
-import { LiveEdits, LiveTerminal, relativeTo, useTrail } from './LiveTrail'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category } from './ChatThread'
+import { LiveEdits, LiveTerminal, useTrail } from './LiveTrail'
 import { PlanFocus } from './PlanView'
 import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
@@ -771,9 +771,8 @@ function TicketPage({
   const working = life?.state === 'working' && !interrupted
   // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
-  // What my sessions read, write and run, as it happens (LiveTrail.tsx): the notches on the way, the code, the terminal.
+  // What my sessions read, write and run, as it happens (LiveTrail.tsx): the code, the terminal.
   const { events: trail, since } = useTrail(folder)
-  const steps = stepsByLanding(landings, trail, cwd)
   const chatWidth = useChatWidth()
 
   return (
@@ -786,7 +785,7 @@ function TicketPage({
               way, the view riding up with me; on its right, what waits on you and the landing's work as
               it's made; the conversation on the left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
-            <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => {
+            <Climb landings={landings} working={working} lineX={lineXOf(chatWidth)} onOpen={(x) => {
               if (x.url) return void window.open(x.url)
               setPlanFocus(x.id.startsWith('task-') ? Number(x.id.slice(5)) : null)
               if (x.doc) setSide(x.doc)
@@ -1056,33 +1055,6 @@ function useChatWidth(): number {
   return w
 }
 
-/**
- * Each landing's reads and writes, for its notches: a subagent's go to the landing that started it, the
- * session's own to the landing at work at that time (the last whose first subagent had started).
- */
-function stepsByLanding(landings: Landing[], trail: TrailEvent[], cwd: string): Record<string, TrailStep[]> {
-  const byCall = new Map<string, string>()
-  const starts: { id: string; at: number }[] = []
-  for (const x of landings) {
-    for (const c of x.cards ?? []) byCall.set(c.callId, x.id)
-    const first = Math.min(...(x.cards ?? []).map((c) => Date.parse(c.startedAt)).filter((n) => !Number.isNaN(n)))
-    if (Number.isFinite(first)) starts.push({ id: x.id, at: first })
-  }
-  const out: Record<string, TrailStep[]> = {}
-  for (const e of trail) {
-    if (e.kind === 'command') continue
-    const id = byCall.get(e.call) ?? starts.filter((x) => x.at <= e.at).at(-1)?.id ?? landings[0]?.id
-    if (!id) continue
-    // One notch per file and landing (Theo, 2026-10-20: « c'est quoi ces barres vertes ? »): a file written
-    // ten times is one file written; written once, its reads don't count any more.
-    const list = (out[id] ??= [])
-    const file = relativeTo(cwd, e.file)
-    const was = list.find((x) => x.file === file)
-    if (!was) list.push({ kind: e.kind, file })
-    else if (e.kind === 'edit') was.kind = 'edit'
-  }
-  return out
-}
 
 /**
  * The climb, drawn as in the mock-up (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui
@@ -1093,14 +1065,9 @@ function stepsByLanding(landings: Landing[], trail: TrailEvent[], cwd: string): 
  * slow pulse while I work, gliding on, creeping between two things I do. The view rides up with me. A
  * landing's name, once reached, opens its document.
  */
-function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { landings: Landing[]; working: boolean; steps: Record<string, TrailStep[]>; lineX: number; onOpen: (x: Landing) => void }): React.JSX.Element {
+function Climb({ landings, working, lineX: lineAt, onOpen }: { landings: Landing[]; working: boolean; lineX: number; onOpen: (x: Landing) => void }): React.JSX.Element {
   const n = landings.length
   const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
-  const notches = landings.flatMap((x, k) => {
-    const steps = (stepsOf[x.id] ?? []).map((s, j) => ({ ...s, key: `${x.id}:${j}` }))
-    const step = steps.length ? Math.min(9, (GAP - 34) / steps.length) : 0
-    return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
-  })
   const open = landings.findIndex((x) => x.state !== 'done')
   const cur = open < 0 ? n - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
   // The line stands on the landing the page names (Theo, 2026-10-20: « il faut la tâche 1 mais reste sur le
@@ -1111,8 +1078,8 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
   const marks = landings[cur]?.marks ?? []
   const atMark = landings[cur] && landings[cur].state !== 'done' && landings[cur].state !== 'pending' ? marks.findIndex((m) => !m.done) : -1
   const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : atMark >= 0 ? markAt(cur, atMark, marks.length) : y(cur)
-  const target = useRef({ landings, notches, head, working, cur, lineAt, atMark })
-  target.current = { landings, notches, head, working, cur, lineAt, atMark }
+  const target = useRef({ landings, head, working, cur, lineAt, atMark })
+  target.current = { landings, head, working, cur, lineAt, atMark }
   const canvas = useRef<HTMLCanvasElement>(null)
   const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
 
@@ -1125,11 +1092,9 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
     const v = (name: string): string => css.getPropertyValue(name).trim()
     const ink = v('--foreground') || '#ececef'
     const ok = v('--etat-succes') || '#4fbf74'
-    const read = v('--etat-actif') || '#4f8ff7'
     const watch = v('--etat-attention') || '#d9a54a'
     const mono = `500 11px ${v('--font-mono') || 'ui-monospace, monospace'}`
     const small = `400 10px ${v('--font-mono') || 'ui-monospace, monospace'}`
-    const seen = new Map<string, number>()
     let frame = 0
     let before = performance.now()
     let shown = 0
@@ -1254,21 +1219,6 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         g.stroke()
         g.setLineDash([])
         g.lineDashOffset = 0
-      }
-      // The notches: what was read, what was written, on the way.
-      g.lineWidth = 1
-      for (const s of t.notches) {
-        if (s.at > shown + 2) continue
-        const ny = SY(s.at)
-        if (ny < -10 || ny > h + 10) continue
-        if (!seen.has(s.key)) seen.set(s.key, now)
-        const L = s.kind === 'edit' ? 5 : 2.5
-        g.globalAlpha = Math.min(1, (now - (seen.get(s.key) ?? now)) / 600) * (s.kind === 'edit' ? 0.6 : 0.45)
-        g.strokeStyle = s.kind === 'edit' ? ok : read
-        g.beginPath()
-        g.moveTo(lineX - L, ny)
-        g.lineTo(lineX + L, ny)
-        g.stroke()
       }
       g.globalAlpha = 1
       // Me, at the end of the way: a bright cell, a slow pulse, while I work.

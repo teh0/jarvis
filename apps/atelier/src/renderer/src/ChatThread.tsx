@@ -737,8 +737,6 @@ export function useAgentNow(chatKey: string, project: string, cwd: string, callI
   return last ? { text: `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim(), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
-export type TrailStep = { kind: 'read' | 'edit'; file: string }
-
 /**
  * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
  * Progression, under its phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »).
