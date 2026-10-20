@@ -660,14 +660,7 @@ export default function App(): React.JSX.Element {
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </FrameInset>
             <ToolArea />
-            <ToolRail
-              onNewDiscussion={project ? () => showDiscussion(project.path, null, true) : undefined}
-              onNewTicket={() => {
-                setSettingsOpen(false)
-                setPage('tickets')
-                setCreatingTicket(true)
-              }}
-            />
+            <ToolRail />
             </ScreenFrame>
 
           </SidebarProvider>

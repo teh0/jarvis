@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { FolderTree, GitCompare, Globe, Loader2, Maximize2, ListTodo, MessagesSquare, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { FolderTree, GitCompare, Globe, Loader2, Maximize2, Check, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
-import { Shortcut } from '@/components/design/misc'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Browser from './Browser'
 import { ChangesTool, FilesTool } from './ProjectFiles'
@@ -314,7 +313,7 @@ export function ToolButtons(_: { className?: string }): null {
  * tool strips): the project's tools on top, always there, then the views of the screen in front.
  * A click opens the tool's panel, a second closes it.
  */
-export function ToolRail({ onNewDiscussion, onNewTicket }: { onNewDiscussion?: () => void; onNewTicket?: () => void } = {}): React.JSX.Element {
+export function ToolRail(): React.JSX.Element {
   const tools = useTools()
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
@@ -363,38 +362,53 @@ export function ToolRail({ onNewDiscussion, onNewTicket }: { onNewDiscussion?: (
       {/* The screens' header runs to the window's edge (Theo, 2026-10-20: « pousse le header jusqu'au bout »):
           its band and its line continue over the rail, the tools under it. */}
       <div className="relative -mx-2 mb-1.5 flex h-11 shrink-0 items-center justify-center self-stretch shadow-[inset_0_-1px_0_var(--border)]">
-        {/* Something new, from any screen, in the corner where one looks for it (Theo, 2026-10-20, after
-            ChatGPT's « nouvel onglet »): a discussion or a ticket. */}
-        {(onNewDiscussion || onNewTicket) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                aria-label={t('toolArea.new')}
-                title={t('toolArea.new')}
-                className="flex size-8 items-center justify-center rounded-md border border-foreground/15 text-sidebar-foreground/90 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent"
-              >
-                <Plus className="size-4" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[230px]">
-              {onNewDiscussion && (
-                <DropdownMenuItem onSelect={onNewDiscussion} className="gap-2 text-ui">
-                  <MessagesSquare className="size-3.5" />
-                  <span className="flex-1">{t('discussions.new')}</span>
-                  <Shortcut keys="⇧⌘N" className="text-muted-foreground" />
+        {/* A new tab in the tool area (Theo, 2026-10-20: « un nouvel onglet qui peut être de type navigateur,
+            simulateur, git diff »): every block this screen can show, the ones already shown ticked. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={t('toolArea.new')}
+              title={t('toolArea.new')}
+              className="flex size-8 items-center justify-center rounded-md border border-foreground/15 text-sidebar-foreground/90 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent"
+            >
+              <Plus className="size-4" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[230px]">
+            <DropdownMenuItem onSelect={() => tools.openUrl('', { fresh: true })} className="gap-2 text-ui">
+              <Globe className="size-3.5" />
+              <span className="flex-1">{t('toolArea.newPage')}</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => !isOn('device') && tools.toggle('device')} className="gap-2 text-ui">
+              <Smartphone className="size-3.5" />
+              <span className="flex-1">{t('toolArea.simulator')}</span>
+              {isOn('device') && <Check className="size-3.5 text-muted-foreground" />}
+            </DropdownMenuItem>
+            {tools.changes && (
+              <>
+                <DropdownMenuItem onSelect={() => tools.reveal('changes')} className="gap-2 text-ui">
+                  <GitCompare className="size-3.5" />
+                  <span className="flex-1">{t('toolArea.changes')}</span>
+                  {isOn('changes') && <Check className="size-3.5 text-muted-foreground" />}
                 </DropdownMenuItem>
-              )}
-              {onNewTicket && (
-                <DropdownMenuItem onSelect={onNewTicket} className="gap-2 text-ui">
-                  <ListTodo className="size-3.5" />
-                  <span className="flex-1">{t('palette.newTicket')}</span>
-                  <Shortcut keys="⌘N" className="text-muted-foreground" />
+                <DropdownMenuItem onSelect={() => tools.reveal('files')} className="gap-2 text-ui">
+                  <FolderTree className="size-3.5" />
+                  <span className="flex-1">{t('toolArea.files')}</span>
+                  {isOn('files') && <Check className="size-3.5 text-muted-foreground" />}
                 </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+              </>
+            )}
+            {views.length > 0 && <DropdownMenuSeparator />}
+            {views.map((v) => (
+              <DropdownMenuItem key={v.id} onSelect={() => tools.reveal(v.id)} className="gap-2 text-ui">
+                <v.Icon className="size-3.5" />
+                <span className="flex-1">{v.name}</span>
+                {isOn(v.id) && <Check className="size-3.5 text-muted-foreground" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
       {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
