@@ -14,6 +14,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category, type TrailStep } from './ChatThread'
 import { LiveEdits, LiveTerminal, relativeTo, useTrail } from './LiveTrail'
+import { PlanFocus } from './PlanView'
 import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
@@ -626,7 +627,8 @@ function TicketPage({
             label: t('ticketStory.v3.task', { n: x.n }),
             detail: x.title,
             state: x.state === 'done' ? 'done' : implement?.state === 'active' && k === firstOpen ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
-            doc: 'changes',
+            // A click on it opens the plan on this task (Theo, 2026-10-20).
+            doc: 'plan',
             cards: p.cards.filter((c) => taskOfCard(c) === x.n),
           }))
         : p.step === 'demo' && demoSteps.length
@@ -743,6 +745,8 @@ function TicketPage({
   // What I say right now, in my own words: the question that waits, a cut session, or my sentence.
   // The question itself is in its card, under: the title doesn't say it twice.
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
+  // The plan's task a landing's click asks for (PlanView's PlanFocus).
+  const [planFocus, setPlanFocus] = useState<number | null>(null)
   // A question opens over the page, once (Theo, 2026-10-20: « un système de popup »); closed, a block in
   // the conversation and a button under the title open it again.
   const [askOpen, setAskOpen] = useState(false)
@@ -778,7 +782,11 @@ function TicketPage({
               way, the view riding up with me; on its right, what waits on you and the landing's work as
               it's made; the conversation on the left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
-            <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
+            <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => {
+              if (x.url) return void window.open(x.url)
+              setPlanFocus(x.id.startsWith('task-') ? Number(x.id.slice(5)) : null)
+              if (x.doc) setSide(x.doc)
+            }} />
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
               <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
@@ -830,7 +838,9 @@ function TicketPage({
               <SheetHeader className="border-b px-5 py-3">
                 <SheetTitle className="text-page">{DOCS.find((d) => d.id === side)?.name}</SheetTitle>
               </SheetHeader>
-              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{side === 'changes' ? <ChangesTool cwd={cwd} /> : side !== 'conversation' ? contentOf(side) : null}</div>
+              <PlanFocus.Provider value={side === 'plan' ? planFocus : null}>
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{side === 'changes' ? <ChangesTool cwd={cwd} /> : side !== 'conversation' ? contentOf(side) : null}</div>
+              </PlanFocus.Provider>
             </SheetContent>
           </Sheet>
           {docsSlot &&

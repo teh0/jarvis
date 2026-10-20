@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -9,6 +9,9 @@ import { StateIcon } from '@/components/design/state'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+
+/** A task to show when the plan opens (a click on its landing, on a ticket's page): scrolled to, opened, lit once. */
+export const PlanFocus = createContext<number | null>(null)
 
 /** Markdown at the document's typography (`.doc`). */
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
@@ -36,6 +39,7 @@ export default function PlanView({
   writing?: boolean
 }): React.JSX.Element {
   const plan = parsePlan(text)
+  const focus = useContext(PlanFocus)
   const [mode, setMode] = useState<'tasks' | 'text'>('tasks')
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [briefOpen, setBriefOpen] = useState(false)
@@ -51,6 +55,14 @@ export default function PlanView({
     const timer = setTimeout(() => setJustDone(new Set()), 1000)
     return () => clearTimeout(timer)
   }, [text])
+  // The task asked for: the list, opened on it, scrolled to it once the panel has slid in.
+  useEffect(() => {
+    if (focus === null) return
+    setMode('tasks')
+    setOpen((o) => ({ ...o, [focus]: true }))
+    const timer = setTimeout(() => window.document.getElementById(`plan-task-${focus}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)
+    return () => clearTimeout(timer)
+  }, [focus])
   if (plan.tasks.length === 0)
     return (
       <>
@@ -97,7 +109,7 @@ export default function PlanView({
                 key={x.n}
                 x={x}
                 current={i === current}
-                glow={justDone.has(x.n)}
+                glow={justDone.has(x.n) || x.n === focus}
                 open={open[x.n] ?? x.state !== 'done'}
                 toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? x.state !== 'done') }))}
               />
@@ -147,7 +159,7 @@ function TaskCard({
   // One layer only (Theo, 2026-10-17: « trop de couches qui s'emboîtent »): no card, no boxed
   // number, no path line — a task is a section, its state an icon, its boxes plain lines.
   return (
-    <li className={cn('animate-[apparait_.35s_ease-out] py-4', glow && 'anim-tache-faite')}>
+    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 py-4', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
         <CollapsibleTrigger className="flex w-full items-start gap-3 text-left">
           <StateIcon state={done ? 'done' : current ? 'active' : 'pending'} size={14} muted={!done && !current} className="mt-[4px] shrink-0" />
