@@ -49,14 +49,15 @@ Run it. Read the output. It must **fail**, not error, and for the reason you wro
 The smallest change that makes it pass, in the style of the code around it. Hard-coding is fine
 if the next test will force the general case.
 
-Run the test. Then the task's check command or the tests of the module you touched. Read the
-counts. A test you didn't touch that now fails is yours: find why (the `debug` skill), don't
-adjust it.
+Run the test: the narrowest command that proves the step. The wide one (the module's tests, the
+task's check command) runs once, when the slices are done, before you commit: on a slow build each
+run costs a minute. Read the counts. A test you didn't touch that now fails is yours: find why
+(the `debug` skill), don't adjust it.
 
 ## 4. Refactor
 
 Only on green. Remove the duplication you just made, fix a name. No new behaviour. Run the
-tests again after; still green, or undo.
+slice's test again after; still green, or undo.
 
 ## 5. Next slice
 

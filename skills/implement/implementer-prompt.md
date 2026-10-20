@@ -24,6 +24,8 @@ task's "For the builder" block has the files, the tests and the commands.
 - Each box, one after the other, with the jarvis:tdd skill (load it first): its test red for the
   reason the task gives, then green, then ticked. The plan's names and values are the tests'; a
   red test the plan left in the working tree is your start. Only the files the task names.
+- Change files with Edit and Write, never with a script that rewrites them: a replacement that
+  misses fails out loud, and Jarvis shows each change line by line as you make it.
 - Check: the task's check command, then the project's analyzer or type check on the files you
   touched. Each command's output is compared with the expected result the plan wrote.
 - Commit: one commit for the task, in the project's commit style and the language of its recent
