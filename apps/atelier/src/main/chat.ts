@@ -93,26 +93,46 @@ const mcpServersOf = (path: string): Options['mcpServers'] => {
 }
 
 /**
- * The models the account offers: asked once of a Claude Code that receives no message (it costs
- * nothing), then kept for the hour.
+ * One question to a Claude Code that receives no message (it costs nothing), closed once answered —
+ * or after 20 s. Without that limit a slow answer (the usage endpoint, 2026-10-20) never closed its
+ * process, and each later reading started another: 240 of them in four minutes, the Mac at a crawl.
  */
-let models: { at: number; list: ModelChoice[] } | null = null
-export async function availableModels(): Promise<ModelChoice[]> {
-  if (models && Date.now() - models.at < 3_600_000) return models.list
+async function askSilently<T>(account: string | undefined, ask: (q: Query) => Promise<T>): Promise<T> {
   const bin = claudePath()
   const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
-  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv() }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv(account) }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
+  let timer: NodeJS.Timeout | undefined
   try {
-    const list = (await q.supportedModels())
-      .filter((m) => m.value !== 'default')
-      .map((m) => ({ value: m.value, name: m.displayName, description: m.description, efforts: (m.supportedEffortLevels ?? []) as Effort[] }))
-    models = { at: Date.now(), list }
-    return list
-  } catch {
-    return models?.list ?? []
+    return await Promise.race([
+      ask(q),
+      new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('timeout')), 20_000))),
+    ])
   } finally {
+    clearTimeout(timer)
     q.close()
   }
+}
+
+/** The models the account offers: asked once, then kept for the hour (a failure waits a minute). */
+let models: { at: number; list: ModelChoice[] } | null = null
+let modelsAsked: Promise<ModelChoice[]> | null = null
+export function availableModels(): Promise<ModelChoice[]> {
+  if (models && Date.now() - models.at < 3_600_000) return Promise.resolve(models.list)
+  modelsAsked ??= askSilently(undefined, (q) => q.supportedModels())
+    .then((all) => {
+      const list = all
+        .filter((m) => m.value !== 'default')
+        .map((m) => ({ value: m.value, name: m.displayName, description: m.description, efforts: (m.supportedEffortLevels ?? []) as Effort[] }))
+      models = { at: Date.now(), list }
+      return list
+    })
+    .catch(() => {
+      const list = models?.list ?? []
+      models = { at: Date.now() - 3_600_000 + 60_000, list }
+      return list
+    })
+    .finally(() => (modelsAsked = null))
+  return modelsAsked
 }
 
 /** One window of the Claude plan, as the usage endpoint gives it (`/usage`): its share used, when it resets. */
@@ -126,32 +146,35 @@ const plans = new Map<string, { at: number; list: PlanWindow[] }>()
  * Jarvis touching the account's token; kept a minute. EXPERIMENTAL in the SDK: a failure gives the last
  * reading, or nothing.
  */
-export async function planUsage(account = activeAccount()): Promise<PlanWindow[]> {
+// One reading at a time per account: the footer (10 s) and the accounts menu ask meanwhile get the same.
+const planAsked = new Map<string, Promise<PlanWindow[]>>()
+export function planUsage(account = activeAccount()): Promise<PlanWindow[]> {
   const plan = plans.get(account)
-  if (plan && Date.now() - plan.at < 60_000) return plan.list
-  const bin = claudePath()
-  const silent: AsyncIterable<SDKUserMessage> = { async *[Symbol.asyncIterator]() { await new Promise(() => {}) } }
-  const q = query({ prompt: silent, options: { cwd: process.env.HOME, env: { ...(process.env as Record<string, string>), ...accountEnv(account) }, ...(bin ? { pathToClaudeCodeExecutable: bin } : {}) } })
-  try {
-    // Its declared type lags what it sends: the server's rows (`limits`) are read as they come.
-    type Row = { kind: string; percent: number; resets_at: string | null; severity: string; scope?: { model?: { display_name: string } | null; surface?: { display_name: string } | null } | null }
-    const u = (await q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true })) as unknown as {
-      rate_limits?: { limits?: Row[] | null } | null
-    }
-    const list = (u.rate_limits?.limits ?? []).map((l) => ({
-      kind: l.kind,
-      label: l.scope?.model?.display_name ?? l.scope?.surface?.display_name ?? l.kind,
-      percent: l.percent,
-      resetsAt: l.resets_at,
-      severity: l.severity,
-    }))
-    plans.set(account, { at: Date.now(), list })
-    return list
-  } catch {
-    return plans.get(account)?.list ?? []
-  } finally {
-    q.close()
-  }
+  if (plan && Date.now() - plan.at < 60_000) return Promise.resolve(plan.list)
+  const asked = planAsked.get(account)
+  if (asked) return asked
+  // Its declared type lags what it sends: the server's rows (`limits`) are read as they come.
+  type Row = { kind: string; percent: number; resets_at: string | null; severity: string; scope?: { model?: { display_name: string } | null; surface?: { display_name: string } | null } | null }
+  const reading = askSilently(account, (q) => q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }))
+    .then((answer) => {
+      const u = answer as unknown as { rate_limits?: { limits?: Row[] | null } | null }
+      return (u.rate_limits?.limits ?? []).map((l) => ({
+        kind: l.kind,
+        label: l.scope?.model?.display_name ?? l.scope?.surface?.display_name ?? l.kind,
+        percent: l.percent,
+        resetsAt: l.resets_at,
+        severity: l.severity,
+      }))
+    })
+    // A failure keeps the last reading and waits its minute too, rather than asking again at once.
+    .catch(() => plans.get(account)?.list ?? [])
+    .then((list) => {
+      plans.set(account, { at: Date.now(), list })
+      return list
+    })
+    .finally(() => planAsked.delete(account))
+  planAsked.set(account, reading)
+  return reading
 }
 
 /** Register a chat. Nothing runs until its first message. */
