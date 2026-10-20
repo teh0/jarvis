@@ -6,7 +6,7 @@ import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { useFrameShade } from './Shade'
-import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X, Zap } from '@/components/design/icons'
+import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
@@ -49,8 +49,6 @@ type Tool = { id: string; name: string; Icon: React.ComponentType<{ className?: 
 export const STORY_DOCS = ['ticket', 'plan', 'demo'] as const
 const isDoc = (id: string): boolean => (STORY_DOCS as readonly string[]).includes(id)
 const CONVERSATION = 'conversation'
-/** The tool area's view of the step's work, live. */
-const LIVE = 'live'
 /** The conversation in front, the documents beside it, one pane. */
 const storyLayout = (): Layout => ({ panes: [{ tabs: [CONVERSATION, ...STORY_DOCS], active: CONVERSATION }], focus: 0, size: 50, closed: [], known: [] })
 
@@ -602,8 +600,7 @@ function TicketPage({
 }: StoryProps): React.JSX.Element {
   // The tools stay in the rail (a page, a device, Figma); the documents are the page's own.
   const aside = tools.filter((x) => !isDoc(x.id))
-  // The step's work, live, in the tool area on the right: it opens there by itself when I set to work.
-  useToolViews('ticket', [{ id: LIVE, name: t('ticketStory.v3.live'), Icon: Zap }, ...aside])
+  useToolViews('ticket', aside)
   useToolChanges(cwd ? { cwd } : null)
 
   const phases = phasesOf(chapters)
@@ -715,25 +712,21 @@ function TicketPage({
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou' })
-  // When I set to work, the live view comes out on the right, unless you've opened something else there.
-  const area = useTools()
-  useEffect(() => {
-    if (working && !area.open) area.reveal(LIVE)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [working, live])
+  const [dockOpen, setDockOpen] = useState(true)
 
   return (
     <AgentsElsewhere.Provider value={null}>
       <AskShownElsewhere.Provider value>
         <ComposerStatus.Provider value={null}>
-          {/* Three places (Theo, 2026-10-20): at the left, the climb — a line rising from the bottom to one
-              landing per step; in the middle, the conversation, wide, what I'm doing and what waits on you
-              at its head; on the right, in the tool area, the step's work as it's made. */}
-          <div className="relative z-10 flex min-h-0 flex-1">
+          {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
+              line rising through the page to one landing per step, their names on its left; on its right,
+              what I'm doing, what waits on you, and the step's work as it's made; the conversation a small
+              window at the bottom left. */}
+          <div className="relative z-10 min-h-0 flex-1">
             <Climb landings={landings} working={working} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
-            <div className="flex min-h-0 min-w-0 flex-1 justify-center">
-              <div className="flex min-h-0 w-full max-w-[760px] flex-col px-8">
-                <div className="flex shrink-0 flex-col gap-3 pt-6 pb-4">
+            <div className="absolute inset-y-0 right-0 left-1/2 overflow-y-auto">
+              <div className="flex max-w-[720px] flex-col gap-6 pt-6 pr-8 pb-24 pl-12">
+                <div className="flex flex-col gap-3">
                   <div className="flex items-center gap-2 text-note text-muted-foreground">
                     <span>Jarvis</span>
                     {!ask && !interrupted && life?.at && <RelativeTime date={life.at} />}
@@ -746,30 +739,31 @@ function TicketPage({
                     ))}
                   </div>
                   {saying && (
-                    <p className="text-[20px] leading-snug font-medium tracking-[-0.01em] text-foreground">
+                    <p className="text-[22px] leading-snug font-medium tracking-[-0.01em] text-foreground">
                       <Inline text={saying} />
                     </p>
                   )}
                   {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
-                  {/* The one prompt: what waits on you. A cut session is said above: only its button here. */}
-                  {ask ? (
-                    <QuestionCard ask={ask} folderId={folder} bare />
-                  ) : interrupted ? (
-                    <Button className="h-9 self-start px-4" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
-                      {t('ticketStory.v2.resume')}
-                    </Button>
-                  ) : (
-                    status
-                  )}
                 </div>
-                <div className="flex min-h-0 flex-1 flex-col border-t">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
+                {/* The one prompt: what waits on you. A cut session is said above: only its button here. */}
+                {ask ? (
+                  <QuestionCard ask={ask} folderId={folder} bare />
+                ) : interrupted ? (
+                  <Button className="h-9 self-start px-4" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
+                    {t('ticketStory.v2.resume')}
+                  </Button>
+                ) : (
+                  status
+                )}
+                {/* The step's work, large: what's being made right now. */}
+                <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} />
               </div>
             </div>
+            <ChatDock open={dockOpen} onToggle={() => setDockOpen(!dockOpen)}>
+              {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
+            </ChatDock>
           </div>
 
-          <ToolPortal id={LIVE}>
-            <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} fill />
-          </ToolPortal>
           <Sheet open={side !== 'conversation'} onOpenChange={(o) => !o && setSide('conversation')}>
             <SheetContent side="right" className="flex w-[min(720px,90vw)] flex-col gap-0 p-0 sm:max-w-[min(720px,90vw)]">
               <SheetHeader className="border-b px-5 py-3">
@@ -794,11 +788,11 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, asking = false, demo, fill = false }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** in the tool area: it takes the whole height */ fill?: boolean }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
   if (step === 'plan')
     return (
-      <section className={cn('flex flex-col gap-2', fill && 'p-4')}>
+      <section className="flex flex-col gap-2">
         <span className="text-note text-muted-foreground">{asking ? t('ticketStory.v2.live.planReady') : t('ticketStory.v2.live.plan')}</span>
         {!asking && <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>}
         {tasks.length === 0 ? (
@@ -819,16 +813,16 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, fill = false
     )
   if (step === 'implement' || step === 'review')
     return (
-      <section className={cn('flex flex-col gap-2', fill && 'min-h-0 flex-1 p-4')}>
+      <section className="flex flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-        <LiveCode cwd={cwd} working={working} fill={fill} />
+        <LiveCode cwd={cwd} working={working} />
       </section>
     )
   if (step === 'demo')
     return (
-      <section className={cn('flex flex-col gap-2', fill && 'min-h-0 flex-1 p-4')}>
+      <section className="flex flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
-        <div className={cn('flex flex-col overflow-hidden', fill ? 'min-h-0 flex-1' : 'h-[560px]', cardClass)}>{demo}</div>
+        <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>{demo}</div>
       </section>
     )
   return null
@@ -858,7 +852,7 @@ function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCar
  * un effet waouh »): one editor window on the file the session touched last, its new lines lighting up
  * as they come; the files touched before, tabs above it. The whole tree stays in Modifs, on the side.
  */
-function LiveCode({ cwd, working, fill = false }: { cwd: string; working: boolean; fill?: boolean }): React.JSX.Element {
+function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JSX.Element {
   type Touched = { path: string; kind: 'U' | 'M' | 'D'; plus: number; minus: number; loose: boolean }
   const [touched, setTouched] = useState<Touched[]>([])
   const [pinned, setPinned] = useState<string | null>(null)
@@ -888,7 +882,7 @@ function LiveCode({ cwd, working, fill = false }: { cwd: string; working: boolea
   }, [cwd, working])
   const current = touched.find((x) => x.path === pinned) ?? touched[0]
   return (
-    <div className={cn('flex flex-col overflow-hidden', fill ? 'min-h-0 flex-1' : 'h-[560px]', cardClass)}>
+    <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>
       {/* The files touched, the latest first: tabs, as in an editor. */}
       <div className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b [scrollbar-width:none]">
         {touched.length === 0 && (
@@ -931,9 +925,9 @@ type Landing = { id: string; label: string; detail?: string; state: StateName; d
 
 /**
  * The climb (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui monte rejoindre des
- * paliers »): one landing per step, from the bottom; the way done, white, light running up it; me at its
- * end, a cell pulsing while I work, half-way to the next landing; above, dotted, the way left. A landing
- * reached opens its document.
+ * paliers »): one landing per step, from the bottom, its name on the line's left; the way done, white,
+ * light running up it; me at its end, a cell pulsing while I work, half-way to the next landing; above,
+ * dotted, the way left. A landing reached opens its document.
  */
 function Climb({ landings, working, onOpen }: { landings: Landing[]; working: boolean; onOpen: (x: Landing) => void }): React.JSX.Element {
   const n = landings.length
@@ -944,8 +938,8 @@ function Climb({ landings, working, onOpen }: { landings: Landing[]; working: bo
   const step = 100 / (n + 0.6)
   const head = open < 0 ? at(n - 1) : working ? at(cur) - step / 2 : landings[cur].state !== 'pending' ? at(cur) : cur > 0 ? at(cur - 1) : 0
   return (
-    <div className="relative w-[184px] shrink-0">
-      <div className="absolute inset-y-0 left-7 w-px">
+    <div className="absolute inset-y-0 left-0 w-1/2">
+      <div className="absolute inset-y-0 right-0 w-px">
         <span className="montee-fait absolute inset-x-0 bottom-0" style={{ height: `${head}%` }} />
         <span className="montee-reste absolute inset-x-0 top-0" style={{ bottom: `${head}%` }} />
         {working && (
@@ -961,17 +955,34 @@ function Climb({ landings, working, onOpen }: { landings: Landing[]; working: bo
           disabled={x.state === 'pending' || (!x.doc && !x.url)}
           onClick={() => onOpen(x)}
           style={{ bottom: `${at(k)}%` }}
-          className="group absolute right-3 left-[23px] flex translate-y-1/2 items-center gap-2.5 text-left outline-none disabled:pointer-events-none"
+          className="group absolute right-[-6px] flex w-[200px] translate-y-1/2 flex-row-reverse items-center gap-2.5 text-right outline-none disabled:pointer-events-none"
         >
           <span className="flex size-[11px] shrink-0 items-center justify-center bg-background">
             <StateIcon state={x.state} size={11} muted={x.state === 'pending'} />
           </span>
-          <span className="flex min-w-0 flex-col">
+          <span className="flex min-w-0 flex-col items-end">
             <span className={cn('text-ui', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
-            {x.detail && <span className="truncate text-note text-muted-foreground">{x.detail}</span>}
+            {x.detail && <span className="max-w-full truncate text-note text-muted-foreground">{x.detail}</span>}
           </span>
         </button>
       ))}
+    </div>
+  )
+}
+
+/**
+ * The chat, a small window at the bottom left (Theo, 2026-10-20: « la conversation en plus petit »): open,
+ * the conversation and its box; folded, one button.
+ */
+function ChatDock({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className={cn('absolute bottom-5 left-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'h-[min(480px,55%)] w-[min(420px,calc(50%-250px))] min-w-[300px]' : 'h-10 w-[220px]')}>
+      <button type="button" onClick={onToggle} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-left text-ui hover:bg-accent/50">
+        <MessagesSquare className="size-3.5 text-muted-foreground" />
+        <span className="flex-1">{t('ticketStory.v2.chat')}</span>
+        <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform', open ? 'rotate-90' : '-rotate-90')} />
+      </button>
+      <div className={cn('flex min-h-0 flex-1 flex-col', !open && 'hidden')}>{children}</div>
     </div>
   )
 }
