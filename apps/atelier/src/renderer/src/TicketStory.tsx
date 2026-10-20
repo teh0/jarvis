@@ -6,7 +6,7 @@ import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { shadeScroll, useFrameShade } from './Shade'
-import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
+import { ArrowLeftRight, ChevronRight, CirclePlay, GitCompare, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
@@ -735,13 +735,19 @@ function TicketPage({
                 <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
                   <span className="shrink-0 whitespace-nowrap">{here.label}</span>
                   {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
-                  <span className="flex-1" />
-                  {/* The documents, a click away: they open over the page, never beside it. */}
-                  {DOCS.filter((d) => d.id !== 'conversation').map((d) => (
-                    <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-6 shrink-0 px-1.5 font-sans text-note tracking-normal normal-case hover:bg-accent hover:text-foreground">
-                      {d.name}
-                    </button>
-                  ))}
+                </div>
+                {/* The documents, a click away and in plain sight (Theo: « ils sont importants »): they open
+                    over the page, never beside it. */}
+                <div className="flex flex-wrap gap-2">
+                  {DOCS.filter((d) => d.id !== 'conversation').map((d) => {
+                    const Icon = DOC_ICON[d.id as Doc]
+                    return (
+                      <Button key={d.id} variant="outline" onClick={() => setSide(d.id)} className="h-8 gap-2 rounded-none bg-surface-panneau/60 px-3 text-ui backdrop-blur-sm">
+                        <Icon className="size-4 text-muted-foreground" />
+                        {d.name}
+                      </Button>
+                    )
+                  })}
                 </div>
                 {/* The one prompt: what waits on you. */}
                 {ask ? (
@@ -947,6 +953,9 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
 type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[] }
 
 /** Between two landings, as in the mock-up (Theo: « plus espacé, ça donne l'impression d'un plus grand chemin »). */
+// The documents' marks, on their buttons over the work.
+const DOC_ICON: Record<Doc, typeof FileText> = { ticket: FileText, plan: ListTodo, changes: GitCompare, demo: CirclePlay }
+
 const GAP = 460
 /** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
 const CHAT_WIDTH = 400
