@@ -812,7 +812,7 @@ function TicketPage({
               </div>
             </div>
             {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
-            <div style={{ width: chatWidth }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
+            <div style={{ width: chatWidth }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[14px]! [&_.prose]:leading-[1.6]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
               <ChatNarrow.Provider value>
                 <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
               </ChatNarrow.Provider>
@@ -1031,9 +1031,12 @@ const GAP = 460
 /** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
 const lineXOf = (chatWidth: number): number => 16 + chatWidth + 112
 
-/** The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de l'écran »): 400 px to 600. */
+/**
+ * The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de
+ * l'écran », then « le chat aussi fin n'aide pas à lire »): a third of it, 480 px to 680.
+ */
 function useChatWidth(): number {
-  const of = (): number => Math.round(Math.min(600, Math.max(400, window.innerWidth * 0.27)))
+  const of = (): number => Math.round(Math.min(680, Math.max(480, window.innerWidth * 0.33)))
   const [w, setW] = useState(of)
   useEffect(() => {
     const on = (): void => setW(of())
