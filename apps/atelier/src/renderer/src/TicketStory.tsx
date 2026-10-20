@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork } from './ChatThread'
 import { LiveEdits, LiveTerminal, NowLine, useTrail } from './LiveTrail'
 import { PlanFocus } from './PlanView'
 import type { TrailEvent } from '../../shared/trail'
@@ -665,9 +665,6 @@ function TicketPage({
   // The live view follows the landing at hand, so it never tells another story than the line.
   const live = here.id.startsWith('task-') ? 'implement' : here.id.startsWith('demo') ? 'demo' : here.id !== 'pr' ? here.id : (phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan')
   const [side, setSide] = useState<Doc | 'conversation'>('conversation')
-  // The subagents at work in the step at hand: the newest launches, those whose end hasn't come.
-  // Its subagents at work, only while the session works: a stopped one has none, whatever its thread says.
-  const runningCards = life?.state === 'working' && !interrupted ? (phases.find((p) => p.step === live)?.cards ?? []).filter((c) => c.endedAt === null).slice(-2) : []
 
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
@@ -743,9 +740,6 @@ function TicketPage({
     { id: 'demo', name: t('ticketStory.v2.docs.demo') },
   ]
 
-  // A wave from Jarvis at each action of an agent at work: the terrain stirs with it.
-  const [waves, setWaves] = useState<{ id: string; kind: Category | '' }[]>([])
-  const wave = (id: string, kind: Category | ''): void => setWaves((w) => (w.some((x) => x.id === id) ? w : [...w, { id, kind }].slice(-4)))
   // What I say right now, in my own words: the question that waits, a cut session, or my sentence.
   // The question itself is in its card, under: the title doesn't say it twice.
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
@@ -770,9 +764,10 @@ function TicketPage({
   const mood: StateName = interrupted || ask || box || life?.state === 'waiting' ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
-  useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
   // What my sessions read, write and run, as it happens (LiveTrail.tsx): the code, the terminal.
   const { events: trail, since } = useTrail(folder)
+  // Each thing I do stirs the terrain (strength: as in the mock-up, « un gris, j'aime beaucoup l'effet »).
+  useFrameShade({ activity: trail.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
   const chatWidth = useChatWidth()
 
   return (
@@ -806,9 +801,10 @@ function TicketPage({
                       <Inline text={saying} />
                     </h2>
                   )}
-                  {/* What I'm doing this very moment, in words (LiveTrail.tsx). */}
-                  <NowLine events={trail} cwd={cwd} working={working} />
-                  {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
+                  {/* What I'm doing this very moment, in words (LiveTrail.tsx), a little apart from my sentence. */}
+                  <div className="mt-1">
+                    <NowLine events={trail} cwd={cwd} working={working} />
+                  </div>
                 </div>
                 {/* The one prompt: what waits on you. */}
                 {ask ? (
@@ -943,24 +939,6 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, de
   return null
 }
 
-/** A subagent at work, in one line that moves: who, what it does right now, for how long. */
-function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCard; chatKey: string; project: string; cwd: string; /** each new action, for Jarvis's waves */ onAction?: (id: string, kind: Category | '') => void }): React.JSX.Element {
-  const now = useAgentNow(chatKey, project, cwd, card.callId, true)
-  const doing = now.text
-  useEffect(() => {
-    if (now.id) onAction?.(now.id, now.kind)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [now.id])
-  const started = Date.parse(card.startedAt)
-  return (
-    <div className="-mt-3 flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
-      <StateIcon state="active" size={11} />
-      <span className="shrink-0 text-foreground/85">{card.description || card.name}</span>
-      {doing && <span className="min-w-0 truncate font-mono text-note">· {doing}</span>}
-      {Number.isFinite(started) && <RelativeTime date={card.startedAt} className="ml-auto" />}
-    </div>
-  )
-}
 
 type DemoStep = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]['steps'][number]
 type Landing = {
@@ -1005,30 +983,22 @@ function useDemoSteps(ticket: string, on: boolean): DemoStep[] {
  * must see, what was seen, its screenshot. The whole test is in the Démo panel.
  */
 function DemoStepView({ step, total, onAll }: { step: DemoStep; total: number; onAll: () => void }): React.JSX.Element {
+  // Light (Theo, 2026-10-20: « ça apporte de la lourdeur »): no frame, no empty box — the step, then what to see.
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5', cardClass)}>
+    <div className="flex max-w-[760px] flex-col gap-3">
       <div className="flex items-center gap-2 text-note text-muted-foreground">
         <span className={cn('size-[7px]', step.status === 'ok' ? 'bg-etat-succes' : step.status === 'failed' ? 'bg-etat-danger' : step.status === 'blocked' ? 'bg-etat-attention' : 'animate-pulse bg-etat-actif')} />
         {t('demo.toTest.stepOf', { n: step.n, total })}
-        <span className="flex-1" />
-        <Button size="sm" variant="ghost" className="h-6 px-2 text-note" onClick={onAll}>
+        <button type="button" onClick={onAll} className="ml-2 text-note text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
           {t('ticketStory.v3.wholeTest')}
-        </Button>
+        </button>
       </div>
-      <div className="flex flex-col gap-1">
-        <span className="text-note text-muted-foreground">{t('demo.toTest.do')}</span>
-        <p className="text-lecture text-foreground">{step.action}</p>
-      </div>
-      <div className="flex flex-col gap-1 border-l-2 border-foreground/15 pl-3">
-        <span className="text-note text-muted-foreground">{t('demo.toTest.see')}</span>
-        <p className="text-lecture text-foreground">{step.expected}</p>
-      </div>
-      {step.note && (
-        <div className="flex flex-col gap-1">
-          <span className="text-note text-muted-foreground">{t('demo.seen')}</span>
-          <p className={cn('text-lecture', step.status === 'failed' && 'text-etat-danger-texte')}>{step.note}</p>
-        </div>
-      )}
+      <p className="text-lecture text-foreground">{step.action}</p>
+      <p className="text-ui text-muted-foreground">
+        <span className="text-foreground/70">{t('demo.toTest.see')} · </span>
+        {step.expected}
+      </p>
+      {step.note && <p className={cn('text-ui', step.status === 'failed' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>{step.note}</p>}
       {step.screenshot && <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={t('demo.screenshotAlt', { n: step.n })} className="max-h-[420px] w-auto self-start border object-contain" />}
     </div>
   )
