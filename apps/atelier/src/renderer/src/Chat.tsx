@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { MessageSquare, PenLine, Plus, Terminal as TerminalIcon } from '@/components/design/icons'
+import { MessageSquare, Plus } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -10,11 +10,9 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolButtons, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
+import { ToolButtons, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
-import { LiveEdits, LiveTerminal, useTrail } from './LiveTrail'
-import { useNow } from './useSessionThread'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -88,14 +86,6 @@ export default function Chat({
   const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
   const cwd = d?.cwd ?? ''
-  // What I do, as blocks of the tool area (Theo, 2026-10-20: « des blocs que l'on peut afficher ou
-  // masquer »): the code as I write it and my terminal, both shown the first time.
-  useToolViews('discussion', [
-    { id: 'code', name: t('toolArea.code'), Icon: PenLine },
-    { id: 'terminal', name: t('toolArea.terminal'), Icon: TerminalIcon },
-  ])
-  // Each project's discussions are a screen of their own: the first time on each, both shown.
-  useEffect(() => tools.revealFirst(['code', 'terminal']), [tools.scope])
   // Modifs, the project's tool, reads the discussion's folder while it's in front.
   useToolChanges(cwd ? { cwd } : null)
 
@@ -185,7 +175,6 @@ export default function Chat({
       {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
           terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
       <div className="min-h-0 flex-1">{conversation}</div>
-      {d?.session && <DiscussionLive folder={d.folder} session={d.session} cwd={d.cwd} />}
 
       {openAsk &&
         (() => {
@@ -217,26 +206,3 @@ export default function Chat({
   )
 }
 
-/**
- * What this discussion's session writes and runs, as it does it (LiveTrail.tsx): the files it changed, line
- * by line, and its commands. A project's discussions share a folder: only this one's calls. Working means a
- * command still running, or a call in the last few seconds — the chat's own state is the conversation's.
- */
-function DiscussionLive({ folder, session, cwd }: { folder: string; session: string; cwd: string }): React.JSX.Element {
-  const { events: all, since } = useTrail(folder)
-  const events = useMemo(() => all.filter((e) => e.session === session), [all, session])
-  const last = events.at(-1)?.at ?? 0
-  const now = useNow(true)
-  const running = events.some((e) => e.kind === 'command' && e.state === 'running' && !events.some((x) => x.id === e.id && x.state !== 'running'))
-  const working = running || now - last < 15_000
-  return (
-    <>
-      <ToolPortal id="code">
-        <LiveEdits events={events} since={since} cwd={cwd} working={working} bare />
-      </ToolPortal>
-      <ToolPortal id="terminal">
-        <LiveTerminal events={events} since={since} always bare />
-      </ToolPortal>
-    </>
-  )
-}

@@ -269,7 +269,7 @@ export function useChatWidth(): number {
  * A command's result, in words (Theo, 2026-10-20: « le terminal qui parle »): the tests counted, a build's
  * verdict, the errors found; otherwise only whether it went. The raw output stays a click away.
  */
-export function outcomeOf(c: TrailEvent): { tone: 'running' | 'ok' | 'ko'; text: string } {
+export function outcomeOf(c: { state?: 'running' | 'done' | 'failed'; output?: string }): { tone: 'running' | 'ok' | 'ko'; text: string } {
   if (c.state === 'running') return { tone: 'running', text: t('ticketStory.v2.director.running') }
   const out = c.output ?? ''
   const failed = c.state === 'failed'
@@ -277,11 +277,11 @@ export function outcomeOf(c: TrailEvent): { tone: 'running' | 'ok' | 'ko'; text:
     const all = [...out.matchAll(re)]
     return all.length ? Number(all[all.length - 1][1]) : null
   }
-  // Gradle, XCTest, then the « N passed / N failed » most runners print (vitest, jest, pytest, cargo).
+  // Gradle, XCTest, node:test (« # pass 2 », « ℹ fail 1 »), then the « N passed / N failed » most runners print (vitest, jest, pytest, cargo).
   const gradle = out.match(/(\d+) tests? completed(?:, (\d+) failed)?/)
   const xctest = out.match(/Executed (\d+) tests?, with (\d+) failures?/)
-  const passed = gradle ? Number(gradle[1]) - Number(gradle[2] ?? 0) : xctest ? Number(xctest[1]) - Number(xctest[2]) : n(/(\d+) passed/g)
-  const broken = gradle ? Number(gradle[2] ?? 0) : xctest ? Number(xctest[2]) : n(/(\d+) failed/g)
+  const passed = gradle ? Number(gradle[1]) - Number(gradle[2] ?? 0) : xctest ? Number(xctest[1]) - Number(xctest[2]) : (n(/(?:#|ℹ) pass (\d+)/g) ?? n(/(\d+) passed/g))
+  const broken = gradle ? Number(gradle[2] ?? 0) : xctest ? Number(xctest[2]) : (n(/(?:#|ℹ) fail (\d+)/g) ?? n(/(\d+) failed/g))
   if (broken) return { tone: 'ko', text: t('ticketStory.v2.director.testsFailed', { failed: broken, passed: passed ?? 0 }) }
   if (passed !== null) return { tone: failed ? 'ko' : 'ok', text: t('ticketStory.v2.director.testsPassed', { count: passed }) }
   const errors = n(/Found (\d+) errors?/g) ?? n(/(\d+) errors? generated/g)
@@ -291,157 +291,15 @@ export function outcomeOf(c: TrailEvent): { tone: 'running' | 'ok' | 'ko'; text:
   return failed ? { tone: 'ko', text: t('ticketStory.v2.director.failed') } : { tone: 'ok', text: t('ticketStory.v2.director.done') }
 }
 
-/** What the director can cut to: a file being written, or a command. */
-type Shot = { key: string; at: number; kind: 'edit'; file: string } | { key: string; at: number; kind: 'command'; command: TrailEvent }
-
-/**
- * THE DIRECTOR (Theo, 2026-10-20: « on peut être plus original »): one frame instead of a code window and a
- * terminal side by side, cutting to what happens as a live director would — the file I write, the command I
- * run, its result. Under it, the shots so far; one clicked holds the frame, « Revenir au direct » lets go.
- */
-export function LiveDirector({ events, since, cwd, working }: { events: TrailEvent[]; since: number; cwd: string; working: boolean }): React.JSX.Element {
-  const shots = useMemo(() => {
-    const list: Shot[] = []
-    const commands = new Map<string, number>()
-    for (const e of events) {
-      if (e.kind === 'command') {
-        const key = `c:${e.id || e.at}`
-        const at = commands.get(key)
-        if (at === undefined) {
-          commands.set(key, list.length)
-          list.push({ key, at: e.at, kind: 'command', command: e })
-        } else {
-          const was = list[at] as Extract<Shot, { kind: 'command' }>
-          list[at] = { ...was, command: { ...was.command, state: e.state, output: e.output, command: e.command || was.command.command, description: e.description || was.command.description } }
-        }
-      } else if (e.kind === 'edit' && (!cwd || e.file.startsWith(`${cwd}/`))) {
-        // A file written several times in a row is one shot: the latest.
-        const last = list[list.length - 1]
-        if (last?.kind === 'edit' && last.file === e.file) list[list.length - 1] = { ...last, at: e.at }
-        else list.push({ key: `e:${e.file}:${e.at}`, at: e.at, kind: 'edit', file: e.file })
-      }
-    }
-    return list.slice(-40)
-  }, [events, cwd])
-  const [pinned, setPinned] = useState<string | null>(null)
-  const shot = shots.find((s) => s.key === pinned) ?? shots[shots.length - 1]
-  const strip = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!pinned) strip.current?.scrollTo({ left: strip.current.scrollWidth, behavior: 'smooth' })
-  }, [shots.length, pinned])
+/** The line that says why a run failed: the first error the output names, else its last words. */
+export function errorLineOf(output: string): string {
+  const lines = output.split('\n').map((l) => l.trim()).filter((l) => l && !/^Exit code \d+$/.test(l) && !l.startsWith('Shell cwd was reset'))
+  // Not the counts (« # fail 1 », « 2 failed »): the test that failed, or the error itself.
+  const counts = (l: string): boolean => /\d+ (passed|failed)|^(#|ℹ) (tests|pass|fail|suites|cancelled|skipped|todo|duration_ms)\b/.test(l)
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>
-      <div className="relative min-h-0 flex-1">
-        {!shot ? (
-          <div className="flex h-full items-center justify-center gap-2 px-6 text-center text-ui text-muted-foreground">
-            {working && <StateIcon state="active" size={10} />}
-            {t('ticketStory.v2.director.empty')}
-          </div>
-        ) : (
-          <div key={shot.key} className="anim-arrive absolute inset-0 flex flex-col">
-            {shot.kind === 'edit' ? <EditShot file={shot.file} events={events} since={since} cwd={cwd} /> : <CommandShot c={shot.command} since={since} />}
-          </div>
-        )}
-      </div>
-      {shots.length > 0 && (
-        <div className="flex h-11 shrink-0 items-stretch border-t">
-          <div ref={strip} className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
-            {shots.map((s) => {
-              const on = s.key === shot?.key
-              const o = s.kind === 'command' ? outcomeOf(s.command) : null
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => setPinned(s.key === shots[shots.length - 1]?.key && !pinned ? null : s.key)}
-                  title={s.kind === 'edit' ? relativeTo(cwd, s.file) : s.command.command}
-                  className={cn('flex max-w-[220px] shrink-0 items-center gap-1.5 border-r px-3 text-note', on ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
-                >
-                  <span className={cn('size-1.5 shrink-0', s.kind === 'edit' ? 'bg-diff-ajout-texte' : o?.tone === 'ko' ? 'bg-etat-danger' : o?.tone === 'running' ? 'bg-etat-actif' : 'bg-muted-foreground/60')} />
-                  <span className={cn('truncate', s.kind === 'edit' && 'font-mono')}>{s.kind === 'edit' ? s.file.split('/').pop() : s.command.description || s.command.command}</span>
-                </button>
-              )
-            })}
-          </div>
-          {pinned ? (
-            <button type="button" onClick={() => setPinned(null)} className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note font-medium text-foreground hover:bg-accent">
-              {working && <StateIcon state="active" size={9} />}
-              {t('ticketStory.v2.live.backToLive')}
-            </button>
-          ) : (
-            <span className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note text-muted-foreground">
-              {working && <StateIcon state="active" size={9} />}
-              {t('ticketStory.v2.live.following')}
-            </span>
-          )}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** A file in the frame: its name as a title, then its changes, the latest on top. */
-function EditShot({ file, events, since, cwd }: { file: string; events: TrailEvent[]; since: number; cwd: string }): React.JSX.Element {
-  const changes = events.filter((e) => e.kind === 'edit' && e.file === file).slice(-6).reverse()
-  let plus = 0
-  let minus = 0
-  for (const e of changes) for (const h of e.hunks ?? []) for (const l of h.lines) l[0] === '+' ? plus++ : l[0] === '-' && minus++
-  const created = changes.some((e) => e.created)
-  return (
-    <>
-      <div className="shrink-0 border-b px-4 py-3">
-        <div className="flex items-baseline gap-2">
-          <span className="text-ui font-medium">{t(created ? 'ticketStory.v2.director.creating' : 'ticketStory.v2.director.writing', { what: file.split('/').pop() ?? file })}</span>
-          <span className="font-mono text-note tabular-nums">
-            <span className="text-diff-ajout-texte">+{plus}</span> <span className="text-diff-retrait-texte">−{minus}</span>
-          </span>
-        </div>
-        <div className="truncate font-mono text-micro text-muted-foreground">{relativeTo(cwd, file)}</div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto">
-        {changes.map((e, k) => (
-          <Change key={`${e.at}:${k === 0 ? 'top' : k}`} event={e} play={k === 0 && e.at >= since} faded={k > 0} />
-        ))}
-      </div>
-    </>
-  )
-}
-
-/** A command in the frame: what it's for, in words, and how it went; the command and its output under. */
-function CommandShot({ c, since }: { c: TrailEvent; since: number }): React.JSX.Element {
-  const o = outcomeOf(c)
-  const now = useNow(o.tone === 'running')
-  const [raw, setRaw] = useState(false)
-  const lines = (c.output ?? '').split('\n')
-  return (
-    <>
-      <div className="shrink-0 border-b px-4 py-3">
-        <div className="text-ui font-medium">{c.description || t('ticketStory.v2.director.aCommand')}</div>
-        <div className="mt-2 flex items-center gap-2">
-          <StateIcon state={o.tone === 'running' ? 'active' : o.tone === 'ok' ? 'done' : 'error'} size={12} />
-          <span className={cn('text-page font-medium', o.tone === 'ko' ? 'text-etat-danger-texte' : o.tone === 'ok' ? 'text-etat-succes' : 'text-foreground')}>{o.text}</span>
-          {o.tone === 'running' && <span className="font-mono text-note text-muted-foreground tabular-nums">{formatDuration(now - c.at)}</span>}
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-auto bg-black/60 px-4 py-3 font-mono text-[12px] leading-5" data-since={since}>
-        <div className="flex gap-2 whitespace-pre-wrap break-all text-foreground">
-          <span className="text-etat-succes select-none">$</span>
-          <span className="min-w-0">
-            {c.command}
-            {o.tone === 'running' && <span className="curseur-terminal ml-1 inline-block h-3.5 w-1.5 translate-y-0.5 bg-foreground/80" />}
-          </span>
-        </div>
-        {c.output && (
-          <>
-            <div className={cn('mt-1 whitespace-pre-wrap break-all', o.tone === 'ko' ? 'text-etat-danger-texte/90' : 'text-muted-foreground')}>{(raw ? lines : lines.slice(-4)).join('\n')}</div>
-            {lines.length > 4 && (
-              <button type="button" onClick={() => setRaw((x) => !x)} className="mt-2 text-note text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-                {raw ? t('ticketStory.v2.director.lessOutput') : t('ticketStory.v2.director.allOutput', { count: lines.length })}
-              </button>
-            )}
-          </>
-        )}
-      </div>
-    </>
+    lines.find((l) => /^not ok\b|^FAIL\b|✗|×|Error\b|Exception\b/.test(l) && !counts(l)) ??
+    lines.find((l) => /error|exception|assert|fail/i.test(l) && !counts(l)) ??
+    // Only counts left (the output was cut to its end): they're said already, above.
+    (lines.some(counts) ? '' : (lines[lines.length - 1] ?? ''))
   )
 }

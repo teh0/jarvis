@@ -394,9 +394,7 @@
     "rail": "Outils",
     "changes": "Modifs",
     "files": "Fichiers",
-    "hide": "Masquer ce bloc",
-    "code": "Code en direct",
-    "terminal": "Terminal"
+    "hide": "Masquer ce bloc"
   },
   "files": {
     "back": "Revenir aux fichiers",
@@ -1474,7 +1472,7 @@
       "cut": "arrêté avec la session",
       "question": "Jarvis te pose une question",
       "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "planNext": "Quand il sera prêt, tu valideras le découpage ici.", "planReady": "Le plan, prêt", "waitingFirst": "En attente de la première modification…", "deleted": "Ce fichier vient d'être supprimé.", "terminal": "Terminal", "following": "En direct", "backToLive": "Revenir au direct", "noCommand": "Aucune commande lancée pour l'instant.", "files": "Le code, en direct", "demo": "Le test, en direct" },
-      "director": { "empty": "Rien pour l'instant : ce que je modifie et ce que je lance s'affichera ici.", "running": "En cours…", "testsPassed": "{{count}} tests réussis", "testsFailed": "{{failed}} en échec, {{passed}} réussis", "errors": "{{count}} erreurs", "built": "Compilation réussie", "buildFailed": "Échec de la compilation", "failed": "Échec", "done": "Terminé", "writing": "J'écris {{what}}", "creating": "Je crée {{what}}", "aCommand": "Une commande", "allOutput": "Voir toute la sortie ({{count}} lignes)", "lessOutput": "Réduire" },
+      "director": { "running": "En cours…", "testsPassed": "{{count}} tests réussis", "testsFailed": "{{failed}} en échec, {{passed}} réussis", "errors": "{{count}} erreurs", "built": "Compilation réussie", "buildFailed": "Échec de la compilation", "failed": "Échec", "done": "Terminé" },
       "resume": "Reprendre",
       "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
       "more": "Lire la suite",
@@ -1569,6 +1567,9 @@
     "output": "Sortie",
     "noOutput": "Rien en sortie.",
     "answer": "Ta réponse",
+    "moreLines_one": "{{count}} ligne de plus",
+    "moreLines_other": "{{count}} lignes de plus",
+    "lessLines": "Réduire",
     "summary": {
       "read_one": "{{count}} fichier lu",
       "read_other": "{{count}} fichiers lus",

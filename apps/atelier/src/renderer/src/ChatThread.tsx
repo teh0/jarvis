@@ -29,6 +29,7 @@ import type { Ask } from '../../shared/entities'
 import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
 import { formatDuration } from '../../shared/format'
+import { errorLineOf, outcomeOf } from './LiveTrail'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
@@ -320,6 +321,8 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
   const state = stepState(block)
   // Once the step stops working, what it did folds into one line: what's left is what it said and
   // what it asks (Theo, 2026-10-14). While it works, every line shows.
+  // What it changed and ran stays in sight once it's done (Theo, 2026-10-20: « rendre plus clair la fenêtre
+  // de conversation directement »): only its thinking folds, and what it merely read groups itself.
   const folded = block.work.filter((w) => FOLDABLE.includes(w.kind))
   const fold = state !== 'active' && folded.length >= 2
   return (
@@ -463,7 +466,7 @@ function MessageActions({ text, end = false }: { text: string; end?: boolean }):
 }
 
 /** A line you open: its icon, its words, a chevron. */
-const FOLDABLE: ChatItem['kind'][] = ['tools', 'thinking', 'agent']
+const FOLDABLE: ChatItem['kind'][] = ['thinking']
 
 /** A finished step's work in one line — « 4 fichiers lus · 3 commandes · 1 agent » —, unfolded on a click. */
 function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.Element {
@@ -596,31 +599,127 @@ export function targetOf(c: ToolCall, cwd: string): string {
 }
 
 /** Tool calls in a row: one line that sums them up (« 3 fichiers lus · 2 commandes »), opened on each. */
+/**
+ * Tool calls in a row, as what I did (Theo, 2026-10-20): a file I changed shows its change, a command says
+ * what it's for and how it went; what I merely read or searched groups itself into one quiet line.
+ */
 function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
+  const groups: (ToolCall | ToolCall[])[] = []
+  for (const c of calls) {
+    const quiet = ['read', 'search', 'web'].includes(categoryOf(c.name))
+    const last = groups[groups.length - 1]
+    if (quiet && Array.isArray(last)) last.push(c)
+    else groups.push(quiet ? [c] : c)
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      {groups.map((g) =>
+        Array.isArray(g) ? (
+          g.length === 1 ? (
+            <CallLine key={g[0].id} call={g[0]} cwd={ctx.cwd} />
+          ) : (
+            <Quiet key={g[0].id} calls={g} ctx={ctx} />
+          )
+        ) : categoryOf(g.name) === 'edit' && g.name !== 'NotebookEdit' ? (
+          <EditCard key={g.id} call={g} cwd={ctx.cwd} />
+        ) : g.name === 'Bash' ? (
+          <CommandCard key={g.id} call={g} />
+        ) : (
+          <CallLine key={g.id} call={g} cwd={ctx.cwd} />
+        ),
+      )}
+    </div>
+  )
+}
+
+/** What I read or searched, several in a row: one line, « 6 fichiers lus · 2 recherches », opened on a click. */
+function Quiet({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const running = calls.find((c) => c.status === 'running')
-  const failed = calls.some((c) => c.status === 'error')
+  const running = calls.some((c) => c.status === 'running')
   const counts = new Map<Category, number>()
   for (const c of calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
   const summary = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ')
-  const only = calls.length === 1 ? calls[0] : null
-  const lead = only ?? running
-  const Icon = ICONS[categoryOf((lead ?? calls[0]).name)]
   return (
-    <Collapsible open={open} onOpenChange={setOpen} className="-my-1.5">
-      {/* The call at work changes: its line comes in, like a new one. */}
-      <div key={lead?.id ?? 'summary'} className="anim-arrive">
-      <Fold
-        icon={<Icon className="size-3.5 shrink-0" />}
-        label={lead ? verbOf(lead.name) : summary}
-        detail={lead ? targetOf(lead, ctx.cwd) : undefined}
-        state={running ? 'active' : failed && !open ? 'error' : null}
-        open={open}
-       
-      />
-      </div>
+    <Collapsible open={open} onOpenChange={setOpen} className="-my-1">
+      <Fold icon={<FileText className="size-3.5 shrink-0" />} label={summary} state={running ? 'active' : null} open={open} />
       <CollapsibleContent className="ml-[13px] flex flex-col border-l pl-2">
-        {only ? <Output call={only} /> : calls.map((c) => <CallLine key={c.id} call={c} cwd={ctx.cwd} />)}
+        {calls.map((c) => (
+          <CallLine key={c.id} call={c} cwd={ctx.cwd} />
+        ))}
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+/** A file I changed: its name and its count, then the change itself — its first lines, all of them on a click. */
+function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Element {
+  const [all, setAll] = useState(false)
+  const i = call.input
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const file = targetOf(call, cwd)
+  const lines =
+    call.name === 'Write'
+      ? s(i.content).split('\n').slice(0, 400).map((text) => ({ sign: '+' as const, text }))
+      : (call.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []).flatMap((e) => editLines(s(e.old_string), s(e.new_string)))
+  const plus = lines.filter((l) => l.sign === '+').length
+  const minus = lines.filter((l) => l.sign === '-').length
+  // The change with a line of what's around it, not the whole unchanged block it sits in.
+  const near = lines.filter((l, k) => l.sign !== ' ' || lines[k - 1]?.sign !== ' ' || lines[k + 1]?.sign !== ' ')
+  const SHOWN = 8
+  const shown = all ? near : near.slice(0, SHOWN)
+  return (
+    <div className="flex min-w-0 flex-col">
+      <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
+        {call.status === 'running' ? <StateIcon state="active" muted size={13} /> : call.status === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
+        <span className="min-w-0 truncate font-mono text-note text-foreground" title={file}>
+          {file.split('/').pop()}
+        </span>
+        <span className="font-mono text-note tabular-nums">
+          <span className="text-diff-ajout-texte">+{plus}</span> {minus > 0 && <span className="text-diff-retrait-texte">−{minus}</span>}
+        </span>
+        <span className="min-w-0 flex-1 truncate font-mono text-micro text-muted-foreground">{file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : ''}</span>
+      </div>
+      {shown.length > 0 && (
+        <div className="ml-[13px] overflow-x-auto border-l py-0.5 font-mono text-[12px] leading-5">
+          {shown.map((l, n) => (
+            <div key={n} className={cn('whitespace-pre pl-2', l.sign === '-' ? 'bg-diff-retrait-fond text-diff-retrait-texte' : l.sign === '+' ? 'bg-diff-ajout-fond text-foreground' : 'text-muted-foreground')}>
+              <span className="mr-2 select-none text-muted-foreground/70">{l.sign === ' ' ? ' ' : l.sign}</span>
+              {l.text || ' '}
+            </div>
+          ))}
+          {near.length > SHOWN && (
+            <button type="button" onClick={() => setAll((x) => !x)} className="pl-2 font-sans text-note text-muted-foreground hover:text-foreground hover:underline">
+              {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
+            </button>
+          )}
+        </div>
+      )}
+      {call.status === 'error' && <div className="ml-[13px] border-l pl-2 font-mono text-note text-danger">{call.result}</div>}
+    </div>
+  )
+}
+
+/** A command, as it speaks (Theo, 2026-10-20: « le terminal qui parle »): what it's for, how it went in words; why, when it failed; the rest on a click. */
+function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const o = outcomeOf({ state: call.status === 'running' ? 'running' : call.status === 'error' ? 'failed' : 'done', output: call.result })
+  const why = o.tone === 'ko' ? errorLineOf(call.result) : ''
+  return (
+    <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
+      <CollapsibleTrigger className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui hover:bg-accent/60">
+        {o.tone === 'running' ? <StateIcon state="active" muted size={13} /> : <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />}
+        <span className="min-w-0 flex-1 truncate text-foreground/90">{s(call.input.description) || s(call.input.command)}</span>
+        <span className={cn('flex shrink-0 items-center gap-1.5 text-note', o.tone === 'ko' ? 'text-danger' : o.tone === 'ok' ? 'text-etat-succes' : 'text-muted-foreground')}>
+          {o.tone === 'ok' && <Check className="size-3.5" />}
+          {o.tone === 'ko' && <X className="size-3.5" />}
+          {o.text}
+        </span>
+        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground opacity-0 transition-transform group-hover/fold:opacity-100', open && 'rotate-90 opacity-100')} />
+      </CollapsibleTrigger>
+      {why && !open && <div className="ml-[13px] truncate border-l pl-2 font-mono text-note text-danger">{why}</div>}
+      <CollapsibleContent className="ml-[13px] border-l pl-2">
+        <Output call={call} />
       </CollapsibleContent>
     </Collapsible>
   )
