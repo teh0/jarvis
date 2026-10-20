@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
-import { codeComponents } from '@/components/design/code'
+import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
@@ -667,6 +667,12 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
   const near = lines.filter((l, k) => l.sign !== ' ' || lines[k - 1]?.sign !== ' ' || lines[k + 1]?.sign !== ' ')
   const SHOWN = 8
   const shown = all ? near : near.slice(0, SHOWN)
+  // Coloured as in an editor (Theo, 2026-10-20: « une couleur pour représenter le code »): the lines shown,
+  // read together as one piece of their file's language.
+  const tokens = useTokens(shown.map((l) => l.text).join('\n'), langOfFile(file))
+  // Where it is, short: its folder in the project, or the end of a path outside it.
+  const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : ''
+  const where = dir.startsWith('/') ? `…/${dir.split('/').slice(-2).join('/')}` : dir
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
@@ -677,14 +683,29 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
         <span className="font-mono text-note tabular-nums">
           <span className="text-diff-ajout-texte">+{plus}</span> {minus > 0 && <span className="text-diff-retrait-texte">−{minus}</span>}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-micro text-muted-foreground">{file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : ''}</span>
+        <span className="min-w-0 flex-1 truncate font-mono text-micro text-muted-foreground" title={file}>{where}</span>
       </div>
       {shown.length > 0 && (
-        <div className="ml-[13px] overflow-x-auto border-l py-0.5 font-mono text-[12px] leading-5">
+        <div className="ml-[13px] overflow-x-auto border bg-muted/40 py-1 font-mono text-[12px] leading-5">
           {shown.map((l, n) => (
-            <div key={n} className={cn('whitespace-pre pl-2', l.sign === '-' ? 'bg-diff-retrait-fond text-diff-retrait-texte' : l.sign === '+' ? 'bg-diff-ajout-fond text-foreground' : 'text-muted-foreground')}>
-              <span className="mr-2 select-none text-muted-foreground/70">{l.sign === ' ' ? ' ' : l.sign}</span>
-              {l.text || ' '}
+            <div
+              key={n}
+              className={cn(
+                'whitespace-pre border-l-2 pr-3 pl-2',
+                l.sign === '-' ? 'border-diff-retrait-texte/70 bg-diff-retrait-fond' : l.sign === '+' ? 'border-diff-ajout-texte/70 bg-diff-ajout-fond' : 'border-transparent opacity-60',
+              )}
+            >
+              <span className={cn('mr-2 inline-block w-2 select-none', l.sign === '-' ? 'text-diff-retrait-texte' : 'text-diff-ajout-texte')}>{l.sign === ' ' ? ' ' : l.sign}</span>
+              {/* A line that goes keeps its colours, crossed faintly: what it was stays readable. */}
+              <span className={cn(l.sign === '-' && 'line-through decoration-diff-retrait-texte/50')}>
+                {tokens?.[n]
+                  ? tokens[n].map((x, k) => (
+                      <span key={k} className="tok" style={x.style}>
+                        {x.content}
+                      </span>
+                    ))
+                  : l.text || ' '}
+              </span>
             </div>
           ))}
           {near.length > SHOWN && (
