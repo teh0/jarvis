@@ -609,6 +609,8 @@ function TicketPage({
   const tasks = plan ? parsePlan(plan).tasks : []
   const stateOf = (p: (typeof phases)[number]): StateName => (p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state)
   // Its PR opened, the ticket is done (Theo, 2026-10-19): what happens to it next is the release's.
+  // The test's steps, its latest attempt: one landing each.
+  const demoSteps = useDemoSteps(folder, phases.find((p) => p.step === 'demo')?.state !== 'pending')
   const prState: StateName = shipped || merged || pr ? 'done' : ship ? 'waitingOnYou' : 'pending'
   // The landings, from the bottom: the plan, each of its tasks (Code until it has some), the review, the demo, the PR.
   const implement = phases.find((p) => p.step === 'implement')
@@ -626,7 +628,21 @@ function TicketPage({
             doc: 'changes',
             cards: p.cards.filter((c) => taskOfCard(c) === x.n),
           }))
-        : [{ id: p.step, label: p.label, detail: p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '', state: stateOf(p), doc: DOC_OF_STEP[p.step] ?? 'ticket', cards: p.cards }],
+        : p.step === 'demo' && demoSteps.length
+          ? // Each step of the test a landing (Theo, 2026-10-20: « une étape de démo à tester peut représenter un jalon »).
+            demoSteps.map((x, k): Landing => ({
+              id: `demo-${x.n}`,
+              label: t('ticketStory.v3.test', { n: x.n }),
+              detail: x.action,
+              state:
+                x.status === 'ok' ? 'done' : x.status === 'failed' ? 'error' : x.status === 'blocked' ? 'waitingOnYou'
+                : k === demoSteps.findIndex((y) => y.status === 'todo') && stateOf(p) !== 'pending' ? (demoState === 'toTest' ? 'waitingOnYou' : 'active')
+                : 'pending',
+              doc: 'demo',
+              cards: k === 0 ? p.cards : [],
+              step: x,
+            }))
+          : [{ id: p.step, label: p.label, detail: p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '', state: stateOf(p), doc: DOC_OF_STEP[p.step] ?? 'ticket', cards: p.cards }],
     ),
     { id: 'pr', label: 'PR', detail: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '', state: prState, url: pr?.url },
   ]
@@ -774,7 +790,7 @@ function TicketPage({
                 {/* The landing's work, large: what's being made right now. */}
                 {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} trail={trail} since={since} />
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
                 </div>
                 <LiveTerminal events={trail} since={since} />
               </div>
@@ -824,7 +840,7 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, asking = false, demo, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
   if (step === 'plan')
     return (
@@ -858,7 +874,7 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, trail, since
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
-        <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>
+        {demoStep ? <DemoStepView step={demoStep} total={demoTotal} onAll={onAllDemo} /> : <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>}
       </section>
     )
   return null
@@ -883,7 +899,59 @@ function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCar
   )
 }
 
-type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[] }
+type DemoStep = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]['steps'][number]
+type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[]; step?: DemoStep }
+
+/** The steps of a ticket's latest test, read again while it may move (the Démo panel reads them the same way). */
+function useDemoSteps(ticket: string, on: boolean): DemoStep[] {
+  const [steps, setSteps] = useState<DemoStep[]>([])
+  useEffect(() => {
+    if (!on || !ticket) return
+    let alive = true
+    const read = (): void => void window.atelier.demo(ticket).then((d) => alive && setSteps(d.attempts[0]?.steps ?? []))
+    read()
+    const timer = setInterval(read, 1500)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [ticket, on])
+  return steps
+}
+
+/**
+ * The step of the test at hand, alone (Theo: « pas besoin d'afficher tout d'un coup »): what to do, what one
+ * must see, what was seen, its screenshot. The whole test is in the Démo panel.
+ */
+function DemoStepView({ step, total, onAll }: { step: DemoStep; total: number; onAll: () => void }): React.JSX.Element {
+  return (
+    <div className={cn('flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5', cardClass)}>
+      <div className="flex items-center gap-2 text-note text-muted-foreground">
+        <span className={cn('size-[7px]', step.status === 'ok' ? 'bg-etat-succes' : step.status === 'failed' ? 'bg-etat-danger' : step.status === 'blocked' ? 'bg-etat-attention' : 'animate-pulse bg-etat-actif')} />
+        {t('demo.toTest.stepOf', { n: step.n, total })}
+        <span className="flex-1" />
+        <Button size="sm" variant="ghost" className="h-6 px-2 text-note" onClick={onAll}>
+          {t('ticketStory.v3.wholeTest')}
+        </Button>
+      </div>
+      <div className="flex flex-col gap-1">
+        <span className="text-note text-muted-foreground">{t('demo.toTest.do')}</span>
+        <p className="text-lecture text-foreground">{step.action}</p>
+      </div>
+      <div className="flex flex-col gap-1 border-l-2 border-foreground/15 pl-3">
+        <span className="text-note text-muted-foreground">{t('demo.toTest.see')}</span>
+        <p className="text-lecture text-foreground">{step.expected}</p>
+      </div>
+      {step.note && (
+        <div className="flex flex-col gap-1">
+          <span className="text-note text-muted-foreground">{t('demo.seen')}</span>
+          <p className={cn('text-lecture', step.status === 'failed' && 'text-etat-danger-texte')}>{step.note}</p>
+        </div>
+      )}
+      {step.screenshot && <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={t('demo.screenshotAlt', { n: step.n })} className="max-h-[420px] w-auto self-start border object-contain" />}
+    </div>
+  )
+}
 
 /** Between two landings, as in the mock-up (Theo: « plus espacé, ça donne l'impression d'un plus grand chemin »). */
 // The documents' marks, on their buttons over the work.
