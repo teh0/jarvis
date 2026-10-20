@@ -1,5 +1,7 @@
 import { appendFileSync, chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch as watchFs, writeFileSync, type FSWatcher } from 'node:fs'
-import { join } from 'node:path'
+import { execFile } from 'node:child_process'
+import { join, relative } from 'node:path'
+import { structuredPatch } from 'diff'
 import type { TrailEvent, TrailHunk } from '../shared/trail.js'
 
 /**
@@ -143,6 +145,11 @@ function digest(folder: string): TrailEvent[] {
 /** The whole trail of a ticket so far. */
 export function trailOf(folder: string): TrailEvent[] {
   digest(folder)
+  return logged(folder)
+}
+
+/** What the log holds, without digesting what waits: the inbox stays the watcher's to hand on. */
+function logged(folder: string): TrailEvent[] {
   if (!existsSync(logOf(folder))) return []
   return readFileSync(logOf(folder), 'utf8')
     .split('\n')
@@ -168,6 +175,66 @@ export function watchTrail(folder: string, notify: (events: TrailEvent[]) => voi
         const fresh = digest(folder)
         if (fresh.length) notify(fresh)
       }, 40)
+    })
+  } catch {
+    return null
+  }
+}
+
+/**
+ * THE SAFETY NET: every file that changes in the ticket's folder, whatever changed it.
+ *
+ * The hook sees Edit and Write; a session that rewrites a file with a script (`python3 - <<EOF`, `sed -i`)
+ * goes unseen there (APP-3, 2026-10-20: 36 such rewrites in one task, an empty code window). The folder
+ * itself is watched: a file that changes, unless the hook already told it, becomes an edit with its
+ * exact lines — against what it was before, or against the last commit the first time.
+ */
+const SKIPPED = /(^|\/)(\.git|node_modules|build|dist|\.gradle|\.dart_tool|Pods|DerivedData|\.next|\.turbo|\.expo|coverage|\.build|\.swiftpm|\.idea)(\/|$)/
+
+export function watchWorktree(root: string, folder: string, notify: (events: TrailEvent[]) => void): FSWatcher | null {
+  if (!root || !existsSync(root)) return null
+  const seen = new Map<string, string>()
+  const timers = new Map<string, NodeJS.Timeout>()
+  const before = (file: string): Promise<string> =>
+    seen.has(file)
+      ? Promise.resolve(seen.get(file) ?? '')
+      : new Promise((done) => execFile('git', ['-C', root, 'show', `HEAD:${relative(root, file)}`], { maxBuffer: 4 << 20 }, (err, out) => done(err ? '' : String(out))))
+  const changed = async (file: string): Promise<void> => {
+    let now: string
+    try {
+      if (statSync(file).size > 512 * 1024) return
+      now = readFileSync(file, 'utf8')
+    } catch {
+      return
+    }
+    if (now.includes('\0')) return
+    const was = await before(file)
+    seen.set(file, now)
+    if (was === now) return
+    // The hook already told this change, with who made it: not twice.
+    const told = logged(folder).some((e) => e.kind === 'edit' && !e.watched && e.file === file && Date.now() - e.at < 4000)
+    if (told) return
+    const patch = structuredPatch(file, file, was, now, '', '', { context: 3 })
+    const hunks = patch.hunks.slice(0, 20).map((h) => ({ oldStart: h.oldStart, oldLines: h.oldLines, newStart: h.newStart, newLines: h.newLines, lines: h.lines.slice(0, 200) }))
+    if (!hunks.length) return
+    const event: TrailEvent = { at: Date.now(), kind: 'edit', file, agent: '', call: '', hunks, watched: true, ...(was === '' ? { created: true } : {}) }
+    mkdirSync(dirOf(folder), { recursive: true })
+    appendFileSync(logOf(folder), `${JSON.stringify(event)}\n`, 'utf8')
+    notify([event])
+  }
+  try {
+    return watchFs(root, { recursive: true }, (_type, name) => {
+      if (!name || SKIPPED.test(name)) return
+      const file = join(root, name)
+      clearTimeout(timers.get(file))
+      // Settled first: a write in several steps is one change; the hook, if any, lands meanwhile.
+      timers.set(
+        file,
+        setTimeout(() => {
+          timers.delete(file)
+          void changed(file)
+        }, 1500),
+      )
     })
   } catch {
     return null

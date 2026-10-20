@@ -787,7 +787,7 @@ function TicketPage({
               setPlanFocus(x.id.startsWith('task-') ? Number(x.id.slice(5)) : null)
               if (x.doc) setSide(x.doc)
             }} />
-            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
+            <div className="absolute inset-y-0 right-0 overflow-x-hidden overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
               <div className="flex h-full min-h-[640px] max-w-[1600px] flex-col gap-4 pt-6 pr-8 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
@@ -919,7 +919,7 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
             written: an empty one says nothing. */}
         <div className="@container flex min-h-0 flex-1 flex-col gap-2">
           <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
+          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 *:min-w-0 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
             {(working || trail.some((e) => e.kind === 'edit')) && (
               <div className="flex min-h-[260px] flex-col">
                 <LiveEdits events={trail} since={since} cwd={cwd} working={working} />

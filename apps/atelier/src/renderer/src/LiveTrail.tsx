@@ -94,7 +94,7 @@ export function LiveEdits({ events, since, cwd, working }: { events: TrailEvent[
           ))}
       </div>
       {current && <div className="truncate border-b px-3 py-1.5 font-mono text-micro text-muted-foreground">{relativeTo(cwd, current.file)}</div>}
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-auto">
         {changes.map((e, k) => (
           <Change key={`${e.at}:${k === 0 ? 'top' : k}`} event={e} play={k === 0 && e.at >= since} faded={k > 0} />
         ))}

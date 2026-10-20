@@ -14,6 +14,8 @@ export type TrailEvent = {
   call: string
   created?: boolean
   hunks?: TrailHunk[]
+  /** seen by watching the folder, not told by the hook: who made it is unknown */
+  watched?: boolean
   /** A command: its call (its start and its end share it), what's typed, what it's for, how it went, its output's end. */
   id?: string
   command?: string

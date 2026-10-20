@@ -46,3 +46,26 @@ describe('a command', () => {
     expect(end).toMatchObject({ state: 'failed', output: 'Exit code 1\n2 failed' })
   })
 })
+
+describe('the folder watched', () => {
+  it('turns a file rewritten by a script into an edit with its lines', async () => {
+    const { mkdtempSync: tmp, writeFileSync: write, mkdirSync: mk } = await import('node:fs')
+    const { watchWorktree } = await import('./trail')
+    const root = tmp(join(tmpdir(), 'wt-'))
+    const folder = tmp(join(tmpdir(), 'tf-'))
+    mk(join(root, 'src'))
+    write(join(root, 'src/a.ts'), 'one\ntwo\n')
+    const got: import('../shared/trail').TrailEvent[] = []
+    const w = watchWorktree(root, folder, (e) => got.push(...e))
+    await new Promise((r) => setTimeout(r, 300))
+    // First change: the file is not in git, so all its lines come in.
+    write(join(root, 'src/a.ts'), 'one\nTWO\nthree\n')
+    await new Promise((r) => setTimeout(r, 2200))
+    write(join(root, 'src/a.ts'), 'one\nTWO\n')
+    await new Promise((r) => setTimeout(r, 2200))
+    w?.close()
+    expect(got).toHaveLength(2)
+    expect(got[1].hunks?.[0].lines).toContain('-three')
+    expect(trailOf(folder)).toHaveLength(2)
+  }, 10000)
+})

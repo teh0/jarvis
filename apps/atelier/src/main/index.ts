@@ -31,7 +31,8 @@ import { jarvisRole, jarvisKickoff, revisionKickoff, unmarked, reposRole, JARVIS
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planUsage } from './planUsage.js'
-import { trailOf, watchTrail } from './trail.js'
+import { trailOf, watchTrail, watchWorktree } from './trail.js'
+import type { TrailEvent } from '../shared/trail.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import { installsOf } from './installs.js'
@@ -645,10 +646,13 @@ app.whenReady().then(() => {
   const trailWatchers = new Map<string, { close: () => void }>()
   ipcMain.handle('trail:open', (e, id: string) => {
     trailWatchers.get(id)?.close()
-    const w = watchTrail(draft.folderOf(id), (events) => {
+    const add = (events: TrailEvent[]): void => {
       if (!e.sender.isDestroyed()) e.sender.send('trail:add', id, events)
-    })
-    if (w) trailWatchers.set(id, w)
+    }
+    const w = watchTrail(draft.folderOf(id), add)
+    // And the ticket's folder itself: a file rewritten by a script shows too.
+    const files = watchWorktree(localTicket(id)?.worktree ?? '', draft.folderOf(id), add)
+    trailWatchers.set(id, { close: () => (w?.close(), files?.close()) })
     return trailOf(draft.folderOf(id))
   })
   ipcMain.handle('trail:close', (_e, id: string) => {
