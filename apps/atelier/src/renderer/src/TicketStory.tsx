@@ -756,7 +756,7 @@ function TicketPage({
   // What my sessions read, write and run, as it happens (LiveTrail.tsx): the notches on the way, the code, the terminal.
   const { events: trail, since } = useTrail(folder)
   const steps = stepsByLanding(landings, trail, cwd)
-  const chatHeight = useChatHeight()
+  const chatWidth = useChatWidth()
   const open = landings.findIndex((x) => x.state !== 'done')
   // The landing at hand, where the line stands: the first not done once begun, else the last one done.
   const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
@@ -771,14 +771,10 @@ function TicketPage({
               line rising through the page, one landing per step, a notch per file read or written on the
               way, the view riding up with me; on its right, what waits on you and the landing's work as
               it's made; the conversation on the left, what I'm doing at its head. */}
-          {/* The work above, the conversation under it across the page (Theo, 2026-10-20: « le chat aussi fin
-              n'aide pas à lire ; sur toute la longueur, et on exploite la zone du dessus »): the line rises
-              from the conversation's edge. */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1">
-            <Climb landings={landings} working={working} steps={steps} lineX={LINE_X} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
-            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
-              <div className="flex h-full min-h-[480px] max-w-[1100px] flex-col gap-4 pt-6 pr-8 pb-4">
+          <div className="relative z-10 min-h-0 flex-1">
+            <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
+            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
+              <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
                 <div className="flex flex-col gap-2">
@@ -815,12 +811,10 @@ function TicketPage({
                 <LiveTerminal events={trail} since={since} />
               </div>
             </div>
-          </div>
-            {/* The conversation, a band across the page under the work: the thread alone, in a reading
-                column; what I say now is the page's title. */}
-            <div style={{ height: chatHeight }} className="relative z-10 mx-4 mb-4 flex shrink-0 flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[14px]! [&_.prose]:leading-[1.6]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
+            {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
+            <div style={{ width: chatWidth }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
               <ChatNarrow.Provider value>
-                <div className="mx-auto flex min-h-0 w-full max-w-[880px] flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
+                <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
               </ChatNarrow.Provider>
             </div>
           </div>
@@ -1034,12 +1028,12 @@ function DemoStepView({ step, total, onAll }: { step: DemoStep; total: number; o
 const DOC_ICON: Record<Doc, typeof FileText> = { ticket: FileText, plan: ListTodo, changes: GitCompare, demo: CirclePlay }
 
 const GAP = 460
-/** The line, near the left edge: room for the landings' names before it. */
-const LINE_X = 150
+/** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
+const lineXOf = (chatWidth: number): number => 16 + chatWidth + 112
 
-/** The conversation's height with the screen: two fifths of it, 260 px to 520. */
-function useChatHeight(): number {
-  const of = (): number => Math.round(Math.min(520, Math.max(260, window.innerHeight * 0.4)))
+/** The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de l'écran »): 400 px to 600. */
+function useChatWidth(): number {
+  const of = (): number => Math.round(Math.min(600, Math.max(400, window.innerWidth * 0.27)))
   const [w, setW] = useState(of)
   useEffect(() => {
     const on = (): void => setW(of())
