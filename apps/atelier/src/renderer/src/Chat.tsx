@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import { MessageSquare, Plus } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
@@ -13,7 +13,7 @@ import ChatThread from './ChatThread'
 import { ToolButtons, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
-import { LiveEdits, LiveTerminal, useChatWidth, useTrail } from './LiveTrail'
+import { LiveDirector, useChatWidth, useTrail } from './LiveTrail'
 import { useNow } from './useSessionThread'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
@@ -221,19 +221,14 @@ export default function Chat({
  */
 function DiscussionLive({ folder, session, cwd }: { folder: string; session: string; cwd: string }): React.JSX.Element {
   const { events: all, since } = useTrail(folder)
-  const events = all.filter((e) => e.session === session)
+  const events = useMemo(() => all.filter((e) => e.session === session), [all, session])
   const last = events.at(-1)?.at ?? 0
   const now = useNow(true)
   const running = events.some((e) => e.kind === 'command' && e.state === 'running' && !events.some((x) => x.id === e.id && x.state !== 'running'))
   const working = running || now - last < 15_000
   return (
-    <div className="@container flex min-w-0 flex-1 flex-col p-3">
-      <div className="grid min-h-0 flex-1 auto-rows-fr gap-3 *:min-w-0 @[1400px]:auto-cols-fr @[1400px]:grid-flow-col">
-        <div className="flex min-h-0 flex-col">
-          <LiveEdits events={events} since={since} cwd={cwd} working={working} />
-        </div>
-        <LiveTerminal events={events} since={since} fill always />
-      </div>
+    <div className="flex min-w-0 flex-1 flex-col p-3">
+      <LiveDirector events={events} since={since} cwd={cwd} working={working} />
     </div>
   )
 }
