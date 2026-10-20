@@ -67,6 +67,7 @@ export default function Shade({
   figure = '',
   depth = false,
   aside = 0,
+  ripples = [],
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -90,6 +91,8 @@ export default function Shade({
   depth?: boolean
   /** px covered on the right (the tool area, when it spans the frame): the figure stands left of it */
   aside?: number
+  /** each thing an agent does: a wave across the whole terrain from the figure, its colour the tool's */
+  ripples?: Ripple[]
 }): React.JSX.Element {
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
@@ -109,6 +112,18 @@ export default function Shade({
   live.current.busy = busy
   live.current.waiting = waiting
   live.current.aside = aside
+
+  // The ripples: each new one leaves from the figure's place and crosses the terrain (Theo, 2026-10-20:
+  // « Jarvis pourrait émettre des ondes en fonction des outils »).
+  const rings = useRef<{ t: number; tone: Ripple['tone'] }[]>([])
+  const ringSeen = useRef(new Set<string>())
+  useEffect(() => {
+    for (const r of ripples)
+      if (!ringSeen.current.has(r.id)) {
+        ringSeen.current.add(r.id)
+        rings.current.push({ t: performance.now(), tone: r.tone })
+      }
+  }, [ripples])
 
   const last = useRef(activity)
   useEffect(() => {
@@ -696,6 +711,29 @@ export default function Shade({
             g.fillRect(x, y + (12 - tall) / 2, 1.6, tall)
             if (glow) g.shadowBlur = 0
           }
+      // The ripples: a ring of cells lit in the tool's colour, leaving the figure and fading as it goes.
+      rings.current = rings.current.filter((r) => now - r.t < RING_LIFE)
+      if (!still && motif === 'cells')
+        for (const r of rings.current) {
+          const age = (now - r.t) / RING_LIFE
+          const radius = age * Math.hypot(w, h) * 0.75
+          const colour = getComputedStyle(document.documentElement).getPropertyValue(`--etat-${r.tone}`).trim() || ink
+          g.fillStyle = colour
+          const band = CELL * 4
+          const x0 = Math.max(0, Math.floor((wave.x - radius - band) / CELL) * CELL)
+          const x1 = Math.min(w, wave.x + radius + band)
+          const y0 = Math.max(0, Math.floor((wave.y - radius - band) / CELL) * CELL)
+          const y1 = Math.min(h, wave.y + radius + band)
+          for (let y = y0; y < y1; y += CELL)
+            for (let x = x0; x < x1; x += CELL) {
+              const off = Math.abs(Math.hypot(x - wave.x, y - wave.y) - radius)
+              if (off > band) continue
+              const v = (1 - off / band) * (1 - age) * 0.35 * strength * dense
+              if (v < 0.02) continue
+              g.globalAlpha = Math.min(0.85, v)
+              g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+            }
+        }
       // The figure's cells, as bright as the terrain's (Theo: brighter, they looked pasted on, « une
       // 2D »): free while they travel, then set on the terrain's grid once arrived, still — the
       // silhouette becomes part of the terrain. Each keeps a little life of its own in its light.
@@ -791,12 +829,19 @@ export default function Shade({
  * (`useFrameShade`); the frame draws it. A screen opened over another (a ticket, a setup, a project's
  * factory) is a `ShadeLayer`: only the top one is seen and only its signals count.
  */
+/** A wave across the terrain: its id (once), its colour (a state's). */
+export type Ripple = { id: string; tone: 'actif' | 'succes' | 'attention' | 'neutre' }
+const RING_LIFE = 1900
+
 export type ShadeSignals = {
   activity: number
   busy: boolean
   waiting: boolean
   figure?: string
   depth?: boolean
+  ripples?: Ripple[]
+  /** how present the terrain is: a scene that is Jarvis itself (a ticket) shows it stronger */
+  strength?: number
   /** the screen is dark whatever the theme (the setup): the frame goes dark with it */
   dark?: boolean
 }
@@ -843,6 +888,8 @@ export function ShadeFrameProvider({ children }: { children: React.ReactNode }):
           waiting: here.some((x) => x.waiting),
           figure: here.find((x) => x.figure)?.figure ?? '',
           depth: here.some((x) => x.depth),
+          ripples: here.flatMap((x) => x.ripples ?? []),
+          strength: Math.max(1, ...here.map((x) => x.strength ?? 1)),
           dark: here.some((x) => x.dark),
         }
       : null,
@@ -920,7 +967,7 @@ export function ShadeBackdrop({ aside, className, children }: { aside: number; c
     <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
       {s && (
         <div className="pointer-events-none absolute inset-0 bg-white dark:bg-black">
-          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} />
+          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} />
         </div>
       )}
       {children}

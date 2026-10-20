@@ -5,6 +5,7 @@ import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, StillMotion, type StateName } from '@/components/design/state'
+import { useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -569,6 +570,8 @@ function BoxNote({ text }: { text: string }): React.JSX.Element {
 
 type Doc = 'ticket' | 'plan' | 'changes' | 'demo'
 const DOC_OF_STEP: Record<string, Doc> = { plan: 'plan', implement: 'changes', review: 'changes', demo: 'demo' }
+/** The shape the terrain gathers into while an agent works on a step: recognisable by its outline alone. */
+const FIGURE_OF_STEP: Record<string, string> = { plan: '📝', implement: '🧱', review: '🔍', demo: '🚀' }
 
 /**
  * Three places, one role each (Theo, 2026-10-19: « ça me semble décousu »): at the top, the ticket's path
@@ -703,9 +706,18 @@ function TicketPage({
   // A wave from Jarvis at each action of an agent at work, its colour the tool (Theo, 2026-10-20).
   const [waves, setWaves] = useState<{ id: string; kind: Category | '' }[]>([])
   const wave = (id: string, kind: Category | ''): void => setWaves((w) => (w.some((x) => x.id === id) ? w : [...w, { id, kind }].slice(-4)))
-  // What Jarvis says right now: the question that waits, a cut session, or its sentence.
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : ask ? ask.questions[0]?.question ?? '' : life?.note ?? ''
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
+  // Jarvis is the terrain (Theo, 2026-10-20: « jouer sur cette grille de cellules vivantes »): while an
+  // agent works, it gathers into the step's shape, turning; each of its actions sends a wave through it.
+  useFrameShade({
+    activity: waves.length,
+    busy: life?.state === 'working' && !interrupted,
+    waiting: mood === 'waitingOnYou',
+    figure: !interrupted && runningCards.length > 0 ? FIGURE_OF_STEP[live] ?? '' : '',
+    depth: true,
+  })
+  // What Jarvis says right now: the question that waits, a cut session, or its sentence.
 
   return (
     <AgentsElsewhere.Provider value={null}>
@@ -744,11 +756,10 @@ function TicketPage({
             </StillMotion.Provider>
 
             <div className={cn('min-h-0 flex-1 overflow-y-auto', dockOpen && 'lg:pr-[420px]')}>
-              <div className="mx-auto flex max-w-[980px] flex-col gap-8 px-8 pt-6 pb-24">
-                {/* Jarvis, and what it says. */}
-                <div className="flex items-start gap-6">
-                  <JarvisFigure mood={mood} waves={waves} agents={interrupted ? 0 : runningCards.length} />
-                  <div className="flex min-w-0 flex-1 flex-col gap-2 pt-2">
+              <div className="flex max-w-[760px] flex-col gap-8 pt-10 pr-8 pb-24 pl-12">
+                {/* What Jarvis says; Jarvis itself is the living terrain behind, taking shape as it works. */}
+                <div className="flex items-start">
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <span className="flex items-center gap-2 text-note text-muted-foreground">
                       Jarvis
                       {!ask && !interrupted && life?.at && <RelativeTime date={life.at} />}
@@ -946,7 +957,7 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
  */
 function ChatDock({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('absolute right-5 bottom-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'top-16 w-[400px]' : 'h-10 w-[220px]')}>
+    <div className={cn('absolute right-5 bottom-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'h-[min(460px,48%)] w-[400px]' : 'h-10 w-[220px]')}>
       <button type="button" onClick={onToggle} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-left text-ui hover:bg-accent/50">
         <MessagesSquare className="size-3.5 text-muted-foreground" />
         <span className="flex-1">{t('ticketStory.v2.chat')}</span>
@@ -957,80 +968,3 @@ function ChatDock({ open, onToggle, children }: { open: boolean; onToggle: () =>
   )
 }
 
-/**
- * Jarvis itself, in living cells (the Game of Life, Jarvis's material): it churns while it works,
- * glows amber when it waits on you, rests when it's done.
- */
-const WAVE: Record<string, string> = { read: 'border-etat-actif', search: 'border-etat-actif', edit: 'border-etat-succes', bash: 'border-etat-attention', web: 'border-foreground/60', jarvis: 'border-foreground/60', other: 'border-foreground/40', '': 'border-foreground/40' }
-
-function JarvisFigure({ mood, waves = [], agents = 0 }: { mood: StateName; waves?: { id: string; kind: Category | '' }[]; /** subagents at work: each a shape turning round it */ agents?: number }): React.JSX.Element {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const c = ref.current
-    const g = c?.getContext('2d')
-    if (!c || !g) return
-    const N = 13
-    const SIZE = 104
-    const cell = SIZE / N
-    const dpr = window.devicePixelRatio || 1
-    c.width = SIZE * dpr
-    c.height = SIZE * dpr
-    g.scale(dpr, dpr)
-    // A glider and a blinker, reborn when the board runs dry.
-    const seed = (): Uint8Array => {
-      const a = new Uint8Array(N * N)
-      for (const [x, y] of [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2], [7, 6], [8, 6], [9, 6], [5, 9], [6, 10], [4, 11], [5, 11], [6, 11]]) a[y * N + x] = 1
-      return a
-    }
-    let grid = seed()
-    const tick = (): void => {
-      const next = new Uint8Array(N * N)
-      let alive = 0
-      for (let y = 0; y < N; y++)
-        for (let x = 0; x < N; x++) {
-          let n = 0
-          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) n += grid[((y + dy + N) % N) * N + ((x + dx + N) % N)]
-          const v = n === 3 || (n === 2 && grid[y * N + x]) ? 1 : 0
-          next[y * N + x] = v
-          alive += v
-        }
-      grid = alive < 3 ? seed() : next
-    }
-    const draw = (): void => {
-      const color = getComputedStyle(c).color
-      g.clearRect(0, 0, SIZE, SIZE)
-      for (let y = 0; y < N; y++)
-        for (let x = 0; x < N; x++) {
-          g.globalAlpha = grid[y * N + x] ? 0.95 : 0.07
-          g.fillStyle = color
-          g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2)
-        }
-    }
-    draw()
-    if (mood !== 'active' && mood !== 'waitingOnYou') return
-    const timer = setInterval(() => {
-      tick()
-      draw()
-    }, mood === 'active' ? 160 : 420)
-    return () => clearInterval(timer)
-  }, [mood])
-  return (
-    <div className="relative size-[104px] shrink-0">
-      {/* Its waves: one per action, the tool's colour, spreading and fading. */}
-      {waves.map((w) => (
-        <span key={w.id} aria-hidden className={cn('onde pointer-events-none absolute inset-0 border', WAVE[w.kind])} />
-      ))}
-      <canvas
-        ref={ref}
-        aria-hidden
-        className={cn('relative size-[104px]', mood === 'waitingOnYou' ? 'text-etat-attention' : mood === 'active' ? 'text-etat-actif' : 'text-foreground/70')}
-      />
-      {/* Its helpers at work, turning round it. */}
-      {Array.from({ length: agents }, (_, k) => (
-        <span key={k} aria-hidden className="orbite pointer-events-none absolute top-1/2 left-1/2 -mt-[7px] -ml-[7px]" style={{ animationDelay: `${-(9 / Math.max(agents, 1)) * k}s` }}>
-          <StateIcon state="active" size={14} />
-        </span>
-      ))}
-    </div>
-  )
-}
