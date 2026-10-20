@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Chapter, SubagentCard } from '../../shared/readable'
@@ -711,7 +712,11 @@ function TicketPage({
   const [waves, setWaves] = useState<{ id: string; kind: Category | '' }[]>([])
   const wave = (id: string, kind: Category | ''): void => setWaves((w) => (w.some((x) => x.id === id) ? w : [...w, { id, kind }].slice(-4)))
   // What I say right now, in my own words: the question that waits, a cut session, or my sentence.
-  const saying = interrupted ? t('ticketStory.v2.box.interrupted') : ask ? ask.questions[0]?.question ?? '' : life?.note ?? ''
+  // The question itself is in its card, under: the title doesn't say it twice.
+  const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
+  // The ticket's documents go in its top bar (TicketCapture leaves them a place): they're the ticket's, not a landing's.
+  const [docsSlot, setDocsSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setDocsSlot(document.getElementById('ticket-docs')), [])
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
@@ -732,22 +737,21 @@ function TicketPage({
             <Climb landings={landings} working={working} trails={trails} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
               <div className="flex max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-24">
-                <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
-                  <span className="shrink-0 whitespace-nowrap">{here.label}</span>
-                  {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
-                </div>
-                {/* The documents, a click away and in plain sight (Theo: « ils sont importants »): they open
-                    over the page, never beside it. */}
-                <div className="flex flex-wrap gap-2">
-                  {DOCS.filter((d) => d.id !== 'conversation').map((d) => {
-                    const Icon = DOC_ICON[d.id as Doc]
-                    return (
-                      <Button key={d.id} variant="outline" onClick={() => setSide(d.id)} className="h-8 gap-2 rounded-none bg-surface-panneau/60 px-3 text-ui backdrop-blur-sm">
-                        <Icon className="size-4 text-muted-foreground" />
-                        {d.name}
-                      </Button>
-                    )
-                  })}
+                {/* The landing at hand, the page's title: its name above, then what I say about it, large
+                    (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
+                    <span className="shrink-0 whitespace-nowrap">{here.label}</span>
+                    {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
+                    <span className="flex-1" />
+                    {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="shrink-0 tracking-normal normal-case" />}
+                  </div>
+                  {saying && (
+                    <h2 className="text-titre leading-snug font-medium text-balance text-foreground">
+                      <Inline text={saying} />
+                    </h2>
+                  )}
+                  {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
                 </div>
                 {/* The one prompt: what waits on you. */}
                 {ask ? (
@@ -763,30 +767,8 @@ function TicketPage({
                 <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} />
               </div>
             </div>
-            {/* The conversation, a free column on the left (Theo: « ne pas la containeriser, on gagnera en
-                légèreté »): what I'm doing at its head, the thread under it, up to the landings' names. */}
+            {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
             <div style={{ width: CHAT_WIDTH }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
-              <div className="flex shrink-0 flex-col gap-2 border-b px-4 pt-4 pb-3">
-                {saying && (
-                  <p className="text-page leading-snug font-medium text-foreground">
-                    <Inline text={saying} />
-                  </p>
-                )}
-                {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
-                {/* Where the climb stands: a square per landing, then which one is next. */}
-                <div className="flex items-center gap-2 font-mono text-micro text-muted-foreground">
-                  <span className="flex gap-[3px]">
-                    {landings.map((x, k) => (
-                      <span
-                        key={x.id}
-                        className={cn('size-2 border', x.state === 'done' ? 'border-etat-succes bg-etat-succes' : x.state === 'error' || x.state === 'waitingOnYou' ? 'border-etat-attention bg-etat-attention' : k === landings.indexOf(here) ? 'border-foreground bg-foreground' : 'border-muted-foreground/50')}
-                      />
-                    ))}
-                  </span>
-                  <span>{t('ticketStory.v3.where', { n: landings.indexOf(here) + 1, of: landings.length, name: here.label.toLowerCase() })}</span>
-                  {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="ml-auto" />}
-                </div>
-              </div>
               <ChatNarrow.Provider value>
                 <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
               </ChatNarrow.Provider>
@@ -801,6 +783,19 @@ function TicketPage({
               <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{side === 'changes' ? <ChangesTool cwd={cwd} /> : side !== 'conversation' ? contentOf(side) : null}</div>
             </SheetContent>
           </Sheet>
+          {docsSlot &&
+            createPortal(
+              DOCS.filter((d) => d.id !== 'conversation').map((d) => {
+                const Icon = DOC_ICON[d.id as Doc]
+                return (
+                  <Button key={d.id} size="sm" variant="outline" className="h-7 px-2 text-note" onClick={() => setSide(d.id)}>
+                    <Icon className="size-3.5" />
+                    {d.name}
+                  </Button>
+                )
+              }),
+              docsSlot,
+            )}
           {aside.map((x) => (
             <ToolPortal key={x.id} id={x.id}>
               {contentOf(x.id)}

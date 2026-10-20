@@ -1490,7 +1490,7 @@
       },
       "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }
     },
-    "v3": { "task": "Tâche {{n}}", "where": "palier {{n}} sur {{of}} · {{name}}" },
+    "v3": { "task": "Tâche {{n}}", "where": "palier {{n}} sur {{of}} · {{name}}", "asking": "J'ai besoin de toi pour continuer." },
     "outcome": {
       "plan_one": "{{count}} tâche",
       "plan_other": "{{count}} tâches",

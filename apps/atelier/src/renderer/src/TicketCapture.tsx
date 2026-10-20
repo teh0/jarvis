@@ -1092,6 +1092,8 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
+          {/* The ticket's documents, put here by its page (TicketStory). */}
+          <div id="ticket-docs" className="flex items-center gap-1.5" />
           {workDir && <OpenMenu path={workDir} />}
           <ToolButtons />
         </div>
