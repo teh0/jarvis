@@ -932,7 +932,7 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, de
             written: an empty one says nothing. */}
         <div className="@container flex min-h-0 flex-1 flex-col gap-2">
           <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 *:min-w-0 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
+          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 *:min-w-0 @[1400px]:auto-cols-fr @[1400px]:grid-flow-col">
             {(working || trail.some((e) => e.kind === 'edit' && e.file.startsWith(`${cwd}/`))) && (
               <div className="flex min-h-[260px] flex-col">
                 <LiveEdits events={trail} since={since} cwd={cwd} working={working} />

@@ -228,7 +228,7 @@ function DiscussionLive({ folder, session, cwd }: { folder: string; session: str
   const working = running || now - last < 15_000
   return (
     <div className="@container flex min-w-0 flex-1 flex-col p-3">
-      <div className="grid min-h-0 flex-1 auto-rows-fr gap-3 *:min-w-0 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
+      <div className="grid min-h-0 flex-1 auto-rows-fr gap-3 *:min-w-0 @[1400px]:auto-cols-fr @[1400px]:grid-flow-col">
         <div className="flex min-h-0 flex-col">
           <LiveEdits events={events} since={since} cwd={cwd} working={working} />
         </div>
