@@ -1152,26 +1152,11 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         if (ly < -40 || ly > h + 40) return
         const leaving = Math.max(0, Math.min(1, (floor - ly) / 90))
         if (leaving <= 0) return
-        // Behind the landing at hand only: one above it never gets its level, done or not.
-        const reached = k < t.cur && (x.state === 'done' || x.state === 'error')
+        const reached = x.state === 'done' || x.state === 'error'
         const here = k === t.cur
         const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
-        // Its level across the page only once it's the landing at hand and the line has reached it, or
-        // it's behind (Theo: « la ligne du jalon ne doit pas s'afficher avant d'être le jalon principal »).
-        const arrived = here && shown >= (k + 1) * GAP - 6
-        g.save()
-        g.globalAlpha = (arrived ? 0.55 : reached ? 0.18 : 0) * leaving
-        const fade = g.createLinearGradient(lineX, 0, w, 0)
-        fade.addColorStop(0, ink)
-        fade.addColorStop(1, 'transparent')
-        g.strokeStyle = fade
-        g.lineWidth = 1
-        g.setLineDash(reached ? [] : [2, 6])
-        g.beginPath()
-        g.moveTo(lineX - 24, ly)
-        g.lineTo(w, ly)
-        g.stroke()
-        g.restore()
+        // No level across the page any more (Theo, 2026-10-20: « enlève la barre horizontale, ça n'apporte rien »):
+        // a landing is its square and its name.
         const r = here ? 4.5 : 3.5
         g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
         g.fillRect(lineX - r, ly - r, r * 2, r * 2)
