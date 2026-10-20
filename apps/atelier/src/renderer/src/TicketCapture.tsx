@@ -739,7 +739,7 @@ export default function TicketCapture({
   /** Show or hide the session block, for as long as we stay on it. */
   const toggleSession = (): void => setSessionVisible((v) => !v)
 
-  /** Let the sheet slide down, and only then disappear. */
+  /** Let the sheet slide down, and only then disappear (it rose from the bottom on opening: index.css, monte/descend). */
   const exit = (then: () => void): void => {
     setClosing(true)
     setTimeout(then, 220)
@@ -1708,7 +1708,7 @@ export default function TicketCapture({
       role="dialog"
       aria-label={t('ticketCapture.dialog')}
       className={`absolute inset-0 z-30 flex ${
-        closing ? 'animate-[part_.14s_ease-in_forwards]' : 'animate-[voile_.16s_ease-out]'
+        closing ? 'animate-[descend_.22s_cubic-bezier(.4,0,1,1)_forwards]' : 'animate-[monte_.34s_cubic-bezier(.16,1,.3,1)]'
       }`}
       signals={{
         activity: ticketThread.chapters.reduce((n, c) => n + c.cards.length, 0),
