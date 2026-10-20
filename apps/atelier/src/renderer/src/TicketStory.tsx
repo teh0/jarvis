@@ -691,8 +691,9 @@ function TicketPage({
               }
             : toTest && (demoState === 'failed' || demoState === 'blocked')
               ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'),  actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>{t('ticketStory.v2.see')}</Button> }
-              : life?.state === 'waiting'
-                ? { title: t('ticketStory.v2.box.waiting'), actions: null }
+              : // Waiting with nothing to click: my sentence, the page's title, says it (Theo: « encore trop de texte »).
+                life?.state === 'waiting'
+                ? null
               : toTest
                 ? {
                     // The test's own buttons are in it, under the box (the Démo tab): said once.
@@ -748,7 +749,7 @@ function TicketPage({
   useEffect(() => {
     setDocsSlot(document.getElementById('ticket-docs'))
   }, [])
-  const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
+  const mood: StateName = interrupted || ask || box || life?.state === 'waiting' ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
@@ -897,8 +898,13 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
         {/* The task at hand, its steps as the plan ticks them (Theo, 2026-10-20: « la preview des sous-tâches
             faites pour la tâche en cours »): where I am in it, above what I'm touching. */}
         {task && task.steps.length > 0 && <TaskSteps task={task} working={working} />}
-        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-        <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
+        {/* The code window only while I work or once code was written: an empty one says nothing. */}
+        {(working || trail.some((e) => e.kind === 'edit')) && (
+          <>
+            <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
+            <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
+          </>
+        )}
       </section>
     )
   if (step === 'demo')
@@ -911,23 +917,35 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
   return null
 }
 
-/** A task's steps, ticked as the plan says: done in green, the one at hand beating, the rest to come. */
+/**
+ * A task's steps, ticked as the plan says: the done ones a green square each, the rest a line each — the
+ * one at hand beating (Theo, 2026-10-20: « encore beaucoup trop de texte »).
+ */
 function TaskSteps({ task, working }: { task: ReturnType<typeof parsePlan>['tasks'][number]; working: boolean }): React.JSX.Element {
   const at = task.steps.findIndex((x) => !x.checked)
   return (
     <div className="flex flex-col gap-1.5 pb-2">
-      <span className="text-note text-muted-foreground">{t('ticketStory.v3.taskSteps', { done: task.done, total: task.total })}</span>
-      <ol className="flex flex-col gap-1">
-        {task.steps.map((x, k) => (
-          <li key={k} className={cn('flex items-start gap-2.5 text-ui', x.checked ? 'text-muted-foreground' : k === at ? 'text-foreground' : 'text-muted-foreground/70')}>
-            <span className={cn('mt-[6px] size-[7px] shrink-0', x.checked ? 'bg-etat-succes/80' : k === at ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
-            <span className="line-clamp-2 min-w-0">
-              {x.label && <span className="font-medium">{x.label} </span>}
-              <Inline text={x.text.split('\n')[0]} />
-            </span>
-          </li>
-        ))}
-      </ol>
+      <span className="flex items-center gap-2 text-note text-muted-foreground">
+        {t('ticketStory.v3.taskSteps', { done: task.done, total: task.total })}
+        <span className="flex gap-[3px]">
+          {task.steps.map((x, k) => (
+            <span key={k} className={cn('size-[7px]', x.checked ? 'bg-etat-succes/80' : k === at ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
+          ))}
+        </span>
+      </span>
+      {at >= 0 && (
+        <ol className="flex flex-col gap-1">
+          {task.steps.slice(at).map((x, k) => (
+            <li key={k} className={cn('flex items-center gap-2.5 text-ui', k === 0 ? 'text-foreground' : 'text-muted-foreground/70')}>
+              <span className={cn('size-[7px] shrink-0', k === 0 ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
+              <span className="min-w-0 truncate">
+                {x.label && <span className="font-medium">{x.label} </span>}
+                <Inline text={x.text.split('\n')[0]} />
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   )
 }
