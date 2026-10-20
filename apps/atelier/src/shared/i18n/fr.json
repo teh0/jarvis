@@ -394,7 +394,8 @@
     "rail": "Outils",
     "changes": "Modifs",
     "files": "Fichiers",
-    "hide": "Masquer ce bloc"
+    "hide": "Masquer ce bloc",
+    "new": "Nouveau…"
   },
   "files": {
     "back": "Revenir aux fichiers",

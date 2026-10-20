@@ -1,10 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { FolderTree, GitCompare, Globe, Loader2, Maximize2, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { FolderTree, GitCompare, Globe, Loader2, Maximize2, ListTodo, MessagesSquare, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
+import { Shortcut } from '@/components/design/misc'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Browser from './Browser'
 import { ChangesTool, FilesTool } from './ProjectFiles'
@@ -312,7 +314,7 @@ export function ToolButtons(_: { className?: string }): null {
  * tool strips): the project's tools on top, always there, then the views of the screen in front.
  * A click opens the tool's panel, a second closes it.
  */
-export function ToolRail(): React.JSX.Element {
+export function ToolRail({ onNewDiscussion, onNewTicket }: { onNewDiscussion?: () => void; onNewTicket?: () => void } = {}): React.JSX.Element {
   const tools = useTools()
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
@@ -360,7 +362,40 @@ export function ToolRail(): React.JSX.Element {
     <nav aria-label={t('toolArea.rail')} className="flex w-12 shrink-0 flex-col items-center gap-px border-l bg-sidebar px-2 pb-2">
       {/* The screens' header runs to the window's edge (Theo, 2026-10-20: « pousse le header jusqu'au bout »):
           its band and its line continue over the rail, the tools under it. */}
-      <div aria-hidden className="relative -mx-2 mb-1.5 h-11 shrink-0 self-stretch shadow-[inset_0_-1px_0_var(--border)]" />
+      <div className="relative -mx-2 mb-1.5 flex h-11 shrink-0 items-center justify-center self-stretch shadow-[inset_0_-1px_0_var(--border)]">
+        {/* Something new, from any screen, in the corner where one looks for it (Theo, 2026-10-20, after
+            ChatGPT's « nouvel onglet »): a discussion or a ticket. */}
+        {(onNewDiscussion || onNewTicket) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-label={t('toolArea.new')}
+                title={t('toolArea.new')}
+                className="flex size-8 items-center justify-center rounded-md border border-foreground/15 text-sidebar-foreground/90 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent"
+              >
+                <Plus className="size-4" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[230px]">
+              {onNewDiscussion && (
+                <DropdownMenuItem onSelect={onNewDiscussion} className="gap-2 text-ui">
+                  <MessagesSquare className="size-3.5" />
+                  <span className="flex-1">{t('discussions.new')}</span>
+                  <Shortcut keys="⇧⌘N" className="text-muted-foreground" />
+                </DropdownMenuItem>
+              )}
+              {onNewTicket && (
+                <DropdownMenuItem onSelect={onNewTicket} className="gap-2 text-ui">
+                  <ListTodo className="size-3.5" />
+                  <span className="flex-1">{t('palette.newTicket')}</span>
+                  <Shortcut keys="⌘N" className="text-muted-foreground" />
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
       {item('browser', Globe, t('toolArea.browser'), isOn('browser'), () => tools.toggle('browser'))}
       {item('device', Smartphone, t('toolArea.simulator'), isOn('device') || tools.views.some((v) => v.device && isOn(v.id)), () => tools.toggle('device'))}
       {tools.changes && item('files', FolderTree, t('toolArea.files'), isOn('files'), () => tools.toggleBlock('files'))}

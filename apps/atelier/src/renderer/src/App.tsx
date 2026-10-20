@@ -364,7 +364,12 @@ export default function App(): React.JSX.Element {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
-      if (k === 'n') {
+      if (k === 'n' && e.shiftKey) {
+        // ⇧⌘N: a new discussion, in the project on screen.
+        e.preventDefault()
+        setSettingsOpen(false)
+        if (project) showDiscussion(project.path, null, true)
+      } else if (k === 'n') {
         // On top of whatever is open, ticket included: creation sits above it,
         // and the created ticket takes the old one's place.
         e.preventDefault()
@@ -655,7 +660,14 @@ export default function App(): React.JSX.Element {
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </FrameInset>
             <ToolArea />
-            <ToolRail />
+            <ToolRail
+              onNewDiscussion={project ? () => showDiscussion(project.path, null, true) : undefined}
+              onNewTicket={() => {
+                setSettingsOpen(false)
+                setPage('tickets')
+                setCreatingTicket(true)
+              }}
+            />
             </ScreenFrame>
 
           </SidebarProvider>
