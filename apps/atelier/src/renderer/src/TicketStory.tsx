@@ -1072,7 +1072,14 @@ function stepsByLanding(landings: Landing[], trail: TrailEvent[], cwd: string): 
   for (const e of trail) {
     if (e.kind === 'command') continue
     const id = byCall.get(e.call) ?? starts.filter((x) => x.at <= e.at).at(-1)?.id ?? landings[0]?.id
-    if (id) (out[id] ??= []).push({ kind: e.kind, file: relativeTo(cwd, e.file) })
+    if (!id) continue
+    // One notch per file and landing (Theo, 2026-10-20: « c'est quoi ces barres vertes ? »): a file written
+    // ten times is one file written; written once, its reads don't count any more.
+    const list = (out[id] ??= [])
+    const file = relativeTo(cwd, e.file)
+    const was = list.find((x) => x.file === file)
+    if (!was) list.push({ kind: e.kind, file })
+    else if (e.kind === 'edit') was.kind = 'edit'
   }
   return out
 }
@@ -1255,8 +1262,8 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         const ny = SY(s.at)
         if (ny < -10 || ny > h + 10) continue
         if (!seen.has(s.key)) seen.set(s.key, now)
-        const L = s.kind === 'edit' ? 8 : 3.5
-        g.globalAlpha = Math.min(1, (now - (seen.get(s.key) ?? now)) / 600) * (s.kind === 'edit' ? 0.9 : 0.7)
+        const L = s.kind === 'edit' ? 5 : 2.5
+        g.globalAlpha = Math.min(1, (now - (seen.get(s.key) ?? now)) / 600) * (s.kind === 'edit' ? 0.6 : 0.45)
         g.strokeStyle = s.kind === 'edit' ? ok : read
         g.beginPath()
         g.moveTo(lineX - L, ny)
