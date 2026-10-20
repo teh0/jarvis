@@ -733,7 +733,7 @@ function TicketPage({
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
               <div className="flex max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-24">
                 <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
-                  <span>{here.label}</span>
+                  <span className="shrink-0 whitespace-nowrap">{here.label}</span>
                   {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
                   <span className="flex-1" />
                   {/* The documents, a click away: they open over the page, never beside it. */}
@@ -1048,8 +1048,11 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
         const reached = x.state === 'done' || x.state === 'error'
         const here = k === t.cur
         const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
+        // Its level across the page only once it's the landing at hand and the line has reached it, or
+        // it's behind (Theo: « la ligne du jalon ne doit pas s'afficher avant d'être le jalon principal »).
+        const arrived = here && shown >= (k + 1) * GAP - 6
         g.save()
-        g.globalAlpha = (here ? 0.55 : reached ? 0.18 : 0.1) * leaving
+        g.globalAlpha = (arrived ? 0.55 : reached ? 0.18 : 0) * leaving
         const fade = g.createLinearGradient(lineX, 0, w, 0)
         fade.addColorStop(0, ink)
         fade.addColorStop(1, 'transparent')
