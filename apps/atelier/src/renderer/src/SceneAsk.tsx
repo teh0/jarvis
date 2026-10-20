@@ -25,12 +25,12 @@ import { ChevronRight } from '@/components/design/icons'
  */
 
 /**
- * A choice's mark, as one expects it (Theo, 2026-10-20: « bizarre d'avoir un carré plein »): one answer, a
- * ring with a dot once picked; several, a box with a tick.
+ * A choice's mark: a square cell, as everywhere in Jarvis, never full (Theo, 2026-10-20: « garde le carré
+ * mais pas plein »): one answer, a smaller square lit inside it once picked; several, a tick in it.
  */
-const MARK = 'mt-[0.2em] size-4 border-foreground/35 shadow-none transition-colors duration-200 group-hover:border-foreground/60 data-[state=checked]:border-foreground dark:bg-transparent'
-const RADIO_MARK = `${MARK} [&_svg]:fill-foreground [&_svg]:text-foreground`
-const CHECK_MARK = `${MARK} rounded-[3px] data-[state=checked]:bg-foreground data-[state=checked]:text-background dark:data-[state=checked]:bg-foreground`
+const MARK = 'mt-[0.2em] size-4 rounded-none border-foreground/35 shadow-none transition-colors duration-200 group-hover:border-foreground/60 data-[state=checked]:border-foreground dark:bg-transparent'
+const RADIO_MARK = `${MARK} [&_svg]:hidden data-[state=checked]:bg-foreground data-[state=checked]:shadow-[inset_0_0_0_3px_var(--background)] dark:data-[state=checked]:bg-foreground`
+const CHECK_MARK = `${MARK} data-[state=checked]:bg-transparent data-[state=checked]:text-foreground dark:data-[state=checked]:bg-transparent [&_svg]:size-3`
 export default function SceneAsk({
   q: given,
   position,
