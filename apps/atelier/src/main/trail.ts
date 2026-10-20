@@ -47,6 +47,7 @@ export function trailHookFile(folder: string): string {
 export const TRAIL_MATCHER = 'Read|Edit|MultiEdit|Write|NotebookEdit|Bash'
 
 type Payload = {
+  session_id?: string
   hook_event_name?: string
   tool_name?: string
   tool_use_id?: string
@@ -85,6 +86,7 @@ export function eventOf(p: Payload, at: number): TrailEvent | null {
       file: '',
       agent: p.agent_id ?? '',
       call: callOf(p.transcript_path, p.agent_id ?? ''),
+      ...(p.session_id ? { session: p.session_id } : {}),
       id: p.tool_use_id ?? '',
       command: (p.tool_input?.command ?? '').slice(0, 2000),
       description: p.tool_input?.description ?? '',
@@ -97,7 +99,7 @@ export function eventOf(p: Payload, at: number): TrailEvent | null {
   if (!file) return null
   const kind = tool === 'Read' ? 'read' : /^(Edit|MultiEdit|Write|NotebookEdit)$/.test(tool) ? 'edit' : null
   if (!kind) return null
-  const event: TrailEvent = { at, kind, file, agent: p.agent_id ?? '', call: callOf(p.transcript_path, p.agent_id ?? '') }
+  const event: TrailEvent = { at, kind, file, agent: p.agent_id ?? '', call: callOf(p.transcript_path, p.agent_id ?? ''), ...(p.session_id ? { session: p.session_id } : {}) }
   if (kind === 'edit') {
     const r = p.tool_response
     if (r?.type === 'create') {

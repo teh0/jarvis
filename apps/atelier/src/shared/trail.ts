@@ -12,6 +12,8 @@ export type TrailEvent = {
   file: string
   agent: string
   call: string
+  /** the session that made it: a project's discussions share one folder */
+  session?: string
   created?: boolean
   hunks?: TrailHunk[]
   /** seen by watching the folder, not told by the hook: who made it is unknown */

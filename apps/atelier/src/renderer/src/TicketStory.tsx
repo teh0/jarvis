@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork } from './ChatThread'
-import { LiveEdits, LiveTerminal, NowLine, useTrail } from './LiveTrail'
+import { LiveEdits, LiveTerminal, NowLine, useChatWidth, useTrail } from './LiveTrail'
 import { PlanFocus } from './PlanView'
 import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
@@ -1026,20 +1026,6 @@ const GAP = 460
 /** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
 const lineXOf = (chatWidth: number): number => 16 + chatWidth + 112
 
-/**
- * The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de
- * l'écran », then « le chat aussi fin n'aide pas à lire »): a third of it, 480 px to 680.
- */
-function useChatWidth(): number {
-  const of = (): number => Math.round(Math.min(680, Math.max(480, window.innerWidth * 0.33)))
-  const [w, setW] = useState(of)
-  useEffect(() => {
-    const on = (): void => setW(of())
-    window.addEventListener('resize', on)
-    return () => window.removeEventListener('resize', on)
-  }, [])
-  return w
-}
 
 
 /**

@@ -157,7 +157,19 @@ function Hunk({ hunk, play }: { hunk: TrailHunk; play: boolean }): React.JSX.Ele
  * The commands, as in a terminal (Theo, 2026-10-20: « un aperçu d'un terminal pour voir les commandes qui
  * sont tapées »): each one as it's typed, then the end of what it printed; the one running blinks.
  */
-export function LiveTerminal({ events, since, fill = false }: { events: TrailEvent[]; since: number; /** as tall as its place, beside the code; a strip otherwise */ fill?: boolean }): React.JSX.Element | null {
+export function LiveTerminal({
+  events,
+  since,
+  fill = false,
+  always = false,
+}: {
+  events: TrailEvent[]
+  since: number
+  /** as tall as its place, beside the code; a strip otherwise */
+  fill?: boolean
+  /** drawn even before a first command: its place stays put */
+  always?: boolean
+}): React.JSX.Element | null {
   // A command's start and end share its call: one entry each, at its latest state.
   const commands = useMemo(() => {
     const byId = new Map<string, TrailEvent>()
@@ -175,7 +187,7 @@ export function LiveTerminal({ events, since, fill = false }: { events: TrailEve
     // Braces: scrollIntoView now returns a promise, and an effect may only return its clean-up.
     void end.current?.scrollIntoView({ block: 'end' })
   }, [commands])
-  if (commands.length === 0) return null
+  if (commands.length === 0 && !always) return null
   return (
     <div className={cn('flex flex-col overflow-hidden border border-foreground/[0.08] bg-black/85', fill ? 'min-h-[260px]' : 'h-[200px] shrink-0')}>
       <div className="flex h-7 shrink-0 items-center gap-2 border-b border-foreground/[0.08] px-3 text-micro text-muted-foreground">
@@ -183,6 +195,7 @@ export function LiveTerminal({ events, since, fill = false }: { events: TrailEve
         {t('ticketStory.v2.live.terminal')}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2 font-mono text-[12px] leading-5">
+        {commands.length === 0 && <div className="text-muted-foreground/60">{t('ticketStory.v2.live.noCommand')}</div>}
         {commands.map((c) => (
           <div key={c.id || c.at} className={cn('pb-2', c.at >= since && 'anim-arrive')}>
             {c.description && <div className="text-muted-foreground/60"># {c.description}</div>}
@@ -232,4 +245,19 @@ export function NowLine({ events, cwd, working }: { events: TrailEvent[]; cwd: s
       <span className="shrink-0 font-mono text-note tabular-nums">· {formatDuration(now - last.at)}</span>
     </p>
   )
+}
+
+/**
+ * The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de
+ * l'écran », then « le chat aussi fin n'aide pas à lire »): a third of it, 480 px to 680.
+ */
+export function useChatWidth(): number {
+  const of = (): number => Math.round(Math.min(680, Math.max(480, window.innerWidth * 0.33)))
+  const [w, setW] = useState(of)
+  useEffect(() => {
+    const on = (): void => setW(of())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return w
 }

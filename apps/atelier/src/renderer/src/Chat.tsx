@@ -13,6 +13,8 @@ import ChatThread from './ChatThread'
 import { ToolButtons, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
+import { LiveEdits, LiveTerminal, useChatWidth, useTrail } from './LiveTrail'
+import { useNow } from './useSessionThread'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -86,6 +88,7 @@ export default function Chat({
   const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
   const cwd = d?.cwd ?? ''
+  const chatWidth = useChatWidth()
   // Modifs, the project's tool, reads the discussion's folder while it's in front.
   useToolChanges(cwd ? { cwd } : null)
 
@@ -172,7 +175,14 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      <div className="min-h-0 flex-1">{conversation}</div>
+      {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
+          terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
+      <div className="flex min-h-0 flex-1">
+        <div className="min-h-0 shrink-0 border-r" style={{ width: chatWidth }}>
+          {conversation}
+        </div>
+        {d?.session && <DiscussionLive folder={d.folder} session={d.session} cwd={d.cwd} />}
+      </div>
 
       {openAsk &&
         (() => {
@@ -200,6 +210,30 @@ export default function Chat({
             />
           )
         })()}
+    </div>
+  )
+}
+
+/**
+ * What this discussion's session writes and runs, as it does it (LiveTrail.tsx): the files it changed, line
+ * by line, and its commands. A project's discussions share a folder: only this one's calls. Working means a
+ * command still running, or a call in the last few seconds — the chat's own state is the conversation's.
+ */
+function DiscussionLive({ folder, session, cwd }: { folder: string; session: string; cwd: string }): React.JSX.Element {
+  const { events: all, since } = useTrail(folder)
+  const events = all.filter((e) => e.session === session)
+  const last = events.at(-1)?.at ?? 0
+  const now = useNow(true)
+  const running = events.some((e) => e.kind === 'command' && e.state === 'running' && !events.some((x) => x.id === e.id && x.state !== 'running'))
+  const working = running || now - last < 15_000
+  return (
+    <div className="@container flex min-w-0 flex-1 flex-col p-3">
+      <div className="grid min-h-0 flex-1 auto-rows-fr gap-3 *:min-w-0 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
+        <div className="flex min-h-0 flex-col">
+          <LiveEdits events={events} since={since} cwd={cwd} working={working} />
+        </div>
+        <LiveTerminal events={events} since={since} fill always />
+      </div>
     </div>
   )
 }
