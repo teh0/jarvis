@@ -1431,12 +1431,13 @@ function Scene({
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
             {askElsewhere && ask && <div className="mt-2"><AskBlock ask={ask} /></div>}
             {[...(ask && !askElsewhere ? [ask] : []), ...kept].map((a) => (
-              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-3">
-                <span className="flex items-center gap-2 font-display text-note tracking-tight text-muted-foreground">
+              // Framed and lit in the colour of what waits on you: it stands apart from what was said.
+              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-4 border border-l-2 border-etat-attention/25 border-l-etat-attention bg-etat-attention-fond/40 px-5 py-4">
+                <span className="flex items-center gap-2 text-note font-medium text-etat-attention-texte">
                   <StateIcon state="waitingOnYou" size={12} />
                   {t('chatView.scene.asks')}
                 </span>
-                <QuestionCard ask={a} folderId={folder} bare />
+                <QuestionCard ask={a} folderId={folder} bare ownElsewhere />
               </div>
             ))}
             {s.busy && !ask && !s.streaming && <Working since={busySince} />}

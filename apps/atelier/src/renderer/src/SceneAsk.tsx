@@ -9,6 +9,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { type AskQuestion, Inline, RecommendedPill, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import LinkField from './LinkField'
+import { Button } from '@/components/ui/button'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -32,7 +33,10 @@ export default function SceneAsk({
   onSkip,
   onDecide,
   prominent = false,
+  ownElsewhere = false,
 }: {
+  /** your own words go in the composer under it (the discussion): no second field here */
+  ownElsewhere?: boolean
   /**
    * The question itself up front (the setup's interview, Theo, 2026-10-16: « mettre en valeur la
    * question, quitte à enlever "L'idée · 1/3" »): larger, with nothing above it.
@@ -101,7 +105,7 @@ export default function SceneAsk({
     <div
       ref={box}
       tabIndex={-1}
-      className="anim-arrive flex min-w-0 flex-col gap-7 outline-none"
+      className="anim-arrive flex min-w-0 flex-col gap-6 outline-none"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.shiftKey && answer) {
           e.preventDefault()
@@ -119,7 +123,7 @@ export default function SceneAsk({
             {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
           </p>
         )}
-        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[16px] leading-[1.5]')}>
+        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[19px] leading-[1.4] font-medium tracking-[-0.005em]')}>
           <Inline text={question} />
         </h2>
         {lead && (
@@ -163,7 +167,7 @@ export default function SceneAsk({
           // Several answers: checkboxes in the same rows; one: the group, arrows move through it.
           value={multi || own.trim() ? '' : chosen}
           onValueChange={pick}
-          className="flex flex-col gap-0"
+          className="flex flex-col gap-2"
         >
           {q.options.map((o, k) => {
             const name = optionLabel(o.label)
@@ -171,7 +175,15 @@ export default function SceneAsk({
             const id = `scene-ask-${k}`
             const { why, cost } = o.cost ? { why: o.why ?? o.description ?? '', cost: o.cost } : splitCost(o.why ?? o.description ?? '')
             return (
-              <label key={o.label} htmlFor={id} className="group flex cursor-pointer items-start gap-4 py-3">
+              // Each choice a row of its own, framed, the one picked lit (Theo, 2026-10-20: « plus clair »).
+              <label
+                key={o.label}
+                htmlFor={id}
+                className={cn(
+                  'group flex cursor-pointer items-start gap-4 border px-4 py-3 transition-colors duration-200',
+                  on ? 'border-foreground/50 bg-foreground/[0.06]' : 'border-foreground/10 hover:border-foreground/25 hover:bg-foreground/[0.03]',
+                )}
+              >
                 {multi ? (
                   <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CELL_MARK} />
                 ) : (
@@ -194,8 +206,8 @@ export default function SceneAsk({
                     </span>
                   )}
                   {cost && (
-                    <span className="text-[13px] leading-relaxed text-muted-foreground/55">
-                      {t('questionDialog.cost')} <Inline text={cost} />
+                    <span className="text-[13px] leading-relaxed text-muted-foreground/65">
+                      <span className="text-etat-attention-texte/80">{t('questionDialog.cost')}</span> <Inline text={cost} />
                     </span>
                   )}
                 </span>
@@ -207,26 +219,22 @@ export default function SceneAsk({
       )}
 
       {/* Your own words: a bare line, over any choice. */}
-      {!field && ownLine}
+      {!field && !ownElsewhere && ownLine}
 
       {/* At the right, as the discussion's send: the answer last, where the eye ends. */}
-      <div className="flex items-center justify-end gap-6">
+      <div className="flex items-center justify-end gap-2">
         {onDecide && (
-          <button type="button" onClick={onDecide} className="text-ui text-muted-foreground hover:text-foreground">
+          <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={onDecide}>
             {t('creation.question.decide')}
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onSkip} className="text-ui text-muted-foreground hover:text-foreground">
+        <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={onSkip}>
           {t('creation.question.skip')}
-        </button>
-        <button
-          type="button"
-          disabled={!answer}
-          onClick={() => onAnswer(answer)}
-          className="font-display text-[15px] tracking-tight text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
-        >
-          {t('chatView.scene.reply')} ↵
-        </button>
+        </Button>
+        <Button size="sm" className="h-8 gap-1.5 px-4 text-ui" disabled={!answer} onClick={() => onAnswer(answer)}>
+          {t('chatView.scene.reply')}
+          <span className="font-mono text-note opacity-60">↵</span>
+        </Button>
       </div>
     </div>
   )
