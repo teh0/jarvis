@@ -3179,6 +3179,23 @@ app.whenReady().then(() => {
     stopClipboard()
   }
 
+  // A ticket session cut by the last quit while it worked goes on by itself (Theo, 2026-10-20: APP-3
+  // waited 2 h 19 on « Reprendre » after a reinstall). Once: the list is emptied as it's read.
+  const cut = ((): string[] => {
+    try {
+      const l = JSON.parse(setting('resumeAfterRestart', '[]')) as unknown
+      return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })()
+  setSetting('resumeAfterRestart', '[]')
+  setTimeout(() => {
+    for (const id of cut)
+      if (localTicket(id)?.life_state === 'working')
+        void tellTicketSession(id, 'Jarvis restarted while you were working and cut your session: pick up where you left off.')
+  }, 3000)
+
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -3193,6 +3210,11 @@ let quitting = false
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
   quitting = true
+  // The ticket sessions cut while they worked: they go on by themselves at the next launch.
+  setSetting(
+    'resumeAfterRestart',
+    JSON.stringify(sessions.alive().filter((k) => termPhase(k) === TICKET && sessions.running(k) && localTicket(termTicket(k))?.life_state === 'working').map(termTicket)),
+  )
   stopScreenshots()
   stopDevices()
   // Close the rows BEFORE killing the terminals: `close` cuts the exit
