@@ -733,7 +733,7 @@ function TicketPage({
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
               <div className="flex max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-24">
                 <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
-                  <span>{String(landings.indexOf(here) + 1).padStart(2, '0')} · {here.label}</span>
+                  <span>{here.label}</span>
                   {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
                   <span className="flex-1" />
                   {/* The documents, a click away: they open over the page, never beside it. */}
@@ -953,7 +953,7 @@ const LINE_X = 16 + CHAT_WIDTH + 112
 /**
  * The climb, drawn as in the mock-up (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui
  * monte rejoindre des paliers », then « la différence de lisibilité est folle avec la maquette »): one
- * landing per step, a level across the page, a small square on the line, its name and number on the left;
+ * landing per step, a level across the page, a small square on the line, its name on the left;
  * on the way up, a notch per file a subagent read (blue) or wrote (green, longer), fading in; the way done,
  * white and glowing, light running up it; above, dotted, the way left; me at its end, a bright cell with a
  * slow pulse while I work, gliding on, creeping between two things I do. The view rides up with me. A
@@ -973,6 +973,8 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
   const target = useRef({ landings, notches, head, working, cur, cap: y(cur) - 10 })
   target.current = { landings, notches, head, working, cur, cap: y(cur) - 10 }
   const canvas = useRef<HTMLCanvasElement>(null)
+  // The landings gone by at the bottom: they leave the line for the timeline at the bottom right.
+  const [gone, setGone] = useState(0)
   const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
 
   useEffect(() => {
@@ -994,6 +996,7 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
     let offset = 0
     let creep = 0
     let from = target.current.head
+    let passed = -1
     const draw = (now: number): void => {
       const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
       before = now
@@ -1027,14 +1030,24 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
       g.textBaseline = 'middle'
       g.textAlign = 'right'
       const boxes: typeof hits.current = []
+      // Near the bottom, a landing passed fades from the line: the timeline at the bottom right takes it.
+      const floor = h - 56
+      let below = 0
+      while (below < nl && SY((below + 1) * GAP) > floor) below++
+      if (below !== passed) {
+        passed = below
+        setGone(below)
+      }
       t.landings.forEach((x, k) => {
         const ly = SY((k + 1) * GAP)
         if (ly < -40 || ly > h + 40) return
+        const leaving = Math.max(0, Math.min(1, (floor - ly) / 90))
+        if (leaving <= 0) return
         const reached = x.state === 'done' || x.state === 'error'
         const here = k === t.cur
         const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
         g.save()
-        g.globalAlpha = here ? 0.55 : reached ? 0.18 : 0.1
+        g.globalAlpha = (here ? 0.55 : reached ? 0.18 : 0.1) * leaving
         const fade = g.createLinearGradient(lineX, 0, w, 0)
         fade.addColorStop(0, ink)
         fade.addColorStop(1, 'transparent')
@@ -1049,22 +1062,20 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
         const r = here ? 4.5 : 3.5
         g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
         g.fillRect(lineX - r, ly - r, r * 2, r * 2)
-        g.globalAlpha = reached || here ? 0.9 : 0.35
+        g.globalAlpha = (reached || here ? 0.9 : 0.35) * leaving
         g.strokeStyle = here && !reached && x.state === 'waitingOnYou' ? watch : ink
         g.strokeRect(lineX - r + 0.5, ly - r + 0.5, r * 2 - 1, r * 2 - 1)
-        g.globalAlpha = 1
+        g.globalAlpha = leaving
         if (reached) {
           g.fillStyle = tone
           g.fillRect(lineX - r + 2, ly - r + 2, r * 2 - 4, r * 2 - 4)
         }
-        g.globalAlpha = reached || here ? 0.85 : 0.5
+        g.globalAlpha = (reached || here ? 0.85 : 0.5) * leaving
         g.fillStyle = ink
-        g.fillText(x.label.toLowerCase(), lineX - 18, ly - 9)
-        g.globalAlpha = 0.45
-        g.fillText(String(k + 1).padStart(2, '0'), lineX - 18, ly + 8)
+        g.fillText(x.label.toLowerCase(), lineX - 18, ly)
         g.globalAlpha = 1
         const tw = g.measureText(x.label).width
-        boxes.push({ k, x0: lineX - 22 - tw, x1: lineX - 10, y0: ly - 18, y1: ly + 16 })
+        boxes.push({ k, x0: lineX - 22 - tw, x1: lineX - 10, y0: ly - 12, y1: ly + 12 })
       })
       hits.current = boxes
       // The way left: dotted, up to the last landing.
@@ -1150,6 +1161,7 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
     return x && x.state !== 'pending' && (x.doc || x.url) ? x : null
   }
   return (
+    <>
     <canvas
       ref={canvas}
       aria-label={landings.map((x) => x.label).join(', ')}
@@ -1160,5 +1172,21 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
         if (x) onOpen(x)
       }}
     />
+    {/* The timeline of the landings gone by (Theo, 2026-10-20: « ça garde une trace de la timeline en cours »):
+        the latest on top, each arriving as it leaves the line. */}
+    {gone > 0 && (
+      <ol className="absolute right-6 bottom-6 z-10 flex flex-col-reverse">
+        {landings.slice(0, gone).map((x, k) => (
+          <li key={x.id} className="anim-arrive relative flex items-center justify-end gap-2.5 py-1.5 pr-0.5 font-mono text-micro">
+            <span className={cn(x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground/85')}>{x.label.toLowerCase()}</span>
+            <button type="button" disabled={x.state === 'pending' || (!x.doc && !x.url)} onClick={() => onOpen(x)} className="relative z-10 size-[7px] border border-foreground/80 bg-background p-0 disabled:pointer-events-none">
+              <span className={cn('absolute inset-[1px]', x.state === 'error' || x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'done' ? 'bg-etat-succes' : '')} />
+            </button>
+            {k > 0 && <span aria-hidden className="absolute right-[3.5px] -bottom-1.5 h-3 w-px bg-foreground/30" />}
+          </li>
+        ))}
+      </ol>
+    )}
+    </>
   )
 }
