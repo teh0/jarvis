@@ -10,7 +10,7 @@ import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListT
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow, type Category } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow, useTrails, type Category, type TrailStep } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import type { ChangedFile } from '../../shared/types'
@@ -611,6 +611,8 @@ function TicketPage({
   // The landings, from the bottom: the plan, each of its tasks (Code until it has some), the review, the demo, the PR.
   const implement = phases.find((p) => p.step === 'implement')
   const firstOpen = tasks.findIndex((x) => x.state !== 'done')
+  // A task's subagents: those that name it (« Tâche 2 »), the others with the task at hand.
+  const taskOfCard = (c: SubagentCard): number => Number(/(?:t[âa]che|task)\s*(\d+)/i.exec(`${c.description} ${c.name}`)?.[1] ?? (tasks[firstOpen < 0 ? tasks.length - 1 : firstOpen]?.n ?? 0))
   const landings: Landing[] = [
     ...phases.flatMap((p): Landing[] =>
       p.step === 'implement' && tasks.length
@@ -620,8 +622,9 @@ function TicketPage({
             detail: x.title,
             state: x.state === 'done' ? 'done' : implement?.state === 'active' && k === firstOpen ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
             doc: 'changes',
+            cards: p.cards.filter((c) => taskOfCard(c) === x.n),
           }))
-        : [{ id: p.step, label: p.label, detail: p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '', state: stateOf(p), doc: DOC_OF_STEP[p.step] ?? 'ticket' }],
+        : [{ id: p.step, label: p.label, detail: p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '', state: stateOf(p), doc: DOC_OF_STEP[p.step] ?? 'ticket', cards: p.cards }],
     ),
     { id: 'pr', label: 'PR', detail: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '', state: prState, url: pr?.url },
   ]
@@ -713,39 +716,35 @@ function TicketPage({
   const working = life?.state === 'working' && !interrupted
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou' })
   const [dockOpen, setDockOpen] = useState(true)
+  const trails = useTrails(chatKey, project, cwd, landings.flatMap((x) => x.cards ?? []))
+  const open = landings.findIndex((x) => x.state !== 'done')
+  const here = landings[open < 0 ? landings.length - 1 : open]
 
   return (
     <AgentsElsewhere.Provider value={null}>
       <AskShownElsewhere.Provider value>
         <ComposerStatus.Provider value={null}>
           {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
-              line rising through the page to one landing per step, their names on its left; on its right,
-              what I'm doing, what waits on you, and the step's work as it's made; the conversation a small
-              window at the bottom left. */}
+              line rising through the page, one landing per step, a notch per file read or written on the
+              way, the view riding up with me; on its right, what waits on you and the landing's work as
+              it's made; the conversation at the bottom left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
-            <Climb landings={landings} working={working} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
+            <Climb landings={landings} working={working} trails={trails} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
             <div className="absolute inset-y-0 right-0 left-1/2 overflow-y-auto">
-              <div className="flex max-w-[720px] flex-col gap-6 pt-6 pr-8 pb-24 pl-12">
-                <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-2 text-note text-muted-foreground">
-                    <span>Jarvis</span>
-                    {!ask && !interrupted && life?.at && <RelativeTime date={life.at} />}
-                    <span className="flex-1" />
-                    {/* The documents, a click away: they open over the page, never beside it. */}
-                    {DOCS.filter((d) => d.id !== 'conversation').map((d) => (
-                      <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-6 px-1.5 hover:bg-accent hover:text-foreground">
-                        {d.name}
-                      </button>
-                    ))}
-                  </div>
-                  {saying && (
-                    <p className="text-[22px] leading-snug font-medium tracking-[-0.01em] text-foreground">
-                      <Inline text={saying} />
-                    </p>
-                  )}
-                  {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
+              <div className="flex max-w-[720px] flex-col gap-5 pt-6 pr-8 pb-24 pl-12">
+                <div className="flex items-baseline gap-2">
+                  <span className="font-mono text-note text-muted-foreground">{String(landings.indexOf(here) + 1).padStart(2, '0')}</span>
+                  <span className="text-ui font-semibold text-foreground">{here.label}</span>
+                  {here.detail && <span className="min-w-0 truncate text-ui text-muted-foreground">{here.detail}</span>}
+                  <span className="flex-1" />
+                  {/* The documents, a click away: they open over the page, never beside it. */}
+                  {DOCS.filter((d) => d.id !== 'conversation').map((d) => (
+                    <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-6 shrink-0 px-1.5 text-note text-muted-foreground hover:bg-accent hover:text-foreground">
+                      {d.name}
+                    </button>
+                  ))}
                 </div>
-                {/* The one prompt: what waits on you. A cut session is said above: only its button here. */}
+                {/* The one prompt: what waits on you. */}
                 {ask ? (
                   <QuestionCard ask={ask} folderId={folder} bare />
                 ) : interrupted ? (
@@ -755,11 +754,26 @@ function TicketPage({
                 ) : (
                   status
                 )}
-                {/* The step's work, large: what's being made right now. */}
+                {/* The landing's work, large: what's being made right now. */}
                 <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} />
               </div>
             </div>
-            <ChatDock open={dockOpen} onToggle={() => setDockOpen(!dockOpen)}>
+            <ChatDock
+              open={dockOpen}
+              onToggle={() => setDockOpen(!dockOpen)}
+              head={
+                <div className="flex flex-col gap-1.5">
+                  {saying && (
+                    <p className="text-lecture leading-snug font-medium text-foreground">
+                      <Inline text={saying} />
+                    </p>
+                  )}
+                  {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
+                  {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="text-note text-muted-foreground" />}
+                </div>
+              }
+              folded={saying}
+            >
               {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
             </ChatDock>
           </div>
@@ -921,51 +935,82 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
   )
 }
 
-type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string }
+type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[] }
+
+/** Between two landings: room for a few dozen notches. */
+const GAP = 200
 
 /**
  * The climb (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui monte rejoindre des
- * paliers »): one landing per step, from the bottom, its name on the line's left; the way done, white,
- * light running up it; me at its end, a cell pulsing while I work, half-way to the next landing; above,
- * dotted, the way left. A landing reached opens its document.
+ * paliers »): one landing per step, from the bottom, its name on the line's left; on the way up to it, a
+ * notch per file its subagents read (blue) or wrote (green, longer); the way done, white, light running
+ * up it; me at its end, a cell pulsing while I work, climbing with each thing I do; above, dotted, the
+ * way left. The view rides up with me. A landing reached opens its document.
  */
-function Climb({ landings, working, onOpen }: { landings: Landing[]; working: boolean; onOpen: (x: Landing) => void }): React.JSX.Element {
+function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; working: boolean; trails: Record<string, TrailStep[]>; onOpen: (x: Landing) => void }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    const watch = new ResizeObserver(() => setHeight(el.clientHeight))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
   const n = landings.length
-  const at = (k: number): number => ((k + 1) / (n + 0.6)) * 100
-  // Where I am: the landing at work or waiting on you, else the first not reached, else the last.
+  const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
+  const notches = landings.map((x, k) => {
+    const steps = (x.cards ?? []).flatMap((c) => trails[c.callId] ?? [])
+    const room = GAP - 34
+    const step = steps.length ? Math.min(9, room / steps.length) : 0
+    return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
+  })
   const open = landings.findIndex((x) => x.state !== 'done')
   const cur = open < 0 ? n - 1 : open
-  const step = 100 / (n + 0.6)
-  const head = open < 0 ? at(n - 1) : working ? at(cur) - step / 2 : landings[cur].state !== 'pending' ? at(cur) : cur > 0 ? at(cur - 1) : 0
+  const head =
+    open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches[cur].at(-1)?.at ?? 0) + 10) : y(cur)
+  // The camera: me two fifths down, the way done under me, the landings ahead above.
+  const top = y(n - 1) + GAP / 2
+  const offset = Math.max(0, head - height * 0.6)
   return (
-    <div className="absolute inset-y-0 left-0 w-1/2">
-      <div className="absolute inset-y-0 right-0 w-px">
-        <span className="montee-fait absolute inset-x-0 bottom-0" style={{ height: `${head}%` }} />
-        <span className="montee-reste absolute inset-x-0 top-0" style={{ bottom: `${head}%` }} />
-        {working && (
-          <span className="absolute left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 bg-foreground shadow-[0_0_10px_white]" style={{ bottom: `${head}%` }}>
-            <span className="montee-pouls absolute inset-0 border border-foreground/60" />
-          </span>
-        )}
+    <div ref={box} className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
+      <div className="absolute inset-x-0 bottom-0 transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ height: top, transform: `translateY(${offset}px)` }}>
+        <div className="absolute inset-y-0 right-0 w-px">
+          <span className="montee-fait absolute inset-x-0 bottom-0" style={{ height: head }} />
+          <span className="montee-reste absolute inset-x-0 top-0" style={{ bottom: head }} />
+          {notches.flat().map((s, j) => (
+            <span
+              key={j}
+              title={s.file}
+              className={cn('absolute left-1/2 h-px -translate-x-1/2', s.kind === 'edit' ? 'w-4 bg-etat-succes' : 'w-2 bg-etat-actif/80')}
+              style={{ bottom: s.at }}
+            />
+          ))}
+          {working && (
+            <span className="absolute left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 bg-foreground shadow-[0_0_10px_white]" style={{ bottom: head }}>
+              <span className="montee-pouls absolute inset-0 border border-foreground/60" />
+            </span>
+          )}
+        </div>
+        {landings.map((x, k) => (
+          <button
+            key={x.id}
+            type="button"
+            disabled={x.state === 'pending' || (!x.doc && !x.url)}
+            onClick={() => onOpen(x)}
+            style={{ bottom: y(k) }}
+            className="group absolute right-[-6px] flex w-[220px] translate-y-1/2 flex-row-reverse items-center gap-2.5 text-right outline-none disabled:pointer-events-none"
+          >
+            <span className="flex size-[11px] shrink-0 items-center justify-center bg-background">
+              <StateIcon state={x.state} size={11} muted={x.state === 'pending'} />
+            </span>
+            <span className="flex min-w-0 flex-col items-end">
+              <span className={cn('text-ui', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
+              {x.detail && <span className="max-w-full truncate text-note text-muted-foreground">{x.detail}</span>}
+            </span>
+          </button>
+        ))}
       </div>
-      {landings.map((x, k) => (
-        <button
-          key={x.id}
-          type="button"
-          disabled={x.state === 'pending' || (!x.doc && !x.url)}
-          onClick={() => onOpen(x)}
-          style={{ bottom: `${at(k)}%` }}
-          className="group absolute right-[-6px] flex w-[200px] translate-y-1/2 flex-row-reverse items-center gap-2.5 text-right outline-none disabled:pointer-events-none"
-        >
-          <span className="flex size-[11px] shrink-0 items-center justify-center bg-background">
-            <StateIcon state={x.state} size={11} muted={x.state === 'pending'} />
-          </span>
-          <span className="flex min-w-0 flex-col items-end">
-            <span className={cn('text-ui', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
-            {x.detail && <span className="max-w-full truncate text-note text-muted-foreground">{x.detail}</span>}
-          </span>
-        </button>
-      ))}
     </div>
   )
 }
@@ -974,14 +1019,15 @@ function Climb({ landings, working, onOpen }: { landings: Landing[]; working: bo
  * The chat, a small window at the bottom left (Theo, 2026-10-20: « la conversation en plus petit »): open,
  * the conversation and its box; folded, one button.
  */
-function ChatDock({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }): React.JSX.Element {
+function ChatDock({ open, onToggle, head, folded, children }: { open: boolean; onToggle: () => void; /** what I'm doing, at its head */ head: React.ReactNode; /** folded, the sentence alone */ folded: string; children: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('absolute bottom-5 left-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'h-[min(480px,55%)] w-[min(420px,calc(50%-250px))] min-w-[300px]' : 'h-10 w-[220px]')}>
-      <button type="button" onClick={onToggle} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-left text-ui hover:bg-accent/50">
-        <MessagesSquare className="size-3.5 text-muted-foreground" />
+    <div className={cn('absolute bottom-5 left-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'h-[min(620px,70%)] w-[min(440px,calc(50%-250px))] min-w-[320px]' : 'w-[min(440px,calc(50%-250px))] min-w-[320px]')}>
+      <button type="button" onClick={onToggle} className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-left text-note text-muted-foreground hover:bg-accent/50">
+        <MessagesSquare className="size-3.5" />
         <span className="flex-1">{t('ticketStory.v2.chat')}</span>
-        <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform', open ? 'rotate-90' : '-rotate-90')} />
+        <ChevronRight className={cn('size-3.5 transition-transform', open ? 'rotate-90' : '-rotate-90')} />
       </button>
+      <div className="shrink-0 border-b px-4 py-3">{open ? head : <p className="truncate text-ui text-foreground"><Inline text={folded} /></p>}</div>
       <div className={cn('flex min-h-0 flex-1 flex-col', !open && 'hidden')}>{children}</div>
     </div>
   )
