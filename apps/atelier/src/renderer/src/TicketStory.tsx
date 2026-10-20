@@ -760,7 +760,7 @@ function TicketPage({
           <div className="relative z-10 min-h-0 flex-1">
             <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
-              <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-36 pb-6">
+              <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
                 <div className="flex flex-col gap-2">
@@ -1020,8 +1020,6 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
   const target = useRef({ landings, notches, head, working, cur, lineAt })
   target.current = { landings, notches, head, working, cur, lineAt }
   const canvas = useRef<HTMLCanvasElement>(null)
-  // The landings gone by at the bottom: they leave the line for the timeline at the bottom right.
-  const [gone, setGone] = useState(0)
   const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
 
   useEffect(() => {
@@ -1041,7 +1039,6 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
     let before = performance.now()
     let shown = 0
     let offset = 0
-    let passed = -1
     const draw = (now: number): void => {
       const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
       before = now
@@ -1069,14 +1066,8 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
       g.textBaseline = 'middle'
       g.textAlign = 'right'
       const boxes: typeof hits.current = []
-      // Near the bottom, a landing passed fades from the line: the timeline at the bottom right takes it.
+      // Near the bottom, a landing passed fades from the line (its trace at the bottom right went: « pas indispensable »).
       const floor = h - 56
-      let below = 0
-      while (below < nl && SY((below + 1) * GAP) > floor) below++
-      if (below !== passed) {
-        passed = below
-        setGone(below)
-      }
       t.landings.forEach((x, k) => {
         const ly = SY((k + 1) * GAP)
         if (ly < -40 || ly > h + 40) return
@@ -1203,7 +1194,6 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
     return x && x.state !== 'pending' && (x.doc || x.url) ? x : null
   }
   return (
-    <>
     <canvas
       ref={canvas}
       aria-label={landings.map((x) => x.label).join(', ')}
@@ -1214,21 +1204,5 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         if (x) onOpen(x)
       }}
     />
-    {/* The timeline of the landings gone by (Theo, 2026-10-20: « ça garde une trace de la timeline en cours »):
-        the latest on top, each arriving as it leaves the line. */}
-    {gone > 0 && (
-      <ol className="absolute right-6 bottom-6 z-10 flex flex-col-reverse">
-        {landings.slice(0, gone).map((x, k) => (
-          <li key={x.id} className="anim-arrive relative flex items-center justify-end gap-2.5 py-1.5 pr-0.5 font-mono text-micro">
-            <span className={cn(x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground/85')}>{x.label.toLowerCase()}</span>
-            <button type="button" disabled={x.state === 'pending' || (!x.doc && !x.url)} onClick={() => onOpen(x)} className="relative z-10 size-[7px] border border-foreground/80 bg-background p-0 disabled:pointer-events-none">
-              <span className={cn('absolute inset-[1px]', x.state === 'error' || x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'done' ? 'bg-etat-succes' : '')} />
-            </button>
-            {k > 0 && <span aria-hidden className="absolute right-[3.5px] -bottom-1.5 h-3 w-px bg-foreground/30" />}
-          </li>
-        ))}
-      </ol>
-    )}
-    </>
   )
 }
