@@ -788,7 +788,7 @@ function TicketPage({
               if (x.doc) setSide(x.doc)
             }} />
             <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
-              <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-6">
+              <div className="flex h-full min-h-[640px] max-w-[1600px] flex-col gap-4 pt-6 pr-8 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
                 <div className="flex flex-col gap-2">
@@ -822,7 +822,7 @@ function TicketPage({
                 <div className="flex min-h-0 flex-1 flex-col">
                   <LiveWork step={live} plan={plan} task={here.id.startsWith('task-') ? Number(here.id.slice(5)) : undefined} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
                 </div>
-                <LiveTerminal events={trail} since={since} />
+                {live !== 'implement' && live !== 'review' && <LiveTerminal events={trail} since={since} />}
               </div>
             </div>
             {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
@@ -914,13 +914,20 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
         {/* The task at hand, its steps as the plan ticks them (Theo, 2026-10-20: « la preview des sous-tâches
             faites pour la tâche en cours »): where I am in it, above what I'm touching. */}
         {task && task.steps.length > 0 && <TaskSteps task={task} working={working} />}
-        {/* The code window only while I work or once code was written: an empty one says nothing. */}
-        {(working || trail.some((e) => e.kind === 'edit')) && (
-          <>
-            <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-            <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
-          </>
-        )}
+        {/* The code and the terminal, the same size (Theo, 2026-10-20): one under the other in a narrow
+            column, side by side and as tall in a wide one. The code window only while I work or once code was
+            written: an empty one says nothing. */}
+        <div className="@container flex min-h-0 flex-1 flex-col gap-2">
+          <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
+          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 @[1000px]:auto-cols-fr @[1000px]:grid-flow-col">
+            {(working || trail.some((e) => e.kind === 'edit')) && (
+              <div className="flex min-h-[260px] flex-col">
+                <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
+              </div>
+            )}
+            <LiveTerminal events={trail} since={since} fill />
+          </div>
+        </div>
       </section>
     )
   if (step === 'demo')

@@ -154,7 +154,7 @@ function Hunk({ hunk, play }: { hunk: TrailHunk; play: boolean }): React.JSX.Ele
  * The commands, as in a terminal (Theo, 2026-10-20: « un aperçu d'un terminal pour voir les commandes qui
  * sont tapées »): each one as it's typed, then the end of what it printed; the one running blinks.
  */
-export function LiveTerminal({ events, since }: { events: TrailEvent[]; since: number }): React.JSX.Element | null {
+export function LiveTerminal({ events, since, fill = false }: { events: TrailEvent[]; since: number; /** as tall as its place, beside the code; a strip otherwise */ fill?: boolean }): React.JSX.Element | null {
   // A command's start and end share its call: one entry each, at its latest state.
   const commands = useMemo(() => {
     const byId = new Map<string, TrailEvent>()
@@ -174,7 +174,7 @@ export function LiveTerminal({ events, since }: { events: TrailEvent[]; since: n
   }, [commands])
   if (commands.length === 0) return null
   return (
-    <div className="flex h-[200px] shrink-0 flex-col overflow-hidden border border-foreground/[0.08] bg-black/85">
+    <div className={cn('flex flex-col overflow-hidden border border-foreground/[0.08] bg-black/85', fill ? 'min-h-[260px]' : 'h-[200px] shrink-0')}>
       <div className="flex h-7 shrink-0 items-center gap-2 border-b border-foreground/[0.08] px-3 text-micro text-muted-foreground">
         {commands.some((c) => c.state === 'running') && <StateIcon state="active" size={9} />}
         {t('ticketStory.v2.live.terminal')}
