@@ -142,7 +142,6 @@ export default function Chat({
             {t('chatView.toChat')}
           </Button>
         )}
-        <ToolAdd />
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
         <Banner
@@ -163,7 +162,13 @@ export default function Chat({
       )}
       {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
           terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
-      <div className="min-h-0 flex-1">{conversation}</div>
+      <div className="relative min-h-0 flex-1">
+        {conversation}
+        {/* « + », in the window's corner just under the header, over the conversation (Theo, 2026-10-21). */}
+        <div className="absolute top-3 right-3 z-30">
+          <ToolAdd />
+        </div>
+      </div>
 
       {openAsk &&
         (() => {
