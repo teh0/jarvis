@@ -11,6 +11,7 @@ import { cardClass, glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
+import type { ChangedFile } from '../../shared/types'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { Tab } from '@/components/design/tabs'
@@ -831,19 +832,7 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: st
     return (
       <section className="flex flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-        {tasks.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {tasks.map((x) => (
-              <span key={x.n} title={x.title} className={cn('flex items-center gap-1.5 border px-2 py-0.5 text-note', x.state === 'done' ? 'border-etat-succes/40 text-foreground/85' : x.state === 'inProgress' ? 'border-etat-actif/50 text-foreground' : 'border-border text-muted-foreground')}>
-                <StateIcon state={x.state === 'done' ? 'done' : x.state === 'inProgress' ? 'active' : 'pending'} size={10} muted={x.state === 'todo'} />
-                <span className="max-w-[220px] truncate">{x.title}</span>
-              </span>
-            ))}
-          </div>
-        )}
-        <div className={cn('h-[460px] overflow-hidden', cardClass)}>
-          <ChangesTool cwd={cwd} live={working} />
-        </div>
+        <LiveCode cwd={cwd} working={working} />
       </section>
     )
   if (step === 'demo')
@@ -866,6 +855,80 @@ function AgentNow({ card, chatKey, project, cwd }: { card: SubagentCard; chatKey
       <span className="shrink-0 text-foreground/85">{card.description || card.name}</span>
       {doing && <span className="min-w-0 truncate font-mono text-note">· {doing}</span>}
       {Number.isFinite(started) && <RelativeTime date={card.startedAt} className="ml-auto" />}
+    </div>
+  )
+}
+
+/**
+ * The code as it's written (Theo, 2026-10-20: « une fenêtre de fichier avec les modifs faites en live,
+ * un effet waouh »): one editor window on the file the session touched last, its new lines lighting up
+ * as they come; the files touched before, tabs above it. The whole tree stays in Modifs, on the side.
+ */
+function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JSX.Element {
+  type Touched = { path: string; kind: 'U' | 'M' | 'D'; plus: number; minus: number; loose: boolean }
+  const [touched, setTouched] = useState<Touched[]>([])
+  const [pinned, setPinned] = useState<string | null>(null)
+  const seen = useRef<Map<string, string> | null>(null)
+  useEffect(() => {
+    seen.current = null
+    const read = (): void =>
+      void window.atelier.repoBranchDiff(cwd).then((x) => {
+        if (!x) return
+        const loose = new Set(x.uncommitted.map((f) => f.path))
+        const all = new Map<string, ChangedFile>()
+        for (const f of [...x.files, ...x.uncommitted]) all.set(f.path, f)
+        const now = new Map([...all.values()].map((f) => [f.path, `${f.status}:${f.additions}:${f.deletions}`]))
+        const before = seen.current
+        seen.current = now
+        // At first, what's lying around uncommitted is what's being written.
+        const moved = [...all.values()].filter((f) => (before ? before.get(f.path) !== now.get(f.path) : loose.has(f.path)))
+        if (moved.length === 0) return
+        setTouched((list) => {
+          const fresh = moved.map((f): Touched => ({ path: f.path, kind: f.status === 'D' ? 'D' : before?.has(f.path) || f.status === 'M' ? 'M' : 'U', plus: f.additions, minus: f.deletions, loose: loose.has(f.path) }))
+          return [...fresh, ...list.filter((x) => !fresh.some((y) => y.path === x.path))].slice(0, 8)
+        })
+      })
+    read()
+    const timer = setInterval(read, working ? 1500 : 4000)
+    return () => clearInterval(timer)
+  }, [cwd, working])
+  const current = touched.find((x) => x.path === pinned) ?? touched[0]
+  return (
+    <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>
+      {/* The files touched, the latest first: tabs, as in an editor. */}
+      <div className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b [scrollbar-width:none]">
+        {touched.length === 0 && (
+          <span className="flex items-center gap-2 px-3 text-note text-muted-foreground">
+            {working && <StateIcon state="active" size={10} />}
+            {t('ticketStory.v2.live.waitingFirst')}
+          </span>
+        )}
+        {touched.map((x) => (
+          <button
+            key={x.path}
+            type="button"
+            title={x.path}
+            onClick={() => setPinned(x.path === pinned ? null : x.path)}
+            className={cn('flex shrink-0 items-center gap-1.5 border-r px-3 text-note', x.path === current?.path ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
+          >
+            {x.path === touched[0]?.path && working && <StateIcon state="active" size={9} />}
+            <span className={cn(x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte line-through' : '')}>{x.path.split('/').pop()}</span>
+            <span className="font-mono tabular-nums">
+              <span className="text-diff-ajout-texte">+{x.plus}</span> <span className="text-diff-retrait-texte">−{x.minus}</span>
+            </span>
+          </button>
+        ))}
+        {pinned && (
+          <button type="button" onClick={() => setPinned(null)} className="ml-auto shrink-0 px-3 text-note text-muted-foreground hover:text-foreground">
+            {t('ticketStory.v2.follow')}
+          </button>
+        )}
+      </div>
+      {current && current.kind !== 'D' ? (
+        <FileReader key={current.path} cwd={cwd} path={current.path} against={current.loose ? 'travail' : 'branche'} live={working} />
+      ) : current ? (
+        <p className="p-4 text-ui text-muted-foreground">{t('ticketStory.v2.live.deleted')}</p>
+      ) : null}
     </div>
   )
 }

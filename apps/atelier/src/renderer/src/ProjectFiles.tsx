@@ -332,6 +332,7 @@ export function FileReader({
   onBack,
   range,
   local,
+  live = false,
 }: {
   cwd: string
   path: string
@@ -344,6 +345,8 @@ export function FileReader({
   mark?: FolderFile['mark']
   /** back to the tree: an arrow before its name */
   onBack?: () => void
+  /** being written now: read often, each line that just arrived lights up and comes into view (Theo, 2026-10-20: « l'effet waouh ») */
+  live?: boolean
 }): React.JSX.Element {
   const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)
   const [opened, setOpened] = useState<Set<number>>(new Set())
@@ -353,12 +356,38 @@ export function FileReader({
       void window.atelier.repoFileDiff(cwd, path, against, range, true, local).then(setD).catch(() => setD({ text: '', truncated: false }))
     read()
     // The session may still be writing it.
-    const timer = setInterval(read, 3000)
+    const timer = setInterval(read, live ? 1200 : 3000)
     return () => clearInterval(timer)
-  }, [cwd, path, against, range?.from, range?.to, local])
+  }, [cwd, path, against, range?.from, range?.to, local, live])
 
   const parsed = d && d.text.startsWith('@@') ? parseDiff(d.text) : []
   const rows: Row[] = parsed.filter((l) => l.kind !== '@').map((l, at) => ({ ...l, at }))
+  // Live: the changed lines not seen at the last reading, and when they came — they glow a moment.
+  const known = useRef<Set<string> | null>(null)
+  const cameAt = useRef(new Map<string, number>())
+  const body = useRef<HTMLDivElement>(null)
+  const changeKey = (r: Row): string => `${r.kind}${r.text}`
+  useEffect(() => {
+    if (!live || !d) return
+    const now = new Set(rows.filter((r) => r.kind !== ' ').map(changeKey))
+    if (known.current) {
+      const t0 = Date.now()
+      let first: number | null = null
+      for (const r of rows)
+        if (r.kind !== ' ' && !known.current.has(changeKey(r))) {
+          cameAt.current.set(changeKey(r), t0)
+          if (first === null) first = r.at
+        }
+      if (first !== null) body.current?.querySelector(`[data-at="${first}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    }
+    known.current = now
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d?.text])
+  useEffect(() => {
+    known.current = null
+    cameAt.current.clear()
+  }, [path])
+  const glowing = (r: Row): boolean => live && Date.now() - (cameAt.current.get(changeKey(r)) ?? 0) < 3000
   // A new file: every line added; it reads as the file itself, no tint.
   const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
   const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
@@ -426,7 +455,7 @@ export function FileReader({
           </button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.7]">
+      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.7]">
         <div className="min-w-max">
           {folded.map((p, i) =>
             p.kind === 'fold' ? (
@@ -443,7 +472,7 @@ export function FileReader({
                 ⋯ {p.text}
               </div>
             ) : (
-              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} />
+              <Line key={p.row.at} row={p.row} tokens={tokens?.[p.row.at]} plain={fresh} glow={glowing(p.row)} />
             ),
           )}
         </div>
@@ -454,11 +483,11 @@ export function FileReader({
 }
 
 /** One line of the file: its number, the bar where it changed, its code. */
-function Line({ row, tokens, plain }: { row: Row; tokens?: Token[]; plain: boolean }): React.JSX.Element {
+function Line({ row, tokens, plain, glow = false }: { row: Row; tokens?: Token[]; plain: boolean; /** just written: it lights up a moment */ glow?: boolean }): React.JSX.Element {
   const added = !plain && row.kind === '+'
   const removed = !plain && row.kind === '-'
   return (
-    <div className={cn('flex', added && 'bg-diff-ajout-fond', removed && 'bg-diff-retrait-fond')}>
+    <div data-at={row.at} className={cn('flex transition-colors duration-[2500ms]', added && 'bg-diff-ajout-fond', removed && 'bg-diff-retrait-fond', glow && 'anim-arrive bg-etat-actif/25 duration-0')}>
       <span className={cn('w-12 shrink-0 pr-3 text-right text-muted-foreground/45 select-none', (added || removed) && 'text-muted-foreground')}>
         {row.newLine ?? row.oldLine}
       </span>
