@@ -629,6 +629,8 @@ function TicketPage({
             state: x.state === 'done' ? 'done' : implement?.state === 'active' && k === firstOpen ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
             // A click on it opens the plan on this task (Theo, 2026-10-20).
             doc: 'plan',
+            // Its steps on the line, the line the guarantor of where it stands (Theo, 2026-10-20).
+            marks: x.steps.map((st) => ({ label: markLabel(st), done: st.checked })),
             cards: p.cards.filter((c) => taskOfCard(c) === x.n),
           }))
         : p.step === 'demo' && demoSteps.length
@@ -820,7 +822,7 @@ function TicketPage({
                 {/* The landing's work, large: what's being made right now. */}
                 {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <LiveWork step={live} plan={plan} task={here.id.startsWith('task-') ? Number(here.id.slice(5)) : undefined} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
                 </div>
                 {live !== 'implement' && live !== 'review' && <LiveTerminal events={trail} since={since} />}
               </div>
@@ -884,9 +886,8 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; /** the plan's task at hand, by its number */ task?: number; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
-  const task = tasks.find((x) => x.n === taskN)
   if (step === 'plan')
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
@@ -913,7 +914,6 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
       <section className="flex min-h-0 flex-1 flex-col gap-2">
         {/* The task at hand, its steps as the plan ticks them (Theo, 2026-10-20: « la preview des sous-tâches
             faites pour la tâche en cours »): where I am in it, above what I'm touching. */}
-        {task && task.steps.length > 0 && <TaskSteps task={task} working={working} />}
         {/* The code and the terminal, the same size (Theo, 2026-10-20): one under the other in a narrow
             column, side by side and as tall in a wide one. The code window only while I work or once code was
             written: an empty one says nothing. */}
@@ -940,39 +940,6 @@ function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo,
   return null
 }
 
-/**
- * A task's steps, ticked as the plan says: the done ones a green square each, the rest a line each — the
- * one at hand beating (Theo, 2026-10-20: « encore beaucoup trop de texte »).
- */
-function TaskSteps({ task, working }: { task: ReturnType<typeof parsePlan>['tasks'][number]; working: boolean }): React.JSX.Element {
-  const at = task.steps.findIndex((x) => !x.checked)
-  return (
-    <div className="flex flex-col gap-1.5 pb-2">
-      <span className="flex items-center gap-2 text-note text-muted-foreground">
-        {t('ticketStory.v3.taskSteps', { done: task.done, total: task.total })}
-        <span className="flex gap-[3px]">
-          {task.steps.map((x, k) => (
-            <span key={k} className={cn('size-[7px]', x.checked ? 'bg-etat-succes/80' : k === at ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
-          ))}
-        </span>
-      </span>
-      {at >= 0 && (
-        <ol className="flex flex-col gap-1">
-          {task.steps.slice(at).map((x, k) => (
-            <li key={k} className={cn('flex items-center gap-2.5 text-ui', k === 0 ? 'text-foreground' : 'text-muted-foreground/70')}>
-              <span className={cn('size-[7px] shrink-0', k === 0 ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
-              <span className="min-w-0 truncate">
-                {x.label && <span className="font-medium">{x.label} </span>}
-                <Inline text={x.text.split('\n')[0]} />
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </div>
-  )
-}
-
 /** A subagent at work, in one line that moves: who, what it does right now, for how long. */
 function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCard; chatKey: string; project: string; cwd: string; /** each new action, for Jarvis's waves */ onAction?: (id: string, kind: Category | '') => void }): React.JSX.Element {
   const now = useAgentNow(chatKey, project, cwd, card.callId, true)
@@ -993,7 +960,25 @@ function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCar
 }
 
 type DemoStep = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]['steps'][number]
-type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[]; step?: DemoStep }
+type Landing = {
+  id: string
+  label: string
+  detail?: string
+  state: StateName
+  doc?: Doc
+  url?: string
+  cards?: SubagentCard[]
+  step?: DemoStep
+  /** a task's steps, as the plan ticks them: small marks on the way up to it */
+  marks?: { label: string; done: boolean }[]
+}
+
+/** A step's name on the line: its own (« Rouge », « Commité »), else its first words. */
+const markLabel = (x: { label: string; text: string }): string => {
+  if (x.label) return x.label
+  const plain = x.text.split('\n')[0].replace(/[`*_]/g, '').trim()
+  return plain.length > 16 ? `${plain.slice(0, 15).trimEnd()}…` : plain
+}
 
 /** The steps of a ticket's latest test, read again while it may move (the Démo panel reads them the same way). */
 function useDemoSteps(ticket: string, on: boolean): DemoStep[] {
@@ -1112,9 +1097,13 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
   // The line stands on the landing the page names (Theo, 2026-10-20: « il faut la tâche 1 mais reste sur le
   // plan ? »): on it as soon as it's begun, its reads and writes the way up below; while the next one waits,
   // on the last one done.
-  const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : y(cur)
-  const target = useRef({ landings, notches, head, working, cur, lineAt })
-  target.current = { landings, notches, head, working, cur, lineAt }
+  // A task's steps between it and the one before, evenly; in a task begun, the line stands on the step at hand.
+  const markAt = (k: number, j: number, count: number): number => y(k - 1) + ((j + 1) * GAP) / (count + 1)
+  const marks = landings[cur]?.marks ?? []
+  const atMark = landings[cur] && landings[cur].state !== 'done' && landings[cur].state !== 'pending' ? marks.findIndex((m) => !m.done) : -1
+  const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : atMark >= 0 ? markAt(cur, atMark, marks.length) : y(cur)
+  const target = useRef({ landings, notches, head, working, cur, lineAt, atMark })
+  target.current = { landings, notches, head, working, cur, lineAt, atMark }
   const canvas = useRef<HTMLCanvasElement>(null)
   const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
 
@@ -1130,6 +1119,7 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
     const read = v('--etat-actif') || '#4f8ff7'
     const watch = v('--etat-attention') || '#d9a54a'
     const mono = `500 11px ${v('--font-mono') || 'ui-monospace, monospace'}`
+    const small = `400 10px ${v('--font-mono') || 'ui-monospace, monospace'}`
     const seen = new Map<string, number>()
     let frame = 0
     let before = performance.now()
@@ -1174,6 +1164,36 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
         // No level across the page any more (Theo, 2026-10-20: « enlève la barre horizontale, ça n'apporte rien »):
         // a landing is its square and its name.
+        // Its steps on the way up to it: a small square each, green once ticked; the one at hand named.
+        const count = x.marks?.length ?? 0
+        x.marks?.forEach((m, j) => {
+          const my = SY(y(k - 1) + ((j + 1) * GAP) / (count + 1))
+          if (my < -20 || my > h + 20) return
+          const fade = Math.max(0, Math.min(1, (floor - my) / 90))
+          if (fade <= 0) return
+          const active = here && j === t.atMark
+          const rr = active ? 3 : 2.5
+          g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
+          g.fillRect(lineX - rr, my - rr, rr * 2, rr * 2)
+          g.globalAlpha = (m.done ? 1 : active ? 0.9 : 0.4) * fade
+          if (m.done) {
+            g.fillStyle = ok
+            g.fillRect(lineX - rr, my - rr, rr * 2, rr * 2)
+          } else {
+            g.strokeStyle = ink
+            g.strokeRect(lineX - rr + 0.5, my - rr + 0.5, rr * 2 - 1, rr * 2 - 1)
+          }
+          // Named, the step at hand only: there's little room between the conversation and the line.
+          if (active) {
+            g.font = small
+            g.globalAlpha = 0.9 * fade
+            g.fillStyle = ink
+            g.fillText(m.label, lineX - 12, my)
+            g.font = mono
+            boxes.push({ k, x0: lineX - 16 - g.measureText(m.label).width, x1: lineX + 6, y0: my - 8, y1: my + 8 })
+          }
+          g.globalAlpha = 1
+        })
         const r = here ? 4.5 : 3.5
         g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
         g.fillRect(lineX - r, ly - r, r * 2, r * 2)
