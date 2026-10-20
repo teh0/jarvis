@@ -505,12 +505,12 @@ function Thinking({ text }: { text: string }): React.JSX.Element {
 
 // ── Tool calls ─────────────────────────────────────────────────────────────
 
-type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
+export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
 
 const shortName = (name: string): string => name.split('__').pop() ?? name
 const isJarvis = (name: string): boolean => name.startsWith('mcp__atelier__')
 
-function categoryOf(name: string): Category {
+export function categoryOf(name: string): Category {
   if (name === 'Read') return 'read'
   if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return 'edit'
   if (['Bash', 'BashOutput', 'KillShell'].includes(name)) return 'bash'
@@ -699,10 +699,10 @@ function useAgentLog(chatKey: string, project: string, callId: string, running: 
 }
 
 /** What a subagent does right now, in a few words (« Lit activation.service.ts »): its last call, read as it goes. */
-export function useAgentNow(chatKey: string, project: string, cwd: string, callId: string, running: boolean): string {
+export function useAgentNow(chatKey: string, project: string, cwd: string, callId: string, running: boolean): { text: string; id: string; kind: Category | '' } {
   const log = useAgentLog(chatKey, project, callId, running, false)
   const last = [...(log?.calls.values() ?? [])].at(-1)
-  return last ? `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim() : ''
+  return last ? { text: `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim(), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
 /**

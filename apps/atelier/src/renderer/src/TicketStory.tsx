@@ -7,14 +7,14 @@ import { t } from '../../shared/i18n'
 import { StateIcon, StillMotion, type StateName } from '@/components/design/state'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow, type Category } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import type { ChangedFile } from '../../shared/types'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import { Tab } from '@/components/design/tabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
   activatePane,
@@ -699,102 +699,104 @@ function TicketPage({
     { id: 'demo', name: t('ticketStory.v2.docs.demo') },
   ]
 
+  const [dockOpen, setDockOpen] = useState(true)
+  // A wave from Jarvis at each action of an agent at work, its colour the tool (Theo, 2026-10-20).
+  const [waves, setWaves] = useState<{ id: string; kind: Category | '' }[]>([])
+  const wave = (id: string, kind: Category | ''): void => setWaves((w) => (w.some((x) => x.id === id) ? w : [...w, { id, kind }].slice(-4)))
+  // What Jarvis says right now: the question that waits, a cut session, or its sentence.
+  const saying = interrupted ? t('ticketStory.v2.box.interrupted') : ask ? ask.questions[0]?.question ?? '' : life?.note ?? ''
+  const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
+
   return (
     <AgentsElsewhere.Provider value={null}>
       <AskShownElsewhere.Provider value>
-      <ComposerStatus.Provider value={null}>
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-          {/* The path: where it is, at a glance; a step opens its document. Still: what moves is on the right. */}
-          <StillMotion.Provider value>
-          <nav className={cn('flex h-11 shrink-0 items-center gap-1 overflow-x-auto border-b px-4 [scrollbar-width:none]', glassClass)}>
-            {steps.map((x, k) => (
-              <div key={x.id} className="flex shrink-0 items-center gap-1">
-                {k > 0 && <span aria-hidden className="mx-1 h-px w-6 bg-border" />}
-                <button
-                  type="button"
-                  disabled={x.state === 'pending'}
-                  onClick={() => (x.id === 'pr' ? (pr ? window.open(pr.url) : undefined) : setSide(DOC_OF_STEP[x.id] ?? 'ticket'))}
-                  className={cn(
-                    'flex h-7 items-center gap-1.5 px-2 text-ui outline-none hover:bg-accent disabled:pointer-events-none',
-                    x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground',
-                    x.id !== 'pr' && DOC_OF_STEP[x.id] === side && 'bg-accent',
-                  )}
-                >
-                  <StateIcon state={x.state} size={12} muted={x.state === 'pending'} />
-                  <span className="font-medium">{x.label}</span>
-                  {x.meta && <span className="font-mono text-note text-muted-foreground">{x.meta}</span>}
-                </button>
-              </div>
-            ))}
-          </nav>
-          </StillMotion.Provider>
-
-          <ResizablePanelGroup orientation="horizontal" className="min-h-0 min-w-0 flex-1">
-            {/* The story, in the middle (Theo, 2026-10-20: « je ne sais pas où regarder »): what's happening in
-                one sentence, what waits on you, and the work itself as it's made — the plan written task by task,
-                the files changed one after the other, the test's steps. Not the workers' monologues. */}
-            <ResizablePanel id="story" defaultSize="58" minSize="35" className="min-h-0 min-w-0 overflow-hidden">
-              <div className="h-full overflow-y-auto">
-                <div className="mx-auto flex max-w-[760px] flex-col gap-6 px-8 pt-8 pb-12">
-                  {life?.note && !interrupted && !ask && (
-                    <div className="flex flex-col gap-1.5">
-                      <span className="flex items-center gap-2 text-note text-muted-foreground">
-                        {life.state === 'working' && <StateIcon state="active" size={12} />}
-                        {t('ticketStory.v2.now')}
-                        {/* Its age: a sentence left behind shows it, instead of passing for the present. */}
-                        {life.at && <RelativeTime date={life.at} />}
-                      </span>
-                      <p className="text-[22px] leading-snug font-medium tracking-[-0.01em] text-foreground">
-                        <Inline text={life.note} />
-                      </p>
-                    </div>
-                  )}
-                  {/* The work moving while nothing is produced yet (a planner reads for minutes): what it does now, one line. */}
-                  {!interrupted && runningCards.map((c) => (
-                    <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} />
-                  ))}
-                  {status}
-                  {ask && (
-                    <div className="flex flex-col gap-2">
-                      <span className="text-note text-muted-foreground">{t('ticketStory.v2.question')}</span>
-                      <QuestionCard ask={ask} folderId={folder} bare />
-                    </div>
-                  )}
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={life?.state === 'working'} asking={!!ask} demo={contentOf('demo')} />
-                </div>
-              </div>
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel id="document" defaultSize="42" minSize="25" className="min-h-0 min-w-0 overflow-hidden">
-              <div className={cn('flex h-full min-h-0 flex-col border-l', glassClass)}>
-                <div className="flex h-9 shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]">
-                  {DOCS.map((d) => (
-                    <Tab key={d.id} active={side === d.id} onClick={() => setSide(d.id)}>
-                      <span>{d.name}</span>
-                    </Tab>
-                  ))}
-                </div>
-                {/* The conversation: to talk to Jarvis, or to dig; the step's subagents with its document. */}
-                <div className={cn('flex min-h-0 flex-1 flex-col', side !== 'conversation' && 'hidden')}>
-                  {/* Jarvis at work turns here, as it always did (Theo, 2026-10-20: « je trouve ça dommage »). */}
-                  {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
-                </div>
-                {/* The document alone: the subagents' work stays in the conversation, where its card opens. */}
-                {side !== 'conversation' && (
-                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-                    {side === 'changes' ? <ChangesTool cwd={cwd} /> : contentOf(side)}
+        <ComposerStatus.Provider value={null}>
+          {/* A stage, as in a game (Theo, 2026-10-20: « Jarvis élément central, la mise en avant des éléments
+              intéressants selon l'étape ; plus simple, beaucoup plus clair »): the path as the level's
+              progress at the top, Jarvis in the middle saying what it does, what waits on you as the
+              one prompt, the step's work large under it; the chat a small window at the bottom right. */}
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+            <StillMotion.Provider value>
+              <nav className="flex h-12 shrink-0 items-center gap-1 overflow-x-auto px-6 [scrollbar-width:none]">
+                {steps.map((x, k) => (
+                  <div key={x.id} className="flex shrink-0 items-center gap-1">
+                    {k > 0 && <span aria-hidden className={cn('mx-1 h-px w-8', x.state === 'pending' ? 'bg-border' : 'bg-foreground/40')} />}
+                    <button
+                      type="button"
+                      disabled={x.state === 'pending'}
+                      onClick={() => (x.id === 'pr' ? (pr ? window.open(pr.url) : undefined) : setSide(DOC_OF_STEP[x.id] ?? 'ticket'))}
+                      className={cn('flex h-7 items-center gap-1.5 px-2 text-ui outline-none hover:bg-accent disabled:pointer-events-none', x.state === 'pending' ? 'text-muted-foreground/50' : 'text-foreground')}
+                    >
+                      <StateIcon state={x.state} size={12} muted={x.state === 'pending'} />
+                      <span className={cn(x.id === live && 'font-semibold')}>{x.label}</span>
+                      {x.meta && <span className="font-mono text-note text-muted-foreground">{x.meta}</span>}
+                    </button>
                   </div>
+                ))}
+                <span className="flex-1" />
+                {/* The documents, a click away: they open over the stage, never beside it. */}
+                {DOCS.filter((d) => d.id !== 'conversation').map((d) => (
+                  <button key={d.id} type="button" onClick={() => setSide(d.id)} className="h-7 shrink-0 px-2 text-note text-muted-foreground hover:bg-accent hover:text-foreground">
+                    {d.name}
+                  </button>
+                ))}
+              </nav>
+            </StillMotion.Provider>
+
+            <div className={cn('min-h-0 flex-1 overflow-y-auto', dockOpen && 'lg:pr-[420px]')}>
+              <div className="mx-auto flex max-w-[980px] flex-col gap-8 px-8 pt-6 pb-24">
+                {/* Jarvis, and what it says. */}
+                <div className="flex items-start gap-6">
+                  <JarvisFigure mood={mood} waves={waves} agents={interrupted ? 0 : runningCards.length} />
+                  <div className="flex min-w-0 flex-1 flex-col gap-2 pt-2">
+                    <span className="flex items-center gap-2 text-note text-muted-foreground">
+                      Jarvis
+                      {!ask && !interrupted && life?.at && <RelativeTime date={life.at} />}
+                    </span>
+                    {saying && (
+                      <p className="text-[26px] leading-snug font-medium tracking-[-0.015em] text-foreground">
+                        <Inline text={saying} />
+                      </p>
+                    )}
+                    {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
+                  </div>
+                </div>
+
+                {/* The one prompt: what waits on you. A cut session is said by Jarvis above: only its button here. */}
+                {ask ? (
+                  <QuestionCard ask={ask} folderId={folder} bare />
+                ) : interrupted ? (
+                  <Button className="h-9 self-start px-4" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
+                    {t('ticketStory.v2.resume')}
+                  </Button>
+                ) : (
+                  status
                 )}
+
+                {/* The step's work, large: what's being made right now. */}
+                <LiveWork step={live} plan={plan} cwd={cwd} working={life?.state === 'working'} asking={!!ask} demo={contentOf('demo')} />
               </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </div>
-        {aside.map((x) => (
-          <ToolPortal key={x.id} id={x.id}>
-            {contentOf(x.id)}
-          </ToolPortal>
-        ))}
-      </ComposerStatus.Provider>
+            </div>
+
+            <ChatDock open={dockOpen} onToggle={() => setDockOpen(!dockOpen)}>
+              {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
+            </ChatDock>
+          </div>
+
+          <Sheet open={side !== 'conversation'} onOpenChange={(o) => !o && setSide('conversation')}>
+            <SheetContent side="right" className="flex w-[min(720px,90vw)] flex-col gap-0 p-0 sm:max-w-[min(720px,90vw)]">
+              <SheetHeader className="border-b px-5 py-3">
+                <SheetTitle className="text-page">{DOCS.find((d) => d.id === side)?.name}</SheetTitle>
+              </SheetHeader>
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{side === 'changes' ? <ChangesTool cwd={cwd} /> : side !== 'conversation' ? contentOf(side) : null}</div>
+            </SheetContent>
+          </Sheet>
+          {aside.map((x) => (
+            <ToolPortal key={x.id} id={x.id}>
+              {contentOf(x.id)}
+            </ToolPortal>
+          ))}
+        </ComposerStatus.Provider>
       </AskShownElsewhere.Provider>
     </AgentsElsewhere.Provider>
   )
@@ -846,8 +848,13 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: st
 }
 
 /** A subagent at work, in one line that moves: who, what it does right now, for how long. */
-function AgentNow({ card, chatKey, project, cwd }: { card: SubagentCard; chatKey: string; project: string; cwd: string }): React.JSX.Element {
-  const doing = useAgentNow(chatKey, project, cwd, card.callId, true)
+function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCard; chatKey: string; project: string; cwd: string; /** each new action, for Jarvis's waves */ onAction?: (id: string, kind: Category | '') => void }): React.JSX.Element {
+  const now = useAgentNow(chatKey, project, cwd, card.callId, true)
+  const doing = now.text
+  useEffect(() => {
+    if (now.id) onAction?.(now.id, now.kind)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [now.id])
   const started = Date.parse(card.startedAt)
   return (
     <div className="-mt-3 flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
@@ -929,6 +936,101 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
       ) : current ? (
         <p className="p-4 text-ui text-muted-foreground">{t('ticketStory.v2.live.deleted')}</p>
       ) : null}
+    </div>
+  )
+}
+
+/**
+ * The chat, a small window at the bottom right (Theo, 2026-10-20: « à titre informatif, pour échanger
+ * avec lui »): open, the conversation and its box; folded, one button.
+ */
+function ChatDock({ open, onToggle, children }: { open: boolean; onToggle: () => void; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className={cn('absolute right-5 bottom-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'top-16 w-[400px]' : 'h-10 w-[220px]')}>
+      <button type="button" onClick={onToggle} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-left text-ui hover:bg-accent/50">
+        <MessagesSquare className="size-3.5 text-muted-foreground" />
+        <span className="flex-1">{t('ticketStory.v2.chat')}</span>
+        <ChevronRight className={cn('size-3.5 text-muted-foreground transition-transform', open ? 'rotate-90' : '-rotate-90')} />
+      </button>
+      <div className={cn('flex min-h-0 flex-1 flex-col', !open && 'hidden')}>{children}</div>
+    </div>
+  )
+}
+
+/**
+ * Jarvis itself, in living cells (the Game of Life, Jarvis's material): it churns while it works,
+ * glows amber when it waits on you, rests when it's done.
+ */
+const WAVE: Record<string, string> = { read: 'border-etat-actif', search: 'border-etat-actif', edit: 'border-etat-succes', bash: 'border-etat-attention', web: 'border-foreground/60', jarvis: 'border-foreground/60', other: 'border-foreground/40', '': 'border-foreground/40' }
+
+function JarvisFigure({ mood, waves = [], agents = 0 }: { mood: StateName; waves?: { id: string; kind: Category | '' }[]; /** subagents at work: each a shape turning round it */ agents?: number }): React.JSX.Element {
+  const ref = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const c = ref.current
+    const g = c?.getContext('2d')
+    if (!c || !g) return
+    const N = 13
+    const SIZE = 104
+    const cell = SIZE / N
+    const dpr = window.devicePixelRatio || 1
+    c.width = SIZE * dpr
+    c.height = SIZE * dpr
+    g.scale(dpr, dpr)
+    // A glider and a blinker, reborn when the board runs dry.
+    const seed = (): Uint8Array => {
+      const a = new Uint8Array(N * N)
+      for (const [x, y] of [[1, 0], [2, 1], [0, 2], [1, 2], [2, 2], [7, 6], [8, 6], [9, 6], [5, 9], [6, 10], [4, 11], [5, 11], [6, 11]]) a[y * N + x] = 1
+      return a
+    }
+    let grid = seed()
+    const tick = (): void => {
+      const next = new Uint8Array(N * N)
+      let alive = 0
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          let n = 0
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) n += grid[((y + dy + N) % N) * N + ((x + dx + N) % N)]
+          const v = n === 3 || (n === 2 && grid[y * N + x]) ? 1 : 0
+          next[y * N + x] = v
+          alive += v
+        }
+      grid = alive < 3 ? seed() : next
+    }
+    const draw = (): void => {
+      const color = getComputedStyle(c).color
+      g.clearRect(0, 0, SIZE, SIZE)
+      for (let y = 0; y < N; y++)
+        for (let x = 0; x < N; x++) {
+          g.globalAlpha = grid[y * N + x] ? 0.95 : 0.07
+          g.fillStyle = color
+          g.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2)
+        }
+    }
+    draw()
+    if (mood !== 'active' && mood !== 'waitingOnYou') return
+    const timer = setInterval(() => {
+      tick()
+      draw()
+    }, mood === 'active' ? 160 : 420)
+    return () => clearInterval(timer)
+  }, [mood])
+  return (
+    <div className="relative size-[104px] shrink-0">
+      {/* Its waves: one per action, the tool's colour, spreading and fading. */}
+      {waves.map((w) => (
+        <span key={w.id} aria-hidden className={cn('onde pointer-events-none absolute inset-0 border', WAVE[w.kind])} />
+      ))}
+      <canvas
+        ref={ref}
+        aria-hidden
+        className={cn('relative size-[104px]', mood === 'waitingOnYou' ? 'text-etat-attention' : mood === 'active' ? 'text-etat-actif' : 'text-foreground/70')}
+      />
+      {/* Its helpers at work, turning round it. */}
+      {Array.from({ length: agents }, (_, k) => (
+        <span key={k} aria-hidden className="orbite pointer-events-none absolute top-1/2 left-1/2 -mt-[7px] -ml-[7px]" style={{ animationDelay: `${-(9 / Math.max(agents, 1)) * k}s` }}>
+          <StateIcon state="active" size={14} />
+        </span>
+      ))}
     </div>
   )
 }
