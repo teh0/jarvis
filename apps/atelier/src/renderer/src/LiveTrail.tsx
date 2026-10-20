@@ -4,6 +4,8 @@ import type { TrailEvent, TrailHunk } from '../../shared/trail'
 import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
 import { cardClass } from '@/components/ui/card'
+import { useNow } from './useSessionThread'
+import { formatDuration } from '../../shared/format'
 
 /**
  * What a ticket's sessions read, write and run, as they do it (main/trail.ts): the whole trail at opening,
@@ -197,5 +199,37 @@ export function LiveTerminal({ events, since, fill = false }: { events: TrailEve
         <div ref={end} />
       </div>
     </div>
+  )
+}
+
+/**
+ * What I'm doing this very moment, in words, under the page's title (Theo, 2026-10-20: « la seule chose qui
+ * bouge, c'est le terminal ; aucune explication avec des mots »): the command running and for how long,
+ * the file being written or read. Only while I work; my own sentence above changes once a task.
+ */
+export function NowLine({ events, cwd, working }: { events: TrailEvent[]; cwd: string; working: boolean }): React.JSX.Element | null {
+  const now = useNow(working)
+  if (!working) return null
+  // The latest thing in the project: a command that hasn't ended yet comes first.
+  const running = [...events].reverse().find((e) => e.kind === 'command' && e.state === 'running' && !events.some((x) => x.kind === 'command' && x.id === e.id && x.state !== 'running'))
+  const last = running ?? [...events].reverse().find((e) => e.kind !== 'command' || e.state === 'running')
+  if (!last) return null
+  const name = (f: string): string => relativeTo(cwd, f).split('/').pop() ?? f
+  const command = (c: string): string => {
+    const line = c.split('\n')[0].replace(/^cd [^&;]+(&&|;)\s*/, '').trim()
+    return line.length > 70 ? `${line.slice(0, 69)}…` : line
+  }
+  const text =
+    last.kind === 'command'
+      ? t('ticketStory.v3.now.running', { what: command(last.command ?? '') })
+      : last.kind === 'edit'
+        ? t('ticketStory.v3.now.writing', { what: name(last.file) })
+        : t('ticketStory.v3.now.reading', { what: name(last.file) })
+  return (
+    <p className="flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
+      <StateIcon state="active" size={10} />
+      <span className="min-w-0 truncate font-mono text-note">{text}</span>
+      <span className="shrink-0 font-mono text-note tabular-nums">· {formatDuration(now - last.at)}</span>
+    </p>
   )
 }

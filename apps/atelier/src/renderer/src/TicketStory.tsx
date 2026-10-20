@@ -13,7 +13,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sh
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { cardClass, glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork, useAgentNow, type Category } from './ChatThread'
-import { LiveEdits, LiveTerminal, useTrail } from './LiveTrail'
+import { LiveEdits, LiveTerminal, NowLine, useTrail } from './LiveTrail'
 import { PlanFocus } from './PlanView'
 import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
@@ -806,6 +806,8 @@ function TicketPage({
                       <Inline text={saying} />
                     </h2>
                   )}
+                  {/* What I'm doing this very moment, in words (LiveTrail.tsx). */}
+                  <NowLine events={trail} cwd={cwd} working={working} />
                   {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
                 </div>
                 {/* The one prompt: what waits on you. */}
