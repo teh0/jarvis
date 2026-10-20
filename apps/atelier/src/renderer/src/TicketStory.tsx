@@ -735,6 +735,7 @@ function TicketPage({
                   {life?.note && !interrupted && (
                     <div className="flex flex-col gap-1.5">
                       <span className="flex items-center gap-2 text-note text-muted-foreground">
+                        {life.state === 'working' && <StateIcon state="active" size={12} />}
                         {t('ticketStory.v2.now')}
                         {/* Its age: a sentence left behind shows it, instead of passing for the present. */}
                         {life.at && <RelativeTime date={life.at} />}
@@ -767,9 +768,8 @@ function TicketPage({
                 </div>
                 {/* The conversation: to talk to Jarvis, or to dig; the step's subagents with its document. */}
                 <div className={cn('flex min-h-0 flex-1 flex-col', side !== 'conversation' && 'hidden')}>
-                  <StillMotion.Provider value>
-                    {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
-                  </StillMotion.Provider>
+                  {/* Jarvis at work turns here, as it always did (Theo, 2026-10-20: « je trouve ça dommage »). */}
+                  {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
                 </div>
                 {/* The document alone: the subagents' work stays in the conversation, where its card opens. */}
                 {side !== 'conversation' && (
