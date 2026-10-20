@@ -705,7 +705,9 @@ a .mot { display: inline; }
 .montee-reste { background-image: linear-gradient(to top, color-mix(in oklab, var(--foreground) 28%, transparent) 2px, transparent 2px); background-size: 1px 8px; }
 @keyframes montee-pouls { from { transform: scale(1); opacity: 0.45; } to { transform: scale(4); opacity: 0; } }
 .montee-pouls { animation: montee-pouls 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) infinite; }
-@media (prefers-reduced-motion: reduce) { .montee-fait, .montee-pouls { animation: none; } }
+@keyframes montee-encoche { from { opacity: 0; transform: scaleX(0); } }
+.montee-encoche { animation: montee-encoche 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .montee-fait, .montee-pouls, .montee-encoche { animation: none; } }
 
 /* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
    coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;

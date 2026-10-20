@@ -943,19 +943,10 @@ const GAP = 200
  * way left. The view rides up with me. A landing reached opens its document.
  */
 function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; working: boolean; trails: Record<string, TrailStep[]>; onOpen: (x: Landing) => void }): React.JSX.Element {
-  const box = useRef<HTMLDivElement>(null)
-  const [height, setHeight] = useState(0)
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const watch = new ResizeObserver(() => setHeight(el.clientHeight))
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [])
   const n = landings.length
   const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
   const notches = landings.map((x, k) => {
-    const steps = (x.cards ?? []).flatMap((c) => trails[c.callId] ?? [])
+    const steps = (x.cards ?? []).flatMap((c) => (trails[c.callId] ?? []).map((s, j) => ({ ...s, key: `${c.callId}:${j}` })))
     const room = GAP - 34
     const step = steps.length ? Math.min(9, room / steps.length) : 0
     return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
@@ -964,28 +955,65 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
   const cur = open < 0 ? n - 1 : open
   const head =
     open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches[cur].at(-1)?.at ?? 0) + 10) : y(cur)
-  // The camera: me two fifths down, the way done under me, the landings ahead above.
   const top = y(n - 1) + GAP / 2
-  const offset = Math.max(0, head - height * 0.6)
+
+  // The motion, frame by frame as in the mock-up (Theo: « la smoothitude »): the line's end glides to where
+  // I am, creeping on slowly between two things I do (never past the next landing); the view follows it.
+  const box = useRef<HTMLDivElement>(null)
+  const inner = useRef<HTMLDivElement>(null)
+  const done = useRef<HTMLSpanElement>(null)
+  const rest = useRef<HTMLSpanElement>(null)
+  const cell = useRef<HTMLSpanElement>(null)
+  const target = useRef({ head, working, cap: y(cur) - 10 })
+  target.current = { head, working, cap: y(cur) - 10 }
+  useEffect(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let frame = 0
+    let before = performance.now()
+    let shown = 0
+    let offset = 0
+    let creep = 0
+    let from = target.current.head
+    const tick = (now: number): void => {
+      const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
+      before = now
+      const t = target.current
+      if (t.head !== from) {
+        creep = 0
+        from = t.head
+      }
+      if (t.working && !still) creep = Math.min(22, creep + dt * 1.2)
+      const want = t.working ? Math.min(t.cap, t.head + creep) : t.head
+      shown += (want - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
+      const height = box.current?.clientHeight ?? 0
+      offset += (Math.max(0, shown - height * 0.6) - offset) * (still ? 1 : 1 - Math.exp(-dt * 1.8))
+      if (inner.current) inner.current.style.transform = `translateY(${offset}px)`
+      if (done.current) done.current.style.height = `${shown}px`
+      if (rest.current) rest.current.style.bottom = `${shown}px`
+      if (cell.current) cell.current.style.bottom = `${shown}px`
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
   return (
     <div ref={box} className="absolute inset-y-0 left-0 w-1/2 overflow-hidden">
-      <div className="absolute inset-x-0 bottom-0 transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ height: top, transform: `translateY(${offset}px)` }}>
+      <div ref={inner} className="absolute inset-x-0 bottom-0" style={{ height: top }}>
         <div className="absolute inset-y-0 right-0 w-px">
-          <span className="montee-fait absolute inset-x-0 bottom-0" style={{ height: head }} />
-          <span className="montee-reste absolute inset-x-0 top-0" style={{ bottom: head }} />
-          {notches.flat().map((s, j) => (
+          <span ref={done} className="montee-fait absolute inset-x-0 bottom-0" />
+          <span ref={rest} className="montee-reste absolute inset-x-0 top-0" />
+          {notches.flat().map((s) => (
             <span
-              key={j}
+              key={s.key}
               title={s.file}
-              className={cn('absolute left-1/2 h-px -translate-x-1/2', s.kind === 'edit' ? 'w-4 bg-etat-succes' : 'w-2 bg-etat-actif/80')}
+              className={cn('montee-encoche absolute left-1/2 h-px -translate-x-1/2', s.kind === 'edit' ? 'w-4 bg-etat-succes' : 'w-2 bg-etat-actif/80')}
               style={{ bottom: s.at }}
             />
           ))}
-          {working && (
-            <span className="absolute left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 bg-foreground shadow-[0_0_10px_white]" style={{ bottom: head }}>
-              <span className="montee-pouls absolute inset-0 border border-foreground/60" />
-            </span>
-          )}
+          <span ref={cell} className={cn('absolute left-1/2 size-1.5 -translate-x-1/2 translate-y-1/2 bg-foreground shadow-[0_0_10px_white] transition-opacity duration-500', !working && 'opacity-0')}>
+            <span className="montee-pouls absolute inset-0 border border-foreground/60" />
+          </span>
         </div>
         {landings.map((x, k) => (
           <button
@@ -1000,7 +1028,7 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
               <StateIcon state={x.state} size={11} muted={x.state === 'pending'} />
             </span>
             <span className="flex min-w-0 flex-col items-end">
-              <span className={cn('text-ui', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
+              <span className={cn('text-ui transition-colors duration-700', x.state === 'pending' ? 'text-muted-foreground/60' : 'text-foreground group-hover:underline', k === cur && 'font-semibold')}>{x.label}</span>
               {x.detail && <span className="max-w-full truncate text-note text-muted-foreground">{x.detail}</span>}
             </span>
           </button>
