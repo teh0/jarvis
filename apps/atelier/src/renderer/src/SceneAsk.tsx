@@ -11,6 +11,7 @@ import StackLogo, { hasLogo } from './StackLogo'
 import LinkField from './LinkField'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
+import { ChevronRight } from '@/components/design/icons'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -148,14 +149,24 @@ export default function SceneAsk({
         )}
         {rest && (
           <>
+            {/* The detail behind a clear opener (Theo, 2026-10-20: « mieux afficher Lire le détail »): an arrow that
+                turns, and once open, the detail in a panel of its own. */}
+            <button
+              type="button"
+              aria-expanded={detail}
+              onClick={() => setDetail(!detail)}
+              className="group/detail flex items-center gap-1.5 self-start text-ui text-foreground/75 hover:text-foreground"
+            >
+              <ChevronRight className={cn('size-3.5 transition-transform duration-200', detail && 'rotate-90')} />
+              <span className="underline decoration-foreground/25 underline-offset-4 group-hover/detail:decoration-foreground/60">
+                {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
+              </span>
+            </button>
             {detail && (
-              <div className="prose prose-sm max-w-none text-[14px] text-muted-foreground dark:prose-invert">
+              <div className="anim-arrive prose prose-sm max-w-none bg-foreground/[0.04] px-4 py-3 text-[14px] text-muted-foreground dark:prose-invert">
                 <Markdown remarkPlugins={[remarkGfm]}>{rest}</Markdown>
               </div>
             )}
-            <button type="button" onClick={() => setDetail(!detail)} className="self-start text-note text-muted-foreground hover:text-foreground">
-              {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
-            </button>
           </>
         )}
       </div>

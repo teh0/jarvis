@@ -1432,7 +1432,7 @@ function Scene({
             {askElsewhere && ask && <div className="mt-2"><AskBlock ask={ask} /></div>}
             {[...(ask && !askElsewhere ? [ask] : []), ...kept].map((a) => (
               // Framed and lit in the colour of what waits on you: it stands apart from what was said.
-              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-4 border border-l-2 border-etat-attention/25 border-l-etat-attention bg-etat-attention-fond/40 px-5 py-4">
+              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-4 border border-etat-attention/30 bg-etat-attention-fond/40 px-5 py-4">
                 {/* I ask it myself (Theo, 2026-10-20: « qu'on ait l'impression que Jarvis nous pose des questions »): my
                     words on its first line, its subject beside them. */}
                 <QuestionCard ask={a} folderId={folder} bare ownElsewhere voice={t('chatView.scene.asks')} />
