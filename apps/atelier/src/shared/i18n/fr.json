@@ -1762,6 +1762,7 @@
   "footer": {
     "planTitle": "Ton forfait Claude : ce qui est utilisé de chaque fenêtre, et quand elle repart à zéro",
     "planUnavailable": "forfait indisponible",
+    "used": "{{percent}} % utilisé",
     "windowTitle": "{{name}} : {{percent}} % utilisé, repart à zéro dans {{reset}}",
     "session": "Session",
     "week": "Semaine",

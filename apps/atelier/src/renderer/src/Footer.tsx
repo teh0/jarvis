@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Box, Check, Cpu, Factory, ListTodo, MessagesSquare, Plus, Rocket, SquareTerminal, X } from '@/components/design/icons'
-import { Progress } from '@/components/ui/progress'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -39,20 +38,21 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
   return (
     <footer className="flex h-8 shrink-0 items-center gap-5 overflow-hidden whitespace-nowrap border-t bg-surface-cadre px-3 text-note text-muted-foreground">
       <Accounts onChanged={read} />
-      {d.plan.length === 0 ? (
-        <span>{t('footer.planUnavailable')}</span>
-      ) : (
-        d.plan.map((w) => (
-          <span key={`${w.kind}:${w.label}`} className="flex shrink-0 items-center gap-2" title={t('footer.windowTitle', { name: nameOf(w), percent: w.percent, reset: resetIn(w.resetsAt) })}>
-            <span className="text-foreground/80">{nameOf(w)}</span>
-            <Progress value={Math.max(2, w.percent)} tone={w.severity === 'critical' ? 'danger' : w.severity === 'warning' ? 'attention' : 'neutral'} size="md" className="w-16" />
-            <span className={cn('font-mono tabular-nums', w.severity === 'critical' ? 'text-etat-danger-texte' : w.severity === 'warning' ? 'text-etat-attention-texte' : 'text-foreground/80')}>
-              {w.percent} %
-            </span>
+      {/* The week alone, as Orca shows it (Theo, 2026-10-20: « réduire les infos ») — the five hours and
+          Fable stay a hover away. */}
+      {(() => {
+        const w = d.plan.find((x) => x.kind === 'weekly_all')
+        if (!w) return <span>{t('footer.planUnavailable')}</span>
+        return (
+          <span
+            className={cn('flex shrink-0 items-center gap-1.5', w.severity === 'critical' ? 'text-etat-danger-texte' : w.severity === 'warning' ? 'text-etat-attention-texte' : '')}
+            title={d.plan.map((x) => t('footer.windowTitle', { name: nameOf(x), percent: x.percent, reset: resetIn(x.resetsAt) })).join('\n')}
+          >
+            <span className={cn('font-mono tabular-nums', w.severity !== 'critical' && w.severity !== 'warning' && 'text-foreground/80')}>{t('footer.used', { percent: w.percent })}</span>
             {w.resetsAt && <span className="font-mono tabular-nums">{resetIn(w.resetsAt)}</span>}
           </span>
-        ))
-      )}
+        )
+      })()}
       <span className="flex-1" />
       {/* The music, with the rest of what runs beside the work (Theo, 2026-10-18: « elle y sera mieux »). */}
       <MiniPlayer side="top" />
