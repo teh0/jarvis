@@ -51,7 +51,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `to-ticket` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : le ticket écrit en anglais) | 2026-10-17 |
 | `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
 | `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-17 |
-| `tdd` | 2/3 après « la commande la plus étroite, la large une fois avant le commit » : l'échec, un agent qui n'a lancé aucun test et a écrit l'inverse dans son rapport | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-20 |
+| `tdd` | 2/2 après « une limite à chaque lancement : un test muet est bloqué, pas lent » (2/3 avant, à « la commande la plus étroite ») | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-20 |
 | `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-17 |
 | `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
 | `factory` (avec les outils Jarvis, fixtures `brew` et `brew-running`) | 5/5 | 0/4 (sans le skill : pas de carte, pas de fusion, une 3e tentative, rien de commité) ; le cas 5 (ticket muet renvoyé avec un message) ne départage pas encore | 2026-10-18 |

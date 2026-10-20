@@ -15,6 +15,8 @@ Nobody answers your questions mid-way.
 
 - **The test comes first.** Code written before its test gets deleted; start from the test.
 - **"Passes" means a command you ran in this session and read.** Not "should pass", not an earlier run.
+- **Each run gets a limit a little over its usual time.** A test silent past it is stuck, not slow:
+  find why before running it again.
 - **Only the behaviour the test asks for.** An option "for later", tidying code the task doesn't
   touch, tests for untested neighbours: each is another task.
 - **The plan decides behaviour**: its names and values are the test's. When nothing settles what the
