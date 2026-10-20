@@ -618,7 +618,7 @@ function TicketPage({
   const firstOpen = tasks.findIndex((x) => x.state !== 'done')
   // A task's subagents: those that name it (« Tâche 2 »), the others with the task at hand.
   const taskOfCard = (c: SubagentCard): number => Number(/(?:t[âa]che|task)\s*(\d+)/i.exec(`${c.description} ${c.name}`)?.[1] ?? (tasks[firstOpen < 0 ? tasks.length - 1 : firstOpen]?.n ?? 0))
-  const landings: Landing[] = [
+  const climbed: Landing[] = [
     ...phases.flatMap((p): Landing[] =>
       p.step === 'implement' && tasks.length
         ? tasks.map((x, k) => ({
@@ -647,11 +647,21 @@ function TicketPage({
     ),
     { id: 'pr', label: 'PR', detail: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '', state: prState, url: pr?.url },
   ]
+  // A landing under one that's done is done too, whatever the thread says: a thread read short (Jarvis just
+  // restarted) never sends the line back to the plan under four ticked tasks (Theo, 2026-10-20).
+  const lastDone = climbed.map((x) => x.state === 'done').lastIndexOf(true)
+  const landings = climbed.map((x, k): Landing => (k < lastDone && x.state !== 'done' && x.state !== 'error' ? { ...x, state: 'done' } : x))
   // The step at work: its work shows, live, in the story; a click on the path opens a document on the side.
-  const live = phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan'
+  const open = landings.findIndex((x) => x.state !== 'done')
+  // The landing at hand, where the line stands: the first not done once begun, else the last one done.
+  const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
+  const here = landings[at]
+  // The live view follows the landing at hand, so it never tells another story than the line.
+  const live = here.id.startsWith('task-') ? 'implement' : here.id.startsWith('demo') ? 'demo' : here.id !== 'pr' ? here.id : (phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan')
   const [side, setSide] = useState<Doc | 'conversation'>('conversation')
   // The subagents at work in the step at hand: the newest launches, those whose end hasn't come.
-  const runningCards = (phases.find((p) => p.step === live)?.cards ?? []).filter((c) => c.endedAt === null).slice(-2)
+  // Its subagents at work, only while the session works: a stopped one has none, whatever its thread says.
+  const runningCards = life?.state === 'working' && !interrupted ? (phases.find((p) => p.step === live)?.cards ?? []).filter((c) => c.endedAt === null).slice(-2) : []
 
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
@@ -757,10 +767,6 @@ function TicketPage({
   const { events: trail, since } = useTrail(folder)
   const steps = stepsByLanding(landings, trail, cwd)
   const chatWidth = useChatWidth()
-  const open = landings.findIndex((x) => x.state !== 'done')
-  // The landing at hand, where the line stands: the first not done once begun, else the last one done.
-  const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
-  const here = landings[at]
 
   return (
     <AgentsElsewhere.Provider value={null}>
@@ -1146,7 +1152,8 @@ function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { l
         if (ly < -40 || ly > h + 40) return
         const leaving = Math.max(0, Math.min(1, (floor - ly) / 90))
         if (leaving <= 0) return
-        const reached = x.state === 'done' || x.state === 'error'
+        // Behind the landing at hand only: one above it never gets its level, done or not.
+        const reached = k < t.cur && (x.state === 'done' || x.state === 'error')
         const here = k === t.cur
         const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
         // Its level across the page only once it's the landing at hand and the line has reached it, or
