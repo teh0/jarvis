@@ -11,10 +11,11 @@ import { ArrowLeftRight, ChevronRight, CirclePlay, GitCompare, Columns2, FileTex
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ComposerStatus, SubagentWork, useAgentNow, useTrails, type Category, type TrailStep } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ComposerStatus, SubagentWork, useAgentNow, type Category, type TrailStep } from './ChatThread'
+import { LiveEdits, LiveTerminal, relativeTo, useTrail } from './LiveTrail'
+import type { TrailEvent } from '../../shared/trail'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
-import type { ChangedFile } from '../../shared/types'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -716,12 +717,17 @@ function TicketPage({
   const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
   // The ticket's documents go in its top bar (TicketCapture leaves them a place): they're the ticket's, not a landing's.
   const [docsSlot, setDocsSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => setDocsSlot(document.getElementById('ticket-docs')), [])
+  useEffect(() => {
+    setDocsSlot(document.getElementById('ticket-docs'))
+  }, [])
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
-  const trails = useTrails(chatKey, project, cwd, landings.flatMap((x) => x.cards ?? []))
+  // What my sessions read, write and run, as it happens (LiveTrail.tsx): the notches on the way, the code, the terminal.
+  const { events: trail, since } = useTrail(folder)
+  const steps = stepsByLanding(landings, trail, cwd)
+  const chatWidth = useChatWidth()
   const open = landings.findIndex((x) => x.state !== 'done')
   // The landing at hand, where the line stands: the first not done once begun, else the last one done.
   const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
@@ -736,9 +742,9 @@ function TicketPage({
               way, the view riding up with me; on its right, what waits on you and the landing's work as
               it's made; the conversation on the left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
-            <Climb landings={landings} working={working} trails={trails} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
-            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: LINE_X + 40 }}>
-              <div className="flex max-w-[860px] flex-col gap-4 pt-6 pr-8 pb-24">
+            <Climb landings={landings} working={working} steps={steps} lineX={lineXOf(chatWidth)} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
+            <div className="absolute inset-y-0 right-0 overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
+              <div className="flex h-full min-h-[640px] max-w-[860px] flex-col gap-4 pt-6 pr-36 pb-6">
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
                 <div className="flex flex-col gap-2">
@@ -766,11 +772,15 @@ function TicketPage({
                   status
                 )}
                 {/* The landing's work, large: what's being made right now. */}
-                <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} />
+                {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} trail={trail} since={since} />
+                </div>
+                <LiveTerminal events={trail} since={since} />
               </div>
             </div>
             {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
-            <div style={{ width: CHAT_WIDTH }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
+            <div style={{ width: chatWidth }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[13px]! [&_.prose]:leading-[1.55]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
               <ChatNarrow.Provider value>
                 <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
               </ChatNarrow.Provider>
@@ -814,11 +824,11 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
   if (step === 'plan')
     return (
-      <section className="flex flex-col gap-2">
+      <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
         <span className="text-note text-muted-foreground">{asking ? t('ticketStory.v2.live.planReady') : t('ticketStory.v2.live.plan')}</span>
         {!asking && <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>}
         {tasks.length === 0 ? (
@@ -839,16 +849,16 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: st
     )
   if (step === 'implement' || step === 'review')
     return (
-      <section className="flex flex-col gap-2">
+      <section className="flex min-h-0 flex-1 flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-        <LiveCode cwd={cwd} working={working} />
+        <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
       </section>
     )
   if (step === 'demo')
     return (
-      <section className="flex flex-col gap-2">
+      <section className="flex min-h-0 flex-1 flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
-        <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>{demo}</div>
+        <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>
       </section>
     )
   return null
@@ -873,91 +883,6 @@ function AgentNow({ card, chatKey, project, cwd, onAction }: { card: SubagentCar
   )
 }
 
-/**
- * The code as it's written (Theo, 2026-10-20: « une fenêtre de fichier avec les modifs faites en live,
- * un effet waouh »): one editor window on the file the session touched last, its new lines lighting up
- * as they come; the files touched before, tabs above it. The whole tree stays in Modifs, on the side.
- */
-function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JSX.Element {
-  type Touched = { path: string; kind: 'U' | 'M' | 'D'; plus: number; minus: number; loose: boolean }
-  const [touched, setTouched] = useState<Touched[]>([])
-  const [pinned, setPinned] = useState<string | null>(null)
-  const seen = useRef<Map<string, string> | null>(null)
-  useEffect(() => {
-    seen.current = null
-    const read = (): void =>
-      void window.atelier.repoBranchDiff(cwd).then((x) => {
-        if (!x) return
-        const loose = new Set(x.uncommitted.map((f) => f.path))
-        const all = new Map<string, ChangedFile>()
-        for (const f of [...x.files, ...x.uncommitted]) all.set(f.path, f)
-        const now = new Map([...all.values()].map((f) => [f.path, `${f.status}:${f.additions}:${f.deletions}`]))
-        const before = seen.current
-        seen.current = now
-        // At first, what's lying around uncommitted is what's being written.
-        const moved = [...all.values()].filter((f) => (before ? before.get(f.path) !== now.get(f.path) : loose.has(f.path)))
-        if (moved.length === 0) return
-        setTouched((list) => {
-          const fresh = moved.map((f): Touched => ({ path: f.path, kind: f.status === 'D' ? 'D' : before?.has(f.path) || f.status === 'M' ? 'M' : 'U', plus: f.additions, minus: f.deletions, loose: loose.has(f.path) }))
-          return [...fresh, ...list.filter((x) => !fresh.some((y) => y.path === x.path))].slice(0, 8)
-        })
-      })
-    read()
-    const timer = setInterval(read, working ? 1500 : 4000)
-    return () => clearInterval(timer)
-  }, [cwd, working])
-  const current = touched.find((x) => x.path === pinned) ?? touched[0]
-  return (
-    <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>
-      {/* The files touched, the latest first: tabs, as in an editor; at the right, out of their scroll so it
-          never slides away, whether it follows the file being written or one picked (Theo, 2026-10-20: « je ne
-          peux plus suivre les fichiers en train d'être modifiés »). */}
-      <div className="flex h-9 shrink-0 items-stretch border-b">
-        <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
-          {touched.length === 0 && (
-            <span className="flex items-center gap-2 px-3 text-note text-muted-foreground">
-              {working && <StateIcon state="active" size={10} />}
-              {t('ticketStory.v2.live.waitingFirst')}
-            </span>
-          )}
-          {touched.map((x) => (
-            <button
-              key={x.path}
-              type="button"
-              title={x.path}
-              onClick={() => setPinned(x.path === pinned ? null : x.path)}
-              className={cn('flex shrink-0 items-center gap-1.5 border-r px-3 text-note', x.path === current?.path ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
-            >
-              {x.path === touched[0]?.path && working && <StateIcon state="active" size={9} />}
-              <span className={cn(x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte line-through' : '')}>{x.path.split('/').pop()}</span>
-              <span className="font-mono tabular-nums">
-                <span className="text-diff-ajout-texte">+{x.plus}</span> <span className="text-diff-retrait-texte">−{x.minus}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {touched.length > 0 &&
-          (pinned ? (
-            <button type="button" onClick={() => setPinned(null)} className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note font-medium text-foreground hover:bg-accent">
-              {working && <StateIcon state="active" size={9} />}
-              {t('ticketStory.v2.live.backToLive')}
-            </button>
-          ) : (
-            <span className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note text-muted-foreground">
-              {working && <StateIcon state="active" size={9} />}
-              {t('ticketStory.v2.live.following')}
-            </span>
-          ))}
-      </div>
-      {current && current.kind !== 'D' ? (
-        <FileReader key={current.path} cwd={cwd} path={current.path} against={current.loose ? 'travail' : 'branche'} live={working} />
-      ) : current ? (
-        <p className="p-4 text-ui text-muted-foreground">{t('ticketStory.v2.live.deleted')}</p>
-      ) : null}
-    </div>
-  )
-}
-
 type Landing = { id: string; label: string; detail?: string; state: StateName; doc?: Doc; url?: string; cards?: SubagentCard[] }
 
 /** Between two landings, as in the mock-up (Theo: « plus espacé, ça donne l'impression d'un plus grand chemin »). */
@@ -966,8 +891,40 @@ const DOC_ICON: Record<Doc, typeof FileText> = { ticket: FileText, plan: ListTod
 
 const GAP = 460
 /** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
-const CHAT_WIDTH = 400
-const LINE_X = 16 + CHAT_WIDTH + 112
+const lineXOf = (chatWidth: number): number => 16 + chatWidth + 112
+
+/** The conversation's width with the screen (Theo, 2026-10-20: « augmente la taille du chat en fonction de l'écran »): 400 px to 600. */
+function useChatWidth(): number {
+  const of = (): number => Math.round(Math.min(600, Math.max(400, window.innerWidth * 0.27)))
+  const [w, setW] = useState(of)
+  useEffect(() => {
+    const on = (): void => setW(of())
+    window.addEventListener('resize', on)
+    return () => window.removeEventListener('resize', on)
+  }, [])
+  return w
+}
+
+/**
+ * Each landing's reads and writes, for its notches: a subagent's go to the landing that started it, the
+ * session's own to the landing at work at that time (the last whose first subagent had started).
+ */
+function stepsByLanding(landings: Landing[], trail: TrailEvent[], cwd: string): Record<string, TrailStep[]> {
+  const byCall = new Map<string, string>()
+  const starts: { id: string; at: number }[] = []
+  for (const x of landings) {
+    for (const c of x.cards ?? []) byCall.set(c.callId, x.id)
+    const first = Math.min(...(x.cards ?? []).map((c) => Date.parse(c.startedAt)).filter((n) => !Number.isNaN(n)))
+    if (Number.isFinite(first)) starts.push({ id: x.id, at: first })
+  }
+  const out: Record<string, TrailStep[]> = {}
+  for (const e of trail) {
+    if (e.kind === 'command') continue
+    const id = byCall.get(e.call) ?? starts.filter((x) => x.at <= e.at).at(-1)?.id ?? landings[0]?.id
+    if (id) (out[id] ??= []).push({ kind: e.kind, file: relativeTo(cwd, e.file) })
+  }
+  return out
+}
 
 /**
  * The climb, drawn as in the mock-up (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui
@@ -978,11 +935,11 @@ const LINE_X = 16 + CHAT_WIDTH + 112
  * slow pulse while I work, gliding on, creeping between two things I do. The view rides up with me. A
  * landing's name, once reached, opens its document.
  */
-function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; working: boolean; trails: Record<string, TrailStep[]>; onOpen: (x: Landing) => void }): React.JSX.Element {
+function Climb({ landings, working, steps: stepsOf, lineX: lineAt, onOpen }: { landings: Landing[]; working: boolean; steps: Record<string, TrailStep[]>; lineX: number; onOpen: (x: Landing) => void }): React.JSX.Element {
   const n = landings.length
   const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
   const notches = landings.flatMap((x, k) => {
-    const steps = (x.cards ?? []).flatMap((c) => (trails[c.callId] ?? []).map((s, j) => ({ ...s, key: `${c.callId}:${j}` })))
+    const steps = (stepsOf[x.id] ?? []).map((s, j) => ({ ...s, key: `${x.id}:${j}` }))
     const step = steps.length ? Math.min(9, (GAP - 34) / steps.length) : 0
     return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
   })
@@ -992,8 +949,8 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
   // plan ? »): on it as soon as it's begun, its reads and writes the way up below; while the next one waits,
   // on the last one done.
   const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : y(cur)
-  const target = useRef({ landings, notches, head, working, cur })
-  target.current = { landings, notches, head, working, cur }
+  const target = useRef({ landings, notches, head, working, cur, lineAt })
+  target.current = { landings, notches, head, working, cur, lineAt }
   const canvas = useRef<HTMLCanvasElement>(null)
   // The landings gone by at the bottom: they leave the line for the timeline at the bottom right.
   const [gone, setGone] = useState(0)
@@ -1036,7 +993,7 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
       // the terrain behind (Theo: « c'est le jalon qui vient à elle, mais ça donne le sentiment que c'est la ligne qui bouge »).
       offset = shown - h * 0.38
       shadeScroll.y = -offset
-      const lineX = LINE_X + 0.5
+      const lineX = t.lineAt + 0.5
       const SY = (wy: number): number => h - wy + offset
       const nl = t.landings.length
       // Landings: a level across, a small square on the line, the name on the left.

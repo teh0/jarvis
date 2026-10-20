@@ -780,3 +780,22 @@ a .mot { display: inline; }
   mix-blend-mode: multiply;
   filter: saturate(5.355) brightness(0.78);
 }
+
+/* Le code qui s'écrit, ligne à ligne (LiveTrail.tsx) : ce qui part rougit puis se replie, ce qui vient se tape
+   de gauche à droite puis garde un vert qui s'éteint. Les lignes passent l'une après l'autre (animation-delay). */
+@keyframes ligne-part {
+  0%, 45% { height: 20px; opacity: 1; }
+  100% { height: 0; opacity: 0; }
+}
+.ligne-part { animation: ligne-part 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes ligne-vient {
+  0% { height: 0; clip-path: inset(0 100% 0 0); }
+  30% { height: 20px; clip-path: inset(0 100% 0 0); }
+  100% { height: 20px; clip-path: inset(0 0 0 0); }
+}
+.ligne-vient { animation: ligne-vient 0.7s steps(24, end) both; }
+@keyframes curseur-terminal { 50% { opacity: 0; } }
+.curseur-terminal { animation: curseur-terminal 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ligne-part, .ligne-vient, .curseur-terminal { animation: none; }
+}

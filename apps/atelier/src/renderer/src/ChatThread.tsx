@@ -716,43 +716,6 @@ export function useAgentNow(chatKey: string, project: string, cwd: string, callI
 export type TrailStep = { kind: 'read' | 'edit'; file: string }
 
 /**
- * What subagents read and wrote, call by call, from their transcripts: the notches of a ticket's climb.
- * Those at work are read again every few seconds; a finished one once.
- */
-export function useTrails(chatKey: string, project: string, cwd: string, cards: { callId: string; endedAt: string | null }[]): Record<string, TrailStep[]> {
-  const [trails, setTrails] = useState<Record<string, TrailStep[]>>({})
-  const settled = useRef(new Set<string>())
-  const sig = cards.map((c) => `${c.callId}:${c.endedAt ? 1 : 0}`).join(',')
-  useEffect(() => {
-    if (typeof window.atelier.chat.agent !== 'function') return
-    let alive = true
-    const read = (): void => {
-      for (const c of cards) {
-        if (!c.callId || settled.current.has(c.callId)) continue
-        const finished = c.endedAt !== null
-        void window.atelier.chat.agent(chatKey, c.callId, project).then((records) => {
-          if (!alive || records.length === 0) return
-          const trail = [...chatOf(records).calls.values()].flatMap((x): TrailStep[] => {
-            const kind = categoryOf(x.name)
-            return kind === 'read' || kind === 'edit' ? [{ kind, file: targetOf(x, cwd) }] : []
-          })
-          if (finished) settled.current.add(c.callId)
-          setTrails((t) => ({ ...t, [c.callId]: trail }))
-        })
-      }
-    }
-    read()
-    const timer = setInterval(read, 2500)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sig, chatKey, project, cwd])
-  return trails
-}
-
-/**
  * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
  * Progression, under its phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »).
  */
