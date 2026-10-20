@@ -715,7 +715,6 @@ function TicketPage({
   const mood: StateName = interrupted || ask || box ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou' })
-  const [dockOpen, setDockOpen] = useState(true)
   const trails = useTrails(chatKey, project, cwd, landings.flatMap((x) => x.cards ?? []))
   const open = landings.findIndex((x) => x.state !== 'done')
   const here = landings[open < 0 ? landings.length - 1 : open]
@@ -727,7 +726,7 @@ function TicketPage({
           {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
               line rising through the page, one landing per step, a notch per file read or written on the
               way, the view riding up with me; on its right, what waits on you and the landing's work as
-              it's made; the conversation at the bottom left, what I'm doing at its head. */}
+              it's made; the conversation on the left, what I'm doing at its head. */}
           <div className="relative z-10 min-h-0 flex-1">
             <Climb landings={landings} working={working} trails={trails} onOpen={(x) => (x.url ? window.open(x.url) : x.doc && setSide(x.doc))} />
             <div className="absolute inset-y-0 right-0 left-1/2 overflow-y-auto">
@@ -758,24 +757,20 @@ function TicketPage({
                 <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} />
               </div>
             </div>
-            <ChatDock
-              open={dockOpen}
-              onToggle={() => setDockOpen(!dockOpen)}
-              head={
-                <div className="flex flex-col gap-1.5">
-                  {saying && (
-                    <p className="text-lecture leading-snug font-medium text-foreground">
-                      <Inline text={saying} />
-                    </p>
-                  )}
-                  {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
-                  {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="text-note text-muted-foreground" />}
-                </div>
-              }
-              folded={saying}
-            >
-              {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}
-            </ChatDock>
+            {/* The conversation, a free column on the left (Theo: « ne pas la containeriser, on gagnera en
+                légèreté »): what I'm doing at its head, the thread under it, up to the landings' names. */}
+            <div className="absolute inset-y-0 left-0 flex w-[max(320px,calc(50%-250px))] flex-col">
+              <div className="flex shrink-0 flex-col gap-1.5 px-6 pt-6 pb-4">
+                {saying && (
+                  <p className="text-lecture leading-snug font-medium text-foreground">
+                    <Inline text={saying} />
+                  </p>
+                )}
+                {!interrupted && runningCards.map((c) => <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} onAction={wave} />)}
+                {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="text-note text-muted-foreground" />}
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
+            </div>
           </div>
 
           <Sheet open={side !== 'conversation'} onOpenChange={(o) => !o && setSide('conversation')}>
@@ -1011,24 +1006,6 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
           </button>
         ))}
       </div>
-    </div>
-  )
-}
-
-/**
- * The chat, a small window at the bottom left (Theo, 2026-10-20: « la conversation en plus petit »): open,
- * the conversation and its box; folded, one button.
- */
-function ChatDock({ open, onToggle, head, folded, children }: { open: boolean; onToggle: () => void; /** what I'm doing, at its head */ head: React.ReactNode; /** folded, the sentence alone */ folded: string; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <div className={cn('absolute bottom-5 left-5 z-20 flex flex-col overflow-hidden border border-border bg-background/95 shadow-haute backdrop-blur-md', open ? 'h-[min(620px,70%)] w-[min(440px,calc(50%-250px))] min-w-[320px]' : 'w-[min(440px,calc(50%-250px))] min-w-[320px]')}>
-      <button type="button" onClick={onToggle} className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-left text-note text-muted-foreground hover:bg-accent/50">
-        <MessagesSquare className="size-3.5" />
-        <span className="flex-1">{t('ticketStory.v2.chat')}</span>
-        <ChevronRight className={cn('size-3.5 transition-transform', open ? 'rotate-90' : '-rotate-90')} />
-      </button>
-      <div className="shrink-0 border-b px-4 py-3">{open ? head : <p className="truncate text-ui text-foreground"><Inline text={folded} /></p>}</div>
-      <div className={cn('flex min-h-0 flex-1 flex-col', !open && 'hidden')}>{children}</div>
     </div>
   )
 }
