@@ -1480,6 +1480,7 @@
       "playMe": "Je teste moi-même",
       "box": {
         "toPlay": "À toi : le ticket est à tester",
+        "toPlayBelow": "Teste-le ci-dessous : avec l'IA, ou toi-même étape par étape.",
         "demoPassed": "À toi : la démo IA est passée, valide-la",
         "demoFailed": "La démo a échoué",
         "demoBlocked": "La démo est bloquée",

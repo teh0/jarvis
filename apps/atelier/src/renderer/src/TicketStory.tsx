@@ -668,18 +668,15 @@ function TicketPage({
                 ? { title: t('ticketStory.v2.box.waiting'), actions: null }
               : toTest
                 ? {
+                    // The test's own buttons are in it, under the box (the Démo tab): said once.
                     title: t('ticketStory.v2.box.toPlay'),
-                    
-                    actions: (
-                      <>
-                        <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketDemoAi(folder)}>
-                          {t('ticketStory.v2.playAi')}
+                    note: live === 'demo' ? t('ticketStory.v2.box.toPlayBelow') : undefined,
+                    actions:
+                      live === 'demo' ? null : (
+                        <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>
+                          {t('ticketStory.v2.see')}
                         </Button>
-                        <Button size="sm" variant="ghost" className="h-7" onClick={() => setSide('demo')}>
-                          {t('ticketStory.v2.playMe')}
-                        </Button>
-                      </>
-                    ),
+                      ),
                   }
                 : null
   const status = box ? (

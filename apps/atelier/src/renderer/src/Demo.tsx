@@ -701,6 +701,13 @@ function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Elemen
           </DropdownMenu>
           <StateLabel state={e.state} label={e.label} />
           <span className="flex-1" />
+          {/* Testing, the run's two ways: the AI plays it, or you tick it and send. */}
+          {testing && (
+            <Button size="sm" variant="outline" className="h-7 gap-1.5" onClick={() => void window.atelier.ticketDemoAi(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
+              <Play className="size-3" />
+              {tr('demo.toTest.aiDemo')}
+            </Button>
+          )}
           {testing && (
             <Button size="sm" className="h-7 gap-1.5" disabled={todoLeft > 0} title={todoLeft > 0 ? tr('demo.toTest.left', { left: todoLeft }) : undefined} onClick={() => void window.atelier.ticketTestResult(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
               <Send className="size-3" />
