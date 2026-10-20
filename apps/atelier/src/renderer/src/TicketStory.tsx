@@ -8,7 +8,7 @@ import { StateIcon, StillMotion, type StateName } from '@/components/design/stat
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork, useAgentNow } from './ChatThread'
+import ChatThread, { AgentsElsewhere, AskShownElsewhere, ComposerStatus, SubagentWork, useAgentNow } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
@@ -700,6 +700,7 @@ function TicketPage({
 
   return (
     <AgentsElsewhere.Provider value={null}>
+      <AskShownElsewhere.Provider value>
       <ComposerStatus.Provider value={null}>
         <div className="relative z-10 flex min-h-0 flex-1 flex-col">
           {/* The path: where it is, at a glance; a step opens its document. Still: what moves is on the right. */}
@@ -734,7 +735,7 @@ function TicketPage({
             <ResizablePanel id="story" defaultSize="58" minSize="35" className="min-h-0 min-w-0 overflow-hidden">
               <div className="h-full overflow-y-auto">
                 <div className="mx-auto flex max-w-[760px] flex-col gap-6 px-8 pt-8 pb-12">
-                  {life?.note && !interrupted && (
+                  {life?.note && !interrupted && !ask && (
                     <div className="flex flex-col gap-1.5">
                       <span className="flex items-center gap-2 text-note text-muted-foreground">
                         {life.state === 'working' && <StateIcon state="active" size={12} />}
@@ -755,10 +756,10 @@ function TicketPage({
                   {ask && (
                     <div className="flex flex-col gap-2">
                       <span className="text-note text-muted-foreground">{t('ticketStory.v2.question')}</span>
-                      <QuestionCard ask={ask} folderId={folder} />
+                      <QuestionCard ask={ask} folderId={folder} bare />
                     </div>
                   )}
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={life?.state === 'working'} demo={contentOf('demo')} />
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={life?.state === 'working'} asking={!!ask} demo={contentOf('demo')} />
                 </div>
               </div>
             </ResizablePanel>
@@ -793,6 +794,7 @@ function TicketPage({
           </ToolPortal>
         ))}
       </ComposerStatus.Provider>
+      </AskShownElsewhere.Provider>
     </AgentsElsewhere.Provider>
   )
 }
@@ -802,13 +804,13 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: string; cwd: string; working: boolean; demo: React.ReactNode }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
   if (step === 'plan')
     return (
       <section className="flex flex-col gap-2">
-        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.plan')}</span>
-        <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>
+        <span className="text-note text-muted-foreground">{asking ? t('ticketStory.v2.live.planReady') : t('ticketStory.v2.live.plan')}</span>
+        {!asking && <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>}
         {tasks.length === 0 ? (
           <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planEmpty')}</p>
         ) : (

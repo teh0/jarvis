@@ -181,6 +181,7 @@ export default function ChatThread({
   const links = useLinks(onOpenInside)
   const onAgent = useContext(AgentsElsewhere) ?? undefined
   const aroundStatus = useContext(ComposerStatus)
+  const askElsewhere = useContext(AskShownElsewhere)
   const shownStatus = status ?? aroundStatus
   const ctx: Ctx = { cwd, links, chatKey, project, onAgent }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
@@ -232,7 +233,7 @@ export default function ChatThread({
             ),
           )}
           {s.streaming && <Prose text={s.streaming} links={links} />}
-          {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
+          {ask && (askElsewhere ? <p className="text-note text-muted-foreground">{t('chatView.askElsewhere')}</p> : <QuestionCard key={ask.qid} ask={ask} folderId={folder} />)}
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
           ))}
@@ -248,6 +249,9 @@ export type Ctx = { cwd: string; links: Components; chatKey: string; project: st
 
 /** A screen that shows its subagents' work itself (a ticket's Progression): their cards in the thread lead there. */
 export const AgentsElsewhere = createContext<((callId: string) => void) | null>(null)
+
+/** The screen around shows the question that waits (a ticket's story): the conversation only points to it. */
+export const AskShownElsewhere = createContext(false)
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
@@ -1159,6 +1163,7 @@ function Scene({
   kept: Ask[]
 }): React.JSX.Element {
   // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
+  const askElsewhere = useContext(AskShownElsewhere)
   useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
@@ -1268,7 +1273,8 @@ function Scene({
             {[...blocks(turn, 16), ...(writing ? [big(s.streaming, writing, true)] : [])]}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
-            {[...(ask ? [ask] : []), ...kept].map((a) => (
+            {askElsewhere && ask && <p className="mt-2 text-note text-muted-foreground">{t('chatView.askElsewhere')}</p>}
+            {[...(ask && !askElsewhere ? [ask] : []), ...kept].map((a) => (
               <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-3">
                 <span className="flex items-center gap-2 font-display text-note tracking-tight text-muted-foreground">
                   <StateIcon state="waitingOnYou" size={12} />
