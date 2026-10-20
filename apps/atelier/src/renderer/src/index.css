@@ -658,8 +658,9 @@ a .mot { display: inline; }
 
 /* Le trajet d'une livraison : ce qui est fait se trace une fois, ce qui travaille coule, le
    point d'arrivée fait un petit saut quand il passe au vert. */
-@keyframes trajet-trace { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
-.trajet-trace { stroke-dasharray: 600; animation: trajet-trace 1.2s ease-out both; }
+/* Measured on its own length (pathLength="1" on the path): a curve longer than any fixed dash is still drawn whole. */
+@keyframes trajet-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.trajet-trace { stroke-dasharray: 1; animation: trajet-trace 1.2s ease-out both; }
 @keyframes trajet-flux { to { stroke-dashoffset: -20; } }
 .trajet-flux { stroke-dasharray: 6 4; animation: trajet-flux 0.9s linear infinite; }
 @keyframes anim-pop {

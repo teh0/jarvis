@@ -365,6 +365,7 @@ function Journey({
     <path
       key={key}
       d={d}
+      pathLength={kind === 'done' ? 1 : undefined}
       fill="none"
       strokeWidth={kind === 'idle' ? 1 : 1.75}
       className={cn(
