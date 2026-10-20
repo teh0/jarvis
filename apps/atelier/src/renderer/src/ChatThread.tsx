@@ -694,6 +694,13 @@ function useAgentLog(chatKey: string, project: string, callId: string, running: 
   return log
 }
 
+/** What a subagent does right now, in a few words (« Lit activation.service.ts »): its last call, read as it goes. */
+export function useAgentNow(chatKey: string, project: string, cwd: string, callId: string, running: boolean): string {
+  const log = useAgentLog(chatKey, project, callId, running, false)
+  const last = [...(log?.calls.values() ?? [])].at(-1)
+  return last ? `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim() : ''
+}
+
 /**
  * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
  * Progression, under its phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »).

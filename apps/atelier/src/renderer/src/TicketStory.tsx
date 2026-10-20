@@ -8,7 +8,7 @@ import { StateIcon, StillMotion, type StateName } from '@/components/design/stat
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
+import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork, useAgentNow } from './ChatThread'
 import QuestionCard from './QuestionCard'
 import { ChangesTool, FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
@@ -619,6 +619,8 @@ function TicketPage({
   // The step at work: its work shows, live, in the story; a click on the path opens a document on the side.
   const live = phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan'
   const [side, setSide] = useState<Doc | 'conversation'>('conversation')
+  // The subagents at work in the step at hand: the newest launches, those whose end hasn't come.
+  const runningCards = (phases.find((p) => p.step === live)?.cards ?? []).filter((c) => c.endedAt === null).slice(-2)
 
   // The one thing to do now, over the box; nothing when nothing waits on you.
   const toTest = life?.state === 'to_test'
@@ -745,6 +747,10 @@ function TicketPage({
                       </p>
                     </div>
                   )}
+                  {/* The work moving while nothing is produced yet (a planner reads for minutes): what it does now, one line. */}
+                  {!interrupted && runningCards.map((c) => (
+                    <AgentNow key={c.callId || c.name} card={c} chatKey={chatKey} project={project} cwd={cwd} />
+                  ))}
                   {status}
                   {ask && (
                     <div className="flex flex-col gap-2">
@@ -846,4 +852,18 @@ function LiveWork({ step, plan, cwd, working, demo }: { step: string; plan: stri
       </section>
     )
   return null
+}
+
+/** A subagent at work, in one line that moves: who, what it does right now, for how long. */
+function AgentNow({ card, chatKey, project, cwd }: { card: SubagentCard; chatKey: string; project: string; cwd: string }): React.JSX.Element {
+  const doing = useAgentNow(chatKey, project, cwd, card.callId, true)
+  const started = Date.parse(card.startedAt)
+  return (
+    <div className="-mt-3 flex min-w-0 items-center gap-2 text-ui text-muted-foreground">
+      <StateIcon state="active" size={11} />
+      <span className="shrink-0 text-foreground/85">{card.description || card.name}</span>
+      {doing && <span className="min-w-0 truncate font-mono text-note">· {doing}</span>}
+      {Number.isFinite(started) && <RelativeTime date={card.startedAt} className="ml-auto" />}
+    </div>
+  )
 }
