@@ -581,7 +581,6 @@ export default function App(): React.JSX.Element {
               projects={projects ?? []}
               // The rail's project, always: its last discussion unless one was asked for in it.
               target={discussion?.project === project?.path ? discussion : project ? { project: project.path, session: null, fresh: false, n: 0 } : null}
-              onNew={(p) => showDiscussion(p, null, true)}
               onSession={setDiscussionOnScreen}
             />
           )}

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { MessageSquare, Plus } from '@/components/design/icons'
+import { MessageSquare } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
@@ -35,12 +34,10 @@ let freshStarted = -1
 export default function Chat({
   projects,
   target,
-  onNew,
   onSession,
 }: {
   projects: Project[]
   target: DiscussionTarget | null
-  onNew: (path: string) => void
   /** the session on screen, for the rail */
   onSession: (session: string | null) => void
 }): React.JSX.Element {
@@ -135,13 +132,9 @@ export default function Chat({
     <div className={cn('flex h-full flex-col', !shaded && 'bg-surface-travail')}>
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
       <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        {/* The project is the rail's: named here, chosen there. */}
-        <span className="flex items-center gap-1.5 px-1 text-ui">
-          <ProjectIcon project={project.path} name={project.name} size={16} />
-          <span className="max-w-[200px] truncate font-medium">{project.name}</span>
-        </span>
-        <span className="text-trait">/</span>
-        <span className="min-w-0 truncate text-page font-medium">{title || t('chat.untitled')}</span>
+        {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
+            a new discussion the rail's « + ». */}
+        <span className="min-w-0 truncate px-1 text-page font-medium">{title || t('chat.untitled')}</span>
         <span className="flex-1" />
         {d?.alive && d.mode === 'terminal' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>
@@ -149,10 +142,6 @@ export default function Chat({
             {t('chatView.toChat')}
           </Button>
         )}
-        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => onNew(project.path)}>
-          <Plus className="size-3.5" />
-          {t('discussions.new')}
-        </Button>
         <ToolButtons />
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
