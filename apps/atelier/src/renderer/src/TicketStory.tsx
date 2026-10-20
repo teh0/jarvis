@@ -976,8 +976,11 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
   const open = landings.findIndex((x) => x.state !== 'done')
   const cur = open < 0 ? n - 1 : open
   const head = open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches.filter((x) => x.at <= y(cur)).at(-1)?.at ?? 0) + 10) : y(cur)
-  const target = useRef({ landings, notches, head, working, cur, cap: y(cur) - 10 })
-  target.current = { landings, notches, head, working, cur, cap: y(cur) - 10 }
+  // The line creeps on only toward a landing begun: while the next one waits, it stays on the last one done, even
+  // as I work (Theo, 2026-10-20: « n'avance pas le jalon si le jalon courant n'a pas fini »).
+  const creeps = working && open >= 0 && landings[cur].state !== 'pending'
+  const target = useRef({ landings, notches, head, working, creeps, cur, cap: y(cur) - 10 })
+  target.current = { landings, notches, head, working, creeps, cur, cap: y(cur) - 10 }
   const canvas = useRef<HTMLCanvasElement>(null)
   // The landings gone by at the bottom: they leave the line for the timeline at the bottom right.
   const [gone, setGone] = useState(0)
@@ -1021,8 +1024,8 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
         creep = 0
         from = t.head
       }
-      if (t.working && !still) creep = Math.min(22, creep + dt * 1.2)
-      const want = t.working ? Math.min(t.cap, t.head + creep) : t.head
+      if (t.creeps && !still) creep = Math.min(22, creep + dt * 1.2)
+      const want = t.creeps ? Math.min(t.cap, t.head + creep) : t.head
       shown += (want - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
       // The line's end stays put, two thirds down; the world comes down to it — the landings, the notches,
       // the terrain behind (Theo: « c'est le jalon qui vient à elle, mais ça donne le sentiment que c'est la ligne qui bouge »).
