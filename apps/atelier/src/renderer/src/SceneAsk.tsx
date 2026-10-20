@@ -24,9 +24,13 @@ import { ChevronRight } from '@/components/design/icons'
  * cells: the components are shadcn's, the look is Jarvis's.
  */
 
-/** A choice's mark, the radio or the checkbox: a square cell, empty, full once picked. */
-const CELL_MARK =
-  'mt-[0.45em] size-3 rounded-none border-foreground/30 shadow-none transition-colors duration-300 group-hover:border-foreground/60 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground dark:bg-transparent dark:data-[state=checked]:bg-foreground [&_svg]:hidden'
+/**
+ * A choice's mark, as one expects it (Theo, 2026-10-20: « bizarre d'avoir un carré plein »): one answer, a
+ * ring with a dot once picked; several, a box with a tick.
+ */
+const MARK = 'mt-[0.2em] size-4 border-foreground/35 shadow-none transition-colors duration-200 group-hover:border-foreground/60 data-[state=checked]:border-foreground dark:bg-transparent'
+const RADIO_MARK = `${MARK} [&_svg]:fill-foreground [&_svg]:text-foreground`
+const CHECK_MARK = `${MARK} rounded-[3px] data-[state=checked]:bg-foreground data-[state=checked]:text-background dark:data-[state=checked]:bg-foreground`
 export default function SceneAsk({
   q: given,
   position,
@@ -211,9 +215,9 @@ export default function SceneAsk({
                 )}
               >
                 {multi ? (
-                  <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CELL_MARK} />
+                  <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CHECK_MARK} />
                 ) : (
-                  <RadioGroupItem id={id} value={name} className={CELL_MARK} />
+                  <RadioGroupItem id={id} value={name} className={RADIO_MARK} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn(prominent ? 'text-[17px]' : 'text-[15px]', 'leading-snug font-medium transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/85 group-hover:text-foreground')}>
