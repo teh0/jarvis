@@ -106,7 +106,10 @@ export default function Shade({
   // The session's state in the terrain's colour (Theo, 2026-10-20: « la saturation du contexte… que ça
   // reste raisonnable »): nothing up to half the window, then a warming to a little over half amber when
   // it's full — the moment a session starts to forget and to slow.
-  const warm = Math.round(Math.min(1, Math.max(0, (strain - 0.5) / 0.45)) ** 1.5 * 55)
+  const full = Math.round(Math.min(1, Math.max(0, (strain - 0.5) / 0.45)) ** 1.5 * 55)
+  // And while I wait on the person, the whole terrain takes the question's amber (Theo, 2026-10-20: « la
+  // couleur des cellules, la même quand la conversation attend »).
+  const warm = waiting ? Math.max(full, 70) : full
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
   // A key typed in a field of the page: the body glows a little (it listens).
@@ -830,6 +833,8 @@ export default function Shade({
             : {}),
         // The ink the cells are drawn with (read each frame): warmed by a full context.
         ...(warm > 0 ? { color: `color-mix(in oklab, var(--etat-attention) ${warm}%, var(--foreground))` } : {}),
+        // The ink changes slowly: the terrain turns, it doesn't flash.
+        transition: 'color 1.2s ease',
       }}
     />
   )
