@@ -662,6 +662,9 @@ function TicketPage({
   // The landing at hand, where the line stands: the first not done once begun, else the last one done.
   const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
   const here = landings[at]
+  // The landings of its kind (the plan's tasks, the test's steps): « Tâche 7 sur 12 ».
+  const kindOf = (id: string): string => id.replace(/-\d+$/, '')
+  const siblings = landings.filter((x) => kindOf(x.id) === kindOf(here.id) && /-\d+$/.test(x.id))
   // The live view follows the landing at hand, so it never tells another story than the line.
   const live = here.id.startsWith('task-') ? 'implement' : here.id.startsWith('demo') ? 'demo' : here.id !== 'pr' ? here.id : (phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan')
   const [side, setSide] = useState<Doc | 'conversation'>('conversation')
@@ -774,7 +777,18 @@ function TicketPage({
     <AgentsElsewhere.Provider value={null}>
       <AskShownElsewhere.Provider value>
        <ReopenAsk.Provider value={() => setAskOpen(true)}>
-        <ComposerStatus.Provider value={null}>
+        <ComposerStatus.Provider
+          value={
+            saying ? (
+              <span className="flex items-start gap-2">
+                <StateIcon state={mood === 'waitingOnYou' ? 'waitingOnYou' : working ? 'active' : 'done'} size={10} className="mt-[5px] shrink-0" />
+                <span className="min-w-0 text-foreground/85">
+                  <Inline text={saying} />
+                </span>
+              </span>
+            ) : null
+          }
+        >
           {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
               line rising through the page, one landing per step, a notch per file read or written on the
               way, the view riding up with me; on its right, what waits on you and the landing's work as
@@ -790,17 +804,17 @@ function TicketPage({
                 {/* The landing at hand, the page's title: its name above, then what I say about it, large
                     (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
                 <div className="flex flex-col gap-2">
+                  {/* Where it stands, in the title's place: the step at hand, not my running commentary (Theo,
+                      2026-10-20: « à cet emplacement on s'attend à voir le titre de l'étape en cours ») — that goes
+                      to the conversation, over its box. */}
                   <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
-                    <span className="shrink-0 whitespace-nowrap">{here.label}</span>
-                    {here.detail && <span className="min-w-0 truncate tracking-normal normal-case">{here.detail}</span>}
+                    <span className="shrink-0 whitespace-nowrap">{siblings.length > 1 ? t('ticketStory.v3.of', { label: here.label, total: siblings.length }) : here.label}</span>
                     <span className="flex-1" />
                     {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="shrink-0 tracking-normal normal-case" />}
                   </div>
-                  {saying && (
-                    <h2 className="text-titre leading-snug font-medium text-balance text-foreground">
-                      <Inline text={saying} />
-                    </h2>
-                  )}
+                  <h2 className="text-titre leading-snug font-medium text-balance text-foreground">
+                    <Inline text={here.detail ? here.detail.charAt(0).toUpperCase() + here.detail.slice(1) : here.label} />
+                  </h2>
                   {/* What I'm doing this very moment, in words (LiveTrail.tsx), a little apart from my sentence. */}
                   <div className="mt-1">
                     <NowLine events={trail} cwd={cwd} working={working} />
@@ -821,7 +835,7 @@ function TicketPage({
                 {/* The landing's work, large: what's being made right now. */}
                 {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
+                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} demoTitled={!!here.step} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
                 </div>
                 {live !== 'implement' && live !== 'review' && <LiveTerminal events={trail} since={since} />}
               </div>
@@ -885,7 +899,7 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
+function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, demoTitled = false, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; demoTitled?: boolean; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
   if (step === 'plan')
     return (
@@ -933,7 +947,7 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, de
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-2">
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
-        {demoStep ? <DemoStepView step={demoStep} total={demoTotal} onAll={onAllDemo} /> : <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>}
+        {demoStep ? <DemoStepView step={demoStep} total={demoTotal} onAll={onAllDemo} titled={demoTitled} /> : <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>}
       </section>
     )
   return null
@@ -982,7 +996,7 @@ function useDemoSteps(ticket: string, on: boolean): DemoStep[] {
  * The step of the test at hand, alone (Theo: « pas besoin d'afficher tout d'un coup »): what to do, what one
  * must see, what was seen, its screenshot. The whole test is in the Démo panel.
  */
-function DemoStepView({ step, total, onAll }: { step: DemoStep; total: number; onAll: () => void }): React.JSX.Element {
+function DemoStepView({ step, total, onAll, titled = false }: { step: DemoStep; total: number; onAll: () => void; /** the page's title already says what to do */ titled?: boolean }): React.JSX.Element {
   // Light (Theo, 2026-10-20: « ça apporte de la lourdeur »): no frame, no empty box — the step, then what to see.
   return (
     <div className="flex max-w-[760px] flex-col gap-3">
@@ -993,7 +1007,7 @@ function DemoStepView({ step, total, onAll }: { step: DemoStep; total: number; o
           {t('ticketStory.v3.wholeTest')}
         </button>
       </div>
-      <p className="text-lecture text-foreground">{step.action}</p>
+      {!titled && <p className="text-lecture text-foreground">{step.action}</p>}
       <p className="text-ui text-muted-foreground">
         <span className="text-foreground/70">{t('demo.toTest.see')} · </span>
         {step.expected}
