@@ -38,7 +38,8 @@ export const relativeTo = (cwd: string, file: string): string => (cwd && file.st
  * written; a tab picked holds it, « Revenir au direct » lets go.
  */
 export function LiveEdits({ events, since, cwd, working }: { events: TrailEvent[]; since: number; cwd: string; working: boolean }): React.JSX.Element {
-  const edits = useMemo(() => events.filter((e) => e.kind === 'edit'), [events])
+  // The project's own files: a subagent's report, written in Jarvis's folder, is not code.
+  const edits = useMemo(() => events.filter((e) => e.kind === 'edit' && (!cwd || e.file.startsWith(`${cwd}/`))), [events, cwd])
   // The files, the one touched last first.
   const files = useMemo(() => {
     const seen = new Map<string, { file: string; plus: number; minus: number; created: boolean }>()
