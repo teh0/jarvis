@@ -1470,7 +1470,7 @@
       "chat": "Échanger avec Jarvis",
       "cut": "arrêté avec la session",
       "question": "Jarvis te pose une question",
-      "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "planNext": "Quand il sera prêt, tu valideras le découpage ici.", "planReady": "Le plan, prêt", "waitingFirst": "En attente de la première modification…", "deleted": "Ce fichier vient d'être supprimé.", "files": "Le code, en direct", "demo": "Le test, en direct" },
+      "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "planNext": "Quand il sera prêt, tu valideras le découpage ici.", "planReady": "Le plan, prêt", "waitingFirst": "En attente de la première modification…", "deleted": "Ce fichier vient d'être supprimé.", "following": "En direct", "backToLive": "Revenir au direct", "files": "Le code, en direct", "demo": "Le test, en direct" },
       "resume": "Reprendre",
       "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
       "more": "Lire la suite",

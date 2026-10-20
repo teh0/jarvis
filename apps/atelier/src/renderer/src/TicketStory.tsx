@@ -909,34 +909,45 @@ function LiveCode({ cwd, working }: { cwd: string; working: boolean }): React.JS
   const current = touched.find((x) => x.path === pinned) ?? touched[0]
   return (
     <div className={cn('flex h-[560px] flex-col overflow-hidden', cardClass)}>
-      {/* The files touched, the latest first: tabs, as in an editor. */}
-      <div className="flex h-9 shrink-0 items-stretch overflow-x-auto border-b [scrollbar-width:none]">
-        {touched.length === 0 && (
-          <span className="flex items-center gap-2 px-3 text-note text-muted-foreground">
-            {working && <StateIcon state="active" size={10} />}
-            {t('ticketStory.v2.live.waitingFirst')}
-          </span>
-        )}
-        {touched.map((x) => (
-          <button
-            key={x.path}
-            type="button"
-            title={x.path}
-            onClick={() => setPinned(x.path === pinned ? null : x.path)}
-            className={cn('flex shrink-0 items-center gap-1.5 border-r px-3 text-note', x.path === current?.path ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
-          >
-            {x.path === touched[0]?.path && working && <StateIcon state="active" size={9} />}
-            <span className={cn(x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte line-through' : '')}>{x.path.split('/').pop()}</span>
-            <span className="font-mono tabular-nums">
-              <span className="text-diff-ajout-texte">+{x.plus}</span> <span className="text-diff-retrait-texte">−{x.minus}</span>
+      {/* The files touched, the latest first: tabs, as in an editor; at the right, out of their scroll so it
+          never slides away, whether it follows the file being written or one picked (Theo, 2026-10-20: « je ne
+          peux plus suivre les fichiers en train d'être modifiés »). */}
+      <div className="flex h-9 shrink-0 items-stretch border-b">
+        <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
+          {touched.length === 0 && (
+            <span className="flex items-center gap-2 px-3 text-note text-muted-foreground">
+              {working && <StateIcon state="active" size={10} />}
+              {t('ticketStory.v2.live.waitingFirst')}
             </span>
-          </button>
-        ))}
-        {pinned && (
-          <button type="button" onClick={() => setPinned(null)} className="ml-auto shrink-0 px-3 text-note text-muted-foreground hover:text-foreground">
-            {t('ticketStory.v2.follow')}
-          </button>
-        )}
+          )}
+          {touched.map((x) => (
+            <button
+              key={x.path}
+              type="button"
+              title={x.path}
+              onClick={() => setPinned(x.path === pinned ? null : x.path)}
+              className={cn('flex shrink-0 items-center gap-1.5 border-r px-3 text-note', x.path === current?.path ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground')}
+            >
+              {x.path === touched[0]?.path && working && <StateIcon state="active" size={9} />}
+              <span className={cn(x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte line-through' : '')}>{x.path.split('/').pop()}</span>
+              <span className="font-mono tabular-nums">
+                <span className="text-diff-ajout-texte">+{x.plus}</span> <span className="text-diff-retrait-texte">−{x.minus}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        {touched.length > 0 &&
+          (pinned ? (
+            <button type="button" onClick={() => setPinned(null)} className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note font-medium text-foreground hover:bg-accent">
+              {working && <StateIcon state="active" size={9} />}
+              {t('ticketStory.v2.live.backToLive')}
+            </button>
+          ) : (
+            <span className="flex shrink-0 items-center gap-1.5 border-l px-3 text-note text-muted-foreground">
+              {working && <StateIcon state="active" size={9} />}
+              {t('ticketStory.v2.live.following')}
+            </span>
+          ))}
       </div>
       {current && current.kind !== 'D' ? (
         <FileReader key={current.path} cwd={cwd} path={current.path} against={current.loose ? 'travail' : 'branche'} live={working} />
