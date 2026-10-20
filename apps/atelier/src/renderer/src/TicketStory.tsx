@@ -790,7 +790,7 @@ function TicketPage({
                 {/* The landing's work, large: what's being made right now. */}
                 {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
                 <div className="flex min-h-0 flex-1 flex-col">
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
+                  <LiveWork step={live} plan={plan} task={here.id.startsWith('task-') ? Number(here.id.slice(5)) : undefined} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
                 </div>
                 <LiveTerminal events={trail} since={since} />
               </div>
@@ -840,8 +840,9 @@ function TicketPage({
  * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
  * other; the test's steps.
  */
-function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
+function LiveWork({ step, plan, task: taskN, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, trail, since }: { step: string; plan: string; /** the plan's task at hand, by its number */ task?: number; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
   const tasks = plan ? parsePlan(plan).tasks : []
+  const task = tasks.find((x) => x.n === taskN)
   if (step === 'plan')
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
@@ -866,6 +867,9 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, de
   if (step === 'implement' || step === 'review')
     return (
       <section className="flex min-h-0 flex-1 flex-col gap-2">
+        {/* The task at hand, its steps as the plan ticks them (Theo, 2026-10-20: « la preview des sous-tâches
+            faites pour la tâche en cours »): where I am in it, above what I'm touching. */}
+        {task && task.steps.length > 0 && <TaskSteps task={task} working={working} />}
         <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
         <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
       </section>
@@ -878,6 +882,27 @@ function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, de
       </section>
     )
   return null
+}
+
+/** A task's steps, ticked as the plan says: done in green, the one at hand beating, the rest to come. */
+function TaskSteps({ task, working }: { task: ReturnType<typeof parsePlan>['tasks'][number]; working: boolean }): React.JSX.Element {
+  const at = task.steps.findIndex((x) => !x.checked)
+  return (
+    <div className="flex flex-col gap-1.5 pb-2">
+      <span className="text-note text-muted-foreground">{t('ticketStory.v3.taskSteps', { done: task.done, total: task.total })}</span>
+      <ol className="flex flex-col gap-1">
+        {task.steps.map((x, k) => (
+          <li key={k} className={cn('flex items-start gap-2.5 text-ui', x.checked ? 'text-muted-foreground' : k === at ? 'text-foreground' : 'text-muted-foreground/70')}>
+            <span className={cn('mt-[6px] size-[7px] shrink-0', x.checked ? 'bg-etat-succes/80' : k === at ? (working ? 'animate-pulse bg-etat-actif' : 'bg-etat-actif') : 'border border-foreground/25')} />
+            <span className="line-clamp-2 min-w-0">
+              {x.label && <span className="font-medium">{x.label} </span>}
+              <Inline text={x.text.split('\n')[0]} />
+            </span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
 }
 
 /** A subagent at work, in one line that moves: who, what it does right now, for how long. */
