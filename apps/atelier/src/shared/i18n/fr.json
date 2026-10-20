@@ -393,7 +393,10 @@
     "byJarvis": "Ouvert par Jarvis",
     "rail": "Outils",
     "changes": "Modifs",
-    "files": "Fichiers"
+    "files": "Fichiers",
+    "hide": "Masquer ce bloc",
+    "code": "Code en direct",
+    "terminal": "Terminal"
   },
   "files": {
     "back": "Revenir aux fichiers",

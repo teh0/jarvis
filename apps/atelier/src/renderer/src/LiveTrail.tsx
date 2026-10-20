@@ -39,7 +39,7 @@ export const relativeTo = (cwd: string, file: string): string => (cwd && file.st
  * line by line — what goes turns red and folds away, what comes types itself in. It follows the file being
  * written; a tab picked holds it, « Revenir au direct » lets go.
  */
-export function LiveEdits({ events, since, cwd, working }: { events: TrailEvent[]; since: number; cwd: string; working: boolean }): React.JSX.Element {
+export function LiveEdits({ events, since, cwd, working, bare = false }: { events: TrailEvent[]; since: number; cwd: string; working: boolean; /** in a block that frames and names it */ bare?: boolean }): React.JSX.Element {
   // The project's own files: a subagent's report, written in Jarvis's folder, is not code.
   const edits = useMemo(() => events.filter((e) => e.kind === 'edit' && (!cwd || e.file.startsWith(`${cwd}/`))), [events, cwd])
   // The files, the one touched last first.
@@ -58,7 +58,7 @@ export function LiveEdits({ events, since, cwd, working }: { events: TrailEvent[
   // That file's changes, the latest on top.
   const changes = current ? edits.filter((e) => e.file === current.file).slice(-6).reverse() : []
   return (
-    <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>
+    <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', !bare && cardClass)}>
       <div className="flex h-9 shrink-0 items-stretch border-b">
         <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
           {files.length === 0 && (
@@ -162,6 +162,7 @@ export function LiveTerminal({
   since,
   fill = false,
   always = false,
+  bare = false,
 }: {
   events: TrailEvent[]
   since: number
@@ -169,6 +170,8 @@ export function LiveTerminal({
   fill?: boolean
   /** drawn even before a first command: its place stays put */
   always?: boolean
+  /** in a block that frames and names it */
+  bare?: boolean
 }): React.JSX.Element | null {
   // A command's start and end share its call: one entry each, at its latest state.
   const commands = useMemo(() => {
@@ -189,8 +192,8 @@ export function LiveTerminal({
   }, [commands])
   if (commands.length === 0 && !always) return null
   return (
-    <div className={cn('flex flex-col overflow-hidden border border-foreground/[0.08] bg-black/85', fill ? 'min-h-[260px]' : 'h-[200px] shrink-0')}>
-      <div className="flex h-7 shrink-0 items-center gap-2 border-b border-foreground/[0.08] px-3 text-micro text-muted-foreground">
+    <div className={cn('flex flex-col overflow-hidden bg-black/85', bare ? 'min-h-0 flex-1' : cn('border border-foreground/[0.08]', fill ? 'min-h-[260px]' : 'h-[200px] shrink-0'))}>
+      <div className={cn('flex h-7 shrink-0 items-center gap-2 border-b border-foreground/[0.08] px-3 text-micro text-muted-foreground', bare && 'hidden')}>
         {commands.some((c) => c.state === 'running') && <StateIcon state="active" size={9} />}
         {t('ticketStory.v2.live.terminal')}
       </div>
