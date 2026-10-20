@@ -723,7 +723,9 @@ function TicketPage({
   useFrameShade({ activity: waves.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
   const trails = useTrails(chatKey, project, cwd, landings.flatMap((x) => x.cards ?? []))
   const open = landings.findIndex((x) => x.state !== 'done')
-  const here = landings[open < 0 ? landings.length - 1 : open]
+  // The landing at hand, where the line stands: the first not done once begun, else the last one done.
+  const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
+  const here = landings[at]
 
   return (
     <AgentsElsewhere.Provider value={null}>
@@ -974,13 +976,13 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
     return steps.map((s, j) => ({ ...s, at: y(k - 1) + 14 + j * step }))
   })
   const open = landings.findIndex((x) => x.state !== 'done')
-  const cur = open < 0 ? n - 1 : open
-  const head = open < 0 ? y(n - 1) : landings[cur].state === 'pending' ? y(cur - 1) : working ? Math.max(y(cur - 1) + 8, (notches.filter((x) => x.at <= y(cur)).at(-1)?.at ?? 0) + 10) : y(cur)
-  // The line creeps on only toward a landing begun: while the next one waits, it stays on the last one done, even
-  // as I work (Theo, 2026-10-20: « n'avance pas le jalon si le jalon courant n'a pas fini »).
-  const creeps = working && open >= 0 && landings[cur].state !== 'pending'
-  const target = useRef({ landings, notches, head, working, creeps, cur, cap: y(cur) - 10 })
-  target.current = { landings, notches, head, working, creeps, cur, cap: y(cur) - 10 }
+  const cur = open < 0 ? n - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
+  // The line stands on the landing the page names (Theo, 2026-10-20: « il faut la tâche 1 mais reste sur le
+  // plan ? »): on it as soon as it's begun, its reads and writes the way up below; while the next one waits,
+  // on the last one done.
+  const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : y(cur)
+  const target = useRef({ landings, notches, head, working, cur })
+  target.current = { landings, notches, head, working, cur }
   const canvas = useRef<HTMLCanvasElement>(null)
   // The landings gone by at the bottom: they leave the line for the timeline at the bottom right.
   const [gone, setGone] = useState(0)
@@ -1003,8 +1005,6 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
     let before = performance.now()
     let shown = 0
     let offset = 0
-    let creep = 0
-    let from = target.current.head
     let passed = -1
     const draw = (now: number): void => {
       const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
@@ -1019,14 +1019,8 @@ function Climb({ landings, working, trails, onOpen }: { landings: Landing[]; wor
       }
       g.setTransform(ratio, 0, 0, ratio, 0, 0)
       g.clearRect(0, 0, w, h)
-      // Where I am: gliding to it, creeping on between two things I do; the view following.
-      if (t.head !== from) {
-        creep = 0
-        from = t.head
-      }
-      if (t.creeps && !still) creep = Math.min(22, creep + dt * 1.2)
-      const want = t.creeps ? Math.min(t.cap, t.head + creep) : t.head
-      shown += (want - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
+      // Where I am: gliding to it, the view following.
+      shown += (t.head - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
       // The line's end stays put, two thirds down; the world comes down to it — the landings, the notches,
       // the terrain behind (Theo: « c'est le jalon qui vient à elle, mais ça donne le sentiment que c'est la ligne qui bouge »).
       offset = shown - h * 0.38
