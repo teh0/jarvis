@@ -416,6 +416,13 @@ export default function TicketCapture({
   // Cleaned up or not. The database is authoritative: the cleanup sets it by
   // calling phase_done, and the screen follows.
   const [phase, setPhase] = useState<TicketPhase>(onResume.phase === 'raw' ? 'raw' : 'ready')
+  // The ticket read: until then the page shows nothing of it — not an empty ticket replaced half a second later
+  // (Theo, 2026-10-21: « à l'ouverture l'affichage est très brut »). A read that never answers doesn't hide it for long.
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setLoaded(true), 900)
+    return () => clearTimeout(timer)
+  }, [])
   // What the atelier just wrote, so it does not wake up on its own echo.
   const ours = useRef('')
 
@@ -430,6 +437,7 @@ export default function TicketCapture({
       setId(ticketId)
       // A reopened ticket finds its worktree again: it is in the database, not the screen.
       void window.atelier.ticket(ticketId).then((t) => {
+        if (alive) setLoaded(true)
         if (!alive || !t) return
         // The title typed at creation lives in the database, not in the ticket
         // body — which is empty until the cleanup has written. Without this,
@@ -1715,7 +1723,7 @@ export default function TicketCapture({
         waiting: turn !== undefined,
       }}
     >
-      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className={cn('relative z-10 flex min-h-0 min-w-0 flex-1 flex-col transition-opacity duration-200 ease-out', loaded ? 'opacity-100' : 'opacity-0')}>
         {headerBar}
         {/* The ticket page says it in its « À toi » box and its path (Theo, 2026-10-19: no banner over it). */}
         {id && story && (
@@ -2456,6 +2464,7 @@ function TicketChat({
       alive = false
     }
   }, [chatKey])
-  if (!ready) return <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+  // Starting: nothing yet, the thread fades in once read (ChatThread) — no « starting » line swapped out at a stroke.
+  if (!ready) return <></>
   return <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={id} ask={ask} onOpenInside={onOpenInside} scene={scene} />
 }

@@ -606,7 +606,14 @@ function TicketPage({
   const stage: Stage = shipped || merged || pr ? 'pr' : toTest ? 'demo' : (current?.step ?? 'ticket')
   // The blocks a step needs, open by themselves when it begins (Theo, 2026-10-21: « l'affichage de quelques
   // blocs par défaut »); closed or added after, your choice holds until the next step.
+  // Only once the step is known and holds: while the ticket is read it passes through « framing » for a moment, and
+  // its blocks would open, then change at once (Theo, 2026-10-21: « l'onglet de droite s'update de manière très brute »).
   useEffect(() => {
+    const timer = setTimeout(() => applyStage(), 400)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, folder])
+  const applyStage = (): void => {
     const key = `atelier.ticketStage.${folder}`
     let was = ''
     try {
@@ -625,8 +632,7 @@ function TicketPage({
       BLOCKS_OF[stage].filter((id) => (id === 'changes' ? !!cwd : views.some((v) => v.id === id))),
       stage === 'demo' ? Math.round(Math.min(760, window.innerWidth * 0.45)) : undefined,
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, folder])
+  }
 
   // Where it stands, in one line: the step, then the task at hand or how the test went.
   const [planFocus, setPlanFocus] = useState<number | null>(null)
@@ -717,7 +723,8 @@ function TicketPage({
         ) : null
       }
     >
-      {createPortal(
+      {/* Once the ticket is read: before, it would say « framing » for a moment. */}
+      {(life !== null || chapters.length > 0) && createPortal(
         // At the window's bottom right, over everything, the footer under it (Theo, 2026-10-21: « carrément en bas à
         // droite de l'écran »).
         <div className="dark fixed right-4 bottom-12 z-40 text-foreground">

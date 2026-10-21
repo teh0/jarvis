@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
 import { FileMenu } from '@/components/design/openWith'
@@ -122,14 +122,17 @@ export default function ChatThread({
     jumped.current = false
   }, [loads])
   const following = useRef(0)
+  // Before the frame is painted: opening a conversation shows its end at once, never its top then a jump
+  // (Theo, 2026-10-21: « à l'ouverture d'un ticket l'affichage est très brut »).
+  useLayoutEffect(() => {
+    const z = scroller.current
+    if (!z || !stuck.current || jumped.current) return
+    z.scrollTop = z.scrollHeight
+    if (s.items.length > 0) jumped.current = true
+  })
   useEffect(() => {
     const z = scroller.current
-    if (!z || !stuck.current) return
-    if (!jumped.current) {
-      z.scrollTop = z.scrollHeight
-      if (s.items.length > 0) jumped.current = true
-      return
-    }
+    if (!z || !stuck.current || !jumped.current) return
     if (following.current) return
     const step = (): void => {
       const left = z.scrollHeight - z.clientHeight - z.scrollTop
@@ -206,8 +209,11 @@ export default function ChatThread({
     }
   }
 
+  // Nothing shown before its first reading, then it fades in whole: no empty thread replaced at a stroke.
+  const shown = loads > 0
   if (scene)
     return (
+      <div className={cn('h-full min-h-0 transition-opacity duration-300 ease-out', shown ? 'opacity-100' : 'opacity-0')}>
       <Scene
         s={s}
         known={known}
@@ -219,6 +225,7 @@ export default function ChatThread({
         kept={kept}
         composer={composer(true)}
       />
+      </div>
     )
 
   return (

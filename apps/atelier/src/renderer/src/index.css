@@ -529,6 +529,10 @@
   .curseur-agent::after { animation: none; }
 }
 
+/* Ce qui arrive une fois lu (la démo d'un ticket) : un fondu court, pas un remplacement sec. */
+.anim-fondu { animation: fondu-entre .25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anim-fondu { animation: none; } }
+
 /* La page d'un ticket apparaît et disparaît d'un simple fondu, comme avant (Theo, 2026-10-21 : « une apparition
    classique, un petit fondu simple ») ; la sortie un peu plus rapide que l'entrée. */
 @keyframes fondu-entre {
