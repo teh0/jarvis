@@ -31,6 +31,9 @@
 
   --background: var(--surface-travail);
   --foreground: #1a1a1d;
+  /* Ce qu'on lit longtemps (la conversation) : un ton sous le texte d'interface, le gras au ton plein. */
+  --texte-lecture: #2b2b30;
+  --texte-fort: #1a1a1d;
   --card: var(--surface-travail);
   --card-foreground: #1a1a1d;
   --popover: var(--surface-elevee);
@@ -120,6 +123,13 @@
 
   --background: var(--surface-travail);
   --foreground: #ececef;
+  /* Ce qu'on lit longtemps, la conversation (Theo, 2026-10-21 : « le contraste fait mal aux yeux, ça ne donne
+     pas envie de lire ») : pas le blanc de l'interface. Mesuré en APCA, la mesure faite pour l'écran sombre :
+     #ececef sur la scène donne Lc 95 — au-delà de 90 le blanc bave sur le noir (halo) et fatigue ; un corps de
+     15 px se lit le mieux vers Lc 75–85. Le texte à 0,87 (≈ #d4d4d4) : Lc 80. Le gras, les titres plus clairs,
+     ce qui fait la hiérarchie sans grossir. */
+  --texte-lecture: oklch(0.87 0 0);
+  --texte-fort: oklch(0.94 0 0);
   --card: var(--surface-travail);
   --card-foreground: #ececef;
   --popover: var(--surface-elevee);

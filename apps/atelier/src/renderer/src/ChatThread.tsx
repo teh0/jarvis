@@ -730,7 +730,7 @@ function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui hover:bg-accent/60">
         {o.tone === 'running' ? <StateIcon state="active" muted size={13} /> : <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />}
-        <span className="min-w-0 flex-1 truncate text-foreground/90">{s(call.input.description) || s(call.input.command)}</span>
+        <span className="min-w-0 flex-1 truncate text-[var(--texte-lecture)]">{s(call.input.description) || s(call.input.command)}</span>
         <span className={cn('flex shrink-0 items-center gap-1.5 text-note', o.tone === 'ko' ? 'text-danger' : o.tone === 'ok' ? 'text-etat-succes' : 'text-muted-foreground')}>
           {o.tone === 'ok' && <Check className="size-3.5" />}
           {o.tone === 'ko' && <X className="size-3.5" />}
@@ -1318,7 +1318,9 @@ function Scene({
   // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
   const askElsewhere = useContext(AskShownElsewhere)
   const narrow = useContext(ChatNarrow)
-  const size = narrow ? 13 : 16
+  // 15 px, not 16 (Theo, 2026-10-21: « les textes sont trop gros »): with air between the lines and a short measure,
+  // a reading text's size.
+  const size = narrow ? 13 : 15
   useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
@@ -1513,8 +1515,9 @@ function You({
     <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
       <div
         className={cn(
-          'flex flex-col gap-2 bg-white/[0.07] whitespace-pre-wrap leading-snug text-foreground/90',
-          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-3.5 py-2 text-[15px]',
+          // Your words, the same reading grey and air as mine, a step smaller: they're known already.
+          'flex flex-col gap-2 bg-white/[0.06] whitespace-pre-wrap leading-[1.6] text-[var(--texte-lecture)]',
+          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-3.5 py-2.5 text-[14px]',
           fresh && 'anim-arrive',
           pending && 'border border-dashed border-border bg-transparent text-foreground/60',
         )}
@@ -1624,7 +1627,9 @@ export function Words({ text, size, reveal, ctx }: { text: string; size: number;
   return (
     <div
       className={cn(
-        'prose min-w-0 max-w-none leading-[1.45] text-foreground dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.5em] prose-li:my-[0.15em] prose-headings:mt-[1em] prose-headings:mb-[0.4em] prose-headings:text-[1em] prose-headings:font-semibold prose-a:text-foreground prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:font-mono prose-code:text-[0.8em] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
+        // A reading text (Theo, 2026-10-21): about 68 characters a line — past 75 the eye loses the next line —,
+        // 1.65 between the lines, air between paragraphs; a grey under the interface's white, the bold brighter.
+        'prose min-w-0 max-w-[68ch] leading-[1.65] text-[var(--texte-lecture)] dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.8em] prose-li:my-[0.25em] prose-ul:my-[0.8em] prose-ol:my-[0.8em] prose-headings:mt-[1.2em] prose-headings:mb-[0.4em] prose-headings:text-[1em] prose-headings:font-semibold prose-headings:text-[var(--texte-fort)] prose-strong:text-[var(--texte-fort)] prose-li:marker:text-muted-foreground prose-a:text-[var(--texte-fort)] prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-code:rounded-none prose-code:bg-white/[0.06] prose-code:px-1 prose-code:py-px prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:text-[var(--texte-fort)] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
         reveal === 'stagger' && 'scene-stagger',
         reveal === 'stream' && 'scene-stream',
       )}
