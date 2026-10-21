@@ -435,13 +435,15 @@ function Journey({
 
         {tickets.map((ticket, i) => (
           <Node key={ticket.id} x={ticketAt[i].x} y={ticketAt[i].y} h={H_TICKET} onClick={() => onTicket(ticket)}>
-            <span className="flex items-center gap-2">
+            {/* One line, whatever its PRs: the node's height is fixed, a wrapped line pushed its title out
+                (Theo, 2026-10-21: « petit bug dans l'affichage de la card »). The PRs give way, whole on hover. */}
+            <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
               <StateIcon state={gathered ? 'done' : 'pending'} />
-              <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
-              <TicketTypeLabel type={ticket.type} />
+              <span className="shrink-0 font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
+              <TicketTypeLabel type={ticket.type} className="shrink-0" />
               <span className="flex-1" />
               {ticket.prs.length > 0 && (
-                <span className="text-note text-muted-foreground">
+                <span className="min-w-0 truncate text-note text-muted-foreground">
                   <PrNumbers prs={ticket.prs} />
                 </span>
               )}
