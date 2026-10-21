@@ -78,7 +78,7 @@ type Tools = {
   /** the step this screen's blocks were last set for */
   stageOf: () => string
   setStage: (stage: string) => void
-  /** the width a screen needs, kept while the area stays open */
+  /** the width a screen needs: remembered for it, taken now if the area is open, else when it opens there */
   sizeTo: (width: number) => void
   /** a page in Jarvis's browser: the one in front goes there, or a new one */
   openUrl: (url: string, o?: { scope?: string; by?: Page['by']; fresh?: boolean }) => void
@@ -159,12 +159,16 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   // It opens narrow, whatever width it was dragged to last time (Theo, 2026-10-21: « pas aussi large à
   // l'ouverture »): the conversation keeps most of the room; a drag widens it for as long as it stays open.
   const wasOpen = useRef(open)
-  // A screen that opens it at a width of its own (a ticket's demo) keeps that width.
-  const sized = useRef(false)
+  // A screen that wants a width of its own (a release's drawing, a ticket's demo) is remembered per screen, and
+  // the area takes it as it opens there — even when it opens a moment after the screen asked, once its views are in.
+  const wanted = useRef<Record<string, number>>({})
   useEffect(() => {
-    if (open && !wasOpen.current && !sized.current) setSaved((x) => ({ ...x, width: OPENING, wide: false, manual: false }))
-    sized.current = false
+    if (open && !wasOpen.current) {
+      const w = wanted.current[scope]
+      setSaved((x) => ({ ...x, width: w ?? OPENING, wide: false, manual: w !== undefined }))
+    }
     wasOpen.current = open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
   const edit = useCallback(
@@ -201,13 +205,13 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
       // A screen seen before blocks (no `shown` yet) gets them too, its pages kept.
       setSaved((x) => (x.scopes[scope]?.shown ? x : { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ([] as string[]).concat(ids) } } })),
     showOnly: (ids, width) => {
-      if (width) sized.current = true
+      if (width) wanted.current[scope] = width
       setSaved((x) => ({ ...x, ...(width ? { width, wide: false, manual: true } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
     },
     stageOf: () => saved.scopes[scope]?.stage ?? '',
     setStage: (stage) => setSaved((x) => ({ ...x, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), stage } } })),
     sizeTo: (width) => {
-      sized.current = true
+      wanted.current[scope] = width
       setSaved((x) => ({ ...x, width, wide: false, manual: true }))
     },
     toggleBlock: (id) =>
@@ -740,7 +744,7 @@ export function useStageBlocks(stage: string | null, blocks: string[], width?: n
     if (tools.stageOf() !== stage) {
       tools.setStage(stage)
       tools.showOnly(blocks, width)
-    } else if (width && tools.open) tools.sizeTo(width)
+    } else if (width) tools.sizeTo(width)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, sig, tools.scope])
 }
