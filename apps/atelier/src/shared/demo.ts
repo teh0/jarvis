@@ -104,6 +104,8 @@ export type DemoStepRow = {
   expected: string
   /** where it's played (« iOS », « Back-office »), declared with the scenario; '' for the ones written before */
   surface: string
+  /** its name in a few plain words, declared with the scenario; '' for the ones written before */
+  title: string
   status: DemoStepStatus
   note: string
   /** when the step was reported */

@@ -50,7 +50,7 @@ describe('the ticket session', () => {
   })
 
   it('writes the test plan into an attempt to test, before any demo', async () => {
-    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `vu ${n}`, surface: 'iOS' }))
+    const steps = [1, 2, 3].map((n) => ({ title: `pas ${n}`, action: `geste ${n}`, expected: `vu ${n}`, surface: 'iOS' }))
     expect((await callTool('demo_plan', { steps })).isError).toBe(false)
     expect(db.prepare("select attempt, state, origin from demo where ticket = 't1' order by id").all()).toEqual([
       { attempt: 1, state: 'toTest', origin: 'code' },

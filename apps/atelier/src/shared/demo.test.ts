@@ -38,6 +38,7 @@ const step = (x: Partial<DemoStepRow>): DemoStepRow => ({
   action: 'choisir 4 repas et 1 petit-déjeuner',
   expected: 'la liste affiche 1 petit-déjeuner, sans ligne à 0',
   surface: 'iOS',
+  title: 'La liste n\'affiche que le choisi',
   status: 'todo',
   note: '',
   ended_at: null,

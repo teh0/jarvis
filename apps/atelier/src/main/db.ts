@@ -1011,6 +1011,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a demo step says where it is played',
     run: (d) => addColumn(d, 'demo_step', 'surface', "text not null default ''"),
   },
+  {
+    // A step's name in a few words, declared with the scenario (Theo, 2026-10-21: « l'onglet démo est encore
+    // indigeste »): the list reads in names, the gesture and its code unfold under it.
+    name: 'a demo step has a short title',
+    run: (d) => addColumn(d, 'demo_step', 'title', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

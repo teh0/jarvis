@@ -767,21 +767,29 @@ function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Elemen
           <p className="px-4 py-3 text-ui text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
-            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running}>
+            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)}>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
                   <li key={x.id} className="bg-white/[0.03] px-4 py-3.5">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
                       <StepCell status={x.status} running={x.id === running} className="mt-[7px]" />
                       <span className="w-6 shrink-0 font-mono text-note text-muted-foreground tabular-nums">{numberOf.get(x.id)}</span>
-                      <span className="min-w-0 flex-1 text-[15px] leading-snug font-medium text-foreground">
-                        <Inline text={g.label(x)} />
+                      <span className="min-w-0 flex-1 text-[15px] leading-snug font-medium text-[var(--texte-fort)]">
+                        <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
-                    <div className="flex flex-col gap-3 pt-3 pl-[42px]">
+                    <div className="flex flex-col gap-3.5 pt-3 pl-[42px] text-[14px] leading-[1.6]">
+                      {x.title && (
+                        <div className="flex flex-col gap-1">
+                          <span className="text-note text-muted-foreground">{tr('demo.toTest.do')}</span>
+                          <p className="text-[var(--texte-lecture)]">
+                            <Inline text={g.label(x)} />
+                          </p>
+                        </div>
+                      )}
                       <div className="flex flex-col gap-1">
                         <span className="text-note text-muted-foreground">{tr('demo.toTest.see')}</span>
-                        <p className="text-ui leading-relaxed text-foreground/90">
+                        <p className="text-[var(--texte-lecture)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
@@ -832,12 +840,13 @@ function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Elemen
                         setOpened(true)
                         setFailing(false)
                       }}
-                      className="flex w-full items-start gap-3 px-4 py-2 text-left text-ui hover:bg-accent/50"
+                      className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent/50"
                     >
-                      <StepCell status={x.status} running={x.id === running} className="mt-[6px]" />
-                      <span className="w-6 shrink-0 font-mono text-note text-muted-foreground tabular-nums">{numberOf.get(x.id)}</span>
-                      <span className={cn('min-w-0 flex-1 leading-snug', x.status === 'ok' ? 'text-muted-foreground' : 'text-foreground/90')}>
-                        <Inline text={g.label(x)} />
+                      <StepCell status={x.status} running={x.id === running} className="mt-[8px]" />
+                      <span className="w-6 shrink-0 pt-px font-mono text-note text-muted-foreground/60 tabular-nums">{numberOf.get(x.id)}</span>
+                      {/* Its name; a step written before names has its gesture, cut to two lines. */}
+                      <span className={cn('min-w-0 flex-1 text-[14px] leading-[1.6]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-muted-foreground' : 'text-[var(--texte-lecture)]')}>
+                        <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
                   </li>
@@ -900,10 +909,14 @@ function groupBySurface(steps: DemoStep[]): Surface[] {
  * A surface's steps, under its name and how it stands: open while something there waits on you or fails, folded
  * once all passed.
  */
-function SurfaceGroup({ name, steps, running, children }: { name: string; steps: DemoStep[]; running?: number; children: React.ReactNode }): React.JSX.Element {
+function SurfaceGroup({ name, steps, running, current, children }: { name: string; steps: DemoStep[]; running?: number; /** it holds the step at hand: the one group open (Theo, 2026-10-21: « indigeste ») */ current: boolean; children: React.ReactNode }): React.JSX.Element {
   const waiting = steps.filter((x) => x.status !== 'ok').length
   const failed = steps.filter((x) => x.status === 'failed').length
-  const [open, setOpen] = useState(waiting > 0 || steps.some((x) => x.id === running))
+  const [open, setOpen] = useState(current || steps.some((x) => x.id === running))
+  // The step at hand moves to another surface: its group opens.
+  useEffect(() => {
+    if (current) setOpen(true)
+  }, [current])
   return (
     <section className="border-b">
       <button type="button" onClick={() => setOpen(!open)} className="flex h-10 w-full items-center gap-2 px-4 text-left text-ui hover:bg-accent/40">

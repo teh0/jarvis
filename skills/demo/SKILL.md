@@ -41,6 +41,7 @@ least one step. Each step is one gesture and what must be seen:
 - `action`: what the person does, with the data that matters: "pick 4 meals and 1 breakfast, open
   the shopping list";
 - `expected`: what shows on screen, no interpretation: "the list shows 1 breakfast, no line at 0";
+- `title`: its name in a few plain words, no code: "The list shows only what was picked";
 - `surface`: where it's played, a name the person knows, the same for every step played there:
   "iOS", "Android", "Back-office", "API".
 

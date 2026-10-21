@@ -62,10 +62,10 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
 
   it('the plan: as many steps as the ticket needs, each an action and an expected result', async () => {
     expect((await callTool('demo_plan', { steps: [] })).isError).toBe(true)
-    expect((await callTool('demo_plan', { steps: [{ action: 'a', expected: '', surface: 'iOS' }] })).isError).toBe(true)
+    expect((await callTool('demo_plan', { steps: [{ title: 't', action: 'a', expected: '', surface: 'iOS' }] })).isError).toBe(true)
     // Where it's played, declared: the Test tab groups on it.
-    expect((await callTool('demo_plan', { steps: [{ action: 'a', expected: 'b' }] })).isError).toBe(true)
-    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `écran ${n}`, surface: n === 3 ? 'API' : 'iOS' }))
+    expect((await callTool('demo_plan', { steps: [{ title: 't', action: 'a', expected: 'b' }] })).isError).toBe(true)
+    const steps = [1, 2, 3].map((n) => ({ title: `pas ${n}`, action: `geste ${n}`, expected: `écran ${n}`, surface: n === 3 ? 'API' : 'iOS' }))
     expect((await callTool('demo_plan', { steps: steps })).isError).toBe(false)
     expect(db.prepare('select count(*) as n from demo_step').get()).toEqual({ n: 3 })
     expect(db.prepare('select surface from demo_step order by n').all().map((r) => r.surface)).toEqual(['iOS', 'iOS', 'API'])
@@ -90,7 +90,7 @@ describe('the MCP server, for the AI demo of a ticket session', () => {
   })
 
   it('the plan can no longer be rewritten once a step is reported', async () => {
-    const steps = [1, 2, 3].map((n) => ({ action: `autre ${n}`, expected: `x ${n}`, surface: 'iOS' }))
+    const steps = [1, 2, 3].map((n) => ({ title: `autre ${n}`, action: `autre ${n}`, expected: `x ${n}`, surface: 'iOS' }))
     expect((await callTool('demo_plan', { steps: steps })).isError).toBe(true)
   })
 
