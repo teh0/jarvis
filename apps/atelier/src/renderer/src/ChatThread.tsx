@@ -1754,6 +1754,11 @@ type Plan = { delays: number[]; last: number; first: number }
 /** The buffer before the first word, and the pace's bounds, in ms per word. */
 const LEAD_MS = 250
 const PACE = { fastest: 10, slowest: 70 }
+/**
+ * The most the words may lag behind the text that came: a long message that lands at once arrives in under a
+ * second, never seconds of blank where only its code shows (Theo, 2026-10-21: « tu attends que le texte soit chargé »).
+ */
+const MAX_BEHIND_MS = 700
 
 /**
  * Each word in its own span, numbered (`--i`), with its delay from the plan (`--d`, in ms): they can
@@ -1781,7 +1786,7 @@ const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
   const delayOf = (k: number): number => {
     if (!plan) return 0
     if (plan.delays[k] === undefined) {
-      const start = Math.max(now + (shown === 0 && k === 0 ? LEAD_MS : 0), plan.last + pace)
+      const start = Math.min(Math.max(now + (shown === 0 && k === 0 ? LEAD_MS : 0), plan.last + pace), now + MAX_BEHIND_MS)
       plan.delays[k] = start - now
       plan.last = start
     }
@@ -1790,6 +1795,12 @@ const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
   const walk = (node: Hast): void => {
     if (!node.children || node.tagName === 'pre' || node.tagName === 'code') return
     node.children = node.children.flatMap((child): Hast[] => {
+      // Code in a sentence arrives with its words, as one of them — not before them, alone on a blank line.
+      if (child.type === 'element' && child.tagName === 'code') {
+        const classes = ([] as string[]).concat((child.properties?.className as string[] | undefined) ?? [])
+        child.properties = { ...child.properties, className: [...classes, 'mot'], style: `--i:${i};--d:${delayOf(i++)}ms` }
+        return [child]
+      }
       if (child.type !== 'text') {
         walk(child)
         return [child]
