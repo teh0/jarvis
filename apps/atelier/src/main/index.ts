@@ -2833,10 +2833,12 @@ app.whenReady().then(() => {
   ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
     const aliveKeys = new Set(sessions.alive())
     const shipped = new Set(releases.shippedTickets())
+    // Going to prod: « Livraisons » says it, they no longer wait to ship (Theo, 2026-10-21: « deux tickets verts alors qu'ils sont en release »).
+    const shipping = new Set(releases.runningReleases().flatMap((l) => releases.ticketsOfRelease(l.id)))
     // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
     const out: Record<string, BoardSummary> = {}
     for (const t of localTickets()) {
-      if (shipped.has(t.id)) continue
+      if (shipped.has(t.id) || shipping.has(t.id)) continue
       const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0, toShip: 0 })
       if (t.prs.some((p) => p.own) && prsState(t.prs) !== 'CLOSED') {
         s.toShip++
