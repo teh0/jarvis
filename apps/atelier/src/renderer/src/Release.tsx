@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, ListTodo, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
 import { SessionCut } from './ChatThread'
-import { PanelHead, RowCell } from '@/components/design/panel'
+import { PanelHead } from '@/components/design/panel'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -78,8 +78,7 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
   const scope = `release:${id}`
   useToolScope(scope)
   useToolViews('release', [
-    { id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo },
-    { id: 'journey', name: t('releaseView.tabs.journey'), Icon: Route },
+    { id: 'progress', name: t('ticketStory.progress'), Icon: Route },
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
@@ -97,7 +96,9 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
       } catch {
         /* not kept */
       }
-      if (was !== stateKey) tools.showOnly(stateKey === 'running' ? ['progress', 'journey'] : stateKey === 'recap' ? ['recap'] : ['progress'])
+      // The progress is the drawing: it opens wide, the way to production readable at a glance.
+      if (was !== stateKey)
+        tools.showOnly(stateKey === 'recap' ? ['progress', 'recap'] : ['progress'], Math.round(Math.min(1000, window.innerWidth * 0.55)))
     }, 400)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,10 +250,10 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
         <div className="flex min-h-0 flex-1 flex-col">{session}</div>
       </SessionCut.Provider>
       <ToolPortal id="progress">
-        <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} />
+        <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} drawing={content('journey')} />
       </ToolPortal>
       <ReleaseChanges id={id} />
-      {(['journey', 'tickets', 'recap'] as const).map((v) => (
+      {(['tickets', 'recap'] as const).map((v) => (
         <ToolPortal key={v} id={v}>
           {content(v)}
         </ToolPortal>
@@ -284,15 +285,15 @@ function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] 
  * A release's progress, in the tool area as a ticket's (Theo, 2026-10-18): how it ended, once it has —
  * the one line that says it —, then its stages one under the other, told as a ticket's phases (Beat).
  */
-function Progress({ l, waiting, count }: { l: ReleaseView; waiting: boolean; count: number }): React.JSX.Element {
+function Progress({ l, waiting, count, drawing }: { l: ReleaseView; waiting: boolean; count: number; drawing: React.ReactNode }): React.JSX.Element {
   const j = journey(l)
   const states = stageStates(l, j, waiting)
   const done = states.filter((x) => x === 'done').length
   const now = j.stages[Math.max(j.current, 0)]
-  // The head every panel has (panel.tsx), then its stages as a list's rows (Theo, 2026-10-21: « repasser sur la
-  // page de livraison »).
+  // The head every panel has (panel.tsx), then the way to production drawn — not a list (Theo, 2026-10-21:
+  // « mettre en avant la progression en graphe plutôt qu'un onglet de la sorte »).
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col">
       <PanelHead
         state={l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : waiting ? 'waitingOnYou' : 'active'}
         title={l.state === 'done' ? t('releaseView.headDone', { count }) : l.state === 'failed' ? t('releaseView.failed') : now ? now.label : t('releaseView.running')}
@@ -303,27 +304,24 @@ function Progress({ l, waiting, count }: { l: ReleaseView; waiting: boolean; cou
           { n: states.filter((x) => x === 'error').length, tone: 'danger' },
         ]}
         total={j.stages.length}
-        meta={<span>{t('releaseView.tickets', { count })}</span>}
+        meta={
+          // Its stages in one line, the one at work brighter.
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            {j.stages.map((stage, i) => (
+              <span key={stage.key} className={cn(states[i] === 'active' || states[i] === 'waitingOnYou' ? 'text-[var(--texte-fort)]' : states[i] === 'pending' && 'opacity-60')}>
+                {i > 0 && <span className="mr-1.5 text-muted-foreground/50">›</span>}
+                {stage.label}
+              </span>
+            ))}
+          </span>
+        }
       />
       {l.state !== 'running' && (
-        <div className="px-4 pt-4">
+        <div className="shrink-0 px-4 pt-3">
           <Outcome l={l} count={count} />
         </div>
       )}
-      <ol className="flex flex-col py-1.5">
-        {j.stages.map((stage, i) => (
-          <li key={stage.key} className={cn('flex items-start gap-3 px-4 py-2.5', states[i] === 'active' && 'bg-white/[0.03]')}>
-            <RowCell
-              state={states[i] === 'done' ? 'done' : states[i] === 'active' ? 'active' : states[i] === 'waitingOnYou' ? 'attention' : states[i] === 'error' ? 'danger' : 'todo'}
-              className="mt-[8px]"
-            />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className={cn('text-[14px] leading-[1.6]', states[i] === 'pending' ? 'text-muted-foreground' : states[i] === 'active' ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{stage.label}</span>
-              {(stage.note || stage.at) && <span className="text-note text-muted-foreground">{stage.note || clock(stage.at)}</span>}
-            </span>
-          </li>
-        ))}
-      </ol>
+      <div className="flex min-h-0 flex-1 flex-col">{drawing}</div>
     </div>
   )
 }
