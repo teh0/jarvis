@@ -12,7 +12,7 @@ export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'dang
  * `state` is kept for what reads the panel, not drawn.
  */
 export function PanelHead({
-  state,
+  state: _state,
   title,
   action,
   parts,
