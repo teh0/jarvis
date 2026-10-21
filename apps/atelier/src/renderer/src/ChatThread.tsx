@@ -901,28 +901,44 @@ export function SubagentWork({
   )
 }
 
+/**
+ * A subagent, in the conversation (Theo, 2026-10-21: « un gros manque de transparence, leur travail ne s'affiche
+ * pas dans la fenêtre principale »): while it works, open by itself on its work as it goes — what it changes,
+ * runs, says, in the same rows as mine, its last steps with the earlier ones a click away —, its brief folded;
+ * done, a line with its result, reopened on a click.
+ */
 function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
   const c = item.call
   const running = c.status === 'running'
+  // Open while it works, unless you closed it; once you choose, your choice holds.
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  const open = chosen ?? running
+  const [all, setAll] = useState(false)
+  const [brief, setBrief] = useState(false)
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const first = c.result.split('\n').find((l) => l.trim()) ?? ''
-  // Its work shown elsewhere (a ticket's Progression): the card leads there, and stays a line here.
+  // Its work shown elsewhere (a screen of its own): the card leads there, and stays a line here.
   const elsewhere = ctx.onAgent
   const log = useAgentLog(ctx.chatKey, ctx.project, c.id, running, open)
   const items = log?.items ?? item.items
+  const [head, ...rest] = items
+  const briefed = head?.kind === 'you'
+  const work = briefed ? rest : items
+  // The last steps in sight, the earlier ones a click away: a subagent can do a hundred things.
+  const LAST = 8
+  const hidden = all ? 0 : Math.max(0, work.length - LAST)
   // What it does right now: its last call, else its last words.
   const lastCall = [...(log?.calls.values() ?? [])].at(-1)
   const p = item.progress
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : ''] : []
   return (
-    <div className={cn(cardClass, '')}>
-      <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setOpen(!open))} className="flex w-full items-center gap-2.5 px-3 py-2 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
+    <div className={cn('border', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]')}>
+      <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setChosen(!open))} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className="truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+            <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{s(c.input.description) || 'Agent'}</span>
             <span className="shrink-0 font-mono text-micro text-muted-foreground">{s(c.input.subagent_type)}</span>
           </span>
           <span className="block truncate text-note text-muted-foreground">
@@ -931,15 +947,30 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
         </span>
         {elsewhere ? <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />}
       </button>
-      {open && (
-        <div className="flex flex-col gap-3 border-t px-3 py-3">
-          {items.map((x) => (
-            <Item key={x.id} item={x} ctx={ctx} />
+      {open && !elsewhere && (
+        <div className="flex flex-col gap-2.5 border-t border-white/[0.06] px-3.5 py-3">
+          {briefed && (
+            <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
+              <ChevronRight className={cn('size-3 transition-transform', brief && 'rotate-90')} />
+              {t('chatView.agentBrief')}
+            </button>
+          )}
+          {briefed && brief && <Prose text={head.text} links={ctx.links} />}
+          {hidden > 0 && (
+            <button type="button" onClick={() => setAll(true)} className="self-start text-note text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+              {t('chatView.agentEarlier', { count: hidden })}
+            </button>
+          )}
+          {work.slice(hidden).map((x) => (
+            <div key={x.id} className="anim-arrive flex min-w-0 flex-col">
+              <Item item={x} ctx={ctx} />
+            </div>
           ))}
+          {running && work.length === 0 && <span className="text-note text-muted-foreground">{t('chatView.agentStarting')}</span>}
           {running && <Working since={null} />}
           {c.result && (
-            <div>
-              <div className="mb-1 text-note text-muted-foreground">{t('chatView.agentResult')}</div>
+            <div className="flex flex-col gap-1 border-t border-white/[0.06] pt-2.5">
+              <span className="text-note text-muted-foreground">{t('chatView.agentResult')}</span>
               <Prose text={c.result} links={ctx.links} />
             </div>
           )}

@@ -1580,6 +1580,8 @@
     "answer": "Ta réponse",
     "asked": "Je t'ai demandé",
     "youAnswered": "Toi :",
+    "agentEarlier_one": "Voir l'étape précédente",
+    "agentEarlier_other": "Voir les {{count}} étapes précédentes",
     "youSaid": "Toi :",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
