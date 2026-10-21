@@ -3,7 +3,7 @@ import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './s
 import type { CreatureLife } from '../shared/creature.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -376,6 +376,23 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // The screen's process gone — out of memory, a crash — leaves a white window (2026-10-21): it reloads by itself,
+  // the sessions (in this process) never stopped. Its reason goes to the data folder's `crashes.log`. Three in a
+  // minute: something breaks it as it loads, it stays as it is rather than loop.
+  const reloads: number[] = []
+  mainWindow.webContents.on('render-process-gone', (_e, d) => {
+    try {
+      appendFileSync(join(app.getPath('userData'), 'crashes.log'), `${new Date().toISOString()} screen gone: ${d.reason} (exit ${d.exitCode})\n`)
+    } catch {
+      /* nowhere to write: the reload matters more */
+    }
+    if (d.reason === 'clean-exit' || mainWindow.isDestroyed()) return
+    const now = Date.now()
+    while (reloads.length > 0 && now - reloads[0] > 60_000) reloads.shift()
+    if (reloads.length >= 3) return
+    reloads.push(now)
+    mainWindow.webContents.reload()
+  })
   // A Figma tab's popups stay in its account's connection when they're
   // figma.com, open in the browser otherwise; other webviews keep none.
   mainWindow.webContents.on('did-attach-webview', (_e, wc) => figmaPopups(wc))
