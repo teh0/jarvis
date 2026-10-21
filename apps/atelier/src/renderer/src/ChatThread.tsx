@@ -918,6 +918,18 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   // Open while it works, unless you closed it; once you choose, your choice holds.
   const [chosen, setChosen] = useState<boolean | null>(null)
   const open = chosen ?? running
+  // Asked for from elsewhere (its « terminé » line): it opens, and glows a moment so the eye finds it.
+  const [lit, setLit] = useState(false)
+  useEffect(() => {
+    const on = (e: Event): void => {
+      if ((e as CustomEvent<string>).detail !== c.id) return
+      setChosen(true)
+      setLit(true)
+      setTimeout(() => setLit(false), 1400)
+    }
+    window.addEventListener('jarvis:open-agent', on)
+    return () => window.removeEventListener('jarvis:open-agent', on)
+  }, [c.id])
   const [all, setAll] = useState(false)
   const [brief, setBrief] = useState(false)
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
@@ -928,7 +940,10 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const items = log?.items ?? item.items
   const [head, ...rest] = items
   const briefed = head?.kind === 'you'
-  const work = briefed ? rest : items
+  // Its last words are its report, shown under « Son compte rendu »: not twice.
+  const said = briefed ? rest : items
+  const last = said.at(-1)
+  const work = !running && last?.kind === 'ai' && c.result && last.text.trim() === c.result.trim() ? said.slice(0, -1) : said
   // The last steps in sight, the earlier ones a click away: a subagent can do a hundred things.
   const LAST = 8
   const hidden = all ? 0 : Math.max(0, work.length - LAST)
@@ -938,7 +953,7 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : '', p.tokens > 0 ? t('chatView.agentTokens', { count: formatTokens(p.tokens) }) : ''] : []
   return (
-    <div id={`agent-${c.id}`} className={cn('scroll-mt-16 border', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]')}>
+    <div id={`agent-${c.id}`} className={cn('scroll-mt-16 border transition-[border-color,box-shadow] duration-500', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]', lit && 'border-foreground/50 shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]')}>
       <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setChosen(!open))} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
@@ -990,7 +1005,11 @@ function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> })
   return (
     <button
       type="button"
-      onClick={() => document.getElementById(`agent-${item.callId}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+      // Its block opens and shows itself — scrolled to when out of sight, lit a moment when it's already there.
+      onClick={() => {
+        window.dispatchEvent(new CustomEvent('jarvis:open-agent', { detail: item.callId }))
+        document.getElementById(`agent-${item.callId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      }}
       className="flex w-full max-w-[68ch] min-w-0 items-center gap-2 text-left text-note text-muted-foreground hover:text-foreground"
     >
       <StateIcon state={item.failed ? 'error' : 'done'} size={10} />
