@@ -9,7 +9,7 @@ import { useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
+import ChatThread, { AgentsElsewhere, ComposerCorner, ComposerStatus, SubagentWork } from './ChatThread'
 import { PlanFocus } from './PlanView'
 import { FileReader } from './ProjectFiles'
 import { ToolAdd, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
@@ -628,8 +628,6 @@ function TicketPage({
   }, [stage, folder])
 
   // Where it stands, in one line: the step, then the task at hand or how the test went.
-  const firstOpen = tasks.findIndex((x) => x.state !== 'done')
-  const task = stage === 'implement' || stage === 'review' ? tasks[firstOpen] : undefined
   const [planFocus, setPlanFocus] = useState<number | null>(null)
   const detail =
     stage === 'pr'
@@ -718,30 +716,25 @@ function TicketPage({
         ) : null
       }
     >
+      <ComposerCorner.Provider
+        value={
+          <TicketProgress
+            stage={stage}
+            phases={phases.map((p) => ({ step: p.step, state: p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state }))}
+            tasks={tasks}
+            mood={mood}
+            detail={detail}
+            at={life?.at ?? null}
+            prState={shipped || merged || pr ? 'done' : ship ? 'waitingOnYou' : 'pending'}
+            onTask={(n) => {
+              setPlanFocus(n)
+              area.reveal('plan')
+            }}
+            onDoc={(id) => area.reveal(id)}
+          />
+        }
+      >
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
-        {/* Where it stands, in one line under the ticket's bar. */}
-        <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
-          <StateIcon state={mood} size={11} />
-          <span className="shrink-0 font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
-          {task && (
-            <button
-              type="button"
-              onClick={() => {
-                setPlanFocus(task.n)
-                area.reveal('plan')
-              }}
-              className="flex min-w-0 items-baseline gap-2 text-muted-foreground hover:text-foreground"
-            >
-              <span className="shrink-0">· {t('ticketStory.v4.task', { n: task.n, total: tasks.length })}</span>
-              <span className="min-w-0 truncate text-foreground/85 underline decoration-foreground/20 underline-offset-4">
-                <Inline text={task.title} />
-              </span>
-            </button>
-          )}
-          {detail && <span className="min-w-0 truncate text-muted-foreground">· {detail}</span>}
-          <span className="flex-1" />
-          {life?.at && <RelativeTime date={life.at} className="shrink-0 text-note text-muted-foreground" />}
-        </div>
         {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
         <div className="relative min-h-0 flex-1">
           {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
@@ -750,6 +743,7 @@ function TicketPage({
           </div>
         </div>
       </div>
+      </ComposerCorner.Provider>
       {views.map((x) => (
         <ToolPortal key={x.id} id={x.id}>
           {x.id === 'plan' ? <PlanFocus.Provider value={planFocus}>{contentOf(x.id)}</PlanFocus.Provider> : contentOf(x.id)}
@@ -760,6 +754,134 @@ function TicketPage({
 }
 
 type Stage = 'ticket' | 'plan' | 'implement' | 'review' | 'demo' | 'pr'
+
+const PROGRESS_OPEN = 'atelier.ticketProgressOpen'
+/**
+ * Where the ticket stands (Theo, 2026-10-21: « un petit panneau flottant, réduit par défaut ; agrandi, le
+ * détail plus global »): small, the step and the task at hand over a bar; open, every step with its state,
+ * the plan's tasks under the code — one clicked opens the plan on it —, how the test went.
+ */
+function TicketProgress({
+  stage,
+  phases,
+  tasks,
+  mood,
+  detail,
+  at,
+  prState,
+  onTask,
+  onDoc,
+}: {
+  stage: Stage
+  phases: { step: string; state: StateName }[]
+  tasks: ReturnType<typeof parsePlan>['tasks']
+  mood: StateName
+  detail: string
+  at: string | null
+  prState: StateName
+  onTask: (n: number) => void
+  onDoc: (id: string) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(PROGRESS_OPEN) === '1'
+    } catch {
+      return false
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROGRESS_OPEN, open ? '1' : '0')
+    } catch {
+      /* not kept */
+    }
+  }, [open])
+  const done = tasks.filter((x) => x.state === 'done').length
+  const firstOpen = tasks.findIndex((x) => x.state !== 'done')
+  const coding = stage === 'implement' || stage === 'review'
+  // The whole way, in order: framing, then each step, then the PR.
+  const begun = phases.some((p) => p.state !== 'pending')
+  const steps: { id: Stage; state: StateName }[] = [
+    { id: 'ticket', state: begun ? 'done' : 'active' },
+    ...phases.map((p) => ({ id: p.step as Stage, state: p.state })),
+    { id: 'pr', state: prState },
+  ]
+  const reached = steps.filter((x) => x.state === 'done').length
+  const small = coding && tasks.length ? t('ticketStory.v4.task', { n: Math.min(tasks.length, (firstOpen < 0 ? tasks.length : firstOpen + 1)), total: tasks.length }) : detail
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="anim-arrive flex items-center gap-2.5 border border-foreground/12 bg-background/90 px-3 py-1.5 text-ui backdrop-blur-md hover:border-foreground/30"
+        title={t('ticketStory.v4.progress')}
+      >
+        <StateIcon state={mood} size={10} />
+        <span className="font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
+        {small && <span className="text-muted-foreground">· {small}</span>}
+        {/* The way so far, a cell a step. */}
+        <span className="flex gap-[2px]">
+          {steps.map((x) => (
+            <span key={x.id} className={cn('size-1.5', x.state === 'done' ? 'bg-etat-succes' : x.state === 'active' ? 'bg-etat-actif' : x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'error' ? 'bg-etat-danger' : 'bg-foreground/15')} />
+          ))}
+        </span>
+        <ChevronRight className="size-3.5 -rotate-90 text-muted-foreground" />
+      </button>
+    )
+  return (
+    <div className="anim-arrive flex max-h-[min(560px,60vh)] w-[340px] flex-col border border-foreground/12 bg-background/95 backdrop-blur-md shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
+      <button type="button" onClick={() => setOpen(false)} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-ui hover:bg-accent/50">
+        <span className="font-medium">{t('ticketStory.v4.progress')}</span>
+        <span className="font-mono text-note text-muted-foreground tabular-nums">
+          {reached}/{steps.length}
+        </span>
+        <span className="flex-1" />
+        {at && <RelativeTime date={at} className="text-note text-muted-foreground" />}
+        <ChevronRight className="size-3.5 rotate-90 text-muted-foreground" />
+      </button>
+      <ol className="min-h-0 flex-1 overflow-y-auto py-1.5">
+        {steps.map((x) => (
+          <li key={x.id}>
+            <button
+              type="button"
+              disabled={!DOC_OF[x.id]}
+              onClick={() => DOC_OF[x.id] && onDoc(DOC_OF[x.id] as string)}
+              className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-ui enabled:hover:bg-accent/50"
+            >
+              <StateIcon state={x.state} size={10} />
+              <span className={cn(x.state === 'pending' ? 'text-muted-foreground' : 'text-foreground', x.id === stage && 'font-medium')}>{t(`ticketStory.v4.stage.${x.id}`)}</span>
+              {x.id === 'implement' && tasks.length > 0 && (
+                <span className="font-mono text-note text-muted-foreground tabular-nums">
+                  {done}/{tasks.length}
+                </span>
+              )}
+              {x.id === stage && detail && <span className="min-w-0 truncate text-note text-muted-foreground">{detail}</span>}
+            </button>
+            {/* The plan's tasks, under the code, while it's being written. */}
+            {x.id === 'implement' && coding && tasks.length > 0 && (
+              <ol className="pb-1">
+                {tasks.map((task, k) => (
+                  <li key={task.n}>
+                    <button type="button" onClick={() => onTask(task.n)} className="flex w-full items-baseline gap-2 py-1 pr-3 pl-8 text-left text-note hover:bg-accent/50">
+                      <StateIcon state={task.state === 'done' ? 'done' : k === firstOpen ? 'active' : 'pending'} size={8} className="translate-y-[1px]" />
+                      <span className="shrink-0 font-mono text-muted-foreground tabular-nums">{task.n}.</span>
+                      <span className={cn('min-w-0 truncate', task.state === 'done' ? 'text-muted-foreground' : k === firstOpen ? 'text-foreground' : 'text-foreground/70')}>
+                        <Inline text={task.title} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+/** The document each step opens from the progress. */
+const DOC_OF: Partial<Record<Stage, string>> = { ticket: 'ticket', plan: 'plan', implement: 'changes', review: 'changes', demo: 'demo' }
 /** The blocks each step opens by itself. */
 const BLOCKS_OF: Record<Stage, string[]> = {
   ticket: ['ticket'],

@@ -164,6 +164,13 @@ export default function ChatThread({
     <>
       {footer ?? (
       <>
+        {corner && (
+          <div className="px-6">
+            <div className={cn('relative mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
+              <div className="absolute right-0 bottom-2 z-30 flex justify-end">{corner}</div>
+            </div>
+          </div>
+        )}
         {shownStatus && (
           <div className="px-6">
             <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{shownStatus}</div>
@@ -185,6 +192,7 @@ export default function ChatThread({
   const links = useLinks(onOpenInside)
   const onAgent = useContext(AgentsElsewhere) ?? undefined
   const aroundStatus = useContext(ComposerStatus)
+  const corner = useContext(ComposerCorner)
   const askElsewhere = useContext(AskShownElsewhere)
   const narrow = useContext(ChatNarrow)
   const shownStatus = status ?? aroundStatus
@@ -281,6 +289,8 @@ export function AskBlock({ ask }: { ask: Ask }): React.JSX.Element {
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
+/** Something a page sets on the composer's top-right corner, floating over the thread (a ticket's progress). */
+export const ComposerCorner = createContext<React.ReactNode>(null)
 
 /**
  * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The

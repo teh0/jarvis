@@ -1493,7 +1493,7 @@
       },
       "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }
     },
-    "v4": { "stage": { "ticket": "Cadrage", "plan": "Plan", "implement": "Code", "review": "Relecture", "demo": "Démo", "pr": "PR" }, "task": "tâche {{n}} sur {{total}}" },
+    "v4": { "stage": { "ticket": "Cadrage", "plan": "Plan", "implement": "Code", "review": "Relecture", "demo": "Démo", "pr": "PR" }, "task": "tâche {{n}} sur {{total}}", "progress": "Progression" },
     "v3": { "task": "Tâche {{n}}", "where": "palier {{n}} sur {{of}} · {{name}}", "asking": "J'ai besoin de toi pour continuer.", "test": "Test {{n}}", "wholeTest": "Tout le test", "taskSteps": "Étapes de la tâche · {{done}} sur {{total}}", "of": "{{label}} sur {{total}}", "now": { "running": "Je lance {{what}}", "writing": "J'écris {{what}}", "reading": "Je lis {{what}}" } },
     "outcome": {
       "plan_one": "{{count}} tâche",
