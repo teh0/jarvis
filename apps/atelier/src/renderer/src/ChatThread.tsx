@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
+import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
@@ -677,9 +678,9 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
     <div className="flex min-w-0 flex-col">
       <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
         {call.status === 'running' ? <StateIcon state="active" muted size={13} /> : call.status === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
-        <span className="min-w-0 truncate font-mono text-note text-foreground" title={file}>
+        <FileMenu path={s(i.file_path) || file} className="min-w-0 truncate rounded-sm font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50">
           {file.split('/').pop()}
-        </span>
+        </FileMenu>
         <span className="font-mono text-note tabular-nums">
           <span className="text-diff-ajout-texte">+{plus}</span> {minus > 0 && <span className="text-diff-retrait-texte">−{minus}</span>}
         </span>
@@ -1395,18 +1396,21 @@ function Scene({
   // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
   // begins (Theo, 2026-10-17: « des points de repère »).
   const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', narrow ? 'top-[7px] -left-4 size-[5px]' : 'top-[9px] -left-5')} />
+  // Each of my messages can be copied, on hover, under it (Theo, 2026-10-21: « copier le message de l'IA »).
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
-    <div key={key} className="relative min-w-0">
+    <div key={key} className="group/msg relative min-w-0">
       {mark}
       <Words text={text} size={size} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
+      <MessageActions text={text} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
     const rank = rankOf.get(item.id)
     return rank === undefined ? (
-      <div key={item.id} className="relative min-w-0">
+      <div key={item.id} className="group/msg relative min-w-0">
         {mark}
         <Words text={item.text} size={size} reveal="none" ctx={ctx} />
+        <MessageActions text={item.text} />
       </div>
     ) : (
       big(item.text, keyOf(rank), !known.has(item.id))
@@ -1544,7 +1548,7 @@ function You({
 }): React.JSX.Element {
   const narrow = useContext(ChatNarrow)
   return (
-    <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
+    <div className="group/msg flex max-w-[80%] flex-col items-end gap-1 self-end">
       <div
         className={cn(
           // Your words as readable as mine (Theo, 2026-10-21): the same size and air; on its lighter ground the
@@ -1558,6 +1562,7 @@ function You({
         <Thumbnails images={images} />
         {text && <p>{text}</p>}
       </div>
+      {!pending && text && <MessageActions text={text} end />}
       {/* The truth about it (Theo, 2026-10-19: « il ne semble pas être lu »): it waits, and how to say it now. */}
       {pending && (
         <span className="flex items-center gap-2 text-note text-muted-foreground">

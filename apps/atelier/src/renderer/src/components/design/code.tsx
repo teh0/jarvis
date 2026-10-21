@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { Components } from 'react-markdown'
 import type { HighlighterCore } from 'shiki/core'
+import { t } from '../../../../shared/i18n'
+import { Check, Copy } from './icons'
 
 /**
  * Code as an editor shows it (Shiki: VS Code's grammars and themes), in every Markdown Jarvis
@@ -56,11 +58,40 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
       alive = false
     }
   }, [code, language])
-  if (html) return <div className="code-shiki not-prose" dangerouslySetInnerHTML={{ __html: html }} />
+  // Over it, its language and « Copier » (Theo, 2026-10-21: « des petits blocs utilitaires, copier le code »).
   return (
-    <pre className="code-shiki not-prose">
-      <code>{code}</code>
-    </pre>
+    <div className="code-block not-prose">
+      <div className="flex h-8 items-center gap-2 border-b border-border/70 pr-1.5 pl-3 font-mono text-micro text-muted-foreground">
+        <span className="flex-1">{language || t('code.plain')}</span>
+        <CopyButton text={code} />
+      </div>
+      {html ? <div className="code-shiki" dangerouslySetInnerHTML={{ __html: html }} /> : (
+        <pre className="code-shiki">
+          <code>{code}</code>
+        </pre>
+      )}
+    </div>
+  )
+}
+
+/** « Copier », and « Copié » for a moment once done. */
+export function CopyButton({ text, label = true, className }: { text: string; label?: boolean; className?: string }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      title={copied ? t('code.copied') : t('code.copy')}
+      aria-label={t('code.copy')}
+      onClick={() => {
+        void navigator.clipboard.writeText(text)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1400)
+      }}
+      className={`flex h-6 items-center gap-1.5 rounded px-1.5 font-sans text-note text-muted-foreground hover:bg-accent hover:text-foreground ${className ?? ''}`}
+    >
+      {copied ? <Check className="size-3.5 text-etat-succes" /> : <Copy className="size-3.5" />}
+      {label && <span>{copied ? t('code.copied') : t('code.copy')}</span>}
+    </button>
   )
 }
 

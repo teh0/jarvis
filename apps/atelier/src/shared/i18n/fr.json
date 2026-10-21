@@ -954,6 +954,7 @@
     "builder": "Pour l'implémenteur",
     "writing": "Le plan s’écrit…"
   },
+  "code": { "copy": "Copier", "copied": "Copié", "plain": "texte" },
   "demo": {
     "v3": {
       "passed_one": "{{count}} étape validée", "passed_other": "{{count}} étapes validées",

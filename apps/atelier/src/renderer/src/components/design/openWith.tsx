@@ -1,5 +1,10 @@
-import { SquareArrowOutUpRight } from '@/components/design/icons'
+import { Clipboard, FolderOpen, SquareArrowOutUpRight } from '@/components/design/icons'
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   DropdownMenuItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -39,5 +44,33 @@ export function OpenWithItems({ path }: { path: string }): React.JSX.Element | n
         </DropdownMenuSub>
       )}
     </>
+  )
+}
+
+/**
+ * A file's name you click (Theo, 2026-10-21: « cliquer sur le titre d'un fichier pour l'ouvrir dans le Finder ou
+ * dans un IDE, ces petits détails qui font la différence pour un dev »): open it in the editor, show it in the
+ * Finder, copy its path.
+ */
+export function FileMenu({ path, children, className }: { path: string; children: React.ReactNode; className?: string }): React.JSX.Element {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger className={className} title={path}>
+        {children}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-64">
+        <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground">{path.replace(/^\/Users\/[^/]+/, '~')}</DropdownMenuLabel>
+        <OpenWithItems path={path} />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(path)}>
+          <FolderOpen className="size-3.5" />
+          {t('ticketCapture.openMenu.reveal')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(path)}>
+          <Clipboard className="size-3.5" />
+          {t('ticketCapture.openMenu.copyPath')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
