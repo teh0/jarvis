@@ -9,6 +9,9 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { type AskQuestion, Inline, RecommendedPill, optionLabel, splitContext, splitCost, splitQuestion, withOptions } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import LinkField from './LinkField'
+import { Button } from '@/components/ui/button'
+import { StateIcon } from '@/components/design/state'
+import { ChevronRight } from '@/components/design/icons'
 
 /**
  * A question in the discussion's scene, in its own language rather than a form's (Theo, 2026-10-16:
@@ -21,17 +24,28 @@ import LinkField from './LinkField'
  * cells: the components are shadcn's, the look is Jarvis's.
  */
 
-/** A choice's mark, the radio or the checkbox: a square cell, empty, full once picked. */
-const CELL_MARK =
-  'mt-[0.45em] size-3 rounded-none border-foreground/30 shadow-none transition-colors duration-300 group-hover:border-foreground/60 data-[state=checked]:border-foreground data-[state=checked]:bg-foreground dark:bg-transparent dark:data-[state=checked]:bg-foreground [&_svg]:hidden'
+/**
+ * A choice's mark: a square cell, as everywhere in Jarvis, never full (Theo, 2026-10-20: « garde le carré
+ * mais pas plein »): one answer, a smaller square lit inside it once picked; several, a tick in it.
+ */
+const MARK = 'mt-[0.2em] size-4 rounded-none border-foreground/35 shadow-none transition-colors duration-200 group-hover:border-foreground/60 data-[state=checked]:border-foreground dark:bg-transparent'
+const RADIO_MARK = `${MARK} [&_svg]:hidden data-[state=checked]:bg-foreground data-[state=checked]:shadow-[inset_0_0_0_3px_var(--background)] dark:data-[state=checked]:bg-foreground`
+const CHECK_MARK = `${MARK} data-[state=checked]:bg-transparent data-[state=checked]:text-foreground dark:data-[state=checked]:bg-transparent [&_svg]:size-3`
 export default function SceneAsk({
   q: given,
   position,
   total,
   onAnswer,
   onSkip,
+  onDecide,
   prominent = false,
+  ownElsewhere = false,
+  voice,
 }: {
+  /** my own words before the question, its subject and place after them on the same line */
+  voice?: string
+  /** your own words go in the composer under it (the discussion): no second field here */
+  ownElsewhere?: boolean
   /**
    * The question itself up front (the setup's interview, Theo, 2026-10-16: « mettre en valeur la
    * question, quitte à enlever "L'idée · 1/3" »): larger, with nothing above it.
@@ -42,6 +56,8 @@ export default function SceneAsk({
   total: number
   onAnswer: (answer: string) => void
   onSkip: () => void
+  /** « Décide pour moi » */
+  onDecide?: () => void
 }): React.JSX.Element {
   const q = withOptions(given)
   const recommended = Math.max(0, q.options.findIndex((o) => o.recommended === true))
@@ -98,7 +114,7 @@ export default function SceneAsk({
     <div
       ref={box}
       tabIndex={-1}
-      className="anim-arrive flex min-w-0 flex-col gap-7 outline-none"
+      className="anim-arrive flex min-w-0 flex-col gap-6 outline-none"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.shiftKey && answer) {
           e.preventDefault()
@@ -111,12 +127,23 @@ export default function SceneAsk({
       }}
     >
       <div className="flex flex-col gap-3">
-        {!prominent && (q.header || total > 1) && (
-          <p className="font-display text-note tracking-tight text-muted-foreground">
-            {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
+        {voice ? (
+          <p className="flex flex-wrap items-center gap-x-2 text-ui">
+            <StateIcon state="waitingOnYou" size={12} />
+            <span className="font-medium text-etat-attention-texte">{voice}</span>
+            {(q.header || total > 1) && (
+              <span className="text-muted-foreground">· {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}</span>
+            )}
           </p>
+        ) : (
+          !prominent &&
+          (q.header || total > 1) && (
+            <p className="font-display text-note tracking-tight text-muted-foreground">
+              {[q.header, total > 1 ? t('chatView.scene.position', { position, total }) : ''].filter(Boolean).join(' · ')}
+            </p>
+          )
         )}
-        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[16px] leading-[1.5]')}>
+        <h2 className={cn('text-foreground', prominent ? 'text-[28px] leading-[1.25] font-medium tracking-[-0.01em]' : 'text-[19px] leading-[1.4] font-medium tracking-[-0.005em]')}>
           <Inline text={question} />
         </h2>
         {lead && (
@@ -126,14 +153,24 @@ export default function SceneAsk({
         )}
         {rest && (
           <>
+            {/* The detail behind a clear opener (Theo, 2026-10-20: « mieux afficher Lire le détail »): an arrow that
+                turns, and once open, the detail in a panel of its own. */}
+            <button
+              type="button"
+              aria-expanded={detail}
+              onClick={() => setDetail(!detail)}
+              className="group/detail flex items-center gap-1.5 self-start text-ui text-foreground/75 hover:text-foreground"
+            >
+              <ChevronRight className={cn('size-3.5 transition-transform duration-200', detail && 'rotate-90')} />
+              <span className="underline decoration-foreground/25 underline-offset-4 group-hover/detail:decoration-foreground/60">
+                {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
+              </span>
+            </button>
             {detail && (
-              <div className="prose prose-sm max-w-none text-[14px] text-muted-foreground dark:prose-invert">
+              <div className="anim-arrive prose prose-sm max-w-none bg-foreground/[0.04] px-4 py-3 text-[14px] text-muted-foreground dark:prose-invert">
                 <Markdown remarkPlugins={[remarkGfm]}>{rest}</Markdown>
               </div>
             )}
-            <button type="button" onClick={() => setDetail(!detail)} className="self-start text-note text-muted-foreground hover:text-foreground">
-              {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
-            </button>
           </>
         )}
       </div>
@@ -160,7 +197,7 @@ export default function SceneAsk({
           // Several answers: checkboxes in the same rows; one: the group, arrows move through it.
           value={multi || own.trim() ? '' : chosen}
           onValueChange={pick}
-          className="flex flex-col gap-0"
+          className="flex flex-col gap-2"
         >
           {q.options.map((o, k) => {
             const name = optionLabel(o.label)
@@ -168,11 +205,19 @@ export default function SceneAsk({
             const id = `scene-ask-${k}`
             const { why, cost } = o.cost ? { why: o.why ?? o.description ?? '', cost: o.cost } : splitCost(o.why ?? o.description ?? '')
             return (
-              <label key={o.label} htmlFor={id} className="group flex cursor-pointer items-start gap-4 py-3">
+              // Each choice a row of its own, framed, the one picked lit (Theo, 2026-10-20: « plus clair »).
+              <label
+                key={o.label}
+                htmlFor={id}
+                className={cn(
+                  'group flex cursor-pointer items-start gap-4 border px-4 py-3 transition-colors duration-200',
+                  on ? 'border-foreground/50 bg-foreground/[0.06]' : 'border-foreground/10 hover:border-foreground/25 hover:bg-foreground/[0.03]',
+                )}
+              >
                 {multi ? (
-                  <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CELL_MARK} />
+                  <Checkbox id={id} checked={on} onCheckedChange={() => pick(name)} className={CHECK_MARK} />
                 ) : (
-                  <RadioGroupItem id={id} value={name} className={CELL_MARK} />
+                  <RadioGroupItem id={id} value={name} className={RADIO_MARK} />
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className={cn(prominent ? 'text-[17px]' : 'text-[15px]', 'leading-snug font-medium transition-colors duration-300', on ? 'text-foreground' : 'text-foreground/85 group-hover:text-foreground')}>
@@ -191,8 +236,8 @@ export default function SceneAsk({
                     </span>
                   )}
                   {cost && (
-                    <span className="text-[13px] leading-relaxed text-muted-foreground/55">
-                      {t('questionDialog.cost')} <Inline text={cost} />
+                    <span className="text-[13px] leading-relaxed text-muted-foreground/65">
+                      <span className="text-etat-attention-texte/80">{t('questionDialog.cost')}</span> <Inline text={cost} />
                     </span>
                   )}
                 </span>
@@ -204,21 +249,22 @@ export default function SceneAsk({
       )}
 
       {/* Your own words: a bare line, over any choice. */}
-      {!field && ownLine}
+      {!field && !ownElsewhere && ownLine}
 
       {/* At the right, as the discussion's send: the answer last, where the eye ends. */}
-      <div className="flex items-center justify-end gap-6">
-        <button type="button" onClick={onSkip} className="text-ui text-muted-foreground hover:text-foreground">
+      <div className="flex items-center justify-end gap-2">
+        {onDecide && (
+          <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={onDecide}>
+            {t('creation.question.decide')}
+          </Button>
+        )}
+        <Button variant="ghost" size="sm" className="h-8 text-ui text-muted-foreground" onClick={onSkip}>
           {t('creation.question.skip')}
-        </button>
-        <button
-          type="button"
-          disabled={!answer}
-          onClick={() => onAnswer(answer)}
-          className="font-display text-[15px] tracking-tight text-foreground transition-opacity hover:opacity-70 disabled:opacity-30"
-        >
-          {t('chatView.scene.reply')} ↵
-        </button>
+        </Button>
+        <Button size="sm" className="h-8 gap-1.5 px-4 text-ui" disabled={!answer} onClick={() => onAnswer(answer)}>
+          {t('chatView.scene.reply')}
+          <span className="font-mono text-note opacity-60">↵</span>
+        </Button>
       </div>
     </div>
   )

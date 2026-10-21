@@ -4,6 +4,7 @@ import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, 
 import { join, dirname } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
+import { foundationOf } from './foundation.js'
 
 export type { BranchDiff }
 
@@ -138,6 +139,14 @@ export async function branchStats(cwd: string): Promise<BranchStats | null> {
 }
 
 /**
+ * The project's own folder, as an IDE's « Local Changes » (Theo, 2026-10-19: « les fichiers modifiés
+ * localement », not what is already committed): counted from HEAD, so only what isn't committed.
+ */
+async function findLocalBase(cwd: string): Promise<{ base: string; mergeBase: string }> {
+  return { base: 'HEAD', mergeBase: (await git(cwd, ['rev-parse', 'HEAD'])).trim() }
+}
+
+/**
  * Where the branch starts from: the remote base if it exists, otherwise the
  * local one, and their common ancestor with HEAD. Same point as a PR's.
  */
@@ -200,9 +209,9 @@ function countLines(path: string): number {
  * the files they touch, and separately what's lying around uncommitted. Read
  * through `git`, like the rest: the agent's truth.
  */
-export async function branchDiff(cwd: string, range?: DiffRange): Promise<BranchDiff | null> {
+export async function branchDiff(cwd: string, range?: DiffRange, local = false): Promise<BranchDiff | null> {
   try {
-    const { base, mergeBase } = range ? { base: range.from, mergeBase: range.from } : await findMergeBase(cwd)
+    const { base, mergeBase } = range ? { base: range.from, mergeBase: range.from } : local ? await findLocalBase(cwd) : await findMergeBase(cwd)
     const head = range?.to ?? 'HEAD'
     const log = (await git(cwd, ['log', '--format=%H%x09%h%x09%cI%x09%s', `${mergeBase}..${head}`])).trim()
     const commits: Commit[] = log
@@ -246,6 +255,8 @@ export async function fileDiff(
   against: 'branche' | 'travail',
   range?: DiffRange,
   whole = false,
+  /** the project's folder: « branche » counted from HEAD — only what isn't committed */
+  local = false,
 ): Promise<{ text: string; truncated: boolean }> {
   let text = ''
   // The whole file around its changes, as an editor shows it, rather than three lines of context.
@@ -253,7 +264,7 @@ export async function fileDiff(
   try {
     if (range) text = await git(cwd, ['diff', '--no-renames', ...context, range.from, range.to, '--', path])
     else if (against === 'branche') {
-      const { mergeBase } = await findMergeBase(cwd)
+      const { mergeBase } = local ? await findLocalBase(cwd) : await findMergeBase(cwd)
       text = await git(cwd, ['diff', '--no-renames', ...context, mergeBase, 'HEAD', '--', path])
     } else {
       text = await git(cwd, ['diff', '--no-renames', ...context, 'HEAD', '--', path])
@@ -313,8 +324,24 @@ export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
   return []
 }
 
-/** The repo's default branch, the one tickets start from. */
+/**
+ * The branch the foundation names (`base:` in .jarvis/jarvis.yaml), when it exists here: a project whose
+ * work goes to `dev` while GitHub's default is `main` (appwin, Theo 2026-10-19). '' otherwise.
+ */
+async function foundationBase(cwd: string): Promise<{ name: string; ref: string } | null> {
+  const name = foundationOf(cwd).foundation?.base ?? ''
+  if (!name) return null
+  for (const ref of [`origin/${name}`, name]) {
+    const ok = await git(cwd, ['rev-parse', '--verify', '--quiet', ref]).then(() => true).catch(() => false)
+    if (ok) return { name, ref }
+  }
+  return null
+}
+
+/** The branch tickets start from and their PRs target: the foundation's base, else the repo's default. */
 export async function defaultBranch(cwd: string): Promise<string> {
+  const named = await foundationBase(cwd)
+  if (named) return named.name
   for (const args of [
     ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'],
     ['rev-parse', '--abbrev-ref', 'HEAD'],
@@ -590,6 +617,8 @@ export async function restoreTracked(cwd: string): Promise<void> {
 
 /** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
 async function baseRef(cwd: string): Promise<string> {
+  const named = await foundationBase(cwd)
+  if (named) return named.ref
   // Not `defaultBranch`: without a remote, it answers with the current branch,
   // the very one we measure.
   const remote = await git(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD']).catch(() => '')

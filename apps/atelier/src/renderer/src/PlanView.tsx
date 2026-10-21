@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -6,9 +6,13 @@ import { ChevronRight, Eye } from '@/components/design/icons'
 import { cn } from 'cn'
 import { Segments } from '@/components/design/settings'
 import { StateIcon } from '@/components/design/state'
+import { PanelHead, RowCell } from '@/components/design/panel'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+
+/** A task to show when the plan opens (a click on its landing, on a ticket's page): scrolled to, opened, lit once. */
+export const PlanFocus = createContext<{ n: number; at: number } | null>(null)
 
 /** Markdown at the document's typography (`.doc`). */
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
@@ -36,6 +40,7 @@ export default function PlanView({
   writing?: boolean
 }): React.JSX.Element {
   const plan = parsePlan(text)
+  const focus = useContext(PlanFocus)
   const [mode, setMode] = useState<'tasks' | 'text'>('tasks')
   const [open, setOpen] = useState<Record<number, boolean>>({})
   const [briefOpen, setBriefOpen] = useState(false)
@@ -51,6 +56,21 @@ export default function PlanView({
     const timer = setTimeout(() => setJustDone(new Set()), 1000)
     return () => clearTimeout(timer)
   }, [text])
+  // The task asked for: the list, opened on it, scrolled to it, lit a moment — each time it's asked (`at`), the same
+  // task again included.
+  const [lit, setLit] = useState<number | null>(null)
+  useEffect(() => {
+    if (!focus) return
+    setMode('tasks')
+    setOpen((o) => ({ ...o, [focus.n]: true }))
+    setLit(focus.n)
+    const scroll = setTimeout(() => window.document.getElementById(`plan-task-${focus.n}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)
+    const off = setTimeout(() => setLit(null), 1600)
+    return () => {
+      clearTimeout(scroll)
+      clearTimeout(off)
+    }
+  }, [focus?.at])
   if (plan.tasks.length === 0)
     return (
       <>
@@ -63,41 +83,40 @@ export default function PlanView({
   const current = plan.tasks.findIndex((x) => x.state !== 'done')
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex h-8 items-center gap-3">
-        <span className="whitespace-nowrap text-ui font-medium">
-          {t('planView.tasks')} <span className="text-muted-foreground">·</span>{' '}
-          <span className="font-mono tabular-nums">
-            {done}/{plan.tasks.length}
-          </span>
-        </span>
-        <span className="flex flex-1 gap-[3px]">
-          {plan.tasks.map((x) => (
-            <span key={x.n} className={cn('size-[7px]', x.state === 'done' ? 'bg-etat-succes/80' : x.state === 'inProgress' ? 'bg-etat-actif/80' : 'bg-white/[0.1]')} />
-          ))}
-        </span>
-        <Segments
-          label={t('planView.view')}
-          value={mode}
-          onChoose={setMode}
-          options={[
-            { id: 'tasks', name: t('planView.tasks') },
-            { id: 'text', name: t('planView.asText') },
-          ]}
-        />
-      </div>
+    <div className="flex flex-col">
+      {/* The head every panel has (PanelHead): where it stands, one bar, the view. */}
+      <PanelHead
+        title={done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
+        action={
+          <Segments
+            label={t('planView.view')}
+            value={mode}
+            onChoose={setMode}
+            options={[
+              { id: 'tasks', name: t('planView.tasks') },
+              { id: 'text', name: t('planView.asText') },
+            ]}
+          />
+        }
+        parts={[
+          { n: done, tone: 'done' },
+          { n: plan.tasks.filter((x) => x.state === 'inProgress').length, tone: 'active' },
+        ]}
+        total={plan.tasks.length}
+        meta={current >= 0 ? <span className="truncate">{t('planView.now', { n: plan.tasks[current].n, title: plan.tasks[current].title })}</span> : undefined}
+      />
 
       {mode === 'text' ? (
-        document
+        <div className="px-4 py-4">{document}</div>
       ) : (
         <>
-          <ol className="flex flex-col divide-y divide-white/[0.06]">
+          <ol className="flex flex-col py-1.5">
             {plan.tasks.map((x, i) => (
               <TaskCard
                 key={x.n}
                 x={x}
                 current={i === current}
-                glow={justDone.has(x.n)}
+                glow={justDone.has(x.n) || x.n === lit}
                 open={open[x.n] ?? x.state !== 'done'}
                 toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? x.state !== 'done') }))}
               />
@@ -107,7 +126,7 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible asChild open={briefOpen} onOpenChange={setBriefOpen}>
-              <section className="rounded-lg border">
+              <section className="mx-4 mt-2 mb-4 border border-white/[0.08]">
                 <CollapsibleTrigger className="flex h-9 w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground hover:text-foreground">
                   <ChevronRight className={cn('size-3.5 transition-transform', briefOpen && 'rotate-90')} />
                   {t('planView.brief')}
@@ -118,7 +137,7 @@ export default function PlanView({
               </section>
             </Collapsible>
           )}
-          {plan.after && <Md text={plan.after} />}
+          {plan.after && <Md text={plan.after} className="px-4 pb-4" />}
         </>
       )}
     </div>
@@ -147,20 +166,22 @@ function TaskCard({
   // One layer only (Theo, 2026-10-17: « trop de couches qui s'emboîtent »): no card, no boxed
   // number, no path line — a task is a section, its state an icon, its boxes plain lines.
   return (
-    <li className={cn('animate-[apparait_.35s_ease-out] py-4', glow && 'anim-tache-faite')}>
+    // The same row as the Démo's (Theo, 2026-10-21: « uniformiser »): a small square, a quiet number, its title
+    // in reading text — the one at work brighter, the done ones grey —, its count on the right.
+    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', current && open && 'bg-white/[0.03]', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
-        <CollapsibleTrigger className="flex w-full items-start gap-3 text-left">
-          <StateIcon state={done ? 'done' : current ? 'active' : 'pending'} size={14} muted={!done && !current} className="mt-[4px] shrink-0" />
-          <span className="mt-[2px] shrink-0 font-mono text-note text-muted-foreground tabular-nums">{String(x.n).padStart(2, '0')}</span>
-          <span className={cn('min-w-0 flex-1 text-[16px] leading-[24px] font-medium', done && 'text-muted-foreground')}>
+        <CollapsibleTrigger className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent/40">
+          <RowCell state={done ? 'done' : current ? 'active' : 'todo'} className="mt-[8px]" />
+          <span className="w-6 shrink-0 pt-px font-mono text-note text-muted-foreground/60 tabular-nums">{x.n}</span>
+          <span className={cn('min-w-0 flex-1 text-[14px] leading-[1.6]', done ? 'text-muted-foreground' : current ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
             {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
-          <span className="mt-[3px] shrink-0 font-mono text-note tabular-nums text-muted-foreground">
+          <span className="shrink-0 pt-px font-mono text-note tabular-nums text-muted-foreground/70">
             {x.done}/{x.total}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-3 pt-3 pl-[50px]">
+          <div className="flex flex-col gap-3 pr-4 pb-3.5 pl-[58px]">
             {x.shows && (
               <p className="flex gap-2 text-ui text-muted-foreground">
                 <Eye className="mt-[3px] size-3.5 shrink-0" />

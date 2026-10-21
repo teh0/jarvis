@@ -31,6 +31,9 @@
 
   --background: var(--surface-travail);
   --foreground: #1a1a1d;
+  /* Ce qu'on lit longtemps (la conversation) : un ton sous le texte d'interface, le gras au ton plein. */
+  --texte-lecture: #2b2b30;
+  --texte-fort: #1a1a1d;
   --card: var(--surface-travail);
   --card-foreground: #1a1a1d;
   --popover: var(--surface-elevee);
@@ -114,9 +117,19 @@
   --surface-panneau: oklch(0.125 0 0);
   --surface-travail: oklch(0.145 0 0);
   --surface-elevee: oklch(0.2 0 0);
+  /* Le fond de la scène (discussion, ticket) : un noir grisé, pas un noir pur (Theo, 2026-10-21 : « tout est
+     noir, ça rend compliqué la lisibilité ») — les panneaux, plus sombres, s'en détachent. */
+  --surface-scene: oklch(0.185 0 0);
 
   --background: var(--surface-travail);
   --foreground: #ececef;
+  /* Ce qu'on lit longtemps, la conversation (Theo, 2026-10-21 : « le contraste fait mal aux yeux, ça ne donne
+     pas envie de lire ») : pas le blanc de l'interface. Mesuré en APCA, la mesure faite pour l'écran sombre :
+     #ececef sur la scène donne Lc 95 — au-delà de 90 le blanc bave sur le noir (halo) et fatigue ; un corps de
+     15 px se lit le mieux vers Lc 75–85. Le texte à 0,87 (≈ #d4d4d4) : Lc 80. Le gras, les titres plus clairs,
+     ce qui fait la hiérarchie sans grossir. */
+  --texte-lecture: oklch(0.87 0 0);
+  --texte-fort: oklch(0.94 0 0);
   --card: var(--surface-travail);
   --card-foreground: #ececef;
   --popover: var(--surface-elevee);
@@ -367,25 +380,26 @@
    le code. Voir docs/design/langage.md, « Document ».
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .doc { font-size: var(--text-lecture); line-height: var(--text-lecture--line-height); color: var(--foreground); overflow-wrap: anywhere; }
+  /* The same reading text as the conversation and the panels (Theo, 2026-10-21: « ramener une cohérence visuelle »). */
+  .doc { font-size: 14px; line-height: 1.65; color: var(--texte-lecture); overflow-wrap: anywhere; }
   .doc > :first-child, .doc .ProseMirror > :first-child { margin-top: 0; }
-  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--foreground); }
+  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--texte-fort); }
   .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
   /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
-  .doc h2 { font-size: 16px; line-height: 24px; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .doc h2 { font-size: 15px; line-height: 22px; margin: 26px 0 8px; }
   .doc h3 { font-size: 14px; line-height: 20px; margin: 20px 0 4px; }
   .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; color: var(--muted-foreground); }
-  .doc p { margin: 8px 0; }
+  .doc p { margin: 10px 0; }
   .doc ul, .doc ol { margin: 8px 0; padding-left: 20px; }
   .doc ul { list-style: disc; }
   .doc ol { list-style: decimal; }
-  .doc li { margin: 2px 0; }
+  .doc li { margin: 4px 0; }
   .doc li > p { margin: 0; }
   .doc li::marker { color: var(--muted-foreground); }
-  .doc strong { font-weight: 600; }
+  .doc strong { font-weight: 600; color: var(--texte-fort); }
   .doc a { color: var(--etat-actif-texte); text-decoration: none; }
   .doc a:hover { text-decoration: underline; }
-  .doc code { font-family: var(--font-mono); font-size: 12px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 0 4px; }
+  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 0; padding: 1px 4px; color: var(--texte-fort); }
   .doc pre { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
   .doc pre code { background: none; border: 0; padding: 0; font-size: inherit; }
   .doc blockquote { border-left: 2px solid var(--border); padding-left: 12px; margin: 8px 0; color: var(--muted-foreground); }
@@ -516,25 +530,27 @@
   .curseur-agent::after { animation: none; }
 }
 
-/* La feuille d'un ticket monte depuis le bas, et y redescend. Le mouvement dit
-   d'où elle vient et où elle retourne : elle couvre le travail, elle ne le
-   remplace pas. Et la sortie est plus rapide que l'entrée — on attend de voir
-   arriver, on n'attend pas de voir partir. */
-@keyframes monte {
+/* Ce qui arrive une fois lu (la démo d'un ticket) : un fondu court, pas un remplacement sec. */
+.anim-fondu { animation: fondu-entre .25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .anim-fondu { animation: none; } }
+
+/* La page d'un ticket apparaît et disparaît d'un simple fondu, comme avant (Theo, 2026-10-21 : « une apparition
+   classique, un petit fondu simple ») ; la sortie un peu plus rapide que l'entrée. */
+@keyframes fondu-entre {
   from {
-    transform: translateY(100%);
+    opacity: 0;
   }
   to {
-    transform: translateY(0);
+    opacity: 1;
   }
 }
 
-@keyframes descend {
+@keyframes fondu-sort {
   from {
-    transform: translateY(0);
+    opacity: 1;
   }
   to {
-    transform: translateY(100%);
+    opacity: 0;
   }
 }
 
@@ -647,6 +663,8 @@ a .mot { display: inline; }
 }
 
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
+.code-block { margin: 8px 0; max-width: 100%; border: 1px solid var(--border); background: var(--muted); }
+.code-block .code-shiki { margin: 0; border: 0; background: transparent; }
 .code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 0; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-note); line-height: 1.6; }
 .code-shiki pre, pre.code-shiki { margin: 0; padding: 10px 12px; background: transparent !important; white-space: pre; }
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
@@ -658,8 +676,9 @@ a .mot { display: inline; }
 
 /* Le trajet d'une livraison : ce qui est fait se trace une fois, ce qui travaille coule, le
    point d'arrivée fait un petit saut quand il passe au vert. */
-@keyframes trajet-trace { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
-.trajet-trace { stroke-dasharray: 600; animation: trajet-trace 1.2s ease-out both; }
+/* Measured on its own length (pathLength="1" on the path): a curve longer than any fixed dash is still drawn whole. */
+@keyframes trajet-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.trajet-trace { stroke-dasharray: 1; animation: trajet-trace 1.2s ease-out both; }
 @keyframes trajet-flux { to { stroke-dashoffset: -20; } }
 .trajet-flux { stroke-dasharray: 6 4; animation: trajet-flux 0.9s linear infinite; }
 @keyframes anim-pop {
@@ -683,6 +702,18 @@ a .mot { display: inline; }
 }
 .anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }
+
+/* Jarvis au centre de la scène d'un ticket : une onde part de lui à chaque action d'un agent (sa couleur
+   dit l'outil), et chaque agent au travail tourne autour de lui. */
+@keyframes onde { from { transform: scale(0.55); opacity: 0.75; } to { transform: scale(2.1); opacity: 0; } }
+.onde { animation: onde 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
+@keyframes orbite { from { transform: rotate(0deg) translateX(78px) rotate(0deg); } to { transform: rotate(360deg) translateX(78px) rotate(-360deg); } }
+.orbite { animation: orbite 9s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .onde, .orbite { animation: none; } }
+
+/* La discussion d'un ticket, à côté de sa montée : serrée comme la maquette (Theo, 2026-10-20 : « la différence
+   de lisibilité est folle avec la maquette ») — le texte lu un cran plus petit. */
+.discussion-serree { --text-lecture: 13px; --text-lecture--line-height: 20px; font-size: 13px; }
 
 /* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
    coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;
@@ -767,4 +798,23 @@ a .mot { display: inline; }
   opacity: 0.2746;
   mix-blend-mode: multiply;
   filter: saturate(5.355) brightness(0.78);
+}
+
+/* Le code qui s'écrit, ligne à ligne (LiveTrail.tsx) : ce qui part rougit puis se replie, ce qui vient se tape
+   de gauche à droite puis garde un vert qui s'éteint. Les lignes passent l'une après l'autre (animation-delay). */
+@keyframes ligne-part {
+  0%, 45% { height: 20px; opacity: 1; }
+  100% { height: 0; opacity: 0; }
+}
+.ligne-part { animation: ligne-part 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes ligne-vient {
+  0% { height: 0; clip-path: inset(0 100% 0 0); }
+  30% { height: 20px; clip-path: inset(0 100% 0 0); }
+  100% { height: 20px; clip-path: inset(0 0 0 0); }
+}
+.ligne-vient { animation: ligne-vient 0.7s steps(24, end) both; }
+@keyframes curseur-terminal { 50% { opacity: 0; } }
+.curseur-terminal { animation: curseur-terminal 1s steps(1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ligne-part, .ligne-vient, .curseur-terminal { animation: none; }
 }

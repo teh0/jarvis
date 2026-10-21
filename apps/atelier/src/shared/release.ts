@@ -1,5 +1,4 @@
 import { t } from './i18n/index.js'
-import type { PrCi } from './pr.js'
 
 /**
  * The release (decisions in .scratch/livraison): a batch of one project's
@@ -25,25 +24,6 @@ export type ReleaseRow = {
   ended_at: string | null
   /** what its session declared with release_progress, as JSON (`progressOf`); missing from an old database */
   progress?: string
-}
-
-/** What a ticket to ship must tell us to know whether it can go. */
-type TicketToShip = { project: string; pr_state?: string; pr_ci?: PrCi }
-
-/**
- * Why a ticket can't be checked, empty if it can. A PR merged by hand is
- * already in main: it ships regardless, so it is neither checked nor unchecked.
- */
-export function whyNotCheckable(
-  ticket: TicketToShip,
-  ctx: { checkedProject: string | null; releasingProjects: readonly string[] },
-): string {
-  if (ctx.releasingProjects.includes(ticket.project)) return t('release.projectReleasing')
-  if (ticket.pr_state === 'MERGED') return t('release.alreadyMerged')
-  if (ctx.checkedProject && ctx.checkedProject !== ticket.project) return t('release.oneProject')
-  if (ticket.pr_ci === 'red') return t('release.ciFailing')
-  if (ticket.pr_ci === 'running') return t('release.ciRunning')
-  return ''
 }
 
 /** "Livraison du 11 octobre": a release is named after its date. */

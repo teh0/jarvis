@@ -6,6 +6,7 @@ import {
   ArrowLeft as CArrowLeft,
   ArrowRight as CArrowRight,
   ArrowUp as CArrowUp,
+  ArrowDown as CArrowDown,
   ArrowsHorizontal as CArrowsHorizontal,
   Attachment as CAttachment,
   Bookmark as CBookmark,
@@ -18,6 +19,7 @@ import {
   Checkmark as CCheckmark,
   CheckmarkOutline as CCheckmarkOutline,
   ChevronDown as CChevronDown,
+  ChevronSort as CChevronSort,
   ChevronRight as CChevronRight,
   ChevronUp as CChevronUp,
   Chip as CChip,
@@ -140,6 +142,7 @@ export const ArrowLeftToLine = icon(CPageFirst)
 export const ArrowRight = icon(CArrowRight)
 export const ArrowRightToLine = icon(CPageLast)
 export const ArrowUp = icon(CArrowUp)
+export const ArrowDown = icon(CArrowDown)
 export const BookmarkCheck = icon(CBookmark)
 export const Bot = icon(CBot)
 export const Box = icon(CBox)
@@ -149,6 +152,7 @@ export const Camera = icon(CCamera)
 export const Check = icon(CCheckmark)
 export const CheckIcon = icon(CCheckmark)
 export const ChevronDown = icon(CChevronDown)
+export const ChevronsUpDown = icon(CChevronSort)
 export const ChevronDownIcon = icon(CChevronDown)
 export const ChevronRight = icon(CChevronRight)
 export const ChevronRightIcon = icon(CChevronRight)

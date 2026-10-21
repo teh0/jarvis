@@ -1,10 +1,11 @@
-import { Factory, FolderGit2, House, ListTodo, MessagesSquare, Palette, Search, Settings, Rocket } from '@/components/design/icons'
+import { Box, Brain, Check, ChevronsUpDown, Factory, FolderPlus, Frame, House, KeyRound, ListTodo, MessagesSquare, Palette, Search, Server, Settings, Rocket } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuBadge,
   SidebarMenuButton,
@@ -14,26 +15,56 @@ import { t } from '../../shared/i18n'
 import { JarvisMark } from '@/components/design/jarvisMark'
 import { Shortcut } from '@/components/design/misc'
 import { cn } from 'cn'
+import type { BoardSummary } from '../../shared/board'
+import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import { StillMotion } from '@/components/design/state'
+import type { Project } from '../../shared/types'
+import { ProjectIcon } from '@/components/design/projectIcon'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 
 /**
  * « Les décisions » left the rail: the page was empty, a placeholder until
  * sessions came. A menu entry leading nowhere costs a click and some trust; it
  * will come back when it has something to show.
  */
-export type Page = 'home' | 'chat' | 'tickets' | 'releases' | 'factory' | 'projects' | 'budget' | 'system'
+export type Page =
+  | 'home'
+  | 'budget'
+  | 'system'
+  | 'chat'
+  | 'tickets'
+  | 'releases'
+  | 'factory'
+  | 'foundation'
+  | 'memory'
+  | 'figma'
+  | 'secrets'
+  | 'mcp'
 
-/** Projects are configuration: they live in settings. This rail carries only
- *  the work. Neutral line icons, one per entry. */
-const ITEMS: { id: Page; label: string; Icon: typeof ListTodo }[] = [
+type Item = { id: Page; label: string; Icon: typeof ListTodo }
+
+/** Jarvis as a whole: the one page that looks across every project. */
+const GLOBAL: Item[] = [
   { id: 'home', label: t('appSidebar.home'), Icon: House },
+  // The design system, while Jarvis is being built (System.tsx): not in a built app, which reads its
+  // files (file:) where the dev window is served (http:).
+  ...(window.location.protocol.startsWith('http') ? [{ id: 'system' as const, label: t('appSidebar.system'), Icon: Palette }] : []),
+]
+
+/** The chosen project's work, then the project itself. The entries are the same for every
+ *  project — only what they show changes: the rail stays the reference navigation. */
+const WORK: Item[] = [
   { id: 'chat', label: t('appSidebar.chat'), Icon: MessagesSquare },
   { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
   { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
   { id: 'factory', label: t('appSidebar.factory'), Icon: Factory },
-  { id: 'projects', label: t('appSidebar.projects'), Icon: FolderGit2 },
-  // The design system, while Jarvis is being built (System.tsx): not in a built app, which reads its
-  // files (file:) where the dev window is served (http:).
-  ...(window.location.protocol.startsWith('http') ? [{ id: 'system' as const, label: t('appSidebar.system'), Icon: Palette }] : []),
+]
+const PROJECT: Item[] = [
+  { id: 'foundation', label: t('appSidebar.foundation'), Icon: Box },
+  { id: 'memory', label: t('appSidebar.memory'), Icon: Brain },
+  { id: 'figma', label: t('appSidebar.figma'), Icon: Frame },
+  { id: 'secrets', label: t('appSidebar.secrets'), Icon: KeyRound },
+  { id: 'mcp', label: t('appSidebar.mcp'), Icon: Server },
 ]
 
 // 36 px entries in 14 px type (Theo, 2026-10-16: 28 px was too small to aim at, all day long).
@@ -49,8 +80,21 @@ export default function AppSidebar({
   ticketOpen,
   underBar = false,
   update,
+  projects,
+  project,
+  onProject,
+  onNewProject,
+  boards = {},
   children,
 }: {
+  /** each project's board at a glance, by path: what there is to see in the others */
+  boards?: Record<string, BoardSummary>
+  projects: Project[]
+  /** the project the rail is about */
+  project: Project | null
+  onProject: (path: string) => void
+  /** create or import one: the project tunnel */
+  onNewProject: () => void
   /** a newer Jarvis to install (« v1.1.0 disponible »), beside Réglages */
   update?: string
   /** under the pages: the discussions' history */
@@ -68,6 +112,33 @@ export default function AppSidebar({
   /** the window's bar lies over the rail's top (the rail runs up to the window's top) */
   underBar?: boolean
 }): React.JSX.Element {
+  // Another project waits on you: a square of amber on the closed switcher, the one state that calls you.
+  const elsewhere = projects.some((p) => p.path !== project?.path && (boards[p.path]?.waitingOnYou ?? 0) > 0)
+  const entry = ({ id, label, Icon }: Item): React.JSX.Element => (
+    <SidebarMenuItem key={id}>
+      {/* The current page has the active background, ticket open
+          or not: the reference navigation never changes look. The
+          ticket's views are in its dock, not here. */}
+      <SidebarMenuButton
+        isActive={id === page}
+        onClick={() => go(id)}
+        tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
+        className={MENU_BUTTON_CLASS}
+      >
+        <Icon />
+        <span>{label}</span>
+      </SidebarMenuButton>
+      {summaries[id] ? (
+        <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">
+          <StillMotion.Provider value>{summaries[id]}</StillMotion.Provider>
+        </SidebarMenuBadge>
+      ) : badges[id] ? (
+        <SidebarMenuBadge className="top-1 h-5 font-mono text-note font-normal text-muted-foreground">
+          {badges[id]}
+        </SidebarMenuBadge>
+      ) : null}
+    </SidebarMenuItem>
+  )
   return (
     /* "icon", not "offcanvas": collapsed, the rail keeps its icons. Hiding the
        whole navigation to save space makes you lose track of where you are —
@@ -94,35 +165,61 @@ export default function AppSidebar({
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
-        <SidebarGroup className="px-2 py-2">
+        <SidebarGroup className="px-2 pt-px pb-0">
           <SidebarGroupContent>
-            <SidebarMenu className="gap-px">
-              {ITEMS.map(({ id, label, Icon }) => (
-                <SidebarMenuItem key={id}>
-                  {/* The current page has the active background, ticket open
-                      or not: the reference navigation never changes look. The
-                      ticket's views are in its dock, not here. */}
-                  <SidebarMenuButton
-                    isActive={id === page}
-                    onClick={() => go(id)}
-                    tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
-                    className={MENU_BUTTON_CLASS}
-                  >
-                    <Icon />
-                    <span>{label}</span>
-                  </SidebarMenuButton>
-                  {summaries[id] ? (
-                    <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">{summaries[id]}</SidebarMenuBadge>
-                  ) : badges[id] ? (
-                    <SidebarMenuBadge className="top-1 h-5 font-mono text-note font-normal text-muted-foreground">
-                      {badges[id]}
-                    </SidebarMenuBadge>
-                  ) : null}
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
+            <SidebarMenu className="gap-px">{GLOBAL.map(entry)}</SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
+        {/* The project switcher heads everything that belongs to a project (Linear's workspace,
+            Vercel's team): a menu with the icons, never a native select. */}
+        <SidebarGroup className="border-t border-sidebar-border/60 px-2 pt-2 pb-0 mt-2">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <SidebarMenuButton tooltip={project?.name ?? t('appSidebar.pickProject')} className={cn(MENU_BUTTON_CLASS, 'font-semibold text-sidebar-foreground')}>
+                    {project ? <ProjectIcon project={project.path} name={project.name} size={16} /> : <FolderPlus />}
+                    <span className="truncate">{project?.name ?? t('appSidebar.pickProject')}</span>
+                    {elsewhere && <span className="ml-auto size-1.5 shrink-0 bg-etat-attention" aria-label={t('appSidebar.elsewhere')} title={t('appSidebar.elsewhere')} />}
+                    <ChevronsUpDown className={cn('!size-3.5 text-muted-foreground', !elsewhere && 'ml-auto')} />
+                  </SidebarMenuButton>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-[220px]">
+                  {projects.map((p) => (
+                    <DropdownMenuItem key={p.path} onSelect={() => onProject(p.path)} className="gap-2 text-ui">
+                      <ProjectIcon project={p.path} name={p.name} size={16} />
+                      <span className="flex-1 truncate">{p.name}</span>
+                      <span className="flex items-center gap-2">
+                        <BoardSummaryBadge s={boards[p.path] ?? null} small />
+                      </span>
+                      <Check className={cn('size-3.5', project?.path !== p.path && 'invisible')} />
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={onNewProject} className="gap-2 text-ui">
+                    <FolderPlus className="size-4" />
+                    {t('appSidebar.newProject')}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+        {project && (
+          <>
+            <SidebarGroup className="px-2 pt-1 pb-0">
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-px">{WORK.map(entry)}</SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            <SidebarGroup className="px-2 pt-1 pb-0">
+              <SidebarGroupLabel className="h-7 px-2 text-note">{t('appSidebar.projectGroup')}</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-px">{PROJECT.map(entry)}</SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </>
+        )}
         {children}
       </SidebarContent>
 

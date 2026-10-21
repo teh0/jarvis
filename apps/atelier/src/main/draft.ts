@@ -12,6 +12,7 @@ import {
 import { join, basename } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
+import { TRAIL_MATCHER, trailHookFile } from './trail.js'
 import { splitLiveAsks } from '../shared/questions.js'
 
 
@@ -176,6 +177,7 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
       // the question shows in the terminal.
       hooks: {
         PreToolUse: [
+          { matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           {
             matcher: 'AskUserQuestion',
             // The path is QUOTED: a hook's command goes through a shell, and
@@ -186,6 +188,11 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
             hooks: [{ type: 'command', command: `"${hookFile(id)}"`, timeout: 3600 }],
           },
         ],
+        // Each file read or written, by the session or one of its subagents, with a change's exact lines:
+        // the ticket's page shows them as they happen (main/trail.ts).
+        // A command shows from its start, its output once it ends — or fails.
+        PostToolUse: [{ matcher: TRAIL_MATCHER, hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
+        PostToolUseFailure: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
         // Claude Code itself says when it starts answering and when it's done.
         // We no longer guess it from the terminal stream, which also moves when
         // you type and when the TUI redraws.

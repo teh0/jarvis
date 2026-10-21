@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
+import { formatReply } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { AskView, skippedAnswer } from './AskView'
 import SceneAsk from './SceneAsk'
@@ -15,8 +16,14 @@ export default function QuestionCard({
   ask,
   folderId,
   bare = false,
+  ownElsewhere = false,
+  voice,
   onSent,
 }: {
+  /** my own words before the question (« J'ai une question pour toi »), on its first line */
+  voice?: string
+  /** your own words go in the composer under it */
+  ownElsewhere?: boolean
   ask: Ask
   folderId: string
   /** the round went out whole */
@@ -34,17 +41,19 @@ export default function QuestionCard({
     setAnswers(all)
     const next = ask.questions.findIndex((_, k) => !all[k])
     if (next >= 0) return setI(next)
-    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    const text = formatReply(ask.questions, all)
     void window.atelier.replyAsk(folderId, ask.qid, text).then(onSent)
   }
 
   if (!q) return <></>
   const skip = (): void =>
     answer(skippedAnswer(q))
+  // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this question goes to the AI's own judgment.
+  const decide = (): void => answer(t('creation.question.decided'))
   // The scene's language, except for the choices that need a form's room: logos side by side, a catalogue.
   const options = q.options ?? []
   if (bare && !options.some((o) => (o.stacks ?? []).length > 0) && !(options.length > 6 && options.some((o) => o.group)))
-    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} />
+    return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} onDecide={decide} ownElsewhere={ownElsewhere} voice={voice} />
   return (
     <div className={cn(!bare && cardClass, !bare && 'p-4')}>
       <AskView
@@ -54,6 +63,7 @@ export default function QuestionCard({
         total={ask.questions.length}
         onAnswer={answer}
         secondary={{ label: t('creation.question.skip'), run: skip }}
+        onDecide={decide}
       />
     </div>
   )

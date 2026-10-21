@@ -992,6 +992,31 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       `)
     },
   },
+  {
+    // A big task cut in tickets that ship in order (Theo, 2026-10-19: the API in prod before the SDK
+    // that calls it): a ticket names those it waits on — their ids, comma-separated — and starts once
+    // their PR is merged.
+    name: 'a ticket waits on others',
+    run: (d) => addColumn(d, 'ticket', 'blocked_by', "text not null default ''"),
+  },
+  {
+    // What the release must know about a ticket, left by its session (Theo, 2026-10-19): what goes
+    // first, migrations, secrets to set in prod, what can't be undone, what to publish after.
+    name: 'a ticket leaves a note for the release',
+    run: (d) => addColumn(d, 'ticket', 'release_note', "text not null default ''"),
+  },
+  {
+    // Where a test step is played — iOS, Android, the back office, the API —, declared by the session that
+    // writes the scenario (Theo, 2026-10-21: « solide plutôt que bricolé »): the Démo tab groups on it.
+    name: 'a demo step says where it is played',
+    run: (d) => addColumn(d, 'demo_step', 'surface', "text not null default ''"),
+  },
+  {
+    // A step's name in a few words, declared with the scenario (Theo, 2026-10-21: « l'onglet démo est encore
+    // indigeste »): the list reads in names, the gesture and its code unfold under it.
+    name: 'a demo step has a short title',
+    run: (d) => addColumn(d, 'demo_step', 'title', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

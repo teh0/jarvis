@@ -90,7 +90,7 @@ function call(name, a) {
     case 'demo_plan':
       // As the real tool: an empty scenario is refused, never written over the last one.
       if (!(a.steps ?? []).length) return 'Refused: at least one step.'
-      writeFileSync(at('DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. ${s.action} → ${s.expected}`).join('\n') + '\n')
+      writeFileSync(at('DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. [${s.surface ?? ''}] ${s.action} → ${s.expected}`).join('\n') + '\n')
       return 'Test plan written.'
     case 'secret_list':
       return 'No secret stored for this project.'
@@ -102,7 +102,8 @@ function call(name, a) {
       // A card added to the board the case gave, numbered after the last one.
       const board = read('.eval/board.md')
       const n = Math.max(0, ...[...board.matchAll(/n°(\d+)/g)].map((m) => Number(m[1]))) + 1
-      writeFileSync(at('.eval/board.md'), `${board}\n- n°${n} « ${a.title ?? (a.body ?? '').split('\n')[0]} » — ${a.start ? 'working' : 'ready'}\n`)
+      const waits = Array.isArray(a.blocked_by) && a.blocked_by.length ? ` — waits on ${a.blocked_by.join(', ')}` : ''
+      writeFileSync(at('.eval/board.md'), `${board}\n- n°${n} « ${a.title ?? (a.body ?? '').split('\n')[0]} » — ${a.start && !waits ? 'working' : 'ready'}${waits}\n`)
       return `Ticket n°${n} created${a.start ? ' and started' : ''}.`
     }
     case 'figma_current':

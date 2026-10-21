@@ -27,14 +27,17 @@ export type AgentProgress = { tools: number; tokens: number; durationMs: number;
 export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
 
 export type ChatItem =
-  | { kind: 'you'; id: string; text: string; images: number }
+  /** `images`: what you sent, as data URLs, shown in your message */
+  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean }
   | { kind: 'ai'; id: string; text: string }
   | { kind: 'thinking'; id: string; text: string }
   /** tool calls in a row, between two things said */
   | { kind: 'tools'; id: string; calls: ToolCall[] }
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean }
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number }
+  /** a subagent came back, at the point in time it did: its name and the call to go back to */
+  | { kind: 'agentDone'; id: string; callId: string; name: string; summary: string; failed: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
@@ -56,6 +59,8 @@ export type ChatState = {
   /** Claude Code's task list (TaskCreate, TaskUpdate), shown as one card that updates */
   tasks: (Todo & { id: string })[]
   taskCard: Extract<ChatItem, { kind: 'todos' }> | null
+  /** the last item id given (`nextId`) */
+  seq: number
 }
 
 export const newChat = (): ChatState => ({
@@ -67,6 +72,7 @@ export const newChat = (): ChatState => ({
   seen: new Set(),
   tasks: [],
   taskCard: null,
+  seq: 0,
 })
 
 /** A subagent's report, without the frame Claude Code puts around it. */
@@ -115,8 +121,10 @@ const textOf = (content: unknown): string => {
     .join('\n')
 }
 
-let counter = 0
-const nextId = (): string => `i${++counter}`
+/** An item's id, counted per conversation: the same transcript read again gives the same ids, so a
+ *  thread re-read every two seconds (a subagent's) keeps its rows instead of remounting them — they
+ *  blinked, their words' animation replayed (Theo, 2026-10-19). */
+const nextId = (s: ChatState): string => `i${++s.seq}`
 
 /** Where an item goes: the conversation, or the subagent that wrote it. */
 function target(s: ChatState, parent: unknown): ChatItem[] {
@@ -126,7 +134,7 @@ function target(s: ChatState, parent: unknown): ChatItem[] {
 
 function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   const call: ToolCall = {
-    id: String(block.id ?? nextId()),
+    id: String(block.id ?? nextId(s)),
     name: String(block.name ?? ''),
     input: (block.input as Json) ?? {},
     status: 'running',
@@ -190,7 +198,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   }
   const last = into.at(-1)
   if (last?.kind === 'tools') last.calls.push(call)
-  else into.push({ kind: 'tools', id: nextId(), calls: [call] })
+  else into.push({ kind: 'tools', id: nextId(s), calls: [call] })
 }
 
 /** Claude Code's memory folder: `~/.claude/projects/<folder>/memory/<remark>.md`. */
@@ -226,9 +234,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.event === 'idle') {
         s.busy = false
         s.streaming = ''
+        for (const i of s.items) if (i.kind === 'you' && i.pending) i.pending = false
       }
-      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'error' })
-      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(), text: String(r.text ?? ''), tone: 'info' })
+      if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
+      if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
       return s
     }
     case 'stream_event': {
@@ -245,10 +254,10 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (!Array.isArray(content)) return s
       for (const b of content) {
         if (b.type === 'text' && String(b.text ?? '').trim()) {
-          into.push({ kind: 'ai', id: nextId(), text: String(b.text) })
+          into.push({ kind: 'ai', id: nextId(s), text: String(b.text) })
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-          into.push({ kind: 'thinking', id: nextId(), text: String(b.thinking) })
+          into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking) })
         else if (b.type === 'tool_use') addCall(s, into, b)
       }
       return s
@@ -265,26 +274,46 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           call.result = AGENT_TOOLS.includes(call.name) ? reportOf(textOf(b.content)) : textOf(b.content)
           call.status = b.is_error === true ? 'error' : 'done'
         }
-      const said = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content)
-      const images = Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'image').length : 0
+      // The line Claude Code adds to name the image it kept (« [Image: source: …] ») is the thumbnail's, not words.
+      const said = (Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content))
+        .replace(/^\[Image(: source: [^\n]*| #\d+)\]\s*$/gm, '')
+        .trim()
+      const images = Array.isArray(content)
+        ? (content as Json[])
+            .filter((b) => b.type === 'image')
+            .map((b) => (b.source ?? {}) as Json)
+            .filter((x) => x.type === 'base64' && x.data)
+            .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
+        : []
       if (r.parent_tool_use_id) return s
-      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
-      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images > 0) s.items.push({ kind: 'you', id: nextId(), text: said.trim(), images })
-      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(), text: 'interrupted', tone: 'info' })
+      // A subagent that worked in the background came back: the session gets its report as this message. Its block
+      // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
+      if (said.trimStart().startsWith('<task-notification>')) {
+        const tag = (name: string): string => new RegExp(`<${name}>([\\s\\S]*?)(?:</${name}>|$)`).exec(said)?.[1]?.trim() ?? ''
+        agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')))
+        return s
+      }
+      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+      else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
+        // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
+        // its turn's end — said so, not shown as read (Theo, 2026-10-19).
+        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true })
+      if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }
     case 'system': {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {
-        const agent = s.agents.get(String(r.tool_use_id ?? ''))
-        if (agent) agent.working = false
+        agentBack(s, String(r.tool_use_id ?? ''), r.status === 'failed', '')
         return s
       }
       if (r.subtype === 'task_progress' || r.subtype === 'task_started') {
         const agent = s.agents.get(String(r.tool_use_id ?? ''))
         const u = (r.usage as Json | undefined) ?? {}
         if (agent) agent.working = true
+        if (agent && r.task_id) agent.taskId = String(r.task_id)
+        if (agent && !agent.startedAt) agent.startedAt = Date.now()
         if (agent)
           agent.progress = {
             tools: Number(u.tool_uses ?? agent.progress?.tools ?? 0),
@@ -295,7 +324,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           }
         return s
       }
-      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(), text: 'compacted', tone: 'info' })
+      if (r.subtype === 'compact_boundary') s.items.push({ kind: 'note', id: nextId(s), text: 'compacted', tone: 'info' })
       return s
     }
     case 'result': {
@@ -303,7 +332,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       s.streaming = ''
       // A turn that ended without its answer: what stopped it.
       if (r.subtype !== 'success' && r.subtype !== undefined)
-        s.items.push({ kind: 'note', id: nextId(), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
+        s.items.push({ kind: 'note', id: nextId(s), text: String((r.errors as string[] | undefined)?.join(' ') || r.subtype), tone: 'error' })
       // Calls left running belong to a turn that is over.
       for (const c of s.calls.values()) if (c.status === 'running' && !AGENT_TOOLS.includes(c.name) && !isAsk(c.name)) c.status = 'done'
       return s
@@ -364,4 +393,26 @@ export function stepState(b: Extract<Block, { kind: 'step' }>): 'waitingOnYou' |
   if (b.work.some((w) => (w.kind === 'tools' && w.calls.some((c) => c.status === 'running')) || (w.kind === 'agent' && w.call.status === 'running')))
     return 'active'
   return 'done'
+}
+
+/**
+ * A subagent that worked in the background came back (Theo, 2026-10-21): its block stops working and takes its report
+ * — its call answered only a placeholder when it was moved —, and a line says it in the thread at that point, once.
+ */
+function agentBack(s: ChatState, callId: string, failed: boolean, report: string): void {
+  const agent = s.agents.get(callId)
+  if (!agent) return
+  // Only one that went on in the background has something to say here: a foreground one answered its call.
+  const moved = agent.working === true || /^Async agent launched/i.test(agent.call.result)
+  if (!moved) return
+  agent.working = false
+  if (report) agent.call.result = report
+  if (failed) agent.call.status = 'error'
+  const summary = report.split('\n').find((l) => l.trim()) ?? ''
+  const said = s.items.find((x): x is Extract<ChatItem, { kind: 'agentDone' }> => x.kind === 'agentDone' && x.callId === callId)
+  if (said) {
+    if (!said.summary && summary) said.summary = summary
+    return
+  }
+  s.items.push({ kind: 'agentDone', id: nextId(s), callId, name: String(agent.call.input.description ?? ''), summary, failed })
 }

@@ -113,6 +113,8 @@
     "reading": {
       "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
       "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
+      "head": "La demande, mise au propre",
+      "headMeta": "Écrite par Jarvis · tu peux la corriger directement",
       "cleaningUp": "Mise au propre…",
       "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
       "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
@@ -211,17 +213,17 @@
     "boardHint": "Tableau en colonnes",
     "newTicket": "Nouveau ticket",
     "toShip": "À livrer",
-    "checkedToShip": "à livrer",
     "notInRelease": "Pas dans cette livraison",
     "releaseWaiting": "Livraison · t'attend",
     "releaseRunning": "Livraison en cours",
     "waitingOnYou": "T'attend",
-    "uncheckAll": "Tout décocher",
     "shipToProd": "Mettre en prod",
-    "shipThis": "Livrer ce ticket",
-    "inMain": "Dans main",
+    "shipAllTitle": "Tout ce qui attend part en prod, comme le dit le release.md du projet : la session de livraison suit sa méthode et te demande si un ticket doit rester",
+    "prOpenToMerge": "PR à relire",
+    "prMergedWaiting": "fusionnée, attend la prod",
     "ci": "CI",
     "question": "Question",
+    "waitsOn": "attend {{tickets}}",
     "active": "Actif",
     "agents_one": "{{count}} agent",
     "agents_other": "{{count}} agents",
@@ -380,7 +382,6 @@
   "toolArea": {
     "browser": "Navigateur",
     "simulator": "Simulateur",
-    "open": "Ouvrir la zone d’outils",
     "close": "Fermer la zone d’outils",
     "widen": "Agrandir",
     "narrow": "Remettre à sa largeur",
@@ -390,7 +391,17 @@
     "deviceFailed": "L’appareil n’a pas démarré.",
     "startIos": "Lancer le simulateur iOS",
     "startAndroid": "Android",
-    "byJarvis": "Ouvert par Jarvis"
+    "byJarvis": "Ouvert par Jarvis",
+    "rail": "Outils",
+    "changes": "Modifs",
+    "files": "Fichiers",
+    "hide": "Masquer ce bloc",
+    "new": "Ajouter un onglet"
+  },
+  "files": {
+    "back": "Revenir aux fichiers",
+    "changed_one": "{{count}} modifié",
+    "changed_other": "{{count}} modifiés"
   },
   "discussions": {
     "delete": "Supprimer la discussion",
@@ -457,10 +468,13 @@
     "failed": "Échouée",
     "running": "En cours",
     "stop": "Arrêter",
-    "session": "Session",
-    "closed": "close",
+    "headDone_one": "Livrée : {{count}} ticket en production",
+    "headDone_other": "Livrée : {{count}} tickets en production",
+    "tickets_one": "{{count}} ticket",
+    "tickets_other": "{{count}} tickets",
+    "recapHead": "Ce qui est parti, et ce qu'il te reste à faire",
+    "resumePlaceholder": "La livraison est close. Écris pour reprendre sa session…",
     "sessionClosed": "La session est close.",
-    "resume": "Reprendre la session",
     "history": "Livraisons",
     "noHistory": "Aucune livraison pour l’instant.",
     "historyHint": "Elles partent de la page Tickets, colonne « À livrer ». Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait.",
@@ -484,28 +498,21 @@
     "branchPending": "Pas encore créée",
     "prPending": "Pas encore ouverte",
     "yourMerge": "À toi : fusionne-la",
-    "mergeHint": "En merge commit, jamais en squash.",
     "openPr": "Ouvrir la PR",
     "prMerged": "Fusionnée",
     "unchanged": "Inchangée",
     "noParts": "Les parties apparaissent quand la session a fait son plan.",
     "shipped": "Livrée",
     "shippedLine": "En ligne depuis {{time}} · {{tickets}} · {{duration}}",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "releaseNotes": "Notes de version",
     "copy": "Copier",
     "copied": "Copié",
     "failedTitle": "Livraison échouée",
     "tabs": {
-      "journey": "Trajet",
       "tickets": "Tickets",
-      "changes": "Modifs",
-      "recap": "Récap",
-      "session": "Session"
+      "recap": "Récap"
     },
     "shippedTickets": "Tickets livrés",
-    "noPr": "Pas encore de PR de release : les modifs apparaissent quand la session l'a ouverte.",
     "noJourney": "Cette livraison date d'avant le schéma : sa session n'a pas déclaré son avancée. Ses tickets et ses modifs sont dans leurs onglets.",
     "noRecap": "La session écrit le récap à la fin de la livraison."
   },
@@ -909,7 +916,17 @@
     "nothingChanged": "Rien de changé depuis {{base}}.",
     "commits": "Commits",
     "since": "depuis {{base}}",
+    "local": "non commités",
+    "nothingLocal": "Rien de modifié en local : tout est commité.",
+    "live": "En direct",
+    "touch": {
+      "U": "créé",
+      "M": "modifié",
+      "D": "supprimé"
+    },
     "copyHash": "Copier le hash complet",
+    "count_one": "{{count}} fichier modifié",
+    "count_other": "{{count}} fichiers modifiés",
     "changedFiles": "Fichiers modifiés",
     "uncommitted": "Non commité",
     "status": {
@@ -926,21 +943,41 @@
     "truncated": "Diff coupé à 1 500 lignes."
   },
   "planView": {
+    "progress": "{{done}} tâches sur {{total}} faites",
+    "allDone_one": "La tâche est faite",
+    "allDone_other": "Les {{count}} tâches sont faites",
+    "now": "En cours : {{n}}. {{title}}",
     "tasks": "Tâches",
     "view": "Affichage du plan",
     "asText": "Texte",
     "brief": "Le brief",
-    "task": "Tâche {{n}}",
     "state": {
       "todo": "À faire",
-      "inProgress": "En cours",
       "done": "Faite"
     },
     "blockedBy": "Après : {{tasks}}",
     "builder": "Pour l'implémenteur",
     "writing": "Le plan s’écrit…"
   },
+  "code": {
+    "copy": "Copier",
+    "copied": "Copié",
+    "plain": "texte"
+  },
   "demo": {
+    "v3": {
+      "passed_one": "{{count}} étape validée",
+      "passed_other": "{{count}} étapes validées",
+      "passedAi_one": "La démo IA a validé {{count}} étape",
+      "passedAi_other": "La démo IA a validé {{count}} étapes",
+      "waiting_one": "{{count}} t'attend",
+      "waiting_other": "{{count}} t'attendent",
+      "failed_one": "{{count}} en échec",
+      "failed_other": "{{count}} en échec",
+      "allPassed_one": "validée",
+      "allPassed_other": "tout validé ({{count}})",
+      "elsewhere": "Ailleurs"
+    },
     "attemptState": {
       "toTest": "À tester",
       "running": "En cours",
@@ -953,18 +990,14 @@
       "todo": "À faire",
       "ok": "Vérifiée"
     },
-    "reading": "Lecture de la démo…",
     "live": "Ce que fait Jarvis",
     "toTest": {
       "aiDemo": "Lancer la démo IA",
       "send": "Envoyer le résultat",
+      "approve": "Valider",
       "works": "Ça marche",
       "broken": "Ça ne marche pas",
       "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",
-      "before": "Avant de tester — la session",
-      "stepOf": "Étape {{n}} sur {{total}}",
-      "allDone": "Toutes les étapes sont cochées",
-      "step": "Étape {{n}}",
       "do": "Fais",
       "see": "Tu dois voir",
       "left": "{{left}} à cocher"
@@ -976,18 +1009,11 @@
       "reply": "après ta réponse",
       "session": "demandée dans la session"
     },
-    "why": "Pourquoi",
-    "yourMove": "À faire de ton côté",
-    "scenario": "Le scénario",
-    "gesture": "Geste",
-    "hasScreenshot": "Capture",
     "none": "Pas encore de démo. La session écrit le scénario de test avant de te passer le ticket.",
     "step": "Étape {{n}} · {{action}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
     "attempt": "Tentative {{n}}",
-    "finishedAt": "finie {{date}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
-    "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
     "progress": {
@@ -1087,10 +1113,12 @@
     "conversationHint": "ce qui s’est dit depuis le début",
     "free": "Libre",
     "freeHint": "avant le résumé automatique",
-    "gaugeTitle": "Fenêtre de contexte : {{percent}} % rempli — détail",
-    "gauge": "contexte {{used}} / {{size}}",
-    "context": "Contexte",
-    "ifApi": "Si c'était l'API"
+    "gaugeTitle": "Mémoire de travail : {{percent}} % remplie, relue à chaque tour — détail",
+    "gauge": "mémoire {{used}} / {{size}}",
+    "context": "Mémoire de travail",
+    "ifApi": "Si c'était l'API",
+    "tokens": "{{tokens}} consommés",
+    "tokensTitle": "Consommés depuis le début : {{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
   },
   "app": {
     "appName": "Jarvis",
@@ -1129,7 +1157,16 @@
     "factory": "Usine",
     "home": "Accueil",
     "system": "Système",
-    "search": "Rechercher"
+    "search": "Rechercher",
+    "foundation": "Fondation",
+    "memory": "Mémoire",
+    "figma": "Figma",
+    "secrets": "Secrets",
+    "mcp": "MCP",
+    "projectGroup": "Projet",
+    "pickProject": "Choisir un projet",
+    "newProject": "Créer ou importer un projet…",
+    "elsewhere": "Un autre projet t'attend"
   },
   "system": {
     "title": "Système",
@@ -1142,7 +1179,7 @@
     },
     "interview": "L'entretien de mise en place",
     "interviewLead": "Maquette qui joue toute seule, avant de toucher au vrai tunnel : à gauche l'entretien comme une conversation (la question de Jarvis mot à mot, ta réponse, une question à choix avec ses cartes de logos sans fenêtre par-dessus) ; à droite le résumé de chaque phase (celle en cours ouverte, les finies repliées) ; en bas les chapitres comme une carte de niveaux ; derrière, le terrain qui prend la forme de chaque question.",
-    "frame": "Le cadre",
+    "frame": "Ce qui est au point (l'étape en cours) : la carte, et une lueur qui en fait le tour quand Jarvis réfléchit",
     "frameLead": "Maquette « entre-deux », avant de toucher au vrai cadre : des panneaux en verre qui flottent, chacun titré dans son cadre avec son icône et des petites croix à ses coins ; la barre latérale avec ses icônes, ses noms et les logos des projets ; des champs encadrés, leur nom dans leur cadre ; le logo de Jarvis et du projet en haut ; la barre d'état en bas.",
     "foundations": "Fondations",
     "surfaces": "Les quatre fonds",
@@ -1156,7 +1193,6 @@
     "living": "Le vivant",
     "seed": "Semer",
     "busy": "Au travail",
-    "frame": "Ce qui est au point (l'étape en cours) : la carte, et une lueur qui en fait le tour quand Jarvis réfléchit",
     "frameTitle": "Au repos",
     "frameThinking": "Jarvis réfléchit",
     "frameText": "La carte de Jarvis, à angles droits.",
@@ -1285,11 +1321,6 @@
     "ticketScreen": "Écran du ticket"
   },
   "release": {
-    "projectReleasing": "Une livraison de ce projet est en cours.",
-    "alreadyMerged": "Déjà dans main : elle part avec la prochaine livraison.",
-    "oneProject": "Une livraison ne concerne qu’un projet.",
-    "ciFailing": "La CI de cette PR échoue.",
-    "ciRunning": "La CI de cette PR tourne encore.",
     "name": "Livraison du {{date}}"
   },
   "progress": {
@@ -1329,6 +1360,7 @@
   },
   "main": {
     "ticketNotFound": "Ticket introuvable.",
+    "waitsOn": "Ce ticket attend {{tickets}} : il démarre une fois leur PR fusionnée.",
     "unknownProject": "Projet inconnu.",
     "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
     "setupPrTitle": "Mise en place de Jarvis",
@@ -1354,8 +1386,7 @@
       "sessionEnded": "La session s’est arrêtée avant la fin.",
       "notStarted": "La livraison n'a pas démarré : {{error}}",
       "stoppedByYou": "Arrêtée par toi.",
-      "cantResume": "Cette livraison n'a pas de session à reprendre.",
-      "atelierStopped": "Jarvis s'est arrêté pendant la livraison : vérifie ce qui est parti."
+      "cantResume": "Cette livraison n'a pas de session à reprendre."
     },
     "sessions": {
       "ticket": "Session du ticket",
@@ -1411,9 +1442,10 @@
       "recommended": "recommandé",
       "freeText": "Ta réponse…",
       "skip": "Passer",
+      "decide": "Décide pour moi",
+      "decided": "Décide pour moi : prends ta recommandation, et dis-moi en une ligne ce que tu as choisi.",
       "answer": "Répondre",
-      "skipped": "{{answer}} (recommandé, question passée)",
-      "skippedOpen": "Question passée : à compléter plus tard."
+      "skipped": "Question passée, sans réponse : ne tranche pas à ma place, garde-la ouverte."
     }
   },
   "budget": {
@@ -1425,38 +1457,55 @@
     "unchanged_other": "{{count}} lignes inchangées"
   },
   "ticketStory": {
-    "request": "La demande",
-    "noRequest": "La demande est en train d'être mise au propre.",
-    "readAll": "Lire la demande",
-    "tasksDone": "{{done}} tâches sur {{total}}",
-    "write": "Écrire à Jarvis",
-    "helper": "sous-agent",
-    "workingOn": "Jarvis travaille sur l'étape {{phase}}.",
-    "toBench": "Revenir à l'établi",
-    "toStory": "Essayer le fil",
-    "files": "Modifié",
-    "noFiles": "Rien de modifié pour l'instant.",
     "progress": "Progression",
+    "v2": {
+      "inProd": "en prod",
+      "merged": "fusionnée",
+      "see": "Voir",
+      "director": {
+        "running": "En cours…",
+        "testsPassed": "{{count}} tests réussis",
+        "testsFailed": "{{failed}} en échec, {{passed}} réussis",
+        "errors": "{{count}} erreurs",
+        "built": "Compilation réussie",
+        "buildFailed": "Échec de la compilation",
+        "failed": "Échec",
+        "done": "Terminé"
+      },
+      "resume": "Reprendre",
+      "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
+      "more": "Lire la suite",
+      "less": "Replier",
+      "box": {
+        "toPlay": "À toi : le ticket est à tester",
+        "demoPassed": "À toi : la démo IA est passée, valide-la",
+        "demoFailed": "La démo a échoué",
+        "demoBlocked": "La démo est bloquée",
+        "ship": "À toi : prêt pour la PR"
+      }
+    },
+    "v4": {
+      "stage": {
+        "ticket": "Cadrage",
+        "plan": "Plan",
+        "implement": "Code",
+        "review": "Relecture",
+        "demo": "Démo",
+        "pr": "PR"
+      },
+      "task": "tâche {{n}} sur {{total}}",
+      "progress": "Progression"
+    },
     "outcome": {
-      "plan_one": "{{count}} tâche",
-      "plan_other": "{{count}} tâches"
+      "demo_none": "à tester",
+      "demo_toTest": "à tester",
+      "demo_running": "en cours",
+      "demo_passed": "passée",
+      "demo_failed": "échouée",
+      "demo_blocked": "bloquée"
     }
   },
   "ticketStage": {
-    "toTestEyebrow": "À toi",
-    "shippedEyebrow": "Livré",
-    "shipped": "Le ticket est en prod.",
-    "toTest": "Prêt à tester.",
-    "openDemo": "Ouvrir la démo",
-    "now": {
-      "shipped": { "eyebrow": "Livré", "title": "Le ticket est en prod." },
-      "pr": { "eyebrow": "En revue", "title": "La PR #{{n}} est ouverte.", "open": "Voir la PR" },
-      "ship": { "eyebrow": "À toi", "title": "Prêt pour la PR." },
-      "toTest": { "eyebrow": "À toi", "title": "Prêt à tester." }
-    },
-    "idle": "La session se prépare…",
-    "layoutJarvis": "Vue Jarvis",
-    "layoutBench": "Vue détaillée",
     "see": {
       "plan": "Voir le plan",
       "implement": "Voir le plan",
@@ -1468,7 +1517,7 @@
   "chatView": {
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
-    "placeholderAsk": "Ou réponds ici, dans tes mots…",
+    "placeholderAsk": "Ou écris ici : ta réponse, une précision, une question…",
     "fromJarvis": "Jarvis a écrit à la session",
     "send": "Envoyer",
     "stop": "Arrêter",
@@ -1476,9 +1525,8 @@
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
     "keys": "↵ envoyer · ⇧↵ nouvelle ligne",
     "scene": {
-      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui\u202f?",
-      "asks": "Jarvis te demande",
-      "answerThere": "Il attend ta réponse, à droite",
+      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui ?",
+      "asks": "J'ai une question pour toi",
       "reply": "Répondre",
       "position": "{{position}} sur {{total}}"
     },
@@ -1497,9 +1545,24 @@
     "compacted": "La conversation a été résumée pour continuer.",
     "todos": "Tâches",
     "agentResult": "Son compte rendu",
-    "output": "Sortie",
     "noOutput": "Rien en sortie.",
-    "answer": "Ta réponse",
+    "asked": "Je t'ai demandé",
+    "youAnswered": "Toi :",
+    "agentEarlier_one": "Voir l'étape précédente",
+    "agentEarlier_other": "Voir les {{count}} étapes précédentes",
+    "agentBack": "{{name}} : terminé",
+    "agentFailed": "{{name}} : en échec",
+    "agentStop": "Arrêter",
+    "agentTokens": "{{count}} tokens",
+    "youAsked": "Ta demande",
+    "cut": "Ma session a été coupée : j'ai redémarré pendant que je travaillais",
+    "placeholderCut": "Je reprends où j'en étais, ou dis-moi autre chose…",
+    "toLast": "Dernier message",
+    "toYourMessage": "Revenir à ton message",
+    "anImage": "une image",
+    "moreLines_one": "{{count}} ligne de plus",
+    "moreLines_other": "{{count}} lignes de plus",
+    "lessLines": "Réduire",
     "summary": {
       "read_one": "{{count}} fichier lu",
       "read_other": "{{count}} fichiers lus",
@@ -1565,6 +1628,9 @@
     "agentTools_one": "{{count}} outil",
     "agentTools_other": "{{count}} outils",
     "agentStarting": "Démarre…",
+    "agentBrief": "Sa consigne",
+    "pending": "En attente : Jarvis le lira après son action en cours.",
+    "interruptToSay": "L'interrompre pour le lui dire maintenant",
     "remembered": "Mémorisé :",
     "screenshotTitle": "Nouvelle capture",
     "screenshotHint": "Tu viens de la prendre : l'ajouter au message ?",
@@ -1692,6 +1758,7 @@
   "footer": {
     "planTitle": "Ton forfait Claude : ce qui est utilisé de chaque fenêtre, et quand elle repart à zéro",
     "planUnavailable": "forfait indisponible",
+    "used": "{{percent}} % utilisé",
     "windowTitle": "{{name}} : {{percent}} % utilisé, repart à zéro dans {{reset}}",
     "session": "Session",
     "week": "Semaine",
@@ -1748,8 +1815,7 @@
       "newName": "Nom du dossier",
       "create": "Créer"
     }
-  }
-,
+  },
   "factory": {
     "inside": "Dans l'usine",
     "canEnter": "Peuvent entrer",
@@ -1796,5 +1862,9 @@
     "notifyStalledTitle": "Usine à l'arrêt · {{name}}",
     "notifyStalledBody": "Plus rien ne bouge depuis une demi-heure, malgré deux réveils du chef de chantier. Regarde sa carte et sa conversation.",
     "stalled": "plus rien ne bouge"
+  },
+  "links": {
+    "inJarvis": "Ouvrir dans Jarvis",
+    "outside": "Ouvrir dans le navigateur"
   }
 }

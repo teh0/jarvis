@@ -83,6 +83,14 @@ const projectTicket = (ref) => {
   return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
 }
 
+/** The tickets it waits on whose PR isn't merged yet: it doesn't start before (a ticket's `blocked_by`). */
+const waitingOn = (t) =>
+  String(t.blocked_by ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map((id) => db.prepare('select * from ticket where id = ?').get(id))
+    .filter((b) => b && b.pr_state !== 'MERGED')
+
 /** A request for the screen: Jarvis's main process reads it within a second (verdict table). */
 const screenRequest = (step, note) =>
   db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
@@ -391,7 +399,7 @@ const TOOLS = [
   {
     name: 'ask',
     description:
-      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
+      "Ask the person one or more questions and WAIT for the answers (unless `wait: false`). Ask only what is theirs to decide — the product, a door that doesn't open back: a technical choice you can settle, settle it and write it as a `Choice:` line. They don't do the work, you do: they read each question cold. They show in their interface as cards, not in the terminal. Each part has its field, and the screen lays them out: the question alone; `lead`, the one sentence that says why you ask; `context`, the detail they can open if they want; then the choices, each with its `why`, its `cost` (what it costs if followed: the thing that settles the choice), and `recommended` on your recommendation, which comes first. Write the person's language (French by default).",
     inputSchema: {
       type: 'object',
       properties: {
@@ -409,7 +417,7 @@ const TOOLS = [
               lead: {
                 type: 'string',
                 description:
-                  "One sentence: why you ask, what's at stake. Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
+                  "One sentence for someone who didn't follow your work: what you're doing, in the product's words, then what's at stake — no file, path, function or internal acronym (they go in context). Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
               },
               context: {
                 type: 'string',
@@ -450,8 +458,8 @@ const TOOLS = [
                   type: 'object',
                   properties: {
                     label: { type: 'string', description: 'the choice, in a few words' },
-                    why: { type: 'string', description: 'one sentence: why take it' },
-                    cost: { type: 'string', description: 'one sentence: what it costs if followed' },
+                    why: { type: 'string', description: 'one sentence: why take it — what it changes for the product or the person, not for the code' },
+                    cost: { type: 'string', description: 'one sentence: what it costs if followed, in the same words' },
                     recommended: { type: 'boolean', description: 'true on your recommendation: one choice, or each you advise when multiSelect' },
                     group: { type: 'string', description: 'in a catalogue: its family, in the person\'s language ("Mobile", "Backend", "Paiement")' },
                     stacks: {
@@ -523,6 +531,12 @@ const TOOLS = [
         body: { type: 'string', description: 'the whole ticket, in Markdown, title "# …" on the first line' },
         type: { type: 'string', enum: ['feature', 'bug'] },
         start: { type: 'boolean', description: 'start its route right away' },
+        blocked_by: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'The tickets that must be merged before this one starts (ids like BAS-2), when a task is cut in tickets that ship in order: the API before the SDK that calls it. Only a real gate; create the blockers first.',
+        },
         images: {
           type: 'array',
           items: { type: 'string' },
@@ -602,7 +616,12 @@ const TOOLS = [
       type: 'object',
       properties: {
         state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
-        note: { type: 'string', description: "one sentence for the person, in the ticket's language: where you are, or what you need from them" },
+        note: { type: 'string', description: "one sentence for the person, in the ticket's language and the product's words: what you're doing now, and when you'll need them if you can tell (« Je code l'écran de consentement, 3e partie sur 5 ; je reviens vers toi pour tester dans une demi-heure ») — or what you need from them. Shown under the ticket's path at all times." },
+        release_note: {
+          type: 'string',
+          description:
+            "With ready, in the ticket's language: what the release must know to put it in production — what must go first (a PR of another repo, a ticket), migrations, secrets or variables to set in prod, what can't be undone, what to publish after (SDK, stores). « Rien de particulier » when nothing. Kept until you say it again.",
+        },
       },
       required: ['state', 'note'],
       additionalProperties: false,
@@ -647,8 +666,13 @@ const TOOLS = [
           type: 'string',
           description: "another ticket of the project (BAS-2, or its number), when the person asks to change it; read it first with board_read. Without it: the ticket this session carries.",
         },
+        blocked_by: {
+          type: 'array',
+          items: { type: 'string' },
+          description:
+            'What the ticket waits on (ids like BAS-2), as ticket_create takes it: given alone, without `body`, only that changes; an empty list frees it.',
+        },
       },
-      required: ['body'],
       additionalProperties: false,
     },
   },
@@ -945,6 +969,11 @@ const TOOLS = [
           items: {
             type: 'object',
             properties: {
+              title: {
+                type: 'string',
+                description:
+                  "the step's name in a few plain words, no code, in the ticket's language — e.g. « La liste n'affiche que ce qui est choisi ». The Test tab lists the steps by it.",
+              },
               action: {
                 type: 'string',
                 description: "the gesture, with the data that matter, in the ticket's language — e.g. « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
@@ -953,8 +982,13 @@ const TOOLS = [
                 type: 'string',
                 description: "what is seen on screen — e.g. « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
               },
+              surface: {
+                type: 'string',
+                description:
+                  "where it is played, a short name the person knows, the same for all the steps played there — e.g. « iOS », « Android », « Back-office », « API ». The Test tab groups the steps by it.",
+              },
             },
-            required: ['action', 'expected'],
+            required: ['title', 'action', 'expected', 'surface'],
             additionalProperties: false,
           },
         },
@@ -1090,6 +1124,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const other = a.ticket ? projectTicket(a.ticket) : null
       if (a.ticket && !other) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       const target = other?.id ?? TICKET
+      // What it waits on, alone: the ticket itself isn't rewritten.
+      if (a.body === undefined && Array.isArray(a.blocked_by)) {
+        const refs = a.blocked_by.map(String)
+        const blockers = refs.map((r) => projectTicket(r))
+        const unknown = refs.filter((_, k) => !blockers[k])
+        if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board.`, true)
+        db.prepare('update ticket set blocked_by = ?, updated_at = ? where id = ?').run(blockers.map((b) => b.id).join(','), now(), target)
+        const t = db.prepare('select * from ticket where id = ?').get(target)
+        return textResult(blockers.length ? `${displayIdOf(t)} waits on ${blockers.map(displayIdOf).join(', ')}: it starts once their PR is merged.` : `${displayIdOf(t)} waits on nothing.`)
+      }
+      if (a.body === undefined) return textResult('Refused: give `body` (the whole ticket), or `blocked_by` alone.', true)
       /* The plan comes back with ticket_read, under « # Plan »: a step that
          rewrites the whole ticket from it must not copy it into the request. */
       const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()
@@ -1279,12 +1324,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
         )
         .all(RELEASE_ID)
-      const pr = (t) =>
-        !t.pr_url
-          ? '(no PR)'
-          : t.pr_state === 'MERGED'
-            ? `${t.pr_url} (already merged into main)`
-            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
       // The foundation says how it ships and what must hold.
       const own = (name) => {
         try {
@@ -1293,6 +1332,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           return ''
         }
       }
+      // Merged into the branch tickets go to (`base:` in jarvis.yaml), not into prod: dev for appwin.
+      const base = /^base:\s*([^\s#]+)/m.exec(own('jarvis.yaml'))?.[1] ?? 'the main branch'
+      const pr = (t) =>
+        !t.pr_url
+          ? '(no PR)'
+          : t.pr_state === 'MERGED'
+            ? `${t.pr_url} (merged into ${base})`
+            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
       const howToShip = own('release.md')
       const guardrails = own('guardrails.md')
       return textResult(
@@ -1300,7 +1347,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Release ${l.id} of project ${l.project}, started on ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
           '',
           `Tickets (${tickets.length}):`,
-          ...tickets.map((t) => `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`),
+          ...tickets.flatMap((t) => [
+            `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`,
+            ...(t.release_note?.trim() ? [`  For the release: ${t.release_note.trim().replace(/\n/g, '\n  ')}`] : []),
+          ]),
           '',
           `How it ships: ${howToShip || '(not said — analyse the repo and propose .jarvis/release.md before merging anything)'}`,
           `Guardrails: ${guardrails || '(not said)'}`,
@@ -1353,15 +1403,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const note = String(a.note ?? '').trim()
       if (!note) return textResult('Refused: one sentence for the person.', true)
       if (state === 'to_test') {
-        // The person tests the latest plan: an attempt to test, with its steps.
+        // The person tests the latest plan: an attempt to test, with its steps. Not after an AI demo that
+        // passed: it was played, the person validates it — ticking it again by hand made no sense (Theo, 2026-10-19).
         const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
-        const steps = latest ? db.prepare('select n, action, expected from demo_step where demo = ? order by n').all(latest.id) : []
-        if (steps.length > 0 && latest.state !== 'toTest') {
+        const steps = latest ? db.prepare('select n, action, expected, surface, title from demo_step where demo = ? order by n').all(latest.id) : []
+        if (steps.length > 0 && latest.state !== 'toTest' && latest.state !== 'passed') {
           const id = db
             .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
             .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid
-          const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
-          for (const e of steps) ins.run(id, e.n, e.action, e.expected)
+          const ins = db.prepare("insert into demo_step (demo, n, action, expected, surface, title, status) values (?, ?, ?, ?, ?, ?, 'todo')")
+          for (const e of steps) ins.run(id, e.n, e.action, e.expected, e.surface ?? '', e.title ?? '')
         }
       }
       db.prepare('update ticket set life_state = ?, life_note = ?, life_parts = ?, life_at = ? where id = ?').run(
@@ -1371,6 +1422,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         now(),
         TICKET,
       )
+      if (typeof a.release_note === 'string') db.prepare('update ticket set release_note = ? where id = ?').run(a.release_note.trim(), TICKET)
       return textResult(
         state === 'to_test' || state === 'ready'
           ? "Noted. Stop now: the person chooses, and their gesture will reach you as a message."
@@ -1409,9 +1461,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!d) return textResult("No demo running for this ticket: Jarvis didn't start you for that.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length === 0) return textResult('Refused: at least one step.', true)
-      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
+      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim(), surface: String(e?.surface ?? '').trim().slice(0, 40), title: String(e?.title ?? '').trim().slice(0, 90) }))
       if (cleanSteps.some((e) => !e.action || !e.expected))
         return textResult('Refused: each step has an action AND an observable expected result.', true)
+      if (cleanSteps.some((e) => !e.surface)) return textResult('Refused: each step says where it is played (surface: « iOS », « Back-office »…).', true)
+      if (cleanSteps.some((e) => !e.title)) return textResult('Refused: each step has a title, a few plain words without code.', true)
       const reportedCount = db
         .prepare("select count(*) as n from demo_step where demo = ? and status <> 'todo'")
         .get(d.id).n
@@ -1420,8 +1474,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       try {
         db.prepare('delete from demo_step where demo = ?').run(d.id)
         // The state is written explicitly: the column's default predates the English rename.
-        const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
-        cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected))
+        const ins = db.prepare("insert into demo_step (demo, n, action, expected, surface, title, status) values (?, ?, ?, ?, ?, ?, 'todo')")
+        cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected, e.surface, e.title))
         db.prepare('update demo set planned_at = ? where id = ?').run(now(), d.id)
         db.exec('commit')
       } catch (e) {
@@ -1542,6 +1596,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const t = projectTicket(a.ticket)
       if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
       if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
+      const waits = t.driver === 'skill' ? [] : waitingOn(t)
+      if (waits.length)
+        return textResult(`${displayIdOf(t)} waits on ${waits.map((b) => `${displayIdOf(b)} (« ${b.title} »)`).join(', ')}: it starts once their PR is merged.`, true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
         t.id, SESSION, 'start', 'requested', a.message ? JSON.stringify({ message: String(a.message) }) : `depuis la session ${PHASE}`, now(),
       )
@@ -1622,7 +1679,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         if (rows.length === 0) return textResult('The board has no ticket for this project.')
         return textResult(
           rows
-            .map((t) => `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''} — ${t.title || '(untitled)'}`)
+            .map((t) => {
+              const waits = t.driver === 'skill' ? [] : waitingOn(t)
+              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''} — ${t.title || '(untitled)'}`
+            })
             .join('\n'),
         )
       }
@@ -1644,6 +1704,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const type = a.type === 'bug' ? 'bug' : 'feature'
       const project = db.prepare('select slug from project where path = ?').get(home)
       if (!project) return textResult(`Project unknown to Jarvis: ${home}.`, true)
+      const blockerRefs = (Array.isArray(a.blocked_by) ? a.blocked_by : []).map(String)
+      const blockers = blockerRefs.map((r) => projectTicket(r))
+      const unknown = blockerRefs.filter((_, k) => !blockers[k])
+      if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board — create the blockers first.`, true)
       const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
       const at = now()
       // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
@@ -1667,17 +1731,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // Written by the factory's site manager: its own, Jarvis wakes it each time the ticket moves.
       const origin = PHASE === 'factory' ? 'factory' : ''
       db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin)
-      if (a.start === true)
+        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin, blocked_by)
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?, ?)`,
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin, blockers.map((b) => b.id).join(','))
+      const waits = waitingOn(db.prepare('select * from ticket where id = ?').get(id))
+      if (a.start === true && waits.length === 0)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
           id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,
         )
       const row = db.prepare('select * from ticket where id = ?').get(id)
       // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
       return textResult(
-        `Ticket ${displayIdOf(row)} created on the board${a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
+        `Ticket ${displayIdOf(row)} created on the board${waits.length ? `, in « À faire »; it waits on ${waits.map(displayIdOf).join(', ')} and starts once their PR is merged` : a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
           `Give it to the person as a Markdown link, alone on its line (a click opens the ticket in Jarvis): [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
           (shown.length ? `\n${shown.length} image(s) attached.` : '') +
           (refused.length ? `\nNot attached (not an image, or not found): ${refused.join(', ')}` : ''),

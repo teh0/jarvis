@@ -64,6 +64,10 @@ export type TicketContent = {
   plan: string
   /** the PR, once open: the ticket is delivered */
   pr: { number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
+  /** a release took it to production */
+  released: boolean
+  /** what its session left for the release */
+  releaseNote: string
 }
 
 /** A preview of a ticket's PR, before opening it. */
@@ -190,6 +194,8 @@ const atelier = {
     ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
   /** Every step ticked: the result goes to the ticket session. */
   ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
+  /** « Valider »: the AI demo that passed is accepted as played. */
+  ticketApproveDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:approveDemo', ticket),
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
   startProjectSession: (
     project: string,
@@ -203,6 +209,12 @@ const atelier = {
   checkUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:check'),
   buildUpdate: (): Promise<UpdateState> => ipcRenderer.invoke('update:build'),
   installUpdate: (): Promise<void> => ipcRenderer.invoke('update:install'),
+  /** A link that would have taken the window away: the screen asks where to open it. */
+  onLinkNavigate: (f: (url: string) => void): (() => void) => {
+    const h = (_e: unknown, url: string): void => f(url)
+    ipcRenderer.on('link:navigate', h)
+    return () => ipcRenderer.removeListener('link:navigate', h)
+  },
   onUpdateState: (f: (s: UpdateState) => void): (() => void) => {
     const h = (_e: unknown, s: UpdateState): void => f(s)
     ipcRenderer.on('update:state', h)
@@ -232,12 +244,26 @@ const atelier = {
     send: (key: string, text: string, images: { mediaType: string; data: string }[] = []): Promise<boolean> =>
       ipcRenderer.invoke('chat:send', key, text, images),
     stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
+    /** Stop one subagent of the session, the rest going on. */
+    stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
+    /** The Claude session behind a chat: what it consumed is read from it. */
+    session: (key: string, closed = ''): Promise<string> => ipcRenderer.invoke('chat:session', key, closed),
     /** What a subagent did, from its own transcript. */
     agent: (key: string, callId: string, project: string): Promise<ChatRecord[]> => ipcRenderer.invoke('chat:agent', key, callId, project),
     onRecord: (f: (key: string, r: ChatRecord) => void): (() => void) => {
       const h = (_e: unknown, key: string, r: ChatRecord): void => f(key, r)
       ipcRenderer.on('chat:record', h)
       return () => ipcRenderer.off('chat:record', h)
+    },
+  },
+  /** What a ticket's sessions read and write (main/trail.ts): all of it so far, then each call as it lands. */
+  trail: {
+    open: (id: string): Promise<import('../shared/trail').TrailEvent[]> => ipcRenderer.invoke('trail:open', id),
+    close: (id: string): Promise<void> => ipcRenderer.invoke('trail:close', id),
+    onAdd: (f: (id: string, events: import('../shared/trail').TrailEvent[]) => void): (() => void) => {
+      const h = (_e: unknown, id: string, events: import('../shared/trail').TrailEvent[]): void => f(id, events)
+      ipcRenderer.on('trail:add', h)
+      return () => ipcRenderer.off('trail:add', h)
     },
   },
   /** Each phase's agent (Réglages › Agents), and the models the account offers. */
@@ -385,7 +411,7 @@ const atelier = {
   /** Each ticket's column and progress, by id. */
   board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
   /** The board at a glance, for the rail. */
-  boardSummary: (): Promise<BoardSummary> => ipcRenderer.invoke('tickets:summary'),
+  boardSummary: (): Promise<Record<string, BoardSummary>> => ipcRenderer.invoke('tickets:summary'),
   /** Attach an image to a ticket. Returns the path the agent can read. */
   attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
     ipcRenderer.invoke('draft:image', id, name, data),
@@ -517,8 +543,10 @@ const atelier = {
     lastCommitAt: string | null
   } | null> => ipcRenderer.invoke('repo:branch', cwd),
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
-  repoBranchDiff: (cwd: string, range?: DiffRange): Promise<BranchDiff | null> =>
-    ipcRenderer.invoke('repo:branchDiff', cwd, range),
+  /** A folder's files as an IDE shows them: the Fichiers tool. */
+  repoFiles: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('repo:files', cwd),
+  repoBranchDiff: (cwd: string, range?: DiffRange, local?: boolean): Promise<BranchDiff | null> =>
+    ipcRenderer.invoke('repo:branchDiff', cwd, range, local),
   /** A file's diff, read when it's expanded. */
   repoFileDiff: (
     cwd: string,
@@ -527,8 +555,10 @@ const atelier = {
     range?: DiffRange,
     /** the whole file around its changes, not three lines of context */
     whole?: boolean,
+    /** the project's folder: only what isn't committed */
+    local?: boolean,
   ): Promise<{ text: string; truncated: boolean }> =>
-    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole),
+    ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole, local),
 
   /** Where worktrees go: what's configured, and what applies. */
   /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */

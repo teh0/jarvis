@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree } from './repo.js'
+import { mkdirSync } from 'node:fs'
+import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree, worktree } from './repo.js'
 
 describe('releaseWorktree', () => {
   it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
@@ -295,5 +296,28 @@ describe('folderFiles', () => {
       ['kept.txt', ''],
       ['new.txt', 'U'],
     ])
+  })
+})
+
+describe('the base the foundation names (Theo, 2026-10-19: appwin works on dev, its default branch is main)', () => {
+  it('starts a ticket from `base` in .jarvis/jarvis.yaml, and falls back to the default branch without it', async () => {
+    const d = mkdtempSync(join(tmpdir(), 'depot-'))
+    const g = (...a: string[]): string =>
+      execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d, encoding: 'utf8' }).trim()
+    g('init', '-q', '-b', 'main')
+    g('commit', '-q', '--allow-empty', '-m', 'main')
+    g('checkout', '-q', '-b', 'dev')
+    g('commit', '-q', '--allow-empty', '-m', 'dev only')
+    g('checkout', '-q', 'main')
+    expect(await defaultBranch(d)).toBe('main')
+    mkdirSync(join(d, '.jarvis'))
+    writeFileSync(join(d, '.jarvis', 'jarvis.yaml'), 'jarvis: 3\nbase: dev\n')
+    expect(await defaultBranch(d)).toBe('dev')
+    const wt = join(d, '..', `${d.split('/').pop()}-ticket`)
+    await worktree(d, wt, 'jarvis/ticket')
+    expect(execFileSync('git', ['log', '-1', '--format=%s'], { cwd: wt, encoding: 'utf8' }).trim()).toBe('dev only')
+    // A base that doesn't exist: the default branch, rather than a ticket that can't start.
+    writeFileSync(join(d, '.jarvis', 'jarvis.yaml'), 'jarvis: 3\nbase: nowhere\n')
+    expect(await defaultBranch(d)).toBe('main')
   })
 })

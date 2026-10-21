@@ -67,7 +67,7 @@ export default function Home({
         clearCentre={false}
       />
       <div className="relative h-full overflow-y-auto">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-10 pb-16">
+      <div className="@container mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-10 pb-16">
         <Hero
           waiting={d.waiting.length}
           shipped={shippedWeek.length}
@@ -75,7 +75,7 @@ export default function Home({
           onNewDiscussion={onNewDiscussion}
         />
 
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-5">
           <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? waitingHint(d.waiting) : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
           <Stat label={t('home.stats.working')} value={String(working.length + runningReleases.length)} hint={[t('home.stats.workingTickets', { count: working.length }), t('home.stats.workingReleases', { count: runningReleases.length })].join(' · ')} />
           <Stat label={t('home.stats.shipped')} value={String(shippedWeek.length)} hint={t('home.stats.shippedHint', { count: d.tickets.length })} />
@@ -83,7 +83,7 @@ export default function Home({
           <Stat label={t('home.stats.weight')} value={formatTokens(tokens)} hint={t('home.stats.weightHint', { cost: dollars(cost) })} />
         </div>
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 gap-6 @5xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
             <Card title={t('home.waiting')} count={d.waiting.length}>
               {d.waiting.length === 0 ? (
@@ -207,14 +207,14 @@ function Hero({
   const date = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
   return (
     <div className="relative flex flex-wrap items-end gap-6 py-4">
-      <div className="relative min-w-0 flex-1">
+      <div className="relative min-w-[16rem] flex-1">
         <p className="text-note font-medium tracking-wide text-muted-foreground uppercase">{date}</p>
         <h1 className="mt-1.5 font-display text-[26px] leading-9 font-medium tracking-tight">{hello}</h1>
         <p className="mt-1 text-[15px] text-muted-foreground">
           {waiting > 0 ? t('home.lead.waiting', { count: waiting }) : t('home.lead.calm', { count: shipped })}
         </p>
       </div>
-      <div className="relative flex gap-2">
+      <div className="relative flex flex-wrap gap-2">
         <Button variant="outline" className="h-9 gap-2 text-ui" onClick={onNewDiscussion}>
           <MessagesSquare className="size-4" />
           {t('home.newDiscussion')}

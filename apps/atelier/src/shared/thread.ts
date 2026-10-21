@@ -22,6 +22,7 @@
  *   with the old process, without a notification.
  */
 
+import { readReply } from './reply.js'
 import { t } from './i18n/index.js'
 
 export type EventKind =
@@ -83,6 +84,8 @@ export type LaunchedAgent = {
   /** its name in the thread */
   name: string
   finished: boolean
+  /** launched in the background: it may outlive its turn */
+  background?: boolean
 }
 
 /** A session's reading state, advancing line by line. */
@@ -288,8 +291,8 @@ function answerOf(r: unknown, content: unknown): string {
   if (o.answers && typeof o.answers === 'object' && !Array.isArray(o.answers))
     return Object.values(o.answers as Record<string, unknown>).map(String).join(' · ')
   const t = textOf(content) || textOf(r)
-  const lines = [...t.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
-  return lines.length > 0 ? lines.join(' · ') : firstLine(t)
+  const lines = readReply(t)
+  return lines.length > 0 ? lines.map((x) => x.replace(/\s*\n\s*/g, ' ')).join(' · ') : firstLine(t)
 }
 
 /**
@@ -332,6 +335,19 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
 
   const out: ThreadEvent[] = []
 
+  // A new prompt from the person while a subagent launched in the foreground never gave its result: it
+  // died with the turn (an interruption, Jarvis restarted under a resumed chat, which writes no
+  // SessionStart) — it would read « at work » forever (Theo, 2026-10-20: two « Plan » at 43 min).
+  const content = message?.content
+  const prompt =
+    d.type === 'user' &&
+    !isSubagent &&
+    d.isMeta !== true &&
+    (typeof content === 'string' || (Array.isArray(content) && content.some((b) => (b as JsonLine)?.type === 'text') && !content.some((b) => (b as JsonLine)?.type === 'tool_result')))
+  if (prompt)
+    for (const l of [...state.launched.values()])
+      if (!l.finished && !l.background) out.push(...finish(state, l.callId, at, t('thread.stoppedWithSession')))
+
   if (d.type === 'assistant' && Array.isArray(message?.content)) {
     for (const c of message.content as JsonLine[]) {
       if (c?.type === 'text') {
@@ -349,7 +365,7 @@ export function ingestLine(state: ThreadState, raw: string): ThreadEvent[] {
       if (AGENT_TOOLS.has(name)) {
         if (!callId || state.launched.has(callId)) continue
         const description = String(e.description ?? '')
-        const l: LaunchedAgent = { callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false }
+        const l: LaunchedAgent = { callId, agent: null, name: nameSubagent(state, String(e.subagent_type ?? ''), description), finished: false, background: e.run_in_background === true }
         state.launched.set(callId, l)
         const model = typeof e.model === 'string' ? e.model : ''
         out.push({

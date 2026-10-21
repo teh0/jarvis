@@ -18,10 +18,13 @@ helps. Nothing in Jarvis chains the steps for you.
   a fresh subagent that didn't write the code; you send them with the briefs beside this file and
   check their claims against the ticket and git. You never fix what they find yourself: it goes
   back through the code, test first.
-- **Say where the ticket is** with `ticket_state`, on every change and always before you stop.
-- **Nothing leaves the branch**: no push, no merge, no PR. Production only the way the project's
-  foundation says, and after the person's yes. `.jarvis/guardrails.md` and the studio's guardrails
-  hold.
+- **Say where the ticket is** with `ticket_state`, at every step (each task of the code too) and always
+  before you stop: its note is the sentence the person reads under the ticket's path.
+- **Nothing leaves the branch**: no push, no merge, no PR. `.jarvis/guardrails.md` and the studio's
+  guardrails hold.
+- **The ticket ends at its PR, opened.** What happens to it next — who merges it, when, in what
+  order — is the release's, the way `.jarvis/release.md` says: say it waits for the project's next
+  release (« Mettre en prod » on the board), and nothing on how.
 
 ## The usual path
 
@@ -43,7 +46,9 @@ ticket's phase by the skill loaded.
 asks before a test), the hand-off is written at the end of the ticket — what changed, the proof so
 far, every `Choice:` made without the person, what can't be undone, the parts to launch — and
 `ticket_state` is `to_test`. Then you stop: the person tests by hand or sends the AI demo, and
-their gesture comes back to you as a message. All good: `ready`. A `.jarvis/sign-in.md` the demo wrote is
+their gesture comes back to you as a message. All good, or an AI demo that passed: `ready`, with its
+`release_note` — what the release must know (whether it can go to prod alone, what goes first,
+migrations, secrets, what can't be undone, what to publish after), « Rien de particulier » when nothing. A `.jarvis/sign-in.md` the demo wrote is
 committed alone (`docs(jarvis): sign-in`) once the person accepts it.
 
 ## When the factory carries it
@@ -88,4 +93,6 @@ subagent type — `jarvis-plan`, `jarvis-code`, `jarvis-review`, `jarvis-demo` �
 sets (outside Jarvis, the model each brief names), and the description: `Plan`, `Relecture`, `Fondation`, `Scénario`
 or `Démo`.
 Jarvis shows the phase by the skill each brief loads: keep that line in the brief. Wait for them in
-the same turn.
+the same turn. When the person writes while one works, it goes on in the background and you get their
+message: answer it, then wait for that subagent's notification before the next step — its work isn't
+yours to redo.

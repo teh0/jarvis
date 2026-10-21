@@ -4,6 +4,7 @@ import {
   demoFacts,
   demoOutcome,
   testResultMessage,
+  approvalMessage,
   demoProgress,
   todoOf,
   type DemoRow,
@@ -36,6 +37,8 @@ const step = (x: Partial<DemoStepRow>): DemoStepRow => ({
   n: 1,
   action: 'choisir 4 repas et 1 petit-déjeuner',
   expected: 'la liste affiche 1 petit-déjeuner, sans ligne à 0',
+  surface: 'iOS',
+  title: 'La liste n\'affiche que le choisi',
   status: 'todo',
   note: '',
   ended_at: null,
@@ -120,5 +123,11 @@ describe('testResultMessage: the person tested by hand', () => {
     expect(m.split('\n')[0]).toBe('Test (attempt 2): the person tested by hand.')
     expect(m).toContain('1. ouvrir la liste → 1 petit-déjeuner — works')
     expect(m).toContain("2. choisir 4 repas → pas de ligne à 0 — doesn't work: une ligne à 0 en bas")
+  })
+})
+
+describe('approvalMessage: the person accepts an AI demo that passed', () => {
+  it('says it is good, with nothing to test again', () => {
+    expect(approvalMessage(3)).toBe('Test (attempt 3): the person accepts the AI demo that passed — all good, nothing to test again.')
   })
 })

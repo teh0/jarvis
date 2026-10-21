@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import LinkChooser from './LinkChooser'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
 import Home from './Home'
@@ -9,7 +10,6 @@ import Footer from './Footer'
 import { Releases } from './Release'
 import Factory from './Factory'
 import { PageContainer } from '@/components/design/page'
-import { ThemeToggle } from '@/components/theme'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
@@ -119,7 +119,7 @@ const gigabytes = (bytes: number): string =>
     ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
     : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
 import { AlertTriangle, PanelLeft } from '@/components/design/icons'
-import Projects from './Projects'
+import ProjectPage from './ProjectPage'
 import Budget from './Budget'
 import System from './System'
 import ProjectTunnel from './ProjectTunnel'
@@ -134,7 +134,7 @@ import Discussions from './Discussions'
 import NewTicketDialog from './NewTicketDialog'
 import TicketCapture from './TicketCapture'
 import Palette from './Palette'
-import { ToolArea, ToolButtons, ToolsProvider, useTools } from './Tools'
+import { ToolArea, ToolRail, ToolsProvider, useTools } from './Tools'
 import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
 import type { TicketType } from '../../shared/templates'
 import type { TicketPhase, TicketRow } from '../../shared/entities'
@@ -151,21 +151,24 @@ export default function App(): React.JSX.Element {
   // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
   // Jarvis opens on its home: what waits on you, what moves without you (Theo, 2026-10-14).
   const [page, setPage] = useState<Page>('home')
-  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(() => {
+  // The project the rail is about: everything but the home belongs to it. Remembered.
+  const [projectPath, setProjectPath] = useState<string | null>(() => {
     try {
-      const project = localStorage.getItem('atelier.chat.project')
-      return project ? { project, session: null, fresh: false, n: 0 } : null
+      return localStorage.getItem('atelier.project')
     } catch {
       return null
     }
   })
+  const [discussion, setDiscussion] = useState<DiscussionTarget | null>(null)
   const [discussionOnScreen, setDiscussionOnScreen] = useState<string | null>(null)
   const showDiscussion = (project: string, session: string | null, fresh = false): void => {
+    // A discussion belongs to a project: opening one moves the rail onto it.
     try {
-      localStorage.setItem('atelier.chat.project', project)
+      localStorage.setItem('atelier.project', project)
     } catch {
       /* private window: not remembered */
     }
+    setProjectPath(project)
     setCapture(null)
     setSettingsOpen(false)
     setPage('chat')
@@ -225,7 +228,7 @@ export default function App(): React.JSX.Element {
   }, [projects])
 
   // The board at a glance, beside « Tickets » in the rail.
-  const [boardSummary, setBoardSummary] = useState<BoardSummary | null>(null)
+  const [boardSummary, setBoardSummary] = useState<Record<string, BoardSummary>>({})
   useEffect(() => {
     if (typeof window.atelier.boardSummary !== 'function') return
     const read = (): void => void window.atelier.boardSummary().then(setBoardSummary)
@@ -289,6 +292,7 @@ export default function App(): React.JSX.Element {
   )
   /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
   const openTicket = (t: TicketRow, view?: string): void => {
+    followProject(t.project)
     setSettingsOpen(false)
     setPage('tickets')
     setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
@@ -314,6 +318,26 @@ export default function App(): React.JSX.Element {
     localStorage.setItem('atelier.panneau', rightPanelOpen ? 'open' : 'closed')
   }, [railOpen, rightPanelOpen])
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
+  const project = (projects ?? []).find((p) => p.path === projectPath) ?? (projects ?? [])[0] ?? null
+  const chooseProject = (path: string): void => {
+    try {
+      localStorage.setItem('atelier.project', path)
+    } catch {
+      /* private window: not remembered */
+    }
+    setProjectPath(path)
+    setCapture(null)
+    if (page === 'chat') showDiscussion(path, null)
+  }
+  /** Something of another project opens (a ticket from ⌘K, the home, a link): the rail follows it. */
+  const followProject = (path: string): void => {
+    try {
+      localStorage.setItem('atelier.project', path)
+    } catch {
+      /* private window: not remembered */
+    }
+    setProjectPath(path)
+  }
 
   const reload = (): void => {
     setError(null)
@@ -340,7 +364,12 @@ export default function App(): React.JSX.Element {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
-      if (k === 'n') {
+      if (k === 'n' && e.shiftKey) {
+        // ⇧⌘N: a new discussion, in the project on screen.
+        e.preventDefault()
+        setSettingsOpen(false)
+        if (project) showDiscussion(project.path, null, true)
+      } else if (k === 'n') {
         // On top of whatever is open, ticket included: creation sits above it,
         // and the created ticket takes the old one's place.
         e.preventDefault()
@@ -371,6 +400,10 @@ export default function App(): React.JSX.Element {
   // starts at the top, level with the window's buttons — no empty band over it (Theo, 2026-10-16).
   // Folded, the rail is too narrow for the window's buttons: the bar spans the width, as before.
   const merged = railOpen && !settingsOpen
+  // Folded, no bar of its own either (Theo, 2026-10-20: « pourquoi un double header quand le rail est replié ? »):
+  // the window's buttons and the toggle sit over the rail's top and the start of the page's header, which
+  // makes room for them (`--bar-inset`, `--bar-clear`).
+  const folded = !railOpen && !settingsOpen
   // Whose pages the tool area shows: the screen on display (a ticket, a setup, a discussion), else
   // the pages of no screen in particular.
   const scope = capture
@@ -381,13 +414,15 @@ export default function App(): React.JSX.Element {
         ? // With no project remembered, the discussion shows the first one (Chat.tsx): so does its scope.
           `discussion:${discussion?.project ?? projects?.[0]?.path}`
         : 'global'
-  // The screens without a header of their own get the tool buttons at the top right.
-  const bare = !capture && !settingUp && !creating && ['home', 'projects', 'budget', 'system', 'releases', 'factory'].includes(page)
   return (
-    <ToolsProvider scope={scope}>
+    <ToolsProvider scope={scope} cwd={project?.path}>
+    <LinkChooser />
     <ShadeFrameProvider>
     <ScreenPages scope={scope} />
-    <div className="relative flex h-full flex-col">
+    <div
+      className="relative flex h-full flex-col"
+      style={{ '--bar-inset': folded ? '68px' : '0px', '--bar-clear': folded ? '44px' : '0px' } as React.CSSProperties}
+    >
       {/* The drag strip is handled by the OS, not the DOM: anything covering it
           loses its clicks, even when painted on top. So it only covers the
           title block — a centered dialog can no longer land on it and lose
@@ -402,7 +437,7 @@ export default function App(): React.JSX.Element {
           'flex h-10 shrink-0 items-center gap-1 bg-sidebar pl-[84px] pr-1.5',
           // Folded rail: the bar spans the width over the page, its line under it (a line up the rail
           // would cross the window's buttons).
-          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : 'relative border-b',
+          merged ? 'absolute top-0 left-0 z-20 w-[calc(15rem-1px)]' : folded ? 'absolute top-0 left-0 z-20 w-[120px] bg-transparent' : 'relative border-b',
         )}
         style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
@@ -428,7 +463,6 @@ export default function App(): React.JSX.Element {
           className="flex items-center gap-1"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          <ThemeToggle />
           {/* The right side is the tool area's now, opened from each screen's header (Tools.tsx). */}
         </div>
       </header>
@@ -464,19 +498,25 @@ export default function App(): React.JSX.Element {
                 setPage(p)
               }}
               badges={{}}
-              summaries={{ tickets: <BoardSummaryBadge s={boardSummary} /> }}
+              summaries={{ tickets: <BoardSummaryBadge s={project ? (boardSummary[project.path] ?? null) : null} /> }}
+              boards={boardSummary}
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
               ticketOpen={!!capture}
-              underBar={merged}
+              underBar={merged || folded}
+              projects={projects ?? []}
+              project={project}
+              onProject={chooseProject}
+              onNewProject={() => setCreating(true)}
             >
               <Discussions
                 projects={projects ?? []}
+                project={project?.path ?? null}
                 current={page === 'chat' ? discussionOnScreen : null}
                 onOpen={(d) => showDiscussion(d.project, d.session)}
                 onNew={(p) => {
-                  const project = p ?? discussion?.project ?? projects?.[0]?.path
-                  if (project) showDiscussion(project, null, true)
+                  const where = p ?? project?.path
+                  if (where) showDiscussion(where, null, true)
                 }}
               />
             </AppSidebar>
@@ -507,16 +547,16 @@ export default function App(): React.JSX.Element {
             </PageContainer>
           )}
           {page === 'system' && <System />}
-          {page === 'projects' && (
+          {project && (['foundation', 'memory', 'figma', 'secrets', 'mcp'] as const).includes(page as 'mcp') && (
             <PageContainer>
-              <Projects
-                projects={projects ?? []}
-                openAdd={() => setCreating(true)}
-                repoLinks={repoLinks}
-                gh={gh}
-                remove={(path) => {
-                  setProjects((l) => (l ?? []).filter((p) => p.path !== path))
-                  window.atelier.remove(path)
+              <ProjectPage
+                key={`${project.path}:${page}`}
+                project={project}
+                section={page as 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'}
+                link={repoLinks.get(project.slug)}
+                remove={() => {
+                  setProjects((l) => (l ?? []).filter((p) => p.path !== project.path))
+                  window.atelier.remove(project.path)
                 }}
               />
             </PageContainer>
@@ -540,14 +580,7 @@ export default function App(): React.JSX.Element {
                 setCreatingTicket(true)
               }}
               onNewDiscussion={() => {
-                let last = ''
-                try {
-                  last = localStorage.getItem('atelier.chat.project') ?? ''
-                } catch {
-                  /* private window */
-                }
-                const p = (projects ?? []).find((x) => x.path === last) ?? (projects ?? [])[0]
-                if (p) showDiscussion(p.path, null, true)
+                if (project) showDiscussion(project.path, null, true)
               }}
               onOpenDiscussion={(project, session) => showDiscussion(project, session)}
             />
@@ -556,20 +589,19 @@ export default function App(): React.JSX.Element {
           {page === 'chat' && (
             <Chat
               projects={projects ?? []}
-              target={discussion}
-              onProject={(p) => showDiscussion(p, null)}
-              onNew={(p) => showDiscussion(p, null, true)}
+              // The rail's project, always: its last discussion unless one was asked for in it.
+              target={discussion?.project === project?.path ? discussion : project ? { project: project.path, session: null, fresh: false, n: 0 } : null}
               onSession={setDiscussionOnScreen}
             />
           )}
 
-          {page === 'tickets' && (
+          {page === 'tickets' && project && (
             <Tickets
-              projects={projects ?? []}
+              key={project.path}
+              project={project}
               onDiscuss={(p) => showDiscussion(p.path, null)}
               onCapture={() => setCreatingTicket(true)}
               onResume={(t) => setCapture(t)}
-              onSettings={() => setSettingsOpen(true)}
             />
           )}
 
@@ -581,6 +613,7 @@ export default function App(): React.JSX.Element {
               {creatingTicket && (
                 <NewTicketDialog
                   projects={projects ?? []}
+                  current={project?.path}
                   onClose={() => setCreatingTicket(false)}
                   onCreate={({ id, type, project }) => {
                     // The ticket exists with its request held back. We open
@@ -625,9 +658,9 @@ export default function App(): React.JSX.Element {
               )}
               {/* A session asked for a secret: its card, wherever you are. */}
               <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
-              {bare && <ToolButtons className="absolute top-2 right-3 z-10" />}
             </FrameInset>
             <ToolArea />
+            <ToolRail />
             </ScreenFrame>
 
           </SidebarProvider>
@@ -706,7 +739,7 @@ function ScreenPages({ scope }: { scope: string }): null {
 function ScreenFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
   const tools = useTools()
   // « Agrandir » gives it 60 % of the frame: near enough for where the figure stands.
-  const aside = !tools.open ? 0 : tools.wide ? Math.round(window.innerWidth * 0.6) : tools.width
+  const aside = !tools.open ? 0 : tools.shownWidth
   return (
     <ShadeBackdrop aside={aside} className="flex min-h-0 min-w-0 flex-1">
       {children}

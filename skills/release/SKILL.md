@@ -48,8 +48,12 @@ terminal. Keep it ahead of them:
 
 ## 1. Read
 
-The release (`release_read`: the tickets, their PRs, the way to ship, the guardrails), then
-`release.md` and `guardrails.md`. A guardrail that contradicts the release (« never change the
+The release (`release_read`: the tickets, their PRs, what each ticket's session left « for the
+release », the way to ship, the guardrails), then `release.md` and `guardrails.md`. A ticket's note
+goes into your plan and its card: what goes first, a migration, a secret to set, what can't be undone.
+What ships is the branch, not the list: read what it holds (`git log`) and the board (`board_read`:
+what waits on what). On your first card, say whether it can go now or had better wait, and why,
+your recommendation first. A guardrail that contradicts the release (« never change the
 version » when it bumps one): propose the corrected line, this release named as allowed, and wait.
 Each PR (`gh pr view`): its files, its CI, its « Rétrocompatibilité » section. One that says an
 installed version breaks: stop and ask before anything ships.
@@ -57,7 +61,8 @@ installed version breaks: stop and ask before anything ships.
 ## 2. Gather and check
 
 Bring the tickets together the way `release.md` says (by default, the release branch: each ticket's
-branch merged in, oldest first, `git merge --no-ff`). Conflicts: keep both intents.
+branch merged in, oldest first, `git merge --no-ff`); a ticket's PR still open is merged the way it
+says — by the person when it's theirs (ask, its link). Conflicts: keep both intents.
 - **The foundation** (`.jarvis/`, `AGENTS.md`): additions from both sides, each in its place; a real
   disagreement goes to the person, both versions quoted, your recommendation first.
 - **The code**: only what's mechanical (imports, neighbouring lines). The same logic changed by two

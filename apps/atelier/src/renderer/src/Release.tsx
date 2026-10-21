@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitCompare, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolAddInHeader, ToolPortal, useStageBlocks, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
+import { SessionCut } from './ChatThread'
+import { PanelHead } from '@/components/design/panel'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -28,9 +30,9 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
-import { Beat } from './TicketStory'
-import QuestionDialog from './QuestionDialog'
-import Changes from './Changes'
+
+import { ShadeLayer, useFrameShade } from './Shade'
+import { glassClass } from '@/components/ui/card'
 import type { DiffRange } from '../../shared/types'
 
 type ReleaseView = ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }
@@ -46,20 +48,29 @@ const clock = (iso?: string): string =>
  * session in the chat. Everything drawn is what the session declared with `release_progress`:
  * the screen computes nothing.
  */
-export default function Release({
-  id,
-  projects,
-  tickets,
-  onClose,
-  onOpenTicket,
-}: {
+type ReleaseProps = {
   id: number
   projects: Project[]
   tickets: TicketRow[]
   onClose: () => void
   /** a ticket of the release clicked: its page */
   onOpenTicket: (t: TicketRow) => void
-}): React.JSX.Element {
+}
+
+/**
+ * A release, over the page in the frame's terrain, as a ticket or the factory (Theo, 2026-10-19: « du
+ * gros legacy en termes d'UI »): its session in the middle, its questions in the thread, its views in
+ * the tool area. Its hooks live inside its layer: declared outside, its views counted as covered.
+ */
+export default function Release(props: ReleaseProps): React.JSX.Element {
+  return (
+    <ShadeLayer className="absolute inset-0 z-30 flex flex-col">
+      <ReleaseScreen {...props} />
+    </ShadeLayer>
+  )
+}
+
+function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: ReleaseProps): React.JSX.Element {
   const [l, setL] = useState<ReleaseView | null>(null)
   // Its side views in the tool area every screen shares (Tools.tsx): the drawing, its tickets, what it
   // brings to main, the recap; its session in the middle. It has its own pages there, as a ticket has.
@@ -67,17 +78,14 @@ export default function Release({
   const scope = `release:${id}`
   useToolScope(scope)
   useToolViews('release', [
-    { id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo },
-    { id: 'journey', name: t('releaseView.tabs.journey'), Icon: Route },
+    { id: 'progress', name: t('ticketStory.progress'), Icon: Route },
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
-    { id: 'changes', name: t('releaseView.tabs.changes'), Icon: GitCompare },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
-  // The first time, the area opens on its progress, as a ticket's.
-  useEffect(() => {
-    if (tools.scope === scope) tools.revealFirst('progress')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tools.scope])
+  // Its blocks follow its state, as a ticket's (Tools' useStageBlocks): its progress — the drawing —, wide; over, its
+  // recap beside it.
+  const stateKey = l ? (l.state === 'running' ? 'running' : l.progress.recap ? 'recap' : 'over') : null
+  useStageBlocks(stateKey, stateKey === 'recap' ? ['progress', 'recap'] : ['progress'], Math.round(Math.min(1000, window.innerWidth * 0.55)))
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -93,6 +101,16 @@ export default function Release({
       if (!r.ok) setResumeError(r.reason)
     })
   }
+
+  // Cut off (Jarvis restarted) while it was running: its session resumes on its own, once — no button
+  // to look for (Theo, 2026-10-19: « reprendre par défaut la session »).
+  const autoResumed = useRef(false)
+  useEffect(() => {
+    if (!l || autoResumed.current || l.state !== 'running' || l.alive || !l.session) return
+    autoResumed.current = true
+    resume()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [l?.state, l?.alive, l?.session])
 
   // The release is re-read like the list: a database write doesn't stir a folder watcher.
   useEffect(() => {
@@ -110,37 +128,15 @@ export default function Release({
     })
   }, [draftFolder])
 
-  // A question that arrives opens by itself, once, as on a ticket: the release waits on you, no need
-  // to look for it. Closed with « Plus tard », it stays in the chat until the next one.
-  const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
-  const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
-  const shownAsks = useRef(new Set<string>())
-  useEffect(() => {
-    if (openAsk) return
-    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
-    if (!fresh) return
-    shownAsks.current.add(fresh.qid)
-    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
-    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
-  }, [asks, openAsk, answers])
-  /** A complete round goes out on its own: the session is waiting, there is nothing to confirm. */
-  const sendAnswers = (a: Ask, r: Record<number, string>): void => {
-    const text = a.questions.map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`).join('\n\n')
-    void window.atelier.replyAsk(draftFolder, a.qid, text)
-    setAsks((x) => x.filter((y) => y.qid !== a.qid))
-    setAnswers((m) => {
-      const n = { ...m }
-      delete n[a.qid]
-      return n
-    })
-  }
+  const pendingAsk = asks[0] ?? null
+  const shipping = l ? tickets.filter((ticket) => l.tickets.includes(ticket.id)) : []
+  // The terrain beats while it works, glows while it waits on you.
+  useFrameShade(l ? { activity: shipping.length, busy: l.state === 'running' && l.alive && !pendingAsk, waiting: pendingAsk !== null } : null)
 
-  if (!l) return <div className="absolute inset-0 z-30 bg-surface-travail" />
+  if (!l) return <></>
 
   const project = projects.find((p) => p.path === l.project)
   const projectName = project?.name ?? l.project.split('/').pop() ?? ''
-  const shipping = tickets.filter((ticket) => l.tickets.includes(ticket.id))
-  const pendingAsk = asks[0] ?? null
   // Each in its tab, in halves like a ticket's (Theo, 2026-10-14): the drawing (dimmed while there is
   // nothing to draw — a release from before release_progress), its tickets, what it brings to main,
   // the recap (dimmed until written), and the session.
@@ -154,7 +150,7 @@ export default function Release({
           ? { state: 'waitingOnYou', label: t('tickets.waitingOnYou') }
           : { state: 'active', label: t('releaseView.running') }
 
-  const content = (v: 'journey' | 'tickets' | 'changes' | 'recap'): React.ReactNode => {
+  const content = (v: 'journey' | 'tickets' | 'recap'): React.ReactNode => {
     switch (v) {
       case 'journey':
         return drawn ? (
@@ -177,15 +173,13 @@ export default function Release({
         )
       case 'tickets':
         return <TicketList tickets={shipping} projects={projects} progress={l.progress} onOpen={onOpenTicket} />
-      case 'changes':
-        return <ReleaseChanges id={id} />
       case 'recap':
         return l.progress.recap ? <Recap text={l.progress.recap} part={part} /> : <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noRecap')}</p>
     }
   }
   // The session, in the middle: what it says and does, its questions in the thread.
   const session = (
-    <div className="min-h-0 flex-1 bg-surface-panneau">
+    <div className="flex min-h-0 flex-1 flex-col">
       <ChatThread
         key={l.alive ? 'live' : 'closed'}
         chatKey={RELEASE_TERMINAL_KEY(id)}
@@ -195,26 +189,31 @@ export default function Release({
         ask={pendingAsk}
         closed={l.session}
         onOpenInside={(u) => tools.openUrl(u)}
-        footer={
-          l.alive ? undefined : (
-            <div className="flex flex-col items-start gap-2 border-t p-3">
-              <p className="text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
-              {l.session && (
-                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" disabled={resuming} onClick={resume}>
-                  <RotateCcw className="size-3.5" />
-                  {t('releaseView.resume')}
-                </Button>
-              )}
-              {resumeError && <p className="text-note text-etat-danger-texte">{resumeError}</p>}
-            </div>
-          )
-        }
+        scene
       />
+      {resumeError && <p className="px-6 pb-2 text-note text-etat-danger-texte">{resumeError}</p>}
     </div>
   )
+  // Its session closed: said in the thread, and the box where you write picks it up (SessionCut), as a cut ticket.
+  const closedSession =
+    !l.alive && l.session && !resuming
+      ? {
+          resume,
+          send: (text: string) => {
+            setResuming(true)
+            void window.atelier.resumeRelease(id).then((r) => {
+              setResuming(false)
+              if (!r.ok) return setResumeError(r.reason)
+              void window.atelier.chat.send(RELEASE_TERMINAL_KEY(id), text)
+            })
+          },
+          line: t('releaseView.sessionClosed'),
+          placeholder: t('releaseView.resumePlaceholder'),
+        }
+      : null
   return (
-    <div className="absolute inset-0 z-30 flex flex-col bg-surface-travail">
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
+    <>
+      <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]', glassClass)}>
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>
@@ -228,46 +227,22 @@ export default function Release({
             {t('releaseView.stop')}
           </Button>
         )}
-        <ToolButtons />
+        <ToolAddInHeader />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      <SessionCut.Provider value={closedSession}>
+        <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      </SessionCut.Provider>
       <ToolPortal id="progress">
-        <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} />
+        <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} drawing={content('journey')} />
       </ToolPortal>
-      {(['journey', 'tickets', 'changes', 'recap'] as const).map((v) => (
+      <ReleaseChanges id={id} />
+      {(['tickets', 'recap'] as const).map((v) => (
         <ToolPortal key={v} id={v}>
           {content(v)}
         </ToolPortal>
       ))}
 
-      {/* One question, alone, with all the room; keeping an answer opens the next one of the round. */}
-      {openAsk &&
-        (() => {
-          const a = asks.find((x) => x.qid === openAsk.qid)
-          const q = a?.questions[openAsk.i]
-          if (!a || !q) return null
-          return (
-            <QuestionDialog
-              key={`${a.qid}:${openAsk.i}`}
-              q={q}
-              position={openAsk.i + 1}
-              total={a.questions.length}
-              answer={answers[a.qid]?.[openAsk.i] ?? ''}
-              onAnswer={(r) => {
-                const soFar = { ...(answers[a.qid] ?? {}), [openAsk.i]: r }
-                setAnswers((x) => ({ ...x, [a.qid]: soFar }))
-                const next = a.questions.findIndex((_, i) => !soFar[i])
-                if (next >= 0) setTimeout(() => setOpenAsk({ qid: a.qid, i: next }), 0)
-                else {
-                  setOpenAsk(null)
-                  sendAnswers(a, soFar)
-                }
-              }}
-              onClose={() => setOpenAsk(null)}
-            />
-          )
-        })()}
-    </div>
+    </>
   )
 }
 
@@ -293,19 +268,42 @@ function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] 
  * A release's progress, in the tool area as a ticket's (Theo, 2026-10-18): how it ended, once it has —
  * the one line that says it —, then its stages one under the other, told as a ticket's phases (Beat).
  */
-function Progress({ l, waiting, count }: { l: ReleaseView; waiting: boolean; count: number }): React.JSX.Element {
+function Progress({ l, waiting, count, drawing }: { l: ReleaseView; waiting: boolean; count: number; drawing: React.ReactNode }): React.JSX.Element {
   const j = journey(l)
   const states = stageStates(l, j, waiting)
+  const done = states.filter((x) => x === 'done').length
+  const now = j.stages[Math.max(j.current, 0)]
+  // The head every panel has (panel.tsx), then the way to production drawn — not a list (Theo, 2026-10-21:
+  // « mettre en avant la progression en graphe plutôt qu'un onglet de la sorte »).
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <PanelHead
+        title={l.state === 'done' ? t('releaseView.headDone', { count }) : l.state === 'failed' ? t('releaseView.failed') : now ? now.label : t('releaseView.running')}
+        parts={[
+          { n: done, tone: 'done' },
+          { n: states.filter((x) => x === 'active').length, tone: 'active' },
+          { n: states.filter((x) => x === 'waitingOnYou').length, tone: 'attention' },
+          { n: states.filter((x) => x === 'error').length, tone: 'danger' },
+        ]}
+        total={j.stages.length}
+        meta={
+          // Its stages in one line, the one at work brighter.
+          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+            {j.stages.map((stage, i) => (
+              <span key={stage.key} className={cn(states[i] === 'active' || states[i] === 'waitingOnYou' ? 'text-[var(--texte-fort)]' : states[i] === 'pending' && 'opacity-60')}>
+                {i > 0 && <span className="mr-1.5 text-muted-foreground/50">›</span>}
+                {stage.label}
+              </span>
+            ))}
+          </span>
+        }
+      />
       {l.state !== 'running' && (
-        <div className="mb-6">
+        <div className="shrink-0 px-4 pt-3">
           <Outcome l={l} count={count} />
         </div>
       )}
-      {j.stages.map((stage, i) => (
-        <Beat key={stage.key} state={states[i]} label={stage.label} outcome={stage.note || clock(stage.at)} />
-      ))}
+      <div className="flex min-h-0 flex-1 flex-col">{drawing}</div>
     </div>
   )
 }
@@ -397,6 +395,7 @@ function Journey({
     <path
       key={key}
       d={d}
+      pathLength={kind === 'done' ? 1 : undefined}
       fill="none"
       strokeWidth={kind === 'idle' ? 1 : 1.75}
       className={cn(
@@ -567,8 +566,8 @@ function Node({
  * Every ticket's changes at once: the release PR's diff, in the Modifs view a ticket has — main
  * before it to its merge (or to its head while it's open), read in the project's folder.
  */
-function ReleaseChanges({ id }: { id: number }): React.JSX.Element {
-  const [d, setD] = useState<{ cwd: string; range: DiffRange } | null | undefined>(undefined)
+function ReleaseChanges({ id }: { id: number }): null {
+  const [d, setD] = useState<{ cwd: string; range: DiffRange } | null>(null)
   useEffect(() => {
     let alive = true
     void window.atelier.releaseDiffRange(id).then((r) => alive && setD(r))
@@ -576,13 +575,9 @@ function ReleaseChanges({ id }: { id: number }): React.JSX.Element {
       alive = false
     }
   }, [id])
-  if (d === undefined) return <p className="p-6 text-ui text-muted-foreground">{t('changes.reading')}</p>
-  if (d === null) return <p className="p-6 text-ui text-muted-foreground">{t('releaseView.noPr')}</p>
-  return (
-    <div className="min-h-0 flex-1">
-      <Changes cwd={d.cwd} range={d.range} />
-    </div>
-  )
+  // Modifs, the project's tool, reads the release's range while it's in front.
+  useToolChanges(d)
+  return null
 }
 
 // ── The recap ──────────────────────────────────────────────────────────────
@@ -600,7 +595,8 @@ function Recap({ text, part }: { text: string; part: string }): React.JSX.Elemen
   }, [part, text])
   return (
     <div ref={box} className="min-h-0 flex-1 overflow-auto">
-      <div className="mesure mx-auto px-8 py-8">
+      <PanelHead title={t('releaseView.recapHead')} />
+      <div className="mesure px-4 py-4">
         <Prose text={text} />
       </div>
     </div>
@@ -623,8 +619,9 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
   return (
     <section
       className={cn(
-        'flex flex-col rounded-lg border',
-        done ? 'border-etat-succes/40 bg-etat-succes/[0.06]' : 'border-etat-danger/40 bg-etat-danger/[0.06]',
+        // Quiet, under the panel's head that already says how it ended: the head line and its notes, no colour block.
+        'flex flex-col border',
+        done ? 'border-white/[0.08] bg-white/[0.02]' : 'border-etat-danger/30 bg-etat-danger/[0.04]',
       )}
     >
       <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">
@@ -779,7 +776,9 @@ function TicketList({
   onOpen: (t: TicketRow) => void
 }): React.JSX.Element {
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
+    <div className="min-h-0 flex-1 overflow-auto">
+      <PanelHead title={t('releaseView.tickets', { count: tickets.length })} />
+      <div className="px-4 py-4">
       <RowGroup>
         {tickets.map((ticket) => (
           <TicketLine
@@ -791,6 +790,7 @@ function TicketList({
           />
         ))}
       </RowGroup>
+      </div>
     </div>
   )
 }

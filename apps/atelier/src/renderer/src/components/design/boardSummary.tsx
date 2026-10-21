@@ -3,25 +3,25 @@ import type { BoardSummary } from '../../../../shared/board'
 import { t } from '../../../../shared/i18n'
 
 /** In the order you act on them: what waits on you, what was cut off, what works, what waits to be checked. */
-const ORDER: { key: keyof BoardSummary; state: StateName; label: (n: number) => string }[] = [
-  { key: 'waitingOnYou', state: 'waitingOnYou', label: (n) => t('boardSummary.waitingOnYou', { count: n }) },
-  { key: 'interrupted', state: 'error', label: (n) => t('boardSummary.interrupted', { count: n }) },
-  { key: 'inProgress', state: 'inProgress', label: (n) => t('boardSummary.inProgress', { count: n }) },
-  { key: 'toReview', state: 'toReview', label: (n) => t('boardSummary.toReview', { count: n }) },
+const ORDER: { key: keyof BoardSummary; state: StateName; dot: string; label: (n: number) => string }[] = [
+  { key: 'waitingOnYou', state: 'waitingOnYou', dot: 'bg-etat-attention', label: (n) => t('boardSummary.waitingOnYou', { count: n }) },
+  { key: 'interrupted', state: 'error', dot: 'bg-etat-danger', label: (n) => t('boardSummary.interrupted', { count: n }) },
+  { key: 'inProgress', state: 'inProgress', dot: 'bg-etat-actif', label: (n) => t('boardSummary.inProgress', { count: n }) },
+  { key: 'toReview', state: 'toReview', dot: 'bg-etat-succes', label: (n) => t('boardSummary.toReview', { count: n }) },
 ]
 
 /**
  * The board at a glance, beside « Tickets » in the rail: one state icon and its count per state
  * that has tickets, in the state's colour — it's there to be noticed. Nothing when the board is quiet.
  */
-export function BoardSummaryBadge({ s }: { s: BoardSummary | null }): React.JSX.Element | null {
+export function BoardSummaryBadge({ s, small = false }: { s: BoardSummary | null; /** a 6 px square in place of the icon: beside a name in a menu */ small?: boolean }): React.JSX.Element | null {
   const shown = s ? ORDER.filter((o) => s[o.key] > 0) : []
   if (shown.length === 0) return null
   return (
     <>
       {shown.map((o) => (
         <span key={o.key} className="inline-flex items-center gap-1 font-mono text-note font-normal text-muted-foreground" title={o.label(s![o.key])}>
-          <StateIcon state={o.state} size={12} />
+          {small ? <span className={`size-1.5 ${o.dot}`} aria-hidden /> : <StateIcon state={o.state} size={12} />}
           {s![o.key]}
         </span>
       ))}

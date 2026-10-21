@@ -7,6 +7,8 @@
  * budget, the answers to its kept questions, the wake message, and how a wake reaches the site manager.
  */
 
+import { readReply } from '../shared/reply.js'
+
 /** A ticket the site manager wrote, as the wake loop reads it. */
 export type FactoryTicket = {
   id: string
@@ -60,19 +62,11 @@ export function factoryCost(sessions: string[], costOf: (session: string) => num
 /** The person's answer to one question the site manager asked without waiting (`ask` with `wait: false`). */
 export type FactoryAnswer = { question: string; answer: string }
 
-/**
- * A kept question's answer, one per question: the screen answers a round as « header — question »
- * then « Réponse : … » for each, blank-line apart. A reply it can't split stays whole.
- */
+/** A kept question's answer, one per question, read as the screen wrote the round (shared/reply.ts). A reply it can't split stays whole. */
 export function answersOf(questions: string[], reply: string): FactoryAnswer[] {
-  const marks = questions.map((q) => reply.indexOf(` — ${q}\nRéponse : `))
-  const ordered = marks.every((m, k) => m >= 0 && (k === 0 || m > marks[k - 1]))
-  if (questions.length === 0 || !ordered) return [{ question: questions.join(' '), answer: reply.trim() }]
-  return questions.map((q, k) => {
-    const start = marks[k] + ` — ${q}\nRéponse : `.length
-    const end = k + 1 < marks.length ? reply.lastIndexOf('\n\n', marks[k + 1]) : reply.length
-    return { question: q, answer: reply.slice(start, end).trim() }
-  })
+  const said = readReply(reply)
+  if (questions.length === 0 || said.length !== questions.length) return [{ question: questions.join(' '), answer: reply.trim() }]
+  return questions.map((q, k) => ({ question: q, answer: said[k] }))
 }
 
 /**

@@ -50,13 +50,34 @@ describe('the ticket session', () => {
   })
 
   it('writes the test plan into an attempt to test, before any demo', async () => {
-    const steps = [1, 2, 3].map((n) => ({ action: `geste ${n}`, expected: `vu ${n}` }))
+    const steps = [1, 2, 3].map((n) => ({ title: `pas ${n}`, action: `geste ${n}`, expected: `vu ${n}`, surface: 'iOS' }))
     expect((await callTool('demo_plan', { steps })).isError).toBe(false)
     expect(db.prepare("select attempt, state, origin from demo where ticket = 't1' order by id").all()).toEqual([
       { attempt: 1, state: 'toTest', origin: 'code' },
     ])
     expect((await callTool('ticket_state', { state: 'to_test', note: 'À tester.' })).isError).toBe(false)
     expect(db.prepare("select life_state from ticket where id = 't1'").get()).toEqual({ life_state: 'to_test' })
+  })
+
+  it('after an AI demo that passed, « to test » opens no blank attempt: the person validates the one played (Theo, 2026-10-19)', async () => {
+    db.prepare("update demo set state = 'passed' where ticket = 't1'").run()
+    expect((await callTool('ticket_state', { state: 'to_test', note: 'Démo IA passée, à toi de valider.' })).isError).toBe(false)
+    expect(db.prepare("select attempt, state from demo where ticket = 't1' order by id").all()).toEqual([{ attempt: 1, state: 'passed' }])
+    // A demo that failed, though, is tested again from a fresh attempt.
+    db.prepare("update demo set state = 'failed' where ticket = 't1'").run()
+    expect((await callTool('ticket_state', { state: 'to_test', note: 'Corrigé, à retester.' })).isError).toBe(false)
+    expect(db.prepare("select attempt, state from demo where ticket = 't1' order by id").all()).toEqual([
+      { attempt: 1, state: 'failed' },
+      { attempt: 2, state: 'toTest' },
+    ])
+  })
+
+  it('keeps what the release must know, with the state that says it', async () => {
+    expect((await callTool('ticket_state', { state: 'ready', note: 'Prêt.', release_note: 'Aucune migration.' })).isError).toBe(false)
+    expect(db.prepare("select release_note from ticket where id = 't1'").get()).toEqual({ release_note: 'Aucune migration.' })
+    // Said once, it stays when a later state says nothing about it.
+    await callTool('ticket_state', { state: 'working', note: 'Je reprends.' })
+    expect(db.prepare("select release_note from ticket where id = 't1'").get()).toEqual({ release_note: 'Aucune migration.' })
   })
 
   it('creates another ticket in its own project, when the person asks', async () => {

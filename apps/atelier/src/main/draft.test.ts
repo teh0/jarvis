@@ -65,10 +65,11 @@ describe('the session settings', () => {
     expect(JSON.parse(readFileSync(settingsFile('t2', false), 'utf8')).autoMemoryDirectory).toBeUndefined()
   })
 
-  it('no session gets a write hook anymore', () => {
+  it('no session gets a write hook anymore: after a tool, only the trail (main/trail.ts) is told', () => {
     const settings = (writes: boolean) => JSON.parse(readFileSync(settingsFile('t2', writes), 'utf8'))
-    expect(settings(false).hooks.PostToolUse).toBeUndefined()
-    expect(settings(true).hooks.PostToolUse).toBeUndefined()
+    const commands = (writes: boolean): string[] =>
+      (settings(writes).hooks.PostToolUse ?? []).flatMap((r: { hooks: { command: string }[] }) => r.hooks.map((h) => h.command))
+    for (const writes of [false, true]) expect(commands(writes).every((c) => c.endsWith('hook-trail.sh"'))).toBe(true)
   })
 
   it('the ticket session, after a compaction, is told where its memory is (decision 023)', () => {

@@ -30,6 +30,9 @@ import { skillMessages, runCommands } from './route.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, unmarked, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
+import { planUsage } from './planUsage.js'
+import { trailOf, watchTrail, watchWorktree } from './trail.js'
+import type { TrailEvent } from '../shared/trail.js'
 import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import { installsOf } from './installs.js'
@@ -41,7 +44,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { lifeBoardState, type BoardStatus, type BoardSummary } from '../shared/board.js'
+import { lifeBoardState, waitingOn, type BoardStatus, type BoardSummary } from '../shared/board.js'
 import {
   newPreparation,
   withInstalls,
@@ -61,6 +64,7 @@ import {
   demoFacts,
   demoOutcome,
   testResultMessage,
+  approvalMessage,
   demoProgress,
   type DemoRow,
   type DemoFacts,
@@ -378,6 +382,14 @@ function createWindow(): void {
     shell.openExternal(url)
     return { action: 'deny' }
   })
+  // The window never leaves Jarvis (Theo, 2026-10-19: a link took the whole window to GitHub): a link
+  // that would navigate it goes to the screen, which asks where to open it.
+  mainWindow.webContents.on('will-navigate', (e, url) => {
+    const own = url.startsWith('file:') || (!!process.env['ELECTRON_RENDERER_URL'] && url.startsWith(process.env['ELECTRON_RENDERER_URL']))
+    if (own) return
+    e.preventDefault()
+    if (/^https?:\/\//.test(url)) mainWindow.webContents.send('link:navigate', url)
+  })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL'])
     mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
@@ -629,6 +641,25 @@ app.whenReady().then(() => {
   // ── A ticket's draft, and the session writing it ──────────────────────
   const watchers = new Map<string, { close: () => void }>()
 
+  // What the ticket's sessions read and write, as they do it (main/trail.ts): the whole trail at
+  // opening, then each call as it lands, while the page is open.
+  const trailWatchers = new Map<string, { close: () => void }>()
+  ipcMain.handle('trail:open', (e, id: string) => {
+    trailWatchers.get(id)?.close()
+    const add = (events: TrailEvent[]): void => {
+      if (!e.sender.isDestroyed()) e.sender.send('trail:add', id, events)
+    }
+    const w = watchTrail(draft.folderOf(id), add)
+    // And the ticket's folder itself: a file rewritten by a script shows too.
+    const files = watchWorktree(localTicket(id)?.worktree ?? '', draft.folderOf(id), add)
+    trailWatchers.set(id, { close: () => (w?.close(), files?.close()) })
+    return trailOf(draft.folderOf(id))
+  })
+  ipcMain.handle('trail:close', (_e, id: string) => {
+    trailWatchers.get(id)?.close()
+    trailWatchers.delete(id)
+  })
+
   ipcMain.handle('draft:open', (e, id: string) => {
     draft.create(id)
     watchers.get(id)?.close()
@@ -676,6 +707,10 @@ app.whenReady().then(() => {
       // The PR, once open: the ticket is delivered. Its state is reread from
       // GitHub in the background, at most once a minute.
       pr: prOf(t),
+      // In prod once a release took it — a merged PR is only in the branch tickets go to (dev for appwin).
+      released: releases.shippedTickets().includes(id),
+      // What its session left for the release (ticket_state).
+      releaseNote: t?.release_note ?? '',
     }
   })
 
@@ -766,9 +801,9 @@ app.whenReady().then(() => {
 
   // ── A repo's state, to check what the agent claims ───────────────────────
   ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
-  ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange) => repo.branchDiff(cwd, range))
-  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange, whole?: boolean) =>
-    repo.fileDiff(cwd, filePath, from, range, whole === true),
+  ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange, local?: boolean) => repo.branchDiff(cwd, range, local === true))
+  ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange, whole?: boolean, local?: boolean) =>
+    repo.fileDiff(cwd, filePath, from, range, whole === true, local === true),
   )
 
   /**
@@ -1609,6 +1644,9 @@ app.whenReady().then(() => {
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
+  /** The Claude session behind a chat, for what it consumed (empty before its first message). */
+  ipcMain.handle('chat:session', (_e, key: string, closed = '') => chat.sessionOf(key) || String(closed))
   /** What a subagent of this chat did, from its own transcript: shown in its card as it goes. */
   ipcMain.handle('chat:agent', (_e, key: string, callId: string, project: string) => {
     const session = chat.sessionOf(key)
@@ -1673,6 +1711,8 @@ app.whenReady().then(() => {
     const dir = setupDirOf(project)
     return dir && existsSync(dir) ? repo.folderFiles(dir) : []
   })
+  /** Any folder of a project as an IDE shows it (the Fichiers tool): every file, its git mark, its time. */
+  ipcMain.handle('repo:files', async (_e, cwd: string) => (cwd && existsSync(cwd) ? repo.folderFiles(cwd, 20000) : []))
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())
@@ -1839,6 +1879,13 @@ app.whenReady().then(() => {
    */
   const startSkillTicket = async (id: string): Promise<{ ok: boolean; reason: string }> => {
     const first = localTicket(id)?.driver !== 'skill'
+    // Cut from a bigger task, it ships after others: not before their PR is merged.
+    const t = localTicket(id)
+    const blockers = t ? waitingOn(t, localTickets()) : []
+    if (blockers.length) {
+      const name = declaredProjects().find((p) => p.path === t?.project)?.name ?? ''
+      return { ok: false, reason: tr('main.waitsOn', { tickets: blockers.map((b) => shortId(name, b.number)).join(', ') }) }
+    }
     // The board and the header react at the click, even if the worktree takes a minute.
     const before = localTicket(id)
     const waits = preparing.has(id) || !before?.worktree
@@ -2349,6 +2396,8 @@ app.whenReady().then(() => {
     const ended = (code: number): void => {
       resumedReleases.delete(id)
       draft.clearSecretsFile(releaseFolderId)
+      // Cut by Jarvis closing: the release goes on at the next launch, its view resumes it.
+      if (quitting) return
       closeOutRelease(id, tr('main.release.sessionEnded'))
       toAllWindows('term:onExit', key, code)
     }
@@ -2474,10 +2523,15 @@ app.whenReady().then(() => {
 
   // A finished release (via `release_finish`) is tidied up once the agent has
   // finished its turn: its session is no longer needed, nor its folder. A
-  // release "running" at startup lost its session with the previous atelier.
+  // release "running" at startup lost its session with the previous atelier: it
+  // stays running, cut off, and its view resumes it — a restart of Jarvis isn't a
+  // failed release (Theo, 2026-10-19). Only what that session left goes: its busy
+  // mark, its questions (their call died with it; resumed, it asks again).
   for (const l of releases.runningReleases())
-    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)))
-      closeOutRelease(l.id, tr('main.release.atelierStopped'))
+    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id))) {
+      draft.clearBusy(RELEASE_FOLDER_ID(l.id), l.session)
+      draft.clearAsks(RELEASE_FOLDER_ID(l.id), l.session)
+    }
   setInterval(() => {
     for (const key of sessions.alive()) {
       const id = releaseIdFromKey(key)
@@ -2556,6 +2610,19 @@ app.whenReady().then(() => {
     demos.closeDemo(d.id, demoOutcome(steps) ?? 'failed')
     setLife(ticket, 'working', tr('main.skill.readingTest'))
     await tellTicketSession(ticket, testResultMessage(d.attempt, steps))
+    return { ok: true, reason: '' }
+  })
+
+  /**
+   * « Valider »: the AI demo passed and the ticket is to test — the person accepts it as played, without
+   * ticking its steps again by hand (Theo, 2026-10-19); its session reads it and makes it ready.
+   */
+  ipcMain.handle('ticket:approveDemo', async (_e, ticket: string) => {
+    const t = localTicket(ticket)
+    const latest = demos.demosOf(ticket).at(-1)
+    if (t?.driver !== 'skill' || t.life_state !== 'to_test' || latest?.state !== 'passed') return { ok: false, reason: tr('main.demo.notToTest') }
+    setLife(ticket, 'working', tr('main.skill.readingTest'))
+    await tellTicketSession(ticket, approvalMessage(latest.attempt))
     return { ok: true, reason: '' }
   })
 
@@ -2732,17 +2799,19 @@ app.whenReady().then(() => {
    * The board at a glance, for the rail: the tickets on the board (not shipped, not waiting to
    * ship) by what they ask of you.
    */
-  ipcMain.handle('tickets:summary', (): BoardSummary => {
+  ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
     const aliveKeys = new Set(sessions.alive())
     const shipped = new Set(releases.shippedTickets())
-    const out: BoardSummary = { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 }
+    // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
+    const out: Record<string, BoardSummary> = {}
     for (const t of localTickets()) {
       if (shipped.has(t.id) || (t.pr != null && t.pr_state !== 'CLOSED')) continue
+      const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 })
       const b = ticketBoardStatus(t, aliveKeys)
-      if (b.state === 'waitingOnYou') out.waitingOnYou++
-      else if (b.interrupted) out.interrupted++
-      else if (b.state === 'inProgress') out.inProgress++
-      else if (b.state === 'toReview') out.toReview++
+      if (b.state === 'waitingOnYou') s.waitingOnYou++
+      else if (b.interrupted) s.interrupted++
+      else if (b.state === 'inProgress') s.inProgress++
+      else if (b.state === 'toReview') s.toReview++
     }
     return out
   })
@@ -2810,7 +2879,7 @@ app.whenReady().then(() => {
   let loginEnded: boolean | null = null
   ipcMain.handle('claude:accounts', async () => {
     const list = await accounts.listAccounts()
-    const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await chat.planUsage(a.slug) : [] })))
+    const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await planUsage(a.slug) : [] })))
     return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded } }
   })
   ipcMain.handle('claude:use', (_e, slug: string) => accounts.useAccount(slug))
@@ -2848,7 +2917,7 @@ app.whenReady().then(() => {
     }
     // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
     const c = updateState.current
-    return { plan: await chat.planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
+    return { plan: await planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
   })
 
   ipcMain.handle('home:read', (): HomeData => {
@@ -3115,6 +3184,23 @@ app.whenReady().then(() => {
     stopClipboard()
   }
 
+  // A ticket session cut by the last quit while it worked goes on by itself (Theo, 2026-10-20: APP-3
+  // waited 2 h 19 on « Reprendre » after a reinstall). Once: the list is emptied as it's read.
+  const cut = ((): string[] => {
+    try {
+      const l = JSON.parse(setting('resumeAfterRestart', '[]')) as unknown
+      return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []
+    } catch {
+      return []
+    }
+  })()
+  setSetting('resumeAfterRestart', '[]')
+  setTimeout(() => {
+    for (const id of cut)
+      if (localTicket(id)?.life_state === 'working')
+        void tellTicketSession(id, 'Jarvis restarted while you were working and cut your session: pick up where you left off.')
+  }, 3000)
+
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
@@ -3123,9 +3209,17 @@ app.whenReady().then(() => {
 
 /** Stops following the captures (its Spotlight query, the clipboard's script): on quit. */
 let stopScreenshots = (): void => {}
+/** Jarvis is closing: a session that ends now was cut by it, not finished — its release stays running. */
+let quitting = false
 
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
+  quitting = true
+  // The ticket sessions cut while they worked: they go on by themselves at the next launch.
+  setSetting(
+    'resumeAfterRestart',
+    JSON.stringify(sessions.alive().filter((k) => termPhase(k) === TICKET && sessions.running(k) && localTicket(termTicket(k))?.life_state === 'working').map(termTicket)),
+  )
   stopScreenshots()
   stopDevices()
   // Close the rows BEFORE killing the terminals: `close` cuts the exit

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GitCompare, ListTodo, MessagesSquare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolChanges, ToolPortal, ToolViews, useTools, useToolScope } from './Tools'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
@@ -10,8 +10,8 @@ import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
 import { Frame } from '@/components/design/frame'
 import { Button } from '@/components/ui/button'
-import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
-import Changes from './Changes'
+import ChatThread, { Words, targetOf, verbOf } from './ChatThread'
+import { formatReply, readReply } from '../../shared/reply'
 import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import SceneAsk from './SceneAsk'
 import { readable } from './LinkField'
@@ -85,11 +85,11 @@ export default function SetupView({
   const tools = useTools()
   // Opened from a project's page too, which App doesn't see: it names its screen itself.
   useToolScope(`setup:${project.path}`)
-  useToolViews('setup', session ? [
+  // Declared inside its layer (below): from here, the setup would count as hidden under itself.
+  const views = session ? [
     ...(sketch.chapters.length > 0 ? [{ id: 'progress', name: t('ticketStory.progress'), Icon: ListTodo }] : []),
     { id: 'conversation', name: t('setupView.conversation'), Icon: MessagesSquare },
-    { id: 'changes', name: t('setupView.changes'), Icon: GitCompare, count: changed },
-  ] : [])
+  ] : []
   // The first time, the area opens on the progress, once the session has said its chapters.
   useEffect(() => {
     if (sketch.chapters.length > 0) tools.revealFirst('progress')
@@ -111,7 +111,9 @@ export default function SetupView({
   return (
     /* Dark whatever the theme: the frame goes dark with it, its terrain behind the tool area too. */
     <ShadeLayer className="dark absolute inset-0 z-30 flex flex-col overflow-hidden text-foreground" signals={{ activity: 0, busy: false, waiting: false, dark: true }}>
-      <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 px-3">
+      <ToolViews owner="setup" views={views} />
+      {session && <ToolChanges cwd={session.cwd} />}
+      <header className="relative z-20 flex h-11 shrink-0 items-center gap-2 pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
         <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
         </Button>
@@ -130,7 +132,6 @@ export default function SetupView({
             {t('setupView.resume')}
           </Button>
         )}
-        <ToolButtons />
       </header>
 
       <div className="relative flex min-h-0 flex-1">
@@ -173,11 +174,6 @@ export default function SetupView({
             <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => tools.openUrl(u)} />
           </ToolPortal>
         )}
-        {session && (
-          <ToolPortal id="changes">
-            <Changes cwd={session.cwd} />
-          </ToolPortal>
-        )}
       </div>
 
     </ShadeLayer>
@@ -213,9 +209,8 @@ type Answered = { header: string; question: string; answer: string; box?: string
 function answersOf(items: ChatItem[]): Answered[] {
   return items.flatMap((i) => {
     if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
-    // An answer may run on several lines (named links): up to the blank line before the next question.
-    const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*([\s\S]+?)(?=\n\s*\n|$)/g)].map((m) => m[1].trim())
-    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
+    const said = readReply(i.call.result)
+    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? i.call.result.trim() : '') }))
   })
 }
 
@@ -302,7 +297,7 @@ function Interview({
     const next = ask.questions.findIndex((_, k) => !all[k])
     if (next >= 0) return setI(next)
     // The round goes out whole, as everywhere.
-    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    const text = formatReply(ask.questions, all)
     void window.atelier.replyAsk(folder, ask.qid, text)
     onSent(ask.qid)
   }

@@ -26,7 +26,7 @@ has its own screen in Jarvis and call `setup_open`.
 - **In the repo only.** A fix the machine needs is the person's call: say it, run it on a yes.
 - Talk to the person in their language; the files are English. Each piece's shape: its skill's
   template, or `templates/` here. `jarvis.yaml` holds only what the repo can't say (the other
-  repos, the mockups): `templates/jarvis.yaml`. Commands and stacks are read in the repo.
+  repos, the mockups, the `base` branch when work doesn't go to the default one): `templates/jarvis.yaml`. Commands and stacks are read in the repo.
 
 ## 1. Read where the project stands
 

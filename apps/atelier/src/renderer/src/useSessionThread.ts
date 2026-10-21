@@ -81,7 +81,9 @@ export function useSessionThread(
       structureChapters(events, {
         stageLabels: labels,
         phases: phase === 'ticket',
-        orchestrators: phase === 'ticket' ? ['jarvis:ticket'] : [],
+        // Skills that aren't a step open no chapter: the memory a session writes on the way (APP-3, 2026-10-20)
+        // took every later subagent away from « Code ».
+        orchestrators: phase === 'ticket' ? ['jarvis:ticket', 'jarvis:memory', 'jarvis:brain'] : [],
         busy: working,
       }),
     [events, labels, phase, working],

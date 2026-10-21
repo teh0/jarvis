@@ -16,6 +16,12 @@ const CELL = 7
 const GAP = 1.5
 
 /**
+ * How far the terrain has slid, in pixels: a screen that travels through it (a ticket's climb, Theo: « c'est
+ * le jalon qui vient à la ligne ») sets it each frame, and the terrain moves with what's drawn over it.
+ */
+export const shadeScroll = { y: 0 }
+
+/**
  * How it is drawn: `cells`, small even squares (kept by Theo); `bars`, thin vertical bars that grow
  * and light up with the body, the brightest glowing — tried after his references (barcode, scan
  * lines), shown beside the other on the System page; `leds`, after another reference: each cell a
@@ -67,6 +73,8 @@ export default function Shade({
   figure = '',
   depth = false,
   aside = 0,
+  ripples = [],
+  strain = 0,
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -90,7 +98,18 @@ export default function Shade({
   depth?: boolean
   /** px covered on the right (the tool area, when it spans the frame): the figure stands left of it */
   aside?: number
+  /** each thing an agent does: a wave across the whole terrain from the figure, its colour the tool's */
+  ripples?: Ripple[]
+  /** how full the session's context is, 0 to 1: past half, the cells warm toward amber */
+  strain?: number
 }): React.JSX.Element {
+  // The session's state in the terrain's colour (Theo, 2026-10-20: « la saturation du contexte… que ça
+  // reste raisonnable »): nothing up to half the window, then a warming to a little over half amber when
+  // it's full — the moment a session starts to forget and to slow.
+  const full = Math.round(Math.min(1, Math.max(0, (strain - 0.5) / 0.45)) ** 1.5 * 55)
+  // And while I wait on the person, the whole terrain takes the question's amber (Theo, 2026-10-20: « la
+  // couleur des cellules, la même quand la conversation attend »).
+  const warm = waiting ? Math.max(full, 70) : full
   const ref = useRef<HTMLCanvasElement>(null)
   const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
   // A key typed in a field of the page: the body glows a little (it listens).
@@ -109,6 +128,18 @@ export default function Shade({
   live.current.busy = busy
   live.current.waiting = waiting
   live.current.aside = aside
+
+  // The ripples: each new one leaves from the figure's place and crosses the terrain (Theo, 2026-10-20:
+  // « Jarvis pourrait émettre des ondes en fonction des outils »).
+  const rings = useRef<{ t: number; tone: Ripple['tone'] }[]>([])
+  const ringSeen = useRef(new Set<string>())
+  useEffect(() => {
+    for (const r of ripples)
+      if (!ringSeen.current.has(r.id)) {
+        ringSeen.current.add(r.id)
+        rings.current.push({ t: performance.now(), tone: r.tone })
+      }
+  }, [ripples])
 
   const last = useRef(activity)
   useEffect(() => {
@@ -465,7 +496,7 @@ export default function Shade({
         return raw(x, y) * (landed[k] ?? 1)
       }
       const X = x / 230
-      const Y = y / 230
+      const Y = (y + shadeScroll.y) / 230
       const n = noise(X + time * 0.7, Y - time * 0.4) * 0.55 + noise(X * 2.1 - time * 0.9, Y * 2.1 + time * 0.6) * 0.3 + noise(X * 4.3 + time * 1.3, Y * 4.3) * 0.15
       const t = beat(x, y, Math.min(1, Math.max(0, (n - level) / 0.22)))
       // While a figure forms, the terrain around it fades, so the silhouette reads; in volume it has
@@ -638,7 +669,7 @@ export default function Shade({
             }
         }
       if (motif === 'cells')
-        for (let y = 0; y < h; y += CELL)
+        for (let y = depth ? 0 : -((((shadeScroll.y % CELL) + CELL) % CELL)); y < h; y += CELL)
           for (let x = 0; x < w; x += CELL) {
             // Soft-edged: thin at its rim, a little denser at its heart, never more than a shadow.
             const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1) * (1 - 0.92 * (halo[Math.floor(y / CELL) * haloCols + Math.floor(x / CELL)] ?? 0))
@@ -696,6 +727,29 @@ export default function Shade({
             g.fillRect(x, y + (12 - tall) / 2, 1.6, tall)
             if (glow) g.shadowBlur = 0
           }
+      // The ripples: a ring of cells lit in the tool's colour, leaving the figure and fading as it goes.
+      rings.current = rings.current.filter((r) => now - r.t < RING_LIFE)
+      if (!still && motif === 'cells')
+        for (const r of rings.current) {
+          const age = (now - r.t) / RING_LIFE
+          const radius = age * Math.hypot(w, h) * 0.75
+          const colour = getComputedStyle(document.documentElement).getPropertyValue(`--etat-${r.tone}`).trim() || ink
+          g.fillStyle = colour
+          const band = CELL * 4
+          const x0 = Math.max(0, Math.floor((wave.x - radius - band) / CELL) * CELL)
+          const x1 = Math.min(w, wave.x + radius + band)
+          const y0 = Math.max(0, Math.floor((wave.y - radius - band) / CELL) * CELL)
+          const y1 = Math.min(h, wave.y + radius + band)
+          for (let y = y0; y < y1; y += CELL)
+            for (let x = x0; x < x1; x += CELL) {
+              const off = Math.abs(Math.hypot(x - wave.x, y - wave.y) - radius)
+              if (off > band) continue
+              const v = (1 - off / band) * (1 - age) * 0.35 * strength * dense
+              if (v < 0.02) continue
+              g.globalAlpha = Math.min(0.85, v)
+              g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+            }
+        }
       // The figure's cells, as bright as the terrain's (Theo: brighter, they looked pasted on, « une
       // 2D »): free while they travel, then set on the terrain's grid once arrived, still — the
       // silhouette becomes part of the terrain. Each keeps a little life of its own in its light.
@@ -770,14 +824,18 @@ export default function Shade({
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full text-foreground"
       // Behind the words it is a quarter of itself: it lives on their two sides.
-      style={
-        clearCentre
+      style={{
+        ...(clearCentre
           ? { maskImage: 'linear-gradient(to right, black 5%, rgb(0 0 0 / 0.25) 30%, rgb(0 0 0 / 0.25) 70%, black 95%)' }
           : // In volume the words sit at the left: behind them, under half of itself, fading in toward the right.
             depth
             ? { maskImage: 'linear-gradient(to right, rgb(0 0 0 / 0.45) 0%, rgb(0 0 0 / 0.45) 40%, black 70%)' }
-            : undefined
-      }
+            : {}),
+        // The ink the cells are drawn with (read each frame): warmed by a full context.
+        ...(warm > 0 ? { color: `color-mix(in oklab, var(--etat-attention) ${warm}%, var(--foreground))` } : {}),
+        // The ink changes slowly: the terrain turns, it doesn't flash.
+        transition: 'color 1.2s ease',
+      }}
     />
   )
 }
@@ -791,14 +849,23 @@ export default function Shade({
  * (`useFrameShade`); the frame draws it. A screen opened over another (a ticket, a setup, a project's
  * factory) is a `ShadeLayer`: only the top one is seen and only its signals count.
  */
+/** A wave across the terrain: its id (once), its colour (a state's). */
+export type Ripple = { id: string; tone: 'actif' | 'succes' | 'attention' | 'neutre' }
+const RING_LIFE = 1900
+
 export type ShadeSignals = {
   activity: number
   busy: boolean
   waiting: boolean
   figure?: string
   depth?: boolean
+  ripples?: Ripple[]
+  /** how present the terrain is: a scene that is Jarvis itself (a ticket) shows it stronger */
+  strength?: number
   /** the screen is dark whatever the theme (the setup): the frame goes dark with it */
   dark?: boolean
+  /** how full the session's context is, 0 to 1 (Shade's `strain`) */
+  strain?: number
 }
 
 type Frame = {
@@ -843,7 +910,10 @@ export function ShadeFrameProvider({ children }: { children: React.ReactNode }):
           waiting: here.some((x) => x.waiting),
           figure: here.find((x) => x.figure)?.figure ?? '',
           depth: here.some((x) => x.depth),
+          ripples: here.flatMap((x) => x.ripples ?? []),
+          strength: Math.max(1, ...here.map((x) => x.strength ?? 1)),
           dark: here.some((x) => x.dark),
+          strain: Math.max(0, ...here.map((x) => x.strain ?? 0)),
         }
       : null,
   }
@@ -858,7 +928,7 @@ export function useFrameShade(s: ShadeSignals | null): void {
 
 function useDeclare(frame: Frame | null, layer: number, s: ShadeSignals | null): void {
   const owner = useId()
-  const sig = s ? `${s.activity}|${s.busy}|${s.waiting}|${s.figure ?? ''}|${s.depth ? 1 : 0}|${s.dark ? 1 : 0}` : ''
+  const sig = s ? `${s.activity}|${s.busy}|${s.waiting}|${s.figure ?? ''}|${s.depth ? 1 : 0}|${s.dark ? 1 : 0}|${Math.round((s.strain ?? 0) * 50)}` : ''
   useEffect(() => {
     frame?.declare(owner, layer, s)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -875,6 +945,12 @@ export function useShadeOn(): boolean {
 /** Whether a layer covers the page: the page steps out of sight under it (its glass would show it). */
 export function useShadeCovered(): boolean {
   return (useContext(FrameCtx)?.top ?? 0) > 0
+}
+
+/** Whether a screen opened over this one hides it — the page's, or a layer's below the top. */
+export function useShadeHidden(): boolean {
+  const f = useContext(FrameCtx)
+  return !!f && f.layer < f.top
 }
 
 /**
@@ -913,8 +989,8 @@ export function ShadeBackdrop({ aside, className, children }: { aside: number; c
   return (
     <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
       {s && (
-        <div className="pointer-events-none absolute inset-0 bg-white dark:bg-black">
-          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} />
+        <div className="pointer-events-none absolute inset-0 bg-white dark:bg-[var(--surface-scene)]">
+          <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} strain={s.strain} />
         </div>
       )}
       {children}

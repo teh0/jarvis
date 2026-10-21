@@ -34,6 +34,25 @@ describe('the chat, from transcript or live records', () => {
     expect(s.items[0]).toEqual(expect.objectContaining({ text: 'jarvis:AI demo (attempt 1): play the test plan.' }))
   })
 
+  it('keeps the images you sent, to show them in your message (Theo, 2026-10-19: « pas de preview de l’image »)', () => {
+    // Claude Code adds a line naming the file it kept: the thumbnail says it, the words don't repeat it.
+    const r = { type: 'user', uuid: 'img', message: { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } }, { type: 'text', text: 'regarde' }, { type: 'text', text: '[Image: source: /tmp/x/images/1.png, original 2700x372, displayed at 2000x276. Multiply coordinates by 1.35 to map to original image.]' }] } }
+    const s = chatOf([r])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'regarde', images: ['data:image/png;base64,AAAA'] })])
+  })
+
+  it('gives the same ids when the same transcript is read again: a re-read thread keeps its rows (Theo, 2026-10-19: « ça blink »)', () => {
+    const records = [you('go', 'a'), { type: 'assistant', uuid: 'b', message: { role: 'assistant', content: [{ type: 'text', text: 'ok' }] } }]
+    expect(chatOf(records).items.map((i) => i.id)).toEqual(chatOf(records).items.map((i) => i.id))
+  })
+
+  it('shows a message sent while Jarvis works as waiting, until its turn ends and it is read (Theo, 2026-10-19: « il ne semble pas être lu »)', () => {
+    const s = chatOf([{ type: 'jarvis', event: 'busy' }, { type: 'user', uuid: 'q', queued: true, message: { role: 'user', content: 'arrête-toi sur le lint' } }])
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'arrête-toi sur le lint', pending: true })])
+    reduceChat(s, { type: 'jarvis', event: 'idle' })
+    expect(s.items).toEqual([expect.objectContaining({ kind: 'you', pending: false })])
+  })
+
   it("hides what nobody typed, and never shows a record twice", () => {
     const s = chatOf([you('<system-reminder>x</system-reminder>'), you('Load the jarvis:foundation skill and run it on this project.'), { ...you('hello', 'u1'), isMeta: true }, you('salut', 'u2'), you('salut', 'u2')])
     expect(s.items).toEqual([expect.objectContaining({ kind: 'you', text: 'salut' })])
@@ -139,7 +158,7 @@ describe('the thread in steps', () => {
   const tools = (id: string): ChatItem => ({ kind: 'tools', id, calls: [] })
   it('what Jarvis says and the work after it make a step; its answer, and you, stay plain', () => {
     const blocks = stepsOf([
-      { kind: 'you', id: 'y', text: 'go', images: 0 },
+      { kind: 'you', id: 'y', text: 'go', images: [] },
       tools('t0'),
       ai('a1'),
       tools('t1'),
@@ -155,5 +174,27 @@ describe('the thread in steps', () => {
       'step:a2:t2',
       'item:answer',
     ])
+  })
+})
+
+describe('a subagent moved to the background', () => {
+  const call = { type: 'assistant', uuid: 'a1', message: { content: [{ type: 'tool_use', id: 'agent1', name: 'Agent', input: { description: 'Relire le code' } }] } }
+  const placeholder = { type: 'user', uuid: 'u1', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Async agent launched successfully.' }] } }
+  const back = {
+    type: 'user',
+    uuid: 'u2',
+    message: { content: '<task-notification>\n<task-id>t1</task-id>\n<tool-use-id>agent1</tool-use-id>\n<status>completed</status>\n<summary>done</summary>\n<result>Trois remarques, aucune bloquante.</result>\n</task-notification>' },
+  }
+  it('takes its report from the transcript, and says it came back once', () => {
+    const s = chatOf([call, placeholder, back, back])
+    const agent = s.items.find((x) => x.kind === 'agent')
+    expect(agent?.kind === 'agent' && agent.call.result).toBe('Trois remarques, aucune bloquante.')
+    expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(1)
+    expect(s.items.some((x) => x.kind === 'you')).toBe(false)
+  })
+  it('a subagent waited for in the foreground gets no « back » line', () => {
+    const answered = { type: 'user', uuid: 'u3', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Fini.' }] } }
+    const s = chatOf([call, answered, { type: 'system', subtype: 'task_notification', tool_use_id: 'agent1', status: 'completed' }])
+    expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(0)
   })
 })

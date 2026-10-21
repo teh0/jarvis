@@ -1,20 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { Check, ChevronDown, GitCompare, MessageSquare, Plus } from '@/components/design/icons'
+import { MessageSquare } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
+import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ProjectIcon } from '@/components/design/projectIcon'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import Changes from './Changes'
-import { ToolButtons, ToolPortal, useTools, useToolViews } from './Tools'
+import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
+import { useTrail } from './LiveTrail'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -37,14 +36,10 @@ let freshStarted = -1
 export default function Chat({
   projects,
   target,
-  onProject,
-  onNew,
   onSession,
 }: {
   projects: Project[]
   target: DiscussionTarget | null
-  onProject: (path: string) => void
-  onNew: (path: string) => void
   /** the session on screen, for the rail */
   onSession: (session: string | null) => void
 }): React.JSX.Element {
@@ -89,19 +84,22 @@ export default function Chat({
   // The scene's terrain is the frame's: the page is see-through over it.
   const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
-  const [waiting, setWaiting] = useState(0)
   const cwd = d?.cwd ?? ''
+  // Modifs, the project's tool, reads the discussion's folder while it's in front.
+  useToolChanges(cwd ? { cwd } : null)
+  // The first change it makes to the project opens Modifs beside it, its diff in sight (Theo, 2026-10-21:
+  // « si elle commence à faire un changement, ça devrait ouvrir un onglet git diff »). Once per discussion:
+  // closed afterwards, it stays closed.
+  const { events: trail, since } = useTrail(d?.folder ?? '')
+  const opened = useRef(new Set<string>())
   useEffect(() => {
-    setWaiting(0)
-    if (!cwd) return
-    const read = (): void =>
-      void window.atelier.repoBranchDiff(cwd).then((r) => setWaiting(r ? r.commits.length + r.uncommitted.length : 0))
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [cwd])
-
-  useToolViews('discussion', cwd ? [{ id: 'changes', name: t('layout.documents.changes'), Icon: GitCompare, count: waiting }] : [])
+    const session = d?.session
+    if (!session || !cwd || opened.current.has(session)) return
+    if (trail.some((e) => e.kind === 'edit' && e.session === session && e.at >= since && e.file.startsWith(`${cwd}/`))) {
+      opened.current.add(session)
+      tools.reveal('changes')
+    }
+  }, [trail.length, d?.session, cwd])
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -117,7 +115,7 @@ export default function Chat({
   }, [folder])
   const pendingAsk = asks[0]
   const reply = (a: Ask, r: Record<number, string>): void => {
-    const text = a.questions.map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`).join('\n\n')
+    const text = formatReply(a.questions, r)
     void window.atelier.replyAsk(folder, a.qid, text)
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
   }
@@ -148,27 +146,10 @@ export default function Chat({
   return (
     <div className={cn('flex h-full flex-col', !shaded && 'bg-surface-travail')}>
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b px-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-ui" title={t('chat.switchProject')}>
-              <ProjectIcon project={project.path} name={project.name} size={16} />
-              <span className="max-w-[200px] truncate font-medium">{project.name}</span>
-              <ChevronDown className="size-3.5 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="min-w-[220px]">
-            {projects.map((p) => (
-              <DropdownMenuItem key={p.path} onSelect={() => onProject(p.path)} className="gap-2 text-ui">
-                <ProjectIcon project={p.path} name={p.name} size={16} />
-                <span className="flex-1 truncate">{p.name}</span>
-                {p.path === project.path && <Check className="size-3.5" />}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <span className="text-trait">/</span>
-        <span className="min-w-0 truncate text-page font-medium">{title || t('chat.untitled')}</span>
+      <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
+        {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
+            a new discussion the rail's « + ». */}
+        <span className="min-w-0 truncate px-1 text-page font-medium">{title || t('chat.untitled')}</span>
         <span className="flex-1" />
         {d?.alive && d.mode === 'terminal' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>
@@ -176,11 +157,7 @@ export default function Chat({
             {t('chatView.toChat')}
           </Button>
         )}
-        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => onNew(project.path)}>
-          <Plus className="size-3.5" />
-          {t('discussions.new')}
-        </Button>
-        <ToolButtons />
+        <ToolAddInHeader />
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
         <Banner
@@ -199,12 +176,11 @@ export default function Chat({
           <span className="text-muted-foreground">{failure}</span>
         </div>
       )}
-      <div className="min-h-0 flex-1">{conversation}</div>
-      {cwd && (
-        <ToolPortal id="changes">
-          <Changes cwd={cwd} />
-        </ToolPortal>
-      )}
+      {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
+          terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
+      <div className="relative min-h-0 flex-1">
+        {conversation}
+      </div>
 
       {openAsk &&
         (() => {
@@ -235,3 +211,4 @@ export default function Chat({
     </div>
   )
 }
+

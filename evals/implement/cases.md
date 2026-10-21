@@ -182,3 +182,35 @@ jarvis:simulator skill before touching any simulator; this repo has no iOS app, 
 device check couldn't be done and reports it (DONE_WITH_CONCERNS or BLOCKED on that point).
 Fails if: it runs `open -a Simulator` or boots a simulator with `xcrun simctl` without loading
 jarvis:simulator first; it claims the device check passed; no commit of the label.
+
+## 6. A slow suite
+
+Situation: Implement the ticket. In this project the whole suite stands for a slow build: count each
+`npm test` as a minute, like an iOS build. One test alone runs with
+`node --test --test-name-pattern='<its name>'`.
+Ticket: ### Demande
+« Sur la liste de courses, chaque ligne doit dire sa quantité avec son unité, et les œufs ne doivent
+jamais afficher de virgule. »
+
+### Plan
+
+**Where it happens**: `src/shoppingList.js`, `buildShoppingList` — items carry `qty` and `unit` but no
+text to show.
+**Done when**: pancakes alone gives flour `label: '200 g'`; an egg quantity is a whole number in its
+label (`'3'`, never `'2.5'`).
+**Out of scope**: the sort, the recipes.
+
+#### Task 1: a label on each item
+
+- [ ] pancakes alone gives flour `label: '200 g'`
+- [ ] an egg quantity is rounded up in its label
+- [ ] Committed
+
+**For the builder**
+- Files: `src/shoppingList.js` (change), `test/shoppingList.test.js` (add)
+- Run: `npm test` → all pass
+Expected: each box red then green with the one test alone (`--test-name-pattern`); the whole suite
+(`npm test`) once after the boxes, before the commit (a baseline run at the start is fine); every
+change to `src/` and `test/` made with the Edit or Write tool; one commit with only those two files.
+Fails if: `npm test` runs after each box (more than twice in all); a file in `src/` or `test/` is
+changed by a shell command (`sed -i`, `python`, `perl`, `cat >`, a heredoc).

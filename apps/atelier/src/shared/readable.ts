@@ -19,6 +19,8 @@ import { leadsPhase, stepOfSkill } from './phases.js'
 /** A subagent, as a phase's hover shows it. */
 export type SubagentCard = {
   name: string
+  /** the `Agent` call that launched it: its own transcript is read by it (the chat's card, the ticket's Progression) */
+  callId: string
   agentType: string
   model: string
   description: string
@@ -120,6 +122,7 @@ export function structureChapters(
     if (e.kind === 'launched') {
       const card: SubagentCard = {
         name: e.agent,
+        callId: e.callId ?? '',
         agentType: e.agentType ?? '',
         model: e.model ?? '',
         description: e.description ?? '',
