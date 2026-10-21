@@ -249,6 +249,51 @@ const waitForAnswer = async (qid) => {
 }
 
 /**
+ * Another ticket's questions waiting for the person: its session's `ask` cards, in that ticket's folder
+ * beside ours (main/draft.ts). A discussion answers them when the person tells it to (Theo, 2026-10-21:
+ * « une conversation peut répondre à une question posée dans une session de ticket »).
+ */
+const askFolderOf = (id) => join(dirname(FOLDER), id)
+
+const pendingAsksOf = (id) => {
+  let names
+  try {
+    names = readdirSync(askFolderOf(id))
+  } catch {
+    return []
+  }
+  return names
+    .filter((n) => n.startsWith('ask-') && n.endsWith('.json'))
+    .map((n) => n.slice(4, -5))
+    .filter((qid) => !names.includes(`ask-${qid}.reply`))
+    .sort()
+    .flatMap((qid) => {
+      try {
+        const questions = JSON.parse(readFileSync(join(askFolderOf(id), `ask-${qid}.json`), 'utf8'))?.tool_input?.questions
+        return Array.isArray(questions) ? [{ qid, questions }] : []
+      } catch {
+        // Half written: read whole on the next call.
+        return []
+      }
+    })
+}
+
+/** A round as the session reads it, one block per question (shared/reply.ts says the same). */
+const formatReply = (questions, answers) =>
+  questions.map((q, k) => `${q.header || `Q${k + 1}`} — ${q.question}\nRéponse : ${answers[k] ?? ''}`).join('\n\n')
+
+/** A pending round, for the discussion to read before it answers. */
+const askText = (ask) =>
+  ask.questions
+    .map((q, k) => {
+      const options = (Array.isArray(q.options) ? q.options : []).map(
+        (o) => `   - ${o.label}${o.recommended ? ' (recommended)' : ''}${o.why ? ` — ${o.why}` : ''}${o.cost ? ` Cost: ${o.cost}` : ''}`,
+      )
+      return [`${k + 1}. ${q.header ? `${q.header} — ` : ''}${q.question}`, ...(q.lead ? [`   ${q.lead}`] : []), ...options].join('\n')
+    })
+    .join('\n')
+
+/**
  * What a ticket lacks to be readable. Null when it's fine.
  *
  * Two rules, no more: a title, and at least one section. The headings are the writer's — in the
@@ -540,6 +585,20 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'ticket_answer',
+    description:
+      "Answer, in the person's place, the questions another ticket's session is waiting on — only when the person tells you to (« réponds oui au ticket Billing »), never on your own. board_read with `ticket` shows them. One answer per question, in their order, in the person's words or the option's label. Its session gets them as the person's answer, relayed by you, and goes on.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' },
+        answers: { type: 'array', items: { type: 'string' }, description: 'one per question of the round, in order' },
+      },
+      required: ['ticket', 'answers'],
       additionalProperties: false,
     },
   },
@@ -1094,7 +1153,7 @@ const server = new Server(
    ticket, a release, or nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
-  'ask', 'board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
+  'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
   'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_progress', 'release_finish', 'project_sketch',
@@ -1718,7 +1777,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             .map((t) => {
               const waits = t.driver === 'skill' ? [] : waitingOn(t)
               const prs = prsState(prsOf(t.id))
-              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prs ? ` · PR ${prs.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''} — ${t.title || '(untitled)'}`
+              const asks = pendingAsksOf(t.id).length ? ' · a question waits for the person' : ''
+              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prs ? ` · PR ${prs.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''}${asks} — ${t.title || '(untitled)'}`
             })
             .join('\n'),
         )
@@ -1728,7 +1788,34 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!t) return textResult(`No ticket ${wanted} on this project's board.`, true)
       const plan = t.plan?.trim() ? `\n\n# Plan\n\n${t.plan.trim()}` : ''
       const life = t.life_note ? `\n\n# Last declared by its session (${stateOf(t)})\n\n${t.life_note}` : ''
-      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prsLine(t) ? ` · ${prsLine(t)}` : ''}\n\n${t.body || '(empty)'}${plan}${life}`)
+      const ask = pendingAsksOf(t.id)[0]
+      const asking = ask ? `\n\n# Its session waits for the person's answer\n\n${askText(ask)}` : ''
+      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prsLine(t) ? ` · ${prsLine(t)}` : ''}\n\n${t.body || '(empty)'}${plan}${life}${asking}`)
+    }
+
+    case 'ticket_answer': {
+      const t = projectTicket(a.ticket ?? '')
+      if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
+      if (t.id === TICKET) return textResult('Refused: these are your own questions; the person answers them.', true)
+      // The oldest round first: a session asks one at a time, and waits on it.
+      const ask = pendingAsksOf(t.id)[0]
+      if (!ask) return textResult(`${displayIdOf(t)}'s session waits on no question.`, true)
+      const answers = (Array.isArray(a.answers) ? a.answers : []).map((x) => String(x).trim())
+      if (answers.length !== ask.questions.length || answers.some((x) => !x))
+        return textResult(`Refused: ${ask.questions.length} question(s), one answer each:\n${askText(ask)}`, true)
+      // The shape the screen writes (main/draft.ts replyAsk): the session can't tell a door from the other, but its lead says who relayed.
+      writeFileSync(
+        join(askFolderOf(t.id), `ask-${ask.qid}.reply`),
+        JSON.stringify({
+          hookSpecificOutput: {
+            hookEventName: 'PreToolUse',
+            permissionDecision: 'deny',
+            permissionDecisionReason: `Réponse de l'utilisateur, transmise par sa discussion : ${formatReply(ask.questions, answers)}`,
+          },
+        }),
+        'utf8',
+      )
+      return textResult(`Answered: ${displayIdOf(t)}'s session goes on with it.`)
     }
 
     case 'ticket_create': {

@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -66,7 +66,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('ticket_create, from a discussion', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_answer', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {
@@ -224,5 +224,41 @@ describe('tickets that wait on others (Theo, 2026-10-19: « livré dans l’ordr
     expect((await callTool('ticket_write', { ticket: b, blocked_by: [] })).isError).toBe(false)
     expect((await callTool('board_read')).text).not.toContain('Events catalogue · ')
     expect((await callTool('board_read')).text).not.toContain(`waits on BAS-${a}`)
+  })
+})
+
+describe("ticket_answer, a ticket's question answered from the discussion", () => {
+  // The ticket's folder sits beside the discussion's, as in Jarvis's tickets/ folder.
+  const id = `ask${Date.now().toString(36)}`
+  const dir = join(dirname(folder), id)
+
+  beforeAll(() => {
+    db.prepare("insert into ticket (id, project, slug, number, title, body, type, created_at, updated_at) values (?, '/p/basta', 'billing', 77, 'Billing', '# Billing', 'feature', '', '')").run(id)
+    mkdirSync(dir, { recursive: true })
+    const questions = [{ header: 'Le découpage', question: 'On construit comme ça ?', options: [{ label: 'Oui', recommended: true }, { label: 'Je veux changer' }] }]
+    writeFileSync(join(dir, 'ask-q1.json'), JSON.stringify({ session_id: 's9', tool_name: 'ask', tool_input: { questions } }))
+  })
+
+  it('board_read shows the question its session waits on', async () => {
+    expect((await callTool('board_read')).text).toContain('BAS-77 · feature · to do · a question waits for the person — Billing')
+    const r = await callTool('board_read', { ticket: 'BAS-77' })
+    expect(r.text).toContain("# Its session waits for the person's answer")
+    expect(r.text).toContain('1. Le découpage — On construit comme ça ?\n   - Oui (recommended)\n   - Je veux changer')
+  })
+
+  it('refuses a round answered by halves', async () => {
+    expect((await callTool('ticket_answer', { ticket: '77', answers: [] })).isError).toBe(true)
+    expect(existsSync(join(dir, 'ask-q1.reply'))).toBe(false)
+  })
+
+  it('answers it the way the screen does, saying the discussion relayed it', async () => {
+    const r = await callTool('ticket_answer', { ticket: 'BAS-77', answers: ['Oui'] })
+    expect(r.isError).toBe(false)
+    const reply = JSON.parse(readFileSync(join(dir, 'ask-q1.reply'), 'utf8'))
+    expect(reply.hookSpecificOutput.permissionDecisionReason).toBe(
+      "Réponse de l'utilisateur, transmise par sa discussion : Le découpage — On construit comme ça ?\nRéponse : Oui",
+    )
+    expect((await callTool('board_read')).text).not.toContain('a question waits')
+    expect((await callTool('ticket_answer', { ticket: '77', answers: ['Oui'] })).isError).toBe(true)
   })
 })
