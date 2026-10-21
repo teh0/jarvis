@@ -561,15 +561,15 @@ const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
   t.pr_state === 'OPEN' || t.pr_state === 'MERGED' || t.pr_state === 'CLOSED' ? t.pr_state : ''
 
 /**
- * The CI of a PR to ship, muted gray; only failure is red, because it blocks
- * shipping. A PR merged by hand is already in main.
+ * The CI of a PR to ship, only when there is something to know: checks still
+ * running, or failing — red, because it blocks shipping. Green is the normal
+ * case and says nothing. A PR merged by hand is already in main.
  */
 function PrCi({ t: ticket }: { t: TicketRow }): React.JSX.Element | null {
   // Merged, its CI is behind it: the PR's word says where it stands.
   if (prState(ticket) === 'MERGED') return null
-  if (ticket.pr_ci === 'red') return <StateLabel state="error" label={t('tickets.ci')} />
-  if (ticket.pr_ci === 'running') return <StateLabel state="active" label={t('tickets.ci')} muted />
-  if (ticket.pr_ci === 'green') return <StateLabel state="done" label={t('tickets.ci')} muted />
+  if (ticket.pr_ci === 'red') return <StateLabel state="error" label={t('tickets.ciRed')} />
+  if (ticket.pr_ci === 'running') return <StateLabel state="active" label={t('tickets.ciRunning')} muted />
   return null
 }
 
