@@ -35,7 +35,9 @@ export type ChatItem =
   | { kind: 'tools'; id: string; calls: ToolCall[] }
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean }
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number }
+  /** a subagent came back, at the point in time it did: its name and the call to go back to */
+  | { kind: 'agentDone'; id: string; callId: string; name: string; summary: string; failed: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
   | { kind: 'todos'; id: string; todos: Todo[] }
   | { kind: 'note'; id: string; text: string; tone: 'info' | 'error' }
@@ -298,6 +300,9 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.subtype === 'task_notification') {
         const agent = s.agents.get(String(r.tool_use_id ?? ''))
         if (agent) {
+          // Back while the conversation went on: said where it is now, in the thread (Theo, 2026-10-21).
+          if (agent.working)
+            s.items.push({ kind: 'agentDone', id: nextId(s), callId: agent.id, name: String(agent.call.input.description ?? ''), summary: String(r.summary ?? ''), failed: r.status === 'failed' })
           agent.working = false
           // Moved to the background, its call answered a placeholder: its real end is this summary.
           if (/^Async agent launched/i.test(agent.call.result) && r.summary) agent.call.result = String(r.summary)
@@ -309,6 +314,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         const agent = s.agents.get(String(r.tool_use_id ?? ''))
         const u = (r.usage as Json | undefined) ?? {}
         if (agent) agent.working = true
+        if (agent && r.task_id) agent.taskId = String(r.task_id)
+        if (agent && !agent.startedAt) agent.startedAt = Date.now()
         if (agent)
           agent.progress = {
             tools: Number(u.tool_uses ?? agent.progress?.tools ?? 0),

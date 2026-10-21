@@ -29,7 +29,8 @@ import {
 import type { Ask } from '../../shared/entities'
 import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
-import { formatDuration } from '../../shared/format'
+import { formatDuration, formatTokens } from '../../shared/format'
+import { useNow } from './useSessionThread'
 import { errorLineOf, outcomeOf } from './LiveTrail'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -165,6 +166,7 @@ export default function ChatThread({
     <>
       {footer ?? (
       <>
+        <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} />
         {shownStatus && (
           <div className="px-6">
             <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{shownStatus}</div>
@@ -386,6 +388,8 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return <Asked item={item} />
     case 'todos':
       return <Todos item={item} />
+    case 'agentDone':
+      return <AgentDone item={item} />
     case 'memory':
       return (
         <div className="flex items-start gap-2 text-note text-muted-foreground">
@@ -932,9 +936,9 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const lastCall = [...(log?.calls.values() ?? [])].at(-1)
   const p = item.progress
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
-  const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : ''] : []
+  const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : '', p.tokens > 0 ? t('chatView.agentTokens', { count: formatTokens(p.tokens) }) : ''] : []
   return (
-    <div className={cn('border', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]')}>
+    <div id={`agent-${c.id}`} className={cn('scroll-mt-16 border', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]')}>
       <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setChosen(!open))} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
@@ -976,6 +980,69 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
             </div>
           )}
         </div>
+      )}
+    </div>
+  )
+}
+
+/** A subagent came back while the conversation went on: said here, at that point in time; a click goes to its block. */
+function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> }): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={() => document.getElementById(`agent-${item.callId}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+      className="flex w-full max-w-[68ch] min-w-0 items-center gap-2 text-left text-note text-muted-foreground hover:text-foreground"
+    >
+      <StateIcon state={item.failed ? 'error' : 'done'} size={10} />
+      <span className="shrink-0 whitespace-nowrap text-[var(--texte-fort)]">{t(item.failed ? 'chatView.agentFailed' : 'chatView.agentBack', { name: item.name || 'Agent' })}</span>
+      {item.summary && <span className="min-w-0 truncate">· {item.summary}</span>}
+      <ArrowRight className="size-3 shrink-0" />
+    </button>
+  )
+}
+
+/**
+ * The subagents at work, over the box where you write (Theo, 2026-10-21, after Orca's background strip): one line
+ * each — what it does right now, for how long, « Arrêter » —, always in sight while you talk with me; a click
+ * unfolds its work there, in the conversation.
+ */
+function AgentStrip({ agents, ctx, big }: { agents: Extract<ChatItem, { kind: 'agent' }>[]; ctx: Ctx; big: boolean }): React.JSX.Element | null {
+  const [open, setOpen] = useState<string | null>(null)
+  if (agents.length === 0) return null
+  return (
+    <div className="px-6">
+      <div className={cn('mx-auto mb-2 flex w-full flex-col border border-etat-actif/25 bg-[color-mix(in_oklab,var(--etat-actif)_6%,var(--background))]', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
+        {open && agents.some((a) => a.id === open) && (
+          <div className="max-h-[38vh] overflow-y-auto border-b border-white/[0.06] px-3.5 py-3">
+            <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={() => {}} />
+          </div>
+        )}
+        {agents.map((a) => (
+          <AgentStripRow key={a.id} a={a} ctx={ctx} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function AgentStripRow({ a, ctx, open, onToggle }: { a: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx; open: boolean; onToggle: () => void }): React.JSX.Element {
+  const now = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, a.call.id, true)
+  const tick = useNow(true)
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const elapsed = a.startedAt ? tick - a.startedAt : (a.progress?.durationMs ?? 0)
+  return (
+    <div className="flex h-9 items-center gap-2.5 px-3.5 text-ui">
+      <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+        <StateIcon state="active" size={11} />
+        <span className="shrink-0 font-medium text-[var(--texte-fort)]">{s(a.call.input.description) || 'Agent'}</span>
+        <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{now.text || t('chatView.agentStarting')}</span>
+        {elapsed > 0 && <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
+        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-90' : '-rotate-90')} />
+      </button>
+      {a.taskId && (
+        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, a.taskId ?? '')} className="shrink-0 rounded px-1.5 py-0.5 text-note text-muted-foreground hover:bg-accent hover:text-foreground">
+          {t('chatView.agentStop')}
+        </button>
       )}
     </div>
   )

@@ -246,6 +246,12 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   return true
 }
 
+/** Stop one subagent or command of the session; its turn and the rest go on. */
+export async function stopTask(key: string, taskId: string): Promise<void> {
+  const c = live.get(key)
+  if (c?.q) await c.q.stopTask(taskId).catch(() => undefined)
+}
+
 /** Stop the running turn; the conversation stays. */
 export async function interrupt(key: string): Promise<void> {
   const c = live.get(key)
