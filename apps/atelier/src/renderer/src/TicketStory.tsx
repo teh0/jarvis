@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Chapter, SubagentCard } from '../../shared/readable'
@@ -9,7 +10,7 @@ import { useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, ComposerCorner, ComposerStatus, SubagentWork } from './ChatThread'
+import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
 import { PlanFocus } from './PlanView'
 import { FileReader } from './ProjectFiles'
 import { ToolAdd, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
@@ -716,8 +717,10 @@ function TicketPage({
         ) : null
       }
     >
-      <ComposerCorner.Provider
-        value={
+      {createPortal(
+        // At the window's bottom right, over everything, the footer under it (Theo, 2026-10-21: « carrément en bas à
+        // droite de l'écran »).
+        <div className="dark fixed right-4 bottom-12 z-40 text-foreground">
           <TicketProgress
             stage={stage}
             phases={phases.map((p) => ({ step: p.step, state: p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state }))}
@@ -732,8 +735,9 @@ function TicketPage({
             }}
             onDoc={(id) => area.reveal(id)}
           />
-        }
-      >
+        </div>,
+        document.body,
+      )}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
         <div className="relative min-h-0 flex-1">
@@ -743,7 +747,6 @@ function TicketPage({
           </div>
         </div>
       </div>
-      </ComposerCorner.Provider>
       {views.map((x) => (
         <ToolPortal key={x.id} id={x.id}>
           {x.id === 'plan' ? <PlanFocus.Provider value={planFocus}>{contentOf(x.id)}</PlanFocus.Provider> : contentOf(x.id)}
@@ -808,28 +811,48 @@ function TicketProgress({
   ]
   const reached = steps.filter((x) => x.state === 'done').length
   const small = coding && tasks.length ? t('ticketStory.v4.task', { n: Math.min(tasks.length, (firstOpen < 0 ? tasks.length : firstOpen + 1)), total: tasks.length }) : detail
+  // Small, it still says a little more: the step and where in it, what's at hand, the way so far.
+  const line = coding && tasks.length ? (tasks[firstOpen < 0 ? tasks.length - 1 : firstOpen]?.title ?? '') : stage === 'demo' || stage === 'pr' ? '' : detail
   if (!open)
     return (
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="anim-arrive flex items-center gap-2.5 border border-foreground/12 bg-background/90 px-3 py-1.5 text-ui backdrop-blur-md hover:border-foreground/30"
         title={t('ticketStory.v4.progress')}
+        className="anim-arrive flex w-[300px] flex-col gap-2 border border-foreground/12 bg-[var(--surface-panneau)] px-3.5 py-3 text-left shadow-[0_10px_40px_rgba(0,0,0,0.35)] hover:border-foreground/30"
       >
-        <StateIcon state={mood} size={10} />
-        <span className="font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
-        {small && <span className="text-muted-foreground">· {small}</span>}
-        {/* The way so far, a cell a step. */}
-        <span className="flex gap-[2px]">
-          {steps.map((x) => (
-            <span key={x.id} className={cn('size-1.5', x.state === 'done' ? 'bg-etat-succes' : x.state === 'active' ? 'bg-etat-actif' : x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'error' ? 'bg-etat-danger' : 'bg-foreground/15')} />
-          ))}
+        <span className="flex w-full items-center gap-2 text-ui">
+          <StateIcon state={mood} size={10} />
+          <span className="font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
+          {small && <span className="min-w-0 truncate text-muted-foreground">· {small}</span>}
+          <span className="flex-1" />
+          {at && <RelativeTime date={at} className="shrink-0 text-note text-muted-foreground" />}
+          <ChevronRight className="size-3.5 shrink-0 -rotate-90 text-muted-foreground" />
         </span>
-        <ChevronRight className="size-3.5 -rotate-90 text-muted-foreground" />
+        {line && (
+          <span className="w-full truncate text-note text-foreground/80">
+            <Inline text={line} />
+          </span>
+        )}
+        {/* The way so far: a bar a step, its name under the one at hand. */}
+        <span className="flex w-full items-center gap-2">
+          <span className="flex flex-1 gap-[3px]">
+            {steps.map((x) => (
+              <span
+                key={x.id}
+                title={t(`ticketStory.v4.stage.${x.id}`)}
+                className={cn('h-1.5 flex-1', x.state === 'done' ? 'bg-etat-succes' : x.state === 'active' ? 'bg-etat-actif' : x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'error' ? 'bg-etat-danger' : 'bg-foreground/15')}
+              />
+            ))}
+          </span>
+          <span className="font-mono text-micro text-muted-foreground tabular-nums">
+            {reached}/{steps.length}
+          </span>
+        </span>
       </button>
     )
   return (
-    <div className="anim-arrive flex max-h-[min(560px,60vh)] w-[340px] flex-col border border-foreground/12 bg-background/95 backdrop-blur-md shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
+    <div className="anim-arrive flex max-h-[min(560px,60vh)] w-[340px] flex-col border border-foreground/12 bg-[var(--surface-panneau)] shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
       <button type="button" onClick={() => setOpen(false)} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-ui hover:bg-accent/50">
         <span className="font-medium">{t('ticketStory.v4.progress')}</span>
         <span className="font-mono text-note text-muted-foreground tabular-nums">
