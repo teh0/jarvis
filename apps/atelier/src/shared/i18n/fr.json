@@ -1648,7 +1648,9 @@
     "inProgress_one": "{{count}} ticket en cours",
     "inProgress_other": "{{count}} tickets en cours",
     "toReview_one": "{{count}} ticket à vérifier",
-    "toReview_other": "{{count}} tickets à vérifier"
+    "toReview_other": "{{count}} tickets à vérifier",
+    "toShip_one": "{{count}} ticket à livrer",
+    "toShip_other": "{{count}} tickets à livrer"
   },
   "canvas": {
     "zoomIn": "Zoomer",

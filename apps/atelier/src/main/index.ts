@@ -2796,8 +2796,8 @@ app.whenReady().then(() => {
    * and never stored.
    */
   /**
-   * The board at a glance, for the rail: the tickets on the board (not shipped, not waiting to
-   * ship) by what they ask of you.
+   * The board at a glance, for the rail: the tickets not shipped yet by what they ask of you — a
+   * ticket whose PR is open (or merged by hand) waits to ship, as the board's « À livrer ».
    */
   ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
     const aliveKeys = new Set(sessions.alive())
@@ -2805,8 +2805,12 @@ app.whenReady().then(() => {
     // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
     const out: Record<string, BoardSummary> = {}
     for (const t of localTickets()) {
-      if (shipped.has(t.id) || (t.pr != null && t.pr_state !== 'CLOSED')) continue
-      const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0 })
+      if (shipped.has(t.id)) continue
+      const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0, toShip: 0 })
+      if (t.pr != null && t.pr_state !== 'CLOSED') {
+        s.toShip++
+        continue
+      }
       const b = ticketBoardStatus(t, aliveKeys)
       if (b.state === 'waitingOnYou') s.waitingOnYou++
       else if (b.interrupted) s.interrupted++
