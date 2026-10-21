@@ -150,8 +150,10 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
       setSaved((x) => ({ ...x, open: open ?? x.open, scopes: { ...x.scopes, [s]: f(x.scopes[s] ?? { pages: [], active: null }) } })),
     [],
   )
-  // A block added at the end; four at most, the oldest giving way.
-  const withBlock = (c: Scope, b: string): string[] => {
+  // A block added at the end; four at most, the oldest giving way. Into a closed area, it comes alone: what was
+  // there when it was closed went with it (Theo, 2026-10-21: « fermé, puis un onglet Modifs : Démo + Modifs »).
+  const withBlock = (c: Scope, b: string, wasOpen: boolean): string[] => {
+    if (!wasOpen) return [b]
     const l = shownOf(c)
     return l.includes(b) ? l : [...l, b].slice(-4)
   }
@@ -171,7 +173,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
         // Born alone, it waits for its button unless the area is empty.
         if (soft && x.open && shownOf(s).length > 0) return x
         const b = blockOf(id, s.pages)
-        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, active: b === id ? s.active : id, shown: withBlock(s, b) } } }
+        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, active: b === id ? s.active : id, shown: withBlock(s, b, x.open) } } }
       }),
     revealFirst: (ids) =>
       // A screen seen before blocks (no `shown` yet) gets them too, its pages kept.
@@ -184,7 +186,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
       setSaved((x) => {
         const s = x.scopes[scope] ?? { pages: [], active: null }
         if (x.open && shown.includes(id)) return { ...x, scopes: { ...x.scopes, [scope]: { ...s, shown: without(s, id) } } }
-        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, shown: withBlock(s, id) } } }
+        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, shown: withBlock(s, id, x.open) } } }
       }),
     openUrl: (url, o = {}) => {
       const s = o.scope ?? scope
@@ -196,11 +198,11 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
         const front = o.by !== 'jarvis' || !x.open || s !== scope
         if (inFront && !o.fresh) {
           const pages = c.pages.map((p) => (p.id === inFront.id ? { ...p, url } : p))
-          return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages, active: front ? inFront.id : c.active, shown: withBlock(c, 'browser') } } }
+          return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages, active: front ? inFront.id : c.active, shown: withBlock(c, 'browser', x.open) } } }
         }
         const page: Page = { id: newId('browser'), kind: 'browser', url, by: o.by ?? 'you' }
         const browserFront = front || !c.pages.some((p) => p.id === c.active && p.kind === 'browser')
-        return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages: [...c.pages, page], active: browserFront ? page.id : c.active, shown: withBlock(c, 'browser') } } }
+        return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages: [...c.pages, page], active: browserFront ? page.id : c.active, shown: withBlock(c, 'browser', x.open) } } }
       })
     },
     showDevice: (url, o = {}) => {
@@ -210,7 +212,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
         const same = c.pages.find((p) => p.kind === 'device' && (p.url === url || p.url === ''))
         const page: Page = same ? { ...same, url } : { id: newId('device'), kind: 'device', url, by: o.by ?? 'you' }
         const pages = same ? c.pages.map((p) => (p.id === same.id ? page : p)) : [...c.pages, page]
-        return { ...x, open: true, scopes: { ...x.scopes, [s]: { ...c, pages, shown: withBlock(c, 'device') } } }
+        return { ...x, open: true, scopes: { ...x.scopes, [s]: { ...c, pages, shown: withBlock(c, 'device', x.open) } } }
       })
     },
     toggle: (what) => {
@@ -222,10 +224,10 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
       if (open && shown.includes(what)) return edit(scope, (c) => ({ ...c, shown: without(c, what) }))
       // The simulator a screen brings (a ticket's demo) is its device block.
       const view = what === 'device' ? views.find((v) => v.device)?.id : undefined
-      if (view) return edit(scope, (c) => ({ ...c, shown: withBlock(c, view) }), true)
-      if (here.pages.some((p) => p.kind === what)) return edit(scope, (c) => ({ ...c, shown: withBlock(c, what) }), true)
+      if (view) return edit(scope, (c) => ({ ...c, shown: withBlock(c, view, open) }), true)
+      if (here.pages.some((p) => p.kind === what)) return edit(scope, (c) => ({ ...c, shown: withBlock(c, what, open) }), true)
       const page: Page = { id: newId(what), kind: what, url: '', by: 'you' }
-      edit(scope, (c) => ({ pages: [...c.pages, page], active: what === 'browser' ? page.id : c.active, shown: withBlock(c, what) }), true)
+      edit(scope, (c) => ({ pages: [...c.pages, page], active: what === 'browser' ? page.id : c.active, shown: withBlock(c, what, open) }), true)
     },
     close: (id) =>
       edit(scope, (c) => {
