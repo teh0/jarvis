@@ -185,7 +185,7 @@ export default function ChatThread({
               type="button"
               onClick={toEnd}
               title={t('chatView.toLast')}
-              className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-full border border-white/[0.1] bg-[var(--surface-panneau)] px-3.5 text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground"
+              className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-none border border-white/[0.1] bg-[var(--surface-panneau)] px-3.5 text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground"
             >
               <ArrowDown className="size-3.5" />
               {t('chatView.toLast')}
