@@ -90,7 +90,7 @@ function call(name, a) {
     case 'demo_plan':
       // As the real tool: an empty scenario is refused, never written over the last one.
       if (!(a.steps ?? []).length) return 'Refused: at least one step.'
-      writeFileSync(at('DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. ${s.action} → ${s.expected}`).join('\n') + '\n')
+      writeFileSync(at('DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. [${s.surface ?? ''}] ${s.action} → ${s.expected}`).join('\n') + '\n')
       return 'Test plan written.'
     case 'secret_list':
       return 'No secret stored for this project.'

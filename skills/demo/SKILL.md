@@ -40,7 +40,9 @@ least one step. Each step is one gesture and what must be seen:
 
 - `action`: what the person does, with the data that matters: "pick 4 meals and 1 breakfast, open
   the shopping list";
-- `expected`: what shows on screen, no interpretation: "the list shows 1 breakfast, no line at 0".
+- `expected`: what shows on screen, no interpretation: "the list shows 1 breakfast, no line at 0";
+- `surface`: where it's played, a name the person knows, the same for every step played there:
+  "iOS", "Android", "Back-office", "API".
 
 A step nobody can see isn't one: "the data is saved" is checked by reopening the screen that shows
 it. For a bug, one step at least replays the ticket's exact case, with its numbers. Once the plan

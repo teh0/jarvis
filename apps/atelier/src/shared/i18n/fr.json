@@ -955,6 +955,14 @@
     "writing": "Le plan s’écrit…"
   },
   "demo": {
+    "v3": {
+      "passed_one": "{{count}} étape validée", "passed_other": "{{count}} étapes validées",
+      "passedAi_one": "La démo IA a validé {{count}} étape", "passedAi_other": "La démo IA a validé {{count}} étapes",
+      "waiting_one": "{{count}} t'attend", "waiting_other": "{{count}} t'attendent",
+      "failed_one": "{{count}} en échec", "failed_other": "{{count}} en échec",
+      "allPassed_one": "validée", "allPassed_other": "tout validé ({{count}})",
+      "elsewhere": "Ailleurs"
+    },
     "attemptState": {
       "toTest": "À tester",
       "running": "En cours",

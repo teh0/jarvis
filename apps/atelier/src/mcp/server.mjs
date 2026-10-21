@@ -977,8 +977,13 @@ const TOOLS = [
                 type: 'string',
                 description: "what is seen on screen — e.g. « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
               },
+              surface: {
+                type: 'string',
+                description:
+                  "where it is played, a short name the person knows, the same for all the steps played there — e.g. « iOS », « Android », « Back-office », « API ». The Test tab groups the steps by it.",
+              },
             },
-            required: ['action', 'expected'],
+            required: ['action', 'expected', 'surface'],
             additionalProperties: false,
           },
         },
@@ -1396,13 +1401,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         // The person tests the latest plan: an attempt to test, with its steps. Not after an AI demo that
         // passed: it was played, the person validates it — ticking it again by hand made no sense (Theo, 2026-10-19).
         const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
-        const steps = latest ? db.prepare('select n, action, expected from demo_step where demo = ? order by n').all(latest.id) : []
+        const steps = latest ? db.prepare('select n, action, expected, surface from demo_step where demo = ? order by n').all(latest.id) : []
         if (steps.length > 0 && latest.state !== 'toTest' && latest.state !== 'passed') {
           const id = db
             .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
             .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid
-          const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
-          for (const e of steps) ins.run(id, e.n, e.action, e.expected)
+          const ins = db.prepare("insert into demo_step (demo, n, action, expected, surface, status) values (?, ?, ?, ?, ?, 'todo')")
+          for (const e of steps) ins.run(id, e.n, e.action, e.expected, e.surface ?? '')
         }
       }
       db.prepare('update ticket set life_state = ?, life_note = ?, life_parts = ?, life_at = ? where id = ?').run(
@@ -1451,9 +1456,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!d) return textResult("No demo running for this ticket: Jarvis didn't start you for that.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length === 0) return textResult('Refused: at least one step.', true)
-      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim() }))
+      const cleanSteps = steps.map((e) => ({ action: String(e?.action ?? '').trim(), expected: String(e?.expected ?? '').trim(), surface: String(e?.surface ?? '').trim().slice(0, 40) }))
       if (cleanSteps.some((e) => !e.action || !e.expected))
         return textResult('Refused: each step has an action AND an observable expected result.', true)
+      if (cleanSteps.some((e) => !e.surface)) return textResult('Refused: each step says where it is played (surface: « iOS », « Back-office »…).', true)
       const reportedCount = db
         .prepare("select count(*) as n from demo_step where demo = ? and status <> 'todo'")
         .get(d.id).n
@@ -1462,8 +1468,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       try {
         db.prepare('delete from demo_step where demo = ?').run(d.id)
         // The state is written explicitly: the column's default predates the English rename.
-        const ins = db.prepare("insert into demo_step (demo, n, action, expected, status) values (?, ?, ?, ?, 'todo')")
-        cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected))
+        const ins = db.prepare("insert into demo_step (demo, n, action, expected, surface, status) values (?, ?, ?, ?, ?, 'todo')")
+        cleanSteps.forEach((e, i) => ins.run(d.id, i + 1, e.action, e.expected, e.surface))
         db.prepare('update demo set planned_at = ? where id = ?').run(now(), d.id)
         db.exec('commit')
       } catch (e) {

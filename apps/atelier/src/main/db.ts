@@ -1005,6 +1005,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a ticket leaves a note for the release',
     run: (d) => addColumn(d, 'ticket', 'release_note', "text not null default ''"),
   },
+  {
+    // Where a test step is played — iOS, Android, the back office, the API —, declared by the session that
+    // writes the scenario (Theo, 2026-10-21: « solide plutôt que bricolé »): the Démo tab groups on it.
+    name: 'a demo step says where it is played',
+    run: (d) => addColumn(d, 'demo_step', 'surface', "text not null default ''"),
+  },
 ]
 
 /** Each step's name, in order: a test replays a step by its name. */

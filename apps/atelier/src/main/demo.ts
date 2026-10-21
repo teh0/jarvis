@@ -37,7 +37,7 @@ export function demoStepsOf(demoId: number): DemoStepRow[] {
   return (
     open(dbPath())
       .prepare(
-        `select id, demo, n, action, expected, status, note, ended_at, screenshot_path,
+        `select id, demo, n, action, expected, surface, status, note, ended_at, screenshot_path,
                 (screenshot is not null) as screenshot
          from demo_step where demo = ? order by n`,
       )
