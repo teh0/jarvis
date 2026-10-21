@@ -113,6 +113,8 @@
     "reading": {
       "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
       "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
+      "head": "La demande, mise au propre",
+      "headMeta": "Écrite par Jarvis · tu peux la corriger directement",
       "cleaningUp": "Mise au propre…",
       "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
       "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
@@ -924,6 +926,8 @@
     "live": "En direct",
     "touch": { "U": "créé", "M": "modifié", "D": "supprimé" },
     "copyHash": "Copier le hash complet",
+    "count_one": "{{count}} fichier modifié",
+    "count_other": "{{count}} fichiers modifiés",
     "changedFiles": "Fichiers modifiés",
     "uncommitted": "Non commité",
     "status": {
@@ -940,6 +944,10 @@
     "truncated": "Diff coupé à 1 500 lignes."
   },
   "planView": {
+    "progress": "{{done}} tâches sur {{total}} faites",
+    "allDone_one": "La tâche est faite",
+    "allDone_other": "Les {{count}} tâches sont faites",
+    "now": "En cours : {{n}}. {{title}}",
     "tasks": "Tâches",
     "view": "Affichage du plan",
     "asText": "Texte",

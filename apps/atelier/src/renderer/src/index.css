@@ -380,25 +380,26 @@
    le code. Voir docs/design/langage.md, « Document ».
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .doc { font-size: var(--text-lecture); line-height: var(--text-lecture--line-height); color: var(--foreground); overflow-wrap: anywhere; }
+  /* The same reading text as the conversation and the panels (Theo, 2026-10-21: « ramener une cohérence visuelle »). */
+  .doc { font-size: 14px; line-height: 1.65; color: var(--texte-lecture); overflow-wrap: anywhere; }
   .doc > :first-child, .doc .ProseMirror > :first-child { margin-top: 0; }
-  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--foreground); }
+  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--texte-fort); }
   .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
   /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
-  .doc h2 { font-size: 16px; line-height: 24px; margin: 28px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .doc h2 { font-size: 15px; line-height: 22px; margin: 26px 0 8px; }
   .doc h3 { font-size: 14px; line-height: 20px; margin: 20px 0 4px; }
   .doc h4 { font-size: 13px; line-height: 20px; margin: 16px 0 4px; color: var(--muted-foreground); }
-  .doc p { margin: 8px 0; }
+  .doc p { margin: 10px 0; }
   .doc ul, .doc ol { margin: 8px 0; padding-left: 20px; }
   .doc ul { list-style: disc; }
   .doc ol { list-style: decimal; }
-  .doc li { margin: 2px 0; }
+  .doc li { margin: 4px 0; }
   .doc li > p { margin: 0; }
   .doc li::marker { color: var(--muted-foreground); }
-  .doc strong { font-weight: 600; }
+  .doc strong { font-weight: 600; color: var(--texte-fort); }
   .doc a { color: var(--etat-actif-texte); text-decoration: none; }
   .doc a:hover { text-decoration: underline; }
-  .doc code { font-family: var(--font-mono); font-size: 12px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 0 4px; }
+  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 0; padding: 1px 4px; color: var(--texte-fort); }
   .doc pre { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
   .doc pre code { background: none; border: 0; padding: 0; font-size: inherit; }
   .doc blockquote { border-left: 2px solid var(--border); padding-left: 12px; margin: 8px 0; color: var(--muted-foreground); }

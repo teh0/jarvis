@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ChevronRight, FileText, Folder } from '@/components/design/icons'
 import { cn } from 'cn'
+import { PanelHead } from '@/components/design/panel'
 import { t } from '../../shared/i18n'
 import StackLogo, { hasLogo } from './StackLogo'
 import { parseDiff, type DiffLine } from './Changes'
@@ -28,6 +29,7 @@ export function Explorer({
   files,
   title,
   summary,
+  head,
   empty,
   words,
   closed = false,
@@ -38,6 +40,8 @@ export function Explorer({
   title: string
   /** beside the title: a count, what is left to commit */
   summary?: React.ReactNode
+  /** the panel's own head in place of the title line (PanelHead) */
+  head?: React.ReactNode
   /** said when there is no file */
   empty: string
   /** the session's words, by a folder's full path */
@@ -133,12 +137,15 @@ export function Explorer({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-note">
-        <span className="font-medium text-foreground">{title}</span>
-        {summary}
-      </div>
+      {head ?? (
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-note">
+          <span className="font-medium text-foreground">{title}</span>
+          {summary}
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
-        {files.length === 0 ? <p className="px-4 py-2 text-ui text-muted-foreground">{empty}</p> : rows(root, 0)}
+        {/* With a head of its own, the head already says it's empty. */}
+        {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-ui text-muted-foreground">{empty}</p>) : rows(root, 0)}
       </div>
     </div>
   )
@@ -303,6 +310,24 @@ export function ChangesTool({
           files={files}
           title={t('changes.changedFiles')}
           summary={<span className="truncate text-muted-foreground">{local ? t('changes.local') : t('changes.since', { base })}</span>}
+          head={
+            // The head every panel has (panel.tsx): how many files, since when, what it adds and removes.
+            <PanelHead
+              state={live && touches.length > 0 ? 'active' : 'done'}
+              title={files.length === 0 ? (local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })) : t('changes.count', { count: files.length })}
+              meta={
+                files.length > 0 ? (
+                  <>
+                    <span>{local ? t('changes.local') : t('changes.since', { base })}</span>
+                    <span className="font-mono tabular-nums">
+                      · <span className="text-diff-ajout-texte">+{files.reduce((n, f) => n + (f.stat?.[0] ?? 0), 0)}</span>{' '}
+                      <span className="text-diff-retrait-texte">−{files.reduce((n, f) => n + (f.stat?.[1] ?? 0), 0)}</span>
+                    </span>
+                  </>
+                ) : undefined
+              }
+            />
+          }
           empty={local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })}
           open={open}
           onOpen={setOpen}

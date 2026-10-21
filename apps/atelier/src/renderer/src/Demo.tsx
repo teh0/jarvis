@@ -5,6 +5,7 @@ import { targetOf, verbOf } from './ChatThread'
 import { useChat } from './useChat'
 import type { ChatItem } from '../../shared/chat'
 import { cn } from 'cn'
+import { PanelHead } from '@/components/design/panel'
 import { formatDuration } from '../../shared/format'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
@@ -691,12 +692,12 @@ function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Elemen
 
   return (
     <div className="anim-fondu flex min-h-0 flex-1 flex-col">
-      {/* Where it stands: a sentence, one bar, the one thing to do. */}
-      <div className="flex shrink-0 flex-col gap-2.5 border-b px-4 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <StateIcon state={e.state} size={11} />
-          <span className="min-w-0 flex-1 text-ui font-medium text-foreground">{said || e.label}</span>
-          {testing && todoLeft === 0 ? (
+      {/* Where it stands, as every panel's head (PanelHead): a sentence, one bar, the one thing to do. */}
+      <PanelHead
+        state={e.state}
+        title={said || e.label}
+        action={
+          testing && todoLeft === 0 ? (
             <Button size="sm" className="h-7 gap-1.5" onClick={() => void window.atelier.ticketTestResult(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
               <Send className="size-3" />
               {tr('demo.toTest.send')}
@@ -706,44 +707,40 @@ function DemoRun({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Elemen
               <Play className="size-3" />
               {tr('demo.toTest.aiDemo')}
             </Button>
-          ) : null}
-        </div>
-        {steps.length > 0 && (
-          <div className="flex items-center gap-3">
-            <div className="flex h-2 flex-1 overflow-hidden bg-white/[0.08]">
-              {passed > 0 && <span className="h-full bg-etat-succes/80" style={{ width: `${(passed / steps.length) * 100}%` }} />}
-              {failedOnly > 0 && <span className="h-full bg-etat-danger/85" style={{ width: `${(failedOnly / steps.length) * 100}%` }} />}
-              {count((x) => x.status === 'blocked') > 0 && <span className="h-full bg-etat-attention/80" style={{ width: `${(count((x) => x.status === 'blocked') / steps.length) * 100}%` }} />}
-            </div>
-            <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">
-              {passed}/{steps.length}
-            </span>
-          </div>
-        )}
-        <div className="flex items-center gap-2 text-note text-muted-foreground">
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none hover:text-foreground">
-              {tr('demo.attempt', { n: a.attempt })}
-              {a.origin && <span>· {tr(`demo.origin.${a.origin}`)}</span>}
-              {attempts.length > 1 && <ChevronDown className="size-3" />}
-            </DropdownMenuTrigger>
-            {attempts.length > 1 && (
-              <DropdownMenuContent align="start" className="w-64">
-                {attempts.map((x) => (
-                  <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setSelected(null) }}>
-                    <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
-                    <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
-                    <span className="text-note text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            )}
-          </DropdownMenu>
-          <span>· {e.label}</span>
-          {testing && todoLeft > 0 && <span className="ml-auto">{tr('demo.toTest.left', { left: todoLeft })}</span>}
-        </div>
-        {refusal && <p className="text-note text-etat-danger-texte">{refusal}</p>}
-      </div>
+          ) : null
+        }
+        parts={[
+          { n: passed, tone: 'done' },
+          { n: failedOnly, tone: 'danger' },
+          { n: count((x) => x.status === 'blocked'), tone: 'attention' },
+        ]}
+        total={steps.length}
+        meta={
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center gap-1.5 outline-none hover:text-foreground">
+                {tr('demo.attempt', { n: a.attempt })}
+                {a.origin && <span>· {tr(`demo.origin.${a.origin}`)}</span>}
+                {attempts.length > 1 && <ChevronDown className="size-3" />}
+              </DropdownMenuTrigger>
+              {attempts.length > 1 && (
+                <DropdownMenuContent align="start" className="w-64">
+                  {attempts.map((x) => (
+                    <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setSelected(null) }}>
+                      <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
+                      <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
+                      <span className="text-note text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              )}
+            </DropdownMenu>
+            <span>· {e.label}</span>
+            {testing && todoLeft > 0 && <span className="ml-auto">{tr('demo.toTest.left', { left: todoLeft })}</span>}
+          </>
+        }
+      />
+      {refusal && <p className="border-b px-4 py-2 text-note text-etat-danger-texte">{refusal}</p>}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0 || (testing && beforeTest)) && (

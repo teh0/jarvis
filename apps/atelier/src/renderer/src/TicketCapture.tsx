@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from './components/ui/dropdown-menu'
 import { cn } from 'cn'
+import { PanelHead } from '@/components/design/panel'
 import type { Project } from '../../shared/types'
 import {
   model,
@@ -1323,8 +1324,16 @@ export default function TicketCapture({
   /** The ticket or the plan, at reading width. */
   const readingPane = (tab: 'ticket' | 'plan'): React.ReactNode => (
     <ScrollArea className="min-h-0 w-full flex-1">
-      {/* The reading width, not the window's. */}
-      <div className="mesure mx-auto min-w-0 px-6 py-5">
+      {/* The head every panel has (panel.tsx): the ticket says what it is, written by me, yours to correct. */}
+      {tab === 'ticket' && body.trim() !== '' && (
+        <PanelHead
+          state={isBusy(CLEANUP) ? 'active' : 'done'}
+          title={isBusy(CLEANUP) ? t('ticketCapture.reading.cleaningUp') : t('ticketCapture.reading.head')}
+          meta={<span>{t('ticketCapture.reading.headMeta')}</span>}
+        />
+      )}
+      {/* The panels' margins (panel.tsx); the plan's head runs edge to edge, so it brings its own. */}
+      <div className={cn('mesure min-w-0', !(tab === 'plan' && routePlan.trim()) && 'px-4 py-4')}>
         {tab === 'plan' && routePlan.trim() ? (
           <PlanView
             key={id}
