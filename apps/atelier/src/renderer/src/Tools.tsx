@@ -544,9 +544,11 @@ export function ToolArea(): React.JSX.Element {
     return () => seen.disconnect()
   }, [])
   const n = Math.max(1, shown.length)
-  const room = Math.max(OPENING, frame - CONVERSATION_MIN)
+  const room = Math.max(OPENING, Math.min(frame - CONVERSATION_MIN, Math.round(frame * 0.5)))
   const fit = (w: number): number => Math.max(1, Math.min(n >= 4 ? 2 : n, Math.floor(w / TAB)))
-  const chosen = tools.manual ? (wide ? Math.round(frame * 0.6) : Math.min(width, Math.round(frame * 0.7))) : 0
+  // The conversation keeps at least half the frame, whatever asks for more (Theo, 2026-10-21: « laisse au chat au
+  // moins la moitié ») — a screen's own width (a release's drawing, a demo), a drag; « Agrandir » alone goes past it.
+  const chosen = tools.manual ? (wide ? Math.round(frame * 0.6) : Math.min(width, Math.round(frame * 0.5))) : 0
   const cols = tools.manual ? fit(chosen) : fit(room)
   const areaWidth = tools.manual ? chosen : Math.min(room, Math.max(OPENING, cols * TAB))
   useEffect(() => {
