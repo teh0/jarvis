@@ -1595,18 +1595,20 @@ function Scene({
         {/* No fade at the top any more (Theo, 2026-10-16): the words scroll up plainly. */}
         <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="@container/feed min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
           {you && youAbove && (
+            // Pinned to the top of the conversation, part of its frame — not a bubble that reads as one more message
+            // (Theo, 2026-10-21: « on a l'impression que c'est un message dans le feed »): the whole width, the panel's
+            // ground, a line and a fade under it; what you asked, and ↑ back to it.
             <div className="sticky top-0 z-20 h-0">
-              <div className={cn('mx-auto w-full max-w-[880px] pt-3', narrow ? 'pr-4 pl-8' : 'px-10')}>
-                <button
-                  type="button"
-                  onClick={() => youRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                  title={t('chatView.toYourMessage')}
-                  className="anim-arrive ml-auto flex max-w-[80%] items-baseline gap-2 border border-foreground/10 bg-background/85 px-3.5 py-2 text-left backdrop-blur-md hover:border-foreground/25"
-                >
-                  <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youSaid')}</span>
-                  <span className="min-w-0 truncate text-ui text-foreground/90">{you.text || t('chatView.anImage')}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => youRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+                title={t('chatView.toYourMessage')}
+                className="anim-arrive group/pin relative flex h-10 w-full items-center gap-3 border-b border-white/[0.06] bg-[var(--surface-panneau)] px-5 text-left after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-gradient-to-b after:from-[var(--surface-panneau)] after:to-transparent"
+              >
+                <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAsked')}</span>
+                <span className="min-w-0 flex-1 truncate text-ui text-[var(--texte-lecture)]">{you.text || t('chatView.anImage')}</span>
+                <ArrowUp className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover/pin:text-foreground" />
+              </button>
             </div>
           )}
           <div

@@ -1587,6 +1587,7 @@
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
     "youSaid": "Toi :",
+    "youAsked": "Ta demande",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
     "moreLines_one": "{{count}} ligne de plus",
