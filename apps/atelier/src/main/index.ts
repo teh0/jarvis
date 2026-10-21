@@ -1987,6 +1987,17 @@ app.whenReady().then(() => {
         if (d.ok && !q.ticket) toAllWindows('screen:open', { what: 'device', url: d.url, device: d.device, project: q.project, session: q.session })
       })
     }
+    // A discussion puts tickets in production (release_start): as the board's « Mettre en prod ».
+    for (const r of pendingScreenRequests('release-start')) {
+      markVerdictHandled(r.id)
+      let q: { project?: string; tickets?: string[] } = {}
+      try {
+        q = JSON.parse(r.note)
+      } catch {
+        /* refused below */
+      }
+      void startRelease(q.project ?? '', q.tickets ?? []).then((d) => answerRequest(r.id, JSON.stringify(d)))
+    }
     // A session puts something in front of the person (screen_open, preview outside a ticket).
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)

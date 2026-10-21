@@ -642,6 +642,17 @@ const TOOLS = [
     },
   },
   {
+    name: 'release_start',
+    description:
+      "Put tickets in production: Jarvis opens a release session that ships them, following the project's .jarvis/release.md — the board's « Mettre en prod ». Only when the person asks, with the tickets they name; each needs its project's PR opened (board_read: « PR open » or merged). One release at a time per project.",
+    inputSchema: {
+      type: 'object',
+      properties: { tickets: { type: 'array', items: { type: 'string' }, description: 'ticket ids like BAS-2, or their numbers' } },
+      required: ['tickets'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'ticket_pr',
     description:
       "Link a pull request to a ticket, beside the PRs it already has — a ticket touching two repos has one in each: the board shows them, follows their state and CI, and the release ships them together. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
@@ -1156,7 +1167,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_read', 'release_progress', 'release_finish', 'project_sketch',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1687,6 +1698,39 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
       if (a.message) return textResult(`${displayIdOf(t)} is sent back: its session gets your message.`)
       return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
+    }
+
+    case 'release_start': {
+      /* Jarvis opens it (main/index.ts startRelease), as for the board's « Mettre en prod »: its folder, its
+         session. We ask, then wait for its answer on the row (Theo, 2026-10-21: « une discussion qui lance une
+         session de release »). */
+      const home = PROJECT || ticketProject()
+      if (!home) return textResult('No project for this session.', true)
+      const refs = (Array.isArray(a.tickets) ? a.tickets : []).map(String)
+      if (refs.length === 0) return textResult('Refused: name the tickets to put in production.', true)
+      const tickets = refs.map((r) => projectTicket(r))
+      const unknown = refs.filter((_, k) => !tickets[k])
+      if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board.`, true)
+      const unopened = tickets.filter((t) => !prsOf(t.id).some((p) => p.own) || prsState(prsOf(t.id)) === 'CLOSED')
+      if (unopened.length)
+        return textResult(`Refused: ${unopened.map(displayIdOf).join(', ')} has no PR opened in the project: nothing to ship yet.`, true)
+      const { lastInsertRowid: id } = screenRequest('release-start', JSON.stringify({ project: home, tickets: tickets.map((t) => t.id) }))
+      let started = null
+      // Its folder is a fresh copy of the repo: up to two minutes.
+      for (let i = 0; i < 240 && !started; i += 1) {
+        await new Promise((r) => setTimeout(r, 500))
+        const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
+        if (row?.verdict === 'answered') {
+          try {
+            started = JSON.parse(row.note)
+          } catch {
+            started = { ok: false, reason: row.note }
+          }
+        }
+      }
+      if (!started) return textResult("Jarvis didn't open the release within two minutes: is it running?", true)
+      if (!started.ok) return textResult(`The release didn't start: ${started.reason}`, true)
+      return textResult(`The release of ${tickets.map(displayIdOf).join(', ')} starts: its session runs in Jarvis, under « Livraisons ». To show it to the person: screen_open releases.`)
     }
 
     case 'ticket_pr': {

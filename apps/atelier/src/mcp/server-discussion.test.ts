@@ -66,7 +66,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('ticket_create, from a discussion', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_answer', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'release_start', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_answer', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {
@@ -260,5 +260,17 @@ describe("ticket_answer, a ticket's question answered from the discussion", () =
     )
     expect((await callTool('board_read')).text).not.toContain('a question waits')
     expect((await callTool('ticket_answer', { ticket: '77', answers: ['Oui'] })).isError).toBe(true)
+  })
+})
+
+describe('release_start, the board\'s « Mettre en prod » from a discussion', () => {
+  it('refuses a ticket with no PR opened in the project, and one not on the board', async () => {
+    const id = `rel${Date.now().toString(36)}`
+    db.prepare("insert into ticket (id, project, slug, number, title, body, type, created_at, updated_at) values (?, '/p/basta', 'rel', 78, 'Infra seule', '# x', 'feature', '', '')").run(id)
+    db.prepare("insert into pull_request (ticket, repo, number, url, state, own, opened_at) values (?, 'o/infra', 3, 'https://github.com/o/infra/pull/3', 'MERGED', 0, '')").run(id)
+    const r = await callTool('release_start', { tickets: ['BAS-78'] })
+    expect(r.isError).toBe(true)
+    expect(r.text).toContain('BAS-78 has no PR opened in the project')
+    expect((await callTool('release_start', { tickets: ['BAS-999'] })).text).toContain('no ticket BAS-999')
   })
 })
