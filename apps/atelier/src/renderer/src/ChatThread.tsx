@@ -969,6 +969,47 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
   )
 }
 
+/**
+ * A question I asked and what you answered, together in one quiet block (Theo, 2026-10-21: « l'affichage des
+ * réponses quand Jarvis pose une question est assez illisible »): who asked and on what, each question in
+ * reading text, your answer under it, marked as yours. The reply is the one Jarvis writes back (« … Réponse :
+ * … », QuestionCard), read in order: one answer per question.
+ */
+function AnsweredQuestion({ item, narrow }: { item: Extract<ChatItem, { kind: 'question' }>; narrow: boolean }): React.JSX.Element {
+  const answers = item.call.result ? answersOf(item.call.result) : []
+  return (
+    <div className={cn('flex min-w-0 flex-col gap-3 border border-white/[0.08] bg-white/[0.02]', narrow ? 'px-3 py-2.5' : 'max-w-[68ch] px-4 py-3.5')}>
+      <span className="flex items-center gap-2 text-note text-muted-foreground">
+        <StateIcon state={answers.length ? 'done' : 'waitingOnYou'} size={10} />
+        {t('chatView.asked')}
+        {item.questions[0]?.header && <span>· {item.questions[0].header}</span>}
+      </span>
+      {item.questions.map((q, k) => (
+        <div key={k} className="flex flex-col gap-1.5">
+          {k > 0 && q.header && <span className="text-note text-muted-foreground">{q.header}</span>}
+          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', narrow ? 'text-[13px]' : 'text-[15px]')}>{q.question}</p>
+          {answers[k] !== undefined && (
+            <p className={cn('flex items-baseline gap-2 leading-[1.6]', narrow ? 'text-[13px]' : 'text-[15px]')}>
+              <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
+              <span className="min-w-0 font-medium text-[var(--texte-fort)]">{answers[k]}</span>
+            </p>
+          )}
+        </div>
+      ))}
+      {/* Answered in your own words, not question by question. */}
+      {item.call.result && answers.length === 0 && (
+        <p className="flex items-baseline gap-2 text-[15px] leading-[1.6]">
+          <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
+          <span className="min-w-0 whitespace-pre-wrap text-[var(--texte-fort)]">{item.call.result.trim()}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+/** Each answer of a round, in the order of its questions (« Réponse : … » lines). */
+const answersOf = (result: string): string[] => [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
+
 /** The person's answer, without the question repeated in front of it. */
 export const answerOf = (result: string): string => {
   const said = [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
@@ -1387,16 +1428,7 @@ function Scene({
     w.call.status === 'running'
       ? []
       : [
-          <div key={w.id} className="relative flex min-w-0 flex-col gap-1">
-            {mark}
-            {w.questions.map((q, k) => (
-              <p key={k} className="text-[16px] leading-[1.5] text-foreground/80">
-                {q.header && <span className="mr-3 align-middle font-display text-note tracking-tight text-muted-foreground">{q.header}</span>}
-                {q.question}
-              </p>
-            ))}
-          </div>,
-          ...(w.call.result ? [<You key={`${w.id}:answer`} text={answerOf(w.call.result)} />] : []),
+          <AnsweredQuestion key={w.id} item={w} narrow={narrow} />,
         ]
   const blocks = (items: ChatItem[], size: number): React.JSX.Element[] =>
     stepsOf(items).flatMap((b) =>
@@ -1515,9 +1547,10 @@ function You({
     <div className="flex max-w-[80%] flex-col items-end gap-1 self-end">
       <div
         className={cn(
-          // Your words, the same reading grey and air as mine, a step smaller: they're known already.
-          'flex flex-col gap-2 bg-white/[0.06] whitespace-pre-wrap leading-[1.6] text-[var(--texte-lecture)]',
-          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-3.5 py-2.5 text-[14px]',
+          // Your words as readable as mine (Theo, 2026-10-21): the same size and air; on its lighter ground the
+          // brighter text, so it keeps its contrast; a reading measure.
+          'flex max-w-[60ch] flex-col gap-2 border border-white/[0.06] bg-white/[0.07] whitespace-pre-wrap leading-[1.6] text-[var(--texte-fort)]',
+          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-4 py-3 text-[15px]',
           fresh && 'anim-arrive',
           pending && 'border border-dashed border-border bg-transparent text-foreground/60',
         )}
