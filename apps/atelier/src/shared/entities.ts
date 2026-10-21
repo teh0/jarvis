@@ -1,4 +1,4 @@
-import type { PrCi } from './pr'
+import type { TicketPr } from './pr'
 /**
  * The database rows, declared once.
  *
@@ -36,13 +36,8 @@ export type TicketRow = {
    * facts (`shared/board.ts`).
    */
   phase: TicketPhase
-  /** the PR number, once the atelier has opened it; the ticket is then delivered */
-  pr: number | null
-  /** its GitHub link, and the last state read back (OPEN, MERGED, CLOSED); missing from an old database */
-  pr_url?: string
-  pr_state?: string
-  /** the PR's CI, read back with it: green, red, running, or empty */
-  pr_ci?: PrCi
+  /** its PRs, one per repo it touches (the `pull_request` table), in the order they were opened */
+  prs: TicketPr[]
   /** 'skill': the session carries the ticket with jarvis:ticket (every ticket started since decision 023) */
   driver?: '' | 'skill'
   /** what that session last declared with ticket_state: working, to_test, waiting, ready */

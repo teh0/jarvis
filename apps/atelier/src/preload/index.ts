@@ -3,6 +3,7 @@ import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
+import type { TicketPr } from '../shared/pr.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
 import type { BoardStatus, BoardSummary } from '../shared/board.js'
@@ -63,8 +64,8 @@ export type TicketContent = {
   body: string
   /** the plan the route's plan step wrote, apart from the request; empty before */
   plan: string
-  /** the PR, once open: the ticket is delivered */
-  pr: { number: number; url: string; state: 'OPEN' | 'MERGED' | 'CLOSED' | '' } | null
+  /** its PRs, one per repo it touches: delivered once the project's own is open */
+  prs: TicketPr[]
   /** a release took it to production */
   released: boolean
   /** what its session left for the release */

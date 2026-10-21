@@ -24,11 +24,18 @@ beforeAll(async () => {
   db = new DatabaseSync(dbPath)
   migrate(db)
   const ticket = db.prepare(
-    `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body, pr, pr_url, pr_state, pr_ci, number)
-     values (?, '/projets/basta', 'b/basta', ?, ?, 'ready', '', '', '', ?, ?, ?, ?, ?)`,
+    `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, body, number)
+     values (?, '/projets/basta', 'b/basta', ?, ?, 'ready', '', '', '', ?)`,
   )
-  ticket.run('t1', 'bug', 'Le minuteur ne repart plus', 215, 'https://github.com/o/basta/pull/215', 'OPEN', 'green', 44)
-  ticket.run('t2', 'bug', 'Texte de la page Abonnement', 207, 'https://github.com/o/basta/pull/207', 'MERGED', '', 39)
+  ticket.run('t1', 'bug', 'Le minuteur ne repart plus', 44)
+  ticket.run('t2', 'bug', 'Texte de la page Abonnement', 39)
+  const pr = db.prepare(
+    `insert into pull_request (ticket, repo, number, url, state, ci, own, opened_at) values (?, ?, ?, ?, ?, ?, ?, ?)`,
+  )
+  pr.run('t1', 'o/basta', 215, 'https://github.com/o/basta/pull/215', 'OPEN', 'green', 1, '2026-10-11T01:00:00Z')
+  // The same ticket's PR in another repo: they ship together.
+  pr.run('t1', 'o/infra', 42, 'https://github.com/o/infra/pull/42', 'OPEN', '', 0, '2026-10-11T02:00:00Z')
+  pr.run('t2', 'o/basta', 207, 'https://github.com/o/basta/pull/207', 'MERGED', '', 1, '2026-10-11T01:00:00Z')
   db.prepare("insert into project (path, slug, name, added_at) values ('/projets/basta', 'o/basta', 'basta', '')").run()
   db.prepare("insert into releases (id, project, state, created_at, worktree) values (1, '/projets/basta', 'running', '2026-10-11T00:00:00Z', ?)").run(worktree)
   db.prepare("insert into release_tickets (release_id, ticket) values (1, 't1'), (1, 't2')").run()
@@ -70,7 +77,7 @@ describe('the MCP server, for a release session', () => {
     const t = (await callTool('release_read')).text
     expect(t).toContain('BAS-44')
     expect(t).toContain('Le minuteur ne repart plus')
-    expect(t).toContain('https://github.com/o/basta/pull/215 (open, CI green)')
+    expect(t).toContain('https://github.com/o/basta/pull/215 (open, CI green) + https://github.com/o/infra/pull/42 (open)')
     // Merged into the branch tickets go to, not into prod (Theo, 2026-10-19).
     expect(t).toContain('https://github.com/o/basta/pull/207 (merged into dev)')
     expect(t).toContain('For the release: Aucune migration. La PR infra #42 passe avant.')

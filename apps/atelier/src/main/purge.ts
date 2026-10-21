@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { prsState, type TicketPr } from '../shared/pr.js'
 
 /**
  * The working folders that can go (Theo, 2026-10-14): a ticket's worktree is a whole copy of the
@@ -16,7 +17,7 @@ export type Purgeable = {
   reason: 'shipped' | 'merged' | 'setupDone'
 }
 
-type TicketLike = { id: string; project: string; worktree: string; pr_state?: string }
+type TicketLike = { id: string; project: string; worktree: string; prs: readonly TicketPr[] }
 
 /**
  * Which ticket folders can go: in main (shipped by a release, or its PR merged by hand), with no
@@ -31,7 +32,7 @@ export function purgeableTickets(
     .flatMap((t): Purgeable[] =>
       ctx.shipped.has(t.id)
         ? [{ id: t.id, project: t.project, path: t.worktree, reason: 'shipped' }]
-        : t.pr_state === 'MERGED'
+        : prsState(t.prs) === 'MERGED'
           ? [{ id: t.id, project: t.project, path: t.worktree, reason: 'merged' }]
           : [],
     )

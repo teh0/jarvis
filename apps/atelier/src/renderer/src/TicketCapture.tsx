@@ -67,6 +67,7 @@ import {
 } from '../../shared/entities'
 import type { BoardStatus } from '../../shared/board'
 import { formatDuration, shortId, formatTokens } from '../../shared/format'
+import { prRepoFromUrl, prsState, type TicketPr } from '../../shared/pr'
 import { splitLiveAsks } from '../../shared/questions'
 import { Copyable, Ident, Shortcut } from '@/components/design/misc'
 import { StateLabel, StateIcon, StillMotion, prStateOf, type StateName } from '@/components/design/state'
@@ -221,7 +222,9 @@ export default function TicketCapture({
   // (decision 010).
   const [boardState, setBoardState] = useState<BoardStatus | null>(null)
   // The PR, once open: the ticket is shipped (decision 015).
-  const [pr, setPr] = useState<Awaited<ReturnType<Window['atelier']['ticketContent']>>['pr']>(null)
+  const [prs, setPrs] = useState<TicketPr[]>([])
+  // The PR « Valider et ouvrir la PR » opens, in the project's repo; a ticket touching another repo has that one's too.
+  const ownPr = prs.find((p) => p.own) ?? null
   const [released, setReleased] = useState(false)
   const [releaseNote, setReleaseNote] = useState('')
   const [prDialogOpen, setPrDialogOpen] = useState(false)
@@ -498,7 +501,7 @@ export default function TicketCapture({
         setPreviewsLoaded(true)
         setRoutePlan(c.plan ?? '')
         setBoardState(c.boardState)
-        setPr(c.pr ?? null)
+        setPrs(c.prs ?? [])
         setReleased(c.released === true)
         setReleaseNote(c.releaseNote ?? '')
         // Cleaned up: the cleanup says so by calling phase_done, and the main
@@ -970,7 +973,7 @@ export default function TicketCapture({
   const canShip =
     !!id &&
     !!worktree &&
-    !pr &&
+    !ownPr &&
     boardState?.state === 'toReview' &&
     (demoFacts?.state === 'passed' || !hasDemo || readyUntested)
   // Ready to ship: the PR's preview opens by itself, once per ticket — the button in the header
@@ -1036,24 +1039,30 @@ export default function TicketCapture({
           {shortId(project?.name ?? onResume.project.split('/').pop() ?? '', ticketNumber)}
         </Ident>
         {/* Its state, the one fact kept beside the title (Theo, 2026-10-14); the rest is in the panel. */}
-        {pr ? (
-          <span className="flex shrink-0 items-center gap-2">
-            <StateLabel state={prStateOf(pr.state).state} label={prStateOf(pr.state).word} />
+        {/* Once the project's PR is open, the PRs' state; before, the ticket's. Every PR it has, linked: one in
+            another repo shows before the project's is open (Theo, 2026-10-21). */}
+        <span className="flex shrink-0 items-center gap-2">
+          {ownPr ? (
+            <StateLabel state={prStateOf(prsState(prs)).state} label={prStateOf(prsState(prs)).word} />
+          ) : (
+            <StillMotion.Provider value>
+              <StateLabel state={boardState?.state ?? 'todo'} />
+            </StillMotion.Provider>
+          )}
+          {(ownPr ? [ownPr, ...prs.filter((p) => p !== ownPr)] : prs).map((p) => (
             <a
-              href={pr.url}
+              key={p.url}
+              href={p.url}
               target="_blank"
               rel="noreferrer"
               className="flex items-center gap-1 font-mono text-note text-foreground hover:underline"
-              title={t('ticketCapture.pr.openOnGithub', { url: pr.url })}
+              title={t('ticketCapture.pr.openOnGithub', { url: p.url })}
             >
-              <GitPullRequest className="size-3 text-trait" aria-hidden />#{pr.number}
+              <GitPullRequest className="size-3 text-trait" aria-hidden />
+              {p.own ? `#${p.number}` : `${p.repo.split('/').pop()}#${p.number}`}
             </a>
-          </span>
-        ) : (
-          <StillMotion.Provider value>
-            <StateLabel state={boardState?.state ?? 'todo'} />
-          </StillMotion.Provider>
-        )}
+          ))}
+        </span>
         <h1 className="min-w-0 flex-1 truncate text-page font-medium" title={title}>
           {title.trim() || <span className="text-muted-foreground">{m.hint}</span>}
         </h1>
@@ -1601,9 +1610,12 @@ export default function TicketCapture({
       ...(canShip
         ? [{ id: 'pr', name: t('ticketCapture.palette.ship'), icon: 'pr' as const, run: () => setPrDialogOpen(true) }]
         : []),
-      ...(pr
-        ? [{ id: 'voir-pr', name: t('ticketCapture.palette.openPr', { number: pr.number }), icon: 'pr' as const, run: () => window.open(pr.url) }]
-        : []),
+      ...prs.map((p) => ({
+        id: `voir-pr-${p.url}`,
+        name: t('ticketCapture.palette.openPr', { number: p.own ? `${p.number}` : `${p.number} (${p.repo.split('/').pop()})` }),
+        icon: 'pr' as const,
+        run: () => window.open(p.url),
+      })),
       ...(turn
         ? [
             {
@@ -1721,12 +1733,12 @@ export default function TicketCapture({
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '', at: questTop.life.at ?? null } : null}
             plan={routePlan}
             shipped={released}
-            merged={pr?.state === 'MERGED' && !released}
+            merged={prsState(prs) === 'MERGED' && !released}
             demoState={demoFacts?.state ?? 'none'}
             interrupted={boardState?.interrupted === true}
             releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
-            pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
+            pr={ownPr && prsState(prs) !== 'MERGED' ? { number: ownPr.number, url: ownPr.url } : null}
             tools={[
               ...(['ticket', 'plan', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
@@ -2082,7 +2094,7 @@ export default function TicketCapture({
           onClose={() => setPrDialogOpen(false)}
           onOpened={(r) => {
             setPrDialogOpen(false)
-            setPr({ number: r.number, url: r.url, state: r.state })
+            setPrs((l) => [...l.filter((p) => p.url !== r.url), { repo: prRepoFromUrl(r.url) ?? '', number: r.number, url: r.url, state: r.state, ci: '', own: true }])
           }}
         />
       )}

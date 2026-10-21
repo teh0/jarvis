@@ -147,15 +147,16 @@ describe('acting on its environment, from a discussion', () => {
     expect(db.prepare("select ticket from verdict where step = 'start' and ticket = ?").all(id)).toHaveLength(1)
   })
 
-  it('links a PR opened by hand to a ticket', async () => {
+  it("links a PR opened by hand to a ticket, beside its others: one in each repo it touches", async () => {
     expect((await callTool('ticket_pr', { url: 'https://example.com/x' })).isError).toBe(true)
     expect((await callTool('ticket_pr', { url: 'https://github.com/o/basta/pull/42' })).isError).toBe(true)
     expect((await callTool('ticket_pr', { ticket: '2', url: 'https://github.com/o/basta/pull/42' })).isError).toBe(false)
-    expect(db.prepare('select pr, pr_url, pr_state from ticket where number = 2').get()).toEqual({
-      pr: 42,
-      pr_url: 'https://github.com/o/basta/pull/42',
-      pr_state: 'OPEN',
-    })
+    expect((await callTool('ticket_pr', { ticket: '2', url: 'https://github.com/o/infra/pull/7' })).isError).toBe(false)
+    const id = (db.prepare('select id from ticket where number = 2').get() as { id: string }).id
+    expect(db.prepare('select repo, number, url, state from pull_request where ticket = ? order by number desc').all(id)).toEqual([
+      { repo: 'o/basta', number: 42, url: 'https://github.com/o/basta/pull/42', state: 'OPEN' },
+      { repo: 'o/infra', number: 7, url: 'https://github.com/o/infra/pull/7', state: 'OPEN' },
+    ])
   })
 
   it('puts a ticket, the board or a page on screen, and notifies', async () => {
@@ -205,7 +206,10 @@ describe('tickets that wait on others (Theo, 2026-10-19: « livré dans l’ordr
     const refused = await callTool('ticket_start', { ticket: m })
     expect(refused.isError).toBe(true)
     expect(refused.text).toContain(`BAS-${n}`)
-    db.prepare("update ticket set pr_state = 'MERGED' where number = ?").run(Number(n))
+    const apiId = (db.prepare('select id from ticket where number = ?').get(Number(n)) as { id: string }).id
+    db.prepare(
+      "insert into pull_request (ticket, repo, number, url, state, opened_at) values (?, 'o/basta', 1, 'https://github.com/o/basta/pull/1', 'MERGED', '')",
+    ).run(apiId)
     expect((await callTool('ticket_start', { ticket: m })).isError).toBe(false)
     expect((await callTool('board_read')).text).not.toContain('waits on')
   })

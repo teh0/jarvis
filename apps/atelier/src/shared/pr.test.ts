@@ -14,6 +14,13 @@ import {
   summarizeRequest,
   ciOf,
   prTitle,
+  mainPr,
+  prRepoFromUrl,
+  prsCi,
+  prsState,
+  type PrCi,
+  type PrState,
+  type TicketPr,
 } from './pr'
 
 describe('detectConvention', () => {
@@ -176,5 +183,26 @@ describe('after', () => {
     expect(addLesson(once, 'deux')).toBe(`${once}- deux\n`)
     expect(addLesson(once, 'filtrer les 0')).toBe(once)
     expect(addLesson('', 'x')).toBe('- x\n')
+  })
+})
+
+describe("a ticket's PRs together", () => {
+  const pr = (state: PrState | '', ci: PrCi = '', repo = 'o/app'): TicketPr => ({ repo, number: 1, url: `https://github.com/${repo}/pull/1`, state, ci, own: repo === 'o/app' })
+  it('open while one is still to merge, merged once every one not closed is', () => {
+    expect(prsState([])).toBe('')
+    expect(prsState([pr('MERGED'), pr('OPEN', '', 'o/infra')])).toBe('OPEN')
+    expect(prsState([pr('MERGED'), pr('', '', 'o/infra')])).toBe('OPEN')
+    expect(prsState([pr('MERGED'), pr('CLOSED', '', 'o/infra')])).toBe('MERGED')
+    expect(prsState([pr('CLOSED'), pr('CLOSED', '', 'o/infra')])).toBe('CLOSED')
+  })
+  it('their CI: a red one wins, of those still to merge', () => {
+    expect(prsCi([pr('OPEN', 'green'), pr('OPEN', 'red', 'o/infra')])).toBe('red')
+    expect(prsCi([pr('MERGED', 'red'), pr('OPEN', 'running', 'o/infra')])).toBe('running')
+    expect(prsCi([pr('MERGED', 'red')])).toBe('')
+  })
+  it("the one a line shows is the project's own, and a repo is read from a link", () => {
+    expect(mainPr([pr('OPEN', '', 'o/infra'), pr('OPEN')])?.repo).toBe('o/app')
+    expect(mainPr([pr('OPEN', '', 'o/infra')])?.repo).toBe('o/infra')
+    expect(prRepoFromUrl('https://github.com/Les-Ignobles/appwin-infra/pull/44')).toBe('Les-Ignobles/appwin-infra')
   })
 })

@@ -309,6 +309,49 @@ export function ciOf(checks: CiCheck[] | undefined): PrCi {
   return l.includes('red') ? 'red' : l.includes('running') ? 'running' : 'green'
 }
 
+/**
+ * One of a ticket's PRs. A ticket that touches two repos has one in each — the code in the project's, its
+ * dashboards in the infra's (Theo, 2026-10-21) —: a ticket holds as many as it needs, never one in place of another.
+ */
+export type TicketPr = {
+  /** `owner/name` on GitHub */
+  repo: string
+  number: number
+  url: string
+  /** the last state read back from GitHub; empty before the first reading */
+  state: PrState | ''
+  ci: PrCi
+  /** in the project's own repo: the one « Valider et ouvrir la PR » opens; the others, the session opened with gh */
+  own: boolean
+}
+
+/** A PR's repo, `owner/name`, read from its URL. */
+export function prRepoFromUrl(url: string): string | null {
+  return /github\.com\/([^/]+\/[^/]+)\/pull\/\d+/.exec(url)?.[1] ?? null
+}
+
+/**
+ * Where a ticket's PRs stand together: open while one is still to merge, merged once every one not closed
+ * is, closed when all are; '' without any.
+ */
+export function prsState(prs: readonly TicketPr[]): PrState | '' {
+  if (prs.length === 0) return ''
+  const live = prs.filter((p) => p.state !== 'CLOSED')
+  if (live.length === 0) return 'CLOSED'
+  return live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
+}
+
+/** Their CI together, of those still to merge: a red one wins, then one running. */
+export function prsCi(prs: readonly TicketPr[]): PrCi {
+  const l = prs.filter((p) => p.state !== 'MERGED' && p.state !== 'CLOSED').map((p) => p.ci)
+  return l.includes('red') ? 'red' : l.includes('running') ? 'running' : l.includes('green') ? 'green' : ''
+}
+
+/** The PR a line shows: the project's own, else the first opened. */
+export function mainPr(prs: readonly TicketPr[]): TicketPr | null {
+  return prs.find((p) => p.own) ?? prs[0] ?? null
+}
+
 /** A PR's number, read from its URL (`…/pull/12`). */
 export function prNumberFromUrl(url: string): number | null {
   const m = /\/pull\/(\d+)/.exec(url)

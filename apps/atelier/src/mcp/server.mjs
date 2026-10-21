@@ -21,6 +21,7 @@ import {
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
 import { DatabaseSync } from 'node:sqlite'
+import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
@@ -83,13 +84,34 @@ const projectTicket = (ref) => {
   return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
 }
 
+/** A ticket's PRs, one per repo it touches (the pull_request table), in the order they were opened. */
+const prsOf = (id) => db.prepare('select * from pull_request where ticket = ? order by opened_at').all(id)
+
+/** Where a ticket's PRs stand together: open while one is to merge, merged once every one not closed is (shared/pr.ts). */
+const prsState = (prs) => {
+  if (prs.length === 0) return ''
+  const live = prs.filter((p) => p.state !== 'CLOSED')
+  if (live.length === 0) return 'CLOSED'
+  return live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
+}
+
+/** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none (main/db.ts githubRepoOf). */
+const githubRepoOf = (folder) => {
+  try {
+    const url = execFileSync('git', ['-C', folder, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return /github\.com[:/](.+?)(?:\.git)?$/.exec(url)?.[1] ?? ''
+  } catch {
+    return ''
+  }
+}
+
 /** The tickets it waits on whose PR isn't merged yet: it doesn't start before (a ticket's `blocked_by`). */
 const waitingOn = (t) =>
   String(t.blocked_by ?? '')
     .split(',')
     .filter(Boolean)
     .map((id) => db.prepare('select * from ticket where id = ?').get(id))
-    .filter((b) => b && b.pr_state !== 'MERGED')
+    .filter((b) => b && prsState(prsOf(b.id)) !== 'MERGED')
 
 /** A request for the screen: Jarvis's main process reads it within a second (verdict table). */
 const screenRequest = (step, note) =>
@@ -563,7 +585,7 @@ const TOOLS = [
   {
     name: 'ticket_pr',
     description:
-      "Link a pull request to a ticket: the board shows it, follows its state and CI, and the release ships it. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
+      "Link a pull request to a ticket, beside the PRs it already has — a ticket touching two repos has one in each: the board shows them, follows their state and CI, and the release ships them together. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -1334,12 +1356,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       // Merged into the branch tickets go to (`base:` in jarvis.yaml), not into prod: dev for appwin.
       const base = /^base:\s*([^\s#]+)/m.exec(own('jarvis.yaml'))?.[1] ?? 'the main branch'
-      const pr = (t) =>
-        !t.pr_url
-          ? '(no PR)'
-          : t.pr_state === 'MERGED'
-            ? `${t.pr_url} (merged into ${base})`
-            : `${t.pr_url} (open${t.pr_ci ? `, CI ${t.pr_ci}` : ''})`
+      // Every PR of a ticket, one per repo it touches: they ship together.
+      const pr = (t) => {
+        const prs = prsOf(t.id)
+        if (prs.length === 0) return '(no PR)'
+        return prs
+          .map((p) => (p.state === 'MERGED' ? `${p.url} (merged into ${base})` : `${p.url} (${p.state === 'CLOSED' ? 'closed' : 'open'}${p.ci ? `, CI ${p.ci}` : ''})`))
+          .join(' + ')
+      }
       const howToShip = own('release.md')
       const guardrails = own('guardrails.md')
       return textResult(
@@ -1348,7 +1372,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           '',
           `Tickets (${tickets.length}):`,
           ...tickets.flatMap((t) => [
-            `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PR ${pr(t)}`,
+            `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PRs ${pr(t)}`,
             ...(t.release_note?.trim() ? [`  For the release: ${t.release_note.trim().replace(/\n/g, '\n  ')}`] : []),
           ]),
           '',
@@ -1612,8 +1636,19 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!m) return textResult('Refused: a GitHub PR link, https://github.com/<owner>/<repo>/pull/<n>.', true)
       const t = a.ticket ? projectTicket(a.ticket) : ATTACHED_TICKET ? db.prepare('select * from ticket where id = ?').get(TICKET) : null
       if (!t) return textResult(a.ticket ? `No ticket ${a.ticket} on this project's board.` : 'Name the ticket: this session carries none.', true)
-      db.prepare("update ticket set pr = ?, pr_url = ?, pr_state = 'OPEN', updated_at = ? where id = ?").run(Number(m[1]), url, now(), t.id)
-      return textResult(`PR #${m[1]} is linked to ${displayIdOf(t)}: the board follows its state.`)
+      // Beside the ticket's other PRs, never in their place: a ticket touching two repos has one in each.
+      const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)[1]
+      const own = repo === githubRepoOf(t.project) ? 1 : 0
+      db.prepare(
+        `insert into pull_request (ticket, repo, number, url, state, own, opened_at) values (?, ?, ?, ?, 'OPEN', ?, ?)
+         on conflict (ticket, url) do nothing`,
+      ).run(t.id, repo, Number(m[1]), url, own, now())
+      db.prepare('update ticket set updated_at = ? where id = ?').run(now(), t.id)
+      return textResult(
+        own
+          ? `PR #${m[1]} is linked to ${displayIdOf(t)}: the board follows its state.`
+          : `PR #${m[1]} (${repo}) is linked to ${displayIdOf(t)} beside its others: the board follows it. The PR in the project's own repo stays the person's click, « Valider et ouvrir la PR ».`,
+      )
     }
 
     case 'project_list': {
@@ -1670,7 +1705,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!home) return textResult('No project for this session.', true)
       const LIFE = { working: 'working', to_test: 'to test', waiting: 'waiting for the person', ready: 'ready for the PR' }
       const stateOf = (t) =>
-        t.pr_state === 'MERGED' ? 'in main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'to clean up' : 'to do')
+        prsState(prsOf(t.id)) === 'MERGED' ? 'in main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'to clean up' : 'to do')
+      const prsLine = (t) => prsOf(t.id).map((p) => `PR ${p.url} ${(p.state || 'open').toLowerCase()}`).join(' · ')
       const wanted = String(a.ticket ?? '').trim()
       if (!wanted) {
         const rows = db
@@ -1681,7 +1717,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           rows
             .map((t) => {
               const waits = t.driver === 'skill' ? [] : waitingOn(t)
-              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_state ? ` · PR ${t.pr_state.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''} — ${t.title || '(untitled)'}`
+              const prs = prsState(prsOf(t.id))
+              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prs ? ` · PR ${prs.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''} — ${t.title || '(untitled)'}`
             })
             .join('\n'),
         )
@@ -1691,7 +1728,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!t) return textResult(`No ticket ${wanted} on this project's board.`, true)
       const plan = t.plan?.trim() ? `\n\n# Plan\n\n${t.plan.trim()}` : ''
       const life = t.life_note ? `\n\n# Last declared by its session (${stateOf(t)})\n\n${t.life_note}` : ''
-      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${t.pr_url ? ` · PR ${t.pr_url}` : ''}\n\n${t.body || '(empty)'}${plan}${life}`)
+      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prsLine(t) ? ` · ${prsLine(t)}` : ''}\n\n${t.body || '(empty)'}${plan}${life}`)
     }
 
     case 'ticket_create': {

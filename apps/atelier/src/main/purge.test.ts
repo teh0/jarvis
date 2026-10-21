@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { purgeableTickets } from './purge.js'
+import type { PrState, TicketPr } from '../shared/pr.js'
+
+const pr = (state: PrState, repo = 'o/r'): TicketPr => ({ repo, number: 1, url: `https://github.com/${repo}/pull/1`, state, ci: '', own: repo === 'o/r' })
 
 describe('the ticket folders that can go', () => {
   const tickets = [
-    { id: 'shipped', project: '/p', worktree: '/w/shipped', pr_state: 'MERGED' },
-    { id: 'merged', project: '/p', worktree: '/w/merged', pr_state: 'MERGED' },
-    { id: 'open', project: '/p', worktree: '/w/open', pr_state: 'OPEN' },
-    { id: 'busy', project: '/p', worktree: '/w/busy', pr_state: 'MERGED' },
-    { id: 'gone', project: '/p', worktree: '/w/gone', pr_state: 'MERGED' },
-    { id: 'none', project: '/p', worktree: '', pr_state: 'MERGED' },
+    { id: 'shipped', project: '/p', worktree: '/w/shipped', prs: [pr('MERGED')] },
+    { id: 'merged', project: '/p', worktree: '/w/merged', prs: [pr('MERGED')] },
+    { id: 'open', project: '/p', worktree: '/w/open', prs: [pr('OPEN')] },
+    { id: 'busy', project: '/p', worktree: '/w/busy', prs: [pr('MERGED')] },
+    { id: 'gone', project: '/p', worktree: '/w/gone', prs: [pr('MERGED')] },
+    { id: 'none', project: '/p', worktree: '', prs: [pr('MERGED')] },
+    // Its code merged, its infra's PR still open: not in main yet.
+    { id: 'half', project: '/p', worktree: '/w/half', prs: [pr('MERGED'), pr('OPEN', 'o/infra')] },
   ]
   const ctx = { shipped: new Set(['shipped']), busy: new Set(['busy']), exists: (p: string) => p !== '/w/gone' }
 

@@ -20,9 +20,9 @@ helps. Nothing in Jarvis chains the steps for you.
   back through the code, test first.
 - **Say where the ticket is** with `ticket_state`, at every step (each task of the code too) and always
   before you stop: its note is the sentence the person reads under the ticket's path.
-- **Nothing leaves the branch**: no push, no merge, no PR. `.jarvis/guardrails.md` and the studio's
-  guardrails hold.
-- **The ticket ends at its PR, opened.** What happens to it next — who merges it, when, in what
+- **Nothing leaves the branch**: no push, no merge, no PR in the project's repo. `.jarvis/guardrails.md`
+  and the studio's guardrails hold.
+- **The ticket ends when the person opens its PR**, with « Valider et ouvrir la PR » once it's tested. What happens to it next — who merges it, when, in what
   order — is the release's, the way `.jarvis/release.md` says: say it waits for the project's next
   release (« Mettre en prod » on the board), and nothing on how.
 
@@ -79,7 +79,8 @@ this rule lives: every step skill sends its questions back here.
 
 **A change in a secondary repository** (the project's other repos): you make it yourself, as a dev
 would — a copy of that repo with git (a worktree, never the person's own folder), the change, its PR
-with `gh` — and the PR's link goes in the ticket. `.jarvis/release.md` says how it ships with the rest.
+with `gh` — and `ticket_pr` links it to the ticket, beside the project's PR the person will open. `.jarvis/release.md`
+says how it ships with the rest.
 
 Hand it to the person (`waiting`, with the exact gesture) only when it takes something they alone
 can do outside Jarvis. Everything else you decide, write as `Choice: <what> — <why> — <cost if

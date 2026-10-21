@@ -9,6 +9,7 @@ import type { Progress } from './progress.js'
 import { t } from './i18n/index.js'
 import type { DemoFacts } from './demo.js'
 import type { TicketRow } from './entities.js'
+import { prsState } from './pr.js'
 
 export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
 
@@ -61,5 +62,5 @@ export function lifeBoardState(life: string, question: boolean): BoardState {
 export function waitingOn(t: TicketRow, all: TicketRow[]): TicketRow[] {
   if (t.driver === 'skill') return []
   const ids = (t.blocked_by ?? '').split(',').filter(Boolean)
-  return all.filter((b) => ids.includes(b.id) && b.pr_state !== 'MERGED')
+  return all.filter((b) => ids.includes(b.id) && prsState(b.prs) !== 'MERGED')
 }

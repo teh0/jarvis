@@ -13,6 +13,8 @@ import {
 import { useFrameShade } from './Shade'
 import { BOARD_COLUMNS, waitingOn, type BoardState, type BoardStatus } from '../../shared/board'
 import { shortId } from '../../shared/format'
+import { prsCi, prsState } from '../../shared/pr'
+import { PrNumbers } from '@/components/design/prNumbers'
 import { t } from '../../shared/i18n'
 import { TicketTypeLabel } from '@/components/design/type'
 import { StateLabel, StateIcon, prStateOf, type StateName } from '@/components/design/state'
@@ -198,11 +200,11 @@ export default function Tickets({
       phase: t.phase,
     })
   const boardStateOf = (t: TicketRow): BoardState => boardStates[t.id]?.state ?? 'todo'
-  // Once its PR is open, the ticket moves to "À livrer": it awaits a release,
-  // open or already merged by hand. A PR closed without merging returns it to
-  // its column (decisions in .scratch/livraison).
+  // Once its PR is open — the project's, « Valider et ouvrir la PR »; one in another repo goes with it —, the
+  // ticket moves to "À livrer": it awaits a release, open or already merged by hand. A PR closed without
+  // merging returns it to its column (decisions in .scratch/livraison).
   const isToShip = (t: TicketRow): boolean =>
-    t.pr != null && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
+    delivered(t) && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
   const toShip = visible.filter(isToShip)
 
   // ── « Mettre en prod »: the tickets the person picks go to the release's session, which follows
@@ -632,9 +634,11 @@ function ShipToProd({
 
 type Layout = 'list' | 'board'
 
-/** The PR state of a shipped ticket, as the last check stored it. */
-const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
-  t.pr_state === 'OPEN' || t.pr_state === 'MERGED' || t.pr_state === 'CLOSED' ? t.pr_state : ''
+/** Its project's PR is open (« Valider et ouvrir la PR »): the ticket is delivered; a PR in another repo goes along. */
+const delivered = (t: TicketRow): boolean => t.prs.some((p) => p.own)
+
+/** Where a shipped ticket's PRs stand together, as the last check stored them: open while one is to merge. */
+const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' => prsState(t.prs)
 
 /**
  * The CI of a PR to ship, only when there is something to know: checks still
@@ -644,8 +648,9 @@ const prState = (t: TicketRow): 'OPEN' | 'MERGED' | 'CLOSED' | '' =>
 function PrCi({ t: ticket }: { t: TicketRow }): React.JSX.Element | null {
   // Merged, its CI is behind it: the PR's word says where it stands.
   if (prState(ticket) === 'MERGED') return null
-  if (ticket.pr_ci === 'red') return <StateLabel state="error" label={t('tickets.ciRed')} />
-  if (ticket.pr_ci === 'running') return <StateLabel state="active" label={t('tickets.ciRunning')} muted />
+  const ci = prsCi(ticket.prs)
+  if (ci === 'red') return <StateLabel state="error" label={t('tickets.ciRed')} />
+  if (ci === 'running') return <StateLabel state="active" label={t('tickets.ciRunning')} muted />
   return null
 }
 
@@ -735,7 +740,7 @@ function TicketListRow({ l, state }: { l: TicketLine; state: StateName }): React
       onKeyDown={(e) => e.key === 'Enter' && l.open()}
       className="group flex h-8 items-center gap-3 border-b border-border/60 px-4 text-ui outline-none hover:bg-accent focus-visible:bg-accent"
     >
-      {ticket.pr != null ? (
+      {delivered(ticket) ? (
         <span title={prStateOf(prState(ticket)).word} role="img" aria-label={prStateOf(prState(ticket)).word}>
           <StateIcon state={state} muted />
         </span>
@@ -750,8 +755,8 @@ function TicketListRow({ l, state }: { l: TicketLine; state: StateName }): React
         {ticket.title.trim() || <span className="text-muted-foreground">{t('tickets.untitled')}</span>}
       </span>
       <Activity l={l} />
-      {ticket.pr != null && <PrCi t={ticket} />}
-      {ticket.pr != null ? (
+      {delivered(ticket) && <PrCi t={ticket} />}
+      {delivered(ticket) ? (
         <PrWord t={ticket} className="w-[200px]" />
       ) : (
         <StageProgress p={l.progress} className="w-[104px]" />
@@ -778,7 +783,7 @@ function PrWord({ t: ticket, className }: { t: TicketRow; className?: string }):
   const merged = prState(ticket) === 'MERGED'
   return (
     <span className={cn('flex shrink-0 items-baseline gap-1.5 text-note whitespace-nowrap text-muted-foreground', className)}>
-      <span className="font-mono">#{ticket.pr}</span>
+      <PrNumbers prs={ticket.prs} />
       <span>{merged ? t('tickets.prMergedWaiting') : t('tickets.prOpenToMerge')}</span>
     </span>
   )
@@ -810,7 +815,7 @@ function TicketCard({ l }: { l: TicketLine }): React.JSX.Element {
       </span>
       <div className="flex min-w-0 items-center gap-2.5">
         <TicketTypeLabel type={ticket.type} />
-        {ticket.pr != null ? (
+        {delivered(ticket) ? (
           <PrWord t={ticket} />
         ) : (
           // Interrupted, its label takes the room: the progress keeps its segments, its words on hover.
@@ -818,7 +823,7 @@ function TicketCard({ l }: { l: TicketLine }): React.JSX.Element {
         )}
         <span className="flex-1" />
         <Activity l={l} />
-        {ticket.pr != null && <PrCi t={ticket} />}
+        {delivered(ticket) && <PrCi t={ticket} />}
       </div>
     </div>
   )

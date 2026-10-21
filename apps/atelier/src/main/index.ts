@@ -15,7 +15,7 @@ import {
   setTicketWorktree, localTicket, writeBody,
   setRequest, takeRequest,
   previews,
-  figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, setTicketPR, setPRState,
+  figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, addTicketPr, setPrState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
   recordVerdict, recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests, answerRequest,
   setDriver, setLife, takePendingSecrets,
@@ -79,7 +79,8 @@ import {
   extractTests,
   handoffOf,
   prTitle,
-  type PrState,
+  prsState,
+  type TicketPr,
 } from '../shared/pr.js'
 import { shortId } from '../shared/format.js'
 import * as thread from './thread.js'
@@ -722,9 +723,9 @@ app.whenReady().then(() => {
       body: t?.body ?? '',
       // The plan the ticket session wrote, apart from the request (its own tab).
       plan: t?.plan ?? '',
-      // The PR, once open: the ticket is delivered. Its state is reread from
-      // GitHub in the background, at most once a minute.
-      pr: prOf(t),
+      // Its PRs, one per repo it touches. Their state is reread from GitHub in the background, at most once a
+      // minute.
+      prs: prsOf(t),
       // In prod once a release took it — a merged PR is only in the branch tickets go to (dev for appwin).
       released: releases.shippedTickets().includes(id),
       // What its session left for the release (ticket_state).
@@ -732,10 +733,10 @@ app.whenReady().then(() => {
     }
   })
 
-  const prOf = (t: TicketRow | null): { number: number; url: string; state: PrState | '' } | null => {
-    if (!t?.pr || !t.pr_url) return null
+  const prsOf = (t: TicketRow | null): TicketPr[] => {
+    if (!t) return []
     refreshPrState(t)
-    return { number: t.pr, url: t.pr_url, state: (t.pr_state ?? '') as PrState | '' }
+    return t.prs
   }
 
   // Answer a question asked by the agent: the hook is waiting for this file.
@@ -774,7 +775,7 @@ app.whenReady().then(() => {
   // a ticket is opened.
   ipcMain.handle('ticket:list', () => {
     const l = localTickets()
-    for (const t of l) if (t.pr != null) refreshPrState(t)
+    for (const t of l) refreshPrState(t)
     return l
   })
   /** What a ticket's worktree holds that isn't committed. */
@@ -2740,27 +2741,28 @@ app.whenReady().then(() => {
         ident: displayIdOf(t),
       })
       if (r.ok) {
-        setTicketPR(t.id, r.number, r.url, r.state)
-        prStateReadAt.set(t.id, Date.now())
+        addTicketPr(t.id, { number: r.number, url: r.url, state: r.state, own: true })
+        prStateReadAt.set(r.url, Date.now())
       }
       return r
     },
   )
 
   /**
-   * A PR's state and its CI are reread from GitHub, but not on every poll: at
-   * most once a minute per ticket, in the background. A merged PR no longer
-   * changes.
+   * A ticket's PRs' state and CI are reread from GitHub, but not on every poll: at most once a minute per PR,
+   * in the background. A merged PR no longer changes. `gh` finds the PR by its link, whatever its repo.
    */
   const prStateReadAt = new Map<string, number>()
   const refreshPrState = (t: TicketRow): void => {
-    if (!t.pr_url || t.pr_state === 'MERGED') return
-    const lastRead = prStateReadAt.get(t.id) ?? 0
-    if (Date.now() - lastRead < 60_000) return
-    prStateReadAt.set(t.id, Date.now())
-    void readPr(t.worktree, t.pr_url).then((r) => {
-      if (r && (r.state !== t.pr_state || r.ci !== (t.pr_ci ?? ''))) setPRState(t.id, r.state, r.ci)
-    })
+    for (const p of t.prs) {
+      if (p.state === 'MERGED') continue
+      const lastRead = prStateReadAt.get(p.url) ?? 0
+      if (Date.now() - lastRead < 60_000) continue
+      prStateReadAt.set(p.url, Date.now())
+      void readPr(t.worktree || t.project, p.url).then((r) => {
+        if (r && (r.state !== p.state || r.ci !== p.ci)) setPrState(p.url, r.state, r.ci)
+      })
+    }
   }
 
   ipcMain.handle('project:icon', (_e, project: string) => projectIcons.projectIcon(project))
@@ -2836,7 +2838,7 @@ app.whenReady().then(() => {
     for (const t of localTickets()) {
       if (shipped.has(t.id)) continue
       const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0, toShip: 0 })
-      if (t.pr != null && t.pr_state !== 'CLOSED') {
+      if (t.prs.some((p) => p.own) && prsState(t.prs) !== 'CLOSED') {
         s.toShip++
         continue
       }
@@ -2981,7 +2983,7 @@ app.whenReady().then(() => {
         board: b.state,
         interrupted: !!b.interrupted,
         demo: b.demo?.state ?? null,
-        prState: t.pr_state ?? '',
+        prState: prsState(t.prs),
         shipped: shipped.has(t.id),
         shippedAt: shippedBy[0] ?? null,
         createdAt: t.created_at,

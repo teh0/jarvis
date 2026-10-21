@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { execFileSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { Inventory } from '../shared/types.js'
@@ -7,6 +8,7 @@ import type {
   TicketRow,
   TicketInput,
 } from '../shared/entities.js'
+import { prRepoFromUrl, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
 /**
@@ -1017,7 +1019,55 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a demo step has a short title',
     run: (d) => addColumn(d, 'demo_step', 'title', "text not null default ''"),
   },
+  {
+    // A ticket's PRs in a table of their own (Theo, 2026-10-21): one ticket touched appwin-v2 and appwin-infra,
+    // the session linked the infra's PR, it took the ticket's only place, and « Valider et ouvrir la PR » never
+    // came for the code's. One row per PR; `own`: in the project's repo, the one that button opens.
+    name: 'a ticket has its PRs, one per repo',
+    run: (d) => {
+      d.exec(`
+        create table if not exists pull_request (
+          ticket    text not null references ticket(id) on delete cascade,
+          repo      text not null,
+          number    integer not null,
+          url       text not null,
+          state     text not null default '',
+          ci        text not null default '',
+          own       integer not null default 0,
+          opened_at text not null,
+          primary key (ticket, url)
+        );
+      `)
+      if (!columnNames(d, 'ticket').includes('pr_url')) return
+      const old = d.prepare("select id, project, pr, pr_url, pr_state, pr_ci, updated_at from ticket where pr_url <> ''").all() as {
+        id: string
+        project: string
+        pr: number | null
+        pr_url: string
+        pr_state: string
+        pr_ci: string
+        updated_at: string
+      }[]
+      for (const t of old) {
+        const repo = prRepoFromUrl(t.pr_url) ?? ''
+        d.prepare('insert or ignore into pull_request (ticket, repo, number, url, state, ci, own, opened_at) values (?, ?, ?, ?, ?, ?, ?, ?)').run(
+          t.id, repo, t.pr ?? 0, t.pr_url, t.pr_state, t.pr_ci, repo === githubRepoOf(t.project) ? 1 : 0, t.updated_at,
+        )
+      }
+      for (const c of ['pr', 'pr_url', 'pr_state', 'pr_ci']) d.exec(`alter table ticket drop column ${c}`)
+    },
+  },
 ]
+
+/** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
+export function githubRepoOf(folder: string): string {
+  try {
+    const url = execFileSync('git', ['-C', folder, 'remote', 'get-url', 'origin'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return /github\.com[:/](.+?)(?:\.git)?$/.exec(url)?.[1] ?? ''
+  } catch {
+    return ''
+  }
+}
 
 /** Each step's name, in order: a test replays a step by its name. */
 export const STEP_NAMES = STEPS.map((s) => s.name)
@@ -1411,16 +1461,39 @@ export function forgetSession(ticket: string, phase: string): void {
   open(dbPath()).prepare('delete from session where ticket = ? and phase = ?').run(ticket, phase)
 }
 
+type PrRow = { ticket: string; repo: string; number: number; url: string; state: string; ci: string; own: number }
+
+const prOfRow = (r: PrRow): TicketPr => ({
+  repo: r.repo,
+  number: r.number,
+  url: r.url,
+  state: r.state as PrState | '',
+  ci: r.ci as PrCi,
+  own: r.own === 1,
+})
+
+/** Tickets read from the table, each with its PRs. */
+function withPrs(rows: Omit<TicketRow, 'prs'>[]): TicketRow[] {
+  if (rows.length === 0) return []
+  const d = open(dbPath())
+  const all = (
+    rows.length === 1
+      ? d.prepare('select * from pull_request where ticket = ? order by opened_at').all(rows[0].id)
+      : d.prepare('select * from pull_request order by opened_at').all()
+  ) as PrRow[]
+  const by = new Map<string, TicketPr[]>()
+  for (const r of all) by.set(r.ticket, [...(by.get(r.ticket) ?? []), prOfRow(r)])
+  return rows.map((t) => ({ ...t, prs: by.get(t.id) ?? [] }))
+}
+
 /** A ticket, by its id. */
 export function localTicket(id: string): TicketRow | null {
-  return (open(dbPath()).prepare('select * from ticket where id = ?').get(id) ??
-    null) as TicketRow | null
+  const t = open(dbPath()).prepare('select * from ticket where id = ?').get(id) as Omit<TicketRow, 'prs'> | undefined
+  return t ? withPrs([t])[0] : null
 }
 
 export function localTickets(): TicketRow[] {
-  return open(dbPath())
-    .prepare('select * from ticket order by updated_at desc')
-    .all() as TicketRow[]
+  return withPrs(open(dbPath()).prepare('select * from ticket order by updated_at desc').all() as Omit<TicketRow, 'prs'>[])
 }
 
 export function deleteTicket(id: string): void {
@@ -1582,11 +1655,18 @@ export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
 }
 
-/** Store a ticket's PR: number, link, and the state GitHub reports. */
-export function setTicketPR(id: string, prNumber: number, url: string, state: string): void {
-  open(dbPath())
-    .prepare('update ticket set pr = ?, pr_url = ?, pr_state = ?, updated_at = ? where id = ?')
-    .run(prNumber, url, state, new Date().toISOString(), id)
+/**
+ * Add one of a ticket's PRs — beside those it has, never in their place —: number, link, the state GitHub
+ * reports, and whether it is in the project's repo. The same link again only refreshes its state.
+ */
+export function addTicketPr(id: string, pr: { number: number; url: string; state: string; own: boolean }): void {
+  const d = open(dbPath())
+  const now = new Date().toISOString()
+  d.prepare(
+    `insert into pull_request (ticket, repo, number, url, state, own, opened_at) values (?, ?, ?, ?, ?, ?, ?)
+     on conflict (ticket, url) do update set state = excluded.state, own = excluded.own`,
+  ).run(id, prRepoFromUrl(pr.url) ?? '', pr.number, pr.url, pr.state, pr.own ? 1 : 0, now)
+  d.prepare('update ticket set updated_at = ? where id = ?').run(now, id)
 }
 
 /** The ticket is carried by the jarvis:ticket skill from now on. */
@@ -1618,7 +1698,7 @@ export function setFactoryBudget(project: string, usd: number): void {
 
 /** The tickets the project's site manager wrote, by number. */
 export function factoryTickets(project: string): TicketRow[] {
-  return open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as TicketRow[]
+  return withPrs(open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as Omit<TicketRow, 'prs'>[])
 }
 
 /** The site manager was told of this move: the next wake leaves it out. */
@@ -1649,8 +1729,8 @@ export function takePendingSecrets(): { scope: 'project' | 'studio'; project: st
 }
 
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */
-export function setPRState(id: string, state: string, ci: string): void {
-  open(dbPath()).prepare('update ticket set pr_state = ?, pr_ci = ? where id = ?').run(state, ci, id)
+export function setPrState(url: string, state: string, ci: string): void {
+  open(dbPath()).prepare('update pull_request set state = ?, ci = ? where url = ?').run(state, ci, url)
 }
 
 /** A ticket's Figma link; empty to clear it. */

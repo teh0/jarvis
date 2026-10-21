@@ -324,3 +324,23 @@ describe('the address joins « Lancer »', () => {
     expect(withAddress('flutter run', '  ')).toBe('flutter run')
   })
 })
+
+describe("a ticket's PRs in their own table", () => {
+  const STEP = 'a ticket has its PRs, one per repo'
+
+  it('moves each PR there with its state and CI, and the ticket keeps no PR column', () => {
+    const d = new DatabaseSync(':memory:')
+    migrate(d, STEP_NAMES.indexOf(STEP))
+    d.prepare(
+      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, pr, pr_url, pr_state, pr_ci)
+       values ('a', '/nowhere', 'a', 'bug', 'A', 'ready', '2026-10-21', '2026-10-21T10:00:00Z', 44, 'https://github.com/o/infra/pull/44', 'OPEN', 'red'),
+              ('b', '/nowhere', 'b', 'bug', 'B', 'ready', '2026-10-21', '2026-10-21T11:00:00Z', null, '', '', '')`,
+    ).run()
+    migrate(d)
+    expect(d.prepare('select ticket, repo, number, url, state, ci, own from pull_request').all()).toEqual([
+      { ticket: 'a', repo: 'o/infra', number: 44, url: 'https://github.com/o/infra/pull/44', state: 'OPEN', ci: 'red', own: 0 },
+    ])
+    const columns = (d.prepare('pragma table_info(ticket)').all() as { name: string }[]).map((c) => c.name)
+    expect(columns.filter((c) => /^pr(_|$)/.test(c))).toEqual([])
+  })
+})

@@ -23,6 +23,8 @@ import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { StateLabel, StateIcon, type StateName } from '@/components/design/state'
 import { TicketTypeLabel } from '@/components/design/type'
+import { PrNumbers } from '@/components/design/prNumbers'
+import { prsState } from '../../shared/pr'
 import { RelativeTime } from '@/components/design/misc'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
@@ -438,7 +440,11 @@ function Journey({
               <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
               <TicketTypeLabel type={ticket.type} />
               <span className="flex-1" />
-              {ticket.pr && <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+              {ticket.prs.length > 0 && (
+                <span className="text-note text-muted-foreground">
+                  <PrNumbers prs={ticket.prs} />
+                </span>
+              )}
             </span>
             <span className="line-clamp-3 text-ui leading-[18px]">
               {p.shipping.find((x) => ticketNumberOf(x.ticket) === ticket.number)?.change || ticket.title.trim() || t('tickets.untitled')}
@@ -743,7 +749,7 @@ export function TicketLine({
 }): React.JSX.Element {
   return (
     <button type="button" onClick={onOpen} className="flex h-9 w-full items-center gap-3 px-3 text-left hover:bg-accent/50">
-      <StateIcon state={state ?? (ticket.pr_state === 'MERGED' ? 'done' : 'inProgress')} muted />
+      <StateIcon state={state ?? (prsState(ticket.prs) === 'MERGED' ? 'done' : 'inProgress')} muted />
       {project && <ProjectIcon project={project.path} name={project.name} size={14} />}
       <span className="w-14 shrink-0 font-mono text-note text-muted-foreground">{shortId(project?.name ?? '', ticket.number)}</span>
       <span className="flex w-[72px] shrink-0">
@@ -751,7 +757,11 @@ export function TicketLine({
       </span>
       <span className="min-w-0 flex-1 truncate text-ui">{ticket.title.trim() || t('tickets.untitled')}</span>
       {aside && <span className="max-w-[45%] shrink-0 truncate text-note text-muted-foreground">{aside}</span>}
-      {ticket.pr != null && <span className="w-12 shrink-0 text-right font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+      {ticket.prs.length > 0 && (
+        <span className="shrink-0 text-right text-note text-muted-foreground">
+          <PrNumbers prs={ticket.prs} />
+        </span>
+      )}
     </button>
   )
 }
