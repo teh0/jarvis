@@ -34,6 +34,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -204,15 +205,14 @@ export default function Tickets({
     t.pr != null && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
   const toShip = visible.filter(isToShip)
 
-  // ── « Mettre en prod »: whatever waits goes to the release's session, which follows the project's
-  // `.jarvis/release.md` — what ships and how is the project's (Theo, 2026-10-19: no ticking, a
-  // release ships a branch, not a pick).
+  // ── « Mettre en prod »: the tickets the person picks go to the release's session, which follows
+  // the project's `.jarvis/release.md` (Theo, 2026-10-21: « pouvoir choisir quel ticket je veux »).
   const inRelease = new Set(releases.running.flatMap((l) => l.tickets))
   const releasing = releases.running.some((l) => l.project === project.path)
   const toRelease = toShip.filter((t) => !inRelease.has(t.id))
-  const shipToProd = (): void => {
+  const shipToProd = (ids: string[]): void => {
     setReleaseRefusal('')
-    void window.atelier.startRelease(project.path, toRelease.map((t) => t.id)).then((r) => {
+    void window.atelier.startRelease(project.path, ids).then((r) => {
       if (!r.ok) return setReleaseRefusal(r.reason)
       if (r.id) setOpenRelease(r.id)
       load()
@@ -324,10 +324,7 @@ export default function Tickets({
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
                 {!releasing && toRelease.length > 0 && (
-                  <Button size="sm" className="ml-auto h-6 px-2 text-note" title={t('tickets.shipAllTitle')} onClick={shipToProd}>
-                    <Rocket className="size-3" />
-                    {t('tickets.shipToProd')}
-                  </Button>
+                  <ShipToProd tickets={toRelease} identOf={(t) => lineOf(t).ident} onShip={shipToProd} />
                 )}
               </div>
               {/* A running release: a row that opens its view, then what's shipping. */}
@@ -390,10 +387,7 @@ export default function Tickets({
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
                 {!releasing && toRelease.length > 0 && (
-                  <Button size="sm" className="ml-auto h-6 px-2 text-note" title={t('tickets.shipAllTitle')} onClick={shipToProd}>
-                    <Rocket className="size-3" />
-                    {t('tickets.shipToProd')}
-                  </Button>
+                  <ShipToProd tickets={toRelease} identOf={(t) => lineOf(t).ident} onShip={shipToProd} />
                 )}
               </div>
               <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
@@ -551,6 +545,88 @@ export default function Tickets({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  )
+}
+
+/**
+ * « Mettre en prod »: the tickets waiting, each ticked, the person unticks what stays. A PR already
+ * merged by hand is in the branch that ships: it goes whatever the pick, so its box stays ticked.
+ */
+function ShipToProd({
+  tickets,
+  identOf,
+  onShip,
+}: {
+  tickets: TicketRow[]
+  identOf: (t: TicketRow) => string
+  onShip: (ids: string[]) => void
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const [left, setLeft] = useState<Set<string>>(new Set())
+  const merged = (t: TicketRow): boolean => prState(t) === 'MERGED'
+  const picked = tickets.filter((t) => merged(t) || !left.has(t.id))
+  const toggle = (id: string, on: boolean): void =>
+    setLeft((s) => {
+      const n = new Set(s)
+      if (on) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o)
+        if (o) setLeft(new Set())
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button size="sm" className="ml-auto h-6 px-2 text-note">
+          <Rocket className="size-3" />
+          {t('tickets.shipToProd')}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-80 rounded-none p-0">
+        <p className="border-b px-3 py-2 text-note text-muted-foreground">{t('tickets.shipPick')}</p>
+        <div className="flex max-h-72 flex-col overflow-auto p-1">
+          {tickets.map((ticket) => (
+            <label
+              key={ticket.id}
+              className={cn('flex items-start gap-2.5 px-2 py-1.5 hover:bg-accent/40', merged(ticket) ? 'cursor-default' : 'cursor-pointer')}
+            >
+              <Checkbox
+                checked={merged(ticket) || !left.has(ticket.id)}
+                disabled={merged(ticket)}
+                onCheckedChange={(v) => toggle(ticket.id, v === true)}
+                className="mt-0.5"
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex min-w-0 items-center gap-2 text-ui">
+                  <Ident>{identOf(ticket)}</Ident>
+                  <span className="truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
+                </span>
+                {merged(ticket) && <span className="text-note text-muted-foreground">{t('tickets.shipMerged')}</span>}
+              </span>
+            </label>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 border-t px-3 py-2">
+          <span className="text-note text-muted-foreground">{t('tickets.shipCount', { count: picked.length })}</span>
+          <Button
+            size="sm"
+            className="ml-auto h-6 px-2 text-note"
+            disabled={picked.length === 0}
+            onClick={() => {
+              setOpen(false)
+              onShip(picked.map((x) => x.id))
+            }}
+          >
+            <Rocket className="size-3" />
+            {t('tickets.shipToProd')}
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
