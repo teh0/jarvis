@@ -87,12 +87,12 @@ const projectTicket = (ref) => {
 /** A ticket's PRs, one per repo it touches (the pull_request table), in the order they were opened. */
 const prsOf = (id) => db.prepare('select * from pull_request where ticket = ? order by opened_at').all(id)
 
-/** Where a ticket's PRs stand together: open while one is to merge, merged once every one not closed is (shared/pr.ts). */
+/** Where a ticket's PRs stand together: open while one is to merge, merged once every one not closed is, the project's own among them (shared/pr.ts). */
 const prsState = (prs) => {
   if (prs.length === 0) return ''
   const live = prs.filter((p) => p.state !== 'CLOSED')
   if (live.length === 0) return 'CLOSED'
-  return live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
+  return live.some((p) => p.own) && live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
 }
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none (main/db.ts githubRepoOf). */

@@ -332,13 +332,14 @@ export function prRepoFromUrl(url: string): string | null {
 
 /**
  * Where a ticket's PRs stand together: open while one is still to merge, merged once every one not closed
- * is, closed when all are; '' without any.
+ * is, closed when all are; '' without any. Never merged before the project's own PR is: an infra PR merged
+ * first leaves the ticket's code out of main (Theo, 2026-10-21: « PR fusionnée alors qu'aucune n'a été ouverte »).
  */
 export function prsState(prs: readonly TicketPr[]): PrState | '' {
   if (prs.length === 0) return ''
   const live = prs.filter((p) => p.state !== 'CLOSED')
   if (live.length === 0) return 'CLOSED'
-  return live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
+  return live.some((p) => p.own) && live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
 }
 
 /** Their CI together, of those still to merge: a red one wins, then one running. */

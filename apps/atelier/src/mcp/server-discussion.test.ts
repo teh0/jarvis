@@ -208,7 +208,7 @@ describe('tickets that wait on others (Theo, 2026-10-19: « livré dans l’ordr
     expect(refused.text).toContain(`BAS-${n}`)
     const apiId = (db.prepare('select id from ticket where number = ?').get(Number(n)) as { id: string }).id
     db.prepare(
-      "insert into pull_request (ticket, repo, number, url, state, opened_at) values (?, 'o/basta', 1, 'https://github.com/o/basta/pull/1', 'MERGED', '')",
+      "insert into pull_request (ticket, repo, number, url, state, own, opened_at) values (?, 'o/basta', 1, 'https://github.com/o/basta/pull/1', 'MERGED', 1, '')",
     ).run(apiId)
     expect((await callTool('ticket_start', { ticket: m })).isError).toBe(false)
     expect((await callTool('board_read')).text).not.toContain('waits on')

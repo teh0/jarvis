@@ -194,6 +194,9 @@ describe("a ticket's PRs together", () => {
     expect(prsState([pr('MERGED'), pr('', '', 'o/infra')])).toBe('OPEN')
     expect(prsState([pr('MERGED'), pr('CLOSED', '', 'o/infra')])).toBe('MERGED')
     expect(prsState([pr('CLOSED'), pr('CLOSED', '', 'o/infra')])).toBe('CLOSED')
+    // The infra merged first, the project's own PR not opened yet: its code isn't in main.
+    expect(prsState([pr('MERGED', '', 'o/infra')])).toBe('OPEN')
+    expect(prsState([pr('CLOSED'), pr('MERGED', '', 'o/infra')])).toBe('OPEN')
   })
   it('their CI: a red one wins, of those still to merge', () => {
     expect(prsCi([pr('OPEN', 'green'), pr('OPEN', 'red', 'o/infra')])).toBe('red')
