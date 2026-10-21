@@ -491,7 +491,7 @@
       "ship": "Mise en ligne",
       "done": "Livrée"
     },
-    "beforeMerge": "avant la fusion",
+    "unchangedParts": "Pas touchés : {{names}}",
     "branchPending": "Pas encore créée",
     "prPending": "Pas encore ouverte",
     "yourMerge": "À toi : fusionne-la",

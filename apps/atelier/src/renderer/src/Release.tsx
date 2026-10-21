@@ -25,7 +25,6 @@ import { TicketTypeLabel } from '@/components/design/type'
 import { RelativeTime } from '@/components/design/misc'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
-import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from '@/components/design/icons'
@@ -82,10 +81,10 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
-  // Its blocks follow its state, as a ticket's (Tools' useStageBlocks): its progress — the drawing —, wide; over, its
-  // recap beside it.
+  // Its blocks follow its state, as a ticket's (Tools' useStageBlocks): its progress — the drawing, which reads
+  // top to bottom at the panel's usual width —; over, its recap beside it.
   const stateKey = l ? (l.state === 'running' ? 'running' : l.progress.recap ? 'recap' : 'over') : null
-  useStageBlocks(stateKey, stateKey === 'recap' ? ['progress', 'recap'] : ['progress'], Math.round(Math.min(1000, window.innerWidth * 0.55)))
+  useStageBlocks(stateKey, stateKey === 'recap' ? ['progress', 'recap'] : ['progress'])
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -309,24 +308,8 @@ function partIcon(name: string): typeof Box {
 
 const POINT_ICON: Record<Waypoint['kind'], typeof Box> = { branch: GitBranch, pr: GitMerge, tag: TagIcon, step: Route }
 
-const PART_ROW = 70
-const TICKET_ROW = 104
-const CARD = { ticket: 210, point: 180, parts: 220 }
-
-/** The columns over the drawing's width: tickets, each point of the path, the parts; the edges take the rest. */
-function geometry(points: number): { W: number; ticket: number; point: number[]; parts: number } {
-  const W = Math.max(980, CARD.ticket + CARD.parts + points * CARD.point + (points + 1) * 56)
-  const gap = (W - CARD.ticket - CARD.parts - points * CARD.point) / (points + 1)
-  return { W, ticket: 0, point: Array.from({ length: points }, (_, k) => CARD.ticket + gap * (k + 1) + CARD.point * k), parts: W - CARD.parts }
-}
-
-const curve = (x1: number, y1: number, x2: number, y2: number): string => {
-  const dx = (x2 - x1) * 0.5
-  return `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`
-}
-
-type Edge = 'done' | 'active' | 'wait' | 'idle' | 'error'
-const edgeOf = (state: ReleasePart['state'] | WaypointState): Edge =>
+type Leg = 'done' | 'active' | 'wait' | 'idle' | 'error'
+const legOf = (state: ReleasePart['state'] | WaypointState): Leg =>
   state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'waiting' ? 'wait' : state === 'error' ? 'error' : 'idle'
 
 /** Under a point, when the session said nothing there: what a branch or a PR is waiting for. */
@@ -338,10 +321,11 @@ function pointLine(x: Waypoint): string {
 }
 
 /**
- * The code's way to production, drawn from what the session declared: each ticket into the first
- * point of the path (a release branch, main), from point to point (a PR, a tag), and from each point
- * the parts it ships. What works moves, what waits on the person glows, what's done is green, what
- * the release doesn't touch stays dotted.
+ * The code's way to production, drawn from what the session declared, top to bottom (Theo,
+ * 2026-10-21: « afficher le diagramme verticalement, les éléments en plus grand »): the tickets, then
+ * each point of the path, a rail between them, and under each point the parts it ships. Read at its
+ * own size in the panel, which is tall and narrow — no zoom. What works moves, what waits on the
+ * person glows, what's done is green; the parts the release doesn't touch, in one line at the end.
  */
 function Journey({
   l,
@@ -360,171 +344,141 @@ function Journey({
 }): React.JSX.Element {
   const j = journey(l)
   const p = l.progress
-  const { parts, path } = j
-  const G = geometry(path.length)
-  const H = Math.max(parts.length * PART_ROW, tickets.length * TICKET_ROW, 220)
-  const partY = (i: number): number => H / 2 + (i - (parts.length - 1) / 2) * PART_ROW
-  const ticketY = (i: number): number => H / 2 + (i - (tickets.length - 1) / 2) * TICKET_ROW
-  // A point sits level with the parts it ships; two points side by side never at the same height.
-  const pointY: number[] = []
-  path.forEach((x, k) => {
-    const mine = parts.map((part, i) => ({ part, y: partY(i) })).filter((q) => q.part.from === x.name)
-    let y = mine.length > 0 ? mine.reduce((n, q) => n + q.y, 0) / mine.length : H / 2
-    if (k > 0 && Math.abs(y - pointY[k - 1]) < 60) y = pointY[k - 1] + 80
-    pointY.push(Math.min(Math.max(y, 40), H - 40))
-  })
+  const { path } = j
   const done = l.state === 'done'
   const gathered = done || ['active', 'waiting', 'done'].includes(path[0]?.state ?? '')
-  const edge = (d: string, kind: Edge, key: string): React.JSX.Element => (
-    <path
-      key={key}
-      d={d}
-      pathLength={kind === 'done' ? 1 : undefined}
-      fill="none"
-      strokeWidth={kind === 'idle' ? 1 : 1.75}
-      className={cn(
-        kind === 'done' && 'trajet-trace stroke-etat-succes/70',
-        kind === 'active' && 'trajet-flux stroke-etat-actif',
-        kind === 'wait' && 'trajet-flux stroke-etat-attention',
-        kind === 'error' && 'stroke-etat-danger',
-        kind === 'idle' && 'stroke-border',
-      )}
-      strokeDasharray={kind === 'idle' ? '3 4' : undefined}
-    />
-  )
-  const indexOf = (name: string): number => Math.max(0, path.findIndex((x) => x.name === name))
-  const fromFirst = j.legacy && parts.some((x) => x.from === path[0]?.name)
+  const touched = j.parts.filter((x) => x.state !== 'unchanged')
+  const unchanged = j.parts.filter((x) => x.state === 'unchanged')
+  // A point as shown: once the release is done, everything on its way is.
+  const shownOf = (x: Waypoint): WaypointState => (done && x.state !== 'error' ? 'done' : x.state)
   return (
-    <Canvas width={G.W} height={H} className="min-h-0 flex-1">
-    <div className="relative" style={{ width: G.W, height: H }}>
-      <svg width={G.W} height={H} className="absolute inset-0 overflow-visible">
-        {path.length > 0 && tickets.map((ticket, i) => edge(curve(G.ticket + CARD.ticket, ticketY(i), G.point[0], pointY[0]), gathered ? 'done' : 'idle', ticket.id))}
-        {path.slice(1).map((x, k) => edge(curve(G.point[k] + CARD.point, pointY[k] + 8, G.point[k + 1], pointY[k + 1]), done ? 'done' : edgeOf(x.state), `p-${x.name}`))}
-        {parts.map((x, i) => {
-          const k = indexOf(x.from)
-          return edge(curve(G.point[k] + CARD.point, pointY[k] - (k < path.length - 1 ? 8 : 0), G.parts, partY(i)), edgeOf(x.state), x.name)
+    <div className="@container min-h-0 flex-1 overflow-auto px-4 py-5">
+      <ol className="flex flex-col">
+        <RailStop mark={gathered ? 'done' : 'idle'} leg={path.length > 0 ? (gathered ? 'done' : 'idle') : null}>
+          <div className="grid gap-1.5 @lg:grid-cols-2">
+            {tickets.map((ticket) => (
+              <button
+                key={ticket.id}
+                type="button"
+                onClick={() => onTicket(ticket)}
+                className="flex min-w-0 flex-col gap-1 border bg-surface-panneau px-3 py-2 text-left hover:border-foreground/40"
+              >
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
+                  <TicketTypeLabel type={ticket.type} />
+                  <span className="flex-1" />
+                  {ticket.pr && <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
+                </span>
+                <span className="line-clamp-2 text-ui">
+                  {p.shipping.find((x) => ticketNumberOf(x.ticket) === ticket.number)?.change || ticket.title.trim() || t('tickets.untitled')}
+                </span>
+              </button>
+            ))}
+          </div>
+        </RailStop>
+
+        {path.map((x, k) => {
+          const Icon = POINT_ICON[x.kind] ?? Route
+          const shown = shownOf(x)
+          const waitingOnYou = shown === 'waiting'
+          const next = path[k + 1]
+          const parts = touched.filter((part) => part.from === x.name)
+          return (
+            <RailStop key={x.name} mark={legOf(shown)} leg={next ? legOf(shownOf(next)) : null}>
+              <div
+                className={cn(
+                  'flex flex-col gap-0.5',
+                  waitingOnYou && '-mx-2 -my-1.5 border border-etat-attention/70 bg-etat-attention-fond px-2 py-1.5',
+                  shown === 'error' && '-mx-2 -my-1.5 border border-etat-danger/60 px-2 py-1.5',
+                )}
+              >
+                <span className={cn('flex items-center gap-2 font-mono text-ui', shown === 'pending' && 'text-muted-foreground')}>
+                  <Icon className={cn('size-3.5 shrink-0', shown === 'done' ? 'text-etat-succes' : waitingOnYou ? 'text-etat-attention' : 'text-muted-foreground')} />
+                  <span className="truncate">{x.name}</span>
+                </span>
+                {pointLine({ ...x, state: shown }) && (
+                  <span className={cn('text-note', waitingOnYou ? 'font-medium text-etat-attention-texte' : shown === 'active' ? 'text-etat-actif-texte' : 'text-muted-foreground')}>
+                    {pointLine({ ...x, state: shown })}
+                  </span>
+                )}
+                {waitingOnYou && x.url && (
+                  <Button size="sm" className="mt-1 h-6 gap-1 self-start px-2 text-note" onClick={() => window.open(x.url, '_blank')}>
+                    {t('releaseView.openPr')} <ExternalLink className="size-3" />
+                  </Button>
+                )}
+              </div>
+              {parts.length > 0 && (
+                <div className="mt-2.5 grid gap-1.5 @lg:grid-cols-2">
+                  {parts.map((part) => (
+                    <PartCard key={part.name} part={part} onClick={onPart && (() => onPart(part.name))} />
+                  ))}
+                </div>
+              )}
+            </RailStop>
+          )
         })}
-      </svg>
-      {fromFirst && (
-        <span className="absolute rounded-none bg-background px-1 text-micro text-muted-foreground" style={{ left: G.point[0] + CARD.point + 30, top: Math.min(pointY[0], partY(0)) - 4 }}>
-          {t('releaseView.beforeMerge')}
-        </span>
+      </ol>
+
+      {j.parts.length === 0 && <p className="mt-2 pl-7 text-note text-muted-foreground">{t('releaseView.noParts')}</p>}
+      {unchanged.length > 0 && (
+        <p className="mt-2 pl-7 text-note text-muted-foreground">
+          {t('releaseView.unchangedParts', { names: unchanged.map((x) => x.name).join(', ') })}
+        </p>
       )}
-
-      {tickets.map((ticket, i) => (
-        <Node key={ticket.id} x={G.ticket} y={ticketY(i)} w={CARD.ticket} onClick={() => onTicket(ticket)}>
-          <span className="flex items-center gap-2">
-            <StateIcon state={gathered ? 'done' : 'pending'} />
-            <span className="font-mono text-note text-muted-foreground">{shortId(projectName, ticket.number)}</span>
-            <TicketTypeLabel type={ticket.type} />
-            <span className="flex-1" />
-            {ticket.pr && <span className="font-mono text-note text-muted-foreground">#{ticket.pr}</span>}
-          </span>
-          <span className="line-clamp-3 text-ui leading-[18px]">
-            {p.shipping.find((x) => ticketNumberOf(x.ticket) === ticket.number)?.change || ticket.title.trim() || t('tickets.untitled')}
-          </span>
-        </Node>
-      ))}
-
-      {path.map((x, k) => {
-        const Icon = POINT_ICON[x.kind] ?? Route
-        const waitingOnYou = x.state === 'waiting' && !done
-        const shown = done && x.state !== 'error' ? 'done' : x.state
-        return (
-          <Node
-            key={x.name}
-            x={G.point[k]}
-            y={pointY[k]}
-            w={CARD.point}
-            tone={waitingOnYou ? 'attention' : x.state === 'error' ? 'danger' : undefined}
-            dim={shown === 'pending'}
-            live={shown === 'active'}
-          >
-            <span className="flex items-center gap-2 font-mono text-ui">
-              <Icon className={cn('size-3.5 shrink-0', shown === 'done' ? 'text-etat-succes' : waitingOnYou ? 'text-etat-attention' : 'text-muted-foreground')} />
-              <span className="truncate">{x.name}</span>
-            </span>
-            <span className={cn('truncate text-note', waitingOnYou ? 'font-medium text-etat-attention-texte' : 'text-muted-foreground')}>{pointLine({ ...x, state: shown })}</span>
-            {waitingOnYou && x.url && (
-              <Button size="sm" className="mt-1 h-6 gap-1 self-start px-2 text-note" onClick={() => window.open(x.url, '_blank')}>
-                {t('releaseView.openPr')} <ExternalLink className="size-3" />
-              </Button>
-            )}
-          </Node>
-        )
-      })}
-
-      {parts.length === 0 && (
-        <span className="absolute -translate-y-1/2 text-note text-muted-foreground" style={{ left: G.parts, top: H / 2, width: CARD.parts }}>
-          {t('releaseView.noParts')}
-        </span>
-      )}
-      {parts.map((x, i) => {
-        const Icon = partIcon(x.name)
-        return (
-          <Node
-            key={x.name}
-            x={G.parts}
-            y={partY(i)}
-            w={CARD.parts}
-            dim={x.state === 'unchanged'}
-            live={x.state === 'active'}
-            tone={x.state === 'error' ? 'danger' : undefined}
-            onClick={onPart && (() => onPart(x.name))}
-          >
-            <span className="flex items-center gap-2">
-              <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-ui font-medium">{x.name}</span>
-              {x.state !== 'unchanged' && <StateIcon state={x.state === 'error' ? 'error' : x.state} className={cn(x.state === 'done' && 'anim-pop')} />}
-            </span>
-            <span className={cn('truncate text-note', x.state === 'active' ? 'text-etat-actif-texte' : 'text-muted-foreground')}>
-              {x.line || (x.state === 'unchanged' ? t('releaseView.unchanged') : ' ')}
-            </span>
-          </Node>
-        )
-      })}
     </div>
-    </Canvas>
   )
 }
 
-function Node({
-  x,
-  y,
-  w,
-  children,
-  tone,
-  dim = false,
-  live = false,
-  onClick,
-}: {
-  x: number
-  y: number
-  w: number
-  children: React.ReactNode
-  tone?: 'attention' | 'danger'
-  dim?: boolean
-  live?: boolean
-  onClick?: () => void
-}): React.JSX.Element {
+const MARK: Record<Leg, string> = {
+  done: 'bg-etat-succes/80',
+  active: 'animate-pulse bg-etat-actif',
+  wait: 'bg-etat-attention',
+  error: 'bg-etat-danger/85',
+  idle: 'border border-foreground/30',
+}
+const LEG: Record<Leg, string> = {
+  done: 'bg-etat-succes/60',
+  active: 'rail-flux text-etat-actif',
+  wait: 'rail-flux text-etat-attention',
+  error: 'bg-etat-danger/60',
+  idle: 'rail-pointille text-foreground/20',
+}
+
+/** One stop of the way: its square on the rail, the leg down to the next one, what's there on the right. */
+function RailStop({ mark, leg, children }: { mark: Leg; leg: Leg | null; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <li className="relative flex gap-4 pb-6 last:pb-0">
+      <span className="relative flex w-3 shrink-0 justify-center pt-[5px]">
+        <span className={cn('relative z-10 size-2.5', MARK[mark])} />
+        {leg && <span aria-hidden className={cn('absolute top-[19px] -bottom-[3px] left-1/2 w-px -translate-x-1/2', LEG[leg])} />}
+      </span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </li>
+  )
+}
+
+/** A part of the project the release ships: what it is, where it stands, its one line. */
+function PartCard({ part, onClick }: { part: ReleasePart & { from: string }; onClick?: () => void }): React.JSX.Element {
+  const Icon = partIcon(part.name)
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag
       type={onClick ? 'button' : undefined}
       onClick={onClick}
       className={cn(
-        'text-left',
+        'relative flex min-w-0 flex-col gap-0.5 overflow-hidden border bg-surface-panneau px-3 py-2 text-left',
         onClick && 'cursor-pointer hover:border-foreground/40',
-        'absolute flex -translate-y-1/2 flex-col gap-1 overflow-hidden rounded-lg border bg-surface-panneau px-3 py-2 shadow-sm',
-        tone === 'attention' && 'border-etat-attention/70 bg-etat-attention-fond ring-2 ring-etat-attention/25',
-        tone === 'danger' && 'border-etat-danger/60',
-        dim && 'border-dashed bg-transparent opacity-55 shadow-none',
-        live && 'border-etat-actif/60',
+        part.state === 'error' && 'border-etat-danger/60',
+        part.state === 'active' && 'border-etat-actif/60',
       )}
-      style={{ left: x, top: y, width: w }}
     >
-      {children}
-      {live && (
+      <span className="flex items-center gap-2">
+        <Icon className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="min-w-0 flex-1 truncate text-ui font-medium">{part.name}</span>
+        <StateIcon state={part.state === 'unchanged' ? 'pending' : part.state} className={cn(part.state === 'done' && 'anim-pop')} />
+      </span>
+      {part.line && <span className={cn('text-note', part.state === 'active' ? 'text-etat-actif-texte' : 'text-muted-foreground')}>{part.line}</span>}
+      {part.state === 'active' && (
         <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-etat-actif/15">
           <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
         </span>
