@@ -31,6 +31,7 @@ import {
 import type { Ask } from '../../shared/entities'
 import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
+import { readReply, replyInOneLine } from '../../shared/reply'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { errorLineOf, outcomeOf } from './LiveTrail'
@@ -203,7 +204,7 @@ export default function ChatThread({
       </>
       )}
       {session && (
-        <div className={narrow ? 'px-4' : 'px-6'}>
+        <div className={'px-6'}>
           <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
             <DiscussionUsage session={session} />
           </div>
@@ -213,12 +214,11 @@ export default function ChatThread({
   )
 
   const links = useLinks(onOpenInside)
-  const onAgent = useContext(AgentsElsewhere) ?? undefined
   const aroundStatus = useContext(ComposerStatus)
-  const askElsewhere = useContext(AskShownElsewhere)
-  const narrow = useContext(ChatNarrow)
   const shownStatus = status ?? aroundStatus
-  const ctx: Ctx = { cwd, links, chatKey, project, onAgent }
+  const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside }
+  // Its own subagent blocks (AgentRegistry): one map per conversation.
+  const [agents] = useState(() => new Map<string, () => void>())
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
     if (following.current) return
@@ -238,6 +238,7 @@ export default function ChatThread({
   const shown = loads > 0
   if (scene)
     return (
+      <AgentRegistry.Provider value={agents}>
       <div className={cn('h-full min-h-0 transition-opacity duration-300 ease-out', shown ? 'opacity-100' : 'opacity-0')}>
       <Scene
         s={s}
@@ -251,9 +252,11 @@ export default function ChatThread({
         composer={composer(true)}
       />
       </div>
+      </AgentRegistry.Provider>
     )
 
   return (
+    <AgentRegistry.Provider value={agents}>
     <div className="flex h-full min-h-0 flex-col bg-surface-travail">
       <div
         ref={scroller}
@@ -273,7 +276,7 @@ export default function ChatThread({
             ),
           )}
           {s.streaming && <Prose text={s.streaming} links={links} />}
-          {ask && (askElsewhere ? <AskBlock ask={ask} /> : <QuestionCard key={ask.qid} ask={ask} folderId={folder} />)}
+          {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
           ))}
@@ -282,37 +285,14 @@ export default function ChatThread({
       </div>
       {composer(false)}
     </div>
+    </AgentRegistry.Provider>
   )
 }
 
-export type Ctx = { cwd: string; links: Components; chatKey: string; project: string; onAgent?: (callId: string) => void }
+export type Ctx = { cwd: string; links: Components; chatKey: string; project: string; /** a web link: in Jarvis's browser */ openInside?: (url: string) => void }
 
-/** A screen that shows its subagents' work itself (a ticket's Progression): their cards in the thread lead there. */
-export const AgentsElsewhere = createContext<((callId: string) => void) | null>(null)
-
-/** The screen around shows the question that waits (a ticket's story): the conversation only points to it. */
-export const AskShownElsewhere = createContext(false)
-/** When the question waits in a window of its own (a ticket's page): what reopens it once closed. */
-export const ReopenAsk = createContext<(() => void) | null>(null)
-
-/**
- * A question shown elsewhere, as a block in the conversation (Theo, 2026-10-20: « une popup, et si on la
- * ferme, on reclique sur un bloc dans la conversation pour la rouvrir »): its first line, a click away.
- */
-export function AskBlock({ ask }: { ask: Ask }): React.JSX.Element {
-  const reopen = useContext(ReopenAsk)
-  if (!reopen) return <p className="text-note text-muted-foreground">{t('chatView.askElsewhere')}</p>
-  return (
-    <button type="button" onClick={reopen} className="anim-arrive flex w-full flex-col gap-1.5 border border-etat-attention/40 bg-etat-attention/[0.06] px-3 py-2.5 text-left hover:bg-etat-attention/[0.12]">
-      <span className="flex items-center gap-2 text-note text-etat-attention-texte">
-        <StateIcon state="waitingOnYou" size={10} />
-        {t('chatView.askWaiting')}
-      </span>
-      <span className="line-clamp-2 text-ui text-foreground">{ask.questions[0]?.question}</span>
-      <span className="text-note font-medium text-foreground/80">{t('chatView.askReopen')} →</span>
-    </button>
-  )
-}
+/** A conversation's subagent blocks, by their call: a « terminé » line opens its block through it. */
+const AgentRegistry = createContext(new Map<string, () => void>())
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
@@ -583,12 +563,6 @@ function Thinking({ text }: { text: string }): React.JSX.Element {
 
 // ── Tool calls ─────────────────────────────────────────────────────────────
 
-/**
- * The conversation in a narrow block (a ticket's page, beside its climb): tighter margins, smaller words,
- * a lighter composer — the same thread (Theo, 2026-10-20: « le padding est un peu gros, pas adapté pour une
- * si petite fenêtre »).
- */
-export const ChatNarrow = createContext(false)
 
 export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
 
@@ -963,24 +937,24 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   // Open while it works, unless you closed it; once you choose, your choice holds.
   const [chosen, setChosen] = useState<boolean | null>(null)
   const open = chosen ?? running
-  // Asked for from elsewhere (its « terminé » line): it opens, and glows a moment so the eye finds it.
+  // Asked for by its « terminé » line (AgentDone, through this conversation's registry): it opens, shows itself
+  // and glows a moment so the eye finds it.
   const [lit, setLit] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const agents = useContext(AgentRegistry)
   useEffect(() => {
-    const on = (e: Event): void => {
-      if ((e as CustomEvent<string>).detail !== c.id) return
+    agents.set(c.id, () => {
       setChosen(true)
       setLit(true)
       setTimeout(() => setLit(false), 1400)
-    }
-    window.addEventListener('jarvis:open-agent', on)
-    return () => window.removeEventListener('jarvis:open-agent', on)
-  }, [c.id])
+      box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    })
+    return () => void agents.delete(c.id)
+  }, [agents, c.id])
   const [all, setAll] = useState(false)
   const [brief, setBrief] = useState(false)
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const first = c.result.split('\n').find((l) => l.trim()) ?? ''
-  // Its work shown elsewhere (a screen of its own): the card leads there, and stays a line here.
-  const elsewhere = ctx.onAgent
   const log = useAgentLog(ctx.chatKey, ctx.project, c.id, running, open)
   const items = log?.items ?? item.items
   const [head, ...rest] = items
@@ -998,8 +972,8 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : '', p.tokens > 0 ? t('chatView.agentTokens', { count: formatTokens(p.tokens) }) : ''] : []
   return (
-    <div id={`agent-${c.id}`} className={cn('scroll-mt-16 border transition-[border-color,box-shadow] duration-500', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]', lit && 'border-foreground/50 shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]')}>
-      <button type="button" onClick={() => (elsewhere ? elsewhere(c.id) : setChosen(!open))} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left" title={elsewhere ? t('chatView.agentInProgress') : undefined}>
+    <div ref={box} className={cn('scroll-mt-16 border transition-[border-color,box-shadow] duration-500', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]', lit && 'border-foreground/50 shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]')}>
+      <button type="button" onClick={() => setChosen(!open)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left">
         {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -1010,9 +984,9 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
             {running ? [now || t('chatView.agentStarting'), ...figures].filter(Boolean).join(' · ') : first}
           </span>
         </span>
-        {elsewhere ? <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" /> : <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />}
+        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
       </button>
-      {open && !elsewhere && (
+      {open && (
         <div className="flex flex-col gap-2.5 border-t border-white/[0.06] px-3.5 py-3">
           {briefed && (
             <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
@@ -1047,14 +1021,12 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
 
 /** A subagent came back while the conversation went on: said here, at that point in time; a click goes to its block. */
 function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> }): React.JSX.Element {
+  const agents = useContext(AgentRegistry)
   return (
     <button
       type="button"
       // Its block opens and shows itself — scrolled to when out of sight, lit a moment when it's already there.
-      onClick={() => {
-        window.dispatchEvent(new CustomEvent('jarvis:open-agent', { detail: item.callId }))
-        document.getElementById(`agent-${item.callId}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-      }}
+      onClick={() => agents.get(item.callId)?.()}
       className="flex w-full max-w-[68ch] min-w-0 items-center gap-2 text-left text-note text-muted-foreground hover:text-foreground"
     >
       <StateIcon state={item.failed ? 'error' : 'done'} size={10} />
@@ -1078,7 +1050,7 @@ function AgentStrip({ agents, ctx, big }: { agents: Extract<ChatItem, { kind: 'a
       <div className={cn('mx-auto mb-2 flex w-full flex-col border border-etat-actif/25 bg-[color-mix(in_oklab,var(--etat-actif)_6%,var(--background))]', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
         {open && agents.some((a) => a.id === open) && (
           <div className="max-h-[38vh] overflow-y-auto border-b border-white/[0.06] px-3.5 py-3">
-            <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={() => {}} />
+            <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={ctx.openInside ?? (() => {})} />
           </div>
         )}
         {agents.map((a) => (
@@ -1126,7 +1098,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
       {item.call.result && (
         <div className="mt-2 flex items-start gap-1.5 text-note text-muted-foreground">
           <CornerDownRight className="mt-0.5 size-3 shrink-0" />
-          <span className="whitespace-pre-wrap">{answerOf(item.call.result)}</span>
+          <span className="whitespace-pre-wrap">{replyInOneLine(item.call.result)}</span>
         </div>
       )}
     </div>
@@ -1139,10 +1111,10 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
  * reading text, your answer under it, marked as yours. The reply is the one Jarvis writes back (« … Réponse :
  * … », QuestionCard), read in order: one answer per question.
  */
-function AnsweredQuestion({ item, narrow }: { item: Extract<ChatItem, { kind: 'question' }>; narrow: boolean }): React.JSX.Element {
-  const answers = item.call.result ? answersOf(item.call.result) : []
+function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element {
+  const answers = item.call.result ? readReply(item.call.result) : []
   return (
-    <div className={cn('flex min-w-0 flex-col gap-3 border border-white/[0.08] bg-white/[0.02]', narrow ? 'px-3 py-2.5' : 'max-w-[68ch] px-4 py-3.5')}>
+    <div className={cn('flex min-w-0 flex-col gap-3 border border-white/[0.08] bg-white/[0.02]', 'max-w-[68ch] px-4 py-3.5')}>
       <span className="flex items-center gap-2 text-note text-muted-foreground">
         <StateIcon state={answers.length ? 'done' : 'waitingOnYou'} size={10} />
         {t('chatView.asked')}
@@ -1151,9 +1123,9 @@ function AnsweredQuestion({ item, narrow }: { item: Extract<ChatItem, { kind: 'q
       {item.questions.map((q, k) => (
         <div key={k} className="flex flex-col gap-1.5">
           {k > 0 && q.header && <span className="text-note text-muted-foreground">{q.header}</span>}
-          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', narrow ? 'text-[13px]' : 'text-[15px]')}>{q.question}</p>
+          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', 'text-[15px]')}>{q.question}</p>
           {answers[k] !== undefined && (
-            <p className={cn('flex items-baseline gap-2 leading-[1.6]', narrow ? 'text-[13px]' : 'text-[15px]')}>
+            <p className={cn('flex items-baseline gap-2 leading-[1.6]', 'text-[15px]')}>
               <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
               <span className="min-w-0 font-medium text-[var(--texte-fort)]">{answers[k]}</span>
             </p>
@@ -1171,14 +1143,6 @@ function AnsweredQuestion({ item, narrow }: { item: Extract<ChatItem, { kind: 'q
   )
 }
 
-/** Each answer of a round, in the order of its questions (« Réponse : … » lines). */
-const answersOf = (result: string): string[] => [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
-
-/** The person's answer, without the question repeated in front of it. */
-export const answerOf = (result: string): string => {
-  const said = [...result.matchAll(/R[ée]ponse\s*:\s*(.+)/g)].map((m) => m[1].trim())
-  return said.length ? said.join(' · ') : result.trim()
-}
 
 function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
@@ -1261,7 +1225,6 @@ function Composer({
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
-  const narrow = useContext(ChatNarrow)
   const cut = useContext(SessionCut)
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
@@ -1335,7 +1298,7 @@ function Composer({
   }
 
   return (
-    <div className={cn('shrink-0', narrow ? 'px-3 pb-3' : 'px-6 pb-4')}>
+    <div className={cn('shrink-0', 'px-6 pb-4')}>
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
         <div className="anim-apparait mx-auto mb-2 flex w-full max-w-[760px] items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm">
@@ -1362,7 +1325,7 @@ function Composer({
         className={cn(
           'mx-auto w-full',
           scene
-            ? cn('max-w-[880px] border border-white/[0.12] bg-white/[0.035] backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]', narrow ? 'px-3 pt-2 pb-2' : 'rounded-lg px-4 pt-3 pb-2.5')
+            ? cn('max-w-[880px] border border-white/[0.12] bg-white/[0.035] backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]', 'rounded-lg px-4 pt-3 pb-2.5')
             : 'max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30',
         )}
         onDragOver={(e) => e.preventDefault()}
@@ -1444,7 +1407,7 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', narrow ? 'min-h-[32px] text-[13px]' : 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
         {scene ? (
@@ -1453,7 +1416,7 @@ function Composer({
             <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
               <Paperclip className="size-3.5" />
             </Button>
-            {!narrow && <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>}
+            {<span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>}
             <span className="flex-1" />
             {cut && !ready ? (
               <button type="button" onClick={go} className="flex h-8 items-center gap-1.5 bg-foreground px-3 text-ui font-medium text-background hover:opacity-90">
@@ -1462,11 +1425,11 @@ function Composer({
                 <span className="font-mono text-micro opacity-60">↵</span>
               </button>
             ) : busy && !ready ? (
-              <button type="button" className={cn(SEND_BUTTON, narrow && 'size-8')} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+              <button type="button" className={cn(SEND_BUTTON)} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                 <Stop className="size-3" />
               </button>
             ) : (
-              <button type="button" className={cn(SEND_BUTTON, 'disabled:opacity-60', narrow && 'size-8')} title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+              <button type="button" className={cn(SEND_BUTTON, 'disabled:opacity-60')} title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
                 <ArrowUp className="size-4" />
               </button>
             )}
@@ -1535,12 +1498,10 @@ function Scene({
   kept: Ask[]
 }): React.JSX.Element {
   // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
-  const askElsewhere = useContext(AskShownElsewhere)
-  const narrow = useContext(ChatNarrow)
   const cut = useContext(SessionCut)
   // 15 px, not 16 (Theo, 2026-10-21: « les textes sont trop gros »): with air between the lines and a short measure,
   // a reading text's size.
-  const size = narrow ? 13 : 15
+  const size = 15
   useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
@@ -1573,7 +1534,7 @@ function Scene({
   // block at its right.
   // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
   // begins (Theo, 2026-10-17: « des points de repère »).
-  const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', narrow ? 'top-[7px] -left-4 size-[5px]' : 'top-[9px] -left-5')} />
+  const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', 'top-[9px] -left-5')} />
   // Each of my messages can be copied, on hover, under it (Theo, 2026-10-21: « copier le message de l'IA »).
   const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
     <div key={key} className="group/msg relative min-w-0">
@@ -1610,7 +1571,7 @@ function Scene({
     w.call.status === 'running'
       ? []
       : [
-          <AnsweredQuestion key={w.id} item={w} narrow={narrow} />,
+          <AnsweredQuestion key={w.id} item={w} />,
         ]
   const blocks = (items: ChatItem[], size: number): React.JSX.Element[] =>
     stepsOf(items).flatMap((b) =>
@@ -1641,7 +1602,7 @@ function Scene({
       {/* Behind the words the terrain is a quarter of itself: it lives on their two sides. */}
       <div
         aria-hidden
-        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-[color-mix(in_oklab,var(--surface-scene)_75%,transparent)]', narrow && 'hidden')}
+        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-[color-mix(in_oklab,var(--surface-scene)_75%,transparent)]')}
         style={{ maskImage: 'linear-gradient(to right, transparent, black 18%, black 82%, transparent)' }}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
@@ -1667,8 +1628,8 @@ function Scene({
           <div
             className={cn(
               'mx-auto flex min-h-full w-full max-w-[880px] flex-col',
-              narrow ? 'gap-7 pr-4 pb-4 pl-8' : 'gap-10 px-10 pb-8',
-              s.items.length === 0 && !s.streaming ? 'justify-center' : narrow ? 'justify-end pt-6' : 'justify-end pt-[30vh]',
+              'gap-10 px-10 pb-8',
+              s.items.length === 0 && !s.streaming ? 'justify-center' : 'justify-end pt-[30vh]',
             )}
           >
             {/* Empty: Jarvis speaks first, to you, in the middle of the page (Theo: « c'est Jarvis qui
@@ -1699,8 +1660,7 @@ function Scene({
             )}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
-            {askElsewhere && ask && <div className="mt-2"><AskBlock ask={ask} /></div>}
-            {[...(ask && !askElsewhere ? [ask] : []), ...kept].map((a) => (
+            {[...(ask ? [ask] : []), ...kept].map((a) => (
               // Framed and lit in the colour of what waits on you: it stands apart from what was said.
               <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-4 border border-etat-attention/30 bg-etat-attention-fond/40 px-5 py-4">
                 {/* I ask it myself (Theo, 2026-10-20: « qu'on ait l'impression que Jarvis nous pose des questions »): my
@@ -1736,7 +1696,6 @@ function You({
   pending?: boolean
   onInterrupt?: () => void
 }): React.JSX.Element {
-  const narrow = useContext(ChatNarrow)
   return (
     <div className="group/msg flex max-w-[80%] flex-col items-end gap-1 self-end">
       <div
@@ -1744,7 +1703,7 @@ function You({
           // Your words as readable as mine (Theo, 2026-10-21): the same size and air; on its lighter ground the
           // brighter text, so it keeps its contrast; a reading measure.
           'flex max-w-[60ch] flex-col gap-2 border border-white/[0.06] bg-white/[0.07] whitespace-pre-wrap leading-[1.6] text-[var(--texte-fort)]',
-          narrow ? 'px-3 py-1.5 text-[13px]' : 'px-4 py-3 text-[15px]',
+          'px-4 py-3 text-[15px]',
           fresh && 'anim-arrive',
           pending && 'border border-dashed border-border bg-transparent text-foreground/60',
         )}

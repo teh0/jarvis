@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { MessageSquare } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
+import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -114,7 +115,7 @@ export default function Chat({
   }, [folder])
   const pendingAsk = asks[0]
   const reply = (a: Ask, r: Record<number, string>): void => {
-    const text = a.questions.map((q, i) => `${q.header || `Q${i + 1}`} — ${q.question}\nRéponse : ${r[i]}`).join('\n\n')
+    const text = formatReply(a.questions, r)
     void window.atelier.replyAsk(folder, a.qid, text)
     setAsks((x) => x.filter((y) => y.qid !== a.qid))
   }

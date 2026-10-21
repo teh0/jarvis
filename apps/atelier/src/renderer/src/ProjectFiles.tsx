@@ -313,7 +313,6 @@ export function ChangesTool({
           head={
             // The head every panel has (panel.tsx): how many files, since when, what it adds and removes.
             <PanelHead
-              state={live && touches.length > 0 ? 'active' : 'done'}
               title={files.length === 0 ? (local ? t('changes.nothingLocal') : t('changes.nothingChanged', { base })) : t('changes.count', { count: files.length })}
               meta={
                 files.length > 0 ? (

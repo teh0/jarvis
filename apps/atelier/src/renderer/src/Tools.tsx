@@ -29,13 +29,15 @@ export type ChangesSource = { cwd: string; range?: DiffRange; /** the project's 
 /** A page opened in the area itself: a web page, or a device's stream. */
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 /** A screen's area: its pages, the browser or device page in front, and the blocks shown, in order. */
-type Scope = { pages: Page[]; active: string | null; shown?: string[] }
+type Scope = { pages: Page[]; active: string | null; shown?: string[]; /** the screen's step its blocks were last set for (useStageBlocks) */ stage?: string }
 type Saved = { open: boolean; width: number; wide?: boolean; /** a width chosen (a drag, « Agrandir », a screen's own): no more sizing by itself */ manual?: boolean; scopes: Record<string, Scope> }
 
 const KEY = 'jarvis.tools'
 const MIN = 320
 /** The width it opens at. */
 const OPENING = 400
+/** Screens remembered (their pages, blocks, step): the latest ones only — every ticket ever opened would pile up. */
+const KEPT_SCOPES = 40
 /** What a tab needs to be read side by side with another. */
 const TAB = 440
 /** What the conversation always keeps, whatever the area does (Theo, 2026-10-21: « sans compacter la conversation »). */
@@ -49,6 +51,9 @@ const load = (): Saved => {
   }
   return { open: false, width: OPENING, scopes: {} }
 }
+/** The screens that add their tabs with a « + » (a discussion, a ticket, a release): no rail on them. */
+const withAdd = (scope: string): boolean => /^(discussion|ticket|release):/.test(scope)
+
 const newId = (kind: Page['kind']): string => `${kind}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 
 type Tools = {
@@ -70,6 +75,11 @@ type Tools = {
   toggleBlock: (id: string) => void
   /** exactly these blocks shown, in this order (a ticket's step brings its own), at this width if given */
   showOnly: (ids: string[], width?: number) => void
+  /** the step this screen's blocks were last set for */
+  stageOf: () => string
+  setStage: (stage: string) => void
+  /** the width a screen needs, kept while the area stays open */
+  sizeTo: (width: number) => void
   /** a page in Jarvis's browser: the one in front goes there, or a new one */
   openUrl: (url: string, o?: { scope?: string; by?: Page['by']; fresh?: boolean }) => void
   /** a device's stream a session started: in the device page waiting for one, or a new one */
@@ -118,7 +128,9 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   const [shownWidth, setShownWidth] = useState(OPENING)
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(saved))
+      const names = Object.keys(saved.scopes)
+      const kept = names.length > KEPT_SCOPES ? { ...saved, scopes: Object.fromEntries(names.slice(-KEPT_SCOPES).map((k) => [k, saved.scopes[k]])) } : saved
+      localStorage.setItem(KEY, JSON.stringify(kept))
     } catch {
       /* not kept */
     }
@@ -191,6 +203,12 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
     showOnly: (ids, width) => {
       if (width) sized.current = true
       setSaved((x) => ({ ...x, ...(width ? { width, wide: false, manual: true } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
+    },
+    stageOf: () => saved.scopes[scope]?.stage ?? '',
+    setStage: (stage) => setSaved((x) => ({ ...x, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), stage } } })),
+    sizeTo: (width) => {
+      sized.current = true
+      setSaved((x) => ({ ...x, width, wide: false, manual: true }))
     },
     toggleBlock: (id) =>
       setSaved((x) => {
@@ -337,10 +355,6 @@ export function ToolPortal({ id, children }: { id: string; children: React.React
   return createPortal(<div className={cn('absolute inset-0 flex min-h-0 flex-col overflow-auto', !shaded && 'bg-surface-travail')}>{children}</div>, slot)
 }
 
-/** The header's buttons used to open the area; the rail on the right (`ToolRail`) carries them now. */
-export function ToolButtons(_: { className?: string }): null {
-  return null
-}
 
 /**
  * The rail on the right, the twin of the folded rail on the left (Theo, 2026-10-19, after WebStorm's
@@ -352,7 +366,7 @@ export function ToolRail(): React.JSX.Element | null {
   // Only for a screen with views of its own (a ticket's plan, a release's progress), which it reopens. A
   // discussion has its « + » in its corner instead, and a page with none needs no rail (Theo, 2026-10-21:
   // « vire le rail de droite », « pourquoi tu affiches toujours le rail de droite ? »).
-  const bare = tools.scope.startsWith('discussion:') || tools.scope.startsWith('ticket:') || tools.scope.startsWith('release:') || tools.views.length === 0
+  const bare = withAdd(tools.scope) || tools.views.length === 0
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
     <Tooltip key={key}>
@@ -478,8 +492,6 @@ export function ToolAddInHeader(): React.JSX.Element | null {
   return tools.open ? null : <ToolAdd />
 }
 
-/** The screens that add tabs with a « + »: a discussion, a ticket. */
-const withAdd = (scope: string): boolean => scope.startsWith('discussion:') || scope.startsWith('ticket:') || scope.startsWith('release:')
 
 const hostOf = (url: string): string => {
   try {
@@ -713,4 +725,22 @@ function DeviceStart({ onStarted }: { onStarted: (url: string) => void }): React
       </div>
     </div>
   )
+}
+
+/**
+ * The blocks a screen's step needs, open by themselves when it begins (Theo, 2026-10-21: « l'affichage de quelques
+ * blocs par défaut »), at the width the screen needs — a ticket's, a release's. `stage` null: not read yet, nothing
+ * moves. Closed or added after, your choice holds until the step changes; the step seen is kept with the screen.
+ */
+export function useStageBlocks(stage: string | null, blocks: string[], width?: number): void {
+  const tools = useTools()
+  const sig = blocks.join(',')
+  useEffect(() => {
+    if (stage === null) return
+    if (tools.stageOf() !== stage) {
+      tools.setStage(stage)
+      tools.showOnly(blocks, width)
+    } else if (width && tools.open) tools.sizeTo(width)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, sig, tools.scope])
 }

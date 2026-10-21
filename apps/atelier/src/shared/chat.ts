@@ -286,6 +286,13 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
             .map((x) => `data:${String(x.media_type ?? 'image/png')};base64,${String(x.data)}`)
         : []
       if (r.parent_tool_use_id) return s
+      // A subagent that worked in the background came back: the session gets its report as this message. Its block
+      // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
+      if (said.trimStart().startsWith('<task-notification>')) {
+        const tag = (name: string): string => new RegExp(`<${name}>([\\s\\S]*?)(?:</${name}>|$)`).exec(said)?.[1]?.trim() ?? ''
+        agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')))
+        return s
+      }
       if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
       else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
         // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
@@ -298,16 +305,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {
-        const agent = s.agents.get(String(r.tool_use_id ?? ''))
-        if (agent) {
-          // Back while the conversation went on: said where it is now, in the thread (Theo, 2026-10-21).
-          if (agent.working)
-            s.items.push({ kind: 'agentDone', id: nextId(s), callId: agent.id, name: String(agent.call.input.description ?? ''), summary: String(r.summary ?? ''), failed: r.status === 'failed' })
-          agent.working = false
-          // Moved to the background, its call answered a placeholder: its real end is this summary.
-          if (/^Async agent launched/i.test(agent.call.result) && r.summary) agent.call.result = String(r.summary)
-          if (r.status === 'failed') agent.call.status = 'error'
-        }
+        agentBack(s, String(r.tool_use_id ?? ''), r.status === 'failed', '')
         return s
       }
       if (r.subtype === 'task_progress' || r.subtype === 'task_started') {
@@ -395,4 +393,26 @@ export function stepState(b: Extract<Block, { kind: 'step' }>): 'waitingOnYou' |
   if (b.work.some((w) => (w.kind === 'tools' && w.calls.some((c) => c.status === 'running')) || (w.kind === 'agent' && w.call.status === 'running')))
     return 'active'
   return 'done'
+}
+
+/**
+ * A subagent that worked in the background came back (Theo, 2026-10-21): its block stops working and takes its report
+ * — its call answered only a placeholder when it was moved —, and a line says it in the thread at that point, once.
+ */
+function agentBack(s: ChatState, callId: string, failed: boolean, report: string): void {
+  const agent = s.agents.get(callId)
+  if (!agent) return
+  // Only one that went on in the background has something to say here: a foreground one answered its call.
+  const moved = agent.working === true || /^Async agent launched/i.test(agent.call.result)
+  if (!moved) return
+  agent.working = false
+  if (report) agent.call.result = report
+  if (failed) agent.call.status = 'error'
+  const summary = report.split('\n').find((l) => l.trim()) ?? ''
+  const said = s.items.find((x): x is Extract<ChatItem, { kind: 'agentDone' }> => x.kind === 'agentDone' && x.callId === callId)
+  if (said) {
+    if (!said.summary && summary) said.summary = summary
+    return
+  }
+  s.items.push({ kind: 'agentDone', id: nextId(s), callId, name: String(agent.call.input.description ?? ''), summary, failed })
 }

@@ -22,6 +22,7 @@
  *   with the old process, without a notification.
  */
 
+import { readReply } from './reply.js'
 import { t } from './i18n/index.js'
 
 export type EventKind =
@@ -290,8 +291,8 @@ function answerOf(r: unknown, content: unknown): string {
   if (o.answers && typeof o.answers === 'object' && !Array.isArray(o.answers))
     return Object.values(o.answers as Record<string, unknown>).map(String).join(' · ')
   const t = textOf(content) || textOf(r)
-  const lines = [...t.matchAll(/^\s*R[ée]ponse\s*:\s*(.+)$/gim)].map((m) => m[1].trim())
-  return lines.length > 0 ? lines.join(' · ') : firstLine(t)
+  const lines = readReply(t)
+  return lines.length > 0 ? lines.map((x) => x.replace(/\s*\n\s*/g, ' ')).join(' · ') : firstLine(t)
 }
 
 /**

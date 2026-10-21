@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
-import { ToolButtons } from './Tools'
 import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rocket, Rows3, Trash2 } from '@/components/design/icons'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
@@ -284,7 +283,6 @@ export default function Tickets({
           {t('tickets.newTicket')}
           <Shortcut keys="⌘N" className="ml-0.5" />
         </Button>
-        <ToolButtons />
       </div>
 
       {/* Empty, the list says so; the board stays drawn, its columns empty: its shape is the point. */}

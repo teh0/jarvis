@@ -275,19 +275,15 @@ export default function TicketCapture({
   /** Open a view, or show it where it is: told as a story, a document in its middle tabs, a tool in the area. */
   const show = (v: View): void => {
     // Its documents are blocks of the tool area, like its tools (TicketStory).
-    if (story && id) return tools.reveal(v)
+    if (id) return tools.reveal(v)
     setDisp((d) => openView(d, v))
   }
-  // A ticket is told as a story (TicketStory, Theo 2026-10-17), its side views in the tool area every
-  // screen shares (Theo, 2026-10-17: one frame everywhere); the bench stays mounted under it for its
-  // session's terminals. `drawer`: the file open in the story's middle.
-  const story = true
+  // A ticket is its page (TicketStory), its documents and tools blocks of the tool area every screen shares;
+  // the bench stays mounted under it, hidden, for its session (TicketChat starts it) — and alone for a ticket
+  // not created yet.
   const tools = useTools()
-  const [drawer, setDrawer] = useState<string | null>(null)
-  const drawerRef = useRef(drawer)
-  drawerRef.current = drawer
-  const storyRef = useRef(story)
-  storyRef.current = story
+  // Where its page puts its progress, in this bar (TicketStory).
+  const [progressSlot, setProgressSlot] = useState<HTMLElement | null>(null)
   /** A tab or an icon is being dragged: the panes become targets. */
   const [dragging, setDragging] = useState(false)
   // The work area too short (session enlarged): the dock tightens.
@@ -381,18 +377,6 @@ export default function TicketCapture({
   const [answers, setAnswers] = useState<Record<string, Record<number, string>>>({})
   // The question open right now: its turn and its index.
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
-  // A question that arrives opens by itself, once: the session is waiting on you, no need to look
-  // for the button. Closed with « Plus tard », it stays closed until the next question.
-  const shownAsks = useRef(new Set<string>())
-  useEffect(() => {
-    // Around the conversation, the question is in it: no window over it (Theo, 2026-10-17).
-    if (openAsk || story) return
-    const fresh = asks.find((a) => !shownAsks.current.has(a.qid))
-    if (!fresh) return
-    shownAsks.current.add(fresh.qid)
-    const i = fresh.questions.findIndex((_, k) => !(answers[fresh.qid] ?? {})[k])
-    setOpenAsk({ qid: fresh.qid, i: Math.max(0, i) })
-  }, [asks, openAsk, answers, story])
   // The session shows and hides. Visible by default: it is the one working.
   // But when reading a plan you don't need it, and it took half the screen
   // even when nothing was running.
@@ -418,12 +402,9 @@ export default function TicketCapture({
   // calling phase_done, and the screen follows.
   const [phase, setPhase] = useState<TicketPhase>(onResume.phase === 'raw' ? 'raw' : 'ready')
   // The ticket read: until then the page shows nothing of it — not an empty ticket replaced half a second later
-  // (Theo, 2026-10-21: « à l'ouverture l'affichage est très brut »). A read that never answers doesn't hide it for long.
-  const [loaded, setLoaded] = useState(false)
-  useEffect(() => {
-    const timer = setTimeout(() => setLoaded(true), 900)
-    return () => clearTimeout(timer)
-  }, [])
+  // (Theo, 2026-10-21: « à l'ouverture l'affichage est très brut »). Shown once its row answers, or fails to: never
+  // hidden for good. No ticket yet (one being created): nothing to wait for.
+  const [loaded, setLoaded] = useState(!onResume.id)
   // What the atelier just wrote, so it does not wake up on its own echo.
   const ours = useRef('')
 
@@ -437,8 +418,10 @@ export default function TicketCapture({
       setAsks(d.asks)
       setId(ticketId)
       // A reopened ticket finds its worktree again: it is in the database, not the screen.
-      void window.atelier.ticket(ticketId).then((t) => {
-        if (alive) setLoaded(true)
+      void window.atelier
+        .ticket(ticketId)
+        .finally(() => alive && setLoaded(true))
+        .then((t) => {
         if (!alive || !t) return
         // The title typed at creation lives in the database, not in the ticket
         // body — which is empty until the cleanup has written. Without this,
@@ -455,6 +438,7 @@ export default function TicketCapture({
         // nothing seems to happen.
         if (t.request.trim() !== '') setStarted(true)
       })
+        .catch(() => undefined)
       // A ticket carried by its session opens on it: that is the one working.
       const steps = await window.atelier.ticketSessions(ticketId)
       if (!alive) return
@@ -481,7 +465,7 @@ export default function TicketCapture({
       const ok = await window.atelier.canResumeSession(past.id)
       if (alive && ok) setStarted(true)
     }
-    void openPanel(onResume.id)
+    void openPanel(onResume.id).catch(() => alive && setLoaded(true))
     return () => {
       alive = false
     }
@@ -991,13 +975,6 @@ export default function TicketCapture({
     (demoFacts?.state === 'passed' || !hasDemo || readyUntested)
   // Ready to ship: the PR's preview opens by itself, once per ticket — the button in the header
   // was easy to miss once every step was ticked.
-  const shippableShown = useRef(new Set<string>())
-  useEffect(() => {
-    // Around the conversation, the card at the side says it and holds the button: no window over it.
-    if (!canShip || !id || story || shippableShown.current.has(id)) return
-    shippableShown.current.add(id)
-    setPrDialogOpen(true)
-  }, [canShip, id, story])
   const prButton = (
     <Button size="sm" className="h-7" onClick={() => setPrDialogOpen(true)} title={t('ticketCapture.pr.buttonTitle')}>
       <GitPullRequest className="size-3.5" />
@@ -1088,9 +1065,9 @@ export default function TicketCapture({
             </Button>
           )}
           {canLaunch && launchButton}
-          {canShip && !(id && story) && prButton}
+          {canShip && !id && prButton}
           {canStop && !sessionBlockShown && stopButton(workPhase)}
-          {hasTabs && !(id && story) && (
+          {hasTabs && !id && (
             <Button
               size="sm"
               variant="ghost"
@@ -1103,7 +1080,7 @@ export default function TicketCapture({
             </Button>
           )}
           {/* Where it stands, put here by its page (TicketStory). */}
-          <div id="ticket-progress" className="flex min-w-0 items-center" />
+          <div ref={setProgressSlot} className="flex min-w-0 items-center" />
           {workDir && <OpenMenu path={workDir} />}
           <ToolAddInHeader />
         </div>
@@ -1287,13 +1264,10 @@ export default function TicketCapture({
         show(DOCUMENTS[Number(e.code.slice(5)) - 1])
         return
       }
-      if (e.key === 'Escape') {
-        if (drawerRef.current) setDrawer(null)
-        else leave()
-      }
+      if (e.key === 'Escape') leave()
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
         e.preventDefault()
-        if (!storyRef.current) toggleSession()
+        toggleSession()
       }
     }
     window.addEventListener('keydown', onKey)
@@ -1329,7 +1303,6 @@ export default function TicketCapture({
       {/* The head every panel has (panel.tsx): the ticket says what it is, written by me, yours to correct. */}
       {tab === 'ticket' && body.trim() !== '' && (
         <PanelHead
-          state={isBusy(CLEANUP) ? 'active' : 'done'}
           title={isBusy(CLEANUP) ? t('ticketCapture.reading.cleaningUp') : t('ticketCapture.reading.head')}
           meta={<span>{t('ticketCapture.reading.headMeta')}</span>}
         />
@@ -1737,7 +1710,7 @@ export default function TicketCapture({
       <div className={cn('relative z-10 flex min-h-0 min-w-0 flex-1 flex-col transition-opacity duration-200 ease-out', loaded ? 'opacity-100' : 'opacity-0')}>
         {headerBar}
         {/* The ticket page says it in its « À toi » box and its path (Theo, 2026-10-19: no banner over it). */}
-        {id && story && (
+        {id && (
           <TicketStory
             chatKey={keyOf(TICKET)}
             project={project?.path ?? ''}
@@ -1745,7 +1718,6 @@ export default function TicketCapture({
             folder={id}
             ask={turn ?? null}
             chapters={ticketThread.chapters}
-            now={ticketThread.now}
             life={questTop?.life ? { state: questTop.life.state ?? '', note: questTop.life.note ?? '', at: questTop.life.at ?? null } : null}
             plan={routePlan}
             shipped={released}
@@ -1755,15 +1727,13 @@ export default function TicketCapture({
             releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
             pr={pr && pr.state !== 'MERGED' ? { number: pr.number, url: pr.url } : null}
-            drawer={drawer}
-            onDrawer={setDrawer}
-            firstView={onResume.view}
             tools={[
               ...(['ticket', 'plan', 'demo'] as const).map((v) => ({ id: v as string, name: viewDef(v).name, Icon: viewDef(v).Icon })),
               ...(designs.length ? [{ id: 'figma', name: viewDef('figma').name, Icon: viewDef('figma').Icon }] : []),
               ...previews.map((a) => ({ id: `view:${a.id}`, name: viewDef(`view:${a.id}` as View).name, Icon: viewDef(`view:${a.id}` as View).Icon, device: isDevice(a) })),
             ]}
             contentOf={(v) => viewContent(v as View)}
+            progressSlot={progressSlot}
             conversation={
               // Opening the ticket resumes its session, as the bench did: a restart of Jarvis closed it.
               (isAlive(TICKET) || hasTicketSession) && ticketMode === 'chat' ? (
@@ -1786,7 +1756,7 @@ export default function TicketCapture({
           />
         )}
         {/* The bench, kept mounted under the story: its session's chat and terminals live in it. */}
-        <div className={cn('flex min-h-0 flex-1 flex-col', id && story && 'hidden')}>
+        <div className={cn('flex min-h-0 flex-1 flex-col', id && 'hidden')}>
         <ResizablePanelGroup
           orientation={sideBySide ? 'horizontal' : 'vertical'}
           /* The key forces a remount when the axis changes: otherwise the
@@ -2047,23 +2017,6 @@ export default function TicketCapture({
                         )}
                       </div>
                     )}
-                    {id && !story && terminalShown && sessionTab === TICKET && ticketMode === 'chat' && (
-                      <TicketChat
-                        key={`chat:${restartCount}`}
-                        id={id}
-                        chatKey={keyOf(TICKET)}
-                        project={project?.path ?? ''}
-                        cwd={workDir}
-                        slug={project?.slug ?? ''}
-                        type={onResume.type}
-                        ask={turn ?? null}
-                        onSession={rememberSession}
-                        onOpenInside={(u) => {
-                          setBrowserAddress(u)
-                          show('browser')
-                        }}
-                      />
-                    )}
                     {id && terminalShown && !(sessionTab === TICKET && ticketMode !== 'terminal') && (
                       <div className="h-full">
                         <Terminal
@@ -2094,7 +2047,7 @@ export default function TicketCapture({
         </div>
       </div>
 
-      {sideBySide && !(id && story) && propertiesPanel}
+      {sideBySide && !id && propertiesPanel}
 
       {/* One question, alone, with all the room. Keeping an answer opens the
           next one in the turn: you answer in one go. */}

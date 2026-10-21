@@ -382,7 +382,6 @@
   "toolArea": {
     "browser": "Navigateur",
     "simulator": "Simulateur",
-    "open": "Ouvrir la zone d’outils",
     "close": "Fermer la zone d’outils",
     "widen": "Agrandir",
     "narrow": "Remettre à sa largeur",
@@ -469,8 +468,6 @@
     "failed": "Échouée",
     "running": "En cours",
     "stop": "Arrêter",
-    "session": "Session",
-    "closed": "close",
     "headDone_one": "Livrée : {{count}} ticket en production",
     "headDone_other": "Livrée : {{count}} tickets en production",
     "tickets_one": "{{count}} ticket",
@@ -478,7 +475,6 @@
     "recapHead": "Ce qui est parti, et ce qu'il te reste à faire",
     "resumePlaceholder": "La livraison est close. Écris pour reprendre sa session…",
     "sessionClosed": "La session est close.",
-    "resume": "Reprendre la session",
     "history": "Livraisons",
     "noHistory": "Aucune livraison pour l’instant.",
     "historyHint": "Elles partent de la page Tickets, colonne « À livrer ». Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait.",
@@ -502,28 +498,21 @@
     "branchPending": "Pas encore créée",
     "prPending": "Pas encore ouverte",
     "yourMerge": "À toi : fusionne-la",
-    "mergeHint": "En merge commit, jamais en squash.",
     "openPr": "Ouvrir la PR",
     "prMerged": "Fusionnée",
     "unchanged": "Inchangée",
     "noParts": "Les parties apparaissent quand la session a fait son plan.",
     "shipped": "Livrée",
     "shippedLine": "En ligne depuis {{time}} · {{tickets}} · {{duration}}",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
     "releaseNotes": "Notes de version",
     "copy": "Copier",
     "copied": "Copié",
     "failedTitle": "Livraison échouée",
     "tabs": {
-      "journey": "Trajet",
       "tickets": "Tickets",
-      "changes": "Modifs",
-      "recap": "Récap",
-      "session": "Session"
+      "recap": "Récap"
     },
     "shippedTickets": "Tickets livrés",
-    "noPr": "Pas encore de PR de release : les modifs apparaissent quand la session l'a ouverte.",
     "noJourney": "Cette livraison date d'avant le schéma : sa session n'a pas déclaré son avancée. Ses tickets et ses modifs sont dans leurs onglets.",
     "noRecap": "La session écrit le récap à la fin de la livraison."
   },
@@ -930,7 +919,11 @@
     "local": "non commités",
     "nothingLocal": "Rien de modifié en local : tout est commité.",
     "live": "En direct",
-    "touch": { "U": "créé", "M": "modifié", "D": "supprimé" },
+    "touch": {
+      "U": "créé",
+      "M": "modifié",
+      "D": "supprimé"
+    },
     "copyHash": "Copier le hash complet",
     "count_one": "{{count}} fichier modifié",
     "count_other": "{{count}} fichiers modifiés",
@@ -958,24 +951,31 @@
     "view": "Affichage du plan",
     "asText": "Texte",
     "brief": "Le brief",
-    "task": "Tâche {{n}}",
     "state": {
       "todo": "À faire",
-      "inProgress": "En cours",
       "done": "Faite"
     },
     "blockedBy": "Après : {{tasks}}",
     "builder": "Pour l'implémenteur",
     "writing": "Le plan s’écrit…"
   },
-  "code": { "copy": "Copier", "copied": "Copié", "plain": "texte" },
+  "code": {
+    "copy": "Copier",
+    "copied": "Copié",
+    "plain": "texte"
+  },
   "demo": {
     "v3": {
-      "passed_one": "{{count}} étape validée", "passed_other": "{{count}} étapes validées",
-      "passedAi_one": "La démo IA a validé {{count}} étape", "passedAi_other": "La démo IA a validé {{count}} étapes",
-      "waiting_one": "{{count}} t'attend", "waiting_other": "{{count}} t'attendent",
-      "failed_one": "{{count}} en échec", "failed_other": "{{count}} en échec",
-      "allPassed_one": "validée", "allPassed_other": "tout validé ({{count}})",
+      "passed_one": "{{count}} étape validée",
+      "passed_other": "{{count}} étapes validées",
+      "passedAi_one": "La démo IA a validé {{count}} étape",
+      "passedAi_other": "La démo IA a validé {{count}} étapes",
+      "waiting_one": "{{count}} t'attend",
+      "waiting_other": "{{count}} t'attendent",
+      "failed_one": "{{count}} en échec",
+      "failed_other": "{{count}} en échec",
+      "allPassed_one": "validée",
+      "allPassed_other": "tout validé ({{count}})",
       "elsewhere": "Ailleurs"
     },
     "attemptState": {
@@ -990,25 +990,14 @@
       "todo": "À faire",
       "ok": "Vérifiée"
     },
-    "reading": "Lecture de la démo…",
     "live": "Ce que fait Jarvis",
-    "run": {
-      "failed_one": "{{count}} échouée",
-      "failed_other": "{{count}} échouées",
-      "filter": { "all": "Tout", "todo": "À voir", "failed": "Échouées" }
-    },
     "toTest": {
       "aiDemo": "Lancer la démo IA",
       "send": "Envoyer le résultat",
       "approve": "Valider",
-      "approveTitle": "La démo IA est passée : tu l'acceptes telle qu'elle a été jouée, sans recocher ses étapes",
       "works": "Ça marche",
       "broken": "Ça ne marche pas",
       "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",
-      "before": "Avant de tester — la session",
-      "stepOf": "Étape {{n}} sur {{total}}",
-      "allDone": "Toutes les étapes sont cochées",
-      "step": "Étape {{n}}",
       "do": "Fais",
       "see": "Tu dois voir",
       "left": "{{left}} à cocher"
@@ -1020,18 +1009,11 @@
       "reply": "après ta réponse",
       "session": "demandée dans la session"
     },
-    "why": "Pourquoi",
-    "yourMove": "À faire de ton côté",
-    "scenario": "Le scénario",
-    "gesture": "Geste",
-    "hasScreenshot": "Capture",
     "none": "Pas encore de démo. La session écrit le scénario de test avant de te passer le ticket.",
     "step": "Étape {{n}} · {{action}}",
     "screenshotAlt": "Capture de l'étape {{n}}",
     "attempt": "Tentative {{n}}",
-    "finishedAt": "finie {{date}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
-    "expected": "Attendu",
     "seen": "Vu",
     "enlarge": "Agrandir la capture",
     "progress": {
@@ -1197,7 +1179,7 @@
     },
     "interview": "L'entretien de mise en place",
     "interviewLead": "Maquette qui joue toute seule, avant de toucher au vrai tunnel : à gauche l'entretien comme une conversation (la question de Jarvis mot à mot, ta réponse, une question à choix avec ses cartes de logos sans fenêtre par-dessus) ; à droite le résumé de chaque phase (celle en cours ouverte, les finies repliées) ; en bas les chapitres comme une carte de niveaux ; derrière, le terrain qui prend la forme de chaque question.",
-    "frame": "Le cadre",
+    "frame": "Ce qui est au point (l'étape en cours) : la carte, et une lueur qui en fait le tour quand Jarvis réfléchit",
     "frameLead": "Maquette « entre-deux », avant de toucher au vrai cadre : des panneaux en verre qui flottent, chacun titré dans son cadre avec son icône et des petites croix à ses coins ; la barre latérale avec ses icônes, ses noms et les logos des projets ; des champs encadrés, leur nom dans leur cadre ; le logo de Jarvis et du projet en haut ; la barre d'état en bas.",
     "foundations": "Fondations",
     "surfaces": "Les quatre fonds",
@@ -1211,7 +1193,6 @@
     "living": "Le vivant",
     "seed": "Semer",
     "busy": "Au travail",
-    "frame": "Ce qui est au point (l'étape en cours) : la carte, et une lueur qui en fait le tour quand Jarvis réfléchit",
     "frameTitle": "Au repos",
     "frameThinking": "Jarvis réfléchit",
     "frameText": "La carte de Jarvis, à angles droits.",
@@ -1476,54 +1457,46 @@
     "unchanged_other": "{{count}} lignes inchangées"
   },
   "ticketStory": {
-    "request": "La demande",
-    "noRequest": "La demande est en train d'être mise au propre.",
-    "readAll": "Lire la demande",
-    "tasksDone": "{{done}} tâches sur {{total}}",
-    "write": "Écrire à Jarvis",
-    "workingOn": "Jarvis travaille sur l'étape {{phase}}.",
-    "toBench": "Revenir à l'établi",
-    "toStory": "Essayer le fil",
     "progress": "Progression",
-    "helpersDone_one": "1 sous-agent terminé",
-    "helpersDone_other": "{{count}} sous-agents terminés",
     "v2": {
       "inProd": "en prod",
       "merged": "fusionnée",
       "see": "Voir",
-      "now": "Maintenant",
-      "chat": "Échanger avec Jarvis",
-      "cut": "arrêté avec la session",
-      "question": "Jarvis te pose une question",
-      "live": { "plan": "Le plan, en direct", "planEmpty": "Le plan s'écrit : ses tâches apparaissent ici au fur et à mesure.", "planNext": "Quand il sera prêt, tu valideras le découpage ici.", "planReady": "Le plan, prêt", "waitingFirst": "En attente de la première modification…", "deleted": "Ce fichier vient d'être supprimé.", "terminal": "Terminal", "following": "En direct", "backToLive": "Revenir au direct", "noCommand": "Aucune commande lancée pour l'instant.", "files": "Le code, en direct", "demo": "Le test, en direct" },
-      "director": { "running": "En cours…", "testsPassed": "{{count}} tests réussis", "testsFailed": "{{failed}} en échec, {{passed}} réussis", "errors": "{{count}} erreurs", "built": "Compilation réussie", "buildFailed": "Échec de la compilation", "failed": "Échec", "done": "Terminé" },
+      "director": {
+        "running": "En cours…",
+        "testsPassed": "{{count}} tests réussis",
+        "testsFailed": "{{failed}} en échec, {{passed}} réussis",
+        "errors": "{{count}} erreurs",
+        "built": "Compilation réussie",
+        "buildFailed": "Échec de la compilation",
+        "failed": "Échec",
+        "done": "Terminé"
+      },
       "resume": "Reprendre",
       "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
       "more": "Lire la suite",
       "less": "Replier",
-      "follow": "Suivre l'étape en cours",
-      "playAi": "Tester avec l'IA",
-      "playMe": "Je teste moi-même",
       "box": {
         "toPlay": "À toi : le ticket est à tester",
-        "toPlayBelow": "Teste-le ci-dessous : avec l'IA, ou toi-même étape par étape.",
         "demoPassed": "À toi : la démo IA est passée, valide-la",
         "demoFailed": "La démo a échoué",
         "demoBlocked": "La démo est bloquée",
-        "waiting": "À toi : la session t'attend",
-        "interrupted": "Ma session a été coupée : j'ai redémarré pendant que je travaillais",
         "ship": "À toi : prêt pour la PR"
-      },
-      "docs": { "ticket": "Ticket", "plan": "Plan", "changes": "Modifs", "demo": "Démo" }
+      }
     },
-    "v4": { "stage": { "ticket": "Cadrage", "plan": "Plan", "implement": "Code", "review": "Relecture", "demo": "Démo", "pr": "PR" }, "task": "tâche {{n}} sur {{total}}", "progress": "Progression" },
-    "v3": { "task": "Tâche {{n}}", "where": "palier {{n}} sur {{of}} · {{name}}", "asking": "J'ai besoin de toi pour continuer.", "test": "Test {{n}}", "wholeTest": "Tout le test", "taskSteps": "Étapes de la tâche · {{done}} sur {{total}}", "of": "{{label}} sur {{total}}", "now": { "running": "Je lance {{what}}", "writing": "J'écris {{what}}", "reading": "Je lis {{what}}" } },
+    "v4": {
+      "stage": {
+        "ticket": "Cadrage",
+        "plan": "Plan",
+        "implement": "Code",
+        "review": "Relecture",
+        "demo": "Démo",
+        "pr": "PR"
+      },
+      "task": "tâche {{n}} sur {{total}}",
+      "progress": "Progression"
+    },
     "outcome": {
-      "plan_one": "{{count}} tâche",
-      "plan_other": "{{count}} tâches",
-      "accepted": "acceptée",
-      "to_fix": "à corriger",
-      "to_rule": "à trancher par toi",
       "demo_none": "à tester",
       "demo_toTest": "à tester",
       "demo_running": "en cours",
@@ -1533,22 +1506,6 @@
     }
   },
   "ticketStage": {
-    "toTestEyebrow": "À toi",
-    "shippedEyebrow": "Livré",
-    "shipped": "Le ticket est en prod.",
-    "toTest": "Prêt à tester.",
-    "openDemo": "Ouvrir la démo",
-    "releaseNote": "Pour la mise en prod",
-    "now": {
-      "shipped": { "eyebrow": "Livré", "title": "Le ticket est en prod." },
-      "merged": { "eyebrow": "Fusionné", "title": "Il part en prod avec la prochaine livraison." },
-      "pr": { "eyebrow": "En revue", "title": "La PR #{{n}} est ouverte.", "open": "Voir la PR" },
-      "ship": { "eyebrow": "À toi", "title": "Prêt pour la PR." },
-      "toTest": { "eyebrow": "À toi", "title": "Prêt à tester." }
-    },
-    "idle": "La session se prépare…",
-    "layoutJarvis": "Vue Jarvis",
-    "layoutBench": "Vue détaillée",
     "see": {
       "plan": "Voir le plan",
       "implement": "Voir le plan",
@@ -1568,9 +1525,8 @@
     "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
     "keys": "↵ envoyer · ⇧↵ nouvelle ligne",
     "scene": {
-      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui\u202f?",
+      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui ?",
       "asks": "J'ai une question pour toi",
-      "answerThere": "Il attend ta réponse, à droite",
       "reply": "Répondre",
       "position": "{{position}} sur {{total}}"
     },
@@ -1589,9 +1545,7 @@
     "compacted": "La conversation a été résumée pour continuer.",
     "todos": "Tâches",
     "agentResult": "Son compte rendu",
-    "output": "Sortie",
     "noOutput": "Rien en sortie.",
-    "answer": "Ta réponse",
     "asked": "Je t'ai demandé",
     "youAnswered": "Toi :",
     "agentEarlier_one": "Voir l'étape précédente",
@@ -1600,7 +1554,6 @@
     "agentFailed": "{{name}} : en échec",
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
-    "youSaid": "Toi :",
     "youAsked": "Ta demande",
     "cut": "Ma session a été coupée : j'ai redémarré pendant que je travaillais",
     "placeholderCut": "Je reprends où j'en étais, ou dis-moi autre chose…",
@@ -1675,9 +1628,7 @@
     "agentTools_one": "{{count}} outil",
     "agentTools_other": "{{count}} outils",
     "agentStarting": "Démarre…",
-    "agentInProgress": "Son travail est dans Progression",
     "agentBrief": "Sa consigne",
-    "askElsewhere": "Question en cours : réponds-y au centre.", "askWaiting": "Je t'ai posé une question", "askReopen": "Répondre",
     "pending": "En attente : Jarvis le lira après son action en cours.",
     "interruptToSay": "L'interrompre pour le lui dire maintenant",
     "remembered": "Mémorisé :",
@@ -1864,8 +1815,7 @@
       "newName": "Nom du dossier",
       "create": "Créer"
     }
-  }
-,
+  },
   "factory": {
     "inside": "Dans l'usine",
     "canEnter": "Peuvent entrer",

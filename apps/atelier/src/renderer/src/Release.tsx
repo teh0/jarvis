@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolAddInHeader, ToolPortal, useStageBlocks, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
 import { SessionCut } from './ChatThread'
 import { PanelHead } from '@/components/design/panel'
 import type { Ask, TicketRow } from '../../shared/entities'
@@ -82,27 +82,10 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
-  // Its blocks follow its state, as a ticket's (TicketStory): running, its progress and its drawing; over, its
-  // recap. Once known and steady; closed or added after, your choice holds until it changes state.
-  const stateKey = l ? (l.state === 'running' ? 'running' : l.progress.recap ? 'recap' : 'over') : ''
-  useEffect(() => {
-    if (!stateKey || tools.scope !== scope) return
-    const timer = setTimeout(() => {
-      const key = `atelier.releaseStage.${id}`
-      let was = ''
-      try {
-        was = localStorage.getItem(key) ?? ''
-        localStorage.setItem(key, stateKey)
-      } catch {
-        /* not kept */
-      }
-      // The progress is the drawing: it opens wide, the way to production readable at a glance.
-      if (was !== stateKey)
-        tools.showOnly(stateKey === 'recap' ? ['progress', 'recap'] : ['progress'], Math.round(Math.min(1000, window.innerWidth * 0.55)))
-    }, 400)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stateKey, tools.scope])
+  // Its blocks follow its state, as a ticket's (Tools' useStageBlocks): its progress — the drawing —, wide; over, its
+  // recap beside it.
+  const stateKey = l ? (l.state === 'running' ? 'running' : l.progress.recap ? 'recap' : 'over') : null
+  useStageBlocks(stateKey, stateKey === 'recap' ? ['progress', 'recap'] : ['progress'], Math.round(Math.min(1000, window.innerWidth * 0.55)))
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -295,7 +278,6 @@ function Progress({ l, waiting, count, drawing }: { l: ReleaseView; waiting: boo
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHead
-        state={l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : waiting ? 'waitingOnYou' : 'active'}
         title={l.state === 'done' ? t('releaseView.headDone', { count }) : l.state === 'failed' ? t('releaseView.failed') : now ? now.label : t('releaseView.running')}
         parts={[
           { n: done, tone: 'done' },
@@ -613,7 +595,7 @@ function Recap({ text, part }: { text: string; part: string }): React.JSX.Elemen
   }, [part, text])
   return (
     <div ref={box} className="min-h-0 flex-1 overflow-auto">
-      <PanelHead state="done" title={t('releaseView.recapHead')} />
+      <PanelHead title={t('releaseView.recapHead')} />
       <div className="mesure px-4 py-4">
         <Prose text={text} />
       </div>
@@ -795,7 +777,7 @@ function TicketList({
 }): React.JSX.Element {
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <PanelHead state="done" title={t('releaseView.tickets', { count: tickets.length })} />
+      <PanelHead title={t('releaseView.tickets', { count: tickets.length })} />
       <div className="px-4 py-4">
       <RowGroup>
         {tickets.map((ticket) => (

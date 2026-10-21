@@ -12,7 +12,7 @@ import { t } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 /** A task to show when the plan opens (a click on its landing, on a ticket's page): scrolled to, opened, lit once. */
-export const PlanFocus = createContext<number | null>(null)
+export const PlanFocus = createContext<{ n: number; at: number } | null>(null)
 
 /** Markdown at the document's typography (`.doc`). */
 function Md({ text, className }: { text: string; className?: string }): React.JSX.Element {
@@ -56,14 +56,21 @@ export default function PlanView({
     const timer = setTimeout(() => setJustDone(new Set()), 1000)
     return () => clearTimeout(timer)
   }, [text])
-  // The task asked for: the list, opened on it, scrolled to it once the panel has slid in.
+  // The task asked for: the list, opened on it, scrolled to it, lit a moment — each time it's asked (`at`), the same
+  // task again included.
+  const [lit, setLit] = useState<number | null>(null)
   useEffect(() => {
-    if (focus === null) return
+    if (!focus) return
     setMode('tasks')
-    setOpen((o) => ({ ...o, [focus]: true }))
-    const timer = setTimeout(() => window.document.getElementById(`plan-task-${focus}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)
-    return () => clearTimeout(timer)
-  }, [focus])
+    setOpen((o) => ({ ...o, [focus.n]: true }))
+    setLit(focus.n)
+    const scroll = setTimeout(() => window.document.getElementById(`plan-task-${focus.n}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250)
+    const off = setTimeout(() => setLit(null), 1600)
+    return () => {
+      clearTimeout(scroll)
+      clearTimeout(off)
+    }
+  }, [focus?.at])
   if (plan.tasks.length === 0)
     return (
       <>
@@ -79,7 +86,6 @@ export default function PlanView({
     <div className="flex flex-col">
       {/* The head every panel has (PanelHead): where it stands, one bar, the view. */}
       <PanelHead
-        state={done === plan.tasks.length ? 'done' : 'active'}
         title={done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
         action={
           <Segments
@@ -110,7 +116,7 @@ export default function PlanView({
                 key={x.n}
                 x={x}
                 current={i === current}
-                glow={justDone.has(x.n) || x.n === focus}
+                glow={justDone.has(x.n) || x.n === lit}
                 open={open[x.n] ?? x.state !== 'done'}
                 toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? x.state !== 'done') }))}
               />

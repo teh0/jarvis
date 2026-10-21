@@ -14,7 +14,7 @@ export function phasesOf(chapters: Chapter[]): { step: PhaseStep; label: string;
   const last = reached.reduce((n, l, k) => (l.length ? k : n), -1)
   return PHASES.map((p, k) => {
     const mine = reached[k]
-    const active = mine.some((c) => c.inProgress) || (k === last && !chapters.some((c) => c.inProgress) && false)
+    const active = mine.some((c) => c.inProgress)
     return {
       step: p.step,
       label: p.label,

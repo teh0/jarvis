@@ -17,7 +17,7 @@ import ChatThread from './ChatThread'
 import Shade, { ShadeLayer, useMotif } from './Shade'
 import { TicketLine } from './Release'
 import { dollars } from './SessionUsage'
-import { ToolButtons, ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolPortal, useTools, useToolScope, useToolViews } from './Tools'
 import { journeysOf, managerLine, type Journey, type JourneyState } from './lib/factoryMap'
 
 type FactoryView = Awaited<ReturnType<typeof window.atelier.factory.list>>[number]
@@ -313,7 +313,6 @@ function FactoryProject({
             {t('factory.stop')}
           </Button>
         )}
-        <ToolButtons />
       </div>
 
       {/* The site manager's latest session: a fresh one at each wake; asleep, its last one, to read. */}

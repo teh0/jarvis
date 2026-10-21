@@ -176,3 +176,25 @@ describe('the thread in steps', () => {
     ])
   })
 })
+
+describe('a subagent moved to the background', () => {
+  const call = { type: 'assistant', uuid: 'a1', message: { content: [{ type: 'tool_use', id: 'agent1', name: 'Agent', input: { description: 'Relire le code' } }] } }
+  const placeholder = { type: 'user', uuid: 'u1', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Async agent launched successfully.' }] } }
+  const back = {
+    type: 'user',
+    uuid: 'u2',
+    message: { content: '<task-notification>\n<task-id>t1</task-id>\n<tool-use-id>agent1</tool-use-id>\n<status>completed</status>\n<summary>done</summary>\n<result>Trois remarques, aucune bloquante.</result>\n</task-notification>' },
+  }
+  it('takes its report from the transcript, and says it came back once', () => {
+    const s = chatOf([call, placeholder, back, back])
+    const agent = s.items.find((x) => x.kind === 'agent')
+    expect(agent?.kind === 'agent' && agent.call.result).toBe('Trois remarques, aucune bloquante.')
+    expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(1)
+    expect(s.items.some((x) => x.kind === 'you')).toBe(false)
+  })
+  it('a subagent waited for in the foreground gets no « back » line', () => {
+    const answered = { type: 'user', uuid: 'u3', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Fini.' }] } }
+    const s = chatOf([call, answered, { type: 'system', subtype: 'task_notification', tool_use_id: 'agent1', status: 'completed' }])
+    expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(0)
+  })
+})

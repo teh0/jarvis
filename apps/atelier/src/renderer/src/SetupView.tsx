@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GitCompare, ListTodo, MessagesSquare, RotateCcw, X, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolButtons, ToolChanges, ToolPortal, ToolViews, useTools, useToolScope } from './Tools'
+import { ToolChanges, ToolPortal, ToolViews, useTools, useToolScope } from './Tools'
 import type { Ask } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import type { ChatItem } from '../../shared/chat'
@@ -10,7 +10,8 @@ import { t } from '../../shared/i18n'
 import { StateIcon } from '@/components/design/state'
 import { Frame } from '@/components/design/frame'
 import { Button } from '@/components/ui/button'
-import ChatThread, { Words, answerOf, targetOf, verbOf } from './ChatThread'
+import ChatThread, { Words, targetOf, verbOf } from './ChatThread'
+import { formatReply, readReply } from '../../shared/reply'
 import { Inline, questionParts, skippedAnswer, type AskQuestion } from './AskView'
 import SceneAsk from './SceneAsk'
 import { readable } from './LinkField'
@@ -131,7 +132,6 @@ export default function SetupView({
             {t('setupView.resume')}
           </Button>
         )}
-        <ToolButtons />
       </header>
 
       <div className="relative flex min-h-0 flex-1">
@@ -209,9 +209,8 @@ type Answered = { header: string; question: string; answer: string; box?: string
 function answersOf(items: ChatItem[]): Answered[] {
   return items.flatMap((i) => {
     if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
-    // An answer may run on several lines (named links): up to the blank line before the next question.
-    const said = [...i.call.result.matchAll(/R[ée]ponse\s*:\s*([\s\S]+?)(?=\n\s*\n|$)/g)].map((m) => m[1].trim())
-    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? answerOf(i.call.result) : '') }))
+    const said = readReply(i.call.result)
+    return i.questions.map((q, k) => ({ header: q.header, question: q.question, box: q.box, answer: said[k] ?? (i.questions.length === 1 ? i.call.result.trim() : '') }))
   })
 }
 
@@ -298,7 +297,7 @@ function Interview({
     const next = ask.questions.findIndex((_, k) => !all[k])
     if (next >= 0) return setI(next)
     // The round goes out whole, as everywhere.
-    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    const text = formatReply(ask.questions, all)
     void window.atelier.replyAsk(folder, ask.qid, text)
     onSent(ask.qid)
   }

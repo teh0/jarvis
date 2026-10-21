@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
+import { formatReply } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { AskView, skippedAnswer } from './AskView'
 import SceneAsk from './SceneAsk'
@@ -40,7 +41,7 @@ export default function QuestionCard({
     setAnswers(all)
     const next = ask.questions.findIndex((_, k) => !all[k])
     if (next >= 0) return setI(next)
-    const text = ask.questions.map((x, k) => `${x.header || `Q${k + 1}`} — ${x.question}\nRéponse : ${all[k]}`).join('\n\n')
+    const text = formatReply(ask.questions, all)
     void window.atelier.replyAsk(folderId, ask.qid, text).then(onSent)
   }
 
