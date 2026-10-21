@@ -200,7 +200,7 @@ export default function ChatThread({
             <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{shownStatus}</div>
           </div>
         )}
-        <Composer busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
+        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
       </>
       )}
       {session && (
@@ -1208,7 +1208,41 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }): React
   )
 }
 
+/**
+ * What you started writing in a conversation, kept while you go elsewhere (Theo, 2026-10-21: « je bascule sur un
+ * autre écran, je perds mon message »): per conversation, its text and files kept across a reload too, its images
+ * (too heavy to store) while Jarvis stays open.
+ */
+type Draft = { text: string; images: Pasted[]; files: { name: string; path: string }[] }
+const DRAFTS = 'jarvis.drafts'
+const drafts = new Map<string, Draft>()
+const storedDrafts = (): Record<string, Omit<Draft, 'images'>> => {
+  try {
+    return JSON.parse(localStorage.getItem(DRAFTS) ?? '{}') as Record<string, Omit<Draft, 'images'>>
+  } catch {
+    return {}
+  }
+}
+const draftOf = (key: string): Draft | null => {
+  const stored = storedDrafts()[key]
+  return drafts.get(key) ?? (stored ? { ...stored, images: [] } : null)
+}
+const keepDraft = (key: string, d: Draft): void => {
+  const empty = d.text.trim() === '' && d.images.length === 0 && d.files.length === 0
+  if (empty) drafts.delete(key)
+  else drafts.set(key, d)
+  try {
+    const all = storedDrafts()
+    if (empty || (d.text.trim() === '' && d.files.length === 0)) delete all[key]
+    else all[key] = { text: d.text, files: d.files }
+    localStorage.setItem(DRAFTS, JSON.stringify(all))
+  } catch {
+    /* private window: kept while Jarvis stays open */
+  }
+}
+
 function Composer({
+  draftKey,
   busy,
   onSend,
   onStop,
@@ -1216,6 +1250,8 @@ function Composer({
   scene = false,
   asking = false,
 }: {
+  /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
+  draftKey: string
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
@@ -1226,10 +1262,33 @@ function Composer({
   asking?: boolean
 }): React.JSX.Element {
   const cut = useContext(SessionCut)
-  const [text, setText] = useState('')
-  const [images, setImages] = useState<Pasted[]>([])
+  const [text, setText] = useState(() => draftOf(draftKey)?.text ?? '')
+  const [images, setImages] = useState<Pasted[]>(() => draftOf(draftKey)?.images ?? [])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
-  const [files, setFiles] = useState<{ name: string; path: string }[]>([])
+  const [files, setFiles] = useState<{ name: string; path: string }[]>(() => draftOf(draftKey)?.files ?? [])
+  // Another conversation: its own draft. One whose session wasn't known yet (written in the first instants, or a
+  // fresh discussion getting its id) brings what was written along.
+  const shownKey = useRef(draftKey)
+  useEffect(() => {
+    if (shownKey.current === draftKey) return
+    const from = shownKey.current
+    shownKey.current = draftKey
+    const d = draftOf(draftKey)
+    if (!d && from.endsWith(':')) return keepDraft(draftKey, { text, images, files })
+    setText(d?.text ?? '')
+    setImages(d?.images ?? [])
+    setFiles(d?.files ?? [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey])
+  // Kept as you write; the render that switched conversation still holds the old one's words, so it saves nothing.
+  const savedKey = useRef(draftKey)
+  useEffect(() => {
+    if (savedKey.current !== draftKey) {
+      savedKey.current = draftKey
+      return
+    }
+    keepDraft(draftKey, { text, images, files })
+  }, [text, images, files, draftKey])
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => box.current?.focus(), [])
