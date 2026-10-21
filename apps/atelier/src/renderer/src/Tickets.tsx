@@ -813,7 +813,8 @@ function TicketCard({ l }: { l: TicketLine }): React.JSX.Element {
       <span className="line-clamp-2 text-ui leading-[18px]">
         {ticket.title.trim() || <span className="text-muted-foreground">{t('tickets.untitled')}</span>}
       </span>
-      <div className="flex min-w-0 items-center gap-2.5">
+      {/* Two PRs and their checks don't hold on one line: the checks go under, never out of the card. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <TicketTypeLabel type={ticket.type} />
         {delivered(ticket) ? (
           <PrWord t={ticket} />
