@@ -29,8 +29,16 @@ export type ChangesSource = { cwd: string; range?: DiffRange; /** the project's 
 /** A page opened in the area itself: a web page, or a device's stream. */
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 /** A screen's area: its pages, the browser or device page in front, and the blocks shown, in order. */
-type Scope = { pages: Page[]; active: string | null; shown?: string[]; /** the screen's step its blocks were last set for (useStageBlocks) */ stage?: string }
-type Saved = { open: boolean; width: number; wide?: boolean; /** a width chosen (a drag, « Agrandir », a screen's own): no more sizing by itself */ manual?: boolean; scopes: Record<string, Scope> }
+type Scope = {
+  pages: Page[]
+  active: string | null
+  shown?: string[]
+  /** the screen's step its blocks were last set for (useStageBlocks) */
+  stage?: string
+  /** its area open: each screen its own — a tab opened in a ticket opened the area on every page (Theo, 2026-10-21) */
+  open?: boolean
+}
+type Saved = { width: number; wide?: boolean; /** a width chosen (a drag, « Agrandir », a screen's own): no more sizing by itself */ manual?: boolean; scopes: Record<string, Scope> }
 
 const KEY = 'jarvis.tools'
 const MIN = 320
@@ -49,7 +57,7 @@ const load = (): Saved => {
   } catch {
     /* private window: the default */
   }
-  return { open: false, width: OPENING, scopes: {} }
+  return { width: OPENING, scopes: {} }
 }
 /** The screens that add their tabs with a « + » (a discussion, a ticket, a release): no rail on them. */
 const withAdd = (scope: string): boolean => /^(discussion|ticket|release):/.test(scope)
@@ -154,7 +162,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   const shown = shownOf(here).filter((b) => blocks.includes(b) && (b !== 'browser' || here.pages.some((p) => p.kind === 'browser')) && (b !== 'device' || here.pages.some((p) => p.kind === 'device')))
   const active = here.active
   // Open, but nothing to show on this screen: it steps aside (the home has no side views).
-  const open = saved.open && shown.length > 0
+  const open = here.open === true && shown.length > 0
 
   // It opens narrow, whatever width it was dragged to last time (Theo, 2026-10-21: « pas aussi large à
   // l'ouverture »): the conversation keeps most of the room; a drag widens it for as long as it stays open.
@@ -173,9 +181,14 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
 
   const edit = useCallback(
     (s: string, f: (x: Scope) => Scope, open?: boolean): void =>
-      setSaved((x) => ({ ...x, open: open ?? x.open, scopes: { ...x.scopes, [s]: f(x.scopes[s] ?? { pages: [], active: null }) } })),
+      setSaved((x) => {
+        const c = x.scopes[s] ?? { pages: [], active: null }
+        return { ...x, scopes: { ...x.scopes, [s]: { ...f(c), open: open ?? c.open } } }
+      }),
     [],
   )
+  // This screen's area, opened or closed.
+  const opened = (x: Saved, v: boolean): Saved => ({ ...x, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), open: v } } })
   // A block added at the end; four at most, the oldest giving way. Into a closed area, it comes alone: what was
   // there when it was closed went with it (Theo, 2026-10-21: « fermé, puis un onglet Modifs : Démo + Modifs »).
   const withBlock = (c: Scope, b: string, wasOpen: boolean): string[] => {
@@ -192,21 +205,24 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
     shown,
     views,
     pages: here.pages,
-    setOpen: (v) => setSaved((x) => ({ ...x, open: v })),
+    setOpen: (v) => setSaved((x) => opened(x, v)),
     reveal: (id, soft) =>
       setSaved((x) => {
         const s = x.scopes[scope] ?? { pages: [], active: null }
         // Born alone, it waits for its button unless the area is empty.
-        if (soft && x.open && shownOf(s).length > 0) return x
+        if (soft && s.open && shownOf(s).length > 0) return x
         const b = blockOf(id, s.pages)
-        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, active: b === id ? s.active : id, shown: withBlock(s, b, x.open) } } }
+        return { ...x, scopes: { ...x.scopes, [scope]: { ...s, open: true, active: b === id ? s.active : id, shown: withBlock(s, b, s.open === true) } } }
       }),
     revealFirst: (ids) =>
       // A screen seen before blocks (no `shown` yet) gets them too, its pages kept.
-      setSaved((x) => (x.scopes[scope]?.shown ? x : { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ([] as string[]).concat(ids) } } })),
+      setSaved((x) => (x.scopes[scope]?.shown ? x : { ...x, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), open: true, shown: ([] as string[]).concat(ids) } } })),
     showOnly: (ids, width) => {
       if (width) wanted.current[scope] = width
-      setSaved((x) => ({ ...x, ...(width ? { width, wide: false, manual: true } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
+      setSaved((x) => {
+        const c = x.scopes[scope] ?? { pages: [], active: null }
+        return { ...x, ...(width ? { width, wide: false, manual: true } : {}), scopes: { ...x.scopes, [scope]: { ...c, open: ids.length > 0 ? true : c.open, shown: ids.slice(0, 4) } } }
+      })
     },
     stageOf: () => saved.scopes[scope]?.stage ?? '',
     setStage: (stage) => setSaved((x) => ({ ...x, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), stage } } })),
@@ -217,8 +233,8 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
     toggleBlock: (id) =>
       setSaved((x) => {
         const s = x.scopes[scope] ?? { pages: [], active: null }
-        if (x.open && shown.includes(id)) return { ...x, scopes: { ...x.scopes, [scope]: { ...s, shown: without(s, id) } } }
-        return { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...s, shown: withBlock(s, id, x.open) } } }
+        if (s.open && shown.includes(id)) return { ...x, scopes: { ...x.scopes, [scope]: { ...s, shown: without(s, id) } } }
+        return { ...x, scopes: { ...x.scopes, [scope]: { ...s, open: true, shown: withBlock(s, id, s.open === true) } } }
       }),
     openUrl: (url, o = {}) => {
       const s = o.scope ?? scope
@@ -227,14 +243,14 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
         const inFront = c.pages.find((p) => p.id === c.active && p.kind === 'browser') ?? (o.fresh ? undefined : c.pages.find((p) => p.kind === 'browser' && p.url === url))
         // A page a session shows comes in front of the browser's pages only if the area was closed; its
         // block joins the others, never hides them.
-        const front = o.by !== 'jarvis' || !x.open || s !== scope
+        const front = o.by !== 'jarvis' || !c.open || s !== scope
         if (inFront && !o.fresh) {
           const pages = c.pages.map((p) => (p.id === inFront.id ? { ...p, url } : p))
-          return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages, active: front ? inFront.id : c.active, shown: withBlock(c, 'browser', x.open) } } }
+          return { ...x, scopes: { ...x.scopes, [s]: { ...c, open: true, pages, active: front ? inFront.id : c.active, shown: withBlock(c, 'browser', c.open === true) } } }
         }
         const page: Page = { id: newId('browser'), kind: 'browser', url, by: o.by ?? 'you' }
         const browserFront = front || !c.pages.some((p) => p.id === c.active && p.kind === 'browser')
-        return { ...x, open: true, scopes: { ...x.scopes, [s]: { pages: [...c.pages, page], active: browserFront ? page.id : c.active, shown: withBlock(c, 'browser', x.open) } } }
+        return { ...x, scopes: { ...x.scopes, [s]: { ...c, open: true, pages: [...c.pages, page], active: browserFront ? page.id : c.active, shown: withBlock(c, 'browser', c.open === true) } } }
       })
     },
     showDevice: (url, o = {}) => {
@@ -244,13 +260,13 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
         const same = c.pages.find((p) => p.kind === 'device' && (p.url === url || p.url === ''))
         const page: Page = same ? { ...same, url } : { id: newId('device'), kind: 'device', url, by: o.by ?? 'you' }
         const pages = same ? c.pages.map((p) => (p.id === same.id ? page : p)) : [...c.pages, page]
-        return { ...x, open: true, scopes: { ...x.scopes, [s]: { ...c, pages, shown: withBlock(c, 'device', x.open) } } }
+        return { ...x, scopes: { ...x.scopes, [s]: { ...c, open: true, pages, shown: withBlock(c, 'device', c.open === true) } } }
       })
     },
     toggle: (what) => {
       if (what === 'area') {
-        if (open) return setSaved((x) => ({ ...x, open: false }))
-        if (shown.length > 0) return setSaved((x) => ({ ...x, open: true }))
+        if (open) return setSaved((x) => opened(x, false))
+        if (shown.length > 0) return setSaved((x) => opened(x, true))
         what = 'browser'
       }
       if (open && shown.includes(what)) return edit(scope, (c) => ({ ...c, shown: without(c, what) }))
