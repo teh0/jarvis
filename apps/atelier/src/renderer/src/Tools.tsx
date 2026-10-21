@@ -64,6 +64,8 @@ type Tools = {
   revealFirst: (ids: string | string[]) => void
   /** a block shown or hidden, the others staying */
   toggleBlock: (id: string) => void
+  /** exactly these blocks shown, in this order (a ticket's step brings its own), at this width if given */
+  showOnly: (ids: string[], width?: number) => void
   /** a page in Jarvis's browser: the one in front goes there, or a new one */
   openUrl: (url: string, o?: { scope?: string; by?: Page['by']; fresh?: boolean }) => void
   /** a device's stream a session started: in the device page waiting for one, or a new one */
@@ -135,8 +137,11 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   // It opens narrow, whatever width it was dragged to last time (Theo, 2026-10-21: « pas aussi large à
   // l'ouverture »): the conversation keeps most of the room; a drag widens it for as long as it stays open.
   const wasOpen = useRef(open)
+  // A screen that opens it at a width of its own (a ticket's demo) keeps that width.
+  const sized = useRef(false)
   useEffect(() => {
-    if (open && !wasOpen.current) setSaved((x) => (x.width > OPENING || x.wide ? { ...x, width: OPENING, wide: false } : x))
+    if (open && !wasOpen.current && !sized.current) setSaved((x) => (x.width > OPENING || x.wide ? { ...x, width: OPENING, wide: false } : x))
+    sized.current = false
     wasOpen.current = open
   }, [open])
 
@@ -171,6 +176,10 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
     revealFirst: (ids) =>
       // A screen seen before blocks (no `shown` yet) gets them too, its pages kept.
       setSaved((x) => (x.scopes[scope]?.shown ? x : { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ([] as string[]).concat(ids) } } })),
+    showOnly: (ids, width) => {
+      if (width) sized.current = true
+      setSaved((x) => ({ ...x, ...(width ? { width, wide: false } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
+    },
     toggleBlock: (id) =>
       setSaved((x) => {
         const s = x.scopes[scope] ?? { pages: [], active: null }
@@ -328,7 +337,7 @@ export function ToolRail(): React.JSX.Element | null {
   // Only for a screen with views of its own (a ticket's plan, a release's progress), which it reopens. A
   // discussion has its « + » in its corner instead, and a page with none needs no rail (Theo, 2026-10-21:
   // « vire le rail de droite », « pourquoi tu affiches toujours le rail de droite ? »).
-  const bare = tools.scope.startsWith('discussion:') || tools.views.length === 0
+  const bare = tools.scope.startsWith('discussion:') || tools.scope.startsWith('ticket:') || tools.views.length === 0
   const isOn = (id: string): boolean => tools.open && tools.shown.includes(id)
   const item = (key: string, Icon: LucideIcon, name: string, pressed: boolean, onClick: () => void, count?: number): React.JSX.Element => (
     <Tooltip key={key}>

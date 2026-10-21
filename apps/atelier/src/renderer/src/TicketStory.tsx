@@ -1,24 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Chapter, SubagentCard } from '../../shared/readable'
 import { parsePlan } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { shadeScroll, useFrameShade } from './Shade'
-import { ArrowLeftRight, ChevronRight, CirclePlay, GitCompare, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
+import { useFrameShade } from './Shade'
+import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { cardClass, glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, AskShownElsewhere, ChatNarrow, ReopenAsk, ComposerStatus, SubagentWork } from './ChatThread'
-import { LiveEdits, LiveTerminal, NowLine, useChatWidth, useTrail } from './LiveTrail'
+import { glassClass } from '@/components/ui/card'
+import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
 import { PlanFocus } from './PlanView'
-import type { TrailEvent } from '../../shared/trail'
-import QuestionCard from './QuestionCard'
-import { ChangesTool, FileReader } from './ProjectFiles'
-import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
+import { FileReader } from './ProjectFiles'
+import { ToolAdd, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
@@ -572,14 +566,9 @@ function BoxNote({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-type Doc = 'ticket' | 'plan' | 'changes' | 'demo'
-const DOC_OF_STEP: Record<string, Doc> = { plan: 'plan', implement: 'changes', review: 'changes', demo: 'demo' }
-
 /**
- * Three places, one role each (Theo, 2026-10-19: « ça me semble décousu »): at the top, the ticket's path
- * — Plan, Code, Relecture, Démo, PR —, each step its state, a click opens it; in the middle, the
- * conversation, and over its box the one thing to do now; on the right, the current step's document,
- * following on its own — the plan, the changes, the demo —, its subagents at work in it.
+ * The ticket's page (Theo, 2026-10-21: « la repenser pour qu'elle soit plus simple »): the conversation as a
+ * discussion's, where it stands in one line over it, and on the right the blocks its step needs.
  */
 function TicketPage({
   chatKey,
@@ -597,82 +586,65 @@ function TicketPage({
   interrupted = false,
   ship,
   pr,
-  tools,
+  tools: views,
   contentOf,
   onOpenInside,
   conversation,
 }: StoryProps): React.JSX.Element {
-  // The tools stay in the rail (a page, a device, Figma); the documents are the page's own.
-  const aside = tools.filter((x) => !isDoc(x.id))
-  useToolViews('ticket', aside)
+  // A ticket as a discussion (Theo, 2026-10-21: « la timeline apporte une complexité inutile »): the
+  // conversation the whole width, where it stands in one line, its documents and tools as blocks of the
+  // tool area — the ones its step needs open by themselves.
+  const area = useTools()
+  useToolViews('ticket', views)
   useToolChanges(cwd ? { cwd } : null)
 
   const phases = phasesOf(chapters)
   const tasks = plan ? parsePlan(plan).tasks : []
-  const stateOf = (p: (typeof phases)[number]): StateName => (p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state)
-  // Its PR opened, the ticket is done (Theo, 2026-10-19): what happens to it next is the release's.
-  // The test's steps, its latest attempt: one landing each.
-  const demoSteps = useDemoSteps(folder, phases.find((p) => p.step === 'demo')?.state !== 'pending')
-  const prState: StateName = shipped || merged || pr ? 'done' : ship ? 'waitingOnYou' : 'pending'
-  // The landings, from the bottom: the plan, each of its tasks (Code until it has some), the review, the demo, the PR.
-  const implement = phases.find((p) => p.step === 'implement')
-  const firstOpen = tasks.findIndex((x) => x.state !== 'done')
-  // A task's subagents: those that name it (« Tâche 2 »), the others with the task at hand.
-  const taskOfCard = (c: SubagentCard): number => Number(/(?:t[âa]che|task)\s*(\d+)/i.exec(`${c.description} ${c.name}`)?.[1] ?? (tasks[firstOpen < 0 ? tasks.length - 1 : firstOpen]?.n ?? 0))
-  const climbed: Landing[] = [
-    ...phases.flatMap((p): Landing[] =>
-      p.step === 'implement' && tasks.length
-        ? tasks.map((x, k) => ({
-            id: `task-${x.n}`,
-            label: t('ticketStory.v3.task', { n: x.n }),
-            detail: x.title,
-            // The first open task is at work as soon as the code is: its phase says so, or the session working past
-            // the plan (« je code la 8e ») before any of its boxes is ticked.
-            state: x.state === 'done' ? 'done' : k === firstOpen && (implement?.state === 'active' || (life?.state === 'working' && !interrupted && phases.find((q) => q.step === 'plan')?.state === 'done')) ? 'active' : x.state === 'inProgress' ? 'active' : 'pending',
-            // A click on it opens the plan on this task (Theo, 2026-10-20).
-            doc: 'plan',
-            // Its steps on the line, the line the guarantor of where it stands (Theo, 2026-10-20).
-            marks: x.steps.map((st) => ({ label: markLabel(st), done: st.checked })),
-            cards: p.cards.filter((c) => taskOfCard(c) === x.n),
-          }))
-        : p.step === 'demo' && demoSteps.length
-          ? // Each step of the test a landing (Theo, 2026-10-20: « une étape de démo à tester peut représenter un jalon »).
-            demoSteps.map((x, k): Landing => ({
-              id: `demo-${x.n}`,
-              label: t('ticketStory.v3.test', { n: x.n }),
-              detail: x.action,
-              state:
-                x.status === 'ok' ? 'done' : x.status === 'failed' ? 'error' : x.status === 'blocked' ? 'waitingOnYou'
-                : k === demoSteps.findIndex((y) => y.status === 'todo') && stateOf(p) !== 'pending' ? (demoState === 'toTest' ? 'waitingOnYou' : 'active')
-                : 'pending',
-              doc: 'demo',
-              cards: k === 0 ? p.cards : [],
-              step: x,
-            }))
-          : [{ id: p.step, label: p.label, detail: p.step === 'demo' && p.state !== 'pending' ? t(`ticketStory.outcome.demo_${demoState}`) : '', state: stateOf(p), doc: DOC_OF_STEP[p.step] ?? 'ticket', cards: p.cards }],
-    ),
-    { id: 'pr', label: 'PR', detail: shipped ? t('ticketStory.v2.inProd') : merged ? t('ticketStory.v2.merged') : pr ? `#${pr.number}` : '', state: prState, url: pr?.url },
-  ]
-  // A landing under one that's done is done too, whatever the thread says: a thread read short (Jarvis just
-  // restarted) never sends the line back to the plan under four ticked tasks (Theo, 2026-10-20).
-  const lastDone = climbed.map((x) => x.state === 'done').lastIndexOf(true)
-  const landings = climbed.map((x, k): Landing => (k < lastDone && x.state !== 'done' && x.state !== 'error' ? { ...x, state: 'done' } : x))
-  // The step at work: its work shows, live, in the story; a click on the path opens a document on the side.
-  const open = landings.findIndex((x) => x.state !== 'done')
-  // The landing at hand, where the line stands: the first not done once begun, else the last one done.
-  const at = open < 0 ? landings.length - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
-  const here = landings[at]
-  // The landings of its kind (the plan's tasks, the test's steps): « Tâche 7 sur 12 ».
-  const kindOf = (id: string): string => id.replace(/-\d+$/, '')
-  const siblings = landings.filter((x) => kindOf(x.id) === kindOf(here.id) && /-\d+$/.test(x.id))
-  // The live view follows the landing at hand, so it never tells another story than the line.
-  const live = here.id.startsWith('task-') ? 'implement' : here.id.startsWith('demo') ? 'demo' : here.id !== 'pr' ? here.id : (phases.find((p) => p.state === 'active')?.step ?? [...phases].reverse().find((p) => p.state !== 'pending')?.step ?? 'plan')
-  const [side, setSide] = useState<Doc | 'conversation'>('conversation')
-
-  // The one thing to do now, over the box; nothing when nothing waits on you.
+  const current = phases.find((p) => p.state === 'active') ?? [...phases].reverse().find((p) => p.state !== 'pending') ?? null
   const toTest = life?.state === 'to_test'
-  // Only what waits on you: a PR opened ends the ticket, and nothing waits any more.
-  // Cut off first: what it last said isn't true any more, and only you can set it going again.
+  const stage: Stage = shipped || merged || pr ? 'pr' : toTest ? 'demo' : (current?.step ?? 'ticket')
+  // The blocks a step needs, open by themselves when it begins (Theo, 2026-10-21: « l'affichage de quelques
+  // blocs par défaut »); closed or added after, your choice holds until the next step.
+  useEffect(() => {
+    const key = `atelier.ticketStage.${folder}`
+    let was = ''
+    try {
+      was = localStorage.getItem(key) ?? ''
+    } catch {
+      /* not kept: the defaults again */
+    }
+    if (was === stage) return
+    try {
+      localStorage.setItem(key, stage)
+    } catch {
+      /* not kept */
+    }
+    // The test needs room: its steps and the one at hand side by side.
+    area.showOnly(
+      BLOCKS_OF[stage].filter((id) => (id === 'changes' ? !!cwd : views.some((v) => v.id === id))),
+      stage === 'demo' ? Math.round(Math.min(760, window.innerWidth * 0.45)) : undefined,
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, folder])
+
+  // Where it stands, in one line: the step, then the task at hand or how the test went.
+  const firstOpen = tasks.findIndex((x) => x.state !== 'done')
+  const task = stage === 'implement' || stage === 'review' ? tasks[firstOpen] : undefined
+  const [planFocus, setPlanFocus] = useState<number | null>(null)
+  const detail =
+    stage === 'pr'
+      ? shipped
+        ? t('ticketStory.v2.inProd')
+        : merged
+          ? t('ticketStory.v2.merged')
+          : pr
+            ? `#${pr.number}`
+            : ''
+      : stage === 'demo'
+        ? t(`ticketStory.outcome.demo_${demoState}`)
+        : ''
+
+  // Only what waits on you, with its gesture: a cut session, the PR to open, the test to look at.
   const box: { title: string; note?: string; actions: React.ReactNode } | null = interrupted
     ? {
         title: t('ticketStory.v2.box.interrupted'),
@@ -683,559 +655,117 @@ function TicketPage({
         ),
       }
     : shipped || merged || pr
-    ? null
-    : ship
+      ? null
+      : ship
+        ? {
+            title: t('ticketStory.v2.box.ship'),
+            note: releaseNote,
+            actions: (
+              <Button size="sm" className="h-7 gap-1.5" onClick={ship}>
+                <GitPullRequest className="size-3.5" />
+                {t('ticketCapture.pr.button')}
+              </Button>
+            ),
+          }
+        : toTest && demoState === 'passed'
           ? {
-              title: t('ticketStory.v2.box.ship'),
-              note: releaseNote,
+              title: t('ticketStory.v2.box.demoPassed'),
               actions: (
-                <Button size="sm" className="h-7 gap-1.5" onClick={ship}>
-                  <GitPullRequest className="size-3.5" />
-                  {t('ticketCapture.pr.button')}
+                <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketApproveDemo(folder)}>
+                  {t('demo.toTest.approve')}
                 </Button>
               ),
             }
-          : toTest && demoState === 'passed'
+          : toTest
             ? {
-                title: t('ticketStory.v2.box.demoPassed'),
-                
+                title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : demoState === 'blocked' ? 'ticketStory.v2.box.demoBlocked' : 'ticketStory.v2.box.toPlay'),
                 actions: (
-                  <Button size="sm" className="h-7" onClick={() => void window.atelier.ticketApproveDemo(folder)}>
-                    {t('demo.toTest.approve')}
+                  <Button size="sm" variant="outline" className="h-7" onClick={() => area.reveal('demo')}>
+                    {t('ticketStory.v2.see')}
                   </Button>
                 ),
               }
-            : toTest && (demoState === 'failed' || demoState === 'blocked')
-              ? { title: t(demoState === 'failed' ? 'ticketStory.v2.box.demoFailed' : 'ticketStory.v2.box.demoBlocked'),  actions: <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>{t('ticketStory.v2.see')}</Button> }
-              : // Waiting with nothing to click: my sentence, the page's title, says it (Theo: « encore trop de texte »).
-                life?.state === 'waiting'
-                ? null
-              : toTest
-                ? {
-                    // The test's own buttons are in it, under the box (the Démo tab): said once.
-                    title: t('ticketStory.v2.box.toPlay'),
-                    note: live === 'demo' ? t('ticketStory.v2.box.toPlayBelow') : undefined,
-                    actions:
-                      live === 'demo' ? null : (
-                        <Button size="sm" variant="outline" className="h-7" onClick={() => setSide('demo')}>
-                          {t('ticketStory.v2.see')}
-                        </Button>
-                      ),
-                  }
-                : null
-  const status = box ? (
-    <div className="flex flex-col gap-2 border border-etat-attention/40 bg-etat-attention/[0.06] px-3.5 py-2.5 text-foreground">
-      <div className="flex items-center gap-2">
-        <StateIcon state="waitingOnYou" size={12} />
-        <span className="text-ui font-medium">{box.title}</span>
-        <span className="flex-1" />
-        {box.actions}
-      </div>
-      {box.note && <BoxNote text={box.note} />}
-    </div>
-  ) : null
+            : null
 
-  const DOCS: { id: Doc | 'conversation'; name: string }[] = [
-    { id: 'conversation', name: t('setupView.conversation') },
-    { id: 'ticket', name: t('ticketStory.v2.docs.ticket') },
-    { id: 'plan', name: t('ticketStory.v2.docs.plan') },
-    { id: 'changes', name: t('ticketStory.v2.docs.changes') },
-    { id: 'demo', name: t('ticketStory.v2.docs.demo') },
-  ]
-
-  // What I say right now, in my own words: the question that waits, a cut session, or my sentence.
-  // The question itself is in its card, under: the title doesn't say it twice.
-  const saying = interrupted ? t('ticketStory.v2.box.interrupted') : life?.note || (ask ? t('ticketStory.v3.asking') : '')
-  // The plan's task a landing's click asks for (PlanView's PlanFocus).
-  const [planFocus, setPlanFocus] = useState<number | null>(null)
-  // A question opens over the page, once (Theo, 2026-10-20: « un système de popup »); closed, a block in
-  // the conversation and a button under the title open it again.
-  const [askOpen, setAskOpen] = useState(false)
-  const askSeen = useRef('')
-  useEffect(() => {
-    if (ask && ask.qid !== askSeen.current) {
-      askSeen.current = ask.qid
-      setAskOpen(true)
-    }
-    if (!ask) setAskOpen(false)
-  }, [ask])
-  // The ticket's documents go in its top bar (TicketCapture leaves them a place): they're the ticket's, not a landing's.
-  const [docsSlot, setDocsSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    setDocsSlot(document.getElementById('ticket-docs'))
-  }, [])
-  const mood: StateName = interrupted || ask || box || life?.state === 'waiting' ? 'waitingOnYou' : life?.state === 'working' ? 'active' : 'done'
   const working = life?.state === 'working' && !interrupted
-  // The terrain shows more here, as in the mock-up (Theo: « sur la maquette c'est un gris, j'aime beaucoup l'effet »).
-  // What my sessions read, write and run, as it happens (LiveTrail.tsx): the code, the terminal.
-  const { events: trail, since } = useTrail(folder)
-  // Each thing I do stirs the terrain (strength: as in the mock-up, « un gris, j'aime beaucoup l'effet »).
-  useFrameShade({ activity: trail.length, busy: working, waiting: mood === 'waitingOnYou', strength: 1.7 })
-  const chatWidth = useChatWidth()
+  const mood: StateName = interrupted || ask || box || life?.state === 'waiting' ? 'waitingOnYou' : working ? 'active' : 'done'
+  useFrameShade({ activity: 0, busy: working, waiting: mood === 'waitingOnYou' })
+  // What I say right now, in my own words, over the box where you write.
+  // Cut, the box over it says so: not twice.
+  const saying = interrupted ? '' : life?.note || ''
 
   return (
-    <AgentsElsewhere.Provider value={null}>
-      <AskShownElsewhere.Provider value>
-       <ReopenAsk.Provider value={() => setAskOpen(true)}>
-        <ComposerStatus.Provider
-          value={
-            saying ? (
-              <span className="flex items-start gap-2">
-                <StateIcon state={mood === 'waitingOnYou' ? 'waitingOnYou' : working ? 'active' : 'done'} size={10} className="mt-[5px] shrink-0" />
-                <span className="min-w-0 text-foreground/85">
-                  <Inline text={saying} />
-                </span>
+    <ComposerStatus.Provider
+      value={
+        saying ? (
+          <span className="flex items-start gap-2">
+            <StateIcon state={mood === 'waitingOnYou' ? 'waitingOnYou' : working ? 'active' : 'done'} size={10} className="mt-[5px] shrink-0" />
+            <span className="min-w-0 text-foreground/85">
+              <Inline text={saying} />
+            </span>
+          </span>
+        ) : null
+      }
+    >
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col">
+        {/* Where it stands, in one line under the ticket's bar. */}
+        <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
+          <StateIcon state={mood} size={11} />
+          <span className="shrink-0 font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
+          {task && (
+            <button
+              type="button"
+              onClick={() => {
+                setPlanFocus(task.n)
+                area.reveal('plan')
+              }}
+              className="flex min-w-0 items-baseline gap-2 text-muted-foreground hover:text-foreground"
+            >
+              <span className="shrink-0">· {t('ticketStory.v4.task', { n: task.n, total: tasks.length })}</span>
+              <span className="min-w-0 truncate text-foreground/85 underline decoration-foreground/20 underline-offset-4">
+                <Inline text={task.title} />
               </span>
-            ) : null
-          }
-        >
-          {/* The climb in the middle (Theo, 2026-10-20: « centrer la ligne, la conversation en plus petit »): the
-              line rising through the page, one landing per step, a notch per file read or written on the
-              way, the view riding up with me; on its right, what waits on you and the landing's work as
-              it's made; the conversation on the left, what I'm doing at its head. */}
-          <div className="relative z-10 min-h-0 flex-1">
-            <Climb landings={landings} working={working} lineX={lineXOf(chatWidth)} onOpen={(x) => {
-              if (x.url) return void window.open(x.url)
-              setPlanFocus(x.id.startsWith('task-') ? Number(x.id.slice(5)) : null)
-              if (x.doc) setSide(x.doc)
-            }} />
-            <div className="absolute inset-y-0 right-0 overflow-x-hidden overflow-y-auto" style={{ left: lineXOf(chatWidth) + 40 }}>
-              <div className="flex h-full min-h-[640px] max-w-[1600px] flex-col gap-4 pt-6 pr-8 pb-6">
-                {/* The landing at hand, the page's title: its name above, then what I say about it, large
-                    (Theo, 2026-10-20: « pas de vraie hiérarchie »). The ticket and its documents sit in the top bar. */}
-                <div className="flex flex-col gap-2">
-                  {/* Where it stands, in the title's place: the step at hand, not my running commentary (Theo,
-                      2026-10-20: « à cet emplacement on s'attend à voir le titre de l'étape en cours ») — that goes
-                      to the conversation, over its box. */}
-                  <div className="flex items-baseline gap-2 font-mono text-micro tracking-[0.06em] text-muted-foreground uppercase">
-                    <span className="shrink-0 whitespace-nowrap">{siblings.length > 1 ? t('ticketStory.v3.of', { label: here.label, total: siblings.length }) : here.label}</span>
-                    <span className="flex-1" />
-                    {!ask && !interrupted && life?.at && <RelativeTime date={life.at} className="shrink-0 tracking-normal normal-case" />}
-                  </div>
-                  <h2 className="text-titre leading-snug font-medium text-balance text-foreground">
-                    <Inline text={here.detail ? here.detail.charAt(0).toUpperCase() + here.detail.slice(1) : here.label} />
-                  </h2>
-                  {/* What I'm doing this very moment, in words (LiveTrail.tsx), a little apart from my sentence. */}
-                  <div className="mt-1">
-                    <NowLine events={trail} cwd={cwd} working={working} />
-                  </div>
-                </div>
-                {/* The one prompt: what waits on you. */}
-                {ask ? (
-                  <Button className="h-9 self-start px-4" onClick={() => setAskOpen(true)}>
-                    {t('chatView.askReopen')}
-                  </Button>
-                ) : interrupted ? (
-                  <Button className="h-9 self-start px-4" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
-                    {t('ticketStory.v2.resume')}
-                  </Button>
-                ) : (
-                  status
-                )}
-                {/* The landing's work, large: what's being made right now. */}
-                {/* The landing's work takes the height left; the commands keep a strip under it, in sight. */}
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <LiveWork step={live} plan={plan} cwd={cwd} working={working} asking={!!ask} demo={contentOf('demo')} demoStep={here.step ?? demoSteps.find((x) => x.status !== 'ok') ?? demoSteps.at(-1)} demoTotal={demoSteps.length} demoTitled={!!here.step} onAllDemo={() => setSide('demo')} trail={trail} since={since} />
-                </div>
-                {live !== 'implement' && live !== 'review' && <LiveTerminal events={trail} since={since} />}
-              </div>
-            </div>
-            {/* The conversation, a block on the left: the thread alone, what I say now is the page's title. */}
-            <div style={{ width: chatWidth }} className="discussion-serree absolute top-4 bottom-4 left-4 z-10 flex flex-col overflow-hidden border border-foreground/[0.08] bg-surface-panneau/80 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md [&_.prose]:text-[14px]! [&_.prose]:leading-[1.6]! [&_.prose_:where(li)]:my-[0.1em]! [&_.prose_:where(p,ul,ol)]:my-[0.45em]!">
-              <ChatNarrow.Provider value>
-                <div className="flex min-h-0 flex-1 flex-col">{conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} />}</div>
-              </ChatNarrow.Provider>
-            </div>
-          </div>
-
-          <Sheet open={side !== 'conversation'} onOpenChange={(o) => !o && setSide('conversation')}>
-            <SheetContent side="right" className="flex w-[min(720px,90vw)] flex-col gap-0 p-0 sm:max-w-[min(720px,90vw)]">
-              <SheetHeader className="border-b px-5 py-3">
-                <SheetTitle className="text-page">{DOCS.find((d) => d.id === side)?.name}</SheetTitle>
-              </SheetHeader>
-              <PlanFocus.Provider value={side === 'plan' ? planFocus : null}>
-                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{side === 'changes' ? <ChangesTool cwd={cwd} /> : side !== 'conversation' ? contentOf(side) : null}</div>
-              </PlanFocus.Provider>
-            </SheetContent>
-          </Sheet>
-          {docsSlot &&
-            createPortal(
-              DOCS.filter((d) => d.id !== 'conversation').map((d) => {
-                const Icon = DOC_ICON[d.id as Doc]
-                return (
-                  <Button key={d.id} size="sm" variant="outline" className="h-7 px-2 text-note" onClick={() => setSide(d.id)}>
-                    <Icon className="size-3.5" />
-                    {d.name}
-                  </Button>
-                )
-              }),
-              docsSlot,
-            )}
-          {aside.map((x) => (
-            <ToolPortal key={x.id} id={x.id}>
-              {contentOf(x.id)}
-            </ToolPortal>
-          ))}
-        </ComposerStatus.Provider>
-          {ask && (
-            <Dialog open={askOpen} onOpenChange={setAskOpen}>
-              <DialogContent className="flex max-h-[85vh] flex-col gap-4 overflow-y-auto rounded-none p-6 sm:max-w-[680px]">
-                <DialogTitle className="flex items-center gap-2 text-page font-medium">
-                  <StateIcon state="waitingOnYou" size={12} />
-                  {t('ticketStory.v3.asking')}
-                </DialogTitle>
-                <QuestionCard key={ask.qid} ask={ask} folderId={folder} bare onSent={() => setAskOpen(false)} />
-              </DialogContent>
-            </Dialog>
+            </button>
           )}
-       </ReopenAsk.Provider>
-      </AskShownElsewhere.Provider>
-    </AgentsElsewhere.Provider>
-  )
-}
-
-/**
- * The work of the step at hand, as it's made (Theo, 2026-10-20: « voir en direct les changements des
- * fichiers »): the plan's tasks as they're written; the files created, changed, deleted, one after the
- * other; the test's steps.
- */
-function LiveWork({ step, plan, cwd, working, asking = false, demo, demoStep, demoTotal = 0, onAllDemo = () => {}, demoTitled = false, trail, since }: { step: string; plan: string; cwd: string; working: boolean; /** a question waits: the plan is its context, no « when it's ready » */ asking?: boolean; demo: React.ReactNode; /** the test's step at hand, shown alone */ demoStep?: DemoStep; demoTotal?: number; onAllDemo?: () => void; demoTitled?: boolean; trail: TrailEvent[]; since: number }): React.JSX.Element | null {
-  const tasks = plan ? parsePlan(plan).tasks : []
-  if (step === 'plan')
-    return (
-      <section className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-        <span className="text-note text-muted-foreground">{asking ? t('ticketStory.v2.live.planReady') : t('ticketStory.v2.live.plan')}</span>
-        {!asking && <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planNext')}</p>}
-        {tasks.length === 0 ? (
-          <p className="text-ui text-muted-foreground">{t('ticketStory.v2.live.planEmpty')}</p>
-        ) : (
-          <ol className={cn('flex flex-col', cardClass)}>
-            {tasks.map((x) => (
-              <li key={x.n} className="anim-arrive flex items-start gap-3 border-b border-border/60 px-4 py-2.5 text-ui last:border-b-0">
-                <span className="w-5 pt-px font-mono text-note text-muted-foreground">{x.n}</span>
-                <span className="min-w-0 flex-1 text-foreground">
-                  <Inline text={x.title} />
-                </span>
-              </li>
-            ))}
-          </ol>
+          {detail && <span className="min-w-0 truncate text-muted-foreground">· {detail}</span>}
+          <span className="flex-1" />
+          {life?.at && <RelativeTime date={life.at} className="shrink-0 text-note text-muted-foreground" />}
+        </div>
+        {box && (
+          <div className="flex shrink-0 flex-col gap-2 border-b border-etat-attention/40 bg-etat-attention/[0.06] px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <StateIcon state="waitingOnYou" size={12} />
+              <span className="text-ui font-medium">{box.title}</span>
+              <span className="flex-1" />
+              {box.actions}
+            </div>
+            {box.note && <BoxNote text={box.note} />}
+          </div>
         )}
-      </section>
-    )
-  if (step === 'implement' || step === 'review')
-    return (
-      <section className="flex min-h-0 flex-1 flex-col gap-2">
-        {/* The task at hand, its steps as the plan ticks them (Theo, 2026-10-20: « la preview des sous-tâches
-            faites pour la tâche en cours »): where I am in it, above what I'm touching. */}
-        {/* The code and the terminal, the same size (Theo, 2026-10-20): one under the other in a narrow
-            column, side by side and as tall in a wide one. The code window only while I work or once code was
-            written: an empty one says nothing. */}
-        <div className="@container flex min-h-0 flex-1 flex-col gap-2">
-          <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.files')}</span>
-          <div className="grid min-h-0 flex-1 auto-rows-fr gap-4 *:min-w-0 @[1400px]:auto-cols-fr @[1400px]:grid-flow-col">
-            {(working || trail.some((e) => e.kind === 'edit' && e.file.startsWith(`${cwd}/`))) && (
-              <div className="flex min-h-[260px] flex-col">
-                <LiveEdits events={trail} since={since} cwd={cwd} working={working} />
-              </div>
-            )}
-            <LiveTerminal events={trail} since={since} fill />
+        {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
+        <div className="relative min-h-0 flex-1">
+          {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
+          <div className="absolute top-3 right-3 z-30">
+            <ToolAdd />
           </div>
         </div>
-      </section>
-    )
-  if (step === 'demo')
-    return (
-      <section className="flex min-h-0 flex-1 flex-col gap-2">
-        <span className="text-note text-muted-foreground">{t('ticketStory.v2.live.demo')}</span>
-        {demoStep ? <DemoStepView step={demoStep} total={demoTotal} onAll={onAllDemo} titled={demoTitled} /> : <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden', cardClass)}>{demo}</div>}
-      </section>
-    )
-  return null
-}
-
-
-type DemoStep = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]['steps'][number]
-type Landing = {
-  id: string
-  label: string
-  detail?: string
-  state: StateName
-  doc?: Doc
-  url?: string
-  cards?: SubagentCard[]
-  step?: DemoStep
-  /** a task's steps, as the plan ticks them: small marks on the way up to it */
-  marks?: { label: string; done: boolean }[]
-}
-
-/** A step's name on the line: its own (« Rouge », « Commité »), else its first words. */
-const markLabel = (x: { label: string; text: string }): string => {
-  if (x.label) return x.label
-  const plain = x.text.split('\n')[0].replace(/[`*_]/g, '').trim()
-  return plain.length > 16 ? `${plain.slice(0, 15).trimEnd()}…` : plain
-}
-
-/** The steps of a ticket's latest test, read again while it may move (the Démo panel reads them the same way). */
-function useDemoSteps(ticket: string, on: boolean): DemoStep[] {
-  const [steps, setSteps] = useState<DemoStep[]>([])
-  useEffect(() => {
-    if (!on || !ticket) return
-    let alive = true
-    const read = (): void => void window.atelier.demo(ticket).then((d) => alive && setSteps(d.attempts[0]?.steps ?? []))
-    read()
-    const timer = setInterval(read, 1500)
-    return () => {
-      alive = false
-      clearInterval(timer)
-    }
-  }, [ticket, on])
-  return steps
-}
-
-/**
- * The step of the test at hand, alone (Theo: « pas besoin d'afficher tout d'un coup »): what to do, what one
- * must see, what was seen, its screenshot. The whole test is in the Démo panel.
- */
-function DemoStepView({ step, total, onAll, titled = false }: { step: DemoStep; total: number; onAll: () => void; /** the page's title already says what to do */ titled?: boolean }): React.JSX.Element {
-  // Light (Theo, 2026-10-20: « ça apporte de la lourdeur »): no frame, no empty box — the step, then what to see.
-  return (
-    <div className="flex max-w-[760px] flex-col gap-3">
-      <div className="flex items-center gap-2 text-note text-muted-foreground">
-        <span className={cn('size-[7px]', step.status === 'ok' ? 'bg-etat-succes' : step.status === 'failed' ? 'bg-etat-danger' : step.status === 'blocked' ? 'bg-etat-attention' : 'animate-pulse bg-etat-actif')} />
-        {t('demo.toTest.stepOf', { n: step.n, total })}
-        <button type="button" onClick={onAll} className="ml-2 text-note text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
-          {t('ticketStory.v3.wholeTest')}
-        </button>
       </div>
-      {!titled && <p className="text-lecture text-foreground">{step.action}</p>}
-      <p className="text-ui text-muted-foreground">
-        <span className="text-foreground/70">{t('demo.toTest.see')} · </span>
-        {step.expected}
-      </p>
-      {step.note && <p className={cn('text-ui', step.status === 'failed' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>{step.note}</p>}
-      {step.screenshot && <img src={`atelier://demo/${step.id}?v=${encodeURIComponent(step.ended_at ?? '')}`} alt={t('demo.screenshotAlt', { n: step.n })} className="max-h-[420px] w-auto self-start border object-contain" />}
-    </div>
+      {views.map((x) => (
+        <ToolPortal key={x.id} id={x.id}>
+          {x.id === 'plan' ? <PlanFocus.Provider value={planFocus}>{contentOf(x.id)}</PlanFocus.Provider> : contentOf(x.id)}
+        </ToolPortal>
+      ))}
+    </ComposerStatus.Provider>
   )
 }
 
-/** Between two landings, as in the mock-up (Theo: « plus espacé, ça donne l'impression d'un plus grand chemin »). */
-// The documents' marks, on their buttons over the work.
-const DOC_ICON: Record<Doc, typeof FileText> = { ticket: FileText, plan: ListTodo, changes: GitCompare, demo: CirclePlay }
-
-const GAP = 460
-/** The conversation's block, then the line close by it (Theo: « colle la ligne pas trop loin du bloc de chat »): room for the landings' names between. */
-const lineXOf = (chatWidth: number): number => 16 + chatWidth + 112
-
-
-
-/**
- * The climb, drawn as in the mock-up (Theo, 2026-10-20: « une ligne droite qui part du bas de l'écran et qui
- * monte rejoindre des paliers », then « la différence de lisibilité est folle avec la maquette »): one
- * landing per step, a level across the page, a small square on the line, its name on the left;
- * on the way up, a notch per file a subagent read (blue) or wrote (green, longer), fading in; the way done,
- * white and glowing, light running up it; above, dotted, the way left; me at its end, a bright cell with a
- * slow pulse while I work, gliding on, creeping between two things I do. The view rides up with me. A
- * landing's name, once reached, opens its document.
- */
-function Climb({ landings, working, lineX: lineAt, onOpen }: { landings: Landing[]; working: boolean; lineX: number; onOpen: (x: Landing) => void }): React.JSX.Element {
-  const n = landings.length
-  const y = (k: number): number => (k < 0 ? 0 : (k + 1) * GAP)
-  const open = landings.findIndex((x) => x.state !== 'done')
-  const cur = open < 0 ? n - 1 : open > 0 && landings[open].state === 'pending' ? open - 1 : open
-  // The line stands on the landing the page names (Theo, 2026-10-20: « il faut la tâche 1 mais reste sur le
-  // plan ? »): on it as soon as it's begun, its reads and writes the way up below; while the next one waits,
-  // on the last one done.
-  // A task's steps between it and the one before, evenly; in a task begun, the line stands on the step at hand.
-  const markAt = (k: number, j: number, count: number): number => y(k - 1) + ((j + 1) * GAP) / (count + 1)
-  const marks = landings[cur]?.marks ?? []
-  const atMark = landings[cur] && landings[cur].state !== 'done' && landings[cur].state !== 'pending' ? marks.findIndex((m) => !m.done) : -1
-  const head = cur === 0 && landings[0].state === 'pending' ? y(-1) : atMark >= 0 ? markAt(cur, atMark, marks.length) : y(cur)
-  const target = useRef({ landings, head, working, cur, lineAt, atMark })
-  target.current = { landings, head, working, cur, lineAt, atMark }
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const hits = useRef<{ k: number; x0: number; x1: number; y0: number; y1: number }[]>([])
-
-  useEffect(() => {
-    const el = canvas.current
-    const g = el?.getContext('2d')
-    if (!el || !g) return
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const css = getComputedStyle(el)
-    const v = (name: string): string => css.getPropertyValue(name).trim()
-    const ink = v('--foreground') || '#ececef'
-    const ok = v('--etat-succes') || '#4fbf74'
-    const watch = v('--etat-attention') || '#d9a54a'
-    const mono = `500 11px ${v('--font-mono') || 'ui-monospace, monospace'}`
-    const small = `400 10px ${v('--font-mono') || 'ui-monospace, monospace'}`
-    let frame = 0
-    let before = performance.now()
-    let shown = 0
-    let offset = 0
-    const draw = (now: number): void => {
-      const dt = Math.min(0.1, Math.max(0, (now - before) / 1000))
-      before = now
-      const t = target.current
-      const w = el.clientWidth
-      const h = el.clientHeight
-      const ratio = window.devicePixelRatio || 1
-      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
-        el.width = Math.round(w * ratio)
-        el.height = Math.round(h * ratio)
-      }
-      g.setTransform(ratio, 0, 0, ratio, 0, 0)
-      g.clearRect(0, 0, w, h)
-      // Where I am: gliding to it, the view following.
-      shown += (t.head - shown) * (still ? 1 : 1 - Math.exp(-dt * 2.2))
-      // The line's end stays put, two thirds down; the world comes down to it — the landings, the notches,
-      // the terrain behind (Theo: « c'est le jalon qui vient à elle, mais ça donne le sentiment que c'est la ligne qui bouge »).
-      offset = shown - h * 0.38
-      shadeScroll.y = -offset
-      const lineX = t.lineAt + 0.5
-      const SY = (wy: number): number => h - wy + offset
-      const nl = t.landings.length
-      // Landings: a level across, a small square on the line, the name on the left.
-      g.font = mono
-      g.textBaseline = 'middle'
-      g.textAlign = 'right'
-      const boxes: typeof hits.current = []
-      // Near the bottom, a landing passed fades from the line (its trace at the bottom right went: « pas indispensable »).
-      const floor = h - 56
-      t.landings.forEach((x, k) => {
-        const ly = SY((k + 1) * GAP)
-        if (ly < -40 || ly > h + 40) return
-        const leaving = Math.max(0, Math.min(1, (floor - ly) / 90))
-        if (leaving <= 0) return
-        const reached = x.state === 'done' || x.state === 'error'
-        const here = k === t.cur
-        const tone = x.state === 'error' || x.state === 'waitingOnYou' ? watch : ok
-        // No level across the page any more (Theo, 2026-10-20: « enlève la barre horizontale, ça n'apporte rien »):
-        // a landing is its square and its name.
-        // Its steps on the way up to it: a small square each, green once ticked; the one at hand named.
-        const count = x.marks?.length ?? 0
-        x.marks?.forEach((m, j) => {
-          const my = SY(y(k - 1) + ((j + 1) * GAP) / (count + 1))
-          if (my < -20 || my > h + 20) return
-          const fade = Math.max(0, Math.min(1, (floor - my) / 90))
-          if (fade <= 0) return
-          const active = here && j === t.atMark
-          const rr = active ? 3 : 2.5
-          g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
-          g.fillRect(lineX - rr, my - rr, rr * 2, rr * 2)
-          g.globalAlpha = (m.done ? 1 : active ? 0.9 : 0.4) * fade
-          if (m.done) {
-            g.fillStyle = ok
-            g.fillRect(lineX - rr, my - rr, rr * 2, rr * 2)
-          } else {
-            g.strokeStyle = ink
-            g.strokeRect(lineX - rr + 0.5, my - rr + 0.5, rr * 2 - 1, rr * 2 - 1)
-          }
-          // Named, the step at hand only: there's little room between the conversation and the line.
-          if (active) {
-            g.font = small
-            g.globalAlpha = 0.9 * fade
-            g.fillStyle = ink
-            g.fillText(m.label, lineX - 12, my)
-            g.font = mono
-            boxes.push({ k, x0: lineX - 16 - g.measureText(m.label).width, x1: lineX + 6, y0: my - 8, y1: my + 8 })
-          }
-          g.globalAlpha = 1
-        })
-        const r = here ? 4.5 : 3.5
-        g.fillStyle = getComputedStyle(document.body).backgroundColor || '#000'
-        g.fillRect(lineX - r, ly - r, r * 2, r * 2)
-        g.globalAlpha = (reached || here ? 0.9 : 0.35) * leaving
-        g.strokeStyle = here && !reached && x.state === 'waitingOnYou' ? watch : ink
-        g.strokeRect(lineX - r + 0.5, ly - r + 0.5, r * 2 - 1, r * 2 - 1)
-        g.globalAlpha = leaving
-        if (reached) {
-          g.fillStyle = tone
-          g.fillRect(lineX - r + 2, ly - r + 2, r * 2 - 4, r * 2 - 4)
-        }
-        g.globalAlpha = (reached || here ? 0.85 : 0.5) * leaving
-        g.fillStyle = ink
-        g.fillText(x.label.toLowerCase(), lineX - 18, ly)
-        g.globalAlpha = 1
-        const tw = g.measureText(x.label).width
-        boxes.push({ k, x0: lineX - 22 - tw, x1: lineX - 10, y0: ly - 12, y1: ly + 12 })
-      })
-      hits.current = boxes
-      // The way left: dotted, up to the last landing.
-      g.strokeStyle = ink
-      g.globalAlpha = 0.25
-      g.lineWidth = 1.5
-      g.setLineDash([2, 6])
-      g.beginPath()
-      g.moveTo(lineX, SY(shown))
-      g.lineTo(lineX, SY(nl * GAP))
-      g.stroke()
-      g.setLineDash([])
-      // The way done: white, glowing, light running up it.
-      g.globalAlpha = 0.85
-      g.shadowColor = ink
-      g.shadowBlur = 8
-      g.lineWidth = 1.25
-      g.beginPath()
-      g.moveTo(lineX, h + 10)
-      g.lineTo(lineX, SY(shown))
-      g.stroke()
-      g.shadowBlur = 0
-      if (!still) {
-        g.globalAlpha = 1
-        g.setLineDash([2, 80])
-        g.lineDashOffset = (now / 1000) * 80
-        g.lineWidth = 2
-        g.strokeStyle = '#fff'
-        g.beginPath()
-        g.moveTo(lineX, h + 10)
-        g.lineTo(lineX, SY(shown))
-        g.stroke()
-        g.setLineDash([])
-        g.lineDashOffset = 0
-      }
-      g.globalAlpha = 1
-      // Me, at the end of the way: a bright cell, a slow pulse, while I work.
-      if (t.working) {
-        const hy = SY(shown)
-        const pulse = still ? 0 : ((now / 1000) * 0.7) % 1
-        const R = 5 + pulse * 18
-        g.globalAlpha = 0.35 * (1 - pulse)
-        g.strokeStyle = ink
-        g.lineWidth = 0.75
-        g.strokeRect(lineX - R, hy - R, R * 2, R * 2)
-        g.globalAlpha = 1
-        g.shadowColor = '#fff'
-        g.shadowBlur = 14
-        g.fillStyle = '#fff'
-        g.fillRect(lineX - 3, hy - 3, 6, 6)
-        g.shadowBlur = 0
-      }
-      frame = requestAnimationFrame(draw)
-    }
-    frame = requestAnimationFrame(draw)
-    return () => {
-      cancelAnimationFrame(frame)
-      shadeScroll.y = 0
-    }
-  }, [])
-
-  const hit = (e: React.MouseEvent<HTMLCanvasElement>): Landing | null => {
-    const b = e.currentTarget.getBoundingClientRect()
-    const mx = e.clientX - b.left
-    const my = e.clientY - b.top
-    const box = hits.current.find((x) => mx >= x.x0 && mx <= x.x1 && my >= x.y0 && my <= x.y1)
-    const x = box ? landings[box.k] : null
-    return x && x.state !== 'pending' && (x.doc || x.url) ? x : null
-  }
-  return (
-    <canvas
-      ref={canvas}
-      aria-label={landings.map((x) => x.label).join(', ')}
-      className="absolute inset-0 size-full"
-      onMouseMove={(e) => (e.currentTarget.style.cursor = hit(e) ? 'pointer' : '')}
-      onClick={(e) => {
-        const x = hit(e)
-        if (x) onOpen(x)
-      }}
-    />
-  )
+type Stage = 'ticket' | 'plan' | 'implement' | 'review' | 'demo' | 'pr'
+/** The blocks each step opens by itself. */
+const BLOCKS_OF: Record<Stage, string[]> = {
+  ticket: ['ticket'],
+  plan: ['plan'],
+  implement: ['plan', 'changes'],
+  review: ['plan', 'changes'],
+  demo: ['demo'],
+  pr: ['changes'],
 }

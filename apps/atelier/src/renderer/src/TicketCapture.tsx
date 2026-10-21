@@ -98,7 +98,7 @@ import { useSessionThread } from './useSessionThread'
 import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import { TicketWay } from './TicketStage'
-import TicketStory, { STORY_DOCS } from './TicketStory'
+import TicketStory from './TicketStory'
 import { ToolButtons, useTools } from './Tools'
 import { ShadeLayer } from './Shade'
 import Demo from './Demo'
@@ -273,7 +273,8 @@ export default function TicketCapture({
   }, [layoutKey, disp])
   /** Open a view, or show it where it is: told as a story, a document in its middle tabs, a tool in the area. */
   const show = (v: View): void => {
-    if (story && id) return (STORY_DOCS as readonly string[]).includes(v) ? setDrawer(v) : tools.reveal(v)
+    // Its documents are blocks of the tool area, like its tools (TicketStory).
+    if (story && id) return tools.reveal(v)
     setDisp((d) => openView(d, v))
   }
   // A ticket is told as a story (TicketStory, Theo 2026-10-17), its side views in the tool area every
@@ -1092,8 +1093,6 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
-          {/* The ticket's documents, put here by its page (TicketStory). */}
-          <div id="ticket-docs" className="flex items-center gap-1.5" />
           {workDir && <OpenMenu path={workDir} />}
           <ToolButtons />
         </div>
