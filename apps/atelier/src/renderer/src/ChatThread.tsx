@@ -1435,7 +1435,7 @@ function Scene({
       {/* Behind the words the terrain is a quarter of itself: it lives on their two sides. */}
       <div
         aria-hidden
-        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-black/75', narrow && 'hidden')}
+        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-[color-mix(in_oklab,var(--surface-scene)_75%,transparent)]', narrow && 'hidden')}
         style={{ maskImage: 'linear-gradient(to right, transparent, black 18%, black 82%, transparent)' }}
       />
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">

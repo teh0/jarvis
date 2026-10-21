@@ -114,6 +114,9 @@
   --surface-panneau: oklch(0.125 0 0);
   --surface-travail: oklch(0.145 0 0);
   --surface-elevee: oklch(0.2 0 0);
+  /* Le fond de la scène (discussion, ticket) : un noir grisé, pas un noir pur (Theo, 2026-10-21 : « tout est
+     noir, ça rend compliqué la lisibilité ») — les panneaux, plus sombres, s'en détachent. */
+  --surface-scene: oklch(0.185 0 0);
 
   --background: var(--surface-travail);
   --foreground: #ececef;

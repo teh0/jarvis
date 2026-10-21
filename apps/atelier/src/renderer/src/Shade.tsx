@@ -989,7 +989,7 @@ export function ShadeBackdrop({ aside, className, children }: { aside: number; c
   return (
     <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
       {s && (
-        <div className="pointer-events-none absolute inset-0 bg-white dark:bg-black">
+        <div className="pointer-events-none absolute inset-0 bg-white dark:bg-[var(--surface-scene)]">
           <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} strain={s.strain} />
         </div>
       )}
