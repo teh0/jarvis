@@ -44,6 +44,8 @@ import { DiscussionUsage, useContextWindow } from './SessionUsage'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
+import { refsPlugin, useRefs, type Refs } from './refs'
+import { PrHover, TicketHover } from './Peek'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -214,9 +216,10 @@ export default function ChatThread({
   )
 
   const links = useLinks(onOpenInside)
+  const refs = useRefs(project)
   const aroundStatus = useContext(ComposerStatus)
   const shownStatus = status ?? aroundStatus
-  const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside }
+  const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside, refs }
   // Its own subagent blocks (AgentRegistry): one map per conversation.
   const [agents] = useState(() => new Map<string, () => void>())
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
@@ -275,7 +278,7 @@ export default function ChatThread({
               </div>
             ),
           )}
-          {s.streaming && <Prose text={s.streaming} links={links} />}
+          {s.streaming && <Prose text={s.streaming} links={links} refs={refs} />}
           {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
@@ -289,7 +292,16 @@ export default function ChatThread({
   )
 }
 
-export type Ctx = { cwd: string; links: Components; chatKey: string; project: string; /** a web link: in Jarvis's browser */ openInside?: (url: string) => void }
+export type Ctx = {
+  cwd: string
+  links: Components
+  chatKey: string
+  project: string
+  /** a web link: in Jarvis's browser */
+  openInside?: (url: string) => void
+  /** the tickets and PRs of the board it names, made links (refs.ts) */
+  refs?: Refs
+}
 
 /** A conversation's subagent blocks, by their call: a « terminé » line opens its block through it. */
 const AgentRegistry = createContext(new Map<string, () => void>())
@@ -319,20 +331,26 @@ function useLinks(onOpenInside: (url: string) => void): Components {
   const openInside = useRef(onOpenInside)
   openInside.current = onOpenInside
   return useMemo<Components>(() => ({
-    a: ({ href, children }) => (
-      <a
-        href={href}
-        onClick={(e) => {
-          e.preventDefault()
-          if (!href) return
-          // A web link is LinkChooser's (App): Jarvis's browser or the Mac's, asked where it was clicked.
-          if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
-        }}
-        title={href}
-      >
-        {children}
-      </a>
-    ),
+    a: ({ href, children }) => {
+      const link = (
+        <a
+          href={href}
+          onClick={(e) => {
+            e.preventDefault()
+            if (!href) return
+            // A web link is LinkChooser's (App): Jarvis's browser or the Mac's, asked where it was clicked.
+            if (href.startsWith('jarvis://ticket/')) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: href.slice(16) }))
+          }}
+          title={href?.startsWith('jarvis://') || PR_URL.test(href ?? '') ? undefined : href}
+        >
+          {children}
+        </a>
+      )
+      // A ticket or a PR: what it is, on hover (Peek.tsx).
+      if (href?.startsWith('jarvis://ticket/')) return <TicketHover id={href.slice(16)}>{link}</TicketHover>
+      if (href && PR_URL.test(href)) return <PrHover url={href}>{link}</PrHover>
+      return link
+    },
   }), [])
 }
 
@@ -358,7 +376,7 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
       {/* Centred on its first line: a message's, or a tool line's. */}
       {/* Its state in cells, as everywhere: the glider while it works, no glow (2026-10-16). */}
       <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
-      {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} />}
+      {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} refs={ctx.refs} />}
       {/* Its work, set in under what it said: it belongs to it. */}
       <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>
         {fold && <WorkFold items={folded} ctx={ctx} />}
@@ -402,7 +420,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
         </div>
       )
     case 'ai':
-      return <Said text={item.text} at={item.at} links={ctx.links} />
+      return <Said text={item.text} at={item.at} links={ctx.links} refs={ctx.refs} />
     case 'thinking':
       return <Thinking text={item.text} />
     case 'tools':
@@ -443,16 +461,18 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
   }
 }
 
+const PR_URL = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+\/?$/
+
 /** Markdown drops links it doesn't know: Jarvis's own (`jarvis://ticket/…`) are kept. */
 const keepJarvisLinks = (url: string): string => (url.startsWith('jarvis://') ? url : defaultUrlTransform(url))
 
 // Memoised, as Words: a message already said isn't parsed again on each frame of the one being written.
-const Prose = memo(function Prose({ text, links }: { text: string; links: Components }): React.JSX.Element {
+const Prose = memo(function Prose({ text, links, refs = null }: { text: string; links: Components; refs?: Refs }): React.JSX.Element {
   return (
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14).
     <div className="prose prose-sm min-w-0 max-w-[72ch] text-lecture leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
-      <Markdown remarkPlugins={[remarkGfm]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
+      <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
     </div>
@@ -460,10 +480,10 @@ const Prose = memo(function Prose({ text, links }: { text: string; links: Compon
 })
 
 /** What Jarvis said: its text, and « Copier » on hover. */
-function Said({ text, at, links }: { text: string; at?: string; links: Components }): React.JSX.Element {
+function Said({ text, at, links, refs }: { text: string; at?: string; links: Components; refs?: Refs }): React.JSX.Element {
   return (
     <div className="group/msg flex min-w-0 flex-col">
-      <Prose text={text} links={links} />
+      <Prose text={text} links={links} refs={refs} />
       <MessageActions text={text} at={at} />
     </div>
   )
@@ -1918,7 +1938,7 @@ export const Words = memo(function Words({ text, size, reveal, ctx }: { text: st
       style={{ fontSize: size }}
     >
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, [refsPlugin, { refs: ctx.refs ?? null }]]}
         rehypePlugins={[[wordsPlugin, { plan: reveal === 'stream' ? plan.current : undefined }]]}
         components={{ ...ctx.links, ...codeComponents }}
         urlTransform={keepJarvisLinks}
@@ -1927,4 +1947,4 @@ export const Words = memo(function Words({ text, size, reveal, ctx }: { text: st
       </Markdown>
     </div>
   )
-}, (a, b) => a.text === b.text && a.size === b.size && a.reveal === b.reveal && a.ctx.links === b.ctx.links)
+}, (a, b) => a.text === b.text && a.size === b.size && a.reveal === b.reveal && a.ctx.links === b.ctx.links && a.ctx.refs === b.ctx.refs)
