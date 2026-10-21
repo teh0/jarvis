@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
 import { FileMenu } from '@/components/design/openWith'
@@ -446,7 +446,8 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
 /** Markdown drops links it doesn't know: Jarvis's own (`jarvis://ticket/…`) are kept. */
 const keepJarvisLinks = (url: string): string => (url.startsWith('jarvis://') ? url : defaultUrlTransform(url))
 
-function Prose({ text, links }: { text: string; links: Components }): React.JSX.Element {
+// Memoised, as Words: a message already said isn't parsed again on each frame of the one being written.
+const Prose = memo(function Prose({ text, links }: { text: string; links: Components }): React.JSX.Element {
   return (
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14).
@@ -456,7 +457,7 @@ function Prose({ text, links }: { text: string; links: Components }): React.JSX.
       </Markdown>
     </div>
   )
-}
+})
 
 /** What Jarvis said: its text, and « Copier » on hover. */
 function Said({ text, at, links }: { text: string; at?: string; links: Components }): React.JSX.Element {
@@ -468,11 +469,16 @@ function Said({ text, at, links }: { text: string; at?: string; links: Component
   )
 }
 
+// Made once: a formatter is slow to build, and the thread draws many times a second while I write.
+const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const DAY = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const FULL = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short' })
+
 /** When a message was said: its hour today, its day before (« 20 oct. 14:32 »). */
 function saidAt(iso: string): string {
   const d = new Date(iso)
-  const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  return d.toDateString() === new Date().toDateString() ? hour : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hour}`
+  const hour = HOUR.format(d)
+  return d.toDateString() === new Date().toDateString() ? hour : `${DAY.format(d)} ${hour}`
 }
 
 /**
@@ -480,7 +486,7 @@ function saidAt(iso: string): string {
  * hover (Theo, 2026-10-21: « un timecode sur les messages »). Its row keeps its room, so it never covers what
  * follows. `end` puts it under your messages, on the right.
  */
-function MessageActions({ text, at, end = false }: { text: string; at?: string; end?: boolean }): React.JSX.Element {
+const MessageActions = memo(function MessageActions({ text, at, end = false }: { text: string; at?: string; end?: boolean }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   return (
     <div className={cn('flex h-6 items-center gap-1.5 opacity-0 transition-opacity group-hover/msg:opacity-100', end ? 'justify-end' : '-ml-1')}>
@@ -500,13 +506,13 @@ function MessageActions({ text, at, end = false }: { text: string; at?: string; 
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </Button>
       {at && (
-        <time dateTime={at} title={new Date(at).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })} className={cn('text-note tabular-nums text-muted-foreground', end && '-order-1')}>
+        <time dateTime={at} title={FULL.format(new Date(at))} className={cn('text-note tabular-nums text-muted-foreground', end && '-order-1')}>
           {saidAt(at)}
         </time>
       )}
     </div>
   )
-}
+})
 
 /** A line you open: its icon, its words, a chevron. */
 const FOLDABLE: ChatItem['kind'][] = ['thinking']
@@ -1895,7 +1901,10 @@ const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
  * Jarvis's words in the scene, at a size: Markdown, each word fading in with a slight rise — one after
  * another for a message that lands whole (`stagger`), as they come for one being written (`stream`).
  */
-export function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
+// Memoised: while I write, the thread redraws on every frame — every message already said was parsed again each
+// time, its Markdown and its words, and the longer the conversation, the more my writing jerked (Theo, 2026-10-21:
+// « l'anim du texte qui s'écrit commence à saccader »). Only the message whose words change is drawn again.
+export const Words = memo(function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
   const plan = useRef<Plan>({ delays: [], last: 0, first: 0 })
   return (
     <div
@@ -1918,4 +1927,4 @@ export function Words({ text, size, reveal, ctx }: { text: string; size: number;
       </Markdown>
     </div>
   )
-}
+}, (a, b) => a.text === b.text && a.size === b.size && a.reveal === b.reveal && a.ctx.links === b.ctx.links)
