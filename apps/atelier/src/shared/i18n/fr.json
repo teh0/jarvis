@@ -1145,6 +1145,17 @@
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
     "versionRun": "Lancer l'analyse"
   },
+  "peek": {
+    "toDo_one": "{{count}} ticket à faire",
+    "toDo_other": "{{count}} tickets à faire",
+    "quiet": "Rien en cours sur le tableau.",
+    "more": "et {{count}} de plus",
+    "noRelease": "Aucune livraison en cours.",
+    "releaseRunning": "Livraison en cours",
+    "openOnGithub": "Ouvrir sur GitHub",
+    "prOf": "PR de {{ticket}}",
+    "reading": "…"
+  },
   "appSidebar": {
     "chat": "Discussion",
     "tickets": "Tickets",

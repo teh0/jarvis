@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import { ReleaseBadge } from './Peek'
 import LinkChooser from './LinkChooser'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
@@ -498,7 +499,10 @@ export default function App(): React.JSX.Element {
                 setPage(p)
               }}
               badges={{}}
-              summaries={{ tickets: <BoardSummaryBadge s={project ? (boardSummary[project.path] ?? null) : null} /> }}
+              summaries={{
+                tickets: <BoardSummaryBadge s={project ? (boardSummary[project.path] ?? null) : null} />,
+                ...(project ? { releases: <ReleaseBadge project={project.path} /> } : {}),
+              }}
               boards={boardSummary}
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}

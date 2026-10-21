@@ -17,6 +17,7 @@ import { Shortcut } from '@/components/design/misc'
 import { cn } from 'cn'
 import type { BoardSummary } from '../../shared/board'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
+import { RailPeek } from './Peek'
 import { StillMotion } from '@/components/design/state'
 import type { Project } from '../../shared/types'
 import { ProjectIcon } from '@/components/design/projectIcon'
@@ -119,15 +120,28 @@ export default function AppSidebar({
       {/* The current page has the active background, ticket open
           or not: the reference navigation never changes look. The
           ticket's views are in its dock, not here. */}
-      <SidebarMenuButton
-        isActive={id === page}
-        onClick={() => go(id)}
-        tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
-        className={MENU_BUTTON_CLASS}
-      >
-        <Icon />
-        <span>{label}</span>
-      </SidebarMenuButton>
+      {(() => {
+        const button = (
+          <SidebarMenuButton
+            isActive={id === page}
+            onClick={() => go(id)}
+            tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
+            className={MENU_BUTTON_CLASS}
+          >
+            <Icon />
+            <span>{label}</span>
+          </SidebarMenuButton>
+        )
+        // The board and the release under way, seen on hover without going there (Theo, 2026-10-21).
+        const what = id === 'tickets' ? 'board' : id === 'releases' ? 'release' : null
+        return what && project ? (
+          <RailPeek what={what} project={project.path}>
+            <div>{button}</div>
+          </RailPeek>
+        ) : (
+          button
+        )
+      })()}
       {summaries[id] ? (
         <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">
           <StillMotion.Provider value>{summaries[id]}</StillMotion.Provider>
