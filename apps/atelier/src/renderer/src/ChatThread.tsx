@@ -321,7 +321,14 @@ export const ComposerStatus = createContext<React.ReactNode>(null)
  * l'état coupé ») but the conversation itself — a line where it stopped, and the box where you write picks it up:
  * Enter empty resumes where it was, a message resumes with it.
  */
-export const SessionCut = createContext<{ resume: () => void } | null>(null)
+export const SessionCut = createContext<{
+  resume: () => void
+  /** a message written: resumes with it (a closed session has nothing to send it to otherwise) */
+  send?: (text: string) => void
+  /** its own words, a release's « session close » rather than a cut */
+  line?: string
+  placeholder?: string
+} | null>(null)
 
 /**
  * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The
@@ -1300,6 +1307,11 @@ function Composer({
     // Cut, and nothing written: it picks up where it was.
     if (!ready && cut) return cut.resume()
     if (!ready) return
+    if (cut?.send) {
+      cut.send(text.trim())
+      setText('')
+      return
+    }
     const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
     onSend(`${text.trim()}${joined}`.trim(), images)
     setText('')
@@ -1431,7 +1443,7 @@ function Composer({
               }
               if (e.key === 'Escape' && busy) onStop()
             }}
-            placeholder={asking ? t('chatView.placeholderAsk') : cut ? t('chatView.placeholderCut') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
             className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', narrow ? 'min-h-[32px] text-[13px]' : 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
@@ -1680,7 +1692,7 @@ function Scene({
                 <span className="h-px flex-1 bg-white/[0.08]" />
                 <span className="flex items-center gap-2">
                   <StateIcon state="stopped" size={9} />
-                  {t('chatView.cut')}
+                  {cut.line ?? t('chatView.cut')}
                 </span>
                 <span className="h-px flex-1 bg-white/[0.08]" />
               </div>

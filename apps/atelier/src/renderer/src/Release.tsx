@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, ListTodo, RotateCcw, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
+import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMerge, LayoutDashboard, ListTodo, Route, ScrollText, Server, Smartphone, Tag as TagIcon, X, Zap, Stop } from '@/components/design/icons'
 import { cn } from 'cn'
-import { ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
+import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
+import { SessionCut } from './ChatThread'
+import { PanelHead, RowCell } from '@/components/design/panel'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -28,7 +30,7 @@ import { Prose } from '@/components/design/prose'
 import { RowGroup, EmptyRow, SettingsSection } from '@/components/design/settings'
 import { ChevronRight } from '@/components/design/icons'
 import ChatThread from './ChatThread'
-import { Beat } from './TicketStory'
+
 import { ShadeLayer, useFrameShade } from './Shade'
 import { glassClass } from '@/components/ui/card'
 import type { DiffRange } from '../../shared/types'
@@ -81,11 +83,25 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
     { id: 'tickets', name: t('releaseView.tabs.tickets'), Icon: ListChecks, count: l ? tickets.filter((x) => l.tickets.includes(x.id)).length : 0 },
     { id: 'recap', name: t('releaseView.tabs.recap'), Icon: ScrollText },
   ])
-  // The first time, the area opens on its progress, as a ticket's.
+  // Its blocks follow its state, as a ticket's (TicketStory): running, its progress and its drawing; over, its
+  // recap. Once known and steady; closed or added after, your choice holds until it changes state.
+  const stateKey = l ? (l.state === 'running' ? 'running' : l.progress.recap ? 'recap' : 'over') : ''
   useEffect(() => {
-    if (tools.scope === scope) tools.revealFirst('progress')
+    if (!stateKey || tools.scope !== scope) return
+    const timer = setTimeout(() => {
+      const key = `atelier.releaseStage.${id}`
+      let was = ''
+      try {
+        was = localStorage.getItem(key) ?? ''
+        localStorage.setItem(key, stateKey)
+      } catch {
+        /* not kept */
+      }
+      if (was !== stateKey) tools.showOnly(stateKey === 'running' ? ['progress', 'journey'] : stateKey === 'recap' ? ['recap'] : ['progress'])
+    }, 400)
+    return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tools.scope])
+  }, [stateKey, tools.scope])
   // The part clicked in the drawing: the recap opens on its section.
   const [part, setPart] = useState('')
   const [asks, setAsks] = useState<Ask[]>([])
@@ -190,23 +206,27 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
         closed={l.session}
         onOpenInside={(u) => tools.openUrl(u)}
         scene
-        footer={
-          l.alive ? undefined : (
-            <div className="flex flex-col items-start gap-2 border-t p-3">
-              <p className="text-ui text-muted-foreground">{t('releaseView.sessionClosed')}</p>
-              {l.session && (
-                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" disabled={resuming} onClick={resume}>
-                  <RotateCcw className="size-3.5" />
-                  {t('releaseView.resume')}
-                </Button>
-              )}
-              {resumeError && <p className="text-note text-etat-danger-texte">{resumeError}</p>}
-            </div>
-          )
-        }
       />
+      {resumeError && <p className="px-6 pb-2 text-note text-etat-danger-texte">{resumeError}</p>}
     </div>
   )
+  // Its session closed: said in the thread, and the box where you write picks it up (SessionCut), as a cut ticket.
+  const closedSession =
+    !l.alive && l.session && !resuming
+      ? {
+          resume,
+          send: (text: string) => {
+            setResuming(true)
+            void window.atelier.resumeRelease(id).then((r) => {
+              setResuming(false)
+              if (!r.ok) return setResumeError(r.reason)
+              void window.atelier.chat.send(RELEASE_TERMINAL_KEY(id), text)
+            })
+          },
+          line: t('releaseView.sessionClosed'),
+          placeholder: t('releaseView.resumePlaceholder'),
+        }
+      : null
   return (
     <>
       <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]', glassClass)}>
@@ -223,8 +243,11 @@ function ReleaseScreen({ id, projects, tickets, onClose, onOpenTicket }: Release
             {t('releaseView.stop')}
           </Button>
         )}
+        <ToolAddInHeader />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      <SessionCut.Provider value={closedSession}>
+        <div className="flex min-h-0 flex-1 flex-col">{session}</div>
+      </SessionCut.Provider>
       <ToolPortal id="progress">
         <Progress l={l} waiting={pendingAsk !== null} count={shipping.length} />
       </ToolPortal>
@@ -264,16 +287,43 @@ function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] 
 function Progress({ l, waiting, count }: { l: ReleaseView; waiting: boolean; count: number }): React.JSX.Element {
   const j = journey(l)
   const states = stageStates(l, j, waiting)
+  const done = states.filter((x) => x === 'done').length
+  const now = j.stages[Math.max(j.current, 0)]
+  // The head every panel has (panel.tsx), then its stages as a list's rows (Theo, 2026-10-21: « repasser sur la
+  // page de livraison »).
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-5 pb-10">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+      <PanelHead
+        state={l.state === 'done' ? 'done' : l.state === 'failed' ? 'error' : waiting ? 'waitingOnYou' : 'active'}
+        title={l.state === 'done' ? t('releaseView.headDone', { count }) : l.state === 'failed' ? t('releaseView.failed') : now ? now.label : t('releaseView.running')}
+        parts={[
+          { n: done, tone: 'done' },
+          { n: states.filter((x) => x === 'active').length, tone: 'active' },
+          { n: states.filter((x) => x === 'waitingOnYou').length, tone: 'attention' },
+          { n: states.filter((x) => x === 'error').length, tone: 'danger' },
+        ]}
+        total={j.stages.length}
+        meta={<span>{t('releaseView.tickets', { count })}</span>}
+      />
       {l.state !== 'running' && (
-        <div className="mb-6">
+        <div className="px-4 pt-4">
           <Outcome l={l} count={count} />
         </div>
       )}
-      {j.stages.map((stage, i) => (
-        <Beat key={stage.key} state={states[i]} label={stage.label} outcome={stage.note || clock(stage.at)} />
-      ))}
+      <ol className="flex flex-col py-1.5">
+        {j.stages.map((stage, i) => (
+          <li key={stage.key} className={cn('flex items-start gap-3 px-4 py-2.5', states[i] === 'active' && 'bg-white/[0.03]')}>
+            <RowCell
+              state={states[i] === 'done' ? 'done' : states[i] === 'active' ? 'active' : states[i] === 'waitingOnYou' ? 'attention' : states[i] === 'error' ? 'danger' : 'todo'}
+              className="mt-[8px]"
+            />
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className={cn('text-[14px] leading-[1.6]', states[i] === 'pending' ? 'text-muted-foreground' : states[i] === 'active' ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{stage.label}</span>
+              {(stage.note || stage.at) && <span className="text-note text-muted-foreground">{stage.note || clock(stage.at)}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
     </div>
   )
 }
@@ -565,7 +615,8 @@ function Recap({ text, part }: { text: string; part: string }): React.JSX.Elemen
   }, [part, text])
   return (
     <div ref={box} className="min-h-0 flex-1 overflow-auto">
-      <div className="mesure mx-auto px-8 py-8">
+      <PanelHead state="done" title={t('releaseView.recapHead')} />
+      <div className="mesure px-4 py-4">
         <Prose text={text} />
       </div>
     </div>
@@ -588,8 +639,9 @@ function Outcome({ l, count }: { l: ReleaseView; count: number }): React.JSX.Ele
   return (
     <section
       className={cn(
-        'flex flex-col rounded-lg border',
-        done ? 'border-etat-succes/40 bg-etat-succes/[0.06]' : 'border-etat-danger/40 bg-etat-danger/[0.06]',
+        // Quiet, under the panel's head that already says how it ended: the head line and its notes, no colour block.
+        'flex flex-col border',
+        done ? 'border-white/[0.08] bg-white/[0.02]' : 'border-etat-danger/30 bg-etat-danger/[0.04]',
       )}
     >
       <div className="flex min-h-12 items-center gap-3 px-4 py-2.5">
@@ -744,7 +796,9 @@ function TicketList({
   onOpen: (t: TicketRow) => void
 }): React.JSX.Element {
   return (
-    <div className="min-h-0 flex-1 overflow-auto px-6 py-5">
+    <div className="min-h-0 flex-1 overflow-auto">
+      <PanelHead state="done" title={t('releaseView.tickets', { count: tickets.length })} />
+      <div className="px-4 py-4">
       <RowGroup>
         {tickets.map((ticket) => (
           <TicketLine
@@ -756,6 +810,7 @@ function TicketList({
           />
         ))}
       </RowGroup>
+      </div>
     </div>
   )
 }
