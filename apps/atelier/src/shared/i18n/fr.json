@@ -491,13 +491,6 @@
       "ship": "Mise en ligne",
       "done": "Livrée"
     },
-    "columns": {
-      "tickets": "Tickets",
-      "branch": "Branche de release",
-      "main": "main",
-      "path": "Trajet",
-      "production": "En production"
-    },
     "beforeMerge": "avant la fusion",
     "branchPending": "Pas encore créée",
     "prPending": "Pas encore ouverte",

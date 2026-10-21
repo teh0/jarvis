@@ -309,8 +309,6 @@ function partIcon(name: string): typeof Box {
 
 const POINT_ICON: Record<Waypoint['kind'], typeof Box> = { branch: GitBranch, pr: GitMerge, tag: TagIcon, step: Route }
 
-/** Room above the drawing for its columns' titles. */
-const TITLES = 32
 const PART_ROW = 70
 const TICKET_ROW = 104
 const CARD = { ticket: 210, point: 180, parts: 220 }
@@ -395,16 +393,10 @@ function Journey({
     />
   )
   const indexOf = (name: string): number => Math.max(0, path.findIndex((x) => x.name === name))
-  type Column = 'tickets' | 'branch' | 'main' | 'path' | 'production'
-  const titles: [Column, number][] = [
-    ['tickets', G.ticket],
-    ...(j.legacy ? ([['branch', G.point[0]], ['main', G.point[1]]] as [Column, number][]) : ([['path', G.point[0]]] as [Column, number][])),
-    ['production', G.parts],
-  ]
   const fromFirst = j.legacy && parts.some((x) => x.from === path[0]?.name)
   return (
-    <Canvas width={G.W} height={H + TITLES} className="min-h-0 flex-1">
-    <div className="relative" style={{ top: TITLES, width: G.W, height: H }}>
+    <Canvas width={G.W} height={H} className="min-h-0 flex-1">
+    <div className="relative" style={{ width: G.W, height: H }}>
       <svg width={G.W} height={H} className="absolute inset-0 overflow-visible">
         {path.length > 0 && tickets.map((ticket, i) => edge(curve(G.ticket + CARD.ticket, ticketY(i), G.point[0], pointY[0]), gathered ? 'done' : 'idle', ticket.id))}
         {path.slice(1).map((x, k) => edge(curve(G.point[k] + CARD.point, pointY[k] + 8, G.point[k + 1], pointY[k + 1]), done ? 'done' : edgeOf(x.state), `p-${x.name}`))}
@@ -413,11 +405,6 @@ function Journey({
           return edge(curve(G.point[k] + CARD.point, pointY[k] - (k < path.length - 1 ? 8 : 0), G.parts, partY(i)), edgeOf(x.state), x.name)
         })}
       </svg>
-      {titles.map(([column, x]) => (
-        <span key={column} className="absolute -top-7 text-micro font-medium tracking-wide text-muted-foreground uppercase" style={{ left: x }}>
-          {t(`releaseView.columns.${column}`)}
-        </span>
-      ))}
       {fromFirst && (
         <span className="absolute rounded-none bg-background px-1 text-micro text-muted-foreground" style={{ left: G.point[0] + CARD.point + 30, top: Math.min(pointY[0], partY(0)) - 4 }}>
           {t('releaseView.beforeMerge')}
