@@ -909,7 +909,8 @@ export function SubagentWork({
  */
 function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const c = item.call
-  const running = c.status === 'running'
+  // Running: its call not back yet, or back with it working on in the background (moved there when you spoke).
+  const running = c.status === 'running' || item.working === true
   // Open while it works, unless you closed it; once you choose, your choice holds.
   const [chosen, setChosen] = useState<boolean | null>(null)
   const open = chosen ?? running
@@ -968,7 +969,7 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
           ))}
           {running && work.length === 0 && <span className="text-note text-muted-foreground">{t('chatView.agentStarting')}</span>}
           {running && <Working since={null} />}
-          {c.result && (
+          {c.result && !running && (
             <div className="flex flex-col gap-1 border-t border-white/[0.06] pt-2.5">
               <span className="text-note text-muted-foreground">{t('chatView.agentResult')}</span>
               <Prose text={c.result} links={ctx.links} />

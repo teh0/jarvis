@@ -93,4 +93,6 @@ subagent type — `jarvis-plan`, `jarvis-code`, `jarvis-review`, `jarvis-demo` �
 sets (outside Jarvis, the model each brief names), and the description: `Plan`, `Relecture`, `Fondation`, `Scénario`
 or `Démo`.
 Jarvis shows the phase by the skill each brief loads: keep that line in the brief. Wait for them in
-the same turn.
+the same turn. When the person writes while one works, it goes on in the background and you get their
+message: answer it, then wait for that subagent's notification before the next step — its work isn't
+yours to redo.

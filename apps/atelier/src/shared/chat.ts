@@ -297,7 +297,12 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {
         const agent = s.agents.get(String(r.tool_use_id ?? ''))
-        if (agent) agent.working = false
+        if (agent) {
+          agent.working = false
+          // Moved to the background, its call answered a placeholder: its real end is this summary.
+          if (/^Async agent launched/i.test(agent.call.result) && r.summary) agent.call.result = String(r.summary)
+          if (r.status === 'failed') agent.call.status = 'error'
+        }
         return s
       }
       if (r.subtype === 'task_progress' || r.subtype === 'task_started') {

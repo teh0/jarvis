@@ -45,6 +45,14 @@ type Live = {
   q: Query | null
   push: ((m: SDKUserMessage) => void) | null
   busy: boolean
+  /**
+   * Its work in the background — a subagent, a command, moved there or started there: the SDK's
+   * `background_tasks_changed`, a level replaced whole at each change (Theo, 2026-10-21: « la gestion du travail
+   * de fond et pouvoir parler à l'IA en plein travail »). Empty when its process (re)starts.
+   */
+  background: string[]
+  /** The subagents the session itself waits on right now: their Agent calls, not yet answered. */
+  waitingOn: Set<string>
   onRecord: (r: ChatRecord) => void
   onExit: () => void
 }
@@ -139,7 +147,7 @@ export function availableModels(): Promise<ModelChoice[]> {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), onRecord, onExit })
 }
 
 function start(key: string, c: Live): void {
@@ -178,6 +186,21 @@ function start(key: string, c: Live): void {
     try {
       for await (const m of q) {
         if (m.type === 'result') c.busy = false
+        // The session's own subagent calls, opened and answered (theirs inside a subagent are its business).
+        const msg = m as { type: string; parent_tool_use_id?: string | null; message?: { content?: unknown } }
+        if (!msg.parent_tool_use_id && Array.isArray(msg.message?.content))
+          for (const b of msg.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string }[]) {
+            if (msg.type === 'assistant' && b.type === 'tool_use' && (b.name === 'Agent' || b.name === 'Task') && b.id) c.waitingOn.add(b.id)
+            if (msg.type === 'user' && b.type === 'tool_result' && b.tool_use_id) c.waitingOn.delete(b.tool_use_id)
+          }
+        const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string }
+        // What runs in the background, as the SDK says it: not the watchers it keeps for itself.
+        if (sys.type === 'system' && sys.subtype === 'background_tasks_changed') c.background = (sys.tasks ?? []).filter((t) => !t.ambient).map((t) => t.task_id)
+        // A turn that starts by itself — a background task came back and the session goes on: it works again.
+        if (sys.type === 'system' && sys.subtype === 'session_state_changed' && sys.state === 'running' && !c.busy) {
+          c.busy = true
+          c.onRecord({ type: 'jarvis', event: 'busy' })
+        }
         c.onRecord(redactDeep(m as unknown as ChatRecord, s.mask))
         if (m.type === 'result') c.onRecord({ type: 'jarvis', event: 'idle' })
       }
@@ -189,6 +212,8 @@ function start(key: string, c: Live): void {
         c.q = null
         c.push = null
         c.busy = false
+        c.background = []
+        c.waitingOn.clear()
         c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     }
@@ -206,6 +231,11 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   ]
   // Sent while it works: queued by the session, read later — the screen says it waits.
   const queued = c.busy
+  // …unless what holds it is a subagent it waits on: that one goes on in the background — the terminal's Ctrl+B,
+  // for it alone —, the turn goes on and reads you now (Theo, 2026-10-21: « dans le terminal je peux continuer de
+  // discuter pendant qu'un agent tourne en fond »). Only the session's own subagents: never a command, never what a
+  // subagent runs inside — moved, a subagent's own command stopped being waited for and its work went wrong.
+  if (queued) for (const id of c.waitingOn) void c.q?.backgroundTasks(id).catch(() => undefined)
   c.busy = true
   // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
   // the transcript will keep.
@@ -234,7 +264,13 @@ export function close(key: string): void {
 export const isOpen = (key: string): boolean => live.has(key)
 /** Its Claude Code process runs (it starts at the first message). */
 export const isRunning = (key: string): boolean => live.get(key)?.q != null
-export const isBusy = (key: string): boolean => live.get(key)?.busy ?? false
+/** It answers, or something it started still runs in the background: either way, it works. */
+export const isBusy = (key: string): boolean => {
+  const c = live.get(key)
+  return !!c && (c.busy || c.background.length > 0)
+}
+/** Its work in the background right now: how many tasks. */
+export const backgroundOf = (key: string): number => live.get(key)?.background.length ?? 0
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
 export const keys = (): string[] => [...live.keys()]
 
