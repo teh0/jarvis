@@ -678,7 +678,7 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
     <div className="flex min-w-0 flex-col">
       <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
         {call.status === 'running' ? <StateIcon state="active" muted size={13} /> : call.status === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
-        <FileMenu path={s(i.file_path) || file} className="min-w-0 truncate rounded-sm font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40 focus-visible:ring-2 focus-visible:ring-ring/50">
+        <FileMenu path={s(i.file_path) || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40">
           {file.split('/').pop()}
         </FileMenu>
         <span className="font-mono text-note tabular-nums">

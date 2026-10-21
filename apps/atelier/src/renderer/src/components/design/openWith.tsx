@@ -52,14 +52,17 @@ export function OpenWithItems({ path }: { path: string }): React.JSX.Element | n
  * dans un IDE, ces petits détails qui font la différence pour un dev »): open it in the editor, show it in the
  * Finder, copy its path.
  */
-export function FileMenu({ path, children, className }: { path: string; children: React.ReactNode; className?: string }): React.JSX.Element {
+export function FileMenu({ path, label, children, className }: { path: string; /** how it's named on top of the menu: from the project's root, else its last folders */ label?: string; children: React.ReactNode; className?: string }): React.JSX.Element {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={className} title={path}>
         {children}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-64">
-        <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground">{path.replace(/^\/Users\/[^/]+/, '~')}</DropdownMenuLabel>
+      {/* Closed, the focus doesn't come back to the name: no frame left around it. */}
+      <DropdownMenuContent align="start" className="w-72" onCloseAutoFocus={(e) => e.preventDefault()}>
+        <DropdownMenuLabel title={path} className="truncate font-mono text-note font-normal text-muted-foreground" style={{ direction: 'rtl', textAlign: 'left' }}>
+          <bdi>{label ?? path.replace(/^\/Users\/[^/]+/, '~')}</bdi>
+        </DropdownMenuLabel>
         <OpenWithItems path={path} />
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(path)}>
