@@ -739,7 +739,7 @@ function ScreenPages({ scope }: { scope: string }): null {
 function ScreenFrame({ children }: { children: React.ReactNode }): React.JSX.Element {
   const tools = useTools()
   // « Agrandir » gives it 60 % of the frame: near enough for where the figure stands.
-  const aside = !tools.open ? 0 : tools.wide ? Math.round(window.innerWidth * 0.6) : tools.width
+  const aside = !tools.open ? 0 : tools.shownWidth
   return (
     <ShadeBackdrop aside={aside} className="flex min-h-0 min-w-0 flex-1">
       {children}

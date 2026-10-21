@@ -519,25 +519,23 @@
   .curseur-agent::after { animation: none; }
 }
 
-/* La feuille d'un ticket monte depuis le bas, et y redescend. Le mouvement dit
-   d'où elle vient et où elle retourne : elle couvre le travail, elle ne le
-   remplace pas. Et la sortie est plus rapide que l'entrée — on attend de voir
-   arriver, on n'attend pas de voir partir. */
-@keyframes monte {
+/* La page d'un ticket apparaît et disparaît d'un simple fondu, comme avant (Theo, 2026-10-21 : « une apparition
+   classique, un petit fondu simple ») ; la sortie un peu plus rapide que l'entrée. */
+@keyframes fondu-entre {
   from {
-    transform: translateY(100%);
+    opacity: 0;
   }
   to {
-    transform: translateY(0);
+    opacity: 1;
   }
 }
 
-@keyframes descend {
+@keyframes fondu-sort {
   from {
-    transform: translateY(0);
+    opacity: 1;
   }
   to {
-    transform: translateY(100%);
+    opacity: 0;
   }
 }
 

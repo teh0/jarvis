@@ -30,12 +30,16 @@ export type ChangesSource = { cwd: string; range?: DiffRange; /** the project's 
 type Page = { id: string; kind: 'browser' | 'device'; url: string; by: 'jarvis' | 'you' }
 /** A screen's area: its pages, the browser or device page in front, and the blocks shown, in order. */
 type Scope = { pages: Page[]; active: string | null; shown?: string[] }
-type Saved = { open: boolean; width: number; wide?: boolean; scopes: Record<string, Scope> }
+type Saved = { open: boolean; width: number; wide?: boolean; /** a width chosen (a drag, « Agrandir », a screen's own): no more sizing by itself */ manual?: boolean; scopes: Record<string, Scope> }
 
 const KEY = 'jarvis.tools'
 const MIN = 320
 /** The width it opens at. */
 const OPENING = 400
+/** What a tab needs to be read side by side with another. */
+const TAB = 440
+/** What the conversation always keeps, whatever the area does (Theo, 2026-10-21: « sans compacter la conversation »). */
+const CONVERSATION_MIN = 620
 const load = (): Saved => {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null
@@ -87,6 +91,11 @@ type Tools = {
   setWidth: (w: number) => void
   /** « Agrandir »: the area takes most of the screen (a release's drawing, a page, a diff) */
   wide: boolean
+  /** a width chosen by hand or by a screen: the area doesn't size itself any more until it closes */
+  manual: boolean
+  /** the width it shows at, sized by itself or not (the frame's figure stands left of it) */
+  shownWidth: number
+  setShownWidth: (w: number) => void
   setWide: (v: boolean) => void
 }
 
@@ -106,6 +115,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   const [saved, setSaved] = useState<Saved>(load)
   const [owned, setOwned] = useState<Record<string, ToolView[]>>({})
   const [slots, setSlots] = useState<Record<string, HTMLElement | null>>({})
+  const [shownWidth, setShownWidth] = useState(OPENING)
   useEffect(() => {
     try {
       localStorage.setItem(KEY, JSON.stringify(saved))
@@ -140,7 +150,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
   // A screen that opens it at a width of its own (a ticket's demo) keeps that width.
   const sized = useRef(false)
   useEffect(() => {
-    if (open && !wasOpen.current && !sized.current) setSaved((x) => (x.width > OPENING || x.wide ? { ...x, width: OPENING, wide: false } : x))
+    if (open && !wasOpen.current && !sized.current) setSaved((x) => ({ ...x, width: OPENING, wide: false, manual: false }))
     sized.current = false
     wasOpen.current = open
   }, [open])
@@ -180,7 +190,7 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
       setSaved((x) => (x.scopes[scope]?.shown ? x : { ...x, open: true, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ([] as string[]).concat(ids) } } })),
     showOnly: (ids, width) => {
       if (width) sized.current = true
-      setSaved((x) => ({ ...x, ...(width ? { width, wide: false } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
+      setSaved((x) => ({ ...x, ...(width ? { width, wide: false, manual: true } : {}), open: ids.length > 0 ? true : x.open, scopes: { ...x.scopes, [scope]: { ...(x.scopes[scope] ?? { pages: [], active: null }), shown: ids.slice(0, 4) } } }))
     },
     toggleBlock: (id) =>
       setSaved((x) => {
@@ -245,9 +255,12 @@ export function ToolsProvider({ scope: base, cwd, children }: { scope: string; /
     slots,
     attach: (id, e) => setSlots((x) => (x[id] === e ? x : { ...x, [id]: e })),
     width: saved.width,
-    setWidth: (w) => setSaved((x) => ({ ...x, width: w, wide: false })),
+    setWidth: (w) => setSaved((x) => ({ ...x, width: w, wide: false, manual: true })),
     wide: saved.wide === true,
-    setWide: (v) => setSaved((x) => ({ ...x, wide: v })),
+    setWide: (v) => setSaved((x) => ({ ...x, wide: v, manual: true })),
+    manual: saved.manual === true,
+    shownWidth,
+    setShownWidth,
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
@@ -518,6 +531,32 @@ export function ToolArea(): React.JSX.Element {
   }
   const partition = (scope: string): string => scope.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)
   const shown = tools.open ? tools.shown : []
+  // Its width and its columns, by itself (Theo, 2026-10-21: « un redimensionnement intelligent sans compacter la
+  // conversation »): side by side as many tabs as fit at ~440 px each while the conversation keeps its 620; else
+  // one under the other. A width chosen by hand keeps it, and the tabs share it the same way.
+  const box = useRef<HTMLElement | null>(null)
+  const [frame, setFrame] = useState(0)
+  useEffect(() => {
+    const parent = box.current?.parentElement
+    if (!parent) return
+    const seen = new ResizeObserver(() => setFrame(parent.getBoundingClientRect().width))
+    seen.observe(parent)
+    return () => seen.disconnect()
+  }, [])
+  const n = Math.max(1, shown.length)
+  const room = Math.max(OPENING, frame - CONVERSATION_MIN)
+  const fit = (w: number): number => Math.max(1, Math.min(n >= 4 ? 2 : n, Math.floor(w / TAB)))
+  const chosen = tools.manual ? (wide ? Math.round(frame * 0.6) : Math.min(width, Math.round(frame * 0.7))) : 0
+  const cols = tools.manual ? fit(chosen) : fit(room)
+  const areaWidth = tools.manual ? chosen : Math.min(room, Math.max(OPENING, cols * TAB))
+  useEffect(() => {
+    if (frame) tools.setShownWidth(areaWidth)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaWidth, frame])
+  // Where each tab sits: its column and row, as the grid places it.
+  const place = (k: number): { col: number; row: number } =>
+    cols === 1 ? { col: 0, row: k } : n === 3 && cols === 2 ? (k === 0 ? { col: 0, row: 0 } : { col: 1, row: k - 1 }) : { col: k % cols, row: Math.floor(k / cols) }
+  const rows = cols === 1 ? n : n === 3 && cols === 2 ? 2 : Math.ceil(n / cols)
   // Every block the screen has stays mounted (a page, a scroll keep their place); the shown ones are laid
   // out by themselves: one fills the area, two share it, three or four make a grid once it's wide.
   const views = tools.views.map((v) => v.id)
@@ -545,19 +584,25 @@ export function ToolArea(): React.JSX.Element {
   )
 
   return (
-    <aside style={{ width: wide ? '60%' : `min(${width}px, 55%)` }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l', shaded ? glassClass : 'bg-surface-panneau', !tools.open && 'hidden')}>
+    <aside ref={box} style={{ width: frame ? areaWidth : OPENING }} className={cn('relative flex min-h-0 shrink-0 flex-col border-l', shaded ? glassClass : 'bg-surface-panneau', !tools.open && 'hidden')}>
       <div className="absolute inset-y-0 -left-1 z-20 w-2 cursor-col-resize" onPointerDown={drag} />
       {/* A page under the pointer would swallow the drag. */}
       {dragging && <div className="fixed inset-0 z-50 cursor-col-resize" />}
       <div className="@container flex min-h-0 flex-1 flex-col">
-        <div className={cn('grid min-h-0 flex-1 auto-rows-fr', shown.length >= 3 && '@[900px]:grid-cols-2')}>
+        <div className="grid min-h-0 flex-1" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
           {ids.map((id) => {
             const k = shown.indexOf(id)
             const first = k === 0
+            const at = k >= 0 ? place(k) : { col: 0, row: 0 }
             return (
-              <section key={id} style={{ order: k }} className={cn('flex min-h-0 min-w-0 flex-col', k > 0 && 'border-t', shown.length >= 3 && '@[900px]:border-l @[900px]:border-t-0', first && shown.length === 3 && '@[900px]:row-span-2', ((shown.length === 4 && k >= 2) || (shown.length === 3 && k === 2)) && '@[900px]:border-t', k < 0 && 'hidden')}>
-                {/* Its name, and a cross to hide it; the first one, level with the screens' 44 px header, carries the area's own buttons. */}
-                <div className={cn('flex shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]', first ? 'h-11' : 'h-9')}>
+              <section
+                key={id}
+                style={k >= 0 ? { gridColumn: at.col + 1, gridRow: n === 3 && cols === 2 && k === 0 ? '1 / span 2' : at.row + 1 } : undefined}
+                className={cn('flex min-h-0 min-w-0 flex-col', at.row > 0 && 'border-t', at.col > 0 && 'border-l', k < 0 && 'hidden')}
+              >
+                {/* Its name, and a cross to hide it; those on the first row level with the screens' 44 px header, the
+                    first carrying the area's own buttons. */}
+                <div className={cn('flex shrink-0 items-stretch shadow-[inset_0_-1px_0_var(--border)]', at.row === 0 ? 'h-11' : 'h-9')}>
                   <div className="flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]">
                     {id === 'browser' ? (
                       <>
