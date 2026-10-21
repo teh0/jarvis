@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { StateIcon, type StateName } from './state'
+import type { StateName } from './state'
 
 /** A share of the bar: how many, in which state's colour. */
 export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'danger' }
@@ -8,6 +8,8 @@ export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'dang
  * The head of every side panel — Démo, Plan, Ticket, Modifs (Theo, 2026-10-21: « uniformiser la structure et la
  * hiérarchie d'info, ramener une cohérence visuelle »): where it stands in one sentence with its state, the one
  * action of the moment on its right; under it, one thin bar and its count; under that, what's secondary, small.
+ * No state icon in it (Theo, 2026-10-21: « ambigu, le bloc vert ») — the sentence and the bar say where it stands;
+ * `state` is kept for what reads the panel, not drawn.
  */
 export function PanelHead({
   state,
@@ -29,7 +31,6 @@ export function PanelHead({
   return (
     <div className="flex shrink-0 flex-col gap-2.5 border-b px-4 py-3.5">
       <div className="flex min-h-7 items-center gap-2.5">
-        <StateIcon state={state} size={11} />
         <span className="min-w-0 flex-1 text-ui font-medium text-[var(--texte-fort)]">{title}</span>
         {action}
       </div>
