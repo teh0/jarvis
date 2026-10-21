@@ -9,6 +9,7 @@ import type { BoardStatus, BoardSummary } from '../shared/board.js'
 import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { ChatRecord } from '../shared/chat.js'
+import type { DiscussionState } from '../shared/discussion.js'
 import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { ReleaseProgress, ReleaseRow } from '../shared/release.js'
@@ -221,7 +222,7 @@ const atelier = {
     return () => ipcRenderer.removeListener('update:state', h)
   },
   /** The discussions' history (« Lancer une discussion »): every project's, newest first. */
-  discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; alive: boolean }[]> =>
+  discussions: (): Promise<{ session: string; project: string; title: string; updated_at: string; state: DiscussionState }[]> =>
     ipcRenderer.invoke('discussion:list'),
   /** Resume a past discussion in its project's terminal. */
   openDiscussion: (project: string, session: string): Promise<{ ok: boolean; reason: string; key: string }> =>

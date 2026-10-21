@@ -40,6 +40,7 @@ import * as secrets from './secrets.js'
 import {
   PROJECT_SESSION_FOLDER_ID,
   PROJECT_SESSION_KEY,
+  type DiscussionState,
   SETUP_BRANCH,
   isProjectSessionKey,
   type ProjectSessionKind,
@@ -1541,12 +1542,13 @@ app.whenReady().then(() => {
 
   /**
    * The discussions' history, every project: each conversation, its title
-   * (Claude Code's own, or the first words), when it last moved, and whether
-   * it is the one running. One that nobody spoke in is left out.
+   * (Claude Code's own, or the first words), when it last moved, and what it
+   * does right now — works, or asks you something. One that nobody spoke in is
+   * left out.
    */
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
-    const out: { session: string; project: string; title: string; updated_at: string; alive: boolean }[] = []
+    const out: { session: string; project: string; title: string; updated_at: string; state: DiscussionState }[] = []
     for (const r of discussionsAll()) {
       const p = declaredProjects().find((x) => x.path === r.project)
       if (!p) continue
@@ -1562,7 +1564,17 @@ app.whenReady().then(() => {
         /* being written: next read */
       }
       if (!title) continue
-      out.push({ session: r.session, project: r.project, title, updated_at: updated, alive: live.has(key) && projectSessions.get(key) === r.session })
+      // Only the project's open discussion can be at work: its session alive, a turn under way or a subagent in
+      // the background; a question it left waits on you.
+      const open = live.has(key) && projectSessions.get(key) === r.session
+      const state: DiscussionState = !open
+        ? ''
+        : pendingAsksOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)).length > 0
+          ? 'asks'
+          : chat.isOpen(key) && chat.isBusy(key)
+            ? 'working'
+            : ''
+      out.push({ session: r.session, project: r.project, title, updated_at: updated, state })
     }
     return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))
   })

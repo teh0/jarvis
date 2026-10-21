@@ -23,3 +23,6 @@ export const isProjectSessionKey = (key: string): boolean =>
 
 /** The branch the setup writes the foundation on, before its PR. */
 export const SETUP_BRANCH = 'jarvis/setup'
+
+/** What a discussion does right now, for the rail: works, asks you something, or nothing. */
+export type DiscussionState = 'working' | 'asks' | ''

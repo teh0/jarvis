@@ -29,6 +29,27 @@ import { Button } from '@/components/ui/button'
 
 export type PastDiscussion = Awaited<ReturnType<typeof window.atelier.discussions>>[number]
 
+/** Where each discussion was last read: its last move seen on screen, per session. */
+const SEEN = 'jarvis.discussions.seen'
+const readSeen = (): Record<string, string> => {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN) ?? '{}') as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+/**
+ * Beside a discussion, what it asks of you (Theo, 2026-10-21: « voir si une discussion est en train de travailler
+ * ou a répondu »): at work, a blue square that beats; a question waiting, amber; an answer you haven't read, a
+ * light square and its title brighter. Nothing when there's nothing to see.
+ */
+const MARK: Record<'working' | 'asks' | 'unread', { cell: string; label: string }> = {
+  working: { cell: 'animate-pulse bg-etat-actif', label: t('discussions.working') },
+  asks: { cell: 'bg-etat-attention', label: t('discussions.asks') },
+  unread: { cell: 'bg-foreground/85', label: t('discussions.unread') },
+}
+
 const FILTER = 'atelier.discussions.filter'
 const readFilter = (): string => {
   try {
@@ -75,6 +96,24 @@ export default function Discussions({
     const timer = setInterval(read, 4000)
     return () => clearInterval(timer)
   }, [])
+  // Read as it moves while it's on screen; one never met before counts as read, so only what moves from now on
+  // calls you.
+  const [seen, setSeen] = useState(readSeen)
+  useEffect(() => {
+    setSeen((s) => {
+      const fresh = list.filter((d) => !(d.session in s) || (d.session === current && s[d.session] < d.updated_at))
+      if (fresh.length === 0) return s
+      const n = { ...s, ...Object.fromEntries(fresh.map((d) => [d.session, d.updated_at])) }
+      try {
+        localStorage.setItem(SEEN, JSON.stringify(n))
+      } catch {
+        /* private window: forgotten on reload */
+      }
+      return n
+    })
+  }, [list, current])
+  const markOf = (d: PastDiscussion): keyof typeof MARK | null =>
+    d.state || (d.session !== current && d.updated_at > (seen[d.session] ?? d.updated_at) ? 'unread' : null)
   // A discussion to delete, confirmed first like a ticket: it can't be brought back from Jarvis.
   const [doomed, setDoomed] = useState<PastDiscussion | null>(null)
   const confirmDelete = async (): Promise<void> => {
@@ -135,6 +174,7 @@ export default function Discussions({
         <SidebarMenu className="gap-px">
           {shown.map((d) => {
             const p = projects.find((x) => x.path === d.project)
+            const mark = markOf(d)
             return (
               <SidebarMenuItem key={d.session}>
                 <SidebarMenuButton
@@ -144,8 +184,8 @@ export default function Discussions({
                   className="h-9 gap-2.5 px-2.5 text-[14px] text-sidebar-foreground/90"
                 >
                   {p && <ProjectIcon project={p.path} name={p.name} size={16} />}
-                  <span className="truncate">{d.title}</span>
-                  {d.alive && <span className="ml-auto size-1.5 shrink-0 bg-etat-actif" aria-label={t('discussions.running')} />}
+                  <span className={cn('truncate', mark === 'unread' && 'font-medium text-sidebar-foreground')}>{d.title}</span>
+                  {mark && <span className={cn('ml-auto size-1.5 shrink-0', MARK[mark].cell)} title={MARK[mark].label} aria-label={MARK[mark].label} />}
                 </SidebarMenuButton>
                 <SidebarMenuAction showOnHover onClick={() => setDoomed(d)} title={t('discussions.delete')} aria-label={t('discussions.delete')}>
                   <Trash2 />

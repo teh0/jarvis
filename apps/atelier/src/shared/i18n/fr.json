@@ -415,7 +415,9 @@
     "filter": "Filtrer par projet",
     "all": "Tous les projets",
     "new": "Nouvelle discussion",
-    "running": "en cours",
+    "working": "Jarvis travaille",
+    "asks": "Jarvis te pose une question",
+    "unread": "Jarvis a répondu",
     "none": "Aucune discussion encore."
   },
   "projectSecrets": {
