@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
   ArrowUp,
+  ArrowDown,
   BookmarkCheck,
   Bot,
   Brain,
@@ -122,6 +123,15 @@ export default function ChatThread({
     jumped.current = false
   }, [loads])
   const following = useRef(0)
+  // Scrolled up to read: a way back down to the last message (Theo, 2026-10-21).
+  const [away, setAway] = useState(false)
+  const toEnd = (): void => {
+    const z = scroller.current
+    if (!z) return
+    stuck.current = true
+    setAway(false)
+    z.scrollTo({ top: z.scrollHeight, behavior: 'smooth' })
+  }
   // Before the frame is painted: opening a conversation shows its end at once, never its top then a jump
   // (Theo, 2026-10-21: « à l'ouverture d'un ticket l'affichage est très brut »).
   useLayoutEffect(() => {
@@ -169,6 +179,19 @@ export default function ChatThread({
     <>
       {footer ?? (
       <>
+        {away && (
+          <div className="pointer-events-none relative z-30 flex justify-center">
+            <button
+              type="button"
+              onClick={toEnd}
+              title={t('chatView.toLast')}
+              className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-full border border-white/[0.1] bg-[var(--surface-panneau)] px-3.5 text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground"
+            >
+              <ArrowDown className="size-3.5" />
+              {t('chatView.toLast')}
+            </button>
+          </div>
+        )}
         <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} />
         {shownStatus && (
           <div className="px-6">
@@ -200,6 +223,7 @@ export default function ChatThread({
     if (following.current) return
     const z = e.currentTarget
     stuck.current = z.scrollHeight - z.scrollTop - z.clientHeight < 32
+    setAway(z.scrollHeight - z.scrollTop - z.clientHeight > 240)
   }
   const onWheel = (e: React.WheelEvent): void => {
     if (e.deltaY < 0) {

@@ -1588,6 +1588,7 @@
     "agentTokens": "{{count}} tokens",
     "youSaid": "Toi :",
     "youAsked": "Ta demande",
+    "toLast": "Dernier message",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
     "moreLines_one": "{{count}} ligne de plus",

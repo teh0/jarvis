@@ -6,6 +6,7 @@ import {
   ArrowLeft as CArrowLeft,
   ArrowRight as CArrowRight,
   ArrowUp as CArrowUp,
+  ArrowDown as CArrowDown,
   ArrowsHorizontal as CArrowsHorizontal,
   Attachment as CAttachment,
   Bookmark as CBookmark,
@@ -141,6 +142,7 @@ export const ArrowLeftToLine = icon(CPageFirst)
 export const ArrowRight = icon(CArrowRight)
 export const ArrowRightToLine = icon(CPageLast)
 export const ArrowUp = icon(CArrowUp)
+export const ArrowDown = icon(CArrowDown)
 export const BookmarkCheck = icon(CBookmark)
 export const Bot = icon(CBot)
 export const Box = icon(CBox)
