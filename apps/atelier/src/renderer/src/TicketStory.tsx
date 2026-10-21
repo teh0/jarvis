@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { Chapter, SubagentCard } from '../../shared/readable'
@@ -597,6 +598,9 @@ function TicketPage({
   // tool area — the ones its step needs open by themselves.
   const area = useTools()
   useToolViews('ticket', views)
+  // Its place in the ticket's bar.
+  const [progressSlot, setProgressSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => setProgressSlot(document.getElementById('ticket-progress')), [])
   useToolChanges(cwd ? { cwd } : null)
 
   const phases = phasesOf(chapters)
@@ -720,11 +724,9 @@ function TicketPage({
       }
     >
       {/* Once the ticket is read: before, it would say « framing » for a moment. */}
-      {(life !== null || chapters.length > 0) && createPortal(
-        // At the window's bottom right, over everything, the footer under it (Theo, 2026-10-21: « carrément en bas à
-        // droite de l'écran »).
-        <div className="dark fixed right-4 bottom-12 z-40 text-foreground">
-          <TicketProgress
+      {(life !== null || chapters.length > 0) && progressSlot && createPortal(
+        // In the ticket's bar, beside « Ouvrir » (TicketCapture leaves it a place).
+        <TicketProgress
             stage={stage}
             phases={phases.map((p) => ({ step: p.step, state: p.step === 'demo' && p.state !== 'pending' ? DEMO_PHASE[demoState] : p.state }))}
             tasks={tasks}
@@ -738,8 +740,8 @@ function TicketPage({
             }}
             onDoc={(id) => area.reveal(id)}
           />
-        </div>,
-        document.body,
+        ,
+        progressSlot,
       )}
       <div className="relative z-10 flex min-h-0 flex-1 flex-col">
         {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
@@ -759,7 +761,6 @@ function TicketPage({
 
 type Stage = 'ticket' | 'plan' | 'implement' | 'review' | 'demo' | 'pr'
 
-const PROGRESS_OPEN = 'atelier.ticketProgressOpen'
 /**
  * Where the ticket stands (Theo, 2026-10-21: « un petit panneau flottant, réduit par défaut ; agrandi, le
  * détail plus global »): small, the step and the task at hand over a bar; open, every step with its state,
@@ -769,7 +770,7 @@ function TicketProgress({
   stage,
   phases,
   tasks,
-  mood,
+  mood: _mood,
   detail,
   at,
   prState,
@@ -786,20 +787,7 @@ function TicketProgress({
   onTask: (n: number) => void
   onDoc: (id: string) => void
 }): React.JSX.Element {
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(PROGRESS_OPEN) === '1'
-    } catch {
-      return false
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem(PROGRESS_OPEN, open ? '1' : '0')
-    } catch {
-      /* not kept */
-    }
-  }, [open])
+  const [open, setOpen] = useState(false)
   const done = tasks.filter((x) => x.state === 'done').length
   const firstOpen = tasks.findIndex((x) => x.state !== 'done')
   const coding = stage === 'implement' || stage === 'review'
@@ -812,49 +800,29 @@ function TicketProgress({
   ]
   const reached = steps.filter((x) => x.state === 'done').length
   const small = coding && tasks.length ? t('ticketStory.v4.task', { n: Math.min(tasks.length, (firstOpen < 0 ? tasks.length : firstOpen + 1)), total: tasks.length }) : detail
-  // Small, it still says a little more: the step and where in it, what's at hand, the way so far.
-  const line = coding && tasks.length ? (tasks[firstOpen < 0 ? tasks.length - 1 : firstOpen]?.title ?? '') : stage === 'demo' || stage === 'pr' ? '' : detail
-  if (!open)
-    return (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={t('ticketStory.v4.progress')}
-        className="anim-arrive flex w-[300px] flex-col gap-2 border border-foreground/12 bg-[var(--surface-panneau)] px-3.5 py-3 text-left shadow-[0_10px_40px_rgba(0,0,0,0.35)] hover:border-foreground/30"
-      >
-        <span className="flex w-full items-center gap-2 text-ui">
-          <StateIcon state={mood} size={10} />
-          <span className="font-medium text-foreground">{t(`ticketStory.v4.stage.${stage}`)}</span>
+  // In the ticket's bar, one line (Theo, 2026-10-21: « le bloc de progression obstrue l'affichage »): the step, where in
+  // it, a cell a step; a click opens the whole way under it, closed like a menu.
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          title={t('ticketStory.v4.progress')}
+          className="flex h-7 max-w-[320px] min-w-0 items-center gap-2 border border-foreground/12 px-2.5 text-ui hover:border-foreground/30 data-[state=open]:border-foreground/30 data-[state=open]:bg-accent/50"
+        >
+          <span className="shrink-0 font-medium text-[var(--texte-fort)]">{t(`ticketStory.v4.stage.${stage}`)}</span>
           {small && <span className="min-w-0 truncate text-muted-foreground">· {small}</span>}
-          <span className="flex-1" />
-          {at && <RelativeTime date={at} className="shrink-0 text-note text-muted-foreground" />}
-          <ChevronRight className="size-3.5 shrink-0 -rotate-90 text-muted-foreground" />
-        </span>
-        {line && (
-          <span className="w-full truncate text-note text-foreground/80">
-            <Inline text={line} />
-          </span>
-        )}
-        {/* The way so far: a bar a step, its name under the one at hand. */}
-        <span className="flex w-full items-center gap-2">
-          <span className="flex flex-1 gap-[3px]">
+          <span className="flex shrink-0 gap-[2px]">
             {steps.map((x) => (
-              <span
-                key={x.id}
-                title={t(`ticketStory.v4.stage.${x.id}`)}
-                className={cn('h-1.5 flex-1', x.state === 'done' ? 'bg-etat-succes' : x.state === 'active' ? 'bg-etat-actif' : x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'error' ? 'bg-etat-danger' : 'bg-foreground/15')}
-              />
+              <span key={x.id} className={cn('h-1.5 w-2.5', x.state === 'done' ? 'bg-etat-succes/80' : x.state === 'active' ? 'bg-etat-actif' : x.state === 'waitingOnYou' ? 'bg-etat-attention' : x.state === 'error' ? 'bg-etat-danger' : 'bg-foreground/15')} />
             ))}
           </span>
-          <span className="font-mono text-micro text-muted-foreground tabular-nums">
-            {reached}/{steps.length}
-          </span>
-        </span>
-      </button>
-    )
-  return (
-    <div className="anim-arrive flex max-h-[min(560px,60vh)] w-[340px] flex-col border border-foreground/12 bg-[var(--surface-panneau)] shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
-      <button type="button" onClick={() => setOpen(false)} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-ui hover:bg-accent/50">
+          <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open ? '-rotate-90' : 'rotate-90')} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={6} onOpenAutoFocus={(e) => e.preventDefault()} className="w-auto rounded-none border-0 bg-transparent p-0 shadow-none">
+    <div className="flex max-h-[min(560px,70vh)] w-[360px] flex-col border border-foreground/12 bg-[var(--surface-panneau)] shadow-[0_10px_40px_rgba(0,0,0,0.35)]">
+      <button type="button" onClick={() => setOpen(false)} className="flex h-10 shrink-0 items-center gap-2 border-b px-3 text-ui outline-none hover:bg-accent/50">
         <span className="font-medium">{t('ticketStory.v4.progress')}</span>
         <span className="font-mono text-note text-muted-foreground tabular-nums">
           {reached}/{steps.length}
@@ -901,6 +869,8 @@ function TicketProgress({
         ))}
       </ol>
     </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 

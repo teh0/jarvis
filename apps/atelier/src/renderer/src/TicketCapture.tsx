@@ -1102,6 +1102,8 @@ export default function TicketCapture({
               <Shortcut keys="⌘J" />
             </Button>
           )}
+          {/* Where it stands, put here by its page (TicketStory). */}
+          <div id="ticket-progress" className="flex min-w-0 items-center" />
           {workDir && <OpenMenu path={workDir} />}
           <ToolAddInHeader />
         </div>
