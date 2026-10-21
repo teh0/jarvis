@@ -697,7 +697,18 @@ function TicketPage({
   return (
     <ComposerStatus.Provider
       value={
-        saying ? (
+        // What waits on you, right over the box where you answer (Theo, 2026-10-21: « plus proche du chat »).
+        box ? (
+          <div className="flex flex-col gap-2 border border-etat-attention/40 bg-[color-mix(in_oklab,var(--etat-attention)_8%,var(--background))] px-3.5 py-2.5 text-foreground">
+            <div className="flex items-center gap-2">
+              <StateIcon state="waitingOnYou" size={12} />
+              <span className="text-ui font-medium">{box.title}</span>
+              <span className="flex-1" />
+              {box.actions}
+            </div>
+            {box.note && <BoxNote text={box.note} />}
+          </div>
+        ) : saying ? (
           <span className="flex items-start gap-2">
             <StateIcon state={mood === 'waitingOnYou' ? 'waitingOnYou' : working ? 'active' : 'done'} size={10} className="mt-[5px] shrink-0" />
             <span className="min-w-0 text-foreground/85">
@@ -731,17 +742,6 @@ function TicketPage({
           <span className="flex-1" />
           {life?.at && <RelativeTime date={life.at} className="shrink-0 text-note text-muted-foreground" />}
         </div>
-        {box && (
-          <div className="flex shrink-0 flex-col gap-2 border-b border-etat-attention/40 bg-etat-attention/[0.06] px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <StateIcon state="waitingOnYou" size={12} />
-              <span className="text-ui font-medium">{box.title}</span>
-              <span className="flex-1" />
-              {box.actions}
-            </div>
-            {box.note && <BoxNote text={box.note} />}
-          </div>
-        )}
         {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
         <div className="relative min-h-0 flex-1">
           {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
