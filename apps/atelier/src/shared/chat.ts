@@ -27,9 +27,9 @@ export type AgentProgress = { tools: number; tokens: number; durationMs: number;
 export type Todo = { content: string; status: 'pending' | 'in_progress' | 'completed'; activeForm?: string }
 
 export type ChatItem =
-  /** `images`: what you sent, as data URLs, shown in your message */
-  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean }
-  | { kind: 'ai'; id: string; text: string }
+  /** `images`: what you sent, as data URLs, shown in your message; `at`: when it was said (ISO) */
+  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean; at?: string }
+  | { kind: 'ai'; id: string; text: string; at?: string }
   | { kind: 'thinking'; id: string; text: string }
   /** tool calls in a row, between two things said */
   | { kind: 'tools'; id: string; calls: ToolCall[] }
@@ -228,6 +228,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
   // The transcript keeps subagents' lines apart, and the summary of a compaction is not said.
   if (r.isSidechain === true || r.isMeta === true || r.isCompactSummary === true || r.isSynthetic === true) return s
 
+  const at = typeof r.timestamp === 'string' && r.timestamp ? { at: r.timestamp } : {}
   switch (r.type) {
     case 'jarvis': {
       if (r.event === 'busy') s.busy = true
@@ -254,7 +255,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (!Array.isArray(content)) return s
       for (const b of content) {
         if (b.type === 'text' && String(b.text ?? '').trim()) {
-          into.push({ kind: 'ai', id: nextId(s), text: String(b.text) })
+          into.push({ kind: 'ai', id: nextId(s), text: String(b.text), ...at })
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
           into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking) })
@@ -297,7 +298,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
         // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
         // its turn's end — said so, not shown as read (Theo, 2026-10-19).
-        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true })
+        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }

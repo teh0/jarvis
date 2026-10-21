@@ -358,7 +358,7 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
       {/* Centred on its first line: a message's, or a tool line's. */}
       {/* Its state in cells, as everywhere: the glider while it works, no glow (2026-10-16). */}
       <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
-      {block.text && <Said text={block.text.text} links={ctx.links} />}
+      {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} />}
       {/* Its work, set in under what it said: it belongs to it. */}
       <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>
         {fold && <WorkFold items={folded} ctx={ctx} />}
@@ -397,12 +397,12 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
               </button>
             </span>
           ) : (
-            <MessageActions text={item.text} end />
+            <MessageActions text={item.text} at={item.at} end />
           )}
         </div>
       )
     case 'ai':
-      return <Said text={item.text} links={ctx.links} />
+      return <Said text={item.text} at={item.at} links={ctx.links} />
     case 'thinking':
       return <Thinking text={item.text} />
     case 'tools':
@@ -459,23 +459,31 @@ function Prose({ text, links }: { text: string; links: Components }): React.JSX.
 }
 
 /** What Jarvis said: its text, and « Copier » on hover. */
-function Said({ text, links }: { text: string; links: Components }): React.JSX.Element {
+function Said({ text, at, links }: { text: string; at?: string; links: Components }): React.JSX.Element {
   return (
     <div className="group/msg flex min-w-0 flex-col">
       <Prose text={text} links={links} />
-      <MessageActions text={text} />
+      <MessageActions text={text} at={at} />
     </div>
   )
 }
 
+/** When a message was said: its hour today, its day before (« 20 oct. 14:32 »). */
+function saidAt(iso: string): string {
+  const d = new Date(iso)
+  const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  return d.toDateString() === new Date().toDateString() ? hour : `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hour}`
+}
+
 /**
- * What one does with a message, under it, as ChatGPT does: copy, as an icon, shown on hover. Its
- * row keeps its room, so it never covers what follows. `end` puts it under your messages, on the right.
+ * What one does with a message, under it, as ChatGPT does: copy, as an icon, and when it was said, shown on
+ * hover (Theo, 2026-10-21: « un timecode sur les messages »). Its row keeps its room, so it never covers what
+ * follows. `end` puts it under your messages, on the right.
  */
-function MessageActions({ text, end = false }: { text: string; end?: boolean }): React.JSX.Element {
+function MessageActions({ text, at, end = false }: { text: string; at?: string; end?: boolean }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   return (
-    <div className={cn('flex h-6 items-center opacity-0 transition-opacity group-hover/msg:opacity-100', end ? 'justify-end' : '-ml-1')}>
+    <div className={cn('flex h-6 items-center gap-1.5 opacity-0 transition-opacity group-hover/msg:opacity-100', end ? 'justify-end' : '-ml-1')}>
       <Button
         variant="ghost"
         size="icon-xs"
@@ -491,6 +499,11 @@ function MessageActions({ text, end = false }: { text: string; end?: boolean }):
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </Button>
+      {at && (
+        <time dateTime={at} title={new Date(at).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })} className={cn('text-note tabular-nums text-muted-foreground', end && '-order-1')}>
+          {saidAt(at)}
+        </time>
+      )}
     </div>
   )
 }
@@ -1595,11 +1608,11 @@ function Scene({
   // begins (Theo, 2026-10-17: « des points de repère »).
   const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', 'top-[9px] -left-5')} />
   // Each of my messages can be copied, on hover, under it (Theo, 2026-10-21: « copier le message de l'IA »).
-  const big = (text: string, key: string, fresh: boolean): React.JSX.Element => (
+  const big = (text: string, key: string, fresh: boolean, at?: string): React.JSX.Element => (
     <div key={key} className="group/msg relative min-w-0">
       {mark}
       <Words text={text} size={size} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
-      <MessageActions text={text} />
+      <MessageActions text={text} at={at} />
     </div>
   )
   const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
@@ -1608,10 +1621,10 @@ function Scene({
       <div key={item.id} className="group/msg relative min-w-0">
         {mark}
         <Words text={item.text} size={size} reveal="none" ctx={ctx} />
-        <MessageActions text={item.text} />
+        <MessageActions text={item.text} at={item.at} />
       </div>
     ) : (
-      big(item.text, keyOf(rank), !known.has(item.id))
+      big(item.text, keyOf(rank), !known.has(item.id), item.at)
     )
   }
   // A step's work under what it said: its tools and agents in one line opened in place, the rest as is.
@@ -1648,7 +1661,7 @@ function Scene({
                   </div>,
                 ])(work(b))
         : b.item.kind === 'you'
-          ? [<You key={b.id} text={b.item.text} images={b.item.images} pending={b.item.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} />]
+          ? [<You key={b.id} text={b.item.text} at={b.item.at} images={b.item.images} pending={b.item.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} />]
           : b.item.kind === 'ai'
             ? [said(b.item, size)]
             : b.item.kind === 'question'
@@ -1703,7 +1716,7 @@ function Scene({
             {blocks(before, size)}
             {you && (
               <div ref={youRef} className="flex min-w-0 flex-col items-end">
-                <You key={you.id} text={you.text} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />
+                <You key={you.id} text={you.text} at={you.at} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />
               </div>
             )}
             {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
@@ -1743,12 +1756,15 @@ function Scene({
  */
 function You({
   text,
+  at,
   images = [],
   fresh = false,
   pending = false,
   onInterrupt,
 }: {
   text: string
+  /** when it was said (ISO) */
+  at?: string
   images?: string[]
   fresh?: boolean
   /** sent while Jarvis works: not read yet */
@@ -1770,7 +1786,7 @@ function You({
         <Thumbnails images={images} />
         {text && <p>{text}</p>}
       </div>
-      {!pending && text && <MessageActions text={text} end />}
+      {!pending && text && <MessageActions text={text} at={at} end />}
       {/* The truth about it (Theo, 2026-10-19: « il ne semble pas être lu »): it waits, and how to say it now. */}
       {pending && (
         <span className="flex items-center gap-2 text-note text-muted-foreground">

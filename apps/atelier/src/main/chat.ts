@@ -201,7 +201,8 @@ function start(key: string, c: Live): void {
           c.busy = true
           c.onRecord({ type: 'jarvis', event: 'busy' })
         }
-        c.onRecord(redactDeep(m as unknown as ChatRecord, s.mask))
+        // The SDK's messages carry no time; the transcript's do: stamped as they arrive, a message tells when it was said.
+        c.onRecord({ timestamp: new Date().toISOString(), ...redactDeep(m as unknown as ChatRecord, s.mask) })
         if (m.type === 'result') c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     } catch (e) {
@@ -240,7 +241,7 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
   // the transcript will keep.
   const uuid = randomUUID()
-  c.onRecord({ type: 'user', uuid, message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
+  c.onRecord({ type: 'user', uuid, timestamp: new Date().toISOString(), message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
   c.onRecord({ type: 'jarvis', event: 'busy' })
   c.push?.({ type: 'user', uuid, message: { role: 'user', content }, parent_tool_use_id: null, origin: { kind: 'human' } } as SDKUserMessage)
   return true
@@ -300,6 +301,7 @@ function slim(r: ChatRecord): ChatRecord {
     isSidechain: r.isSidechain,
     isMeta: r.isMeta,
     isCompactSummary: r.isCompactSummary,
+    timestamp: r.timestamp,
     message: message ? { ...message, content } : undefined,
   }
 }
