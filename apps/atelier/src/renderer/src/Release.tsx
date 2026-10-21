@@ -3,7 +3,7 @@ import { Box, Check, Copy, ListChecks, Database, ExternalLink, GitBranch, GitMer
 import { cn } from 'cn'
 import { ToolAddInHeader, ToolPortal, useStageBlocks, useToolChanges, useTools, useToolScope, useToolViews } from './Tools'
 import { SessionCut } from './ChatThread'
-import { PanelHead } from '@/components/design/panel'
+import { PanelHead, type Step } from '@/components/design/panel'
 import type { Ask, TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import {
@@ -264,14 +264,17 @@ function stageStates(l: ReleaseView, j: Journey, waiting: boolean): StateName[] 
   })
 }
 
+/** A stage's state as the head's segments colour it. */
+const stepOf = (s: StateName): Step['state'] =>
+  s === 'done' ? 'done' : s === 'active' ? 'active' : s === 'waitingOnYou' ? 'attention' : s === 'error' ? 'danger' : 'todo'
+
 /**
  * A release's progress, in the tool area as a ticket's (Theo, 2026-10-18): how it ended, once it has —
- * the one line that says it —, then its stages one under the other, told as a ticket's phases (Beat).
+ * the one line that says it —, its stages as one bar cut in segments, then the way to production drawn.
  */
 function Progress({ l, waiting, count, drawing }: { l: ReleaseView; waiting: boolean; count: number; drawing: React.ReactNode }): React.JSX.Element {
   const j = journey(l)
   const states = stageStates(l, j, waiting)
-  const done = states.filter((x) => x === 'done').length
   const now = j.stages[Math.max(j.current, 0)]
   // The head every panel has (panel.tsx), then the way to production drawn — not a list (Theo, 2026-10-21:
   // « mettre en avant la progression en graphe plutôt qu'un onglet de la sorte »).
@@ -279,24 +282,7 @@ function Progress({ l, waiting, count, drawing }: { l: ReleaseView; waiting: boo
     <div className="flex min-h-0 flex-1 flex-col">
       <PanelHead
         title={l.state === 'done' ? t('releaseView.headDone', { count }) : l.state === 'failed' ? t('releaseView.failed') : now ? now.label : t('releaseView.running')}
-        parts={[
-          { n: done, tone: 'done' },
-          { n: states.filter((x) => x === 'active').length, tone: 'active' },
-          { n: states.filter((x) => x === 'waitingOnYou').length, tone: 'attention' },
-          { n: states.filter((x) => x === 'error').length, tone: 'danger' },
-        ]}
-        total={j.stages.length}
-        meta={
-          // Its stages in one line, the one at work brighter.
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
-            {j.stages.map((stage, i) => (
-              <span key={stage.key} className={cn(states[i] === 'active' || states[i] === 'waitingOnYou' ? 'text-[var(--texte-fort)]' : states[i] === 'pending' && 'opacity-60')}>
-                {i > 0 && <span className="mr-1.5 text-muted-foreground/50">›</span>}
-                {stage.label}
-              </span>
-            ))}
-          </span>
-        }
+        steps={j.stages.map((stage, i) => ({ key: stage.key, label: stage.label, state: stepOf(states[i]) }))}
       />
       {l.state !== 'running' && (
         <div className="shrink-0 px-4 pt-3">
