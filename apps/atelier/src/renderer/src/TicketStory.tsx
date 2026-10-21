@@ -10,7 +10,7 @@ import { useFrameShade } from './Shade'
 import { ArrowLeftRight, ChevronRight, Columns2, FileText, GitPullRequest, ListTodo, MessagesSquare, Square, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
-import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
+import ChatThread, { AgentsElsewhere, ComposerStatus, SessionCut, SubagentWork } from './ChatThread'
 import { PlanFocus } from './PlanView'
 import { FileReader } from './ProjectFiles'
 import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
@@ -650,15 +650,9 @@ function TicketPage({
         : ''
 
   // Only what waits on you, with its gesture: a cut session, the PR to open, the test to look at.
+  // A cut session isn't one of them: the conversation says it, and its box resumes it (SessionCut).
   const box: { title: string; note?: string; actions: React.ReactNode } | null = interrupted
-    ? {
-        title: t('ticketStory.v2.box.interrupted'),
-        actions: (
-          <Button size="sm" className="h-7" onClick={() => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage'))}>
-            {t('ticketStory.v2.resume')}
-          </Button>
-        ),
-      }
+    ? null
     : shipped || merged || pr
       ? null
       : ship
@@ -693,13 +687,15 @@ function TicketPage({
             : null
 
   const working = life?.state === 'working' && !interrupted
-  const mood: StateName = interrupted || ask || box || life?.state === 'waiting' ? 'waitingOnYou' : working ? 'active' : 'done'
-  useFrameShade({ activity: 0, busy: working, waiting: mood === 'waitingOnYou' })
+  const mood: StateName = interrupted ? 'stopped' : ask || box || life?.state === 'waiting' ? 'waitingOnYou' : working ? 'active' : 'done'
+  // Cut, the terrain dims and stills: nothing lives until it's picked up again.
+  useFrameShade({ activity: 0, busy: working, waiting: mood === 'waitingOnYou', ...(interrupted ? { strength: 0.35 } : {}) })
   // What I say right now, in my own words, over the box where you write.
   // Cut, the box over it says so: not twice.
   const saying = interrupted ? '' : life?.note || ''
 
   return (
+    <SessionCut.Provider value={interrupted ? { resume: () => void window.atelier.chat.send(chatKey, t('ticketStory.v2.resumeMessage')) } : null}>
     <ComposerStatus.Provider
       value={
         // What waits on you, right over the box where you answer (Theo, 2026-10-21: « plus proche du chat »).
@@ -757,6 +753,7 @@ function TicketPage({
         </ToolPortal>
       ))}
     </ComposerStatus.Provider>
+    </SessionCut.Provider>
   )
 }
 

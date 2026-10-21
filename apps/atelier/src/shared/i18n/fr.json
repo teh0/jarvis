@@ -1588,6 +1588,8 @@
     "agentTokens": "{{count}} tokens",
     "youSaid": "Toi :",
     "youAsked": "Ta demande",
+    "cut": "Ma session a été coupée : j'ai redémarré pendant que je travaillais",
+    "placeholderCut": "Je reprends où j'en étais, ou dis-moi autre chose…",
     "toLast": "Dernier message",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",

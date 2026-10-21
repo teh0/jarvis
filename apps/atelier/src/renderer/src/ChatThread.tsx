@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import {
   ArrowUp,
   ArrowDown,
+  Play,
   BookmarkCheck,
   Bot,
   Brain,
@@ -315,6 +316,12 @@ export function AskBlock({ ask }: { ask: Ask }): React.JSX.Element {
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
+/**
+ * The session was cut (Jarvis restarted while it worked): not a banner (Theo, 2026-10-21: « représenter autrement
+ * l'état coupé ») but the conversation itself — a line where it stopped, and the box where you write picks it up:
+ * Enter empty resumes where it was, a message resumes with it.
+ */
+export const SessionCut = createContext<{ resume: () => void } | null>(null)
 
 /**
  * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The
@@ -1248,6 +1255,7 @@ function Composer({
   asking?: boolean
 }): React.JSX.Element {
   const narrow = useContext(ChatNarrow)
+  const cut = useContext(SessionCut)
   const [text, setText] = useState('')
   const [images, setImages] = useState<Pasted[]>([])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
@@ -1289,6 +1297,8 @@ function Composer({
 
   const ready = text.trim() !== '' || images.length > 0 || files.length > 0
   const go = (): void => {
+    // Cut, and nothing written: it picks up where it was.
+    if (!ready && cut) return cut.resume()
     if (!ready) return
     const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
     onSend(`${text.trim()}${joined}`.trim(), images)
@@ -1421,7 +1431,7 @@ function Composer({
               }
               if (e.key === 'Escape' && busy) onStop()
             }}
-            placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            placeholder={asking ? t('chatView.placeholderAsk') : cut ? t('chatView.placeholderCut') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
             className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', narrow ? 'min-h-[32px] text-[13px]' : 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
@@ -1433,7 +1443,13 @@ function Composer({
             </Button>
             {!narrow && <span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>}
             <span className="flex-1" />
-            {busy && !ready ? (
+            {cut && !ready ? (
+              <button type="button" onClick={go} className="flex h-8 items-center gap-1.5 bg-foreground px-3 text-ui font-medium text-background hover:opacity-90">
+                <Play className="size-3" />
+                {t('ticketStory.v2.resume')}
+                <span className="font-mono text-micro opacity-60">↵</span>
+              </button>
+            ) : busy && !ready ? (
               <button type="button" className={cn(SEND_BUTTON, narrow && 'size-8')} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
                 <Stop className="size-3" />
               </button>
@@ -1509,6 +1525,7 @@ function Scene({
   // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
   const askElsewhere = useContext(AskShownElsewhere)
   const narrow = useContext(ChatNarrow)
+  const cut = useContext(SessionCut)
   // 15 px, not 16 (Theo, 2026-10-21: « les textes sont trop gros »): with air between the lines and a short measure,
   // a reading text's size.
   const size = narrow ? 13 : 15
@@ -1658,6 +1675,16 @@ function Scene({
               </div>
             )}
             {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
+            {cut && (
+              <div className="flex items-center gap-3 py-1 text-note text-muted-foreground">
+                <span className="h-px flex-1 bg-white/[0.08]" />
+                <span className="flex items-center gap-2">
+                  <StateIcon state="stopped" size={9} />
+                  {t('chatView.cut')}
+                </span>
+                <span className="h-px flex-1 bg-white/[0.08]" />
+              </div>
+            )}
             {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
                 « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
             {askElsewhere && ask && <div className="mt-2"><AskBlock ask={ask} /></div>}
