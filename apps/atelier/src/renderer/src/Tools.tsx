@@ -412,7 +412,7 @@ export function ToolAdd(): React.JSX.Element {
               type="button"
               aria-label={t('toolArea.new')}
               title={t('toolArea.new')}
-              className="flex size-8 items-center justify-center rounded-md border border-foreground/15 text-sidebar-foreground/90 outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-sidebar-accent"
+              className="flex size-7 shrink-0 items-center justify-center self-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 data-[state=open]:bg-accent data-[state=open]:text-foreground"
             >
               <Plus className="size-4" />
             </button>
@@ -453,6 +453,18 @@ export function ToolAdd(): React.JSX.Element {
         </DropdownMenu>
   )
 }
+
+/**
+ * The « + » where it is (Theo, 2026-10-21, after ChatGPT): at the end of the screen's header while the area is
+ * closed; in the area's own header once it's open — one « + », always where tabs are added.
+ */
+export function ToolAddInHeader(): React.JSX.Element | null {
+  const tools = useTools()
+  return tools.open ? null : <ToolAdd />
+}
+
+/** The screens that add tabs with a « + »: a discussion, a ticket. */
+const withAdd = (scope: string): boolean => scope.startsWith('discussion:') || scope.startsWith('ticket:')
 
 const hostOf = (url: string): string => {
   try {
@@ -512,6 +524,7 @@ export function ToolArea(): React.JSX.Element {
     id === 'files' ? t('toolArea.files') : id === 'changes' ? t('toolArea.changes') : id === 'browser' ? t('toolArea.browser') : id === 'device' ? t('toolArea.simulator') : (tools.views.find((v) => v.id === id)?.name ?? id)
   const controls = (
     <>
+      {withAdd(tools.scope) && <ToolAdd />}
       <Button
         variant="ghost"
         size="icon-xs"

@@ -1433,8 +1433,7 @@ function Scene({
         <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="@container/feed min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
           {you && youAbove && (
             <div className="sticky top-0 z-20 h-0">
-              {/* Clear of the « + » in the corner (Chat, TicketStory): the conversation runs to it when it's narrow. */}
-              <div className={cn('mx-auto w-full max-w-[880px] pt-3', narrow ? 'pr-16 pl-8' : 'pr-16 pl-10 @[1100px]/feed:pr-10')}>
+              <div className={cn('mx-auto w-full max-w-[880px] pt-3', narrow ? 'pr-4 pl-8' : 'px-10')}>
                 <button
                   type="button"
                   onClick={() => youRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}

@@ -13,7 +13,7 @@ import { glassClass } from '@/components/ui/card'
 import ChatThread, { AgentsElsewhere, ComposerStatus, SubagentWork } from './ChatThread'
 import { PlanFocus } from './PlanView'
 import { FileReader } from './ProjectFiles'
-import { ToolAdd, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
+import { ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import {
@@ -742,9 +742,6 @@ function TicketPage({
         {/* The conversation, as a discussion's: what I say, what I change and run, my questions. */}
         <div className="relative min-h-0 flex-1">
           {conversation ?? <ChatThread chatKey={chatKey} project={project} cwd={cwd} folder={folder} ask={ask} onOpenInside={onOpenInside} scene />}
-          <div className="absolute top-3 right-3 z-30">
-            <ToolAdd />
-          </div>
         </div>
       </div>
       {views.map((x) => (

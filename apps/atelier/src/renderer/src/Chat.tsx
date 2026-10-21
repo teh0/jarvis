@@ -9,7 +9,7 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolAdd, useToolChanges, useTools } from './Tools'
+import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
@@ -156,6 +156,7 @@ export default function Chat({
             {t('chatView.toChat')}
           </Button>
         )}
+        <ToolAddInHeader />
       </div>
       {pendingAsk && d?.mode === 'terminal' && (
         <Banner
@@ -178,10 +179,6 @@ export default function Chat({
           terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
       <div className="relative min-h-0 flex-1">
         {conversation}
-        {/* « + », in the window's corner just under the header, over the conversation (Theo, 2026-10-21). */}
-        <div className="absolute top-3 right-3 z-30">
-          <ToolAdd />
-        </div>
       </div>
 
       {openAsk &&

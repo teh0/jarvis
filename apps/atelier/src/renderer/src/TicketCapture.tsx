@@ -99,7 +99,7 @@ import { QuestBottom, useTop } from './QuestView'
 import Changes from './Changes'
 import { TicketWay } from './TicketStage'
 import TicketStory from './TicketStory'
-import { ToolButtons, useTools } from './Tools'
+import { ToolAddInHeader, useTools } from './Tools'
 import { ShadeLayer } from './Shade'
 import Demo from './Demo'
 import FigmaView from './FigmaView'
@@ -1094,7 +1094,7 @@ export default function TicketCapture({
             </Button>
           )}
           {workDir && <OpenMenu path={workDir} />}
-          <ToolButtons />
+          <ToolAddInHeader />
         </div>
       </div>
     </header>
