@@ -555,7 +555,7 @@ function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): Reac
     const added = lines.filter((l) => l.startsWith('+')).length
     const removed = lines.filter((l) => l.startsWith('-')).length
     return (
-      <div className="mt-1 mb-2.5 ml-[150px] overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
+      <div className="mt-0.5 mb-2 overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
         <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-1.5 text-note">
           <span className="min-w-0 flex-1 truncate text-foreground/85">{short(e.file)}</span>
           <span className="text-[var(--diff-ajout-texte)]">+{added}</span>
@@ -579,7 +579,7 @@ function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): Reac
   }
   const result = outcomeOf(e)
   return (
-    <div className="mt-1 mb-2.5 ml-[150px] overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
+    <div className="mt-0.5 mb-2 overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
       <div className="flex items-start gap-3 border-b border-white/[0.07] px-3 py-1.5 text-note">
         <span className="min-w-0 flex-1 break-all text-foreground/85">
           <span className="text-muted-foreground/70">$ </span>
