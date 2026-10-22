@@ -27,6 +27,8 @@ What deserves a question is what outlives the ticket or can't be undone: the sha
 stays, a one-way door (a migration, a public contract, a format), a trade-off the code doesn't
 decide, a scope that could be cut another way, a constraint of the ticket that clashes with what you
 read. A name, a detail the review will fix, a choice the code already made: follow it, and say where.
+A word that clashes with `.jarvis/glossary.md`, or a concept the glossary lacks: `domain-modeling`,
+as soon as it comes up.
 
 ## The gate
 
