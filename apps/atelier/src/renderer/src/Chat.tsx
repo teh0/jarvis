@@ -228,7 +228,8 @@ export default function Chat({
                   (langage.md, « Surfaces » — Theo, 2026-10-22: « plus de contraste entre les sections »). */}
               <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12] bg-surface-cadre">
                 <span className="flex h-9 shrink-0 items-center px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">{t('mission.conversation')}</span>
-                <div className="min-h-0 flex-1">
+                {/* Its own frame: what the conversation pins to its top (« Ta demande ») stays under the bar. */}
+                <div className="relative min-h-0 flex-1 overflow-hidden">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
                 </div>
               </div>
