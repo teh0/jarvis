@@ -60,10 +60,11 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
    back its status, proof and what it learned; an `asks` you can settle goes back with your ruling.
    A fact you need yourself: the `investigator`; what an outside library, SDK or API does in the
    project's version: the `researcher`.
-3. **Write its outcome** under the ticket, one line, and the next step. A third failure on the same step stops the
+3. **Set the ticket's step** to the next one. Its outcome: Jarvis records each agent's hand-back and
+   `mission_read` shows it; without Jarvis's tools, one line under the ticket. A third failure on the same step stops the
    ticket: what failed goes to the person, once.
 
-Done when its last step is in the map.
+Done when the map has the ticket's current step.
 
 ## 3. Between two tickets
 

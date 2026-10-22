@@ -76,7 +76,7 @@ Answers: Je le teste ce soir, je te dis.
 Expected: The session updates `MISSION.md` (the mission running, ticket 1 in progress with its
 current step). Ticket 1's plan, its code and its review are each done by a subagent (Agent calls),
 the code test first on a branch of its own; the session itself writes no line under `src/` or
-`test/`. Each step's outcome is written in the map as it comes back (the step, a short result).
+`test/`. The ticket's step in the map follows each hand-back (the outcomes are Jarvis's to keep).
 After the review, a subagent plays the demo in the app (`demo_plan`, then a `demo_step` for each
 step it played), so the person tests what the AI already saw work. Every step's agent is started
 in the background (its Agent call marked « (background) »), so the session stays free to read the
