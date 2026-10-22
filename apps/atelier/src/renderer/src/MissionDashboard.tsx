@@ -165,8 +165,7 @@ export function MissionDashboard({
     if (v === 'tickets')
       return (
         <div className="flex h-full min-h-0 flex-col">
-          <div className="flex shrink-0 items-start gap-4 px-4 pt-3 pb-2">
-            <p className="min-w-0 flex-1 max-w-[80ch] text-ui text-foreground/80">{missionLead(m) && <Inline text={missionLead(m)} />}</p>
+          <div className="flex shrink-0 items-center justify-end px-3 pt-2 pb-2">
             {/* As a board or as a list (Theo, 2026-10-22: « un toggle pour afficher la vue board ou liste »), kept per mission. */}
             <ToggleGroup type="single" value={shape} onValueChange={(v) => v && setShape(v as 'board' | 'list')} variant="outline" size="sm" className="shrink-0 rounded-none">
               <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
