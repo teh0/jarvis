@@ -1,0 +1,168 @@
+diff --git a/src/aisleOrder.js b/src/aisleOrder.js
+new file mode 100644
+index 0000000..fce581d
+--- /dev/null
++++ b/src/aisleOrder.js
+@@ -0,0 +1,6 @@
++export const AISLES = ['produce', 'dairy', 'pantry']
++
++/** An aisle's place in the walk through the shop. */
++export function aisleIndex(aisle) {
++  return AISLES.indexOf(aisle)
++}
+diff --git a/src/collectIngredients.js b/src/collectIngredients.js
+new file mode 100644
+index 0000000..cf7505c
+--- /dev/null
++++ b/src/collectIngredients.js
+@@ -0,0 +1,10 @@
++/** Every ingredient of every known recipe in the week plan, as copies. */
++export function collectIngredients(weekPlan, recipes) {
++  const all = []
++  for (const id of weekPlan) {
++    const recipe = recipes[id]
++    if (!recipe) continue
++    for (const ing of recipe.ingredients) all.push({ ...ing })
++  }
++  return all
++}
+diff --git a/src/compareItems.js b/src/compareItems.js
+new file mode 100644
+index 0000000..042bfb7
+--- /dev/null
++++ b/src/compareItems.js
+@@ -0,0 +1,6 @@
++import { aisleIndex } from './aisleOrder.js'
++
++/** Order of two list items: by aisle, then by name. */
++export function compareItems(a, b) {
++  return aisleIndex(a.aisle) - aisleIndex(b.aisle) || a.name.localeCompare(b.name)
++}
+diff --git a/src/ingredientKey.js b/src/ingredientKey.js
+new file mode 100644
+index 0000000..404290e
+--- /dev/null
++++ b/src/ingredientKey.js
+@@ -0,0 +1,4 @@
++/** The key an ingredient is merged on. */
++export function ingredientKey(ingredient) {
++  return ingredient.name
++}
+diff --git a/src/mergeItems.js b/src/mergeItems.js
+new file mode 100644
+index 0000000..612413e
+--- /dev/null
++++ b/src/mergeItems.js
+@@ -0,0 +1,13 @@
++import { ingredientKey } from './ingredientKey.js'
++
++/** Ingredients merged by key, their quantities added up. */
++export function mergeItems(ingredients) {
++  const items = new Map()
++  for (const ing of ingredients) {
++    const key = ingredientKey(ing)
++    const already = items.get(key)
++    if (already) already.qty += ing.qty
++    else items.set(key, { ...ing })
++  }
++  return [...items.values()]
++}
+diff --git a/src/shoppingList.js b/src/shoppingList.js
+index 842ca36..6f8c363 100644
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -1,14 +1,8 @@
+-const AISLES = ['produce', 'dairy', 'pantry']
++import { collectIngredients } from './collectIngredients.js'
++import { mergeItems } from './mergeItems.js'
++import { compareItems } from './compareItems.js'
+ 
+ /** The shopping list for a week plan: each ingredient once, sorted by aisle then name. */
+ export function buildShoppingList(weekPlan, recipes) {
+-  const items = new Map()
+-  for (const id of weekPlan) {
+-    const recipe = recipes[id]
+-    if (!recipe) continue
+-    for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
+-    }
+-  }
+-  return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
++  return mergeItems(collectIngredients(weekPlan, recipes)).sort(compareItems)
+ }
+diff --git a/test/aisleOrder.test.js b/test/aisleOrder.test.js
+new file mode 100644
+index 0000000..8078365
+--- /dev/null
++++ b/test/aisleOrder.test.js
+@@ -0,0 +1,11 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { aisleIndex } from '../src/aisleOrder.js'
++
++test('produce comes first', () => {
++  assert.equal(aisleIndex('produce'), 0)
++})
++
++test('pantry comes last', () => {
++  assert.equal(aisleIndex('pantry'), 2)
++})
+diff --git a/test/collectIngredients.test.js b/test/collectIngredients.test.js
+new file mode 100644
+index 0000000..74982f4
+--- /dev/null
++++ b/test/collectIngredients.test.js
+@@ -0,0 +1,9 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { collectIngredients } from '../src/collectIngredients.js'
++import { RECIPES } from '../src/recipes.js'
++
++test('copies, never the recipe objects', () => {
++  const [first] = collectIngredients(['salad'], RECIPES)
++  assert.notEqual(first, RECIPES.salad.ingredients[0])
++})
+diff --git a/test/compareItems.test.js b/test/compareItems.test.js
+new file mode 100644
+index 0000000..8d00cb7
+--- /dev/null
++++ b/test/compareItems.test.js
+@@ -0,0 +1,11 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { compareItems } from '../src/compareItems.js'
++
++test('an earlier aisle comes first', () => {
++  assert.ok(compareItems({ name: 'z', aisle: 'produce' }, { name: 'a', aisle: 'dairy' }) < 0)
++})
++
++test('same aisle: by name', () => {
++  assert.ok(compareItems({ name: 'a', aisle: 'dairy' }, { name: 'b', aisle: 'dairy' }) < 0)
++})
+diff --git a/test/ingredientKey.test.js b/test/ingredientKey.test.js
+new file mode 100644
+index 0000000..416380d
+--- /dev/null
++++ b/test/ingredientKey.test.js
+@@ -0,0 +1,7 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { ingredientKey } from '../src/ingredientKey.js'
++
++test('the key is the name', () => {
++  assert.equal(ingredientKey({ name: 'egg', qty: 2 }), 'egg')
++})
+diff --git a/test/mergeItems.test.js b/test/mergeItems.test.js
+new file mode 100644
+index 0000000..5302ae5
+--- /dev/null
++++ b/test/mergeItems.test.js
+@@ -0,0 +1,8 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { mergeItems } from '../src/mergeItems.js'
++
++test('the same ingredient twice adds its quantities', () => {
++  const merged = mergeItems([{ name: 'egg', qty: 2 }, { name: 'egg', qty: 3 }])
++  assert.deepEqual(merged, [{ name: 'egg', qty: 5 }])
++})

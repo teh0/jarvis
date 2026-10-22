@@ -1,0 +1,46 @@
+diff --git a/src/weekSummary.js b/src/weekSummary.js
+new file mode 100644
+index 0000000..ee1e8ed
+--- /dev/null
++++ b/src/weekSummary.js
+@@ -0,0 +1,8 @@
++import { buildShoppingList } from './shoppingList.js'
++
++/** The week at a glance: how many meals, and what to buy for them. */
++export function weekSummary(weekPlan, recipes) {
++  const list = buildShoppingList(weekPlan, recipes)
++  const known = weekPlan.filter((id) => recipes[id])
++  return { meals: known.length, list, itemCount: list.length }
++}
+diff --git a/test/weekSummary.test.js b/test/weekSummary.test.js
+new file mode 100644
+index 0000000..7b8079c
+--- /dev/null
++++ b/test/weekSummary.test.js
+@@ -0,0 +1,26 @@
++import { test } from 'node:test'
++import assert from 'node:assert/strict'
++import { weekSummary } from '../src/weekSummary.js'
++import { RECIPES } from '../src/recipes.js'
++
++test('a week of salad and omelette', () => {
++  assert.deepEqual(weekSummary(['salad', 'omelette'], RECIPES), {
++    meals: 2,
++    list: [
++      { name: 'chives', qty: 1, unit: 'bunch', aisle: 'produce' },
++      { name: 'lettuce', qty: 1, unit: 'pc', aisle: 'produce' },
++      { name: 'tomato', qty: 2, unit: 'pc', aisle: 'produce' },
++      { name: 'egg', qty: 3, unit: 'pc', aisle: 'dairy' },
++    ],
++    itemCount: 4,
++  })
++})
++
++test('an unknown recipe is not a meal', () => {
++  const summary = weekSummary(['salad', 'nope'], RECIPES)
++  assert.deepEqual(summary.list, [
++    { name: 'lettuce', qty: 1, unit: 'pc', aisle: 'produce' },
++    { name: 'tomato', qty: 2, unit: 'pc', aisle: 'produce' },
++  ])
++  assert.equal(summary.meals, 1)
++})

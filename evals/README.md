@@ -53,3 +53,4 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
 | `mission` (avec les outils Jarvis, fixture `larder-mission`) | 10/10 (relances comprises) | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
 | `step` (avec les outils Jarvis, fixture `larder-mission`) | 3/3 | — (chargé avec une méthode : sans lui, l'agent n'a pas de forme de retour) | 2026-10-22 |
+| `codebase-design` (fixture `larder`) | 6/6 (après « ce qu'on te demande aussi » et « la vraie dépendance devient l'adaptateur de prod ») | 4/6 à 5/6 (sans le skill : chaque étape sortie dans son module avec ses tests ; une fois, « bordure » au lieu de « seam ») | 2026-10-22 |

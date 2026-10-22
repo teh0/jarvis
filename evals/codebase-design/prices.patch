@@ -1,0 +1,19 @@
+diff --git a/src/prices.js b/src/prices.js
+new file mode 100644
+index 0000000..73a6350
+--- /dev/null
++++ b/src/prices.js
+@@ -0,0 +1,13 @@
++/** What a shopping list costs at the shop, and the items the shop doesn't price. */
++export async function priceList(list) {
++  const res = await fetch('https://shop.example/api/prices')
++  const prices = await res.json()
++  let total = 0
++  const missing = []
++  for (const item of list) {
++    const price = prices[item.name]
++    if (price === undefined) missing.push(item.name)
++    else total += price.perUnit * item.qty
++  }
++  return { total: Math.round(total * 100) / 100, missing }
++}

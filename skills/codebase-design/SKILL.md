@@ -66,12 +66,14 @@ When designing an interface, ask:
 - **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it was earning its keep.
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
+- **These hold for what you're asked, too.** When a request would make shallow modules or tests past an interface (a step split out only so it gets its own tests, a layer that only passes through), build the deep version instead (the steps tested through the interface) and say in one sentence why; the person can still ask for the split.
 
 ## Designing for testability
 
 Good interfaces make testing natural:
 
-1. **Accept dependencies, don't create them.**
+1. **Accept dependencies, don't create them.** The real one doesn't disappear: it becomes the
+   production adapter, its own small module the caller passes in, beside the fake the tests pass.
 
    ```typescript
    // Testable
