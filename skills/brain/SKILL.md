@@ -16,7 +16,7 @@ a direction that throws work away).
 ## The main path: from an idea to production
 
 ```
-idea ─► (grilling) ─► mission: the cut ─► the person's go ─► each ticket: plan ─► code ─► review ─► release
+idea ─► (grilling) ─► mission: the cut ─► the person's go ─► each ticket: plan ─► code ─► review ─► demo ─► release
 ```
 
 1. **An idea** in a discussion. Not settled yet (a design choice the request and the code don't
@@ -24,7 +24,6 @@ idea ─► (grilling) ─► mission: the cut ─► the person's go ─► eac
 2. **A mission**: the person wants it built (« on en fait une mission », « lance-la »), small or
    big. This session becomes its brain with `mission`: the cut, their go, then every ticket to its
    end through fresh subagents. A mission's session follows `mission` on every wake.
-3. **The factory** builds a set-up project alone: its session follows `factory`.
 
 **Do it here, or make it a mission?** Here, in the discussion, when it's small, the person is
 there, and nothing needs fresh eyes: a fix of a few lines, a question, a file to read, a command
