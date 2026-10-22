@@ -215,7 +215,7 @@ export function MissionDashboard({
         </div>
       )
     if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
-    if (v === 'releases') return <div className="h-full overflow-y-auto"><MissionReleases mission={m} ctx={ctx} /></div>
+    if (v === 'releases') return <div className="h-full overflow-y-auto"><MissionReleases mission={m} ctx={ctx} asking={asking} /></div>
     if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><MissionFeed
             mission={m}
             events={events}

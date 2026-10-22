@@ -4,6 +4,7 @@ import type { MissionView } from '../../shared/entities'
 import type { MissionReleases as Releases, ReleaseCell, ReleaseCellState, ReleaseStage, ShipmentWithTickets, TicketRelease } from '../../shared/releases'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
+import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/design/banner'
 import { Canvas } from '@/components/design/canvas'
 import { Box, Database, LayoutDashboard, Server, Smartphone, Zap } from '@/components/design/icons'
@@ -21,7 +22,18 @@ import type { Ctx } from './MissionDashboard'
  * Only what the release agent declared (release_stages, release_record): nothing guessed from git. With `ticket`,
  * that ticket alone (its window's Livraison tab).
  */
-export default function MissionReleases({ mission: m, ctx, ticket = null }: { mission: MissionView; ctx: Ctx; ticket?: string | null }): React.JSX.Element | null {
+export default function MissionReleases({
+  mission: m,
+  ctx,
+  ticket = null,
+  asking = false,
+}: {
+  mission: MissionView
+  ctx: Ctx
+  ticket?: string | null
+  /** the brain has a question open: the page's banner carries it, with its « Répondre » */
+  asking?: boolean
+}): React.JSX.Element | null {
   const [r, setR] = useState<Releases | null | undefined>(undefined)
   const [all, setAll] = useState(false)
   useEffect(() => {
@@ -58,11 +70,19 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
   const shown = all ? shipments : shipments.slice(0, 5)
   return (
     <div className="flex flex-col">
-      {yours.length > 0 && !ticket && (
+      {/* A yes awaited that the brain hasn't asked for (Theo, 2026-10-22: « je ne vois pas de fenêtre pour
+          répondre »): said so, with a way to have it asked. Once it asks, the page's banner carries the question. */}
+      {yours.length > 0 && !ticket && !asking && (
         <Banner
           title={t('mission.releases.waitingPerson', { count: yours.length })}
-          detail={yours.map((x) => t('mission.releases.yours', { stage: labelOf(x.part, x.stage), part: x.part, tickets: x.tickets.map(idOf).join(', ') })).join(' · ')}
-          action={null}
+          detail={`${yours.map((x) => t('mission.releases.yours', { stage: labelOf(x.part, x.stage), part: x.part, tickets: x.tickets.map(idOf).join(', ') })).join(' · ')} — ${t('mission.releases.notAsked')}`}
+          action={
+            ctx.say && (
+              <Button size="sm" className="h-7 text-ui" onClick={() => ctx.say?.(t('mission.releases.askMe'))}>
+                {t('mission.releases.askBrain')}
+              </Button>
+            )
+          }
         />
       )}
       <Path
