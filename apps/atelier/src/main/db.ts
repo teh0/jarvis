@@ -1131,6 +1131,15 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: "a mission's note keeps when each line was added",
     run: (d) => addColumn(d, 'mission', 'notes', "text not null default '[]'"),
   },
+  {
+    // A mission's working folder (2026-10-22): a worktree of its own, made at the person's go, where every
+    // step works — the person's copy of the project is never touched.
+    name: 'a mission works in a folder of its own',
+    run: (d) => {
+      addColumn(d, 'mission', 'folder', "text not null default ''")
+      addColumn(d, 'mission', 'branch', "text not null default ''")
+    },
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */

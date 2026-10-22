@@ -1009,7 +1009,7 @@ app.whenReady().then(() => {
       mcpConfigPath: draft.mcpConfig(
         d.folderId,
         d.cwd,
-        { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project },
+        { phase: d.job.kind, session: d.session, server: mcpServerPath(), dbPath: process.env['ATELIER_BASE'] ?? '', project: d.project, worktrees: worktreesRoot() },
         figma.servers,
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.

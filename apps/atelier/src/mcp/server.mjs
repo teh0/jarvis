@@ -36,6 +36,7 @@ const SESSION = arg('session')
 const DB_PATH = arg('db')
 /** A discussion's project (its repo path): where `ticket_create` puts its tickets. */
 const PROJECT = arg('project')
+const WORKTREES = arg('worktrees')
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
   process.exit(2)
@@ -1514,8 +1515,33 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.prepare('update mission set notes = ? where id = ?').run(JSON.stringify(next), row.id)
       }
       if (a.status === 'running' && !row.go_at) db.prepare('update mission set go_at = ? where id = ?').run(at, row.id)
+      // At the go, the mission gets its own folder: a worktree from the default branch, where every step works,
+      // the person's copy of the project untouched. Its files (the map, the tickets, the plans) stay out of git.
+      let folderNote = ''
+      if (a.status === 'running' && !row.folder && WORKTREES) {
+        try {
+          const project = db.prepare('select slug from project where path = ?').get(PROJECT)
+          const folder = join(WORKTREES, project?.slug ?? 'project', `mission-${row.number}`)
+          const branch = `mission/${row.number}`
+          const g = (...args) => execFileSync('git', ['-C', PROJECT, ...args], { encoding: 'utf8' }).trim()
+          const base = (() => { try { return g('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') } catch { return g('rev-parse', '--abbrev-ref', 'HEAD') } })()
+          mkdirSync(dirname(folder), { recursive: true })
+          if (!existsSync(folder)) {
+            try { g('worktree', 'add', '-b', branch, folder, base) } catch { g('worktree', 'add', folder, branch) }
+          }
+          const common = g('rev-parse', '--git-common-dir')
+          const exclude = join(common.startsWith('/') ? common : join(PROJECT, common), 'info', 'exclude')
+          const kept = existsSync(exclude) ? readFileSync(exclude, 'utf8') : ''
+          if (!kept.includes('/MISSION.md')) writeFileSync(exclude, `${kept.replace(/\n?$/, '\n')}# Jarvis: a mission's files, beside its code\n/MISSION.md\n/TICKET-*.md\n/PLAN-*.md\n/DEMO-*.md\n`)
+          db.prepare('update mission set folder = ?, branch = ? where id = ?').run(folder, branch, row.id)
+          folderNote = ` Its folder: ${folder} (branch ${branch}, from ${base}): every step works there, never in the project's own folder — name it in each step's brief.`
+        } catch (e) {
+          folderNote = ` Its folder couldn't be made (${String(e.message ?? e).split('\n')[0]}): the steps work in the project's folder.`
+        }
+      }
       if (a.status === 'done' && !row.done_at) db.prepare('update mission set done_at = ? where id = ?').run(at, row.id)
-      return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.`)
+      const folderNow = db.prepare('select folder from mission where id = ?').get(row.id)?.folder
+      return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.${folderNote || (folderNow ? ` Its folder: ${folderNow}.` : '')}`)
     }
 
     case 'mission_ticket': {

@@ -88,8 +88,6 @@ export default function Chat({
   const shaded = useShadeOn()
   const openInside = (u: string): void => tools.openUrl(u)
   const cwd = d?.cwd ?? ''
-  // Modifs, the project's tool, reads the discussion's folder while it's in front.
-  useToolChanges(cwd ? { cwd } : null)
   // The first change it makes to the project opens Modifs beside it, its diff in sight (Theo, 2026-10-21:
   // « si elle commence à faire un changement, ça devrait ouvrir un onglet git diff »). Once per discussion:
   // closed afterwards, it stays closed.
@@ -125,6 +123,9 @@ export default function Chat({
   const [openTicket, setOpenTicket] = useState<string | null>(null)
   useEffect(() => setOpenTicket(null), [mission?.id])
   const openedTicket = mission?.tickets.find((x) => x.id === openTicket) ?? null
+  // Modifs reads where the work happens: the mission's own folder once made, else the discussion's.
+  const workDir = mission?.folder || cwd
+  useToolChanges(workDir ? { cwd: workDir } : null)
   useToolViews('mission', mission ? [
     { id: 'note', name: t('mission.note'), Icon: ListChecks },
   ] : [])
@@ -186,7 +187,7 @@ export default function Chat({
         {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
             a new discussion the rail's « + ». */}
         <span className="min-w-0 truncate px-1 text-page font-medium">{mission?.title || title || t('chat.untitled')}</span>
-        {mission && d && <MissionBar mission={mission} cwd={d.cwd} />}
+        {mission && d && <MissionBar mission={mission} cwd={mission.folder || d.cwd} />}
         <span className="flex-1" />
         {/* The gesture always at hand (Theo, 2026-10-22): the discussion becomes a mission — your words, sent to
             it, as if typed; its brain takes it from there (jarvis:mission). */}
@@ -252,7 +253,7 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
@@ -261,7 +262,7 @@ export default function Chat({
       </div>
 
       {mission && d && (
-        <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+        <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
       )}
       {mission && (
         <ToolPortal id="note">

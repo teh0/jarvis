@@ -36,6 +36,10 @@ export type MissionRow = {
   done_at: string | null
   /** JSON of NoteEntry[]: each line of the decisions and of what was learned, with when it first appeared */
   notes?: string
+  /** its working folder, made at the go: a worktree where every step works; '' before */
+  folder?: string
+  /** that folder's branch, the mission's base: each ticket branches from it */
+  branch?: string
 }
 
 /** One line of a mission's note, dated by Jarvis the first time its brain wrote it. */
