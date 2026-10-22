@@ -696,6 +696,19 @@ export function verbOf(name: string): string {
   return parts.length >= 3 ? `${parts[1]} · ${parts.slice(2).join('__')}` : name
 }
 
+/**
+ * A command without the agent's own words, made readable (Theo, 2026-10-23: « ces lignes de commande ne sont pas
+ * parlantes »): an agent that names no description sends `cd <its folder> && …`, cut on screen before saying
+ * anything. The leading `cd` goes, the folder's paths turn relative, the spaces fold.
+ */
+export function readableCommand(command: string, cwd: string): string {
+  let c = command.replace(/\s+/g, ' ').trim()
+  const cd = /^cd\s+("[^"]+"|'[^']+'|\S+)\s*(&&|;)\s*/.exec(c)
+  if (cd && cd[0].length < c.length) c = c.slice(cd[0].length)
+  if (cwd) c = c.split(`${cwd}/`).join('').split(cwd).join('.')
+  return c
+}
+
 /** What a call worked on, in a few characters. */
 export function targetOf(c: ToolCall, cwd: string): string {
   const i = c.input
@@ -710,7 +723,7 @@ export function targetOf(c: ToolCall, cwd: string): string {
     case 'NotebookEdit':
       return rel(s(i.notebook_path))
     case 'Bash':
-      return s(i.description) || s(i.command)
+      return s(i.description) || readableCommand(s(i.command), cwd)
     case 'Grep':
     case 'Glob':
       return s(i.pattern)

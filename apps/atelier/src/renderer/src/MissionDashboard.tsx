@@ -16,7 +16,7 @@ import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
 import MissionReleases from './MissionReleases'
-import { ChangeCard, SubagentWork, useAgentNow } from './ChatThread'
+import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Ident } from '@/components/design/misc'
@@ -602,7 +602,7 @@ export function MissionFeed({
               <StateIcon state={state} size={10} muted={state === 'done'} className="mt-[3px] shrink-0" />
               {/* One line each (Theo, 2026-10-22: « n'affiche pas une commande en entier ») — the whole of it on a click. */}
               <span className={cn('min-w-0 flex-1 truncate', e.state === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/85')}>
-                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || e.command?.replace(/\s+/g, ' ')}
+                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || readableCommand(e.command ?? '', cwd)}
               </span>
             </button>
             {open === key && <FeedDetail event={e} cwd={cwd} />}
