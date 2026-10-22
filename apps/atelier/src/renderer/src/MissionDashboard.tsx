@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Columns2, FileText, Pencil, Play, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
+import { Columns2, FileText, Pencil, Play, Rocket, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -15,6 +15,7 @@ import { StepStrip } from './MissionMap'
 import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
+import MissionReleases from './MissionReleases'
 import { ChangeCard, SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -73,7 +74,7 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
 
 /** The mission's centre views: every one can be arranged, none closed for good. */
 /** The centre's views, and the bottom panel's — the feed and the files written, as an IDE's terminal under everything. */
-const CENTRE_VIEWS = ['tickets', 'note']
+const CENTRE_VIEWS = ['tickets', 'note', 'releases']
 const BOTTOM_VIEWS = ['feed', 'files']
 
 /**
@@ -158,6 +159,7 @@ export function MissionDashboard({
     if (v === 'note') return { id: v, name: t('mission.note'), Icon: ListChecks, category: 'document' }
     if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
     if (v === 'files') return { id: v, name: t('mission.files'), Icon: Pencil, category: 'tool' }
+    if (v === 'releases') return { id: v, name: t('mission.releasesTab'), Icon: Rocket, category: 'tool' }
     return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
   const all: ViewDef[] = VIEWS.map(def)
@@ -213,6 +215,7 @@ export function MissionDashboard({
         </div>
       )
     if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
+    if (v === 'releases') return <div className="h-full overflow-y-auto"><MissionReleases mission={m} ctx={ctx} /></div>
     if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><MissionFeed
             mission={m}
             events={events}
@@ -404,7 +407,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
             <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noPlan')}</p>
           ))}
         {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} />}
-        {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} />}
+        {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
       </div>
     </div>
   )
@@ -462,14 +465,19 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
  * A release belongs to the mission (it may carry several tickets, one in the middle to unblock the next);
  * the ticket shows the ones it went out in.
  */
-function TicketRelease({ ticket: x, runs, ctx }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx }): React.JSX.Element {
+function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx; mission: MissionView }): React.JSX.Element {
   const mine = runs.filter((r) => r.ticket === x.id && r.step === 'release' && !r.parent)
   return (
-    <div className="flex flex-col gap-1 px-6 py-5">
-      {mine.length === 0 && <p className="text-ui text-muted-foreground">{t('mission.peek.noRelease')}</p>}
-      {mine.map((r) => (
-        <DoneStep key={r.id} run={r} ctx={ctx} />
-      ))}
+    <div className="flex flex-col">
+      {/* Where it went, as declared; then what each release agent handed back. */}
+      <MissionReleases mission={mission} ctx={ctx} ticket={x.id} />
+      {mine.length > 0 && (
+        <div className="flex flex-col gap-1 px-6 pb-5">
+          {mine.map((r) => (
+            <DoneStep key={r.id} run={r} ctx={ctx} />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
