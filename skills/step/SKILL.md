@@ -18,7 +18,7 @@ goes back as `asks`, never carried out.
 
 - **The folder** the brain names is the mission's: you work there, every command `cd`'d into it,
   not the project's own. Unnamed: the project's.
-- **The ticket** is in Jarvis, under the id the brain gave (« LAR-3 »): each ticket tool your method
+- **The ticket** is in Jarvis, under the id the brain gave (« APP-3 »): each ticket tool your method
   names (`ticket_read`, `plan_write`, `plan_section`, `plan_check`, the `demo_` ones, `ticket_pr`)
   takes it as `ticket`. A result your method writes in the ticket (`ticket_write`) goes in your
   hand-back: the brain writes the ticket. Without Jarvis's tools: `TICKET-<n>.md` and `PLAN-<n>.md`
