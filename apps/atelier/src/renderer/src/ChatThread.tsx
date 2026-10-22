@@ -206,7 +206,8 @@ export default function ChatThread({
             </button>
           </div>
         )}
-        <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} column={column} />
+        {/* In a mission each agent is one line of the conversation, already at work there: no strip as well. */}
+        {!onShowAgent && <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} column={column} />}
         {shownStatus && (
           <div className="px-6">
             <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : column)}>{shownStatus}</div>
@@ -290,7 +291,7 @@ export default function ChatThread({
                   <Item item={turn.you} ctx={ctx} />
                 </div>
               ) : (
-                <Turn key={turn.id} items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} last={turn.id === turnsOf(s.items).at(-1)?.id} busy={s.busy} />
+                <Turn key={turn.id} items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} />
               ),
             )
           ) : stepsOf(s.items).map((b) =>
@@ -411,18 +412,13 @@ function turnsOf(items: readonly ChatItem[]): { id: string; you?: ChatItem; item
  * what it said, its agents and its questions, evenly spaced; its reading, thinking and small commands left out —
  * they are the Flux's.
  */
-function Turn({ items, ctx, fresh, last, busy }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean; last: boolean; busy: boolean }): React.JSX.Element | null {
+function Turn({ items, ctx, fresh }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element | null {
   const shown = items.filter((x) => x.kind !== 'tools' && x.kind !== 'thinking')
   if (shown.length === 0) return null
-  const asking = items.some((x) => x.kind === 'question' && x.call.status === 'running')
-  const working = (last && busy) || items.some((x) => (x.kind === 'agent' && (x.call.status === 'running' || x.working === true)) || (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')))
   return (
-    // Its words on the column's own edges, left as right (Theo, 2026-10-22: « le padding gauche plus important que le
-    // droit »): the working mark sits in the column's margin, not in a margin of its own.
+    // No mark of its own (Theo, 2026-10-22: « trop de duplication d'affichage », « pareil pour l'icône d'activité »):
+    // an agent at work says so on its line, a question waiting on its card, my own work under the conversation.
     <div className="relative mt-3 flex min-w-0 flex-col gap-3 first:mt-0">
-      {/* Its state only when it says something: at work, or waiting on you — a turn done needs no mark. */}
-      {/* Waiting on you, the question's card says it with its own « T'attend »: the margin says only work. */}
-      {working && !asking && <StateIcon state="active" size={11} className="absolute top-[7px] -left-[18px]" />}
       {shown.map((x) => (
         <div key={x.id} className={cn('flex min-w-0 flex-col', fresh(x.id) && 'anim-arrive')}>
           <Item item={x} ctx={ctx} />
@@ -1048,25 +1044,36 @@ function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx:
   return show ? <AgentLine item={item} ctx={ctx} show={show} /> : <AgentBlock item={item} ctx={ctx} />
 }
 
-/** A mission's agent in its conversation: one line — what it does, its agent, where it is — that opens it « En direct ». */
+/**
+ * A mission's agent in its conversation: one line through its whole life (Theo, 2026-10-22: « trop de duplication
+ * d'affichage d'agent ») — at work, what it does now, for how long, « Arrêter »; back, its outcome. A click opens
+ * it « En direct ».
+ */
 function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx; show: (callId: string) => void }): React.JSX.Element {
   const c = item.call
   const running = c.status === 'running' || item.working === true
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, c.id, running)
+  const tick = useNow(running)
   const outcome = /^\s*Status:\s*(done|failed|asks)\b/im.exec(c.result)?.[1]
+  const failed = c.status === 'error' || outcome === 'failed'
+  const elapsed = running ? (item.startedAt ? tick - item.startedAt : 0) : (item.progress?.durationMs ?? 0)
+  const said = running ? doing.text || t('chatView.agentStarting') : t(failed ? 'chatView.agentLineFailed' : outcome === 'asks' ? 'chatView.agentLineAsks' : 'chatView.agentLineDone')
   return (
-    <button
-      type="button"
-      onClick={() => show(c.id)}
-      className={cn(cardClass, 'group flex w-full min-w-0 items-center gap-2.5 px-3 py-2 text-left transition-colors hover:border-white/20', running && 'pouls-interne border-etat-actif/30 dark:border-etat-actif/30')}
-    >
-      <StateIcon state={running ? 'active' : c.status === 'error' || outcome === 'failed' ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'} size={12} muted={!running && outcome !== 'failed' && outcome !== 'asks'} />
-      <span className="truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
-      <span className="shrink-0 font-mono text-micro text-muted-foreground">{s(c.input.subagent_type)}</span>
-      <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{running ? doing.text : ''}</span>
-      <span className="shrink-0 text-note text-muted-foreground group-hover:text-foreground">{t('chatView.seeLive')} →</span>
-    </button>
+    <div className={cn(cardClass, 'group flex w-full min-w-0 items-center gap-2.5 px-3 py-2 transition-colors hover:border-white/20', running && 'pouls-interne border-etat-actif/30 dark:border-etat-actif/30')}>
+      <button type="button" onClick={() => show(c.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
+        <StateIcon state={running ? 'active' : failed ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'} size={12} muted={!running && !failed && outcome !== 'asks'} />
+        <span className="shrink-0 truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+        <span className={cn('min-w-0 flex-1 truncate text-note', failed ? 'text-etat-danger-texte' : 'text-muted-foreground')}>{said}</span>
+        {elapsed > 0 && <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
+        <span className="shrink-0 text-note text-muted-foreground group-hover:text-foreground">{t('chatView.seeLive')} →</span>
+      </button>
+      {running && item.taskId && (
+        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="shrink-0 text-note text-muted-foreground hover:text-foreground">
+          {t('chatView.agentStop')}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -1160,8 +1167,10 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
 }
 
 /** A subagent came back while the conversation went on: said here, at that point in time; a click goes to its block. */
-function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> }): React.JSX.Element {
+function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> }): React.JSX.Element | null {
   const agents = useContext(AgentRegistry)
+  // In a mission, the agent's own line turns to its result: no second line for it.
+  if (useContext(ShowAgent)) return null
   return (
     <button
       type="button"

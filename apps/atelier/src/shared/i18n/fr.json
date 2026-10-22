@@ -1649,7 +1649,10 @@
     "enlarge": "Voir en grand",
     "copiedTitle": "Image copiée",
     "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?",
-    "seeLive": "Voir en direct"
+    "seeLive": "Voir en direct",
+    "agentLineDone": "terminé",
+    "agentLineFailed": "en échec",
+    "agentLineAsks": "a une question"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",
