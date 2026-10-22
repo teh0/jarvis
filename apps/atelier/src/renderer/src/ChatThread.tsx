@@ -465,7 +465,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
     case 'you':
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
-          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-lecture', item.pending && 'border-dashed text-foreground/60')}>
+          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-[15px] leading-[1.6]', item.pending && 'border-dashed text-foreground/60')}>
             {item.images.length > 0 && (
               <div className={cn(item.text && 'mb-2')}>
                 <Thumbnails images={item.images} />
@@ -536,8 +536,9 @@ const keepJarvisLinks = (url: string): string => (url.startsWith('jarvis://') ? 
 const Prose = memo(function Prose({ text, links, refs = null }: { text: string; links: Components; refs?: Refs }): React.JSX.Element {
   return (
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
-    // long answer reads as paragraphs, not as a block (Theo, 2026-10-14).
-    <div className="prose prose-sm min-w-0 max-w-none text-lecture leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+    // long answer reads as paragraphs, not as a block (Theo, 2026-10-14). 15 px, as Claude and ChatGPT read
+    // (Theo, 2026-10-22: « la police un peu petite »).
+    <div className="prose prose-sm min-w-0 max-w-none text-[15px] leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-[1em] prose-h3:text-[1em] prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
       <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>

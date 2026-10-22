@@ -382,6 +382,23 @@ function createWindow(): void {
   })
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
+  // The whole screen's size, as a browser's (Theo, 2026-10-22: « la police un peu petite de manière générale »):
+  // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
+  const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
+  const zoomOf = (): number => {
+    const z = Number(setting('zoom', '1'))
+    return zoomSteps.includes(z) ? z : 1
+  }
+  mainWindow.webContents.on('did-finish-load', () => mainWindow.webContents.setZoomFactor(zoomOf()))
+  mainWindow.webContents.on('before-input-event', (e, input) => {
+    if (input.type !== 'keyDown' || !(input.meta || input.control) || input.alt) return
+    const k = zoomSteps.indexOf(zoomOf())
+    const next = input.key === '+' || input.key === '=' ? zoomSteps[Math.min(k + 1, zoomSteps.length - 1)] : input.key === '-' ? zoomSteps[Math.max(k - 1, 0)] : input.key === '0' ? 1 : null
+    if (next === null) return
+    e.preventDefault()
+    setSetting('zoom', String(next))
+    mainWindow.webContents.setZoomFactor(next)
+  })
   // The screen's process gone — out of memory, a crash — leaves a white window (2026-10-21): it reloads by itself,
   // the sessions (in this process) never stopped. Its reason goes to the data folder's `crashes.log`. Three in a
   // minute: something breaks it as it loads, it stays as it is rather than loop.
