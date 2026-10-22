@@ -71,7 +71,9 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
 }
 
 /** The mission's centre views: every one can be arranged, none closed for good. */
-const VIEWS = ['tickets', 'note', 'feed', 'files']
+/** The centre's views, and the bottom panel's — the feed and the files written, as an IDE's terminal under everything. */
+const CENTRE_VIEWS = ['tickets', 'note']
+const BOTTOM_VIEWS = ['feed', 'files']
 
 /**
  * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
@@ -89,6 +91,7 @@ export function MissionDashboard({
   onOpenTicket,
   agentFocus = null,
   events = [],
+  area = 'centre',
 }: {
   mission: MissionView
   working: boolean
@@ -102,17 +105,19 @@ export function MissionDashboard({
   agentFocus?: { id: string; n: number } | null
   /** the hooks' trail of the mission's conversation: its live feed */
   events?: TrailEvent[]
+  /** the centre (the board, the note) or the bottom panel (the feed, the files written) */
+  area?: 'centre' | 'bottom'
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const key = `atelier.missionTree.${m.id}`
-  // By default the board and « En direct » on the left, the note and the feed on the right: the rest is the
-  // person's to arrange — any pane splits again, right or below (paneTree.ts).
-  const fallback = (): Node => ({
-    split: { axis: 'horizontal', size: 62, a: single(['tickets']), b: single(['feed', 'note'], m.runs.some((r) => !r.ended_at) ? 'feed' : 'note') },
-  })
+  const bottom = area === 'bottom'
+  const VIEWS = bottom ? BOTTOM_VIEWS : CENTRE_VIEWS
+  const key = bottom ? `atelier.missionBottom.${m.id}` : `atelier.missionTree.${m.id}`
+  // By default the board on the left, the note on the right; under them the feed alone: the rest is the person's
+  // to arrange — any pane splits again, right or below (paneTree.ts).
+  const fallback = (): Node => (bottom ? single(['feed']) : { split: { axis: 'horizontal', size: 68, a: single(['tickets']), b: single(['note']) } })
   const [d, setD] = useState<Node>(() => {
     try {
-      return readTree(localStorage.getItem(key), VIEWS, fallback, ['files'])
+      return readTree(localStorage.getItem(key), VIEWS, fallback, bottom ? ['files'] : [])
     } catch {
       return fallback()
     }
@@ -127,7 +132,7 @@ export function MissionDashboard({
   const [focus, setFocus] = useState<string>(() => panes(d)[0].id)
   const [dragging, setDragging] = useState(false)
   useEffect(() => {
-    if (agentFocus) setD((x) => treeOpen(x, 'feed'))
+    if (agentFocus && bottom) setD((x) => treeOpen(x, 'feed'))
   }, [agentFocus?.n])
   const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
   const def = (v: View): ViewDef => {
