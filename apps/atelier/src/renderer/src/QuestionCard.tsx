@@ -5,6 +5,7 @@ import { formatReply } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { AskView, skippedAnswer } from './AskView'
 import SceneAsk from './SceneAsk'
+import RoundCard from './RoundCard'
 import { cardClass } from '@/components/ui/card'
 
 /**
@@ -54,6 +55,20 @@ export default function QuestionCard({
   const options = q.options ?? []
   if (bare && !options.some((o) => (o.stacks ?? []).length > 0) && !(options.length > 6 && options.some((o) => o.group)))
     return <SceneAsk key={`${ask.qid}:${i}`} q={q} position={i + 1} total={ask.questions.length} onAnswer={answer} onSkip={skip} onDecide={decide} ownElsewhere={ownElsewhere} voice={voice} />
+  // The usual round — choices in words —, in one frame: every question at once, one button (RoundCard).
+  const plain = (rq: typeof q): boolean => !(rq.options ?? []).some((o) => (o.stacks ?? []).length > 0) && !((rq.options ?? []).length > 6 && (rq.options ?? []).some((o) => o.group)) && !rq.input
+  if (!bare && ask.questions.every(plain))
+    return (
+      <RoundCard
+        ask={ask}
+        onAnswer={(text) => void window.atelier.replyAsk(folderId, ask.qid, text).then(onSent)}
+        onDecide={() =>
+          void window.atelier
+            .replyAsk(folderId, ask.qid, formatReply(ask.questions, Object.fromEntries(ask.questions.map((_, k) => [k, t('creation.question.decided')]))))
+            .then(onSent)
+        }
+      />
+    )
   return (
     <div className={cn(!bare && cardClass, !bare && 'p-4')}>
       <AskView

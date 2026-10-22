@@ -1931,5 +1931,12 @@
   "missions": {
     "title": "Missions",
     "start": "Nouvelle mission"
+  },
+  "round": {
+    "send": "Répondre",
+    "moreDetail": "Lire le détail",
+    "lessDetail": "Moins",
+    "own": "Ta réponse…",
+    "ownButton": "Répondre autrement"
   }
 }
