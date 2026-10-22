@@ -1,17 +1,23 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../shared/entities'
-import type { MissionReleases as Releases, ReleaseCell, ReleaseStage, ShipmentWithTickets, TicketRelease } from '../../shared/releases'
+import type { MissionReleases as Releases, ReleaseCell, ReleaseCellState, ReleaseStage, ShipmentWithTickets, TicketRelease } from '../../shared/releases'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { glassClass } from '@/components/ui/card'
+import { Banner } from '@/components/design/banner'
+import { Canvas } from '@/components/design/canvas'
+import { Box, Database, LayoutDashboard, Server, Smartphone, Zap } from '@/components/design/icons'
 import { Ident } from '@/components/design/misc'
+import { StateLabel, type StateName } from '@/components/design/state'
 import type { Ctx } from './MissionDashboard'
 
 /**
- * A mission's releases, as paths (Theo, 2026-10-22: « l'affichage en graph », « que ce soit flexible »): one lane per
- * part of the project, its stages as the project's release.md declares them, a row per ticket that walks them — done,
- * running, waiting on you, waiting on the outside, failed, pulled back —, and under it every shipment with its proof.
+ * A mission's releases, as the old release drawing showed its way to production (Theo, 2026-10-22: « en graph comme
+ * on avait avant pour un ticket », « pour tous les tickets »), on its motifs (docs/design/langage.md, « Livraison »):
+ * the tickets on top, each part of the project below as a column of its stages — the ones release.md declares —,
+ * a done link green and drawn once, a working one flowing, one not reached yet dotted; a stage nobody reached, half
+ * faded. What waits on you is the banner and its card, nowhere else in amber — the banner on the page only, a
+ * ticket's window under it would say it twice. Then every shipment with its proof.
  * Only what the release agent declared (release_stages, release_record): nothing guessed from git. With `ticket`,
  * that ticket alone (its window's Livraison tab).
  */
@@ -33,56 +39,48 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
     const x = m.tickets.find((y) => y.id === id)
     return x ? shortId(ctx.projectName, x.number) : id
   }
-  const titleOf = (id: string): string => m.tickets.find((y) => y.id === id)?.title ?? ''
   const cells = (r?.cells ?? []).filter((c) => !ticket || c.ticket === ticket)
   const shipments = (r?.shipments ?? []).filter((s) => !ticket || s.tickets.includes(ticket)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   if (!r || cells.length === 0)
     return <p className="px-6 py-5 text-ui text-muted-foreground">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</p>
-  const parts = [...new Set(r.stages.map((s) => s.part))].filter((p) => cells.some((c) => c.part === p))
-  const stagesOf = (part: string): ReleaseStage[] => r.stages.filter((x) => x.part === part).sort((a, b) => a.position - b.position)
   const labelOf = (part: string, key: string): string => r.stages.find((x) => x.part === part && x.key === key)?.label ?? key
-  // What waits on you, first and in words: a shipment waiting for your yes, where, for which tickets, with its proof.
+  const parts = [...new Set(r.stages.map((s) => s.part))]
+    .filter((p) => cells.some((c) => c.part === p))
+    .map((part) => {
+      const stages = r.stages.filter((x) => x.part === part).sort((a, b) => a.position - b.position)
+      // A retired stage stays only where a ticket reached it.
+      return { part, stages: stages.filter((st) => !st.retired || cells.some((c) => c.part === part && c.cells.some((y) => y.stage === st.key && y.state !== 'todo'))) }
+    })
+  const tickets = [...new Set(cells.map((c) => c.ticket))]
+    .sort((a, b) => (m.tickets.find((x) => x.id === a)?.position ?? 0) - (m.tickets.find((x) => x.id === b)?.position ?? 0))
+    .map((id) => ({ id, label: idOf(id), title: m.tickets.find((y) => y.id === id)?.title ?? '' }))
   const yours = shipments.filter((x) => x.state === 'waiting_person')
-  const ticketIds = [...new Set(cells.map((c) => c.ticket))].sort((a, b) => (m.tickets.find((x) => x.id === a)?.position ?? 0) - (m.tickets.find((x) => x.id === b)?.position ?? 0))
   const shown = all ? shipments : shipments.slice(0, 5)
   return (
-    <div className="flex flex-col gap-4 px-4 py-4">
-      {yours.length > 0 && (
-        <section className="flex flex-col gap-1.5 border border-etat-attention/40 bg-etat-attention/[0.06] px-3.5 py-3">
-          {yours.map((x) => (
-            <span key={x.id} className="flex flex-wrap items-baseline gap-x-2 text-ui">
-              <span className={cn(MARK.waiting_person, 'size-2.5 translate-y-[1px]')} />
-              <span className="font-medium">{t('mission.releases.yours', { stage: labelOf(x.part, x.stage), part: x.part, tickets: x.tickets.map(idOf).join(', ') })}</span>
-              {x.proof && <span className="text-muted-foreground">· {x.proof}</span>}
-            </span>
-          ))}
-        </section>
-      )}
-      {ticket ? (
-        <Flow
-          id={idOf(ticket)}
-          title={titleOf(ticket)}
-          parts={parts
-            .filter((part) => cells.some((c) => c.ticket === ticket && c.part === part))
-            .map((part) => ({ part, stages: stagesOf(part), cells: cells.find((c) => c.ticket === ticket && c.part === part)?.cells ?? [] }))}
-          shipment={(sid) => r.shipments.find((x) => x.id === sid)}
-        />
-      ) : (
-        <Overview
-          tickets={ticketIds.map((id) => ({ id, label: idOf(id), title: titleOf(id) }))}
-          parts={parts.map((part) => ({ part, stages: stagesOf(part) }))}
-          cells={cells}
+    <div className="flex flex-col">
+      {yours.length > 0 && !ticket && (
+        <Banner
+          title={t('mission.releases.waitingPerson', { count: yours.length })}
+          detail={yours.map((x) => t('mission.releases.yours', { stage: labelOf(x.part, x.stage), part: x.part, tickets: x.tickets.map(idOf).join(', ') })).join(' · ')}
+          action={null}
         />
       )}
-      <section className="flex flex-col gap-2">
-        <span className="font-mono text-note text-muted-foreground">{t('mission.releases.history')}</span>
-        <div className={cn('flex flex-col border border-white/[0.07]', glassClass)}>
+      <Path
+        tickets={tickets}
+        parts={parts}
+        cells={cells}
+        shipment={(id) => r.shipments.find((x) => x.id === id)}
+        open={ticket ? undefined : (id) => window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))}
+      />
+      <section className="flex flex-col gap-2 px-4 pt-2 pb-5">
+        <span className="text-note font-medium text-muted-foreground">{t('mission.releases.history')}</span>
+        <div className="flex flex-col border bg-surface-panneau">
           {shown.map((x) => (
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
         </div>
         {shipments.length > 5 && (
-          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground underline decoration-white/20 underline-offset-2 hover:text-foreground">
+          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground">
             {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
           </button>
         )}
@@ -91,225 +89,246 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
   )
 }
 
-const MARK: Record<string, string> = {
-  done: 'size-3 bg-etat-succes',
-  running: 'size-3 bg-etat-actif pouls-interne',
-  waiting_person: 'size-3 bg-etat-attention',
-  waiting_external: 'size-3 bg-transparent shadow-[inset_0_0_0_2px_var(--etat-actif)]',
-  failed: 'size-3 bg-etat-danger',
-  rolled_back: 'size-3 bg-transparent shadow-[inset_0_0_0_2px_var(--etat-danger)]',
-  todo: 'size-2 bg-white/[0.12]',
+/** A shipment's state in the closed vocabulary (state.tsx), with the word that says it here. */
+function stateOf(s: ReleaseCellState): { state: StateName; word: string } {
+  const word = s === 'todo' ? t('design.state.pending') : t(`mission.releases.state.${s}` as Parameters<typeof t>[0])
+  const state: StateName =
+    s === 'done' ? 'done' : s === 'running' ? 'active' : s === 'waiting_person' ? 'waitingOnYou' : s === 'failed' ? 'error' : s === 'rolled_back' ? 'stopped' : 'pending'
+  return { state, word }
 }
 
-const TONE: Record<string, string> = {
-  done: 'text-etat-succes-texte',
-  running: 'text-etat-actif-texte',
-  waiting_person: 'text-etat-attention-texte',
-  waiting_external: 'text-etat-actif-texte',
-  failed: 'text-etat-danger-texte',
-  rolled_back: 'text-etat-danger-texte',
+/** Where several tickets stand at once, the one that matters most first: what waits on you, then what broke… */
+const URGENCY: ReleaseCellState[] = ['waiting_person', 'failed', 'running', 'waiting_external', 'rolled_back', 'done']
+const mostUrgent = (states: ReleaseCellState[]): ReleaseCellState => URGENCY.find((u) => states.includes(u)) ?? 'todo'
+
+/** A part's icon, from what it is called. */
+function partIcon(name: string): typeof Box {
+  const n = name.toLowerCase()
+  if (/supabase|base|database|migration|sql|db\b/.test(n)) return Database
+  if (/edge/.test(n)) return Zap
+  if (/api|function|server|backend/.test(n)) return Server
+  if (/app|mobile|ios|android/.test(n)) return Smartphone
+  if (/bo\b|back-office|backoffice|admin|web|site|dashboard/.test(n)) return LayoutDashboard
+  return Box
 }
+
+/** The drawing's measures: cards of one width whatever the room — the board moves, nothing squeezes. */
+const CARD_W = 236
+const GAP = 14
+const COL_GAP = 40
+const STEP = 36
+const FORK = 56
+const H_TICKET = 78
+const H_PART = 22
+const H_STAGE = 74
+
+/** A curve down from one card's bottom to another's top. */
+const down = (x1: number, y1: number, x2: number, y2: number): string => {
+  const dy = (y2 - y1) * 0.5
+  return `M${x1} ${y1} C${x1} ${y1 + dy}, ${x2} ${y2 - dy}, ${x2} ${y2}`
+}
+
+type Edge = 'done' | 'active' | 'wait' | 'idle' | 'error'
+const edgeOf = (s: ReleaseCellState): Edge =>
+  s === 'done' ? 'done' : s === 'running' ? 'active' : s === 'waiting_person' ? 'wait' : s === 'failed' || s === 'rolled_back' ? 'error' : 'idle'
 
 /**
- * One ticket's way to production as the old release drawing showed it (Theo, 2026-10-22: « en graph comme on avait
- * avant pour un ticket »): the ticket on top, a curve down to each part of the project, side by side, then each
- * part's stages as cards one under the other — a green line where the ticket went, a faint one ahead, the card it
- * waits at glowing amber; each card with its state, its time and its proof.
+ * The way to production, top to bottom on a board: the tickets, then each part with its stages one under the other.
+ * Each stage card says its state (icon + word), the tickets standing there — the ones that went on, in gray — and
+ * the latest proof.
  */
-function Flow({ id, title, parts, shipment }: { id: string; title: string; parts: { part: string; stages: ReleaseStage[]; cells: ReleaseCell[] }[]; shipment: (id: string) => ShipmentWithTickets | undefined }): React.JSX.Element {
-  const n = parts.length
+function Path({
+  tickets,
+  parts,
+  cells,
+  shipment,
+  open,
+}: {
+  tickets: { id: string; label: string; title: string }[]
+  parts: { part: string; stages: ReleaseStage[] }[]
+  cells: TicketRelease[]
+  shipment: (id: string) => ShipmentWithTickets | undefined
+  /** a ticket card clicked: its window */
+  open?: (id: string) => void
+}): React.JSX.Element {
+  const cellOf = (ticket: string, part: string, stage: string): ReleaseCell | undefined =>
+    cells.find((c) => c.ticket === ticket && c.part === part)?.cells.find((y) => y.stage === stage)
+  // The furthest stage a ticket reached on a part: where it stands.
+  const standsAt = (ticket: string, part: string, stages: ReleaseStage[]): number =>
+    stages.reduce((k, st, i) => ((cellOf(ticket, part, st.key)?.state ?? 'todo') !== 'todo' ? i : k), -1)
+
+  // The tickets in rows as wide as the parts (two at least), centered; the parts side by side under them.
+  const perRow = Math.max(2, parts.length)
+  const rowCount = Math.min(perRow, tickets.length)
+  const ticketsW = rowCount * CARD_W + (rowCount - 1) * GAP
+  const partsW = parts.length * CARD_W + (parts.length - 1) * COL_GAP
+  const W = Math.max(ticketsW, partsW)
+  const ticketAt = tickets.map((_, i) => {
+    const row = Math.floor(i / perRow)
+    const inRow = Math.min(perRow, tickets.length - row * perRow)
+    const left = (W - (inRow * CARD_W + (inRow - 1) * GAP)) / 2
+    return { x: left + (i % perRow) * (CARD_W + GAP), y: row * (H_TICKET + GAP) }
+  })
+  const top = Math.ceil(tickets.length / perRow) * (H_TICKET + GAP) - GAP + FORK
+  const colX = (j: number): number => (W - partsW) / 2 + j * (CARD_W + COL_GAP)
+  const stageY = (k: number): number => top + H_PART + k * (H_STAGE + STEP)
+  const H = Math.max(0, ...parts.map((p) => stageY(p.stages.length) - STEP))
+  const mid = CARD_W / 2
+
+  const edge = (d: string, kind: Edge, key: string): React.JSX.Element => (
+    <path
+      key={key}
+      d={d}
+      pathLength={kind === 'done' ? 1 : undefined}
+      fill="none"
+      strokeWidth={kind === 'idle' ? 1 : 1.75}
+      className={cn(
+        kind === 'done' && 'trajet-trace stroke-etat-succes/70',
+        kind === 'active' && 'trajet-flux stroke-etat-actif',
+        kind === 'wait' && 'trajet-flux stroke-etat-attention',
+        kind === 'error' && 'stroke-etat-danger',
+        kind === 'idle' && 'stroke-border',
+      )}
+      strokeDasharray={kind === 'idle' ? '3 4' : undefined}
+    />
+  )
+
   return (
-    <div className="flex flex-col items-stretch">
-      <div className="mx-auto flex max-w-[360px] min-w-0 items-baseline gap-2 border border-white/[0.12] bg-[var(--surface-panneau)] px-3.5 py-2.5">
-        <Ident>{id}</Ident>
-        <span className="min-w-0 truncate text-ui font-medium">{title}</span>
-      </div>
-      {/* The fork: from the ticket down to each part. */}
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-10 w-full" aria-hidden>
-        {parts.map((_, k) => {
-          const x = (100 * (k + 0.5)) / n
-          return <path key={k} d={`M50 0 C 50 22, ${x} 18, ${x} 40`} fill="none" stroke="var(--etat-succes)" strokeOpacity={0.55} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
-        })}
-      </svg>
-      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-        {parts.map(({ part, stages, cells }) => {
-          const at = stages
-            .map((st) => ({ st, c: cells.find((x) => x.stage === st.key) ?? { stage: st.key, state: 'todo' as const, shipment: null, rollout: null, ref: '' } }))
-            .filter(({ st, c }) => !st.retired || c.state !== 'todo')
-          const last = at.reduce((m, x, k) => (x.c.state !== 'todo' ? k : m), -1)
-          return (
-            <div key={part} className="flex min-w-0 flex-col items-center">
-              <span className="mb-2 font-mono text-micro text-muted-foreground">{part}</span>
-              {at.map(({ st, c }, k) => {
-                const sh = c.shipment ? shipment(c.shipment) : undefined
-                const when = sh ? new Date(sh.updated_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
-                const word = c.state === 'todo' ? '' : t(`mission.releases.state.${c.state}` as Parameters<typeof t>[0])
-                return (
-                  <div key={st.key} className="flex w-full flex-col items-center">
-                    {k > 0 && <span className={cn('h-5 w-[2px]', k <= last ? 'bg-etat-succes/55' : 'border-l-2 border-dashed border-white/[0.12]')} />}
+    <div className="mx-4 my-3 flex border" style={{ height: Math.min(H + 96, 640) }}>
+      <Canvas width={W} height={H} className="flex-1">
+        <div className="relative" style={{ width: W, height: H }}>
+          <svg width={W} height={H} className="absolute inset-0 overflow-visible">
+            {/* From each ticket down to each part it touches. */}
+            {tickets.flatMap((x, i) =>
+              parts.map((p, j) =>
+                cells.some((c) => c.ticket === x.id && c.part === p.part)
+                  ? edge(
+                      down(ticketAt[i].x + mid, ticketAt[i].y + H_TICKET, colX(j) + mid, top),
+                      edgeOf(cellOf(x.id, p.part, p.stages[0]?.key ?? '')?.state ?? 'todo'),
+                      `${x.id}:${p.part}`,
+                    )
+                  : null,
+              ),
+            )}
+            {/* From a stage to the next: as the tickets that reached the next one went. */}
+            {parts.flatMap((p, j) =>
+              p.stages.slice(1).map((st, k) =>
+                edge(
+                  `M${colX(j) + mid} ${stageY(k) + H_STAGE} L${colX(j) + mid} ${stageY(k + 1)}`,
+                  edgeOf(mostUrgent(tickets.map((x) => cellOf(x.id, p.part, st.key)?.state ?? 'todo'))),
+                  `${p.part}:${st.key}`,
+                ),
+              ),
+            )}
+          </svg>
+
+          {tickets.map((x, i) => {
+            const Tag = open ? 'button' : 'div'
+            return (
+              <Tag
+                key={x.id}
+                type={open ? 'button' : undefined}
+                onClick={open && (() => open(x.id))}
+                className={cn(
+                  'absolute flex flex-col justify-center gap-1 overflow-hidden border bg-surface-panneau px-3 py-2 text-left shadow-sm',
+                  open && 'cursor-pointer hover:border-foreground/40',
+                )}
+                style={{ left: ticketAt[i].x, top: ticketAt[i].y, width: CARD_W, height: H_TICKET }}
+              >
+                <Ident>{x.label}</Ident>
+                <span className="line-clamp-2 text-ui leading-[18px]">{x.title.trim() || t('tickets.untitled')}</span>
+              </Tag>
+            )
+          })}
+
+          {parts.map(({ part, stages }, j) => {
+            const Icon = partIcon(part)
+            return (
+              <div key={part}>
+                <span
+                  className="absolute flex items-start justify-center gap-1.5 text-note text-muted-foreground"
+                  style={{ left: colX(j), top, width: CARD_W, height: H_PART }}
+                >
+                  <Icon className="size-3.5 shrink-0 translate-y-[2px]" />
+                  <span className="truncate">{part}</span>
+                </span>
+                {stages.map((st, k) => {
+                  const here = tickets
+                    .map((x) => ({ x, c: cellOf(x.id, part, st.key), standing: standsAt(x.id, part, stages) === k }))
+                    .filter(({ c }) => c && c.state !== 'todo')
+                  const now = mostUrgent(here.filter((h) => h.standing).map((h) => h.c!.state))
+                  const s: ReleaseCellState = here.length === 0 ? 'todo' : now === 'todo' ? 'done' : now
+                  const { state, word } = stateOf(s)
+                  // The latest shipment here: its time, its proof.
+                  const last = here
+                    .map((h) => (h.c?.shipment ? shipment(h.c.shipment) : undefined))
+                    .filter((y): y is ShipmentWithTickets => !!y)
+                    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+                  const rollout = here.find((h) => h.standing && h.c?.rollout != null && h.c.rollout < 100)?.c?.rollout
+                  return (
                     <div
-                      title={[sh?.ref, sh?.proof, sh?.link].filter(Boolean).join(' · ') || undefined}
+                      key={st.key}
+                      title={last ? [last.ref, last.proof, last.link].filter(Boolean).join(' · ') : undefined}
                       className={cn(
-                        'flex w-full max-w-[260px] min-w-0 flex-col gap-0.5 border px-3 py-2',
-                        c.state === 'todo' ? 'border-white/[0.06] text-muted-foreground/60' : 'border-white/[0.12] bg-[var(--surface-panneau)]',
-                        c.state !== 'todo' && c.state !== 'done' && BORDER[c.state],
-                        c.state === 'waiting_person' && 'pouls-interne bg-etat-attention/[0.08]',
-                        st.irreversible === 1 && 'outline outline-1 outline-offset-2 outline-dashed outline-white/25',
+                        'absolute flex flex-col justify-center gap-1 overflow-hidden border bg-surface-panneau px-3 py-2 shadow-sm',
+                        s === 'waiting_person' && 'border-etat-attention/70 bg-etat-attention-fond ring-2 ring-etat-attention/25',
+                        (s === 'failed' || s === 'rolled_back') && 'border-etat-danger/60',
+                        s === 'running' && 'border-etat-actif/60',
+                        s === 'todo' && 'border-dashed bg-surface-panneau/60 opacity-60 shadow-none',
                       )}
+                      style={{ left: colX(j), top: stageY(k), width: CARD_W, height: H_STAGE }}
                     >
-                      <span className="flex min-w-0 items-center gap-2 text-ui">
-                        <span className={cn(MARK[c.state], 'size-2.5 shrink-0')} />
-                        <span className="min-w-0 truncate">{st.label}</span>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate text-ui font-medium">{st.label}</span>
                         {st.irreversible === 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
+                        {st.gate !== 'auto' && (
+                          <span className="shrink-0 font-mono text-micro text-muted-foreground">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>
+                        )}
                       </span>
-                      {(word || when) && (
-                        <span className={cn('font-mono text-micro', TONE[c.state] ?? 'text-muted-foreground')}>
-                          {[word, c.rollout != null && c.rollout < 100 ? `${c.rollout} %` : '', when].filter(Boolean).join(' · ')}
+                      <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
+                        <StateLabel state={state} label={rollout != null ? `${word} · ${rollout} %` : word} muted={s === 'todo'} />
+                        {here.map(({ x, standing }) => (
+                          <span key={x.id} className={cn('font-mono text-note', standing ? 'text-foreground' : 'text-muted-foreground/60')}>
+                            {x.label}
+                          </span>
+                        ))}
+                      </span>
+                      <span className="truncate font-mono text-micro text-muted-foreground">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                      {s === 'running' && (
+                        <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-etat-actif/15">
+                          <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
                         </span>
                       )}
-                      {sh?.proof && <span className="truncate text-micro text-muted-foreground">{sh.proof}</span>}
                     </div>
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
+                  )
+                })}
+              </div>
+            )
+          })}
+        </div>
+      </Canvas>
     </div>
   )
 }
 
-/**
- * Every ticket of the mission at once, the same drawing (Theo, 2026-10-22: « pour la vue globale, pareil mais pour
- * tous les tickets »): the tickets on top, curves down to each part they touch, then each part's stages as cards one
- * under the other; on each stage, the tickets that went through it — faint once they went on, lit where they stand,
- * with their state — and the card framed amber when one waits on you there.
- */
-function Overview({ tickets, parts, cells }: { tickets: { id: string; label: string; title: string }[]; parts: { part: string; stages: ReleaseStage[] }[]; cells: TicketRelease[] }): React.JSX.Element {
-  const n = tickets.length
-  const m = parts.length
-  // Where each ticket stands in each part: the last stage it reached.
-  const lastOf = (ticket: string, part: string, stages: ReleaseStage[]): number => {
-    const row = cells.find((c) => c.ticket === ticket && c.part === part)
-    if (!row) return -1
-    return stages.reduce((k, st, i) => ((row.cells.find((x) => x.stage === st.key)?.state ?? 'todo') !== 'todo' ? i : k), -1)
-  }
-  return (
-    <div className="flex flex-col">
-      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
-        {tickets.map((x) => (
-          <div key={x.id} className="flex min-w-0 items-baseline gap-2 border border-white/[0.12] bg-[var(--surface-panneau)] px-3 py-2">
-            <Ident>{x.label}</Ident>
-            <span className="min-w-0 truncate text-ui">{x.title}</span>
-          </div>
-        ))}
-      </div>
-      {/* From each ticket down to each part it touches. */}
-      <svg viewBox="0 0 100 48" preserveAspectRatio="none" className="h-12 w-full" aria-hidden>
-        {tickets.flatMap((x, i) =>
-          parts.map((p, j) =>
-            cells.some((c) => c.ticket === x.id && c.part === p.part) ? (
-              <path
-                key={`${x.id}:${p.part}`}
-                d={`M${(100 * (i + 0.5)) / n} 0 C ${(100 * (i + 0.5)) / n} 26, ${(100 * (j + 0.5)) / m} 22, ${(100 * (j + 0.5)) / m} 48`}
-                fill="none"
-                stroke="var(--etat-succes)"
-                strokeOpacity={0.45}
-                strokeWidth={1.4}
-                vectorEffect="non-scaling-stroke"
-              />
-            ) : null,
-          ),
-        )}
-      </svg>
-      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${m}, minmax(0, 1fr))` }}>
-        {parts.map(({ part, stages }) => {
-          const shown = stages.filter((st) => !st.retired || cells.some((c) => c.part === part && c.cells.some((y) => y.stage === st.key && y.state !== 'todo')))
-          const reached = (k: number): boolean => tickets.some((x) => lastOf(x.id, part, shown) >= k)
-          return (
-            <div key={part} className="flex min-w-0 flex-col items-center">
-              <span className="mb-2 font-mono text-micro text-muted-foreground">{part}</span>
-              {shown.map((st, k) => {
-                const here = tickets
-                  .map((x) => ({ x, c: cells.find((c) => c.ticket === x.id && c.part === part)?.cells.find((y) => y.stage === st.key), last: lastOf(x.id, part, shown) }))
-                  .filter(({ c }) => c && c.state !== 'todo')
-                const current = here.filter(({ last }) => last === k)
-                const worst = (['waiting_person', 'failed', 'running', 'waiting_external', 'rolled_back'] as const).find((w) => current.some(({ c }) => c?.state === w))
-                return (
-                  <div key={st.key} className="flex w-full flex-col items-center">
-                    {k > 0 && <span className={cn('h-5 w-[2px]', reached(k) ? 'bg-etat-succes/55' : 'border-l-2 border-dashed border-white/[0.12]')} />}
-                    <div
-                      className={cn(
-                        'flex w-full max-w-[300px] min-w-0 flex-col gap-1.5 border px-3 py-2',
-                        here.length ? 'border-white/[0.12] bg-[var(--surface-panneau)]' : 'border-white/[0.06] text-muted-foreground/60',
-                        worst && BORDER[worst],
-                        worst === 'waiting_person' && 'pouls-interne bg-etat-attention/[0.08]',
-                        st.irreversible === 1 && 'outline outline-1 outline-offset-2 outline-dashed outline-white/25',
-                      )}
-                    >
-                      <span className="flex min-w-0 items-center gap-2 text-ui">
-                        <span className="min-w-0 truncate">{st.label}</span>
-                        {st.irreversible === 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
-                        {st.gate !== 'auto' && <span className="shrink-0 font-mono text-micro text-muted-foreground/70">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
-                      </span>
-                      {here.length > 0 && (
-                        <span className="flex flex-wrap gap-1.5">
-                          {here.map(({ x, c, last }) => (
-                            <span key={x.id} className={cn('flex items-center gap-1.5 font-mono text-micro', last === k ? TONE[c!.state] ?? 'text-foreground' : 'text-muted-foreground/60')}>
-                              <span className={cn(MARK[c!.state], 'size-2', last !== k && 'opacity-50')} />
-                              {x.label}
-                              {last === k && noteOf(c!) && <span>· {noteOf(c!)}</span>}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-      </div>
-    </div>
-  )
+/** Today's hour, or the day. */
+function time(iso: string): string {
+  const at = new Date(iso)
+  return at.toDateString() === new Date().toDateString()
+    ? at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+    : at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
-const BORDER: Record<string, string> = {
-  running: 'border-etat-actif/50',
-  waiting_person: 'border-etat-attention/60',
-  waiting_external: 'border-etat-actif/40 border-dashed',
-  failed: 'border-etat-danger/60',
-  rolled_back: 'border-etat-danger/60 border-dashed',
-  todo: 'border-transparent',
-  done: 'border-etat-succes/50',
-}
-
-/** The word beside where a ticket stands. */
-function noteOf(c: ReleaseCell): string {
-  if (c.state === 'waiting_person') return t('mission.releases.cell.waitingPerson')
-  if (c.state === 'waiting_external') return t('mission.releases.cell.waitingExternal')
-  if (c.state === 'failed') return t('mission.releases.cell.failed')
-  if (c.state === 'rolled_back') return t('mission.releases.cell.rolledBack')
-  if (c.state === 'running') return c.rollout != null ? `${c.rollout} %` : t('mission.releases.cell.running')
-  if (c.state === 'done' && c.rollout != null && c.rollout < 100) return `${c.rollout} %`
-  return ''
-}
-
-/** One shipment of the history: when, where, carrying what, and its proof. */
+/** One shipment of the history, a reminder in gray: when, where, carrying what, its state, and its proof. */
 function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; idOf: (id: string) => string; ctx: Ctx }): React.JSX.Element {
-  const at = new Date(s.updated_at)
-  const today = at.toDateString() === new Date().toDateString()
-  const when = today ? at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  const { state, word } = stateOf(s.state)
   return (
-    <div className="grid grid-cols-[52px_14px_minmax(0,1fr)_auto] items-baseline gap-2.5 border-t border-white/[0.06] px-3 py-2.5 first:border-t-0">
-      <span className="font-mono text-micro text-muted-foreground tabular-nums">{when}</span>
-      <span className={cn('translate-y-[1px]', MARK[s.state])} />
+    <div className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-baseline gap-3 border-t px-3 py-2 first:border-t-0">
+      <span className="font-mono text-micro text-muted-foreground tabular-nums">{time(s.updated_at)}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-ui">
+        <span className="truncate text-ui">
           {s.part} · {stage?.label ?? s.stage}
-          <span className="text-muted-foreground"> · {s.tickets.map(idOf).join(', ')}</span>
+          <span className="font-mono text-note text-muted-foreground"> {s.tickets.map(idOf).join(', ')}</span>
           {s.rollout != null && <span className="text-muted-foreground"> · {s.rollout} %</span>}
         </span>
         <span className="font-mono text-micro break-words text-muted-foreground">
@@ -317,7 +336,7 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
           {s.link && (
             <>
               {(s.ref || s.proof) && ' · '}
-              <button type="button" onClick={() => ctx.openInside(s.link)} className="underline decoration-white/20 underline-offset-2 hover:text-foreground">
+              <button type="button" onClick={() => ctx.openInside(s.link)} className="underline decoration-border underline-offset-2 hover:text-foreground">
                 {s.link.replace(/^https?:\/\//, '')}
               </button>
             </>
@@ -325,7 +344,7 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
           {s.retries && ` · ${t('mission.releases.retry')}`}
         </span>
       </span>
-      <span className={cn('font-mono text-micro whitespace-nowrap', TONE[s.state] ?? 'text-muted-foreground')}>{t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])}</span>
+      <StateLabel state={state} label={word} muted />
     </div>
   )
 }
