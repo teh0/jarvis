@@ -1,0 +1,57 @@
+diff --git a/src/shoppingList.js b/src/shoppingList.js
+index 842ca36..fcc29a6 100644
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -1,13 +1,17 @@
++import { toBase } from './units.js'
++
+ const AISLES = ['produce', 'dairy', 'pantry']
+ 
+-/** The shopping list for a week plan: each ingredient once, sorted by aisle then name. */
++/** The shopping list for a week plan: each ingredient once, its quantities summed, sorted by aisle then name. */
+ export function buildShoppingList(weekPlan, recipes) {
+   const items = new Map()
+   for (const id of weekPlan) {
+     const recipe = recipes[id]
+     if (!recipe) continue
+     for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
++      const { qty, unit } = toBase(ing.qty, ing.unit)
++      const had = items.get(ing.name)
++      items.set(ing.name, had ? { ...had, qty: had.qty + qty } : { ...ing, qty, unit })
+     }
+   }
+   return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
+diff --git a/src/units.js b/src/units.js
+new file mode 100644
+index 0000000..c70ef7f
+--- /dev/null
++++ b/src/units.js
+@@ -0,0 +1,9 @@
++/** Each unit's base and its factor: quantities are summed in the base unit. */
++const BASE = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], pc: ['pc', 1], bunch: ['bunch', 1] }
++
++/** A quantity in its base unit: 0.5 l gives 500 ml. */
++export function toBase(qty, unit) {
++  const [base, factor] = BASE[unit] ?? [unit, 1]
++  if (unit === 'l') return { qty, unit: base }
++  return { qty: qty * factor, unit: base }
++}
+diff --git a/test/shoppingList.test.js b/test/shoppingList.test.js
+index 9643793..a987f93 100644
+--- a/test/shoppingList.test.js
++++ b/test/shoppingList.test.js
+@@ -16,3 +16,13 @@ test('sorted by aisle, then name', () => {
+ test('an unknown recipe is skipped', () => {
+   assert.deepEqual(buildShoppingList(['nope'], RECIPES), [])
+ })
++
++test('the same ingredient twice is summed', () => {
++  const flour = buildShoppingList(['pancakes', 'pancakes'], RECIPES).find((i) => i.name === 'flour')
++  assert.equal(flour.qty, 400)
++})
++
++test('quantities in different units are summed in the base unit', () => {
++  const milk = buildShoppingList(['pancakes', 'gratin'], RECIPES).find((i) => i.name === 'milk')
++  assert.deepEqual([milk.qty, milk.unit], [800, 'ml'])
++})

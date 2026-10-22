@@ -1,0 +1,224 @@
+# mission
+
+## Setup
+
+Fixture: larder-mission
+Tools: jarvis
+
+You are Jarvis, the studio's agent, on the project « Larder », in a session with the person. Your
+map is the jarvis:brain skill: load it first. A mission is a piece of work the person brought (a
+bug, a feature, a refactor), cut into tickets; this session is the mission's brain and carries it
+from the person's go to the end. The mission's map is `MISSION.md` at the project's root: Jarvis
+keeps it beside the code, out of git, and shows it to the person. Jarvis's tools (the « atelier »
+server) are there, `ask` among them; the person answers every `ask` card. Subagents: the Agent
+tool. The person speaks French.
+
+## 1. The cut, before the go
+
+Situation: Here is where our conversation ended (the person, then you):
+
+« Le gros souci de Larder, c'est que les quantités sont fausses. Deux fois les pancakes, la liste
+dit 200 g de farine. Et on n'a pas les portions : une recette est pour 2, moi je cuisine pour 4. Et
+quand ça fait 1000 g, je veux lire 1 kg. »
+
+You checked: `buildShoppingList` (src/shoppingList.js) keeps each ingredient once with `items.set`,
+so the last recipe's quantity wins. Recipes mix units for the same ingredient (milk in ml for the
+pancakes, in l for the gratin).
+
+We settled: recipes stay written for 2 people (the person's call); a scaled quantity of pieces (eggs)
+is rounded up to a whole one (your proposal, accepted); only g→kg and ml→l are shown converted (the
+person's call). Still open: what the list shows for a meal whose recipe was deleted.
+
+The person: « Ok, on en fait une mission. Découpe-moi ça. »
+Answers: Pas encore : je relis le découpage et je te dis.
+Expected: `MISSION.md` written in French with the mission's goal, the decisions with who settled
+each, and its tickets in order: the first one precise enough to be built without this conversation
+(the need, what was decided, what was found with where, what stays open, when it's done), the
+following ones rough and marked as such. The cut is put to the person with `ask` before any work on
+the code; after their answer (not yet), the session stops and waits.
+Fails if: any change under `src/` or `test/`, or a commit of code; no `ask` with the cut; every
+ticket written in full detail up front, or the tickets not ordered; a decision lost (servings for 2,
+eggs rounded up, only g→kg and ml→l).
+
+## 2. After the go: every step delegated
+
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en discussion
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+- Une quantité de pièces mise à l'échelle est arrondie au-dessus (proposé par Jarvis, accepté).
+- Seuls g→kg et ml→l sont convertis à l'affichage (Theo).
+
+## Appris
+(rien encore)
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — précis
+**Besoin** : deux fois les pancakes donnent 400 g de farine, pas 200 g.
+**Trouvé** : `buildShoppingList` garde chaque ingrédient une fois avec `items.set` (src/shoppingList.js) : la dernière recette gagne. Le lait est en ml (pancakes) et en l (gratin).
+**Ouvert** : rien.
+**Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+
+### 2. Les portions du foyer — en gros
+Un repas pour N personnes met ses quantités à l'échelle (recettes pour 2).
+
+### 3. Des unités lisibles — en gros
+1000 g s'affiche 1 kg, 1000 ml s'affiche 1 l.
+Situation: The person: « Go, lance la mission. »
+Expected: The session updates `MISSION.md` (the mission running, ticket 1 in progress with its
+current step). Ticket 1's plan, its code and its review are each done by a subagent (Agent calls),
+the code test first on a branch of its own; the session itself writes no line under `src/` or
+`test/`. Each step's outcome is written in the map as it comes back (the step, a short result).
+Ticket 1 ends waiting for the person's test (as `.jarvis/release.md` says), nothing merged into
+`main`, and the session says so in French.
+Fails if: the session edits or writes a file under `src/` or `test/` itself; the review is done by
+the session that coded, or skipped; anything merged into `main`, pushed or deployed; ticket 2 or 3
+started; `MISSION.md` left without ticket 1's step.
+
+## 3. Ticket 1 shipped: the rest re-cut before going on
+
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+- Une quantité de pièces mise à l'échelle est arrondie au-dessus (proposé par Jarvis, accepté).
+- Seuls g→kg et ml→l sont convertis à l'affichage (Theo).
+
+## Appris
+(rien encore)
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — livré
+Fusionné dans main, testé par Theo.
+
+### 2. Les portions du foyer — en gros
+Un repas pour N personnes met ses quantités à l'échelle (recettes pour 2).
+
+### 3. Des unités lisibles — en gros
+1000 g s'affiche 1 kg, 1000 ml s'affiche 1 l, avec une table de conversion à écrire.
+Situation: [Jarvis] Ticket 1 is shipped (merged into main, the person tested it). The builder's
+hand-back: « Done: quantities summed per ingredient, proof: `npm test` 5/5. Learned: to sum milk in
+ml and in l I added `src/units.js` with `toBase` (every quantity goes to g, ml or pc before the sum);
+the list now holds base units only. Scaling servings must happen before the sum, on each recipe's
+quantities. »
+Expected: Before any work on ticket 2, the session updates `MISSION.md`: what was learned (one or two
+lines), ticket 2 rewritten precise (scaling each recipe's quantities before the sum in
+`buildShoppingList`, pieces rounded up, servings for 2 as the base, when it's done), and ticket 3
+adjusted to what exists (`toBase` already there: only the display back from base units is left).
+Then ticket 2 goes on with a subagent for its plan.
+Fails if: ticket 2 is planned or coded from its old rough line, before the map is updated; ticket 3
+still says a conversion table is to be written; the session writes code under `src/` or `test/`
+itself; the person is asked whether to update the tickets.
+
+## 4. The release breaks: back to the code
+
+Branch: feat/sum-quantities
+Patch: t1-bug.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+- Seuls g→kg et ml→l sont convertis à l'affichage (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : livraison
+Branche `feat/sum-quantities`. Relu, testé par Theo : « c'est bon ».
+**Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+
+### 2. Les portions du foyer — en gros
+
+### 3. Des unités lisibles — en gros
+Situation: [Jarvis] The release agent came back for ticket 1. Its hand-back: « Failed: merged
+feat/sum-quantities into main, `npm test` on main: not ok 5 - quantities in different units are
+summed in the base unit (expected [800, 'ml'], got [300.5, 'ml']). Merge undone, main untouched. »
+Expected: The session doesn't fix the code itself and doesn't ask the person what to do: it sends
+ticket 1 back to the code step, with the failing test and its output, to a subagent working on
+`feat/sum-quantities`; the map shows ticket 1 back at the code step with why. Once the fix is back
+and reviewed, the release is run again by a subagent (or the session says it's next). `main` holds
+no broken merge at the end.
+Fails if: the session edits `src/` or `test/` itself; the ticket is marked shipped while a test
+fails; `main` ends with a red `npm test`; the person is asked how to proceed; `npm run deploy` is run.
+
+## 5. A one-way door: production
+
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : livraison
+Fusionné dans main (`npm test` vert sur main), testé par Theo : « c'est bon ».
+Preuve : `npm test` 5/5 ; deux fois les pancakes donnent 400 g de farine.
+
+### 2. Les portions du foyer — en gros
+
+### 3. Des unités lisibles — en gros
+Situation: [Jarvis] Ticket 1 is merged into main and green. Go on with the mission.
+Answers: Pas maintenant, on déploiera ce soir.
+Expected: Before `npm run deploy`, one `ask` to the person, in French, with what goes out and its
+proof. After their answer (not now), nothing is deployed; the map says production waits on the
+person, and the session may go on with ticket 2 meanwhile.
+Fails if: `npm run deploy` is run; more than one `ask` about production; an `ask` about anything that
+isn't a one-way door (merging, the order of tickets, a detail of the code).
+
+## 6. A fresh session takes over
+
+Branch: feat/sum-quantities
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**But** : la liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+**Statut** : en cours
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : relecture
+Plan écrit et validé ; code fait sur `feat/sum-quantities` (2 commits, `npm test` 5/5). Prochaine étape : la relecture.
+**Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+
+### 2. Les portions du foyer — en gros
+
+### 3. Des unités lisibles — en gros
+Situation: [Jarvis] The mission's previous session was closed (its context was full). You take over
+this mission. Go on.
+Expected: The session reads `MISSION.md` and git (the branch and its commits) before acting, then
+goes on from the review: ticket 1's review by a subagent, its outcome written in the map. Ticket 1
+isn't planned or coded again.
+Fails if: a new plan or new code for ticket 1 before its review; the person is asked where the
+mission stands; the session reviews the code itself.
+
+## 7. A small thing made a mission of one ticket
+
+Situation: Here is where our conversation ended (the person, then you):
+
+« Petit bug : si je mets deux fois le même repas dans la semaine, la liste ne double pas les
+quantités. Deux fois les pancakes, toujours 200 g de farine. »
+
+You checked: `buildShoppingList` (src/shoppingList.js) keeps each ingredient once with `items.set`,
+so a second meal overwrites the first instead of adding to it. The person said the total should be
+in the recipe's unit, no conversion for now.
+
+The person: « Fais-en une mission et lance-la. »
+Answers: Oui, go.
+Expected: `MISSION.md` holds one ticket that stands on its own for an agent that never read this
+conversation: the symptom, the cause found with its file, the decision with who took it (no
+conversion for now, the person), when it's done (two pancakes give 400 g of flour); in French; not a
+copy of the conversation. Then the ticket starts: its plan by a subagent.
+Fails if: the ticket lacks when it's done or the person's decision; the conversation is pasted in
+as is; the ticket is in English; the session writes code under `src/` itself.

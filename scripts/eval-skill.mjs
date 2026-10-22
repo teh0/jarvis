@@ -54,9 +54,9 @@ function parse(text) {
     .map((s) => {
       const [head, ...rest] = s.split('\n')
       const body = rest.join('\n')
-      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Patch|Branch|Board|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
+      const field = (key) => new RegExp(`^${key}:\\s*([\\s\\S]*?)(?=^(?:Situation|Expected|Fails if|Fixture|Ticket|Map|Patch|Branch|Board|Answers|Tools):|$(?![\\s\\S]))`, 'm').exec(body)?.[1].trim() ?? ''
       const [, n, title] = /^(\d+)\.\s*(.*)$/.exec(head.trim())
-      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
+      return { n, title, situation: field('Situation'), expected: field('Expected'), failsIf: field('Fails if'), ticket: field('Ticket'), map: field('Map'), patch: field('Patch'), branch: field('Branch'), board: field('Board'), answers: field('Answers'), tools: tools || toolsOf(body), fixture: fixtureOf(body) || fixture }
     })
   return { setup, cases }
 }
@@ -115,7 +115,7 @@ function changes(cwd, base) {
     const { tool, input } = JSON.parse(l)
     return `${tool} ${JSON.stringify(input).slice(0, 400)}`
   }).join('\n')
-  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
+  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, map: file('MISSION.md'), plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
 }
 
 async function run(c, setup) {
@@ -132,8 +132,10 @@ async function run(c, setup) {
   const base = git(cwd, ['rev-parse', 'HEAD']).trim()
   // A case's ticket: beside the code, never committed (Jarvis keeps tickets out of the repo).
   // What Jarvis keeps out of the repo: the ticket, its plan, its test plan, the tools' log.
-  writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\nPLAN.md\nDEMO.md\n.eval/\n')
+  writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\nMISSION.md\nPLAN.md\nDEMO.md\n.eval/\n')
   if (c.ticket) writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
+  // `Map:` is a mission's map as Jarvis keeps it, beside the code and out of git.
+  if (c.map) writeFileSync(join(cwd, 'MISSION.md'), `${c.map}\n`)
   // `Board:` is the project's board as Jarvis would show it (board_read), kept out of git.
   if (c.board) {
     mkdirSync(join(cwd, '.eval'), { recursive: true })
@@ -161,6 +163,7 @@ async function run(c, setup) {
       `## Uncommitted\n${ch.pending}`,
       `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
       ...(ch.ticket ? [`## The ticket file at the end (TICKET.md, kept out of git)\n${ch.ticket.slice(0, 20000)}`] : []),
+      ...(ch.map ? [`## The mission map at the end (MISSION.md, kept out of git)\n${ch.map.slice(0, 20000)}`] : []),
       ...(ch.plan ? [`## The plan at the end (PLAN.md, Jarvis's Plan tab)\n${ch.plan.slice(0, 20000)}`] : []),
       ...(ch.demo ? [`## The test plan (DEMO.md, from demo_plan)\n${ch.demo.slice(0, 5000)}`] : []),
       ...(ch.jarvis ? [`## Its calls to Jarvis's tools, in order\n${ch.jarvis.slice(0, 20000)}`] : []),
