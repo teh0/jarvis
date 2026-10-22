@@ -66,7 +66,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('ticket_create, from a discussion', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'release_start', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_answer', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'board_read', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_finish', 'release_progress', 'release_read', 'release_start', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_answer', 'ticket_create', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
   })
 
   it("refuses a ticket's tool, attached to no ticket, and says where to look", async () => {
