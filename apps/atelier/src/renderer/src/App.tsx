@@ -490,7 +490,6 @@ export default function App(): React.JSX.Element {
 
           {page === 'home' && (
             <Home
-              onOpenTicket={openMissionOf}
               onNewDiscussion={() => {
                 if (project) showDiscussion(project.path, null, true)
               }}

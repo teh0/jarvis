@@ -22,10 +22,32 @@ export type HomeTicket = {
   cost: number
 }
 
+/** A mission, as the home page lists it: where it stands and whether its brain works or waits on you. */
+export type HomeMission = {
+  id: string
+  project: string
+  projectName: string
+  /** its brain's session: the mission's page */
+  session: string
+  title: string
+  status: 'discussion' | 'running' | 'done'
+  shipped: number
+  total: number
+  /** the ticket at work and its step, '' when none */
+  current: string
+  step: string
+  /** its brain: at work, waiting on your answer, or free */
+  state: 'working' | 'asks' | ''
+  /** tokens its brain and its agents went through, and what the API would have billed */
+  tokens: number
+  cost: number
+}
+
 export type HomeData = {
   tickets: HomeTicket[]
-  /** what waits on you: a question, a ticket to test; `id` is the ticket's */
-  waiting: { kind: 'question' | 'demo'; where: 'ticket'; id: string; label: string; project: string; detail: string }[]
+  missions: HomeMission[]
+  /** what waits on you, by mission: its brain's question, or one of its tickets */
+  waiting: { kind: 'question' | 'demo'; mission: string; project: string; session: string; label: string; projectName: string; detail: string }[]
   discussions: { session: string; project: string; projectName: string; title: string; updatedAt: string; alive: boolean }[]
   /** Jarvis's answers by « YYYY-MM-DD|hour », over the last fourteen days */
   activity: Record<string, number>

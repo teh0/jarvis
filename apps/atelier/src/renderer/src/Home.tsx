@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, MessagesSquare } from '@/components/design/icons'
 import { cn } from 'cn'
-import type { HomeData, HomeTicket } from '../../shared/home'
-import { formatDuration, formatTokens, shortId } from '../../shared/format'
+import type { HomeData } from '../../shared/home'
+import { formatDuration, formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Card as GlassCard, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -17,12 +17,9 @@ import Shade, { useMotif } from './Shade'
  * weighed, when Jarvis worked. Each thing links to where it is handled: nothing here is a second board.
  */
 export default function Home({
-  onOpenTicket,
   onNewDiscussion,
   onOpenDiscussion,
 }: {
-  /** `view`: the side view to bring in front (`demo`, for a ticket to test) */
-  onOpenTicket: (id: string, view?: string) => void
   onNewDiscussion: () => void
   onOpenDiscussion: (project: string, session: string) => void
 }): React.JSX.Element {
@@ -43,9 +40,11 @@ export default function Home({
   const week = 7 * 24 * 3600_000
   const shippedWeek = d.tickets.filter((x) => x.shippedAt && now - Date.parse(x.shippedAt) < week)
   const leads = d.tickets.filter((x) => x.shippedAt).map((x) => Date.parse(x.shippedAt!) - Date.parse(x.createdAt))
-  const working = d.tickets.filter((x) => x.board === 'inProgress' && !x.shipped)
-  const tokens = d.tickets.reduce((n, x) => n + x.tokens, 0)
-  const cost = d.tickets.reduce((n, x) => n + x.cost, 0)
+  const open = d.missions.filter((m) => m.status !== 'done')
+  const working = open.filter((m) => m.state === 'working')
+  // What the work weighed: the tickets from before missions, and each mission's brain with its agents.
+  const tokens = d.tickets.reduce((n, x) => n + x.tokens, 0) + d.missions.reduce((n, m) => n + m.tokens, 0)
+  const cost = d.tickets.reduce((n, x) => n + x.cost, 0) + d.missions.reduce((n, m) => n + m.cost, 0)
 
   return (
     <div className="relative h-full bg-surface-travail">
@@ -69,7 +68,7 @@ export default function Home({
 
         <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-5">
           <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? waitingHint(d.waiting) : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
-          <Stat label={t('home.stats.working')} value={String(working.length)} hint={t('home.stats.workingTickets', { count: working.length })} />
+          <Stat label={t('home.stats.working')} value={String(open.length)} hint={t('home.stats.workingMissions', { count: working.length })} />
           <Stat label={t('home.stats.shipped')} value={String(shippedWeek.length)} hint={t('home.stats.shippedHint', { count: d.tickets.length })} />
           <Stat label={t('home.stats.lead')} value={leads.length ? formatDuration(median(leads)) : '—'} hint={t('home.stats.leadHint')} />
           <Stat label={t('home.stats.weight')} value={formatTokens(tokens)} hint={t('home.stats.weightHint', { cost: dollars(cost) })} />
@@ -83,12 +82,12 @@ export default function Home({
               ) : (
                 d.waiting.map((w) => (
                   <Row
-                    key={`${w.where}:${w.id}:${w.detail}`}
-                    onClick={() => onOpenTicket(w.id, w.kind === 'demo' ? 'demo' : undefined)}
+                    key={`${w.mission}:${w.kind}:${w.detail}`}
+                    onClick={() => onOpenDiscussion(w.project, w.session)}
                     lead={<StateIcon state="waitingOnYou" />}
                     title={w.label}
-                    meta={w.kind === 'demo' ? t('home.demoToTest') : w.detail}
-                    side={w.project}
+                    meta={w.detail || t('home.brainAsks')}
+                    side={w.projectName}
                   />
                 ))
               )}
@@ -98,16 +97,28 @@ export default function Home({
               <Heatmap activity={d.activity} busy={working.length > 0} />
             </Card>
 
-            <Card title={t('home.weight')} hint={t('home.weightHint')}>
-              <WeightBars tickets={d.tickets.filter((x) => x.tokens > 0)} onOpen={onOpenTicket} />
-            </Card>
-
-            <Card title={t('home.paths')} hint={t('home.pathsHint')}>
-              <Paths tickets={d.tickets} onOpen={onOpenTicket} />
-            </Card>
           </div>
 
           <div className="flex min-w-0 flex-col gap-6">
+            {/* The missions under way, every project's (Theo, 2026-10-22: the home page on missions): where each
+                stands, and whether its brain works — a click opens it. */}
+            <Card title={t('home.missions')} count={open.length}>
+              {open.length === 0 ? (
+                <Empty icon="stopped" text={t('home.missionsEmpty')} />
+              ) : (
+                open.map((m) => (
+                  <Row
+                    key={m.id}
+                    onClick={() => onOpenDiscussion(m.project, m.session)}
+                    lead={<StateIcon state={m.state === 'asks' ? 'waitingOnYou' : m.state === 'working' ? 'active' : 'pending'} />}
+                    title={m.title}
+                    meta={m.current ? `${m.current}${m.step ? ` · ${t(`mission.step.${m.step}` as Parameters<typeof t>[0])}` : ''}` : t(`home.missionStatus.${m.status}` as Parameters<typeof t>[0])}
+                    side={<span className="font-mono tabular-nums">{m.shipped}/{m.total}</span>}
+                  />
+                ))
+              )}
+            </Card>
+
             <Card title={t('home.discussions')} count={d.discussions.length}>
               {d.discussions.length === 0 ? (
                 <Empty icon="pending" text={t('home.discussionsEmpty')} />
@@ -125,22 +136,6 @@ export default function Home({
               )}
             </Card>
 
-            <Card title={t('home.working')} count={working.length}>
-              {working.length === 0 ? (
-                <Empty icon="stopped" text={t('home.workingEmpty')} />
-              ) : (
-                working.map((x) => (
-                  <Row
-                    key={x.id}
-                    onClick={() => onOpenTicket(x.id)}
-                    lead={<StateIcon state="active" />}
-                    title={x.title}
-                    meta={x.lifeNote}
-                    side={shortId(x.projectName, x.number)}
-                  />
-                ))
-              )}
-            </Card>
           </div>
         </div>
       </div>
@@ -322,119 +317,6 @@ function Heatmap({ activity, busy }: { activity: Record<string, number>; busy: b
           <span key={p} className="size-[10px]" style={{ backgroundColor: ink(p || 5) }} />
         ))}
         <span>{t('home.more')}</span>
-      </div>
-    </div>
-  )
-}
-
-// ── What each ticket weighed ──────────────────────────────────────────────
-
-/**
- * A bar per ticket, its tokens, cut into square cells like the hours above: the session's own part
- * in ink, its subagents' in a lighter ink — two series of one ink, a legend above, the total written
- * at the end of each bar.
- */
-const cells = (p: number): React.CSSProperties => ({ backgroundImage: `repeating-linear-gradient(to right, ${ink(p)} 0 10px, transparent 10px 12px)` })
-
-function WeightBars({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string) => void }): React.JSX.Element {
-  const list = [...tickets].sort((a, b) => b.tokens - a.tokens).slice(0, 8)
-  const max = Math.max(1, ...list.map((x) => x.tokens))
-  if (list.length === 0) return <Empty icon="pending" text={t('home.weightEmpty')} />
-  return (
-    <div className="flex flex-col gap-1 px-4 pb-1">
-      <div className="mb-1 flex gap-4 text-note text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 bg-foreground/70" />
-          {t('home.weightMain')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 bg-foreground/25" />
-          {t('home.weightSub')}
-        </span>
-      </div>
-      {list.map((x) => {
-        const main = Math.max(0, x.tokens - x.subagentTokens)
-        return (
-          <button key={x.id} type="button" onClick={() => onOpen(x.id)} title={`${x.title} — ${formatTokens(x.tokens)}`} className="group grid grid-cols-[56px_minmax(0,1fr)_64px] items-center gap-3 rounded-md py-1 text-left hover:bg-accent/60">
-            <span className="font-mono text-note text-muted-foreground">{shortId(x.projectName, x.number)}</span>
-            <span className="flex h-2.5 min-w-0 gap-[2px]">
-              <span className="h-full transition-[width] duration-700" style={{ width: `${(main / max) * 100}%`, ...cells(70) }} />
-              {x.subagentTokens > 0 && <span className="h-full transition-[width] duration-700" style={{ width: `${(x.subagentTokens / max) * 100}%`, ...cells(25) }} />}
-            </span>
-            <span className="text-right font-mono text-note tabular-nums">{formatTokens(x.tokens)}</span>
-          </button>
-        )
-      })}
-    </div>
-  )
-}
-
-// ── Each ticket's way, from request to production ─────────────────────────
-
-/**
- * Each ticket on a shared time axis (the last seven days): a line from its request to its shipping,
- * a square cell at each end — hollow while it isn't in production. Hovering says its dates and its lead time.
- */
-function Paths({ tickets, onOpen }: { tickets: HomeTicket[]; onOpen: (id: string) => void }): React.JSX.Element {
-  const now = Date.now()
-  const start = now - 7 * 24 * 3600_000
-  const list = [...tickets].filter((x) => Date.parse(x.createdAt) > start || x.shippedAt).sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(-8)
-  if (list.length === 0) return <Empty icon="pending" text={t('home.pathsEmpty')} />
-  const pos = (ms: number): number => Math.max(0, Math.min(100, ((ms - start) / (now - start)) * 100))
-  const ticks = Array.from({ length: 8 }, (_, i) => {
-    const d = new Date(start + i * 24 * 3600_000)
-    return { at: pos(d.getTime()), label: d.toLocaleDateString('fr-FR', { weekday: 'short' }) }
-  })
-  return (
-    <div className="flex flex-col gap-1 px-4 pb-2">
-      {list.map((x) => {
-        const a = pos(Date.parse(x.createdAt))
-        const end = x.shippedAt ? Date.parse(x.shippedAt) : now
-        const b = pos(end)
-        return (
-          <button
-            key={x.id}
-            type="button"
-            onClick={() => onOpen(x.id)}
-            title={`${x.title}\n${x.shippedAt ? t('home.pathShipped', { lead: formatDuration(end - Date.parse(x.createdAt)) }) : t('home.pathOpen')}`}
-            className="grid grid-cols-[56px_minmax(0,1fr)] items-center gap-3 rounded-md py-1.5 text-left hover:bg-accent/60"
-          >
-            <span className="font-mono text-note text-muted-foreground">{shortId(x.projectName, x.number)}</span>
-            <span className="relative h-3">
-              <span className="absolute inset-y-[5px] inset-x-0 bg-foreground/[0.06]" />
-              <span className={cn('absolute inset-y-[5px]', x.shipped ? 'bg-etat-succes/70' : 'bg-etat-actif/60')} style={{ left: `${a}%`, width: `${Math.max(0.8, b - a)}%` }} />
-              <span className="absolute top-[2px] size-2 -translate-x-1/2 outline-2 outline-surface-panneau bg-foreground/70" style={{ left: `${a}%` }} />
-              <span
-                className={cn('absolute top-[1px] size-2.5 -translate-x-1/2', x.shipped ? 'bg-etat-succes outline-2 outline-surface-panneau' : 'border-2 border-etat-actif bg-surface-panneau')}
-                style={{ left: `${b}%` }}
-              />
-            </span>
-          </button>
-        )
-      })}
-      <div className="grid grid-cols-[56px_minmax(0,1fr)] gap-3">
-        <span />
-        <span className="relative h-4 text-micro text-muted-foreground">
-          {ticks.map((k) => (
-            <span key={k.at} className="absolute -translate-x-1/2" style={{ left: `${k.at}%` }}>
-              {k.label}
-            </span>
-          ))}
-        </span>
-      </div>
-      <div className="mt-1 flex gap-4 text-note text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          <span className="size-2 bg-foreground/70" />
-          {t('home.pathRequest')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 bg-etat-succes" />
-          {t('home.pathProd')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <span className="size-2.5 border-2 border-etat-actif" />
-          {t('home.pathNotYet')}
-        </span>
       </div>
     </div>
   )

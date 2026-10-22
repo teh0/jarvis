@@ -135,7 +135,7 @@ import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
 import { purgeableTickets, sizeOf, type Purgeable } from './purge.js'
 import { activityOfFiles } from './home.js'
-import type { BoardState, HomeData, HomeTicket } from '../shared/home.js'
+import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
@@ -1664,17 +1664,44 @@ app.whenReady().then(() => {
         cost: ctx?.cost ?? 0,
       }
     })
+    // Every project's missions, each with its brain's state (Theo, 2026-10-22: the home page on missions).
+    const missions: HomeMission[] = []
     const waiting: HomeData['waiting'] = []
-    // A mission's ticket waits on the person: what for, as its brain said it.
-    for (const t of localTickets())
-      if (t.status === 'waiting')
-        waiting.push({ kind: t.wait_kind === 'test' ? 'demo' : 'question', where: 'ticket', id: t.id, label: t.title, project: nameOf(t.project), detail: t.wait_text ?? '' })
+    for (const p of projects)
+      for (const m of missionsOf(p.path)) {
+        const tickets = ticketsOfMission(m.id).filter((x) => x.status !== 'dropped')
+        const at = tickets.find((x) => x.status === 'running' || x.status === 'waiting')
+        const state = discussionState(p.slug, m.session, aliveKeys)
+        missions.push({
+          id: m.id,
+          project: p.path,
+          projectName: p.name,
+          session: m.session,
+          title: m.title,
+          status: m.status as HomeMission['status'],
+          shipped: tickets.filter((x) => x.status === 'shipped').length,
+          total: tickets.length,
+          current: at?.title ?? '',
+          step: at?.step ?? '',
+          state,
+          tokens: transcript.consumption(m.session)?.total ?? 0,
+          cost: transcript.contextUsage(m.session)?.cost ?? 0,
+        })
+        const base = { mission: m.id, project: p.path, session: m.session, label: m.title, projectName: p.name }
+        // Its brain asks you, or one of its tickets waits on you: what for, as the brain said it.
+        if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
+        for (const x of tickets)
+          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : 'question', detail: x.wait_text ?? x.title })
+      }
+    missions.sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
     const discussions: HomeData['discussions'] = []
     for (const r of discussionsAll()) {
       const p = projects.find((x) => x.path === r.project)
       const path = transcript.transcriptPath(r.session)
       if (!p || !path) continue
       sessionsRead.push(r.session)
+      // A mission is listed with the missions: one place each.
+      if (missionOfSession(r.session)) continue
       let title = ''
       let updated = r.created_at
       try {
@@ -1694,6 +1721,7 @@ app.whenReady().then(() => {
     )
     return {
       tickets,
+      missions,
       waiting,
       discussions: discussions.slice(0, 8),
       activity,
