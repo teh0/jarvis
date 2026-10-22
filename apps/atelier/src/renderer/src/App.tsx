@@ -2,8 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { claimed } from './ticketClaims'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
-import { BoardSummaryBadge } from '@/components/design/boardSummary'
-import { ReleaseBadge } from './Peek'
 import LinkChooser from './LinkChooser'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
@@ -130,16 +128,12 @@ import SetupView from './SetupView'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
-import Tickets from './Tickets'
 import Chat, { type DiscussionTarget } from './Chat'
 import Discussions from './Discussions'
-import NewTicketDialog from './NewTicketDialog'
-import TicketCapture from './TicketCapture'
 import Palette from './Palette'
 import { ToolArea, ToolRail, ToolsProvider, useTools } from './Tools'
 import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
-import type { TicketType } from '../../shared/templates'
-import type { TicketPhase, TicketRow } from '../../shared/entities'
+import type { TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
@@ -171,7 +165,6 @@ export default function App(): React.JSX.Element {
       /* private window: not remembered */
     }
     setProjectPath(project)
-    setCapture(null)
     setSettingsOpen(false)
     setPage('chat')
     setDiscussion((d) => ({ project, session, fresh, n: (d?.n ?? 0) + 1 }))
@@ -238,46 +231,40 @@ export default function App(): React.JSX.Element {
     const timer = setInterval(read, 2000)
     return () => clearInterval(timer)
   }, [])
-  // A ticket link clicked in a terminal (« jarvis://ticket/… », written by a discussion): its page opens.
+  /**
+   * A ticket opens in its mission: the mission's page, which then opens the ticket beside its board once it
+   * has read its tickets (it claims them, ticketClaims.ts). A ticket of no mission opens nothing.
+   */
+  const openMissionOf = (id: string): void => {
+    void window.atelier.mission.ofTicket(id).then((m) => {
+      if (!m) return
+      showDiscussion(m.project, m.session)
+      let tries = 0
+      const claim = (): void => {
+        if (claimed(id) || ++tries > 20) return
+        setTimeout(claim, 200)
+      }
+      setTimeout(claim, 200)
+    })
+  }
+  // A ticket named anywhere (« jarvis://ticket/… », a « LAR-4 » link, its preview): the screen that holds it
+  // opens it there (ticketClaims.ts), else its mission's page.
   useEffect(() => {
     const open = (e: Event): void => {
       const id = (e as CustomEvent<string>).detail
-      // A screen that holds it opens it there: a mission's ticket, in its mission (ticketClaims.ts).
-      if (claimed(id)) return
-      void window.atelier.ticket(id).then((t) => {
-        if (!t) return
-        setSettingsOpen(false)
-        setPage('tickets')
-        setCapture({ id: t.id, type: t.type, project: t.project, phase: t.phase })
-      })
+      if (!claimed(id)) openMissionOf(id)
     }
     window.addEventListener('jarvis:open-ticket', open)
     return () => window.removeEventListener('jarvis:open-ticket', open)
   }, [])
-  // A session puts something in front of the person (screen_open): a ticket, the board, the
-  // releases. A web page opens in the discussion's own browser (Chat.tsx).
+  // A ticket's notification, clicked: its mission's page. A web page opens in the discussion's own browser (ScreenPages).
   useEffect(
     () =>
       window.atelier.onScreenOpen((r) => {
-        if (r.what === 'ticket' && r.ticket) window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: r.ticket }))
-        if (r.what === 'board' || r.what === 'releases') {
-          setSettingsOpen(false)
-          setCapture(null)
-          setPage(r.what === 'board' ? 'tickets' : 'releases')
-        }
+        if (r.what === 'mission' && r.project && r.session) showDiscussion(r.project, r.session)
       }),
     [],
   )
-  // An OPEN ticket. It always exists: we no longer open it to create it.
-  const [capture, setCapture] = useState<{
-    id: string
-    type: TicketType
-    project: string
-    session?: string
-    phase?: TicketPhase
-    /** the side view to bring in front on opening (`demo`: a ticket to test) */
-    view?: string
-  } | null>(null)
   // Ticket folders that could go: a short card that stands out, one click to free them (Theo, 2026-10-14).
   useEffect(
     () =>
@@ -294,31 +281,19 @@ export default function App(): React.JSX.Element {
       ),
     [],
   )
-  /** Open a ticket from anywhere (⌘K, a shipped ticket on the Livraisons page). */
-  const openTicket = (t: TicketRow, view?: string): void => {
-    followProject(t.project)
-    setSettingsOpen(false)
-    setPage('tickets')
-    setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
-  }
-  // The small creation dialog. The ticket doesn't exist yet at this point.
-  const [creatingTicket, setCreatingTicket] = useState(false)
+  /** Open a ticket from anywhere (a shipped ticket on the Livraisons page): its mission. */
+  const openTicket = (t: TicketRow): void => openMissionOf(t.id)
   // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
-  // The two side panels, driven from the top bar. Their state is remembered:
-  // it's a choice of screen space, not a preference to ask again at every
-  // launch.
+  // The rail, driven from the top bar. Its state is remembered: it's a choice of
+  // screen space, not a preference to ask again at every launch.
   const [railOpen, setRailOpen] = useState(
     () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.rail') ?? ''),
   )
-  const [rightPanelOpen] = useState(
-    () => !['closed', 'ferme'].includes(localStorage.getItem('atelier.panneau') ?? ''),
-  )
   useEffect(() => {
     localStorage.setItem('atelier.rail', railOpen ? 'open' : 'closed')
-    localStorage.setItem('atelier.panneau', rightPanelOpen ? 'open' : 'closed')
-  }, [railOpen, rightPanelOpen])
+  }, [railOpen])
   const [repoLinks, setRepoLinks] = useState<Map<string, RepoLink>>(new Map())
   const project = (projects ?? []).find((p) => p.path === projectPath) ?? (projects ?? [])[0] ?? null
   const chooseProject = (path: string): void => {
@@ -328,17 +303,7 @@ export default function App(): React.JSX.Element {
       /* private window: not remembered */
     }
     setProjectPath(path)
-    setCapture(null)
     if (page === 'chat') showDiscussion(path, null)
-  }
-  /** Something of another project opens (a ticket from ⌘K, the home, a link): the rail follows it. */
-  const followProject = (path: string): void => {
-    try {
-      localStorage.setItem('atelier.project', path)
-    } catch {
-      /* private window: not remembered */
-    }
-    setProjectPath(path)
   }
 
   const reload = (): void => {
@@ -360,8 +325,6 @@ export default function App(): React.JSX.Element {
   // so it is read again when it closes.
   const refreshSurvey = (): void => void window.atelier.survey().then(setSurvey)
 
-  // ⌘N opens ticket creation from any screen: a request comes when it comes,
-  // not when you happen to be on the right page.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
@@ -371,15 +334,8 @@ export default function App(): React.JSX.Element {
         e.preventDefault()
         setSettingsOpen(false)
         if (project) showDiscussion(project.path, null, true)
-      } else if (k === 'n') {
-        // On top of whatever is open, ticket included: creation sits above it,
-        // and the created ticket takes the old one's place.
-        e.preventDefault()
-        setSettingsOpen(false)
-        setPage('tickets')
-        setCreatingTicket(true)
       } else if (k === 'k') {
-        // ⌘K everywhere, even over an open ticket (Linear, VS Code).
+        // ⌘K everywhere (Linear, VS Code).
         e.preventDefault()
         setPalette((v) => !v)
       } else if (k === ',') {
@@ -406,16 +362,14 @@ export default function App(): React.JSX.Element {
   // the window's buttons and the toggle sit over the rail's top and the start of the page's header, which
   // makes room for them (`--bar-inset`, `--bar-clear`).
   const folded = !railOpen && !settingsOpen
-  // Whose pages the tool area shows: the screen on display (a ticket, a setup, a discussion), else
-  // the pages of no screen in particular.
-  const scope = capture
-    ? `ticket:${capture.id}`
-    : settingUp
-      ? `setup:${settingUp.path}`
-      : page === 'chat' && (discussion?.project ?? projects?.[0]?.path)
-        ? // With no project remembered, the discussion shows the first one (Chat.tsx): so does its scope.
-          `discussion:${discussion?.project ?? projects?.[0]?.path}`
-        : 'global'
+  // Whose pages the tool area shows: the screen on display (a setup, a discussion), else the pages of
+  // no screen in particular.
+  const scope = settingUp
+    ? `setup:${settingUp.path}`
+    : page === 'chat' && (discussion?.project ?? projects?.[0]?.path)
+      ? // With no project remembered, the discussion shows the first one (Chat.tsx): so does its scope.
+        `discussion:${discussion?.project ?? projects?.[0]?.path}`
+      : 'global'
   return (
     <ToolsProvider scope={scope} cwd={project?.path}>
     <LinkChooser />
@@ -491,21 +445,11 @@ export default function App(): React.JSX.Element {
             <AppSidebar
               update={updateHint}
               page={page}
-              go={(p) => {
-                // An open ticket sits ON TOP of the page: going back to it
-                // closes the ticket, otherwise the click does nothing visible.
-                setCapture(null)
-                setPage(p)
-              }}
+              go={setPage}
               badges={{}}
-              summaries={{
-                tickets: <BoardSummaryBadge s={project ? (boardSummary[project.path] ?? null) : null} />,
-                ...(project ? { releases: <ReleaseBadge project={project.path} /> } : {}),
-              }}
               boards={boardSummary}
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
-              ticketOpen={!!capture}
               underBar={merged || folded}
               projects={projects ?? []}
               project={project}
@@ -566,17 +510,8 @@ export default function App(): React.JSX.Element {
 
           {page === 'home' && (
             <Home
-              onOpenTicket={(id, view) =>
-                void window.atelier.localTickets().then((l) => {
-                  const x = l.find((y) => y.id === id)
-                  if (x) openTicket(x, view)
-                })
-              }
+              onOpenTicket={openMissionOf}
               onOpenReleases={() => setPage('releases')}
-              onNewTicket={() => {
-                setPage('tickets')
-                setCreatingTicket(true)
-              }}
               onNewDiscussion={() => {
                 if (project) showDiscussion(project.path, null, true)
               }}
@@ -598,45 +533,8 @@ export default function App(): React.JSX.Element {
             <Missions key={project.path} project={project} onOpen={(session) => showDiscussion(project.path, session)} onStart={() => showDiscussion(project.path, null, true)} />
           )}
 
-          {page === 'tickets' && project && (
-            <Tickets
-              key={project.path}
-              project={project}
-              onDiscuss={(p) => showDiscussion(p.path, null)}
-              onCapture={() => setCreatingTicket(true)}
-              onResume={(t) => setCapture(t)}
-            />
-          )}
-
               </FramePage>
 
-              {/* The dialog phrases the request; the ticket screen works on
-                  it. We land straight in the latter, its cleanup session
-                  already started and the request sent. */}
-              {creatingTicket && (
-                <NewTicketDialog
-                  projects={projects ?? []}
-                  current={project?.path}
-                  onClose={() => setCreatingTicket(false)}
-                  onCreate={({ id, type, project }) => {
-                    // The ticket exists with its request held back. We open
-                    // it, but nothing starts: launching the cleanup is a
-                    // separate gesture, made when there's time to follow it.
-                    setCreatingTicket(false)
-                    setCapture({ id, type, project, phase: 'raw' })
-                  }}
-                />
-              )}
-
-              {capture && (
-                <TicketCapture
-                  key={capture.id}
-                  projects={projects ?? []}
-                  onResume={capture}
-                  onClose={() => setCapture(null)}
-                  rightPanel={rightPanelOpen}
-                />
-              )}
               {/* The setup of a project just added: over the content, like a release, not over the title bar. */}
               {settingUp && (
                 <SetupView
@@ -679,10 +577,7 @@ export default function App(): React.JSX.Element {
             if (p) setSettingUp(p)
             return
           }
-          void window.atelier.localTickets().then((l) => {
-            const x = l.find((y) => y.id === s.target)
-            if (x) openTicket(x)
-          })
+          openMissionOf(s.target)
         }}
       />
 
@@ -692,13 +587,6 @@ export default function App(): React.JSX.Element {
       <Palette
         open={palette}
         onClose={() => setPalette(false)}
-        projects={projects ?? []}
-        onOpenTicket={openTicket}
-        onNewTicket={() => {
-          setSettingsOpen(false)
-          setPage('tickets')
-          setCreatingTicket(true)
-        }}
         onNewProject={() => setCreating(true)}
         onSettings={() => setSettingsOpen(true)}
       />

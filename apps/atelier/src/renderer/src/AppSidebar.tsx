@@ -17,8 +17,6 @@ import { Shortcut } from '@/components/design/misc'
 import { cn } from 'cn'
 import type { BoardSummary } from '../../shared/board'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
-import { RailPeek } from './Peek'
-import { StillMotion } from '@/components/design/state'
 import type { Project } from '../../shared/types'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -72,10 +70,8 @@ export default function AppSidebar({
   page,
   go,
   badges,
-  summaries = {},
   onSettings,
   onSearch,
-  ticketOpen,
   underBar = false,
   update,
   projects,
@@ -100,13 +96,9 @@ export default function AppSidebar({
   page: Page
   go: (p: Page) => void
   badges: Partial<Record<Page, number>>
-  /** beside an entry, in place of its count: the board at a glance (« Tickets ») */
-  summaries?: Partial<Record<Page, React.ReactNode>>
   onSettings: () => void
   /** opens the palette (⌘K) */
   onSearch: () => void
-  /** a ticket is open: clicking its page closes it */
-  ticketOpen: boolean
   /** the window's bar lies over the rail's top (the rail runs up to the window's top) */
   underBar?: boolean
 }): React.JSX.Element {
@@ -114,36 +106,12 @@ export default function AppSidebar({
   const elsewhere = projects.some((p) => p.path !== project?.path && (boards[p.path]?.waitingOnYou ?? 0) > 0)
   const entry = ({ id, label, Icon }: Item): React.JSX.Element => (
     <SidebarMenuItem key={id}>
-      {/* The current page has the active background, ticket open
-          or not: the reference navigation never changes look. The
-          ticket's views are in its dock, not here. */}
-      {(() => {
-        const button = (
-          <SidebarMenuButton
-            isActive={id === page}
-            onClick={() => go(id)}
-            tooltip={ticketOpen && id === page ? t('appSidebar.closeTicket', { page: label }) : label}
-            className={MENU_BUTTON_CLASS}
-          >
-            <Icon />
-            <span>{label}</span>
-          </SidebarMenuButton>
-        )
-        // The board and the release under way, seen on hover without going there (Theo, 2026-10-21).
-        const what = id === 'tickets' ? 'board' : id === 'releases' ? 'release' : null
-        return what && project ? (
-          <RailPeek what={what} project={project.path}>
-            <div>{button}</div>
-          </RailPeek>
-        ) : (
-          button
-        )
-      })()}
-      {summaries[id] ? (
-        <SidebarMenuBadge className="top-1 h-5 gap-2 group-data-[collapsible=icon]:hidden">
-          <StillMotion.Provider value>{summaries[id]}</StillMotion.Provider>
-        </SidebarMenuBadge>
-      ) : badges[id] ? (
+      {/* The current page has the active background: the reference navigation never changes look. */}
+      <SidebarMenuButton isActive={id === page} onClick={() => go(id)} tooltip={label} className={MENU_BUTTON_CLASS}>
+        <Icon />
+        <span>{label}</span>
+      </SidebarMenuButton>
+      {badges[id] ? (
         <SidebarMenuBadge className="top-1 h-5 font-mono text-note font-normal text-muted-foreground">
           {badges[id]}
         </SidebarMenuBadge>

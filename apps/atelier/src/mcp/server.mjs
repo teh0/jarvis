@@ -672,13 +672,12 @@ const TOOLS = [
   {
     name: 'screen_open',
     description:
-      "Put something in front of the person, in Jarvis: a ticket's page, the board, the releases, or a web page in Jarvis's browser (beside your conversation). Use it when you point them at something, rather than telling them where to click.",
+      "Put a web page in front of the person, in Jarvis's browser (beside your conversation). Use it when you point them at a page, rather than giving them a link to click.",
     inputSchema: {
       type: 'object',
       properties: {
-        what: { type: 'string', enum: ['ticket', 'board', 'releases', 'url'] },
-        ticket: { type: 'string', description: "for 'ticket': a ticket id like BAS-2, or its number" },
-        url: { type: 'string', description: "for 'url': an http:// or https:// address" },
+        what: { type: 'string', enum: ['url'] },
+        url: { type: 'string', description: 'an http:// or https:// address' },
       },
       required: ['what'],
       additionalProperties: false,
@@ -1956,12 +1955,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'screen_open': {
       const what = String(a.what ?? '')
       const home = PROJECT || ticketProject()
-      if (what === 'ticket') {
-        const t = projectTicket(a.ticket)
-        if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
-        screenRequest('open-screen', JSON.stringify({ what, ticket: t.id }))
-        return textResult(`${displayIdOf(t)} is on screen.`)
-      }
       if (what === 'url') {
         const url = String(a.url ?? '').trim()
         if (!/^https?:\/\//i.test(url)) return textResult('Refused: only http:// and https:// addresses open.', true)
@@ -1969,11 +1962,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         screenRequest('open-screen', JSON.stringify({ what, url, project: home, session: SESSION }))
         return textResult("It's on screen, in Jarvis's browser.")
       }
-      if (what === 'board' || what === 'releases') {
-        screenRequest('open-screen', JSON.stringify({ what, project: home }))
-        return textResult(`The ${what === 'board' ? 'board' : 'releases page'} is on screen.`)
-      }
-      return textResult("Refused: what is 'ticket', 'board', 'releases' or 'url'.", true)
+      return textResult("Refused: what is 'url'.", true)
     }
 
     case 'notify': {

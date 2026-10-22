@@ -1387,6 +1387,11 @@ export function missionsOf(project: string): MissionRow[] {
   return open(dbPath()).prepare('select * from mission where project = ? order by number desc').all(project) as MissionRow[]
 }
 
+/** The mission a ticket belongs to: none for a ticket from before missions. */
+export function missionOfTicket(ticket: string): MissionRow | null {
+  return (open(dbPath()).prepare('select m.* from mission m join ticket t on t.mission = m.id where t.id = ?').get(ticket) as MissionRow | undefined) ?? null
+}
+
 /** The mission a session is the brain of, if the person turned its discussion into one. */
 export function missionOfSession(session: string): MissionRow | null {
   return (open(dbPath()).prepare('select * from mission where session = ?').get(session) as MissionRow | undefined) ?? null

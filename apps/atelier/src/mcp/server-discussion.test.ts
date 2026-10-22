@@ -159,15 +159,15 @@ describe('acting on its environment, from a discussion', () => {
     ])
   })
 
-  it('puts a ticket, the board or a page on screen, and notifies', async () => {
-    expect((await callTool('screen_open', { what: 'ticket', ticket: '2' })).isError).toBe(false)
+  it('puts a page on screen, nothing else, and notifies', async () => {
+    expect((await callTool('screen_open', { what: 'ticket', ticket: '2' })).isError).toBe(true)
     expect((await callTool('screen_open', { what: 'url', url: 'file:///etc/passwd' })).isError).toBe(true)
     expect((await callTool('screen_open', { what: 'url', url: 'http://localhost:3000' })).isError).toBe(false)
     expect((await callTool('preview', { url: 'http://localhost:4000' })).isError).toBe(false)
-    expect((await callTool('screen_open', { what: 'board' })).isError).toBe(false)
+    expect((await callTool('screen_open', { what: 'board' })).isError).toBe(true)
     const notes = (db.prepare("select note from verdict where step = 'open-screen' order by id").all() as { note: string }[]).map((r) => JSON.parse(r.note))
-    expect(notes.map((n) => n.what)).toEqual(['ticket', 'url', 'url', 'board'])
-    expect(notes[1]).toMatchObject({ url: 'http://localhost:3000', session: 's1', project: '/p/basta' })
+    expect(notes.map((n) => n.what)).toEqual(['url', 'url'])
+    expect(notes[0]).toMatchObject({ url: 'http://localhost:3000', session: 's1', project: '/p/basta' })
     expect((await callTool('notify', { title: 'Fini', body: 'La relecture est faite.' })).isError).toBe(false)
     expect(db.prepare("select count(*) as n from verdict where step = 'notify'").get()).toEqual({ n: 1 })
   })

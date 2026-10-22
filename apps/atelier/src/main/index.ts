@@ -88,6 +88,7 @@ import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView,
   missionOfSession,
+  missionOfTicket,
   missionsOf,
   ticketsOfMission,
   runsOfMission,
@@ -1774,6 +1775,11 @@ app.whenReady().then(() => {
     const s = cwd ? await repo.state(cwd) : null
     return s ? { branch: s.branch, uncommitted: s.changes.length, ahead: s.ahead } : null
   })
+  /** Where a ticket is opened now: its mission's page, by the mission's project and brain session. */
+  ipcMain.handle('mission:ofTicket', (_e, ticket: string) => {
+    const m = ticket ? missionOfTicket(ticket) : null
+    return m ? { project: m.project, session: m.session } : null
+  })
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
     if (m) {
@@ -2074,7 +2080,9 @@ app.whenReady().then(() => {
             if (w.isMinimized()) w.restore()
             w.focus()
           }
-          if (n.ticket) toAllWindows('screen:open', { what: 'ticket', ticket: n.ticket })
+          // A ticket's notification opens its mission's page.
+          const m = n.ticket ? missionOfTicket(n.ticket) : null
+          if (m) toAllWindows('screen:open', { what: 'mission', project: m.project, session: m.session })
         })
         note.show()
       } catch {

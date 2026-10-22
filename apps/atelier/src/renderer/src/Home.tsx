@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, MessagesSquare, Plus, Rocket } from '@/components/design/icons'
+import { ArrowRight, MessagesSquare, Rocket } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { HomeData, HomeTicket } from '../../shared/home'
 import { formatDuration, formatTokens, shortId } from '../../shared/format'
@@ -19,14 +19,12 @@ import Shade, { useMotif } from './Shade'
 export default function Home({
   onOpenTicket,
   onOpenReleases,
-  onNewTicket,
   onNewDiscussion,
   onOpenDiscussion,
 }: {
   /** `view`: the side view to bring in front (`demo`, for a ticket to test) */
   onOpenTicket: (id: string, view?: string) => void
   onOpenReleases: () => void
-  onNewTicket: () => void
   onNewDiscussion: () => void
   onOpenDiscussion: (project: string, session: string) => void
 }): React.JSX.Element {
@@ -69,7 +67,6 @@ export default function Home({
         <Hero
           waiting={d.waiting.length}
           shipped={shippedWeek.length}
-          onNewTicket={onNewTicket}
           onNewDiscussion={onNewDiscussion}
         />
 
@@ -192,12 +189,10 @@ export default function Home({
 function Hero({
   waiting,
   shipped,
-  onNewTicket,
   onNewDiscussion,
 }: {
   waiting: number
   shipped: number
-  onNewTicket: () => void
   onNewDiscussion: () => void
 }): React.JSX.Element {
   const h = new Date().getHours()
@@ -213,13 +208,9 @@ function Hero({
         </p>
       </div>
       <div className="relative flex flex-wrap gap-2">
-        <Button variant="outline" className="h-9 gap-2 text-ui" onClick={onNewDiscussion}>
+        <Button className="h-9 gap-2 text-ui" onClick={onNewDiscussion}>
           <MessagesSquare className="size-4" />
           {t('home.newDiscussion')}
-        </Button>
-        <Button className="h-9 gap-2 text-ui" onClick={onNewTicket}>
-          <Plus className="size-4" />
-          {t('home.newTicket')}
         </Button>
       </div>
     </div>

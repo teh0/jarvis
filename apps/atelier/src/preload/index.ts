@@ -271,6 +271,8 @@ const atelier = {
   mission: {
     where: (cwd: string): Promise<{ branch: string; uncommitted: number; ahead: number } | null> => ipcRenderer.invoke('mission:where', cwd),
     ofSession: (session: string): Promise<import('../shared/entities').MissionView | null> => ipcRenderer.invoke('mission:ofSession', session),
+    /** the mission a ticket belongs to: its project and its brain's session */
+    ofTicket: (ticket: string): Promise<{ project: string; session: string } | null> => ipcRenderer.invoke('mission:ofTicket', ticket),
     list: (project: string): Promise<(import('../shared/entities').MissionView & { state: import('../shared/discussion').DiscussionState })[]> =>
       ipcRenderer.invoke('mission:list', project),
   },

@@ -516,24 +516,7 @@
     "noRecap": "La session écrit le récap à la fin de la livraison."
   },
   "newTicketDialog": {
-    "description": "Titre, description, captures, projet et type. ⌘↵ pour créer.",
-    "project": "Projet",
-    "type": "Type",
-    "titlePlaceholder": "Titre du ticket",
-    "titleLabel": "Titre",
-    "descriptionPlaceholder": "Description, ou colle une capture…",
-    "descriptionLabel": "Description",
-    "removeCapture": "Retirer cette capture",
-    "figmaPlaceholder": "Lien Figma de l’écran, facultatif",
-    "figmaLabel": "Lien Figma de l'écran",
-    "attachHint": "Joindre une capture — ou colle-la, ou glisse-la ici",
-    "captures_one": "{{count}} capture",
-    "captures_other": "{{count}} captures",
-    "attach": "Joindre",
-    "figmaHint": "Lier l’écran Figma de la feature",
-    "figma": "Figma",
-    "preparing": "Préparation…",
-    "create": "Créer le ticket"
+    "titleLabel": "Titre"
   },
   "questionDialog": {
     "numbered": "Question {{position}}",
@@ -1154,9 +1137,7 @@
   },
   "appSidebar": {
     "chat": "Discussion",
-    "tickets": "Tickets",
     "settings": "Réglages",
-    "closeTicket": "{{page}} — fermer le ticket",
     "projects": "Projets",
     "budget": "Budget",
     "releases": "Livraisons",
@@ -1227,14 +1208,9 @@
   "palette": {
     "title": "Palette de commandes",
     "description": "Aller à un ticket ou lancer une commande",
-    "openInPlaceholder": "Ouvrir dans…",
     "placeholder": "Aller à un ticket, lancer une commande…",
     "noResults": "Aucun résultat",
-    "thisTicket": "Ce ticket",
-    "openInHeading": "{{ticket}} › Ouvrir dans",
-    "untitled": "Sans titre",
     "commands": "Commandes",
-    "newTicket": "Nouveau ticket",
     "openSettings": "Ouvrir les réglages",
     "themeLight": "Thème : clair",
     "themeDark": "Thème : sombre",
@@ -1680,7 +1656,6 @@
       "calm_other": "Rien ne t'attend. {{count}} tickets livrés cette semaine."
     },
     "newDiscussion": "Nouvelle discussion",
-    "newTicket": "Nouveau ticket",
     "stats": {
       "waiting": "T'attend",
       "waitingQuestions_one": "{{count}} question",

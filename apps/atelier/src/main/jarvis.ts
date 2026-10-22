@@ -96,7 +96,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  preview         the Browser tab, on the address you give;  device   the Simulator tab, a live device',
     '  figma_current   the design beside the ticket',
     'Other screens:',
-    '  screen_open     puts a ticket, the board, the releases or a web page in front of the person',
+    "  screen_open     puts a web page in front of the person, in Jarvis's browser",
     "  setup_open      opens the project's setup;  project_sketch   the project's panel beside the setup interview",
     '  release_read, release_progress, release_finish   the release screen: its stages, its journey, its recap',
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets; a request is a card asking the",
