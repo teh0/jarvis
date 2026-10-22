@@ -3,8 +3,8 @@
 //   node scripts/eval-mcp.mjs <project folder>
 // The tools are the real ones — their names, descriptions and schemas read from the atelier's server,
 // so a skill meets what it meets in Jarvis — but they act on files in the case's folder: the ticket in
-// TICKET.md, its plan in PLAN.md, the test plan in DEMO.md. Every call is logged to .eval/calls.jsonl
-// for the judge. `ask` answers with the case's « Answers: », round by round, or picks every recommendation.
+// TICKET.md, its plan in PLAN.md, the test plan in DEMO.md, the release tracks and shipments in RELEASES.md.
+// Every call is logged to .eval/calls.jsonl for the judge (a release tool's answer too). `ask` answers with the case's « Answers: », round by round, or picks every recommendation.
 import { Server } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/server/index.js'
 import { StdioServerTransport } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '../apps/atelier/node_modules/@modelcontextprotocol/sdk/dist/esm/types.js'
@@ -18,6 +18,8 @@ const CWD = process.argv[2]
 const at = (f) => join(CWD, f)
 const read = (f) => (existsSync(at(f)) ? readFileSync(at(f), 'utf8') : '')
 mkdirSync(at('.eval'), { recursive: true })
+// RELEASES.md is Jarvis's, never the project's: out of git, as the runner keeps TICKET.md and MISSION.md.
+if (existsSync(at('.git/info'))) appendFileSync(at('.git/info/exclude'), '\nRELEASES.md\n')
 
 /** The real tools, read from the atelier's server: a literal array, evaluated as is. */
 function realTools() {
@@ -61,6 +63,110 @@ const answers = () => {
   const said = rounds[round] ?? (rounds.length ? 'The person has nothing to add: take your recommendation on anything left.' : 'The person picked your recommended option on every question.')
   round++
   return said
+}
+
+/** The release tracks and shipments, as Jarvis keeps them (release_stages, release_record): state in
+ * .eval/releases.json, drawn for a reader in RELEASES.md (out of git, as Jarvis keeps it out of the repo). */
+const releases = () => (existsSync(at('.eval/releases.json')) ? JSON.parse(read('.eval/releases.json')) : seeded())
+
+/** A case's earlier releases: the « ## Releases » of its map (MISSION.md), written as mission_read shows them —
+ * « - API: Préprod (staging) → Prod (prod, person, irreversible) » for a track, « - LAR-3: API: reached Préprod
+ * (a1b2c3), failed at Prod (shipment sh2) » for what a ticket reached. */
+function seeded() {
+  const r = { stages: [], shipments: [] }
+  const section = /^## Releases\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(read('MISSION.md'))?.[1] ?? ''
+  const labelled = (part, label) => r.stages.find((x) => x.part === part && x.label === label.trim())?.key ?? label.trim()
+  for (const line of section.split('\n').map((l) => /^- (.*)$/.exec(l.trim())?.[1]).filter(Boolean)) {
+    const ticket = /^([A-Z]+-\d+): (.*)$/.exec(line)
+    if (!ticket) {
+      const [, part, rest] = /^([^:]+): (.*)$/.exec(line) ?? []
+      for (const m of (rest ?? '').split(' → ').map((x) => /^(.*?) \(([^,)]+)((?:, [^,)]+)*)\)$/.exec(x.trim())).filter(Boolean))
+        r.stages.push({ part, key: m[2], label: m[1], gate: /person/.test(m[3]) ? 'person' : /external/.test(m[3]) ? 'external' : 'auto', irreversible: /irreversible/.test(m[3]), retired: false })
+      continue
+    }
+    for (const seg of ticket[2].split('; ')) {
+      const [, part, cells] = /^([^:]+): (.*)$/.exec(seg) ?? []
+      for (const c of (cells ?? '').split(/, (?=reached|running|done|failed|waiting_person|waiting_external|rolled_back)/)) {
+        const open = /^(\w+) at (.*) \(shipment (\w+)\)$/.exec(c)
+        const reached = /^reached (.*?)(?: \((.*)\))?$/.exec(c)
+        const x = open ? { id: open[3], part, stage: labelled(part, open[2]), state: open[1], ref: '' } : reached ? { id: `earlier${r.shipments.length + 1}`, part, stage: labelled(part, reached[1]), state: 'done', ref: reached[2] ?? '' } : null
+        if (!x) continue
+        const same = r.shipments.find((y) => (open ? y.id === x.id : y.part === x.part && y.stage === x.stage && y.state === 'done'))
+        if (same) same.tickets.push(ticket[1])
+        else r.shipments.push({ ...x, tickets: [ticket[1]], rollout: null, proof: x.state === 'done' ? '(earlier)' : '', link: '', retries: '' })
+      }
+    }
+  }
+  return r
+}
+function saveReleases(r) {
+  writeFileSync(at('.eval/releases.json'), JSON.stringify(r, null, 2))
+  const parts = [...new Set(r.stages.map((x) => x.part))]
+  const tracks = parts.map((p) => `- ${p}: ${r.stages.filter((x) => x.part === p && !x.retired).map((x) => `${x.label} (${[x.key, x.gate, x.irreversible && 'irreversible'].filter(Boolean).join(', ')})`).join(' → ')}`)
+  const rows = r.shipments.map((x) => `| ${x.id} | ${x.part} | ${x.stage} | ${x.tickets.join(', ')} | ${x.state} | ${x.ref ?? ''} | ${x.rollout ?? ''} | ${x.proof ?? ''} | ${x.link ?? ''} | ${x.retries ?? ''} |`)
+  writeFileSync(at('RELEASES.md'), ['# Releases', '', '## Tracks', ...(tracks.length ? tracks : ['(none declared)']), '', '## Shipments', '', '| id | part | stage | tickets | state | ref | rollout | proof | link | retries |', '|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n'))
+}
+
+/** release_stages, as the real tool: each part passed replaced whole, a stage no longer listed kept retired. */
+function declareStages(a) {
+  const parts = Array.isArray(a.parts) ? a.parts : []
+  if (!parts.length) return 'Refused: at least one part.'
+  const r = releases()
+  for (const p of parts) {
+    const part = String(p?.part ?? '').trim()
+    const stages = Array.isArray(p?.stages) ? p.stages : []
+    if (!part) return 'Refused: each part has its name, as release.md writes it.'
+    if (!stages.length) return `Refused: ${part} has no stage.`
+    if (stages.some((x) => !x?.key || !x?.label)) return `Refused: each stage of ${part} has a key and a label.`
+    const bad = stages.find((x) => !['auto', 'person', 'external'].includes(x.gate))
+    if (bad) return `Unknown gate for ${part} « ${bad.key} »: ${bad.gate}.`
+  }
+  const retired = []
+  for (const p of parts) {
+    const part = String(p.part).trim()
+    const keys = p.stages.map((x) => String(x.key).trim())
+    for (const old of r.stages.filter((x) => x.part === part && !x.retired && !keys.includes(x.key))) {
+      old.retired = true
+      retired.push(`${part} « ${old.label} »`)
+    }
+    r.stages = r.stages.filter((x) => !(x.part === part && keys.includes(x.key)))
+    for (const x of p.stages) r.stages.push({ part, key: String(x.key).trim(), label: String(x.label).trim(), gate: x.gate, irreversible: !!x.irreversible, retired: false })
+  }
+  saveReleases(r)
+  return `On screen: ${parts.map((p) => `${p.part}: ${p.stages.map((x) => x.label).join(' → ')}`).join('; ')}.${retired.length ? ` Retired, kept for history: ${retired.join(', ')}.` : ''}`
+}
+
+/** release_record, as the real tool: only declared stages, done with its proof, a person's stage opened waiting. */
+function recordShipment(a) {
+  const ENDED = ['done', 'failed', 'rolled_back']
+  if (!['running', 'done', 'failed', 'waiting_person', 'waiting_external', 'rolled_back'].includes(a.state)) return `Unknown state: ${a.state}.`
+  const r = releases()
+  const old = a.id ? r.shipments.find((x) => x.id === String(a.id)) : null
+  if (a.id && !old) return `No shipment ${a.id} in this project: omit id to open a new one.`
+  const part = String(a.part ?? old?.part ?? '').trim()
+  const stage = String(a.stage ?? old?.stage ?? '').trim()
+  if (old && (part !== old.part || stage !== old.stage)) return 'Refused: a shipment stays on its part and stage; open a new one for another.'
+  const st = r.stages.find((x) => x.part === part && x.key === stage)
+  if (!st || (!old && st.retired)) {
+    const known = r.stages.filter((x) => !x.retired).map((x) => `${x.part}/${x.key}`).join(', ') || 'none'
+    return `Refused: « ${stage} » of « ${part} » is ${st ? 'retired from' : 'not in'} the declared tracks (${known}). Ship only what .jarvis/release.md says: if it doesn't say how, hand back \`asks\` so the brain asks the person to write that stage in release.md first.`
+  }
+  const tickets = !old || a.tickets !== undefined ? [...new Set((Array.isArray(a.tickets) ? a.tickets : []).map((t) => String(t).trim()).filter(Boolean))] : old.tickets
+  if (!tickets.length) return 'Refused: a shipment carries at least one ticket (« LAR-3 »).'
+  const proof = a.proof !== undefined ? String(a.proof).trim() : (old?.proof ?? '')
+  if (a.state === 'done' && !proof) return 'Refused: done needs its proof — one line: the check you ran and what it said.'
+  if (st.gate === 'person' && !old && a.state !== 'waiting_person')
+    return `Refused: « ${st.label} » waits for the person's yes. Open the shipment as waiting_person and hand back \`asks\`; the brain sends you back with their yes, then update it by its id.`
+  if (old && ENDED.includes(old.state) && a.state !== old.state && !(old.state === 'done' && a.state === 'rolled_back'))
+    return `Refused: shipment ${old.id} ended ${old.state}. To redo it, open a new one with retries: "${old.id}".`
+  if (a.retries !== undefined && !r.shipments.some((x) => x.id === String(a.retries))) return `Unknown shipment to retry: ${a.retries}.`
+  const rollout = a.rollout !== undefined ? Math.round(Number(a.rollout)) : (old?.rollout ?? null)
+  if (rollout !== null && !(rollout >= 0 && rollout <= 100)) return 'Refused: rollout is a percent, 0 to 100.'
+  const field = (k) => (a[k] !== undefined ? String(a[k]).trim() : (old?.[k] ?? ''))
+  const x = { id: old?.id ?? `sh${Math.max(0, ...r.shipments.map((y) => Number(/^sh(\d+)$/.exec(y.id)?.[1] ?? 0))) + 1}`, part, stage, tickets, state: a.state, ref: field('ref'), rollout, proof, link: field('link'), retries: a.retries !== undefined ? String(a.retries) : (old?.retries ?? '') }
+  r.shipments = old ? r.shipments.map((y) => (y.id === x.id ? x : y)) : [...r.shipments, x]
+  saveReleases(r)
+  return `Shipment ${x.id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${tickets.join(', ')}.`
 }
 
 /** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */
@@ -179,6 +285,10 @@ function call(name, a) {
         return `The device didn't start: ${String(e.message ?? e).split('\n')[0]}`
       }
     }
+    case 'release_stages':
+      return declareStages(a)
+    case 'release_record':
+      return recordShipment(a)
     case 'figma_current':
       return 'No Figma screen is open.'
     default:
@@ -191,6 +301,9 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: realTools
 server.setRequestHandler(CallToolRequestSchema, async (req) => {
   const { name, arguments: a = {} } = req.params
   appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: name, input: a })}\n`)
-  return { content: [{ type: 'text', text: call(name, a) }] }
+  const text = call(name, a)
+  // A release tool's answer is what the judge needs (an id, a refusal): logged on the line after.
+  if (name.startsWith('release_')) appendFileSync(at('.eval/calls.jsonl'), `${JSON.stringify({ tool: '  ↳ answered', input: text })}\n`)
+  return { content: [{ type: 'text', text }] }
 })
 await server.connect(new StdioServerTransport())

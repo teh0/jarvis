@@ -34,6 +34,11 @@ The tickets you were given (their ids, `ticket_read` each; their branches; what 
 `release.md` and `guardrails.md`. What ships is the branch, not the list: `git log` shows what it
 holds; a ticket's code that is there goes out too, say so.
 
+Then declare its tracks with `release_stages`, as `release.md` writes them: each part, its stages in
+order, each with who lets it go; nothing it doesn't write.
+
+Done when the tracks are declared, or `release.md` is missing (nothing to declare: `asks`).
+
 ## 2. Gather and check
 
 Bring the tickets together as `release.md` says, oldest first, `git merge --no-ff`. A conflict on
@@ -47,6 +52,10 @@ with the output. Nothing has gone out.
 ## 3. Ship
 
 Only when asked to ship. Each step in `release.md`'s order, each checked before the next; stop at the first one-way door.
+
+Record every shipment as it moves (`release_record`): its tickets by id, the ref it ships, then its
+end, `done` with the check you ran as proof. A door is recorded too, before the `asks` (« The person »
+in `step`). A redo after a failure is a new shipment whose `retries` names the failed one.
 
 ## Handing back
 
