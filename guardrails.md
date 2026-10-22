@@ -16,10 +16,10 @@ project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
   Add rather than change: keep old fields and endpoints, make new ones optional, migrate in two
   steps (add the new, remove the old once nothing uses it).
 - **Data already there is someone's.** Never change or delete existing data without a way back.
-- **Nothing leaves without a person.** No push to the main branch, no force push of a branch (a
-  tag that marks what runs in production may move), no store submission: a PR, and the person decides. Merge a PR only when the person, in the conversation,
-  asks to merge that PR by its number or link; a yes covers that PR only, never a merge you
-  proposed, never a later one.
+- **What leaves alone is written, per project.** How a ticket reaches the main branch, and which
+  steps go without the person — an environment, a release in the middle of a mission — is the
+  project's `.jarvis/release.md`. It doesn't say: nothing leaves the ticket's branch without the
+  person's yes. Never force push a branch (a tag that marks what runs in production may move).
 - **No secret in a file, a commit or a message.** Say where it lives, never its value. Never print
   one (`echo`, `env`, `printenv`), never read or show a `.env`, never pass one as an argument when a
   variable will do. The app's variables live in its `.env`: a command that needs them loads them

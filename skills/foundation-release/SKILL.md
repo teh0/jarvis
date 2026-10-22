@@ -26,6 +26,9 @@ follows.
 
 What happens by hand leaves no file. Ask, in rounds (`foundation`, « How you ask »):
 
+- what goes without them and what waits for their yes: how a ticket reaches the main branch, each
+  environment (staging, production), a release in the middle of a mission to unblock the next
+  ticket, the last one;
 - the order across parts, and why (what provides ships before what consumes);
 - what must already be live before the person tests a ticket, given the environments
   (`guardrails.md`);
@@ -41,7 +44,8 @@ a plausible command. `release` stops on it and asks; what it learns comes back h
 
 ## Done when
 
-Every part has its trigger, its steps, its check that it's live, and its version, each from a file,
+Every part has its trigger, its steps, its check that it's live, its version, and whether it goes
+alone or waits for the person's yes, each from a file,
 the history or the person; the order across parts and the « before a test » line are written or
 « À compléter ».
 
