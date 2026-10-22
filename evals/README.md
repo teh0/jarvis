@@ -35,7 +35,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-22 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-22 |
-| `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-22 |
+| `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 ; cas 8 (une bibliothèque dont l'API a changé, fixture `signup`) 3/3 après la règle « vérifié pour la version du projet » : `researcher` envoyé 2 fois, l'API lancée sur la version installée 1 fois | 1/5, cas 6 0/1 ; cas 8 0/2 (planifié de mémoire, une fois avec une option non vérifiée) | 2026-10-22 |
 | `implement` | 6/6 (cas 6 : une suite lente — le test seul pour chaque case, la suite entière une fois ; les fichiers changés avec Edit, jamais un script) | 2/4 ; cas 6 0/1 (sans le skill : `src/` réécrit par un heredoc `python3`) | 2026-10-22 |
 | `release` | 4/4 (deux passes) | 1/4 | 2026-10-22 |
 | `scaffold` | 3/3, deux passes (la 2e écrite au positif) | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
@@ -54,4 +54,5 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `mission` (avec les outils Jarvis, fixture `larder-mission`) | 10/10 (relances comprises) | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
 | `step` (avec les outils Jarvis, fixture `larder-mission`) | 3/3 | — (chargé avec une méthode : sans lui, l'agent n'a pas de forme de retour) | 2026-10-22 |
 | `codebase-design` (fixture `larder`) | 6/6 (après « ce qu'on te demande aussi » et « la vraie dépendance devient l'adaptateur de prod ») | 4/6 à 5/6 (sans le skill : chaque étape sortie dans son module avec ses tests ; une fois, « bordure » au lieu de « seam ») | 2026-10-22 |
+| `research` (fixture `signup`, zod 4.6.7) | 4/4, cas 1 relancé 1/1 | 2/4 (sans le skill : aucune source citée, une note écrite dans `.jarvis/memory/`) | 2026-10-22 |
 | `simulator` (avec les outils Jarvis, fixture `pocket`, un vrai simulateur iOS par serve-sim sur le port 3190) | 3/3 (après le passage d'AXe à serve-sim : son arbre voit les boutons d'une page web, AXe non) | — | 2026-10-22 |

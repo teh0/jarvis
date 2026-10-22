@@ -58,7 +58,8 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
    turn (§4): its hand-back wakes you, and meanwhile you can read the person. Pointers, never pasted
    history: « Ticket 2: APP-5. Folder: `<the mission's folder>`. Branch: `<its branch>`. » It hands
    back its status, proof and what it learned; an `asks` you can settle goes back with your ruling.
-   A fact you need yourself: the `investigator`.
+   A fact you need yourself: the `investigator`; what an outside library, SDK or API does in the
+   project's version: the `researcher`.
 3. **Write its outcome** under the ticket, one line, and the next step. A third failure on the same step stops the
    ticket: what failed goes to the person, once.
 

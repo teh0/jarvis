@@ -41,6 +41,8 @@ go on without them. Unsure: ask, your recommendation first.
 
 ## Tools beside the path
 
+- `researcher` (an agent): before relying on an outside library, SDK or API, its docs for the
+  version the project runs.
 - `simulator`: drive an iOS simulator or an Android emulator, to see a behaviour really work.
 - `tdd`: any production code, test first.
 - `memory`: before writing in the project memory — what you found out goes there, what was decided
