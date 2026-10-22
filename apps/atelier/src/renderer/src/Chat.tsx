@@ -217,7 +217,7 @@ export default function Chat({
             <ResizableHandle />
             <ResizablePanel defaultSize="42" minSize="20" className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="h-full min-h-0 bg-surface-panneau">
-                <ChatThread key={`${d.key}:${d.session}:below`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} />
+                <ChatThread key={`${d.key}:${d.session}:below`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
               </div>
             </ResizablePanel>
           </ResizablePanelGroup>

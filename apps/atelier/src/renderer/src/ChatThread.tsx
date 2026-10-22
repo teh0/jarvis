@@ -53,6 +53,7 @@ import { PrHover, TicketHover } from './Peek'
  * its questions as cards in the thread, its task list. The same session as the terminal, read
  * from its transcript, then live.
  */
+
 export default function ChatThread({
   chatKey,
   project,
@@ -67,6 +68,7 @@ export default function ChatThread({
   kept = [],
   onSend,
   scene = false,
+  wide = false,
 }: {
   chatKey: string
   project: string
@@ -93,7 +95,12 @@ export default function ChatThread({
   onSend?: (text: string) => void
   /** the discussion as a scene (Scene, below): the words very large, the work in a panel on the right */
   scene?: boolean
+  /** the whole width of its place (under a mission's dashboard), not a reading column */
+  wide?: boolean
 }): React.JSX.Element {
+  // A reading column alone on screen; the whole width under a mission's dashboard, as an IDE's terminal
+  // (Theo, 2026-10-22: « on peut étendre la width de la discussion »).
+  const column = wide ? 'max-w-none' : 'max-w-[760px]'
   const { s, known, loads } = useChat(chatKey, project, closed)
   // Its Claude session, for what it consumed under the box — every chat, not the discussion's alone
   // (Theo, 2026-10-19: « partout où il y en a »). None before the first message: asked again until there is.
@@ -196,18 +203,18 @@ export default function ChatThread({
             </button>
           </div>
         )}
-        <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} />
+        <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} column={column} />
         {shownStatus && (
           <div className="px-6">
-            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : 'max-w-[760px]')}>{shownStatus}</div>
+            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : column)}>{shownStatus}</div>
           </div>
         )}
-        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} />
+        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} column={column} />
       </>
       )}
       {session && (
         <div className={'px-6'}>
-          <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
+          <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : column)}>
             <DiscussionUsage session={session} />
           </div>
         </div>
@@ -267,7 +274,7 @@ export default function ChatThread({
         onWheel={onWheel}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-6 pb-4">
+        <div className={cn('mx-auto flex w-full flex-col gap-4 px-6 pt-6 pb-4', column)}>
           {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
           {stepsOf(s.items).map((b) =>
             b.kind === 'step' ? (
@@ -1081,12 +1088,12 @@ function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> })
  * each — what it does right now, for how long, « Arrêter » —, always in sight while you talk with me; a click
  * unfolds its work there, in the conversation.
  */
-function AgentStrip({ agents, ctx, big }: { agents: Extract<ChatItem, { kind: 'agent' }>[]; ctx: Ctx; big: boolean }): React.JSX.Element | null {
+function AgentStrip({ agents, ctx, big, column }: { agents: Extract<ChatItem, { kind: 'agent' }>[]; ctx: Ctx; big: boolean; column: string }): React.JSX.Element | null {
   const [open, setOpen] = useState<string | null>(null)
   if (agents.length === 0) return null
   return (
     <div className="px-6">
-      <div className={cn('mx-auto mb-2 flex w-full flex-col border border-etat-actif/25 bg-[color-mix(in_oklab,var(--etat-actif)_6%,var(--background))]', big ? 'max-w-[880px]' : 'max-w-[760px]')}>
+      <div className={cn('mx-auto mb-2 flex w-full flex-col border border-etat-actif/25 bg-[color-mix(in_oklab,var(--etat-actif)_6%,var(--background))]', big ? 'max-w-[880px]' : column)}>
         {open && agents.some((a) => a.id === open) && (
           <div className="max-h-[38vh] overflow-y-auto border-b border-white/[0.06] px-3.5 py-3">
             <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={ctx.openInside ?? (() => {})} />
@@ -1288,7 +1295,10 @@ function Composer({
   onToTerminal,
   scene = false,
   asking = false,
+  column = 'max-w-[760px]',
 }: {
+  /** the conversation's column width (ChatThread) */
+  column?: string
   /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
   draftKey: string
   busy: boolean
@@ -1399,7 +1409,7 @@ function Composer({
     <div className={cn('shrink-0', 'px-6 pb-4')}>
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
-        <div className="anim-apparait mx-auto mb-2 flex w-full max-w-[760px] items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm">
+        <div className={cn('anim-apparait mx-auto mb-2 flex w-full items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm', column)}>
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-12 w-20 rounded-none border object-cover" />
           </button>
@@ -1424,7 +1434,7 @@ function Composer({
           'mx-auto w-full',
           scene
             ? cn('max-w-[880px] border border-white/[0.12] bg-white/[0.035] backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]', 'rounded-lg px-4 pt-3 pb-2.5')
-            : 'max-w-[760px] rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30',
+            : cn(column, 'rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30'),
         )}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
