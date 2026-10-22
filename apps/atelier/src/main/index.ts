@@ -1756,6 +1756,11 @@ app.whenReady().then(() => {
     const p = declaredProjects().find((x) => x.path === project)
     if (p) trailOf(draft.folderOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)))
   }
+  /** Where a mission works, for its header: the folder's branch and how many files wait uncommitted. */
+  ipcMain.handle('mission:where', async (_e, cwd: string) => {
+    const s = cwd ? await repo.state(cwd) : null
+    return s ? { branch: s.branch, uncommitted: s.changes.length, ahead: s.ahead } : null
+  })
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
     if (m) {

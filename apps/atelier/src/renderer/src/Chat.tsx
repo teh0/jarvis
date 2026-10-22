@@ -12,7 +12,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionDashboard, NoteTimeline, type Ctx } from './MissionDashboard'
+import { MissionBar, MissionDashboard, NoteTimeline, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -178,6 +178,7 @@ export default function Chat({
         {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
             a new discussion the rail's « + ». */}
         <span className="min-w-0 truncate px-1 text-page font-medium">{mission?.title || title || t('chat.untitled')}</span>
+        {mission && d && <MissionBar mission={mission} cwd={d.cwd} />}
         <span className="flex-1" />
         {d?.alive && d.mode === 'terminal' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>

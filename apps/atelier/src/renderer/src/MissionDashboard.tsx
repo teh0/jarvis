@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
+import { GitBranch } from '@/components/design/icons'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
@@ -22,36 +23,56 @@ export type Ctx = { chatKey: string; project: string; projectName: string; cwd: 
  * (the decisions and what the tickets taught), written out as its brain updates it. The conversation
  * is beside, in the tool area: smaller, and free.
  */
+/**
+ * The mission in the page's top bar (Theo, 2026-10-22: « tu n'exploites plus le header du haut »): its
+ * number and status, its tickets shipped as a gauge, and where it works — the folder and its branch,
+ * with what waits uncommitted.
+ */
+export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: string }): React.JSX.Element {
+  const [where, setWhere] = useState<{ branch: string; uncommitted: number; ahead: number } | null>(null)
+  useEffect(() => {
+    if (!cwd) return
+    const read = (): void => void window.atelier.mission.where(cwd).then(setWhere).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 4000)
+    return () => clearInterval(timer)
+  }, [cwd])
+  const kept = m.tickets.filter((x) => x.status !== 'dropped')
+  const shipped = kept.filter((x) => x.status === 'shipped').length
+  return (
+    <span className="flex min-w-0 items-center gap-4 pl-2 font-mono text-note text-muted-foreground">
+      <span className="shrink-0">
+        {t('mission.number', { n: m.number })} · {t(`mission.status.${m.status}`)}
+      </span>
+      {kept.length > 0 && (
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="flex gap-[2px]">
+            {kept.map((x) => (
+              <span key={x.id} className={cn('h-[6px] w-4', x.status === 'shipped' ? 'bg-foreground/70' : x.status === 'waiting' ? 'bg-etat-attention' : x.status === 'running' ? 'bg-etat-actif' : 'bg-white/[0.12]')} />
+            ))}
+          </span>
+          <span className="tabular-nums">{t('mission.shipped', { n: shipped, total: kept.length })}</span>
+        </span>
+      )}
+      {where && (
+        <span className="flex min-w-0 items-center gap-1.5" title={cwd}>
+          <GitBranch className="size-3 shrink-0" />
+          <span className="truncate">{where.branch}</span>
+          <span className="shrink-0 text-muted-foreground/70">· {cwd.split('/').filter(Boolean).at(-1)}</span>
+          {where.uncommitted > 0 && <span className="shrink-0 text-muted-foreground/70">· {t('mission.uncommitted', { n: where.uncommitted })}</span>}
+        </span>
+      )}
+    </span>
+  )
+}
+
 export function MissionDashboard({ mission: m, working, asking = false, ctx }: { mission: MissionView; working: boolean; asking?: boolean; ctx: Ctx }): React.JSX.Element {
   const [opened, setOpened] = useState<string | null>(null)
-  const shipped = m.tickets.filter((x) => x.status === 'shipped').length
-  const live = m.tickets.filter((x) => x.status !== 'dropped').length
   const now = useNow(m.runs.some((r) => !r.ended_at))
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* What it is and where it stands. */}
-      <header className="flex shrink-0 flex-wrap items-end gap-x-8 gap-y-2 border-b border-white/[0.07] px-6 pt-6 pb-5">
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span className="flex items-center gap-3 font-mono text-note text-muted-foreground">
-            <span>{t('mission.number', { n: m.number })}</span>
-            <span>{t(`mission.status.${m.status}`)}</span>
-          </span>
-          <h1 className="text-[24px] leading-tight font-medium text-balance">{m.title || t('mission.untitled')}</h1>
-          {m.goal && <p className="max-w-[80ch] text-ui text-foreground/75">{m.goal}</p>}
-        </div>
-        {live > 0 && (
-          <span className="flex items-center gap-3 pb-1">
-            <span className="flex gap-[3px]">
-              {m.tickets
-                .filter((x) => x.status !== 'dropped')
-                .map((x) => (
-                  <span key={x.id} className={cn('h-[7px] w-6', x.status === 'shipped' ? 'bg-foreground/70' : x.status === 'waiting' ? 'bg-etat-attention' : x.status === 'running' ? 'bg-etat-actif' : 'bg-white/[0.1]')} />
-                ))}
-            </span>
-            <span className="font-mono text-note text-muted-foreground tabular-nums">{t('mission.shipped', { n: shipped, total: live })}</span>
-          </span>
-        )}
-      </header>
+      {/* Its goal, the one sentence the top bar has no room for. */}
+      {m.goal && <p className="shrink-0 border-b border-white/[0.07] px-6 py-3 text-ui text-foreground/75">{m.goal}</p>}
 
       <div className="flex min-h-0 flex-1">
         {/* Its tickets by where they stand, and its note. */}
