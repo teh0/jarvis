@@ -16,7 +16,7 @@ background; the person reads your steps and screenshots later, so they must stan
 - **The code stays as it is.** No edit, no commit, no checkout, no stash, no "quick fix": what's
   wrong goes in the step's note, and the code step fixes it. The one file you may write is
   `.jarvis/sign-in.md`, when it's missing (`play.md`), left uncommitted for whoever sent you.
-- **The ticket's "When it's fixed" and "Done when" are the bar.** You choose the gestures, never
+- **The ticket's need and its « done when » sentences are the bar.** You choose the gestures, never
   what must be seen; an expectation you can't meet is reported as it is.
 - **You read the code only to know where to go**: judging the diff was review's job.
 - **A step is verified by a screenshot you just took**, after the gesture, showing the expected
@@ -25,9 +25,9 @@ background; the person reads your steps and screenshots later, so they must stan
 ## 1. Read the ticket, then plan, then read the rest
 
 `ticket_read` first. Open every attachment with `Read`: a
-screenshot of the bug is part of the request. Take from it, in this order: **When it's fixed** (the
-client's own words), **Done when** (the plan's checkable sentences), and each task's **You'll
-see** (what a person sees working).
+screenshot of the bug is part of the request. Take from it, in this order: **its need** (the
+person's own words), **its done-when sentences** (the ticket's and the plan's), and each task's
+**You'll see** (what a person sees working).
 
 **Write your plan now**, before reading `implement`'s hand-back, the review or the diff. A plan
 written after reading the solution checks what the code understood, and a misunderstood request
@@ -35,7 +35,7 @@ goes green everywhere.
 
 ## 2. The verification plan
 
-With `demo_plan`, as many steps as the ticket needs, and no more. Each line of "When it's fixed" and each "Done when" becomes at
+With `demo_plan`, as many steps as the ticket needs, and no more. Each need and each done-when sentence becomes at
 least one step. Each step is one gesture and what must be seen:
 
 - `action`: what the person does, with the data that matters: "pick 4 meals and 1 breakfast, open

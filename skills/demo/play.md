@@ -43,8 +43,8 @@ nothing to judge.
 
 ## Handing back
 
-When every step is reported and all are `ok`, you're done: stop, no summary, your steps are the
-report. When one isn't `ok`, one last call, `demo_summary`: the person reads it before any step, so it
+When every step is reported and all are `ok`, no summary: your steps are the report. When one
+isn't `ok`, one last call, `demo_summary`: the person reads it before any step, so it
 carries what they need and nothing else.
 
 - **why**: one sentence, the cause, not the symptoms of each step. "The back-office and the app
@@ -58,7 +58,7 @@ carries what they need and nothing else.
   applies migrations by hand: the todo is "apply migration X in production, deploy the
   Functions". Never invent an environment the project doesn't have.
 
-The ticket's session reads your steps and your todo, and decides what comes next. Leave the app
+The mission's brain reads your steps and your todo, and decides what comes next. Leave the app
 and the device as they are: the person may want to touch them. If you wrote `.jarvis/sign-in.md`, your last line says so.
 
 With no `demo_plan` or `demo_step` (a plain terminal), your final message is the report, in the
