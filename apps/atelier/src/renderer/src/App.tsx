@@ -6,6 +6,7 @@ import { ReleaseBadge } from './Peek'
 import LinkChooser from './LinkChooser'
 import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
+import Missions from './Missions'
 import Home from './Home'
 import Footer from './Footer'
 import { Releases } from './Release'
@@ -597,6 +598,10 @@ export default function App(): React.JSX.Element {
               target={discussion?.project === project?.path ? discussion : project ? { project: project.path, session: null, fresh: false, n: 0 } : null}
               onSession={setDiscussionOnScreen}
             />
+          )}
+
+          {page === 'missions' && project && (
+            <Missions key={project.path} project={project} onOpen={(session) => showDiscussion(project.path, session)} onStart={() => showDiscussion(project.path, null, true)} />
           )}
 
           {page === 'tickets' && project && (

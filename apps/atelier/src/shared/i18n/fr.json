@@ -1176,7 +1176,8 @@
     "projectGroup": "Projet",
     "pickProject": "Choisir un projet",
     "newProject": "Créer ou importer un projet…",
-    "elsewhere": "Un autre projet t'attend"
+    "elsewhere": "Un autre projet t'attend",
+    "missions": "Missions"
   },
   "system": {
     "title": "Système",
@@ -1889,6 +1890,11 @@
     },
     "decisions": "Décisions",
     "learned": "Appris",
-    "nothing": "Rien encore."
+    "nothing": "Rien encore.",
+    "untitled": "Sans titre"
+  },
+  "missions": {
+    "title": "Missions",
+    "start": "Nouvelle mission"
   }
 }

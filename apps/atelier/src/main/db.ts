@@ -1248,6 +1248,11 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
     .all() as Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
 }
 
+/** A project's missions, the most recent first. */
+export function missionsOf(project: string): MissionRow[] {
+  return open(dbPath()).prepare('select * from mission where project = ? order by number desc').all(project) as MissionRow[]
+}
+
 /** The mission a session is the brain of, if the person turned its discussion into one. */
 export function missionOfSession(session: string): MissionRow | null {
   return (open(dbPath()).prepare('select * from mission where session = ?').get(session) as MissionRow | undefined) ?? null

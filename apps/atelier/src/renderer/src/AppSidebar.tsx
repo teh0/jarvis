@@ -1,4 +1,4 @@
-import { Box, Brain, Check, ChevronsUpDown, Factory, FolderPlus, Frame, House, KeyRound, ListTodo, MessagesSquare, Palette, Search, Server, Settings, Rocket } from '@/components/design/icons'
+import { Box, Brain, Check, ChevronsUpDown, FolderPlus, Frame, House, KeyRound, LayoutGrid, ListTodo, Palette, Search, Server, Settings } from '@/components/design/icons'
 import {
   Sidebar,
   SidebarContent,
@@ -33,6 +33,7 @@ export type Page =
   | 'budget'
   | 'system'
   | 'chat'
+  | 'missions'
   | 'tickets'
   | 'releases'
   | 'factory'
@@ -54,12 +55,9 @@ const GLOBAL: Item[] = [
 
 /** The chosen project's work, then the project itself. The entries are the same for every
  *  project — only what they show changes: the rail stays the reference navigation. */
-const WORK: Item[] = [
-  { id: 'chat', label: t('appSidebar.chat'), Icon: MessagesSquare },
-  { id: 'tickets', label: t('appSidebar.tickets'), Icon: ListTodo },
-  { id: 'releases', label: t('appSidebar.releases'), Icon: Rocket },
-  { id: 'factory', label: t('appSidebar.factory'), Icon: Factory },
-]
+// One door for the work (Theo, 2026-10-22): the missions' grid. A mission holds its tickets and its
+// releases; a plain discussion starts from the discussions' « + ».
+const WORK: Item[] = [{ id: 'missions', label: t('appSidebar.missions'), Icon: LayoutGrid }]
 const PROJECT: Item[] = [
   { id: 'foundation', label: t('appSidebar.foundation'), Icon: Box },
   { id: 'memory', label: t('appSidebar.memory'), Icon: Brain },

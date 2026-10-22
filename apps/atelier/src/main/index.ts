@@ -90,6 +90,7 @@ import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView,
   missionOfSession,
+  missionsOf,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1565,13 +1566,28 @@ app.whenReady().then(() => {
    * does right now — works, or asks you something. One that nobody spoke in is
    * left out.
    */
+  /** What a project's discussion does right now: only its open one can work, or wait on a question it left. */
+  const discussionState = (slug: string, session: string, live = new Set(sessions.alive())): DiscussionState => {
+    const key = PROJECT_SESSION_KEY('discussion', slug)
+    if (!live.has(key) || projectSessions.get(key) !== session) return ''
+    if (pendingAsksOf(PROJECT_SESSION_FOLDER_ID('discussion', slug)).length > 0) return 'asks'
+    return chat.isOpen(key) && chat.isBusy(key) ? 'working' : ''
+  }
+  /** A project's missions for its grid, each with what its brain does right now. */
+  ipcMain.handle('mission:list', (_e, project: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p) return []
+    const live = new Set(sessions.alive())
+    return missionsOf(project).map((m) => ({ ...m, state: discussionState(p.slug, m.session, live) }))
+  })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
     const out: { session: string; project: string; title: string; updated_at: string; state: DiscussionState }[] = []
     for (const r of discussionsAll()) {
       const p = declaredProjects().find((x) => x.path === r.project)
       if (!p) continue
-      const key = PROJECT_SESSION_KEY('discussion', p.slug)
+      // A mission is in its grid, not here: one place each.
+      if (missionOfSession(r.session)) continue
       const path = transcript.transcriptPath(r.session)
       if (!path) continue
       let title = ''
@@ -1585,14 +1601,7 @@ app.whenReady().then(() => {
       if (!title) continue
       // Only the project's open discussion can be at work: its session alive, a turn under way or a subagent in
       // the background; a question it left waits on you.
-      const open = live.has(key) && projectSessions.get(key) === r.session
-      const state: DiscussionState = !open
-        ? ''
-        : pendingAsksOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)).length > 0
-          ? 'asks'
-          : chat.isOpen(key) && chat.isBusy(key)
-            ? 'working'
-            : ''
+      const state = discussionState(p.slug, r.session, live)
       out.push({ session: r.session, project: r.project, title, updated_at: updated, state })
     }
     return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))

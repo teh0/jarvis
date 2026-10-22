@@ -112,6 +112,7 @@ import {
   Wallet as CWallet,
   Warning as CWarning,
   WarningAlt as CWarningAlt,
+  Grid as CGrid,
 } from '@carbon/icons-react'
 
 /**
@@ -199,6 +200,7 @@ export const InfoIcon = icon(CInformation)
 export const KeyRound = icon(CPassword)
 export const LayoutDashboard = icon(CDashboard)
 export const Link2 = icon(CLink)
+export const LayoutGrid = icon(CGrid)
 export const ListChecks = icon(CListChecked)
 export const ListFilter = icon(CFilter)
 export const ListTodo = icon(CTaskView)
