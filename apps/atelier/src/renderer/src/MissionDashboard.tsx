@@ -184,14 +184,6 @@ export function MissionDashboard({
             focus={agentFocus}
             working={working}
             asking={asking}
-            filesOpen={!!paneOf(d, 'files')}
-            onToggleFiles={() =>
-              setD((x) => {
-                if (paneOf(x, 'files')) return treeClose(x, 'files')
-                const feed = paneOf(x, 'feed')
-                return feed ? split(x, 'files', feed.id, 'right') : treeOpen(x, 'files')
-              })
-            }
           /></div></div>
     if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
@@ -459,8 +451,6 @@ export function MissionFeed({
   focus = null,
   working = false,
   asking = false,
-  filesOpen = false,
-  onToggleFiles,
 }: {
   mission: MissionView
   events: TrailEvent[]
@@ -470,9 +460,6 @@ export function MissionFeed({
   working?: boolean
   /** a question of the mission waits on you */
   asking?: boolean
-  /** the live files beside it: shown or not, and the button that toggles them */
-  filesOpen?: boolean
-  onToggleFiles?: () => void
 }): React.JSX.Element {
   // Which agent the feed follows ('' for all): picked on its chips, or asked for from the conversation.
   const [only, setOnly] = useState<string>(focus?.id ?? '')
@@ -523,7 +510,16 @@ export function MissionFeed({
     <div className="flex h-full min-h-0 flex-col">
       {/* The agents, one chip each — those at work pulse —: a click follows one (« En direct » folded in here). */}
       {(
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/[0.07] px-3 py-2">
+        // One line that scrolls sideways, never wraps (Theo, 2026-10-22: « du scroll plutôt qu'un retour à la ligne »);
+        // the files' toggle stays put on the right.
+        <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] py-2 pr-3">
+          <div
+            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-3 [scrollbar-width:none]"
+            onWheel={(e) => {
+              // A mouse's wheel scrolls it too, not only a trackpad.
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
+            }}
+          >
           <Chip on={!only} onClick={() => setOnly('')} label={t('mission.feedAll')} />
           <Chip on={only === 'brain'} onClick={() => setOnly('brain')} label={`${t('mission.brain')} · ${asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')}`} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />
           {top.map((r) => (
@@ -535,22 +531,7 @@ export function MissionFeed({
               state={!r.ended_at ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'}
             />
           ))}
-          {/* The files being written, split beside the feed or closed (Theo, 2026-10-22: « dans le header, la
-              possibilité de toggle cette section »). */}
-          {onToggleFiles && (
-            <>
-              <span className="flex-1" />
-              <button
-                type="button"
-                aria-pressed={filesOpen}
-                onClick={onToggleFiles}
-                className={cn('flex h-6 items-center gap-1.5 border px-2 text-note', filesOpen ? 'border-white/25 bg-white/[0.08] text-foreground' : 'border-white/[0.08] text-muted-foreground hover:text-foreground')}
-              >
-                <Pencil className="size-3" />
-                {t('mission.files')}
-              </button>
-            </>
-          )}
+          </div>
         </div>
       )}
     <div
@@ -597,7 +578,7 @@ function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void;
       onClick={onClick}
       title={label}
       className={cn(
-        'flex h-6 max-w-[260px] items-center gap-1.5 border px-2 text-note transition-colors',
+        'flex h-6 max-w-[260px] shrink-0 items-center gap-1.5 border px-2 text-note transition-colors',
         on ? 'border-foreground/40 bg-white/[0.08] text-foreground' : 'border-white/[0.1] text-muted-foreground hover:text-foreground',
         state === 'active' && 'pouls-interne',
       )}
