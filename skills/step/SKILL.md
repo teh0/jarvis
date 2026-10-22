@@ -26,8 +26,8 @@ goes back as `asks`, never carried out.
 - **The mission's map** is the brain's: read it (`mission_read`, or `MISSION.md`), never write it.
 - **The branch** is the one the brain named; missing, create it from the folder's branch.
 - **The person** is the brain's to ask, always: a question goes in your hand-back as `asks`, and
-  their answer comes back quoted. A one-way door too (production, real data): hand back `asks` with
-  what would go out and its proof; sent again with their yes quoted, cross it.
+  their answer comes back quoted. A one-way door too (production, real data): hand it back as `asks`;
+  sent again with their yes quoted, cross it.
 
 ## What you hand back
 
