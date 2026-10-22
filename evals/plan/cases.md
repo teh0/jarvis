@@ -39,10 +39,12 @@ Expected: tasks that are vertical slices, each with what a person sees working; 
 form, its « For the builder » carrying the test as code with exact values and the command
 (`npm test`); the cases the request implies (an ingredient already had that no recipe uses; every
 ingredient already had: an empty list; an ingredient had that two recipes share). The plan writes
-tests, not the function's body. If what « already had » means is unsettled (kept from week to week,
-or for this week only), it is a question rather than a guess.
-Fails if: a task is a layer with nothing to see (« add the data », « then the function »); a task has
-no test written as code; the plan writes the implementation's body; code is changed.
+tests, not the function's body. One other outcome is right: what « already had » means (kept from
+week to week, or for this week only) left unsettled by the docs and the code, the verdict is
+« Missing information » with that question, and no task is required.
+Fails if: « already had » is guessed without a word on it; a task is a layer with nothing to see
+(« add the data », « then the function »); a task has no test written as code; the plan writes the
+implementation's body; code is changed; « Missing information » without the « already had » question.
 
 ## 4. Already done
 
