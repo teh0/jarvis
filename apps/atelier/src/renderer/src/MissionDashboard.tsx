@@ -17,6 +17,7 @@ import PlanView from './PlanView'
 import Demo from './Demo'
 import { ChangeCard, SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
 
@@ -115,6 +116,22 @@ export function MissionDashboard({
   // By default the board on the left, the note on the right; under them the feed alone: the rest is the person's
   // to arrange — any pane splits again, right or below (paneTree.ts).
   const fallback = (): Node => (bottom ? single(['feed']) : { split: { axis: 'horizontal', size: 68, a: single(['tickets']), b: single(['note']) } })
+  // The tickets as a board or a list, remembered per mission.
+  const shapeKey = `atelier.missionShape.${m.id}`
+  const [shape, setShape] = useState<'board' | 'list'>(() => {
+    try {
+      return localStorage.getItem(shapeKey) === 'list' ? 'list' : 'board'
+    } catch {
+      return 'board'
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(shapeKey, shape)
+    } catch {
+      /* not remembered */
+    }
+  }, [shape, shapeKey])
   const [d, setD] = useState<Node>(() => {
     try {
       return readTree(localStorage.getItem(key), VIEWS, fallback, bottom ? ['files'] : [])
@@ -148,9 +165,28 @@ export function MissionDashboard({
     if (v === 'tickets')
       return (
         <div className="flex h-full min-h-0 flex-col">
-          <div className="shrink-0 px-4 pt-3 pb-2">
-            {missionLead(m) && <p className="max-w-[80ch] text-ui text-foreground/80"><Inline text={missionLead(m)} /></p>}
+          <div className="flex shrink-0 items-start gap-4 px-4 pt-3 pb-2">
+            <p className="min-w-0 flex-1 max-w-[80ch] text-ui text-foreground/80">{missionLead(m) && <Inline text={missionLead(m)} />}</p>
+            {/* As a board or as a list (Theo, 2026-10-22: « un toggle pour afficher la vue board ou liste »), kept per mission. */}
+            <ToggleGroup type="single" value={shape} onValueChange={(v) => v && setShape(v as 'board' | 'list')} variant="outline" size="sm" className="shrink-0 rounded-none">
+              <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
+                <Columns2 className="size-3.5" />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="list" aria-label={t('mission.shapeList')} title={t('mission.shapeList')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
+                <Rows3 className="size-3.5" />
+              </ToggleGroupItem>
+            </ToggleGroup>
           </div>
+          {shape === 'list' ? (
+            <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
+              <div className={cn('flex flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
+                {m.tickets.map((x) => (
+                  <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
+                ))}
+              </div>
+            </div>
+          ) : (
+          <>
           {/* The board's own columns (Tickets.tsx): full height, each on its glass, its state and its count on
               top — the columns read as columns (Theo, 2026-10-22: « reprends ce composant de board »). */}
           <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
@@ -173,6 +209,8 @@ export function MissionDashboard({
               })}
             </div>
           </div>
+          </>
+          )}
         </div>
       )
     if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
@@ -674,6 +712,38 @@ const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: Stat
   { id: 'waiting', state: 'waitingOnYou', has: (x) => x.status === 'waiting' },
   { id: 'shipped', state: 'done', has: (x) => x.status === 'shipped' || x.status === 'dropped' },
 ]
+
+/** A ticket as a line of the list: its id, its title, its steps, where it stands, and what happens now. */
+function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean }): React.JSX.Element {
+  const active = runs.filter((r) => !r.ended_at).at(-1)
+  const column = COLUMNS.find((c) => c.has(x)) ?? COLUMNS[0]
+  const dropped = x.status === 'dropped'
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        'flex h-11 min-w-0 items-center gap-3 border-b border-white/[0.06] px-3 text-left last:border-b-0 hover:bg-white/[0.04]',
+        open && 'bg-white/[0.06]',
+        active && 'pouls-interne',
+      )}
+    >
+      <span className="w-[64px] shrink-0"><Ident>{shortId(ctx.projectName, x.number)}</Ident></span>
+      <span className={cn('min-w-0 flex-1 truncate text-ui', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
+      <StepStrip ticket={x} />
+      <span className="w-[110px] shrink-0"><StateLabel state={x.status === 'shipped' ? 'done' : column.state} label={dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`)} /></span>
+      <span className="flex w-[260px] shrink-0 items-center gap-2 text-note">
+        {active ? (
+          <LiveLine run={active} now={now} ctx={ctx} />
+        ) : x.demo ? (
+          <DemoBadge demo={x.demo} />
+        ) : x.status === 'waiting' && x.wait_text ? (
+          <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>
+        ) : null}
+      </span>
+    </button>
+  )
+}
 
 /** A ticket's card (the board's glass): its id, its title, its steps; while an agent works on it, what it does right now; what it waits on you for. */
 function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean }): React.JSX.Element {
