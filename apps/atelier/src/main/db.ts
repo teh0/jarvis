@@ -1371,8 +1371,7 @@ export function runsOfMission(mission: string): RunRow[] {
 
 /** A mission's tickets, in their order. */
 export function ticketsOfMission(mission: string): TicketRow[] {
-  const rows = open(dbPath()).prepare('select * from ticket where mission = ? order by position').all(mission) as unknown as Omit<TicketRow, 'prs'>[]
-  return rows.map((r) => ({ ...r, prs: [] }))
+  return withPrs(open(dbPath()).prepare('select * from ticket where mission = ? order by position').all(mission) as unknown as Omit<TicketRow, 'prs'>[])
 }
 
 /** A project's missions, the most recent first. */

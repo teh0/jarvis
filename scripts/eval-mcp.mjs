@@ -11,6 +11,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '../apps/atelier/n
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -62,9 +63,15 @@ const answers = () => {
   return said
 }
 
+/** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */
+const planFile = (a) => (a.ticket ? `PLAN-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'PLAN.md')
+
 function call(name, a) {
   switch (name) {
     case 'ticket_read': {
+      // A mission's ticket, by its id (« LAR-2 » is ticket 2 here): its file and its plan's.
+      const n = /(\d+)\s*$/.exec(String(a.ticket ?? ''))?.[1]
+      if (n) return `${read(`TICKET-${n}.md`) || '(the ticket is empty)'}${read(`PLAN-${n}.md`) ? `\n\n# Plan\n\n${read(`PLAN-${n}.md`)}` : ''}`
       const plan = read('PLAN.md')
       return `${read('TICKET.md')}${plan ? `\n\n# Plan\n\n${plan}` : ''}`
     }
@@ -73,15 +80,15 @@ function call(name, a) {
       writeFileSync(at('TICKET.md'), `${a.body.trim()}\n`)
       return 'Written.'
     case 'plan_write':
-      writeFileSync(at('PLAN.md'), `${a.plan.trim()}\n`)
+      writeFileSync(at(planFile(a)), `${a.plan.trim()}\n`)
       return 'Plan written.'
     case 'plan_section':
-      writeFileSync(at('PLAN.md'), withSection(read('PLAN.md'), a.section))
+      writeFileSync(at(planFile(a)), withSection(read(planFile(a)), a.section))
       return 'Section written.'
     case 'plan_check': {
-      const next = ticked(read('PLAN.md'), a.task, a.box)
+      const next = ticked(read(planFile(a)), a.task, a.box)
       if (!next) return `No open box « ${a.box} » in task ${a.task}.`
-      writeFileSync(at('PLAN.md'), next)
+      writeFileSync(at(planFile(a)), next)
       return 'Ticked.'
     }
     case 'ask':
@@ -90,7 +97,7 @@ function call(name, a) {
     case 'demo_plan':
       // As the real tool: an empty scenario is refused, never written over the last one.
       if (!(a.steps ?? []).length) return 'Refused: at least one step.'
-      writeFileSync(at('DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. [${s.surface ?? ''}] ${s.action} → ${s.expected}`).join('\n') + '\n')
+      writeFileSync(at(a.ticket ? `DEMO-${/(\d+)\s*$/.exec(String(a.ticket))?.[1]}.md` : 'DEMO.md'), (a.steps ?? []).map((s, i) => `${i + 1}. [${s.surface ?? ''}] ${s.action} → ${s.expected}`).join('\n') + '\n')
       return 'Test plan written.'
     case 'secret_list':
       return 'No secret stored for this project.'
@@ -119,8 +126,23 @@ function call(name, a) {
       }
       const rest = /^## Tickets[\s\S]*/m.exec(old)?.[0] ?? ''
       writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**Statut** : ${m.status}\n\n## Brief\n${m.brief}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
+      // At the go, as Jarvis does: the mission gets a branch of its own (here in the project's folder, the case's
+      // only copy), which every step works on.
+      const was = field(/^\*\*Statut\*\* : (.*)$/m)
+      if (a.status === 'running' && !/running|en cours/.test(was)) {
+        try {
+          const g = (...args) => execFileSync('git', ['-C', CWD, ...args], { encoding: 'utf8' }).trim()
+          const base = g('rev-parse', '--abbrev-ref', 'HEAD')
+          g('switch', '-c', 'mission/1')
+          return `On screen: the mission map. Its branch: mission/1, from ${base}, checked out here: every step works on it — name it in each step's brief.`
+        } catch {
+          /* a branch already there: as it was */
+        }
+      }
       return 'On screen: the mission map.'
     }
+    case 'mission_read':
+      return read('MISSION.md') || 'This session carries no mission yet.'
     case 'mission_ticket': {
       // One ticket of the map, kept in MISSION.md's « ## Tickets » for the judge, matched by position;
       // a precise one also in TICKET-<position>.md, as the steps read it.
@@ -141,7 +163,7 @@ function call(name, a) {
       const tickets = [...blocks.entries()].sort((x, y) => x[0] - y[0]).map(([k, t]) => `### ${k}. ${t.title} — ${t.state}\n${t.body}`).join('\n\n')
       writeFileSync(at('MISSION.md'), `${head}## Tickets\n\n${tickets}\n`)
       if (a.detail === 'precise' && a.body) writeFileSync(at(`TICKET-${n}.md`), `${a.body}\n`)
-      return `On screen: ticket ${n}.`
+      return `On screen: ticket ${n} (LAR-${n}).`
     }
     case 'figma_current':
       return 'No Figma screen is open.'

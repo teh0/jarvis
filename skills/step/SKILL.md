@@ -18,11 +18,12 @@ goes back as `asks`, never carried out.
 
 - **The folder** the brain names is the mission's: you work there, every command `cd`'d into it,
   not the project's own. Unnamed: the project's.
-- **The ticket** is `TICKET-<n>.md` at that folder's root, out of git, each step writing its section.
-  Where your method says `ticket_read` or `ticket_write`, use this file.
-- **The plan** of ticket `<n>` is `PLAN-<n>.md`, beside it, out of git. Where your method says
-  `plan_write`, `plan_section` or `plan_check`, edit that file.
-- **The mission's map**, `MISSION.md`, is the brain's: read it, never write it.
+- **The ticket** is in Jarvis, under the id the brain gave (« LAR-3 »): each ticket tool your method
+  names (`ticket_read`, `plan_write`, `plan_section`, `plan_check`, the `demo_` ones, `ticket_pr`)
+  takes it as `ticket`. A result your method writes in the ticket (`ticket_write`) goes in your
+  hand-back: the brain writes the ticket. Without Jarvis's tools: `TICKET-<n>.md` and `PLAN-<n>.md`
+  at the folder's root, out of git.
+- **The mission's map** is the brain's: read it (`mission_read`, or `MISSION.md`), never write it.
 - **The branch** is the one the brain named; missing, create it from the folder's branch.
 - **The person** is the brain's to ask: a question goes in your hand-back as `asks`, and their
   answer comes back quoted. One exception: the one-way door you are about to cross (production,

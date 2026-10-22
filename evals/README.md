@@ -53,4 +53,4 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
 | `factory` (avec les outils Jarvis, fixtures `brew` et `brew-running`) | 5/5 | 0/4 (sans le skill : pas de carte, pas de fusion, une 3e tentative, rien de commité) ; le cas 5 (ticket muet renvoyé avec un message) ne départage pas encore | 2026-10-18 |
 | `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
-| `mission` (avec les outils Jarvis, fixture `larder-mission`) | 8/8 | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
+| `mission` (avec les outils Jarvis, fixture `larder-mission`) | 9/9 | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |

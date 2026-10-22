@@ -52,16 +52,16 @@ const titleOf = (body) => {
   return l.startsWith('# ') ? l.slice(2).trim() : ''
 }
 
-const readTicket = () =>
+const readTicket = (id = TICKET) =>
   db
     .prepare(
       'select title, body, plan, phase, type, origin from ticket where id = ?',
     )
-    .get(TICKET) ?? null
+    .get(id) ?? null
 
 /** The ticket as it reads: its request, then its plan. */
-function renderTicket() {
-  const t = readTicket()
+function renderTicket(id = TICKET) {
+  const t = readTicket(id)
   if (!t) return "This ticket doesn't exist."
   /* The plan lives apart from the request (its own tab), but whoever reads the
      ticket reads both: the request first, then the plan. */
@@ -750,7 +750,7 @@ const TOOLS = [
     name: 'ticket_read',
     description:
       "Read the ticket: its type (bug or feature) on the first line, its body as it was validated, its plan, and the PATH ON DISK of its attachments — which you open with Read, because a screenshot is part of the request. Do this before anything else.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    inputSchema: { type: 'object', properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" } }, additionalProperties: false },
   },
   {
     name: 'ticket_write',
@@ -787,6 +787,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
         task: { type: 'string', description: 'the task number, e.g. 3' },
         box: { type: 'string', description: "the box's first words, e.g. Sans recette utilisée" },
         note: { type: 'string', description: 'optional: the proof in a few words' },
@@ -801,7 +802,7 @@ const TOOLS = [
       "Write ONE part of the plan as soon as it's settled, so the person watches the plan grow: its whole Markdown, heading line first — \"## Where it happens\" (or the plan's own heading in the ticket's language), or one task \"### Task 2: …\". A part already there with that heading (or that task number) is replaced, the rest kept; a new one is added at the end, a task after the last task. plan_write is for the whole plan at once.",
     inputSchema: {
       type: 'object',
-      properties: { section: { type: 'string', description: 'the part, heading line first (## for a part, ### for a task)' } },
+      properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" }, section: { type: 'string', description: 'the part, heading line first (## for a part, ### for a task)' } },
       required: ['section'],
       additionalProperties: false,
     },
@@ -812,7 +813,7 @@ const TOOLS = [
       "Write the ticket's WHOLE plan, in its own place (Jarvis's Plan tab), never in the ticket: where it happens, the choices settled, \"Done when\", the proof, what's out of scope, the tasks with their boxes. ticket_read returns it under the ticket, after \"# Plan\". To tick boxes, rewrite the whole plan with the boxes ticked.",
     inputSchema: {
       type: 'object',
-      properties: { plan: { type: 'string', description: 'the whole plan, in Markdown, without the "Plan" heading' } },
+      properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" }, plan: { type: 'string', description: 'the whole plan, in Markdown, without the "Plan" heading' } },
       required: ['plan'],
       additionalProperties: false,
     },
@@ -892,6 +893,12 @@ const TOOLS = [
       },
       additionalProperties: false,
     },
+  },
+  {
+    name: 'mission_read',
+    description:
+      "Read this mission's map as Jarvis keeps it: its brief, status, folder and branch, decisions, what was learned, and each ticket — its id, state and step, its text, whether it has a plan, each step's outcome so far, its PRs. Call it when you start or are woken, before deciding anything.",
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'mission_ticket',
@@ -1220,7 +1227,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_write', 'mission_ticket',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1236,6 +1243,8 @@ const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
 /** The tools that work on THE ticket or THE release this session is attached to. */
 const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
+/** The ones a mission's steps use too, naming the mission's ticket: the brain's session carries none of its own. */
+const MISSION_TICKET_TOOLS = ['ticket_read', 'plan_write', 'plan_section', 'plan_check', 'demo_plan', 'demo_step', 'demo_summary']
 const RELEASE_BOUND = ['release_read', 'release_progress', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
@@ -1245,9 +1254,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
     return textResult(`Tool reserved for another session than yours: ${name}.`, true)
-  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket) && !(name.startsWith('demo_') && missionTicketOf(a.ticket)))
+  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket) && !(MISSION_TICKET_TOOLS.includes(name) && missionTicketOf(a.ticket)))
     return textResult(
-      name.startsWith('demo_') && SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
+      MISSION_TICKET_TOOLS.includes(name) && SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
         ? `${name} needs the mission's ticket: pass \`ticket\`, its id as the brain gave it (« LAR-3 »).`
         : `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
       true,
@@ -1256,6 +1265,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return textResult(`${name} works on the release this session ships, and this session ships none.`, true)
   switch (name) {
     case 'ticket_read': {
+      // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
+      const mt = missionTicketOf(a.ticket)
+      if (mt) return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}`)
       /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
@@ -1311,16 +1323,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'plan_section': {
+      const T = missionTicketOf(a.ticket)?.id ?? TICKET
       const section = String(a.section ?? '').replace(/\r\n?/g, '\n').trim()
       const head = /^(#{2,3})\s+(.+)$/.exec(section.split('\n')[0] ?? '')
       if (!head) return textResult('Refused: the part starts with its heading, "## …" or "### Task N: …".', true)
-      const plan = mergeSection(String(db.prepare('select plan from ticket where id = ?').get(TICKET)?.plan ?? ''), section)
-      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
+      const plan = mergeSection(String(db.prepare('select plan from ticket where id = ?').get(T)?.plan ?? ''), section)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), T)
       return textResult(`« ${head[2].trim()} » is in the plan.`)
     }
 
     case 'plan_check': {
-      const plan = String(db.prepare('select plan from ticket where id = ?').get(TICKET)?.plan ?? '')
+      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const plan = String(db.prepare('select plan from ticket where id = ?').get(T)?.plan ?? '')
       if (!plan.trim()) return textResult('No plan yet: plan_write writes it.', true)
       const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*_`]/g, '').trim().toLowerCase()
       const n = String(a.task ?? '').trim().replace(/^\D*/, '')
@@ -1339,15 +1353,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (/^\s*- \[[xX]\]/.test(lines[i])) return textResult('Already ticked.')
       const note = String(a.note ?? '').trim()
       lines[i] = lines[i].replace('- [ ]', '- [x]').replace(/\s*:\s*$/, '') + (note ? ` : ${note}` : '')
-      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(lines.join('\n'), now(), TICKET)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(lines.join('\n'), now(), T)
       const left = lines.slice(heading, end).filter((l) => /^\s*- \[ \]/.test(l)).length
       return textResult(left ? `Ticked. ${left} box(es) left in task ${n}.` : `Ticked. Task ${n} has every box ticked.`)
     }
 
     case 'plan_write': {
+      const T = missionTicketOf(a.ticket)?.id ?? TICKET
       const plan = String(a.plan ?? '').trim()
       if (!plan) return textResult('Refused: the plan is empty.', true)
-      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), TICKET)
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), T)
       return textResult('Plan written.')
     }
 
@@ -1558,6 +1573,31 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (a.status === 'done' && !row.done_at) db.prepare('update mission set done_at = ? where id = ?').run(at, row.id)
       const folderNow = db.prepare('select folder from mission where id = ?').get(row.id)?.folder
       return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.${folderNote || (folderNow ? ` Its folder: ${folderNow}.` : '')}`)
+    }
+
+    case 'mission_read': {
+      const m = SESSION ? db.prepare('select * from mission where session = ?').get(SESSION) : null
+      if (!m) return textResult("This session carries no mission yet: mission_write starts one when the person turns the discussion into a mission.", true)
+      const tickets = db.prepare('select * from ticket where mission = ? order by position').all(m.id)
+      const runs = db.prepare("select * from run where mission = ? and parent = '' and ended_at is not null order by started_at").all(m.id)
+      const out = [`# Mission: ${m.title}`, '', `Status: ${m.status}${m.folder ? ` · folder: ${m.folder} · branch: ${m.branch}` : ''}`]
+      if (m.brief || m.goal) out.push('', '## Brief', m.brief || m.goal)
+      if (m.decisions) out.push('', '## Decisions', m.decisions)
+      if (m.learned) out.push('', '## Learned', m.learned)
+      out.push('', '## Tickets')
+      if (tickets.length === 0) out.push('(none yet)')
+      for (const x of tickets) {
+        const state = [x.detail, x.status, x.step && `step: ${x.step}`, x.status === 'waiting' && x.wait_text && `waits: ${x.wait_text}`, x.status === 'dropped' && x.drop_reason && `why: ${x.drop_reason}`].filter(Boolean).join(' · ')
+        out.push('', `### ${x.position}. ${displayIdOf(x)} — ${x.title} (${state})`, x.body?.trim() || '(no text yet)')
+        if (x.plan?.trim()) {
+          const boxes = x.plan.match(/^\s*[-*] \[[ xX]\]/gm) ?? []
+          out.push(`Plan: written, ${boxes.filter((b) => /\[[xX]\]/.test(b)).length}/${boxes.length} boxes ticked (ticket_read with this ticket shows it).`)
+        }
+        for (const r of runs.filter((r) => r.ticket === x.id))
+          out.push(`- ${r.step || r.agent}: ${r.outcome || 'ended'}${r.summary ? ` — ${r.summary.split('\n').find((l) => l.trim())?.trim().slice(0, 200)}` : ''}`)
+        for (const pr of prsOf(x.id)) out.push(`- PR: ${pr.url} (${pr.state || 'open'})`)
+      }
+      return textResult(out.join('\n'))
     }
 
     case 'mission_ticket': {

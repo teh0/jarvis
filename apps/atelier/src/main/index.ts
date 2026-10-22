@@ -1775,14 +1775,6 @@ app.whenReady().then(() => {
   }
   /** Where a mission works, for its header: the folder's branch and how many files wait uncommitted. */
   /** A ticket's own file in the mission's folder (its plan, its test scenario), written by its step's agent (skills/step). */
-  ipcMain.handle('mission:file', (_e, cwd: string, name: string) => {
-    if (!cwd || !/^(TICKET|PLAN|DEMO)-\d+\.md$/.test(name)) return ''
-    try {
-      return readFileSync(join(cwd, name), 'utf8')
-    } catch {
-      return ''
-    }
-  })
   ipcMain.handle('mission:where', async (_e, cwd: string) => {
     const s = cwd ? await repo.state(cwd) : null
     return s ? { branch: s.branch, uncommitted: s.changes.length, ahead: s.ahead } : null

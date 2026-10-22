@@ -32,13 +32,13 @@ the mission on disk, in its map, so a fresh session can take your place.
 **Write the brief first**, then keep it true: a decision that moves the scope rewrites it whole.
 
 Cut the work into tickets, each a slice a person can see working on its own, in the order they
-build on each other. **Only the first is written in full**, in its own file `TICKET-<n>.md` (with
-[ticket.md](ticket.md)); the others are one or two lines, marked « en gros »: what the
+build on each other. **Only the first is written in full** (with [ticket.md](ticket.md)); the others are one or two lines, marked « en gros »: what the
 first teaches will change them. Mark where a release falls (« livraison après le 2 : le 3 appelle
 cette API en prod »), from `.jarvis/release.md` and what depends on what.
 
-With Jarvis's tools, the map is `mission_write` and each ticket `mission_ticket`: the person sees
-them beside the conversation. Without them, `MISSION.md` and `TICKET-<n>.md`. In their language:
+With Jarvis's tools, the map is `mission_write` and each ticket `mission_ticket`, whose id (« LAR-3 »)
+is what its steps get; `mission_read` reads it all back. The person sees them beside the
+conversation. Without them, `MISSION.md` and `TICKET-<n>.md`. In their language:
 
 ```markdown
 # Mission : <title>
@@ -74,7 +74,7 @@ test, the merge, production): only then is a ticket « livré ». Skip one that 
    waits on the person.
 2. **Send** the step's agent — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
    `foundation-updater` once a ticket taught something durable — with pointers, never pasted
-   history: « Ticket 2: `TICKET-2.md`. Branch: `feat/servings`. » It hands back its status, proof
+   history: « Ticket 2: LAR-5. Branch: `feat/servings`. » It hands back its status, proof
    and what it learned. A fact you need yourself: the `investigator`.
    An `asks` you can settle goes back with your ruling; one only the person can, ask them and
    send it again with their words quoted. Never do the step yourself.
@@ -86,7 +86,7 @@ Done when its last step is in the map.
 ## 3. Between two tickets
 
 Before the next ticket starts, read what the last one learned and re-cut: write it under
-« Appris », write the next ticket in full in its file (with [ticket.md](ticket.md)), adjust or drop
+« Appris », write the next ticket in full (with [ticket.md](ticket.md)), adjust or drop
 the later ones (dropped stays, struck, with why). Done when the next ticket is « précis » and no later one
 contradicts what was learned.
 
