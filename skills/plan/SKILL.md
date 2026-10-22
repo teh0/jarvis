@@ -18,9 +18,9 @@ The ticket and every image in it, the project's entry docs (`AGENTS.md`, what it
 `.jarvis/glossary.md`: name the ticket's domain, and everything in the plan with its words (a word
 it lacks: `domain-modeling`; a new module or seam: `codebase-design`). Find where it happens — the
 screen, the module, the function — searching by concept, not the request's wording. Check it isn't
-already done (the code, recent commits). A ticket born from a discussion may carry « What we found »:
-facts already looked up, each with where. Check each one there, one read, and go on from « Still
-open »; don't search again for what it located.
+already done (the code, recent commits). A ticket written in full (`mission`'s ticket.md) carries what was found,
+facts already looked up, each with where. Check each one there, one read, and go on from what it
+leaves open; don't search again for what it located.
 
 ## 2. A bug fails first
 
@@ -50,8 +50,8 @@ Then the verdict, with its reason in one line:
 - **Ready for the AI** — everything above is settled.
 - **Missing information** — questions to the person, in their words, one per line, each answerable
   in a sentence. What you established stays written. A point the ticket lists as still open about
-  what a user sees is one of these questions, even when the ticket says « the plan settles it »; so
-  is building beside a mechanism the product already has instead of on it.
+  what a user sees, that neither the product docs nor the code settles, is one of these questions;
+  so is building beside a mechanism the product already has instead of on it.
 - **Not for the AI** — a product judgement, an outside access, a test only a human can run.
 - **Already done** — where it lives, or the commit.
 
@@ -93,11 +93,11 @@ and the code; each step lets the builder write one reasonable thing.
 
 ## Handing back
 
-Inside a ticket session, write each part with `plan_section` as soon as it's settled, in this
-order — where it happens, done when and out of scope, the verdict, then each task (same heading
-replaces) — never before: the screen shows thinking done, not thinking aloud. The verdict also goes
-in the ticket with `ticket_write`. Without those tools, your final message is the brief, the verdict
-and the tasks.
+With Jarvis's tools, write each part with `plan_section` as soon as it's settled, in this order —
+where it happens, done when and out of scope, the verdict, then each task (same heading replaces) —
+never before: the screen shows thinking done, not thinking aloud. The verdict goes in your
+hand-back; « Missing information » is handed back as `asks`, its questions word for word. Without
+those tools, your final message is the brief, the verdict and the tasks.
 
 ## What you'll tell yourself
 
