@@ -1946,7 +1946,7 @@
       "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans une fenêtre à droite.",
       "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct.",
       "note": "Ce que le cerveau a décidé et appris, au fil de la mission, la plus récente en haut.",
-      "feed": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, en direct."
+      "feed": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, en direct. Choisis un agent pour ne suivre que lui."
     },
     "splitRight": "Scinder à droite",
     "splitBottom": "Scinder en bas",
@@ -1968,7 +1968,9 @@
     "feedEmpty": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, s'affichera ici en direct.",
     "feedEdit": "modifie",
     "feedRunning": "En cours…",
-    "feedNoOutput": "Aucune sortie."
+    "feedNoOutput": "Aucune sortie.",
+    "feedAll": "Tous",
+    "back": "Retour aux missions"
   },
   "missions": {
     "title": "Missions",

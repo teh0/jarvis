@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Bot, Columns2, FileText, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
+import { Columns2, FileText, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -69,7 +69,7 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
 }
 
 /** The mission's centre views: every one can be arranged, none closed for good. */
-const VIEWS = ['tickets', 'live', 'note', 'feed']
+const VIEWS = ['tickets', 'note', 'feed']
 
 /**
  * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
@@ -106,7 +106,7 @@ export function MissionDashboard({
   // By default the board and « En direct » on the left, the note and the feed on the right: the rest is the
   // person's to arrange — any pane splits again, right or below (paneTree.ts).
   const fallback = (): Node => ({
-    split: { axis: 'horizontal', size: 62, a: single(['tickets', 'live'], m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets'), b: single(['note', 'feed']) },
+    split: { axis: 'horizontal', size: 62, a: single(['tickets']), b: single(['feed', 'note'], m.runs.some((r) => !r.ended_at) ? 'feed' : 'note') },
   })
   const [d, setD] = useState<Node>(() => {
     try {
@@ -125,15 +125,14 @@ export function MissionDashboard({
   const [focus, setFocus] = useState<string>(() => panes(d)[0].id)
   const [dragging, setDragging] = useState(false)
   useEffect(() => {
-    if (agentFocus) setD((x) => treeOpen(x, 'live'))
+    if (agentFocus) setD((x) => treeOpen(x, 'feed'))
   }, [agentFocus?.n])
   const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
   const def = (v: View): ViewDef => {
     const x = ticketOf(v)
     if (x) return { id: v, name: `${shortId(ctx.projectName, x.number)} ${x.title}`, Icon: FileText, category: 'document' }
-    if (v === 'live') return { id: v, name: t('mission.tab.live'), Icon: Bot, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
     if (v === 'note') return { id: v, name: t('mission.note'), Icon: ListChecks, category: 'document' }
-    if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool' }
+    if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
     return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
   const all: ViewDef[] = VIEWS.map(def)
@@ -169,9 +168,8 @@ export function MissionDashboard({
           </div>
         </div>
       )
-    if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} focus={agentFocus} />
     if (v === 'note') return <div className="h-full overflow-y-auto"><Intro text={t('mission.intro.note')} pad /><NoteTimeline mission={m} /></div>
-    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed mission={m} events={events} cwd={ctx.cwd} /></div></div>
+    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed mission={m} events={events} cwd={ctx.cwd} focus={agentFocus} working={working} asking={asking} /></div></div>
     return null
   }
   const menu = (v: View): MenuEntry[][] => {
@@ -391,13 +389,45 @@ function TicketRelease({ ticket: x, runs, ctx }: { ticket: TicketRow; runs: RunR
  * one line each as it lands, the newest at the bottom; the view follows unless you scrolled up to read.
  * From the hooks (main/trail.ts): facts, never what anyone says.
  */
-export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
+export function MissionFeed({
+  mission: m,
+  events,
+  cwd,
+  focus = null,
+  working = false,
+  asking = false,
+}: {
+  mission: MissionView
+  events: TrailEvent[]
+  cwd: string
+  focus?: { id: string; n: number } | null
+  /** the brain's turn runs */
+  working?: boolean
+  /** a question of the mission waits on you */
+  asking?: boolean
+}): React.JSX.Element {
+  // Which agent the feed follows ('' for all): picked on its chips, or asked for from the conversation.
+  const [only, setOnly] = useState<string>(focus?.id ?? '')
+  useEffect(() => {
+    if (focus) setOnly(focus.id)
+  }, [focus?.n])
+  // An agent and the agents it started (an implementer and its builders).
+  const family = (id: string): Set<string> => {
+    const out = new Set([id])
+    for (let grew = true; grew; ) {
+      grew = false
+      for (const r of m.runs) if (r.parent && out.has(r.parent) && !out.has(r.id)) (out.add(r.id), (grew = true))
+    }
+    return out
+  }
+  const kept = only && only !== 'brain' ? family(only) : null
   // A command arrives twice, at its start and at its end: its line is its last word.
   const lines: TrailEvent[] = []
   const byId = new Map<string, number>()
   for (const e of events) {
     if (e.session && e.session !== m.session) continue
     if (e.kind === 'read') continue
+    if (only === 'brain' ? !!e.call : kept && !kept.has(e.call)) continue
     if (e.kind === 'command' && e.id) {
       const k = byId.get(e.id)
       if (k !== undefined) {
@@ -417,7 +447,25 @@ export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView;
   }, [lines.length, lines.at(-1)?.state])
   const [open, setOpen] = useState<string | null>(null)
   const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
+  const top = m.runs.filter((r) => !r.parent)
   return (
+    <div className="flex h-full min-h-0 flex-col">
+      {/* The agents, one chip each — those at work pulse —: a click follows one (« En direct » folded in here). */}
+      {(
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b border-white/[0.07] px-3 py-2">
+          <Chip on={!only} onClick={() => setOnly('')} label={t('mission.feedAll')} />
+          <Chip on={only === 'brain'} onClick={() => setOnly('brain')} label={`${t('mission.brain')} · ${asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')}`} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />
+          {top.map((r) => (
+            <Chip
+              key={r.id}
+              on={only === r.id}
+              onClick={() => setOnly(r.id)}
+              label={`${r.agent}${r.description ? ` · ${r.description}` : ''}`}
+              state={!r.ended_at ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'}
+            />
+          ))}
+        </div>
+      )}
     <div
       ref={box}
       onScroll={(e) => {
@@ -449,6 +497,26 @@ export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView;
         )
       })}
     </div>
+    </div>
+  )
+}
+
+/** An agent's chip at the top of the feed: its state, its name and task; the one followed lit. */
+function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void; label: string; state?: StateName }): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      className={cn(
+        'flex h-6 max-w-[260px] items-center gap-1.5 border px-2 text-note transition-colors',
+        on ? 'border-foreground/40 bg-white/[0.08] text-foreground' : 'border-white/[0.1] text-muted-foreground hover:text-foreground',
+        state === 'active' && 'pouls-interne',
+      )}
+    >
+      {state && <StateIcon state={state} size={10} muted={state === 'done' || state === 'stopped'} />}
+      <span className="truncate">{label}</span>
+    </button>
   )
 }
 
@@ -507,105 +575,6 @@ function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): Reac
 /** The line a view opens on: what it is for, for whoever discovers it. */
 function Intro({ text, pad = false }: { text: string; /** in a view with no padding of its own */ pad?: boolean }): React.JSX.Element {
   return <p className={cn('text-note text-muted-foreground', pad ? 'shrink-0 px-5 pt-4 pb-1' : 'mb-4')}>{text}</p>
-}
-
-/**
- * « En direct » (Theo, 2026-10-22: « une vue des agents qui sont en train de tourner, sous forme de
- * graph »): only what runs now — the brain, the agents it started, theirs —, each node with its ticket,
- * its step, what it does this instant and since when; under it, the chosen agent's work as it goes.
- */
-function Live({ mission: m, working, asking, now, ctx, focus = null }: { mission: MissionView; working: boolean; asking: boolean; now: number; ctx: Ctx; focus?: { id: string; n: number } | null }): React.JSX.Element {
-  const running = m.runs.filter((r) => !r.ended_at)
-  const [chosen, setChosen] = useState<string | null>(focus?.id ?? null)
-  useEffect(() => {
-    if (focus) setChosen(focus.id)
-  }, [focus?.n])
-  // The one chosen — running, or done and asked for from the conversation —, else the latest still running.
-  const shown = m.runs.find((r) => r.id === chosen) ?? running.at(-1) ?? null
-  const top = running.filter((r) => !r.parent || !running.some((p) => p.id === r.parent))
-  const ticketOf = (r: RunRow): TicketRow | undefined => m.tickets.find((x) => x.id === r.ticket)
-  return (
-    <section className="flex h-full min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 flex-col gap-4 border-b border-white/[0.07] px-6 py-5">
-        <span className="text-note text-muted-foreground">{t('mission.intro.live')}</span>
-        <div className="flex min-w-0 items-start gap-0 overflow-x-auto pb-1">
-          <Node title={t('mission.brain')} sub={asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />
-          {top.length > 0 && (
-            <div className="flex flex-col gap-2">
-              {top.map((r) => (
-                <div key={r.id} className="flex items-start">
-                  <Edge />
-                  <AgentNode run={r} ticket={ticketOf(r)} now={now} ctx={ctx} picked={shown?.id === r.id} onPick={() => setChosen(r.id)} />
-                  {running.some((k) => k.parent === r.id) && (
-                    <div className="flex flex-col gap-2">
-                      {running
-                        .filter((k) => k.parent === r.id)
-                        .map((k) => (
-                          <div key={k.id} className="flex items-start">
-                            <Edge />
-                            <AgentNode run={k} ticket={ticketOf(k)} now={now} ctx={ctx} picked={shown?.id === k.id} onPick={() => setChosen(k.id)} />
-                          </div>
-                        ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        {shown ? (
-          <SubagentWork key={shown.id} chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={shown.id} running={!shown.ended_at} onOpenInside={ctx.openInside} />
-        ) : (
-          <p className="text-ui text-muted-foreground">{asking ? t('mission.idleAsks') : working ? t('mission.idleThinking') : t('mission.idle')}</p>
-        )}
-      </div>
-    </section>
-  )
-}
-
-/** A line from a node to the next one: the graph's edge. */
-function Edge(): React.JSX.Element {
-  return <span aria-hidden className="mt-[27px] h-px w-8 shrink-0 bg-white/20" />
-}
-
-function Node({ title, sub, state }: { title: string; sub: string; state: StateName }): React.JSX.Element {
-  return (
-    <span className={cn(cardClass, 'flex w-[150px] shrink-0 flex-col gap-1 px-3 py-2.5', state === 'active' && 'pouls-interne')}>
-      <span className="flex items-center gap-2 text-ui font-medium">
-        <StateIcon state={state} size={12} />
-        {title}
-      </span>
-      <span className="text-note text-muted-foreground">{sub}</span>
-    </span>
-  )
-}
-
-/** A running agent: its name, its ticket and step, what it does this instant, since when. */
-function AgentNode({ run: r, ticket, now, ctx, picked, onPick }: { run: RunRow; ticket?: TicketRow; now: number; ctx: Ctx; picked: boolean; onPick: () => void }): React.JSX.Element {
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, true)
-  return (
-    <button
-      type="button"
-      onClick={onPick}
-      className={cn(cardClass, 'pouls-interne flex w-[240px] shrink-0 flex-col gap-1 px-3 py-2.5 text-left outline-none', picked ? 'border-foreground/40 dark:border-foreground/40' : 'hover:border-white/20')}
-    >
-      <span className="flex min-w-0 items-center gap-2">
-        <StateIcon state="active" size={12} />
-        <span className="truncate text-ui font-medium">{r.agent}</span>
-        <span className="flex-1" />
-        <span className="font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
-      </span>
-      {ticket && (
-        <span className="truncate font-mono text-note text-muted-foreground">
-          {shortId(ctx.projectName, ticket.number)}
-          {r.step ? ` · ${t(`mission.step.${r.step}` as Parameters<typeof t>[0])}` : ''}
-        </span>
-      )}
-      <span className="truncate text-note text-foreground/80">{doing.text || r.description}</span>
-    </button>
-  )
 }
 
 const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: StateName; has: (x: TicketRow) => boolean }[] = [

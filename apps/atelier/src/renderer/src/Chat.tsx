@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { LayoutGrid, MessageSquare } from '@/components/design/icons'
+import { ArrowLeft, LayoutGrid, MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -41,11 +41,14 @@ export default function Chat({
   projects,
   target,
   onSession,
+  onMissions,
 }: {
   projects: Project[]
   target: DiscussionTarget | null
   /** the session on screen, for the rail */
   onSession: (session: string | null) => void
+  /** back to the project's missions, from a mission's page */
+  onMissions?: () => void
 }): React.JSX.Element {
   const project = projects.find((p) => p.path === target?.project) ?? projects[0] ?? null
   const [d, setD] = useState<SessionState | null>(null)
@@ -179,6 +182,12 @@ export default function Chat({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
         {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
             a new discussion the rail's « + ». */}
+        {/* A mission's page: back to the missions' grid (Theo, 2026-10-22: « une flèche pour la quitter »). */}
+        {mission && onMissions && (
+          <Button variant="ghost" size="icon-xs" className="shrink-0 text-muted-foreground hover:text-foreground" title={t('mission.back')} aria-label={t('mission.back')} onClick={onMissions}>
+            <ArrowLeft className="size-4" />
+          </Button>
+        )}
         <span className="min-w-0 truncate px-1 text-page font-medium">{mission?.title || title || t('chat.untitled')}</span>
         {mission && d && <MissionBar mission={mission} cwd={mission.folder || d.cwd} />}
         <span className="flex-1" />
