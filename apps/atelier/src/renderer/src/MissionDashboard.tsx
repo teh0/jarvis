@@ -437,7 +437,9 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
   const id = shortId(ctx.projectName, x.number)
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {ctx.say && (
+      {/* Played again only once a scenario exists (Theo, 2026-10-23: « le bouton s'affiche alors qu'il n'y a pas
+          encore la démo générée »): the first one is written and played at the demo step. */}
+      {ctx.say && state.played && (
         <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-6 py-3">
           <span className="min-w-0 flex-1 text-ui text-muted-foreground">
             {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.demoHint')}
