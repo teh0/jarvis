@@ -256,7 +256,7 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))) }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
@@ -265,7 +265,7 @@ export default function Chat({
       </div>
 
       {mission && d && (
-        <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))) }} />
+        <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
       )}
 
       {openAsk &&

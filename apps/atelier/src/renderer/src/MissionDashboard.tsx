@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Columns2, FileText, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
+import { Columns2, FileText, Play, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -21,7 +21,7 @@ import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
-export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void; /** an agent's work, live in the Flux */ showAgent?: (run: string) => void }
+export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void; /** an agent's work, live in the Flux */ showAgent?: (run: string) => void; /** words sent to the brain, as if typed */ say?: (text: string) => void }
 
 /**
  * A mission's page (Theo, 2026-10-22: « un vrai dashboard de mission »): where it stands, at a glance —
@@ -353,7 +353,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
           ) : (
             <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noPlan')}</p>
           ))}
-        {tab === 'demo' && <TicketDemo ticket={x} />}
+        {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} />}
       </div>
     </div>
@@ -361,12 +361,18 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
 }
 
 /** A ticket's file in the mission's folder, read as it changes: its plan, its test scenario. */
-/** The ticket's demo as the ticket page shows it: its steps, what the AI saw, its screenshots, yours to tick. */
-function TicketDemo({ ticket: x }: { ticket: TicketRow }): React.JSX.Element | null {
-  const [played, setPlayed] = useState<boolean | null>(null)
+/**
+ * The ticket's demo as the ticket page shows it: its steps, what the AI saw, its screenshots, yours to tick. Above
+ * it, « Lancer la démo IA »: the brain is asked to send its demo agent to play it (Theo, 2026-10-22: « je n'ai plus
+ * le bouton pour lancer les tests avec l'IA ») — the mission's brain decides, the button only says it for you.
+ */
+function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.JSX.Element | null {
+  const [state, setState] = useState<{ played: boolean; running: boolean } | null>(null)
+  const [asked, setAsked] = useState(false)
   useEffect(() => {
     let alive = true
-    const read = (): void => void window.atelier.demo(x.id).then((r) => alive && setPlayed(r.attempts.length > 0))
+    const read = (): void =>
+      void window.atelier.demo(x.id).then((r) => alive && setState({ played: r.attempts.length > 0, running: r.attempts.some((a) => a.state === 'running') }))
     read()
     const timer = setInterval(read, 3000)
     return () => {
@@ -374,8 +380,31 @@ function TicketDemo({ ticket: x }: { ticket: TicketRow }): React.JSX.Element | n
       clearInterval(timer)
     }
   }, [x.id])
-  if (played === null) return null
-  return played ? <Demo ticket={x.id} /> : <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noDemo')}</p>
+  if (!state) return null
+  const id = shortId(ctx.projectName, x.number)
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {ctx.say && (
+        <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-6 py-3">
+          <span className="min-w-0 flex-1 text-ui text-muted-foreground">
+            {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.demoHint')}
+          </span>
+          <button
+            type="button"
+            disabled={state.running || asked}
+            onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))}
+            className="flex h-8 shrink-0 items-center gap-2 bg-foreground px-3 text-ui font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+          >
+            <Play className="size-3" />
+            {t('mission.demoLaunch')}
+          </button>
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {state.played ? <Demo ticket={x.id} /> : <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noDemo')}</p>}
+      </div>
+    </div>
+  )
 }
 
 /**
