@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { MissionRow } from '../../shared/entities'
+import type { MissionView } from '../../shared/entities'
+import { StepStrip } from './MissionMap'
 import type { DiscussionState } from '../../shared/discussion'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -8,7 +9,7 @@ import { Plus } from '@/components/design/icons'
 import { StateLabel, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 
-type Mission = MissionRow & { state: DiscussionState }
+type Mission = MissionView & { state: DiscussionState }
 
 /** At least this many squares: the grid always shows room to start one. */
 const SLOTS = 8
@@ -87,6 +88,14 @@ function MissionSquare({ mission: m, onOpen }: { mission: Mission; onOpen: () =>
         <span className="line-clamp-2 text-[17px] leading-snug font-medium">{m.title || t('mission.untitled')}</span>
         {m.goal && <span className="line-clamp-3 text-ui text-muted-foreground">{m.goal}</span>}
       </span>
+      {/* Its tickets, a strip of steps each: where the whole mission stands, at a glance. */}
+      {m.tickets.length > 0 && (
+        <span className="relative mt-3 flex flex-col gap-[5px]">
+          {m.tickets.map((x) => (
+            <StepStrip key={x.id} ticket={x} small />
+          ))}
+        </span>
+      )}
       <span className="relative mt-3 font-mono text-note text-muted-foreground/70">
         <RelativeTime date={m.updated_at} />
       </span>

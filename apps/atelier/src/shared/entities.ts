@@ -105,7 +105,29 @@ export type TicketRow = {
   figma?: string
   created_at: string
   updated_at: string
+  /** the mission it belongs to, '' for a ticket from before missions */
+  mission?: string
+  /** its place in the mission, from 1 */
+  position?: number
+  /** written in full, or still a rough line the first tickets will change */
+  detail?: '' | TicketDetail
+  status?: '' | TicketStatus
+  step?: '' | TicketStep
+  /** while it waits on you: for what, and the words its brain wrote */
+  wait_kind?: '' | 'test' | 'question' | 'release'
+  wait_text?: string
+  drop_reason?: string
 }
+
+/** A mission as the screen shows it: its row, and its tickets in order. */
+export type MissionView = MissionRow & { tickets: TicketRow[] }
+
+/** A mission's ticket, as its brain declares it (mission_ticket). */
+export type TicketDetail = 'rough' | 'precise'
+export type TicketStatus = 'upcoming' | 'running' | 'waiting' | 'shipped' | 'dropped'
+/** Its steps, in order: what the strip draws. */
+export const TICKET_STEPS = ['plan', 'code', 'review', 'demo', 'test', 'release'] as const
+export type TicketStep = (typeof TICKET_STEPS)[number]
 
 /**
  * How far a ticket's PREPARATION has got. The flow has only two steps: the

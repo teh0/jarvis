@@ -1082,6 +1082,24 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // A mission's tickets (2026-10-22): its brain declares each one (mission_ticket) — its place in the
+    // mission, written in full or still rough, where it stands, its step, and what it waits on you for.
+    name: "a ticket belongs to a mission, with its step and what it waits for",
+    run: (d) => {
+      for (const [c, def] of [
+        ['mission', "text not null default ''"],
+        ['position', 'integer not null default 0'],
+        ['detail', "text not null default ''"],
+        ['status', "text not null default ''"],
+        ['step', "text not null default ''"],
+        ['wait_kind', "text not null default ''"],
+        ['wait_text', "text not null default ''"],
+        ['drop_reason', "text not null default ''"],
+      ]) addColumn(d, 'ticket', c, def)
+      d.exec('create index if not exists idx_ticket_mission on ticket(mission, position)')
+    },
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1246,6 +1264,12 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
   return open(dbPath())
     .prepare('select path, slug, name from project order by name')
     .all() as Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
+}
+
+/** A mission's tickets, in their order. */
+export function ticketsOfMission(mission: string): TicketRow[] {
+  const rows = open(dbPath()).prepare('select * from ticket where mission = ? order by position').all(mission) as unknown as Omit<TicketRow, 'prs'>[]
+  return rows.map((r) => ({ ...r, prs: [] }))
 }
 
 /** A project's missions, the most recent first. */

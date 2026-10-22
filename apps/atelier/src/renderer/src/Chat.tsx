@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { ListChecks, MessageSquare } from '@/components/design/icons'
-import type { Ask, MissionRow } from '../../shared/entities'
+import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -104,7 +104,7 @@ export default function Chat({
 
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) beside it,
   // in the tool area, opened once the first time it appears.
-  const [mission, setMission] = useState<MissionRow | null>(null)
+  const [mission, setMission] = useState<MissionView | null>(null)
   useEffect(() => {
     setMission(null)
     const session = d?.session
@@ -115,8 +115,12 @@ export default function Chat({
     return () => clearInterval(timer)
   }, [d?.session])
   useToolViews('mission', mission ? [{ id: 'mission', name: t('mission.tab'), Icon: ListChecks }] : [])
+  // Once per mission and per visit: the map comes to the front beside what's already open (Modifs…).
+  const shownMission = useRef(new Set<string>())
   useEffect(() => {
-    if (mission) tools.revealFirst('mission')
+    if (!mission || shownMission.current.has(mission.id)) return
+    shownMission.current.add(mission.id)
+    tools.reveal('mission')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mission?.id])
 
@@ -168,7 +172,7 @@ export default function Chat({
       <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
         {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
             a new discussion the rail's « + ». */}
-        <span className="min-w-0 truncate px-1 text-page font-medium">{title || t('chat.untitled')}</span>
+        <span className="min-w-0 truncate px-1 text-page font-medium">{mission?.title || title || t('chat.untitled')}</span>
         <span className="flex-1" />
         {d?.alive && d.mode === 'terminal' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>

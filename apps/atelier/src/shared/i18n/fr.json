@@ -1891,7 +1891,29 @@
     "decisions": "Décisions",
     "learned": "Appris",
     "nothing": "Rien encore.",
-    "untitled": "Sans titre"
+    "untitled": "Sans titre",
+    "tickets": "Tickets",
+    "rough": "en gros",
+    "step": {
+      "plan": "plan",
+      "code": "code",
+      "review": "relecture",
+      "demo": "démo",
+      "test": "ton test",
+      "release": "livraison"
+    },
+    "ticketStatus": {
+      "upcoming": "à venir",
+      "running": "en cours",
+      "waiting": "t'attend",
+      "shipped": "livré",
+      "dropped": "abandonné"
+    },
+    "wait": {
+      "test": "À tester",
+      "question": "Une question",
+      "release": "Livraison à valider"
+    }
   },
   "missions": {
     "title": "Missions",

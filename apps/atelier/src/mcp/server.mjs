@@ -882,6 +882,28 @@ const TOOLS = [
     },
   },
   {
+    name: 'mission_ticket',
+    description:
+      "One ticket of this mission, on the map the person sees: write it when you cut the mission (the first in full, the others rough), rewrite it when a ticket taught something, and move it as it goes — before sending each step, and whenever it waits on the person. Matched by its position in the mission; only what you pass changes. In the person's language.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        position: { type: 'number', description: 'its place in the mission, from 1' },
+        title: { type: 'string' },
+        body: { type: 'string', description: "the ticket in Markdown when written in full; its rough line otherwise" },
+        detail: { type: 'string', enum: ['rough', 'precise'], description: 'rough until written in full' },
+        type: { type: 'string', enum: ['feature', 'bug'] },
+        status: { type: 'string', enum: ['upcoming', 'running', 'waiting', 'shipped', 'dropped'] },
+        step: { type: 'string', enum: ['plan', 'code', 'review', 'demo', 'test', 'release'], description: 'the step it is at, set before you send it' },
+        wait_kind: { type: 'string', enum: ['test', 'question', 'release'], description: "with status waiting: what the person has to do" },
+        wait_text: { type: 'string', description: 'with status waiting: one sentence the person reads on the ticket' },
+        drop_reason: { type: 'string', description: 'with status dropped: why, one sentence' },
+      },
+      required: ['position'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'project_sketch',
     description:
       "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a chapter done, a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
@@ -1183,7 +1205,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_write',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_write', 'mission_ticket',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1483,6 +1505,34 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (a.status === 'running' && !row.go_at) db.prepare('update mission set go_at = ? where id = ?').run(at, row.id)
       if (a.status === 'done' && !row.done_at) db.prepare('update mission set done_at = ? where id = ?').run(at, row.id)
       return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.`)
+    }
+
+    case 'mission_ticket': {
+      const m = SESSION ? db.prepare('select * from mission where session = ?').get(SESSION) : null
+      if (!m) return textResult('mission_ticket writes a ticket of this session\'s mission, and it has none yet: mission_write first.', true)
+      const position = Math.trunc(Number(a.position))
+      if (!(position >= 1)) return textResult('Refused: position counts from 1.', true)
+      const enums = { detail: ['rough', 'precise'], type: ['feature', 'bug'], status: ['upcoming', 'running', 'waiting', 'shipped', 'dropped'], step: ['plan', 'code', 'review', 'demo', 'test', 'release'], wait_kind: ['test', 'question', 'release'] }
+      for (const [k, ok] of Object.entries(enums)) if (a[k] !== undefined && !ok.includes(a[k])) return textResult(`Unknown ${k}: ${a[k]}.`, true)
+      const at = now()
+      let t = db.prepare('select * from ticket where mission = ? and position = ?').get(m.id, position)
+      if (!t) {
+        if (!a.title) return textResult('Refused: a new ticket needs its title.', true)
+        const project = db.prepare('select slug from project where path = ?').get(m.project)
+        const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
+        db.prepare(
+          `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, mission, position, detail, status)
+           values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?, 'rough', 'upcoming')`,
+        ).run(id, m.project, project?.slug ?? '', a.type ?? 'feature', String(a.title).trim(), at, at, m.project, m.id, position)
+        t = db.prepare('select * from ticket where id = ?').get(id)
+      }
+      const fields = ['title', 'body', 'detail', 'type', 'status', 'step', 'wait_kind', 'wait_text', 'drop_reason'].filter((k) => a[k] !== undefined)
+      for (const k of fields) db.prepare(`update ticket set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, t.id)
+      // What it waited for ends with the wait: a new status clears it unless it waits again.
+      if (a.status && a.status !== 'waiting') db.prepare("update ticket set wait_kind = '', wait_text = '' where id = ?").run(t.id)
+      db.prepare('update mission set updated_at = ? where id = ?').run(at, m.id)
+      const row = db.prepare('select * from ticket where id = ?').get(t.id)
+      return textResult(`On screen: ticket ${position} (${displayIdOf(row)}) — ${row.status}${row.step ? `, ${row.step}` : ''}.`)
     }
 
     case 'project_sketch': {
