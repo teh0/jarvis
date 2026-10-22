@@ -480,7 +480,7 @@ export function MissionFeed({
   const byId = new Map<string, number>()
   for (const e of events) {
     if (e.session && e.session !== m.session) continue
-    if (e.kind === 'read') continue
+    if (e.kind === 'read' || e.kind === 'ask') continue
     if (only === 'brain' ? !!e.call : kept && !kept.has(e.call)) continue
     if (e.kind === 'command' && e.id) {
       const k = byId.get(e.id)

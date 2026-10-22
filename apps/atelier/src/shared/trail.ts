@@ -7,7 +7,8 @@ export type TrailHunk = { oldStart: number; oldLines: number; newStart: number; 
  */
 export type TrailEvent = {
   at: number
-  kind: 'read' | 'edit' | 'command'
+  /** `ask`: a question to the person (Jarvis's `ask`), open from its start until answered — by whom it was asked */
+  kind: 'read' | 'edit' | 'command' | 'ask'
   /** absolute, as the tool got it; '' for a command */
   file: string
   agent: string
