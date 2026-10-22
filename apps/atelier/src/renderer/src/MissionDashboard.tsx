@@ -41,9 +41,7 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
   const shipped = kept.filter((x) => x.status === 'shipped').length
   return (
     <span className="flex min-w-0 items-center gap-4 pl-2 font-mono text-note text-muted-foreground">
-      <span className="shrink-0">
-        {t('mission.number', { n: m.number })} · {t(`mission.status.${m.status}`)}
-      </span>
+      <span className="shrink-0">{t(`mission.status.${m.status}`)}</span>
       {kept.length > 0 && (
         <span className="flex shrink-0 items-center gap-2">
           <span className="flex gap-[2px]">
