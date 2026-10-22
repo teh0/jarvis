@@ -515,8 +515,9 @@ export function MissionFeed({
               <span className="shrink-0 tabular-nums text-muted-foreground/60">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
               <span className={cn('w-[84px] shrink-0 truncate', e.call ? 'text-etat-actif-texte' : 'text-foreground/80')}>{who(e)}</span>
               <StateIcon state={state} size={10} muted={state === 'done'} className="mt-[3px] shrink-0" />
-              <span className={cn('min-w-0 flex-1 break-words', e.state === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/85')}>
-                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || e.command}
+              {/* One line each (Theo, 2026-10-22: « n'affiche pas une commande en entier ») — the whole of it on a click. */}
+              <span className={cn('min-w-0 flex-1 truncate', e.state === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/85')}>
+                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || e.command?.replace(/\s+/g, ' ')}
               </span>
             </button>
             {open === key && <FeedDetail event={e} cwd={cwd} />}
