@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../shared/entities'
-import type { MissionReleases as Releases, ReleaseCell, ReleaseStage, ShipmentWithTickets } from '../../shared/releases'
+import type { MissionReleases as Releases, ReleaseCell, ReleaseStage, ShipmentWithTickets, TicketRelease } from '../../shared/releases'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { glassClass } from '@/components/ui/card'
@@ -67,21 +67,13 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
             .map((part) => ({ part, stages: stagesOf(part), cells: cells.find((c) => c.ticket === ticket && c.part === part)?.cells ?? [] }))}
           shipment={(sid) => r.shipments.find((x) => x.id === sid)}
         />
-      ) : ticketIds.map((id) => (
-        <section key={id} className={cn('flex flex-col gap-3 border border-white/[0.07] px-3.5 py-3', glassClass)}>
-          {!ticket && (
-            <span className="flex min-w-0 items-baseline gap-2">
-              <Ident>{idOf(id)}</Ident>
-              <span className="min-w-0 truncate text-ui font-medium">{titleOf(id)}</span>
-            </span>
-          )}
-          {parts
-            .filter((part) => cells.some((c) => c.ticket === id && c.part === part))
-            .map((part) => (
-              <Path key={part} part={part} multi={parts.length > 1} stages={stagesOf(part)} cells={cells.find((c) => c.ticket === id && c.part === part)?.cells ?? []} />
-            ))}
-        </section>
-      ))}
+      ) : (
+        <Overview
+          tickets={ticketIds.map((id) => ({ id, label: idOf(id), title: titleOf(id) }))}
+          parts={parts.map((part) => ({ part, stages: stagesOf(part) }))}
+          cells={cells}
+        />
+      )}
       <section className="flex flex-col gap-2">
         <span className="font-mono text-note text-muted-foreground">{t('mission.releases.history')}</span>
         <div className={cn('flex flex-col border border-white/[0.07]', glassClass)}>
@@ -116,49 +108,6 @@ const TONE: Record<string, string> = {
   waiting_external: 'text-etat-actif-texte',
   failed: 'text-etat-danger-texte',
   rolled_back: 'text-etat-danger-texte',
-}
-
-/**
- * A ticket's way through one part, read left to right, each stage named beside its mark (Theo, 2026-10-22: « assez
- * illisible »): the way behind it plain, where it stands framed in its state's colour with a word, the way ahead
- * faint. It wraps when narrow; no column to match against a header.
- */
-function Path({ part, multi, stages, cells }: { part: string; multi: boolean; stages: ReleaseStage[]; cells: ReleaseCell[] }): React.JSX.Element {
-  const at = stages
-    .map((st) => ({ st, c: cells.find((x) => x.stage === st.key) ?? { stage: st.key, state: 'todo' as const, shipment: null, rollout: null, ref: '' } }))
-    // A retired stage shows only where the ticket went through it.
-    .filter(({ st, c }) => !st.retired || c.state !== 'todo')
-  const last = at.reduce((n, x, k) => (x.c.state !== 'todo' ? k : n), -1)
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {multi && <span className="font-mono text-micro text-muted-foreground">{part}</span>}
-      <div className="flex flex-wrap items-center gap-y-2">
-        {at.map(({ st, c }, k) => {
-          const here = k === last && c.state !== 'done'
-          const note = k === last ? noteOf(c) : ''
-          return (
-            <span key={st.key} className="flex items-center">
-              {k > 0 && <span className={cn('h-[2px] w-5', k <= last ? 'bg-etat-succes/60' : 'bg-white/[0.1]')} />}
-              <span
-                title={c.ref || undefined}
-                className={cn(
-                  'flex h-7 items-center gap-1.5 px-2 text-note whitespace-nowrap',
-                  here ? cn('border', BORDER[c.state]) : 'border border-transparent',
-                  c.state === 'todo' ? 'text-muted-foreground/50' : 'text-foreground/90',
-                  st.retired && 'line-through opacity-60',
-                )}
-              >
-                <span className={cn(MARK[c.state], 'size-2.5', st.irreversible === 1 && c.state !== 'todo' && 'outline outline-1 outline-offset-2 outline-dashed outline-white/40')} />
-                {st.label}
-                {st.irreversible === 1 && <span className="font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
-                {note && <span className={cn('font-mono text-micro', TONE[c.state])}>· {note}</span>}
-              </span>
-            </span>
-          )
-        })}
-      </div>
-    </div>
-  )
 }
 
 /**
@@ -219,6 +168,102 @@ function Flow({ id, title, parts, shipment }: { id: string; title: string; parts
                         </span>
                       )}
                       {sh?.proof && <span className="truncate text-micro text-muted-foreground">{sh.proof}</span>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Every ticket of the mission at once, the same drawing (Theo, 2026-10-22: « pour la vue globale, pareil mais pour
+ * tous les tickets »): the tickets on top, curves down to each part they touch, then each part's stages as cards one
+ * under the other; on each stage, the tickets that went through it — faint once they went on, lit where they stand,
+ * with their state — and the card framed amber when one waits on you there.
+ */
+function Overview({ tickets, parts, cells }: { tickets: { id: string; label: string; title: string }[]; parts: { part: string; stages: ReleaseStage[] }[]; cells: TicketRelease[] }): React.JSX.Element {
+  const n = tickets.length
+  const m = parts.length
+  // Where each ticket stands in each part: the last stage it reached.
+  const lastOf = (ticket: string, part: string, stages: ReleaseStage[]): number => {
+    const row = cells.find((c) => c.ticket === ticket && c.part === part)
+    if (!row) return -1
+    return stages.reduce((k, st, i) => ((row.cells.find((x) => x.stage === st.key)?.state ?? 'todo') !== 'todo' ? i : k), -1)
+  }
+  return (
+    <div className="flex flex-col">
+      <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        {tickets.map((x) => (
+          <div key={x.id} className="flex min-w-0 items-baseline gap-2 border border-white/[0.12] bg-[var(--surface-panneau)] px-3 py-2">
+            <Ident>{x.label}</Ident>
+            <span className="min-w-0 truncate text-ui">{x.title}</span>
+          </div>
+        ))}
+      </div>
+      {/* From each ticket down to each part it touches. */}
+      <svg viewBox="0 0 100 48" preserveAspectRatio="none" className="h-12 w-full" aria-hidden>
+        {tickets.flatMap((x, i) =>
+          parts.map((p, j) =>
+            cells.some((c) => c.ticket === x.id && c.part === p.part) ? (
+              <path
+                key={`${x.id}:${p.part}`}
+                d={`M${(100 * (i + 0.5)) / n} 0 C ${(100 * (i + 0.5)) / n} 26, ${(100 * (j + 0.5)) / m} 22, ${(100 * (j + 0.5)) / m} 48`}
+                fill="none"
+                stroke="var(--etat-succes)"
+                strokeOpacity={0.45}
+                strokeWidth={1.4}
+                vectorEffect="non-scaling-stroke"
+              />
+            ) : null,
+          ),
+        )}
+      </svg>
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${m}, minmax(0, 1fr))` }}>
+        {parts.map(({ part, stages }) => {
+          const shown = stages.filter((st) => !st.retired || cells.some((c) => c.part === part && c.cells.some((y) => y.stage === st.key && y.state !== 'todo')))
+          const reached = (k: number): boolean => tickets.some((x) => lastOf(x.id, part, shown) >= k)
+          return (
+            <div key={part} className="flex min-w-0 flex-col items-center">
+              <span className="mb-2 font-mono text-micro text-muted-foreground">{part}</span>
+              {shown.map((st, k) => {
+                const here = tickets
+                  .map((x) => ({ x, c: cells.find((c) => c.ticket === x.id && c.part === part)?.cells.find((y) => y.stage === st.key), last: lastOf(x.id, part, shown) }))
+                  .filter(({ c }) => c && c.state !== 'todo')
+                const current = here.filter(({ last }) => last === k)
+                const worst = (['waiting_person', 'failed', 'running', 'waiting_external', 'rolled_back'] as const).find((w) => current.some(({ c }) => c?.state === w))
+                return (
+                  <div key={st.key} className="flex w-full flex-col items-center">
+                    {k > 0 && <span className={cn('h-5 w-[2px]', reached(k) ? 'bg-etat-succes/55' : 'border-l-2 border-dashed border-white/[0.12]')} />}
+                    <div
+                      className={cn(
+                        'flex w-full max-w-[300px] min-w-0 flex-col gap-1.5 border px-3 py-2',
+                        here.length ? 'border-white/[0.12] bg-[var(--surface-panneau)]' : 'border-white/[0.06] text-muted-foreground/60',
+                        worst && BORDER[worst],
+                        worst === 'waiting_person' && 'pouls-interne bg-etat-attention/[0.08]',
+                        st.irreversible === 1 && 'outline outline-1 outline-offset-2 outline-dashed outline-white/25',
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2 text-ui">
+                        <span className="min-w-0 truncate">{st.label}</span>
+                        {st.irreversible === 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
+                        {st.gate !== 'auto' && <span className="shrink-0 font-mono text-micro text-muted-foreground/70">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
+                      </span>
+                      {here.length > 0 && (
+                        <span className="flex flex-wrap gap-1.5">
+                          {here.map(({ x, c, last }) => (
+                            <span key={x.id} className={cn('flex items-center gap-1.5 font-mono text-micro', last === k ? TONE[c!.state] ?? 'text-foreground' : 'text-muted-foreground/60')}>
+                              <span className={cn(MARK[c!.state], 'size-2', last !== k && 'opacity-50')} />
+                              {x.label}
+                              {last === k && noteOf(c!) && <span>· {noteOf(c!)}</span>}
+                            </span>
+                          ))}
+                        </span>
+                      )}
                     </div>
                   </div>
                 )
