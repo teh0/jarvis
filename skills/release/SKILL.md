@@ -1,119 +1,63 @@
 ---
 name: release
-description: Use when the person starts a release: one project's tickets waiting to ship ("à livrer") go to production.
+description: Use when one or more built and tested tickets are to be shipped the way their project ships.
 ---
 
-# Ship a release
+# Ship
 
-Put a batch of one project's tickets into production **the way the project ships**:
-`.jarvis/release.md` says what each part is, how it ships, in what order, and how the tickets reach
-the main branch. This skill holds what every release keeps; the project's file holds the rest.
-`.jarvis/guardrails.md` holds for you too.
+Do what the brain asked for the tickets it gave you, **the way the project ships**: **integrate**
+them (each reaches the branch `release.md` names: `main`, or the mission's branch), or **ship**
+what is integrated (to production). `.jarvis/release.md`
+says what each part is, how it ships, in what order, how a ticket reaches the main branch, and which
+steps can't be undone; `.jarvis/guardrails.md` holds too. This skill holds only what every release
+keeps.
 
-You work in a folder made for this release, on the up-to-date main branch. The person's own folder
-is never touched.
+## What every release keeps
 
-**The rules every release keeps:**
-- **No way to ship, nothing ships.** `release.md` missing, or silent on a part being shipped: write
-  it with **REQUIRED:** `jarvis:foundation-release`, show the draft, wait. Approved, it's a commit
-  (`docs(jarvis): release`); refused, the release failed.
-- **Integration is the person's.** You never push to main nor merge a PR: the tickets reach main the
-  way `release.md` says. It says nothing: a branch `release/<YYYY-MM-DD>` with the tickets' branches
-  merged in, one release PR, which the person merges — with a merge commit, never a squash.
-- **One yes, on one plan.** Nothing outside it ships: a step added or changed is a new question.
-- **A guardrail in the way** is proposed for change, never stepped over.
-- **Nothing is undone, retried, forced or re-tagged** to get past a failure. A rejected push means
-  the remote moved: look, then ask.
-- **No estimate**: « it should be live » isn't a check; the tool's API is.
-
-## Show where you are
-
-The person follows the release on a screen drawn from `release_progress`, never from your
-terminal. Keep it ahead of them:
-
-- **Your stages**, declared once you've read `release.md`: a word or two each, in their language,
-  in the order this project ships (« Lire », « Plan validé », « Migrations », « Fusion », « Stores »).
-  Each one as you enter it, with a few words in `note`.
-- **The path**, declared with the plan: the code's way from the tickets to production, point by
-  point, as `release.md` ships it — the release branch then its PR, or main then a tag. A point
-  waiting on the person (a PR to merge) is `waiting`, with its `url`.
-- **Every part of the project, once, with the plan**: each from the point it ships from, `pending`;
-  the parts the release doesn't touch, `unchanged`. Then each as it moves: `active` with what you
-  watch, `done`, or `error` with what you saw. One short line each.
-- **`shipping`**: what each ticket changes, one sentence for the people who use the product.
-- **At the end**, before `release_finish`: `release_notes`, ready to paste, and `recap` — everything
-  that went out, in Markdown: a `##` section per part shipped, named as in `parts`, with what you
-  checked live (the migrations and their SQL, the commit, the run, the address that answers), and
-  what's left by hand.
+- **No way written, nothing ships.** `release.md` missing, or silent on a part you'd ship: that part
+  doesn't go. Hand back `asks`: it must be written first (`jarvis:foundation-release`).
+- **Its way, to the letter.** Nothing outside what it describes ships; no step is added, skipped or
+  reordered. Where it's silent on how a ticket reaches main, nothing is merged: hand back `asks`.
+- **A one-way door is the person's.** Before a step `release.md` or the guardrails name as one
+  (production, a store, a migration on real data), ask them yourself, once, with `ask`: what would
+  go out — the tickets, the version, a migration's SQL in full — and the proof it's ready. Yes:
+  cross it. Anything else: stop and hand back `asks` with their words. Everything before that door
+  you do alone.
+- **Nothing forced past a failure.** No blind retry, no `--force`, no re-tag, nothing undone that
+  already shipped. Say what is live and what isn't, and hand back `failed`.
+- **Live means checked.** « It should be live » isn't a check: the one `release.md` gives is (an
+  address that answers, the build's status through the tool's API). No access to that API:
+  `secret_request`, else `asks`.
 
 ## 1. Read
 
-The release (`release_read`: the tickets, their PRs, what each ticket's session left « for the
-release », the way to ship, the guardrails), then `release.md` and `guardrails.md`. A ticket's note
-goes into your plan and its card: what goes first, a migration, a secret to set, what can't be undone.
-The tickets are the ones the person picked; the others stay out, their PRs untouched. Yet what ships
-is the branch: read what it holds (`git log`) and the board (`board_read`: what waits on what). A
-ticket left out whose code is already on it goes out too: say so. On your first card, say whether it can go now or had better wait, and why,
-your recommendation first. A guardrail that contradicts the release (« never change the
-version » when it bumps one): propose the corrected line, this release named as allowed, and wait.
-Each PR (`gh pr view`): its files, its CI, its « Rétrocompatibilité » section. One that says an
-installed version breaks: stop and ask before anything ships.
+The tickets you were given (their files, their branches, what each left « for the release »), then
+`release.md` and `guardrails.md`. What ships is the branch, not the list: `git log` shows what it
+holds; a ticket's code that is there goes out too, say so.
 
 ## 2. Gather and check
 
-Bring the tickets together the way `release.md` says (by default, the release branch: each ticket's
-branch merged in, oldest first, `git merge --no-ff`); a ticket's PR still open is merged the way it
-says — by the person when it's theirs (ask, its link). Conflicts: keep both intents.
-- **The foundation** (`.jarvis/`, `AGENTS.md`): additions from both sides, each in its place; a real
-  disagreement goes to the person, both versions quoted, your recommendation first.
-- **The code**: only what's mechanical (imports, neighbouring lines). The same logic changed by two
-  tickets: ask which one leaves this release, to be redone on top.
+Bring the tickets together as `release.md` says, oldest first, `git merge --no-ff`. A conflict on
+the foundation (`.jarvis/`, `AGENTS.md`): keep both sides' additions, each in its place. On the code,
+only what's mechanical (imports, neighbouring lines); the same logic changed twice is `failed`, with
+both tickets named. Then run each shipped part's checks here, on what you gathered: a green run on a
+ticket's branch proves only that branch. Red: undo the gathering as `release.md` says (by default
+`git merge --abort`, or `git reset --hard ORIG_HEAD` for your own merge commit), hand back `failed`
+with the output. Nothing has gone out.
 
-A ticket that blocks the batch: ask to take it out. Then each shipped part's checks, as its CI runs
-them, on what you gathered. Red: stop and ask; nothing has gone out.
+## 3. Ship
 
-## 3. Plan, one yes
-
-Every step in order, each with where it ships from and why there; what provides before what
-consumes, as `release.md` orders it. On one `ask` card, your recommendation first: the tickets and
-their PRs, the steps, what can't be undone (a migration's SQL, in full), what goes out the moment
-the person integrates, and the version with why that bump.
-
-## 4. Ship
-
-Each step in order, each checked the way `release.md` says before the next. When the person must
-integrate (a PR to merge): open it with the tickets, the plan and what is already live, ask them,
-and check it is done (`gh pr view`) before going on; until then, say whether production runs a
-commit not on main. Watch each deploy until `release.md` says it's done, through the tool's API
-(Codemagic, `gh run`); no access: `secret_request`, else ask the person to tell you, and wait.
-
-## 5. Finish
-
-**Done**: what went out, where, and what's left by hand (« publish in App Store Connect »). **An
-error, or anything the plan didn't foresee**: stop, undo nothing, say what you saw, what is live,
-what isn't, whether production runs a commit not on main; then ask.
+Only when asked to ship. Each step in `release.md`'s order, each checked before the next; stop at the first one-way door.
+With Jarvis's tools, the person follows on the release screen: `release_progress` with your stages
+(a word or two each, in their language, in this project's order), each part once with where it
+ships from, then each as it moves.
 
 ## Handing back
 
-With Jarvis's tools: `ask` for every question, `release_finish` once, `done` or `failed`, with the
-summary. Without them, ask in the conversation, and end with:
+The `step` hand-back, its proof being what you checked live, then:
 
 ```
-Release: done | failed
-Integration: <the release PR, merged | open | not opened; or how release.md integrates>
-Shipped: <tickets and PRs, version, where it's live>
+Shipped: <tickets, version, where it's live> | nothing
+Waits on the person: <the one-way door, what goes out> | nothing
 Left by hand: <steps> | nothing
-Failed at: <step, what you saw, what is live, what isn't> (failed only)
 ```
-
-## What you'll tell yourself
-
-| The thought | The reality |
-|---|---|
-| "`release.md` is empty, I can tell how this ships" | Nothing ships without an approved way. Propose it, wait. |
-| "The usual way is a release branch and a PR" | Only when `release.md` says nothing. Its way first. |
-| "The plan was approved, I'll add this small step" | Not in the plan, not approved. Ask. |
-| "The drawing can wait until things move" | They follow the screen, not you. Stages and path with the plan, every part once. |
-| "Each PR was green, the gathered code is fine" | A green run proves only the tree it ran on. Run the checks here. |
-| "Two tickets changed this function, I'll merge them by eye" | Same logic changed twice: ask which one leaves. |
-| "It failed halfway, I'll roll back what shipped" | Undo nothing. Say what is live, and ask. |
