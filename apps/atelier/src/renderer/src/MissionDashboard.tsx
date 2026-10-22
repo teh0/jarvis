@@ -13,6 +13,7 @@ import { Prose } from '@/components/design/prose'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { StepStrip } from './MissionMap'
 import { outcomeOf } from './LiveTrail'
+import PlanView from './PlanView'
 import { SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
@@ -345,7 +346,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
-        {tab === 'plan' && <TicketFile ctx={ctx} name={`PLAN-${x.position}.md`} empty={t('mission.peek.noPlan')} />}
+        {tab === 'plan' && <TicketFile ctx={ctx} name={`PLAN-${x.position}.md`} empty={t('mission.peek.noPlan')} plan />}
         {tab === 'demo' && <TicketFile ctx={ctx} name={`DEMO-${x.position}.md`} empty={t('mission.peek.noDemo')} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} />}
       </div>
@@ -354,7 +355,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
 }
 
 /** A ticket's file in the mission's folder, read as it changes: its plan, its test scenario. */
-function TicketFile({ ctx, name, empty }: { ctx: Ctx; name: string; empty: string }): React.JSX.Element {
+function TicketFile({ ctx, name, empty, plan = false }: { ctx: Ctx; name: string; empty: string; /** a plan: its tasks as a path, their boxes ticking (PlanView), « Texte » for the plan as written */ plan?: boolean }): React.JSX.Element {
   const [text, setText] = useState('')
   useEffect(() => {
     const read = (): void => void window.atelier.mission.file(ctx.cwd, name).then(setText).catch(() => undefined)
@@ -362,7 +363,9 @@ function TicketFile({ ctx, name, empty }: { ctx: Ctx; name: string; empty: strin
     const timer = setInterval(read, 3000)
     return () => clearInterval(timer)
   }, [ctx.cwd, name])
-  return <div className="px-6 py-5">{text.trim() ? <Prose text={text} /> : <p className="text-ui text-muted-foreground">{empty}</p>}</div>
+  if (!text.trim()) return <p className="px-6 py-5 text-ui text-muted-foreground">{empty}</p>
+  if (plan) return <PlanView text={text} document={<div className="px-6 py-5"><Prose text={text} /></div>} />
+  return <div className="px-6 py-5"><Prose text={text} /></div>
 }
 
 /**
