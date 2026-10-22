@@ -10,7 +10,7 @@ import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
-  record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting,
+  record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, writeBody,
   setRequest, takeRequest,
@@ -2404,6 +2404,8 @@ app.whenReady().then(() => {
   const closeDeadDemo = (): void => {
     const d = demos.runningDemo()
     if (!d || sessions.alive().includes(termKey(d.ticket, TICKET))) return
+    // A mission's ticket has no session of its own: its demo plays in a subagent of the brain, alive while a run is.
+    if (openRunOfTicketMission(d.ticket)) return
     if (Date.now() - Date.parse(d.started_at ?? '') < 15_000) return
     demos.closeDemo(d.id, 'blocked', tr('main.demo.stoppedEarly'))
   }

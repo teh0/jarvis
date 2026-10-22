@@ -1351,6 +1351,13 @@ export function stopOrphanRuns(session: string, at: string): void {
   open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where session = ? and ended_at is null").run(at, session)
 }
 
+/** Whether the mission a ticket belongs to has an agent at work: none for a ticket out of a mission. */
+export function openRunOfTicketMission(ticket: string): boolean {
+  return !!open(dbPath())
+    .prepare("select 1 from run join ticket on ticket.mission = run.mission where ticket.id = ? and ticket.mission <> '' and run.ended_at is null limit 1")
+    .get(ticket)
+}
+
 /** A mission's runs, oldest first. */
 export function runsOfMission(mission: string): RunRow[] {
   return open(dbPath()).prepare('select * from run where mission = ? order by started_at').all(mission) as RunRow[]

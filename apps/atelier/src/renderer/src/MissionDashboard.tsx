@@ -14,6 +14,7 @@ import { StateIcon, StateLabel, type StateName } from '@/components/design/state
 import { StepStrip } from './MissionMap'
 import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
+import Demo from './Demo'
 import { SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
@@ -347,7 +348,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
         {tab === 'plan' && <TicketFile ctx={ctx} name={`PLAN-${x.position}.md`} empty={t('mission.peek.noPlan')} plan />}
-        {tab === 'demo' && <TicketFile ctx={ctx} name={`DEMO-${x.position}.md`} empty={t('mission.peek.noDemo')} />}
+        {tab === 'demo' && <TicketDemo ctx={ctx} ticket={x} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} />}
       </div>
     </div>
@@ -355,6 +356,26 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
 }
 
 /** A ticket's file in the mission's folder, read as it changes: its plan, its test scenario. */
+/**
+ * The ticket's demo as the ticket page shows it — its steps, what the AI saw, its screenshots, yours to tick —
+ * once its demo agent played it with Jarvis's tools; the agent's written `DEMO-<n>.md` otherwise.
+ */
+function TicketDemo({ ctx, ticket: x }: { ctx: Ctx; ticket: TicketRow }): React.JSX.Element | null {
+  const [played, setPlayed] = useState<boolean | null>(null)
+  useEffect(() => {
+    let alive = true
+    const read = (): void => void window.atelier.demo(x.id).then((r) => alive && setPlayed(r.attempts.length > 0))
+    read()
+    const timer = setInterval(read, 3000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [x.id])
+  if (played === null) return null
+  return played ? <Demo ticket={x.id} /> : <TicketFile ctx={ctx} name={`DEMO-${x.position}.md`} empty={t('mission.peek.noDemo')} />
+}
+
 function TicketFile({ ctx, name, empty, plan = false }: { ctx: Ctx; name: string; empty: string; /** a plan: its tasks as a path, their boxes ticking (PlanView), « Texte » for the plan as written */ plan?: boolean }): React.JSX.Element {
   const [text, setText] = useState('')
   useEffect(() => {

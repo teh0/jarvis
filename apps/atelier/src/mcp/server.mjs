@@ -191,10 +191,21 @@ function framelinkOf(account) {
 }
 
 /** The demo THIS session is running: the one carrying its id, otherwise the ticket's running one. */
-const runningDemo = () =>
-  (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(TICKET, SESSION) : null) ??
-  db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(TICKET) ??
+const runningDemo = (ticket = TICKET) =>
+  (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(ticket, SESSION) : null) ??
+  db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(ticket) ??
   null
+
+/**
+ * In a mission's session, the ticket of that mission a tool names (« LAR-3 »): its steps run in subagents of the
+ * brain's session, which carries no ticket of its own. Null elsewhere, or for a ticket of another mission.
+ */
+const missionTicketOf = (ref) => {
+  if (ATTACHED_TICKET || !ref || !SESSION) return null
+  const t = projectTicket(ref)
+  const m = db.prepare('select id from mission where session = ?').get(SESSION)
+  return t && m && t.mission === m.id ? t : null
+}
 
 /**
  * A factory ticket plays its own AI demo (skills/ticket, « When the factory carries it »): nobody is
@@ -1094,6 +1105,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
         steps: {
           type: 'array',
           minItems: 1,
@@ -1135,6 +1147,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
         n: { type: 'integer', minimum: 1, description: "the step's number in the scenario" },
         status: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
         screenshot: {
@@ -1154,6 +1167,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
+        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
         why: { type: 'string', description: 'in one sentence, why the demo is blocked or fails' },
         todo: {
           type: 'array',
@@ -1231,9 +1245,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
     return textResult(`Tool reserved for another session than yours: ${name}.`, true)
-  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket))
+  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket) && !(name.startsWith('demo_') && missionTicketOf(a.ticket)))
     return textResult(
-      `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
+      name.startsWith('demo_') && SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
+        ? `${name} needs the mission's ticket: pass \`ticket\`, its id as the brain gave it (« LAR-3 »).`
+        : `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
       true,
     )
   if (RELEASE_BOUND.includes(name) && !RELEASE_ID)
@@ -1659,19 +1675,30 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_plan': {
+      // A mission's ticket: its demo agent plays as soon as the scenario is written — one attempt opens, running.
+      const mt = missionTicketOf(a.ticket)
+      const T = mt?.id ?? TICKET
+      if (mt && !runningDemo(T)) {
+        if (db.prepare("select id from demo where state = 'running'").get())
+          return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then write the scenario again.", true)
+        const last = db.prepare('select attempt from demo where ticket = ? order by id desc limit 1').get(T)
+        db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, started_at, session, origin) values (?, ?, 'running', 0, ?, ?, ?, ?)").run(
+          T, (last?.attempt ?? 0) + 1, now(), now(), SESSION ?? '', last ? 'fix' : 'code',
+        )
+      }
       // In the ticket session: the scenario is written alone, before any demo. It goes into the
       // attempt waiting to be tested, or opens one.
-      if (PHASE === 'ticket' && !runningDemo()) {
-        const last = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
+      if (PHASE === 'ticket' && !runningDemo(T)) {
+        const last = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(T)
         if (!last || last.state !== 'toTest')
           db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, origin) values (?, ?, 'toTest', 0, ?, ?)").run(
-            TICKET,
+            T,
             (last?.attempt ?? 0) + 1,
             now(),
             last ? 'fix' : 'code',
           )
       }
-      const d = runningDemo() ?? (PHASE === 'ticket' ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET) : null)
+      const d = runningDemo(T) ?? (PHASE === 'ticket' ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(T) : null)
       if (!d) return textResult("No demo running for this ticket: Jarvis didn't start you for that.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length === 0) return textResult('Refused: at least one step.', true)
@@ -1704,7 +1731,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'demo_step': {
-      const d = runningDemo() ?? factoryDemo()
+      const mt = missionTicketOf(a.ticket)
+      // A mission's step lands on the ticket's latest attempt, running or not: whatever closed it (a turn's end, a
+      // restart), the agent that played the step can still write it down (the ticket session's demo couldn't).
+      const d = mt ? (runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)) : (runningDemo() ?? factoryDemo())
       if (d === 'busy')
         return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then report this step again.", true)
       if (!d) return textResult('No demo running for this ticket.', true)
@@ -1739,11 +1769,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const allOk =
         remaining.length === 0 &&
         db.prepare("select count(*) as n from demo_step where demo = ? and status != 'ok'").get(d.id).n === 0
-      if (PHASE === 'ticket' && remaining.length === 0) {
+      if ((PHASE === 'ticket' || mt) && remaining.length === 0) {
         // Nobody chains a ticket the session carries: the attempt closes on its outcome here.
         const statuses = db.prepare('select status from demo_step where demo = ?').all(d.id).map((r) => r.status)
         const outcome = statuses.includes('blocked') ? 'blocked' : statuses.includes('failed') ? 'failed' : 'passed'
         db.prepare('update demo set state = ?, ended_at = ? where id = ?').run(outcome, now(), d.id)
+        // Passing at last, its old summary of what failed is wrong.
+        if (mt && outcome === 'passed') db.prepare("update demo set summary = '', todo = '[]' where id = ?").run(d.id)
       }
       return textResult(
         remaining.length === 0
@@ -1756,7 +1788,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'demo_summary': {
       // The latest attempt, even if Jarvis closed it as the session finished its turn.
-      const d = runningDemo() ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(TICKET)
+      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const d = runningDemo(T) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(T)
       if (!d) return textResult('No demo for this ticket.', true)
       const why = String(a.why ?? '').trim()
       if (!why) return textResult('Refused: say in one sentence why the demo is blocked or fails.', true)
