@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ListChecks, MessageSquare } from '@/components/design/icons'
+import { LayoutGrid, ListChecks, MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -188,6 +188,14 @@ export default function Chat({
         <span className="min-w-0 truncate px-1 text-page font-medium">{mission?.title || title || t('chat.untitled')}</span>
         {mission && d && <MissionBar mission={mission} cwd={d.cwd} />}
         <span className="flex-1" />
+        {/* The gesture always at hand (Theo, 2026-10-22): the discussion becomes a mission — your words, sent to
+            it, as if typed; its brain takes it from there (jarvis:mission). */}
+        {!mission && title && d?.alive && d.mode === 'chat' && (
+          <Button variant="outline" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.chat.send(d.key, t('mission.makeIt'))}>
+            <LayoutGrid className="size-3.5" />
+            {t('mission.makeItButton')}
+          </Button>
+        )}
         {d?.alive && d.mode === 'terminal' && (
           <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui" onClick={() => void window.atelier.discussionMode(project.path, 'chat')}>
             <MessageSquare className="size-3.5" />
