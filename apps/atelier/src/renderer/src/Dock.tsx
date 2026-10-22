@@ -199,7 +199,7 @@ export function Dock({
 
 // ── A pane: its tab bar and its content ─────────────────────────────────────
 
-type DropZone = 'left' | 'right' | 'here'
+type DropZone = 'left' | 'right' | 'top' | 'bottom' | 'here'
 
 export function TabPane({
   pane,
@@ -221,7 +221,10 @@ export function TabPane({
   menu,
   content,
   contentClassName,
+  splitsVertically = false,
 }: {
+  /** a tab dropped on the top or bottom edge splits above or below (the mission's centre) */
+  splitsVertically?: boolean
   pane: Pane
   /** this pane receives the shortcuts */
   focus: boolean
@@ -239,7 +242,7 @@ export function TabPane({
   open: (v: View) => void
   close: (v: View) => void
   place: (v: View, index: number) => void
-  split: (v: View, side: 'left' | 'right') => void
+  split: (v: View, side: 'left' | 'right' | 'top' | 'bottom') => void
   toggleSplit: () => void
   reset: () => void
   /** a tab's right-click menu */
@@ -279,7 +282,11 @@ export function TabPane({
     if (isSplit) return 'here'
     const r = e.currentTarget.getBoundingClientRect()
     const x = (e.clientX - r.left) / r.width
-    return x < 0.33 ? 'left' : x > 0.67 ? 'right' : 'here'
+    const y = (e.clientY - r.top) / r.height
+    // The nearest edge splits that way (left, right, and above or below where the pane allows it); the middle drops here.
+    const edges: [DropZone, number][] = [['left', x], ['right', 1 - x], ...(splitsVertically ? ([['top', y], ['bottom', 1 - y]] as [DropZone, number][]) : [])]
+    const [zone, distance] = edges.reduce((a, b) => (b[1] < a[1] ? b : a))
+    return distance < 0.25 ? zone : 'here'
   }
 
   const categories: { name: string; f: ViewDef['category'] }[] = [
@@ -496,7 +503,15 @@ export function TabPane({
                 aria-hidden
                 className={cn(
                   'pointer-events-none absolute inset-y-1 rounded-md border-2 border-dashed border-foreground/25 bg-foreground/[0.05]',
-                  dropZone === 'left' ? 'left-1 w-[calc(50%-0.5rem)]' : dropZone === 'right' ? 'right-1 w-[calc(50%-0.5rem)]' : 'inset-x-1',
+                  dropZone === 'left'
+                    ? 'left-1 w-[calc(50%-0.5rem)]'
+                    : dropZone === 'right'
+                      ? 'right-1 w-[calc(50%-0.5rem)]'
+                      : dropZone === 'top'
+                        ? 'inset-x-1 top-1 bottom-auto h-[calc(50%-0.5rem)]'
+                        : dropZone === 'bottom'
+                          ? 'inset-x-1 top-auto bottom-1 h-[calc(50%-0.5rem)]'
+                          : 'inset-x-1',
                 )}
               />
             )}

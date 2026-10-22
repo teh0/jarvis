@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { GitBranch, ListTodo, X } from '@/components/design/icons'
+import { Bot, Columns2, FileText, GitBranch, ListTodo, Rows3 } from '@/components/design/icons'
+import { TabPane, type MenuEntry, type ViewDef } from './Dock'
+import { activatePane, closeView, openView, openViews, placeView, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
@@ -63,108 +66,112 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
   )
 }
 
-/** A tab of the mission's centre: its two fixed views, or a ticket opened from them. */
-type Tab = 'tickets' | 'live' | `ticket:${string}`
-
 /**
- * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »):
- * « Tickets » and « En direct » always there, each ticket opened in a tab of its own, closed with its ×.
+ * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
+ * « composer l'affichage en splitant en haut, en bas, à droite, à gauche »): « Tickets » and « En direct »
+ * always there, each ticket opened in a tab of its own; one pane, or two side by side or one above the
+ * other — a tab dragged to an edge, or its menu. The ticket page's own tab panes (Dock.tsx, layout.ts).
  * Each view opens on one line that says what it is for, for whoever discovers it.
  */
 export function MissionDashboard({ mission: m, working, asking = false, ctx }: { mission: MissionView; working: boolean; asking?: boolean; ctx: Ctx }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const [tabs, setTabs] = useState<Tab[]>(['tickets', 'live'])
-  const [active, setActive] = useState<Tab>(() => (m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets'))
-  const open = (id: string): void => {
-    const tab: Tab = `ticket:${id}`
-    setTabs((l) => (l.includes(tab) ? l : [...l, tab]))
-    setActive(tab)
+  const key = `atelier.missionLayout.${m.id}`
+  const [d, setD] = useState<Layout>(() => {
+    try {
+      const saved = localStorage.getItem(key)
+      if (saved) return readLayout(saved)
+    } catch {
+      /* private window: the default */
+    }
+    return { panes: [{ tabs: ['tickets', 'live'], active: m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets' }], focus: 0, size: 50, closed: [], known: [] }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(d))
+    } catch {
+      /* not remembered */
+    }
+  }, [d, key])
+  const [dragging, setDragging] = useState(false)
+  const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
+  const def = (v: View): ViewDef => {
+    const x = ticketOf(v)
+    if (x) return { id: v, name: `${shortId(ctx.projectName, x.number)} ${x.title}`, Icon: FileText, category: 'document' }
+    if (v === 'live') return { id: v, name: t('mission.tab.live'), Icon: Bot, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
+    return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
-  const close = (tab: Tab): void => {
-    setTabs((l) => l.filter((x) => x !== tab))
-    if (active === tab) setActive('tickets')
-  }
-  const ticketOf = (tab: Tab): TicketRow | undefined => (tab.startsWith('ticket:') ? m.tickets.find((x) => x.id === tab.slice(7)) : undefined)
-  const shown = ticketOf(active)
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      <nav className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 shadow-[inset_0_-1px_0_var(--border)]">
-        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          {tabs.map((tab, k) => {
-            const x = ticketOf(tab)
-            if (tab.startsWith('ticket:') && !x) return null
-            const isActive = active === tab
-            const name = x ? `${shortId(ctx.projectName, x.number)} ${x.title}` : t(`mission.tab.${tab as 'tickets' | 'live'}`)
-            const running = tab === 'live' && m.runs.some((r) => !r.ended_at)
-            return (
-              <div
-                key={tab}
-                className={cn(
-                  'group/onglet relative flex shrink-0 items-center px-0.5 pb-px transition-colors hover:bg-accent',
-                  isActive && (k === 0 ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]' : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
-                )}
-              >
-                {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
-                <button
-                  type="button"
-                  onClick={() => setActive(tab)}
-                  aria-current={isActive}
-                  title={name}
-                  className={cn('flex h-7 max-w-[240px] items-center gap-1.5 px-2 text-ui leading-none', isActive ? 'font-medium text-foreground' : 'text-muted-foreground', x && 'pr-1')}
-                >
-                  {tab === 'tickets' && <ListTodo className="size-3.5 shrink-0 text-trait" />}
-                  {tab === 'live' && <StateIcon state={running ? 'active' : 'pending'} size={12} muted={!running} />}
-                  {x && <span className="shrink-0 whitespace-nowrap font-mono text-note text-muted-foreground">{shortId(ctx.projectName, x.number)}</span>}
-                  <span className="truncate">{x ? x.title : name}</span>
-                  {x && (
-                    <span
-                      role="button"
-                      tabIndex={-1}
-                      aria-label={t('dock.closeView', { name })}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        close(tab)
-                      }}
-                      className="rounded-none p-0.5 text-muted-foreground opacity-0 group-hover/onglet:opacity-100 hover:bg-background hover:text-foreground"
-                    >
-                      <X className="size-3" />
-                    </span>
-                  )}
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      </nav>
-
-      <div className="min-h-0 flex-1 bg-surface-travail">
-        {active === 'tickets' && (
-          <div className="h-full overflow-y-auto px-6 py-5">
-            <Intro text={t('mission.intro.tickets')} />
-            {m.goal && <p className="mb-5 max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-              {COLUMNS.map((c) => {
-                const cards = m.tickets.filter(c.has)
-                return (
-                  <section key={c.id} className="flex min-w-0 flex-col gap-2">
-                    <span className="flex h-7 items-center gap-2 text-ui">
-                      <StateIcon state={c.state} size={12} />
-                      <span className="text-foreground/85">{t(`mission.column.${c.id}`)}</span>
-                      <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
-                    </span>
-                    {cards.map((x) => (
-                      <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => open(x.id)} />
-                    ))}
-                  </section>
-                )
-              })}
-            </div>
+  const all: ViewDef[] = [def('tickets'), def('live'), ...m.tickets.map((x) => def(`ticket:${x.id}`))]
+  const openTicket = (id: string): void => setD((x) => openView(x, `ticket:${id}`))
+  const content = (v: View): React.ReactNode => {
+    if (v === 'tickets')
+      return (
+        <div className="h-full overflow-y-auto px-6 py-5">
+          <Intro text={t('mission.intro.tickets')} />
+          {m.goal && <p className="mb-5 max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+            {COLUMNS.map((c) => {
+              const cards = m.tickets.filter(c.has)
+              return (
+                <section key={c.id} className="flex min-w-0 flex-col gap-2">
+                  <span className="flex h-7 items-center gap-2 text-ui">
+                    <StateIcon state={c.state} size={12} />
+                    <span className="text-foreground/85">{t(`mission.column.${c.id}`)}</span>
+                    <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
+                  </span>
+                  {cards.map((x) => (
+                    <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => openTicket(x.id)} />
+                  ))}
+                </section>
+              )
+            })}
           </div>
-        )}
-        {active === 'live' && <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />}
-        {shown && <TicketDetail key={shown.id} ticket={shown} runs={m.runs} now={now} ctx={ctx} />}
-      </div>
-    </div>
+        </div>
+      )
+    if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />
+    const x = ticketOf(v)
+    return x ? <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} /> : null
+  }
+  const menu = (v: View): MenuEntry[][] => [
+    [
+      { key: 'right', name: t('mission.splitRight'), Icon: Columns2, run: () => setD((x) => splitView(x, v, 'right')) },
+      { key: 'bottom', name: t('mission.splitBottom'), Icon: Rows3, run: () => setD((x) => splitView(x, v, 'bottom')) },
+    ],
+    ...(d.panes.length === 2 ? [[{ key: 'join', name: t('mission.join'), Icon: ListTodo, run: () => setD(toggleSplit) }]] : []),
+  ]
+  const pane = (i: number): React.JSX.Element => (
+    <TabPane
+      pane={d.panes[i]}
+      focus={d.focus === i}
+      isSplit={d.panes.length === 2}
+      defs={def}
+      allViews={all}
+      openViews={new Set(openViews(d))}
+      closable={(v) => v.startsWith('ticket:')}
+      dragging={dragging}
+      setDragging={setDragging}
+      activate={(v) => setD((x) => activatePane(x, i, v))}
+      open={(v) => setD((x) => openView(x, v, i))}
+      close={(v) => setD((x) => closeView(x, v))}
+      place={(v, k) => setD((x) => placeView(x, v, i, k))}
+      split={(v, side) => setD((x) => splitView(x, v, side))}
+      toggleSplit={() => setD(toggleSplit)}
+      reset={() => setD({ panes: [{ tabs: ['tickets', 'live'], active: 'tickets' }], focus: 0, size: 50, closed: [], known: [] })}
+      menu={menu}
+      content={content}
+      splitsVertically
+    />
+  )
+  if (d.panes.length < 2) return <div className="h-full min-h-0 bg-surface-travail">{pane(0)}</div>
+  return (
+    <ResizablePanelGroup key={d.axis ?? 'horizontal'} orientation={d.axis === 'vertical' ? 'vertical' : 'horizontal'} className="h-full bg-surface-travail">
+      <ResizablePanel defaultSize={String(d.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
+        {pane(0)}
+      </ResizablePanel>
+      <ResizableHandle />
+      <ResizablePanel defaultSize={String(100 - d.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
+        {pane(1)}
+      </ResizablePanel>
+    </ResizablePanelGroup>
   )
 }
 

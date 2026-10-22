@@ -1943,7 +1943,10 @@
     "intro": {
       "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans son onglet.",
       "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct."
-    }
+    },
+    "splitRight": "Scinder à droite",
+    "splitBottom": "Scinder en bas",
+    "join": "Tout regrouper"
   },
   "missions": {
     "title": "Missions",

@@ -140,6 +140,13 @@ describe('reorder by dragging', () => {
 })
 
 describe('split', () => {
+  it('splits above or below: the two panes stacked, the first on top', () => {
+    const d = splitView(initialLayout(), 'plan', 'bottom')
+    expect(d.axis).toBe('vertical')
+    expect(d.panes.map((g) => g.tabs)).toEqual([['ticket', 'changes'], ['plan']])
+    const back = splitView(d, 'plan', 'left')
+    expect(back.axis).toBeUndefined()
+  })
   it('puts the view in a new pane on the chosen side', () => {
     const d = splitView(single(['a', 'b', 'c'], 'b'), 'b', 'right')
     expect(d.panes).toEqual([

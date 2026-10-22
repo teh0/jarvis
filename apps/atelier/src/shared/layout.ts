@@ -34,8 +34,10 @@ export const documentShortcut = (d: Document): string => `⌥${DOCUMENTS.indexOf
 export type Pane = { tabs: View[]; active: View }
 
 export type Layout = {
-  /** one pane, or two side by side (left, right) */
+  /** one pane, or two: side by side (left, right), or one above the other (`axis` vertical: top, bottom) */
   panes: Pane[]
+  /** how two panes share the room: side by side (the default) or one above the other */
+  axis?: 'horizontal' | 'vertical'
   /** the pane shortcuts apply to: ⌘W, ⌥1… */
   focus: number
   /** the left pane's share, in percent, when there are two */
@@ -95,6 +97,7 @@ function normalizeLayout(d: Layout): Layout {
   const openSet = new Set(panes.flatMap((g) => g.tabs))
   return {
     panes,
+    ...(panes.length === 2 && d.axis === 'vertical' ? { axis: 'vertical' as const } : {}),
     focus,
     size,
     closed: d.closed.filter((v) => !openSet.has(v)).slice(-CLOSED_STACK_MAX),
@@ -241,7 +244,17 @@ export function placeView(d: Layout, v: View, pane: number, index: number): Layo
  * goes to a new pane on that side — as long as another view stays behind;
  * a closed view opens along the way.
  */
-export function splitView(d: Layout, v: View, side: 'left' | 'right'): Layout {
+export function splitView(d: Layout, given: View, where: 'left' | 'right' | 'top' | 'bottom'): Layout {
+  // Above and below are the same two panes as left and right, stacked: the first is the top one.
+  const axis: Layout['axis'] = where === 'top' || where === 'bottom' ? 'vertical' : 'horizontal'
+  const side = where === 'top' ? 'left' : where === 'bottom' ? 'right' : where
+  const split = splitSide(d, given, side)
+  // Nothing to split (a lone tab): the layout stays as it was, the very same.
+  if (split === d) return d
+  return split.panes.length === 2 && axis === 'vertical' ? { ...split, axis } : (({ axis: _, ...rest }) => rest)(split)
+}
+
+function splitSide(d: Layout, v: View, side: 'left' | 'right'): Layout {
   const from = paneOf(d, v)
   if (d.panes.length === 2) {
     const target = side === 'left' ? 0 : 1
@@ -332,6 +345,7 @@ export function readLayout(raw: string | null | undefined): Layout {
       panes,
       focus: typeof o.focus === 'number' ? o.focus : 0,
       size: typeof o.size === 'number' ? o.size : 50,
+      ...(o.axis === 'vertical' ? { axis: 'vertical' as const } : {}),
       closed: stringList(o.closed),
       known: stringList(o.known),
     })
