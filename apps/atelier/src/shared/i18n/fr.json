@@ -1946,7 +1946,8 @@
     },
     "splitRight": "Scinder à droite",
     "splitBottom": "Scinder en bas",
-    "join": "Tout regrouper"
+    "join": "Tout regrouper",
+    "conversation": "Conversation"
   },
   "missions": {
     "title": "Missions",

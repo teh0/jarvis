@@ -224,8 +224,13 @@ export default function Chat({
           // « tout à gauche en longueur » — cut across, it was too short to read). The split set by hand.
           <ResizablePanelGroup orientation="horizontal" className="h-full">
             <ResizablePanel defaultSize="40" minSize="28" className="min-h-0 overflow-hidden">
-              <div id="mission-conversation" className="h-full min-h-0 border-r border-white/[0.07] bg-surface-panneau">
+              {/* The conversation on the frame's ground, the darkest; the centre, what's read, on the work's
+                  (langage.md, « Surfaces » — Theo, 2026-10-22: « plus de contraste entre les sections »). */}
+              <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12] bg-surface-cadre">
+                <span className="flex h-9 shrink-0 items-center px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">{t('mission.conversation')}</span>
+                <div className="min-h-0 flex-1">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
+                </div>
               </div>
             </ResizablePanel>
             <ResizableHandle />
