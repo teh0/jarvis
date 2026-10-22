@@ -127,8 +127,9 @@ function Cells({ breathing = false }: { breathing?: boolean }): React.JSX.Elemen
       className={cn('pointer-events-none absolute inset-0 text-foreground', breathing ? 'opacity-[0.16] motion-safe:animate-[mission-breath_2.4s_ease-in-out_infinite]' : 'opacity-[0.05]')}
       style={{
         backgroundColor: 'currentColor',
-        maskImage: 'linear-gradient(to right, #000 3px, transparent 3px), linear-gradient(#000 3px, transparent 3px)',
-        maskSize: '8px 8px',
+        // Cells on a grid, fading out before the text: never behind what is read (langage.md).
+        maskImage: 'linear-gradient(to right, #000 3px, transparent 3px), linear-gradient(#000 3px, transparent 3px), linear-gradient(#000 0%, transparent 45%)',
+        maskSize: '8px 8px, 8px 8px, 100% 100%',
         maskComposite: 'intersect',
       }}
     />
