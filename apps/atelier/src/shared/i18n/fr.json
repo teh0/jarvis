@@ -1648,7 +1648,9 @@
     "screenshotAdd": "Ajouter",
     "enlarge": "Voir en grand",
     "copiedTitle": "Image copiée",
-    "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?"
+    "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?",
+    "seeLive": "Voir en direct",
+    "actions": "{{count}} action(s)"
   },
   "boardSummary": {
     "waitingOnYou_one": "{{count}} ticket t’attend",

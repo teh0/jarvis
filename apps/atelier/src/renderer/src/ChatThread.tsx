@@ -69,6 +69,7 @@ export default function ChatThread({
   onSend,
   scene = false,
   wide = false,
+  onShowAgent,
 }: {
   chatKey: string
   project: string
@@ -97,6 +98,8 @@ export default function ChatThread({
   scene?: boolean
   /** the whole width of its place (under a mission's dashboard), not a reading column */
   wide?: boolean
+  /** a mission's: its agents shown elsewhere (« En direct »), each one a line here that opens it there */
+  onShowAgent?: (callId: string) => void
 }): React.JSX.Element {
   // A reading column alone on screen; the whole width under a mission's dashboard, as an IDE's terminal
   // (Theo, 2026-10-22: « on peut étendre la width de la discussion »).
@@ -266,8 +269,9 @@ export default function ChatThread({
     )
 
   return (
+    <ShowAgent.Provider value={onShowAgent ?? null}>
     <AgentRegistry.Provider value={agents}>
-    <div className="flex h-full min-h-0 flex-col bg-surface-travail">
+    <div className={cn('flex h-full min-h-0 flex-col', !onShowAgent && 'bg-surface-travail')}>
       <div
         ref={scroller}
         onScroll={onScroll}
@@ -296,6 +300,7 @@ export default function ChatThread({
       {composer(false)}
     </div>
     </AgentRegistry.Provider>
+    </ShowAgent.Provider>
   )
 }
 
@@ -312,6 +317,13 @@ export type Ctx = {
 
 /** A conversation's subagent blocks, by their call: a « terminé » line opens its block through it. */
 const AgentRegistry = createContext(new Map<string, () => void>())
+
+/**
+ * In a mission, its agents' work is the « En direct » tab's: here, each agent is one line that leads there,
+ * and the brain's own small steps fold into one (Theo, 2026-10-22: « un aperçu des agents qui tournent dans
+ * cette section, plutôt que d'encombrer la discussion »). Null: everything shows here, as in a discussion.
+ */
+const ShowAgent = createContext<((callId: string) => void) | null>(null)
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
@@ -674,6 +686,21 @@ export function targetOf(c: ToolCall, cwd: string): string {
  * what it's for and how it went; what I merely read or searched groups itself into one quiet line.
  */
 function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
+  const show = useContext(ShowAgent)
+  const [open, setOpen] = useState(false)
+  // In a mission, the brain's small steps (reading, the map updated) fold into one quiet line.
+  if (show && !open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
+        <ChevronRight className="size-3" />
+        {t('chatView.actions', { count: calls.length })}
+        {calls.some((c) => c.status === 'running') && <StateIcon state="active" size={10} />}
+      </button>
+    )
+  return <ToolList calls={calls} ctx={ctx} />
+}
+
+function ToolList({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
   const groups: (ToolCall | ToolCall[])[] = []
   for (const c of calls) {
     const quiet = ['read', 'search', 'web'].includes(categoryOf(c.name))
@@ -977,6 +1004,33 @@ export function SubagentWork({
  * done, a line with its result, reopened on a click.
  */
 function Agent({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
+  const show = useContext(ShowAgent)
+  return show ? <AgentLine item={item} ctx={ctx} show={show} /> : <AgentBlock item={item} ctx={ctx} />
+}
+
+/** A mission's agent in its conversation: one line — what it does, its agent, where it is — that opens it « En direct ». */
+function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx; show: (callId: string) => void }): React.JSX.Element {
+  const c = item.call
+  const running = c.status === 'running' || item.working === true
+  const s = (v: unknown): string => (typeof v === 'string' ? v : '')
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, c.id, running)
+  const outcome = /^\s*Status:\s*(done|failed|asks)\b/im.exec(c.result)?.[1]
+  return (
+    <button
+      type="button"
+      onClick={() => show(c.id)}
+      className={cn('group flex w-full min-w-0 items-center gap-2.5 border px-3 py-2 text-left transition-colors', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.04]')}
+    >
+      <StateIcon state={running ? 'active' : c.status === 'error' || outcome === 'failed' ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'} size={12} muted={!running && outcome !== 'failed' && outcome !== 'asks'} />
+      <span className="truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
+      <span className="shrink-0 font-mono text-micro text-muted-foreground">{s(c.input.subagent_type)}</span>
+      <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{running ? doing.text : ''}</span>
+      <span className="shrink-0 text-note text-muted-foreground group-hover:text-foreground">{t('chatView.seeLive')} →</span>
+    </button>
+  )
+}
+
+function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const c = item.call
   // Running: its call not back yet, or back with it working on in the background (moved there when you spoke).
   const running = c.status === 'running' || item.working === true

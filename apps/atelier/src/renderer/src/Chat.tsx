@@ -121,6 +121,8 @@ export default function Chat({
   // A ticket opened from the board: beside, in the side panel, the board still in sight (Theo, 2026-10-22:
   // « un pane à droite comme sur Notion »).
   const [openTicket, setOpenTicket] = useState<string | null>(null)
+  // An agent's line in the conversation opens it « En direct »: which one, and a count so the same one opens again.
+  const [agentFocus, setAgentFocus] = useState<{ id: string; n: number } | null>(null)
   useEffect(() => setOpenTicket(null), [mission?.id])
   const openedTicket = mission?.tickets.find((x) => x.id === openTicket) ?? null
   // Modifs reads where the work happens: the mission's own folder once made, else the discussion's.
@@ -247,14 +249,14 @@ export default function Chat({
               <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12]">
                 <span className="flex h-9 shrink-0 items-center bg-black/35 px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-md">{t('mission.conversation')}</span>
                 {/* Its own frame: what the conversation pins to its top (« Ta demande ») stays under the bar. */}
-                <div className="relative min-h-0 flex-1 overflow-hidden">
-                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
+                <div className="relative min-h-0 flex-1 overflow-hidden bg-white/[0.035]">
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide onShowAgent={(id) => setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
                 </div>
               </div>
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
@@ -313,6 +315,7 @@ function MissionMain({
   asking,
   opened,
   onOpenTicket,
+  agentFocus,
 }: {
   mission: MissionView
   chatKey: string
@@ -321,8 +324,9 @@ function MissionMain({
   asking: boolean
   opened: string | null
   onOpenTicket: (id: string) => void
+  agentFocus: { id: string; n: number } | null
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} />
+  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} />
 }

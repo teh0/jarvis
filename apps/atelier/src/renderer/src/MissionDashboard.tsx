@@ -80,6 +80,7 @@ export function MissionDashboard({
   ctx,
   opened = null,
   onOpenTicket,
+  agentFocus = null,
 }: {
   mission: MissionView
   working: boolean
@@ -89,6 +90,8 @@ export function MissionDashboard({
   opened?: string | null
   /** a ticket opens beside, in the side panel (Theo, 2026-10-22: « comme sur Notion ») */
   onOpenTicket: (id: string) => void
+  /** an agent asked for from the conversation: « En direct » comes forward on it */
+  agentFocus?: { id: string; n: number } | null
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const key = `atelier.missionLayout.${m.id}`
@@ -110,6 +113,9 @@ export function MissionDashboard({
     }
   }, [d, key])
   const [dragging, setDragging] = useState(false)
+  useEffect(() => {
+    if (agentFocus) setD((x) => openView(x, 'live'))
+  }, [agentFocus?.n])
   const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
   const def = (v: View): ViewDef => {
     const x = ticketOf(v)
@@ -150,7 +156,7 @@ export function MissionDashboard({
           </div>
         </div>
       )
-    if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />
+    if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} focus={agentFocus} />
     return null
   }
   const menu = (v: View): MenuEntry[][] => [
@@ -350,10 +356,14 @@ function Intro({ text }: { text: string }): React.JSX.Element {
  * graph »): only what runs now — the brain, the agents it started, theirs —, each node with its ticket,
  * its step, what it does this instant and since when; under it, the chosen agent's work as it goes.
  */
-function Live({ mission: m, working, asking, now, ctx }: { mission: MissionView; working: boolean; asking: boolean; now: number; ctx: Ctx }): React.JSX.Element {
+function Live({ mission: m, working, asking, now, ctx, focus = null }: { mission: MissionView; working: boolean; asking: boolean; now: number; ctx: Ctx; focus?: { id: string; n: number } | null }): React.JSX.Element {
   const running = m.runs.filter((r) => !r.ended_at)
-  const [chosen, setChosen] = useState<string | null>(null)
-  const shown = running.find((r) => r.id === chosen) ?? running.at(-1) ?? null
+  const [chosen, setChosen] = useState<string | null>(focus?.id ?? null)
+  useEffect(() => {
+    if (focus) setChosen(focus.id)
+  }, [focus?.n])
+  // The one chosen — running, or done and asked for from the conversation —, else the latest still running.
+  const shown = m.runs.find((r) => r.id === chosen) ?? running.at(-1) ?? null
   const top = running.filter((r) => !r.parent || !running.some((p) => p.id === r.parent))
   const ticketOf = (r: RunRow): TicketRow | undefined => m.tickets.find((x) => x.id === r.ticket)
   return (
@@ -388,7 +398,7 @@ function Live({ mission: m, working, asking, now, ctx }: { mission: MissionView;
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
         {shown ? (
-          <SubagentWork key={shown.id} chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={shown.id} running onOpenInside={ctx.openInside} />
+          <SubagentWork key={shown.id} chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={shown.id} running={!shown.ended_at} onOpenInside={ctx.openInside} />
         ) : (
           <p className="text-ui text-muted-foreground">{asking ? t('mission.idleAsks') : working ? t('mission.idleThinking') : t('mission.idle')}</p>
         )}
