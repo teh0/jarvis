@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
-import { ChevronRight, Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rocket, Rows3, Trash2 } from '@/components/design/icons'
+import { Columns3, Ellipsis, GitBranch, GitPullRequest, Loader2, MessagesSquare, Plus, Rows3, Trash2 } from '@/components/design/icons'
 import type { Project } from '../../shared/types'
 import type { TicketType } from '../../shared/templates'
 import {
@@ -22,8 +22,6 @@ import { submitOnCmdEnter } from '@/components/design/dialog'
 import { Ident, Shortcut } from '@/components/design/misc'
 import { StageProgress } from '@/components/design/progress'
 import { ProjectIcon } from '@/components/design/projectIcon'
-import { type ReleaseRow } from '../../shared/release'
-import Release from './Release'
 import type { Progress } from '../../shared/progress'
 import {
   AlertDialog,
@@ -36,7 +34,6 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -90,14 +87,6 @@ export default function Tickets({
   // Its session at work, whatever the column: one « à vérifier » still builds the app for the person.
   const works = (t: TicketRow): boolean =>
     busy.has(termKey(t.id, CLEANUP)) || busy.has(termKey(t.id, TICKET)) || boardStates[t.id]?.state === 'inProgress'
-  // Running releases, and tickets already shipped (they leave "À livrer").
-  const [releases, setReleases] = useState<{
-    running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
-    shipped: string[]
-  }>({ running: [], shipped: [] })
-  // The open release.
-  const [openRelease, setOpenRelease] = useState<number | null>(null)
-  const [releaseRefusal, setReleaseRefusal] = useState('')
   // List or board: a reading choice, remembered from one time to the next.
   const [layout, setLayout] = useState<Layout>(() => {
     try {
@@ -161,8 +150,6 @@ export default function Tickets({
   }
 
   const load = (): void => {
-    // An atelier started before releases existed lacks the call: nothing ships.
-    void (window.atelier.releaseStatus?.() ?? Promise.resolve({ running: [], shipped: [] })).then(setReleases)
     void window.atelier.localTickets().then(setTickets)
     void window.atelier.terminalStates().then(setRunning)
     void window.atelier.board().then(setBoardStates)
@@ -180,10 +167,10 @@ export default function Tickets({
     return () => clearInterval(t)
   }, [])
 
-  // A shipped ticket leaves the board: its release (page Livraisons) is where it lives now.
+  // A shipped ticket leaves the board.
   const visible = useMemo(
-    () => (tickets ?? []).filter((t) => t.project === project.path && !releases.shipped.includes(t.id)),
-    [tickets, project.path, releases.shipped],
+    () => (tickets ?? []).filter((t) => t.project === project.path && t.status !== 'shipped'),
+    [tickets, project.path],
   )
   // The frame's terrain under the board too (Theo, 2026-10-19: « une des seules pages où on ne voit pas les
   // cellules »): it beats while one of its tickets works, a question waits on you.
@@ -204,23 +191,9 @@ export default function Tickets({
   // ticket moves to "À livrer": it awaits a release, open or already merged by hand. A PR closed without
   // merging returns it to its column (decisions in .scratch/livraison).
   const isToShip = (t: TicketRow): boolean =>
-    delivered(t) && prState(t) !== 'CLOSED' && !releases.shipped.includes(t.id)
+    delivered(t) && prState(t) !== 'CLOSED'
   const toShip = visible.filter(isToShip)
 
-  // ── « Mettre en prod »: the tickets the person picks go to the release's session, which follows
-  // the project's `.jarvis/release.md` (Theo, 2026-10-21: « pouvoir choisir quel ticket je veux »).
-  const inRelease = new Set(releases.running.flatMap((l) => l.tickets))
-  const releasing = releases.running.some((l) => l.project === project.path)
-  const toRelease = toShip.filter((t) => !inRelease.has(t.id))
-  const shipToProd = (ids: string[]): void => {
-    setReleaseRefusal('')
-    void window.atelier.startRelease(project.path, ids).then((r) => {
-      if (!r.ok) return setReleaseRefusal(r.reason)
-      if (r.id) setOpenRelease(r.id)
-      load()
-    })
-  }
-  const visibleReleases = releases.running.filter((l) => l.project === project.path)
   // A row, a card: the same data, in both views.
   const lineOf = (t: TicketRow): TicketLine => {
     const projectName = project.name
@@ -325,40 +298,10 @@ export default function Tickets({
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
-                {!releasing && toRelease.length > 0 && (
-                  <ShipToProd tickets={toRelease} identOf={(t) => lineOf(t).ident} onShip={shipToProd} />
-                )}
               </div>
-              {/* A running release: a row that opens its view, then what's shipping. */}
-              {visibleReleases.map((l) => (
-                <div key={l.id}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenRelease(l.id)}
-                    className="flex h-8 w-full items-center gap-2.5 border-b border-border/60 px-4 text-left outline-none hover:bg-accent focus-visible:bg-accent"
-                  >
-                    <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.releaseWaiting') : t('tickets.releaseRunning')} />
-                    <span className="text-note text-muted-foreground">{l.name}</span>
-                    <span className="flex-1" />
-                    <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
-                  </button>
-                  {toShip
-                    .filter((t) => l.tickets.includes(t.id))
-                    .map((t) => (
-                      <TicketListRow key={t.id} l={lineOf(t)} state={prStateOf(prState(t)).state} />
-                    ))}
-                </div>
+              {toShip.map((t) => (
+                <TicketListRow key={t.id} l={lineOf(t)} state={prStateOf(prState(t)).state} />
               ))}
-              {visibleReleases.length > 0 && toShip.some((t) => !inRelease.has(t.id)) && (
-                <div className="flex h-8 items-center gap-2 border-b border-border/60 px-4 text-note font-medium">
-                  {t('tickets.notInRelease')}
-                </div>
-              )}
-              {toShip
-                .filter((t) => !inRelease.has(t.id))
-                .map((t) => (
-                  <TicketListRow key={t.id} l={lineOf(t)} state={prStateOf(prState(t)).state} />
-                ))}
             </section>
           )}
         </div>
@@ -388,68 +331,15 @@ export default function Tickets({
                 <GitPullRequest className="size-3.5 shrink-0 text-trait" aria-hidden />
                 <span className="text-ui font-medium">{t('tickets.toShip')}</span>
                 <span className="font-mono text-note text-muted-foreground">{toShip.length}</span>
-                {!releasing && toRelease.length > 0 && (
-                  <ShipToProd tickets={toRelease} identOf={(t) => lineOf(t).ident} onShip={shipToProd} />
-                )}
               </div>
               <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
-                {visibleReleases.map((l) => (
-                  <button
-                    key={l.id}
-                    type="button"
-                    onClick={() => setOpenRelease(l.id)}
-                    className={cn(cardClass, 'flex flex-col text-left outline-none hover:border-input dark:hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50')}
-                  >
-                    <span className="flex h-8 items-center gap-2 px-2.5">
-                      <StateLabel state={l.waitingOnYou ? 'waitingOnYou' : 'active'} label={l.waitingOnYou ? t('tickets.waitingOnYou') : t('tickets.releaseRunning')} />
-                      <span className="flex-1" />
-                      <ChevronRight className="size-3.5 text-muted-foreground" aria-hidden />
-                    </span>
-                    {toShip
-                      .filter((ticket) => l.tickets.includes(ticket.id))
-                      .map((ticket) => (
-                        <span key={ticket.id} className="flex h-8 items-center gap-2 border-t border-border/60 px-2.5 text-ui">
-                          <ProjectIcon project={ticket.project} name={project.name} size={14} />
-                          <Ident>{lineOf(ticket).ident}</Ident>
-                          <span className="min-w-0 flex-1 truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
-                        </span>
-                      ))}
-                  </button>
+                {toShip.map((t) => (
+                  <TicketCard key={t.id} l={lineOf(t)} />
                 ))}
-                {visibleReleases.length > 0 && toShip.some((t) => !inRelease.has(t.id)) && (
-                  <span className="px-1 pt-1.5 text-note text-muted-foreground">{t('tickets.notInRelease')}</span>
-                )}
-                {toShip
-                  .filter((t) => !inRelease.has(t.id))
-                  .map((t) => (
-                    <TicketCard key={t.id} l={lineOf(t)} />
-                  ))}
               </div>
             </section>
           </div>
         </div>
-      )}
-
-      {releaseRefusal && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 z-20 flex justify-center">
-          <p className="pointer-events-auto flex items-center gap-2 rounded-lg border bg-surface-elevee px-3 py-1.5 text-ui text-etat-danger-texte shadow-haute">
-            <StateIcon state="error" />
-            {releaseRefusal}
-          </p>
-        </div>
-      )}
-
-      {openRelease !== null && (
-        <Release
-          id={openRelease}
-          projects={[project]}
-          tickets={tickets}
-          onClose={() => setOpenRelease(null)}
-          onOpenTicket={(t) => {
-            setOpenRelease(null)
-            openTicket(t)
-          }}
-        />
       )}
 
       <AlertDialog
@@ -547,88 +437,6 @@ export default function Tickets({
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  )
-}
-
-/**
- * « Mettre en prod »: the tickets waiting, each ticked, the person unticks what stays. A PR already
- * merged by hand is in the branch that ships: it goes whatever the pick, so its box stays ticked.
- */
-function ShipToProd({
-  tickets,
-  identOf,
-  onShip,
-}: {
-  tickets: TicketRow[]
-  identOf: (t: TicketRow) => string
-  onShip: (ids: string[]) => void
-}): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  const [left, setLeft] = useState<Set<string>>(new Set())
-  const merged = (t: TicketRow): boolean => prState(t) === 'MERGED'
-  const picked = tickets.filter((t) => merged(t) || !left.has(t.id))
-  const toggle = (id: string, on: boolean): void =>
-    setLeft((s) => {
-      const n = new Set(s)
-      if (on) n.delete(id)
-      else n.add(id)
-      return n
-    })
-  return (
-    <Popover
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o)
-        if (o) setLeft(new Set())
-      }}
-    >
-      <PopoverTrigger asChild>
-        <Button size="sm" className="ml-auto h-6 px-2 text-note">
-          <Rocket className="size-3" />
-          {t('tickets.shipToProd')}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 rounded-none p-0">
-        <p className="border-b px-3 py-2 text-note text-muted-foreground">{t('tickets.shipPick')}</p>
-        <div className="flex max-h-72 flex-col overflow-auto p-1">
-          {tickets.map((ticket) => (
-            <label
-              key={ticket.id}
-              className={cn('flex items-start gap-2.5 px-2 py-1.5 hover:bg-accent/40', merged(ticket) ? 'cursor-default' : 'cursor-pointer')}
-            >
-              <Checkbox
-                checked={merged(ticket) || !left.has(ticket.id)}
-                disabled={merged(ticket)}
-                onCheckedChange={(v) => toggle(ticket.id, v === true)}
-                className="mt-0.5"
-              />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="flex min-w-0 items-center gap-2 text-ui">
-                  <Ident>{identOf(ticket)}</Ident>
-                  <span className="truncate">{ticket.title.trim() || t('tickets.untitled')}</span>
-                </span>
-                {merged(ticket) && <span className="text-note text-muted-foreground">{t('tickets.shipMerged')}</span>}
-              </span>
-            </label>
-          ))}
-        </div>
-        <div className="flex items-center gap-2 border-t px-3 py-2">
-          <span className="text-note text-muted-foreground">{t('tickets.shipCount', { count: picked.length })}</span>
-          <Button
-            size="sm"
-            className="ml-auto h-6 px-2 text-note"
-            disabled={picked.length === 0}
-            onClick={() => {
-              setOpen(false)
-              onShip(picked.map((x) => x.id))
-            }}
-          >
-            <Rocket className="size-3" />
-            {t('tickets.shipToProd')}
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
   )
 }
 

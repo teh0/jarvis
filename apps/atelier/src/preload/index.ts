@@ -13,7 +13,6 @@ import type { ChatRecord } from '../shared/chat.js'
 import type { DiscussionState } from '../shared/discussion.js'
 import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
-import type { ReleaseProgress, ReleaseRow } from '../shared/release.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
 
@@ -40,7 +39,7 @@ export type TicketContent = {
   plan: string
   /** its PRs, one per repo it touches: delivered once the project's own is open */
   prs: TicketPr[]
-  /** a release took it to production */
+  /** in production: its mission marked it shipped */
   released: boolean
   /** what its session left for the release */
   releaseNote: string
@@ -325,26 +324,6 @@ const atelier = {
     texts: string[]
     agents: boolean
   }> => ipcRenderer.invoke('foundation:read', project),
-  /** Ship to prod: a release of these tickets, for this project. */
-  startRelease: (project: string, tickets: string[]): Promise<{ ok: boolean; reason: string; id?: number }> =>
-    ipcRenderer.invoke('release:start', project, tickets),
-  /** Running releases (and whether they're waiting for an answer), and tickets already shipped. */
-  releaseStatus: (): Promise<{
-    running: (ReleaseRow & { name: string; tickets: string[]; waitingOnYou: boolean })[]
-    shipped: string[]
-  }> => ipcRenderer.invoke('release:status'),
-  /** A release, for its view; null if it doesn't exist. */
-  release: (id: number): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress }) | null> =>
-    ipcRenderer.invoke('release:read', id),
-  /** The releases, the latest first: every project's, or one's. */
-  releases: (project = ''): Promise<(ReleaseRow & { name: string; tickets: string[]; alive: boolean; progress: ReleaseProgress })[]> =>
-    ipcRenderer.invoke('release:list', project),
-  /** What a release brings to main: the folder and the two commits its Modifs compare; null without a PR. */
-  releaseDiffRange: (id: number): Promise<{ cwd: string; range: DiffRange } | null> => ipcRenderer.invoke('release:diffRange', id),
-  /** Come back to a release: its session resumed with its whole conversation. */
-  resumeRelease: (id: number): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('release:resume', id),
-  /** Stop a running release: marked failed, its session cut. */
-  stopRelease: (id: number): Promise<void> => ipcRenderer.invoke('release:stop', id),
 
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
@@ -396,7 +375,6 @@ const atelier = {
     ipcRenderer.on('setup:open', h)
     return () => ipcRenderer.off('setup:open', h)
   },
-  /** A session puts something in front of the person: a ticket, the board, the releases, a web page. */
   /** Working folders that could go: how many, and how much room they take. */
   onPurgeOffer: (f: (o: { count: number; bytes: number }) => void): (() => void) => {
     const h = (_e: unknown, o: { count: number; bytes: number }): void => f(o)

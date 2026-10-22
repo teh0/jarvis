@@ -409,26 +409,6 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
   return { path, branch }
 }
 
-/**
- * A release's worktree: a copy of the repo on the UP-TO-DATE main branch,
- * DETACHED. The project's folder is often already on main, and git refuses the
- * same branch in two worktrees. The release session makes its own branch here,
- * `release/<date>`, and reaches main only through the release PR the person
- * merges (skills/release).
- */
-export async function releaseWorktree(cwd: string, path: string): Promise<string> {
-  const base = await defaultBranch(cwd)
-  let startPoint = base
-  try {
-    await git(cwd, ['fetch', '--quiet', 'origin', base])
-    startPoint = `origin/${base}`
-  } catch {
-    // No remote, or no network: we start from local.
-  }
-  await git(cwd, ['worktree', 'add', '--detach', path, startPoint])
-  return path
-}
-
 /** Removes a ticket's worktree. The branch stays. */
 /**
  * What a worktree carries that isn't committed.
@@ -719,34 +699,6 @@ export async function setupWorktree(cwd: string, path: string, branch: string): 
   const merged = await git(cwd, ['rev-list', '--count', `${base}..${branch}`]).then((n) => n.trim() === '0').catch(() => false)
   if (merged) await git(cwd, ['branch', '-D', branch]).catch(() => undefined)
   await worktree(cwd, path, branch)
-}
-
-/**
- * What a release PR brings to main, as two commits of the project's folder: merged, main before
- * it → its merge commit (the tickets' commits come with it); still open, where it left main → its
- * head. Its commits are fetched first; the folder's files are not touched.
- */
-export async function prRange(cwd: string, pr: number): Promise<DiffRange | null> {
-  try {
-    const { stdout } = await run('gh', ['pr', 'view', String(pr), '--json', 'mergeCommit,headRefOid,baseRefName'], { cwd })
-    const v = JSON.parse(stdout) as { mergeCommit: { oid: string } | null; headRefOid: string; baseRefName: string }
-    await git(cwd, ['fetch', '-q', 'origin', v.baseRefName, `pull/${pr}/head`])
-    if (v.mergeCommit?.oid) return { from: `${v.mergeCommit.oid}^1`, to: v.mergeCommit.oid }
-    const from = (await git(cwd, ['merge-base', `origin/${v.baseRefName}`, v.headRefOid])).trim()
-    return { from, to: v.headRefOid }
-  } catch {
-    return null
-  }
-}
-
-/** A release's PR found by its branch, for a release that never declared it: `release/<date>`, the latest one. */
-export async function prOfBranch(cwd: string, branch: string): Promise<number | null> {
-  try {
-    const { stdout } = await run('gh', ['pr', 'list', '--state', 'all', '--head', branch, '--json', 'number', '--limit', '1'], { cwd })
-    return (JSON.parse(stdout) as { number: number }[])[0]?.number ?? null
-  } catch {
-    return null
-  }
 }
 
 /**

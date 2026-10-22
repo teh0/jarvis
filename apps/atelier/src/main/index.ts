@@ -52,9 +52,7 @@ import {
   type Preparation,
 } from '../shared/preparation.js'
 import * as demos from './demo.js'
-import * as releases from './release.js'
 import { proofOf } from '../shared/setupChapters.js'
-import { RELEASE_TERMINAL_KEY, RELEASE_FOLDER_ID, releaseIdFromKey, releaseName, progressOf } from '../shared/release.js'
 import { sketchOf } from '../shared/sketch.js'
 import { refsOf, skillMap } from '../shared/skillMap.js'
 import { ensureRepo, localRepos, newRepo, reposIn, type LocalRepo } from './localRepos.js'
@@ -89,6 +87,7 @@ import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView,
   missionOfSession,
   missionOfTicket,
+  shippedTickets,
   missionsOf,
   ticketsOfMission,
   runsOfMission,
@@ -747,8 +746,8 @@ app.whenReady().then(() => {
       // Its PRs, one per repo it touches. Their state is reread from GitHub in the background, at most once a
       // minute.
       prs: prsOf(t),
-      // In prod once a release took it — a merged PR is only in the branch tickets go to (dev for appwin).
-      released: releases.shippedTickets().includes(id),
+      // In prod: its mission says it shipped — a merged PR is only in the branch tickets go to (dev for appwin).
+      released: t?.status === 'shipped',
       // What its session left for the release (ticket_state).
       releaseNote: t?.release_note ?? '',
     }
@@ -996,7 +995,7 @@ app.whenReady().then(() => {
   }
 
   /**
-   * Jarvis, prepared (main/jarvis.ts): the one way a discussion, a ticket, a release and the setup
+   * Jarvis, prepared (main/jarvis.ts): the one way a discussion, a ticket and the setup
    * are set up, with the same rights and tools. What differs is passed in: where it works, what it
    * is attached to, and what it's told first.
    */
@@ -1339,14 +1338,7 @@ app.whenReady().then(() => {
       }
   }
   ipcMain.handle('term:open', (e, key: string, d) => {
-    // A release is never started from a terminal: "Mettre en prod" starts it.
-    // The screen only reattaches to it.
-    const releaseId = releaseIdFromKey(key)
-    if (releaseId !== null) {
-      const l = releases.release(releaseId)
-      return { session: l?.session ?? '', kickoff: '', worktree: l?.worktree ?? '', branch: '' }
-    }
-    // Nor a discussion: its button starts it. The screen only reattaches.
+    // A discussion is never started from a terminal: its button starts it. The screen only reattaches.
     if (isProjectSessionKey(key)) return { session: projectSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }
     return openTerminal(toScreen(e), key, d)
   })
@@ -1538,7 +1530,7 @@ app.whenReady().then(() => {
     const kickoff =
       kind === 'setup' && revisions.delete(project)
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
-        : message.trim() || jarvisKickoff({ kind }, p.name)
+        : message.trim() || jarvisKickoff({ kind })
     const ended = (): void => {
       // A terminal ends after a short while: by then another session may hold the key.
       if (projectSessions.get(key) === session) projectSessions.delete(key)
@@ -2047,17 +2039,6 @@ app.whenReady().then(() => {
         if (d.ok && !q.ticket) toAllWindows('screen:open', { what: 'device', url: d.url, device: d.device, project: q.project, session: q.session })
       })
     }
-    // A discussion puts tickets in production (release_start): as the board's « Mettre en prod ».
-    for (const r of pendingScreenRequests('release-start')) {
-      markVerdictHandled(r.id)
-      let q: { project?: string; tickets?: string[] } = {}
-      try {
-        q = JSON.parse(r.note)
-      } catch {
-        /* refused below */
-      }
-      void startRelease(q.project ?? '', q.tickets ?? []).then((d) => answerRequest(r.id, JSON.stringify(d)))
-    }
     // A session puts something in front of the person (screen_open, preview outside a ticket).
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)
@@ -2227,7 +2208,7 @@ app.whenReady().then(() => {
   /** The ticket folders in main, with no session on them, still on disk. */
   const purgeableNow = (): Purgeable[] =>
     purgeableTickets(localTickets(), {
-      shipped: new Set(releases.shippedTickets()),
+      shipped: new Set(shippedTickets()),
       busy: new Set(sessions.alive().map(termTicket)),
       exists: existsSync,
     })
@@ -2268,204 +2249,6 @@ app.whenReady().then(() => {
   ipcMain.handle('purge:run', () => purgeFolders(purgeableNow()))
   // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.
   ipcMain.handle('device:start', (_e, platform: 'ios' | 'android') => startDevice(platform === 'android' ? 'android' : 'ios'))
-
-  // ── The release (decisions in .scratch/livraison) ───────────────────────
-
-  /**
-   * Tidy up a release whose session stopped: a release still "running" didn't
-   * finish, it failed along the way; its questions and activity marker concern
-   * no one anymore; its folder is removed.
-   */
-  const closeOutRelease = (id: number, reasonIfRunning: string): void => {
-    const l = releases.release(id)
-    if (!l) return
-    if (l.state === 'running') releases.finishRelease(id, 'failed', reasonIfRunning)
-    draft.clearBusy(RELEASE_FOLDER_ID(id), l.session)
-    draft.clearAsks(RELEASE_FOLDER_ID(id), l.session)
-    if (l.worktree) void repo.removeWorktree(l.project, l.worktree, true).catch(() => {})
-    // Shipped, its tickets are in main: their folders go (Theo, 2026-10-14).
-    if (releases.release(id)?.state === 'done') void purgeFolders(purgeableNow().filter((x) => releases.ticketsOfRelease(id).includes(x.id)))
-  }
-
-  /**
-   * Start a release: a database row, a detached folder on the up-to-date main
-   * branch, and a FRESH session that follows the release method and the
-   * project's `.jarvis/release.md`. One at a time per project; the project's folder is
-   * never touched.
-   */
-  /** Releases the person came back to: their session stays open until they close it. */
-  const resumedReleases = new Set<number>()
-
-  /**
-   * A release's session in its terminal: started, or resumed with its whole conversation (the
-   * person comes back to a release, a build that failed after it finished).
-   */
-  const openReleaseSession = (id: number, p: { name: string; path: string }, folder: string, session: string, resume: boolean): void => {
-    const project = p.path
-    const releaseFolderId = RELEASE_FOLDER_ID(id)
-    const key = RELEASE_TERMINAL_KEY(id)
-    const launch = {
-      job: { kind: 'release', id } as const,
-      folderId: releaseFolderId,
-      cwd: folder,
-      project,
-      projectName: p.name,
-      session,
-      resuming: resume,
-      // A resumed one waits for the person.
-      prompt: resume ? '' : jarvisKickoff({ kind: 'release', id }, p.name),
-    }
-    const ended = (code: number): void => {
-      resumedReleases.delete(id)
-      draft.clearSecretsFile(releaseFolderId)
-      // Cut by Jarvis closing: the release goes on at the next launch, its view resumes it.
-      if (quitting) return
-      closeOutRelease(id, tr('main.release.sessionEnded'))
-      toAllWindows('term:onExit', key, code)
-    }
-    // In the chat, like a ticket's session, unless the person moved it to the terminal.
-    if (inTerminal.has(key)) launchJarvis(key, { ...launch, onData: (text) => toAllWindows('term:onData', key, text), onExit: ended })
-    else chatJarvis(key, { ...launch, onExit: () => ended(0) })
-  }
-
-  const startRelease = async (
-    project: string,
-    tickets: string[],
-  ): Promise<{ ok: boolean; reason: string; id?: number }> => {
-    const p = declaredProjects().find((x) => x.path === project)
-    if (!p) return { ok: false, reason: tr('main.unknownProject') }
-    const c = releases.createRelease(project, tickets)
-    if (!c.ok) return c
-    const id = c.id
-    const releaseFolderId = RELEASE_FOLDER_ID(id)
-    try {
-      const folder = join(worktreesRoot(), folderSlug(p.slug), releaseFolderId)
-      await repo.releaseWorktree(project, folder)
-      // Its `.env` files, linked like a ticket's: a deploy reads them, and Firebase sends the
-      // Functions' .env as their production config — deployed without it, production loses it.
-      const env = await repo.linkEnvs(project, folder)
-      if (env.errors.length > 0) throw new Error(env.errors.join('\n'))
-      // A fresh folder: Claude Code would stop on "do you trust this folder?".
-      trustFolder(folder)
-      draft.create(releaseFolderId)
-      const session = randomUUID()
-      releases.setReleaseSession(id, session, folder)
-      openReleaseSession(id, p, folder, session, false)
-      return { ok: true, reason: '', id }
-    } catch (e) {
-      const reason = tr('main.release.notStarted', { error: e instanceof Error ? e.message : String(e) })
-      closeOutRelease(id, reason)
-      return { ok: false, reason }
-    }
-  }
-
-  ipcMain.handle('release:start', (_e, project: string, tickets: string[]) => startRelease(project, tickets))
-
-  /** The releases, the latest first (every project's, or one's), for the Livraisons page. */
-  ipcMain.handle('release:list', (_e, project = '') =>
-    releases.releasesOf(project).map((l) => ({
-      ...l,
-      name: releaseName(l.created_at),
-      tickets: releases.ticketsOfRelease(l.id),
-      alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id)),
-      progress: progressOf(l.progress),
-    })),
-  )
-
-  /**
-   * Come back to a release: its folder made again at the same place (the conversation is filed
-   * under it), its .env linked, and its session resumed with everything it said and did.
-   */
-  ipcMain.handle('release:resume', async (_e, id: number) => {
-    const l = releases.release(id)
-    if (!l || !l.session) return { ok: false, reason: tr('main.release.cantResume') }
-    if (sessions.alive().includes(RELEASE_TERMINAL_KEY(id))) return { ok: true, reason: '' }
-    const p = declaredProjects().find((x) => x.path === l.project)
-    if (!p) return { ok: false, reason: tr('main.unknownProject') }
-    try {
-      const folder = l.worktree || join(worktreesRoot(), folderSlug(p.slug), RELEASE_FOLDER_ID(id))
-      if (!existsSync(folder)) await repo.releaseWorktree(l.project, folder)
-      const env = await repo.linkEnvs(l.project, folder)
-      if (env.errors.length > 0) throw new Error(env.errors.join('\n'))
-      trustFolder(folder)
-      draft.create(RELEASE_FOLDER_ID(id))
-      resumedReleases.add(id)
-      openReleaseSession(id, p, folder, l.session, true)
-      return { ok: true, reason: '' }
-    } catch (e) {
-      return { ok: false, reason: e instanceof Error ? e.message : String(e) }
-    }
-  })
-
-  /** Stop a release: it's marked failed, its session cut, its folder removed. */
-  ipcMain.handle('release:stop', (_e, id: number) => {
-    releases.finishRelease(id, 'failed', tr('main.release.stoppedByYou'))
-    sessions.close(RELEASE_TERMINAL_KEY(id))
-    closeOutRelease(id, tr('main.release.stoppedByYou'))
-  })
-
-  /** What the Tickets page needs to know: running releases, and tickets already shipped. */
-  ipcMain.handle('release:status', () => ({
-    running: releases.runningReleases().map((l) => ({
-      ...l,
-      name: releaseName(l.created_at),
-      tickets: releases.ticketsOfRelease(l.id),
-      waitingOnYou: pendingAsksOf(RELEASE_FOLDER_ID(l.id)).length > 0,
-    })),
-    shipped: releases.shippedTickets(),
-  }))
-
-  /**
-   * What a release brings to main, for its Modifs: its PR's two commits, read in the project's
-   * folder (its own is gone once it's done). Its PR is the one the session declared, or else the
-   * one of its branch, `release/<date>`.
-   */
-  ipcMain.handle('release:diffRange', async (_e, id: number): Promise<{ cwd: string; range: DiffRange } | null> => {
-    const l = releases.release(id)
-    if (!l) return null
-    const p = progressOf(l.progress)
-    const pr = p.pr?.number ?? (await repo.prOfBranch(l.project, p.branch || `release/${l.created_at.slice(0, 10)}`))
-    if (!pr) return null
-    const range = await repo.prRange(l.project, pr)
-    return range ? { cwd: l.project, range } : null
-  })
-
-  /** A release, for its view. */
-  ipcMain.handle('release:read', (_e, id: number) => {
-    const l = releases.release(id)
-    if (!l) return null
-    return {
-      ...l,
-      name: releaseName(l.created_at),
-      tickets: releases.ticketsOfRelease(id),
-      alive: sessions.alive().includes(RELEASE_TERMINAL_KEY(id)),
-      progress: progressOf(l.progress),
-    }
-  })
-
-  // A finished release (via `release_finish`) is tidied up once the agent has
-  // finished its turn: its session is no longer needed, nor its folder. A
-  // release "running" at startup lost its session with the previous atelier: it
-  // stays running, cut off, and its view resumes it — a restart of Jarvis isn't a
-  // failed release (Theo, 2026-10-19). Only what that session left goes: its busy
-  // mark, its questions (their call died with it; resumed, it asks again).
-  for (const l of releases.runningReleases())
-    if (!sessions.alive().includes(RELEASE_TERMINAL_KEY(l.id))) {
-      draft.clearBusy(RELEASE_FOLDER_ID(l.id), l.session)
-      draft.clearAsks(RELEASE_FOLDER_ID(l.id), l.session)
-    }
-  setInterval(() => {
-    for (const key of sessions.alive()) {
-      const id = releaseIdFromKey(key)
-      if (id === null) continue
-      const l = releases.release(id)
-      if (!l || l.state === 'running' || resumedReleases.has(id)) continue
-      if (draft.busySessions(RELEASE_FOLDER_ID(id)).length > 0) continue
-      sessions.close(key)
-      closeOutRelease(id, '')
-      toAllWindows('term:onExit', key, 0)
-    }
-  }, 1500)
 
   setInterval(() => {
     closeDeadDemo()
@@ -2724,13 +2507,11 @@ app.whenReady().then(() => {
    */
   ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
     const aliveKeys = new Set(sessions.alive())
-    const shipped = new Set(releases.shippedTickets())
-    // Going to prod: « Livraisons » says it, they no longer wait to ship (Theo, 2026-10-21: « deux tickets verts alors qu'ils sont en release »).
-    const shipping = new Set(releases.runningReleases().flatMap((l) => releases.ticketsOfRelease(l.id)))
+    const shipped = new Set(shippedTickets())
     // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
     const out: Record<string, BoardSummary> = {}
     for (const t of localTickets()) {
-      if (shipped.has(t.id) || shipping.has(t.id)) continue
+      if (shipped.has(t.id)) continue
       const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0, toShip: 0 })
       if (t.prs.some((p) => p.own) && prsState(t.prs) !== 'CLOSED') {
         s.toShip++
@@ -2746,7 +2527,7 @@ app.whenReady().then(() => {
   })
   /**
    * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
-   * releases, what waits on you, discussions, the last fortnight's activity.
+   * what waits on you, discussions, the last fortnight's activity.
    */
   /**
    * The footer (Theo, 2026-10-14, after Orca): the Claude plan's windows, the sessions at work, and
@@ -2765,11 +2546,6 @@ app.whenReady().then(() => {
             const own = sessionFor(termTicket(key), termPhase(key))
             return own !== null && busySessionsOf(termTicket(key)).has(own.id)
           })()
-      const release = releaseIdFromKey(key)
-      if (release !== null) {
-        const l = releases.release(release)
-        return l ? [{ key, kind: 'release', target: String(release), project: l.project, label: releaseName(l.created_at), busy }] : []
-      }
       for (const p of declaredProjects()) {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
         if (key === PROJECT_SESSION_KEY('discussion', p.slug))
@@ -2850,10 +2626,9 @@ app.whenReady().then(() => {
 
   ipcMain.handle('home:read', (): HomeData => {
     const aliveKeys = new Set(sessions.alive())
-    const shipped = new Set(releases.shippedTickets())
+    const shipped = new Set(shippedTickets())
     const projects = declaredProjects()
     const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path
-    const allReleases = releases.releasesOf('')
     const usageTotal = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
     const sessionsRead: string[] = []
     const tickets: HomeTicket[] = localTickets().map((t) => {
@@ -2862,10 +2637,6 @@ app.whenReady().then(() => {
       const b = ticketBoardStatus(t, aliveKeys)
       const use = s ? transcript.consumption(s.id) : null
       const ctx = s ? transcript.contextUsage(s.id) : null
-      const shippedBy = allReleases
-        .filter((l) => l.state === 'done' && l.ended_at && releases.ticketsOfRelease(l.id).includes(t.id))
-        .map((l) => l.ended_at as string)
-        .sort()
       return {
         id: t.id,
         number: t.number,
@@ -2878,7 +2649,8 @@ app.whenReady().then(() => {
         demo: b.demo?.state ?? null,
         prState: prsState(t.prs),
         shipped: shipped.has(t.id),
-        shippedAt: shippedBy[0] ?? null,
+        // A shipped ticket's last change is its mission marking it shipped.
+        shippedAt: shipped.has(t.id) ? t.updated_at : null,
         createdAt: t.created_at,
         lifeNote: t.life_note ?? '',
         alive: aliveKeys.has(termKey(t.id, TICKET)),
@@ -2895,11 +2667,6 @@ app.whenReady().then(() => {
       // A demo is yours once the session says the ticket is to test: a scenario written while it
       // still works (a review that sent it back) isn't waiting on you yet.
       else if (t.demo === 'toTest' && t.board === 'toReview' && !t.shipped) waiting.push({ kind: 'demo', where: 'ticket', id: t.id, label: t.title, project: t.projectName, detail: '' })
-    }
-    for (const l of allReleases) {
-      if (l.session) sessionsRead.push(l.session)
-      const ask = l.state === 'running' ? pendingAsksOf(RELEASE_FOLDER_ID(l.id))[0] : undefined
-      if (ask) waiting.push({ kind: 'question', where: 'release', id: String(l.id), label: releaseName(l.created_at), project: nameOf(l.project), detail: ask.questions[0]?.question ?? '' })
     }
     const discussions: HomeData['discussions'] = []
     for (const r of discussionsAll()) {
@@ -2926,17 +2693,6 @@ app.whenReady().then(() => {
     )
     return {
       tickets,
-      releases: allReleases.map((l) => ({
-        id: l.id,
-        project: l.project,
-        projectName: nameOf(l.project),
-        name: releaseName(l.created_at),
-        state: l.state,
-        createdAt: l.created_at,
-        endedAt: l.ended_at,
-        tickets: releases.ticketsOfRelease(l.id).length,
-        stage: progressOf(l.progress).stage,
-      })),
       waiting,
       discussions: discussions.slice(0, 8),
       activity,
@@ -3131,12 +2887,9 @@ app.whenReady().then(() => {
 
 /** Stops following the captures (its Spotlight query, the clipboard's script): on quit. */
 let stopScreenshots = (): void => {}
-/** Jarvis is closing: a session that ends now was cut by it, not finished — its release stays running. */
-let quitting = false
 
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
-  quitting = true
   // The ticket sessions cut while they worked: they go on by themselves at the next launch.
   setSetting(
     'resumeAfterRestart',

@@ -8,7 +8,6 @@ import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Home from './Home'
 import Footer from './Footer'
-import { Releases } from './Release'
 import { PageContainer } from '@/components/design/page'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -133,7 +132,6 @@ import Discussions from './Discussions'
 import Palette from './Palette'
 import { ToolArea, ToolRail, ToolsProvider, useTools } from './Tools'
 import { ShadeBackdrop, ShadeFrameProvider, useShadeCovered, useShadeOn } from './Shade'
-import type { TicketRow } from '../../shared/entities'
 import { t } from '../../shared/i18n'
 
 export default function App(): React.JSX.Element {
@@ -281,8 +279,6 @@ export default function App(): React.JSX.Element {
       ),
     [],
   )
-  /** Open a ticket from anywhere (a shipped ticket on the Livraisons page): its mission. */
-  const openTicket = (t: TicketRow): void => openMissionOf(t.id)
   // The command palette, ⌘K.
   const [palette, setPalette] = useState(false)
   const [gh, setGh] = useState<GhState | null>(null)
@@ -482,11 +478,6 @@ export default function App(): React.JSX.Element {
               )}
 
           {/* A project is a work object, not a setting: it has its page in the rail. */}
-          {page === 'releases' && (
-            <PageContainer>
-              <Releases projects={projects ?? []} onOpenTicket={openTicket} />
-            </PageContainer>
-          )}
           {page === 'budget' && (
             <PageContainer>
               <Budget />
@@ -511,7 +502,6 @@ export default function App(): React.JSX.Element {
           {page === 'home' && (
             <Home
               onOpenTicket={openMissionOf}
-              onOpenReleases={() => setPage('releases')}
               onNewDiscussion={() => {
                 if (project) showDiscussion(project.path, null, true)
               }}
@@ -571,7 +561,6 @@ export default function App(): React.JSX.Element {
       <Footer
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
-          if (s.kind === 'release') return setPage('releases')
           if (s.kind === 'setup') {
             const p = (projects ?? []).find((x) => x.path === s.target)
             if (p) setSettingUp(p)

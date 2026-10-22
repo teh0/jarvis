@@ -213,15 +213,6 @@
     "boardHint": "Tableau en colonnes",
     "newTicket": "Nouveau ticket",
     "toShip": "À livrer",
-    "notInRelease": "Pas dans cette livraison",
-    "releaseWaiting": "Livraison · t'attend",
-    "releaseRunning": "Livraison en cours",
-    "waitingOnYou": "T'attend",
-    "shipToProd": "Mettre en prod",
-    "shipPick": "Ce qui part en prod. Décoche ce qui doit attendre.",
-    "shipMerged": "Déjà fusionnée : elle part avec la branche.",
-    "shipCount_one": "{{count}} ticket",
-    "shipCount_other": "{{count}} tickets",
     "prOpenToMerge": "PR à relire",
     "prMergedWaiting": "fusionnée, attend la prod",
     "ciRunning": "Vérifs en cours",
@@ -469,52 +460,6 @@
     "remove": "Supprimer",
     "confirmRemove": "Supprimer pour de bon"
   },
-  "releaseView": {
-    "done": "Faite",
-    "failed": "Échouée",
-    "running": "En cours",
-    "stop": "Arrêter",
-    "headDone_one": "Livrée : {{count}} ticket en production",
-    "headDone_other": "Livrée : {{count}} tickets en production",
-    "tickets_one": "{{count}} ticket",
-    "tickets_other": "{{count}} tickets",
-    "recapHead": "Ce qui est parti, et ce qu'il te reste à faire",
-    "resumePlaceholder": "La livraison est close. Écris pour reprendre sa session…",
-    "sessionClosed": "La session est close.",
-    "history": "Livraisons",
-    "noHistory": "Aucune livraison pour l’instant.",
-    "historyHint": "Elles partent de la page Tickets, colonne « À livrer ». Une livraison finie se rouvre : sa vue, et sa session reprise avec tout ce qu'elle a dit et fait.",
-    "stages": {
-      "read": "Lire",
-      "gather": "Rassembler",
-      "check": "Vérifier",
-      "plan": "Plan validé",
-      "merge": "Fusion",
-      "ship": "Mise en ligne",
-      "done": "Livrée"
-    },
-    "unchangedParts": "Pas touchés : {{names}}",
-    "branchPending": "Pas encore créée",
-    "prPending": "Pas encore ouverte",
-    "yourMerge": "À toi : fusionne-la",
-    "openPr": "Ouvrir la PR",
-    "prMerged": "Fusionnée",
-    "unchanged": "Inchangée",
-    "noParts": "Les parties apparaissent quand la session a fait son plan.",
-    "shipped": "Livrée",
-    "shippedLine": "En ligne depuis {{time}} · {{tickets}} · {{duration}}",
-    "releaseNotes": "Notes de version",
-    "copy": "Copier",
-    "copied": "Copié",
-    "failedTitle": "Livraison échouée",
-    "tabs": {
-      "tickets": "Tickets",
-      "recap": "Récap"
-    },
-    "shippedTickets": "Tickets livrés",
-    "noJourney": "Cette livraison date d'avant le schéma : sa session n'a pas déclaré son avancée. Ses tickets et ses modifs sont dans leurs onglets.",
-    "noRecap": "La session écrit le récap à la fin de la livraison."
-  },
   "newTicketDialog": {
     "titleLabel": "Titre"
   },
@@ -669,10 +614,6 @@
         "discussion": {
           "label": "Discussion",
           "help": "Une discussion libre sur un projet"
-        },
-        "release": {
-          "label": "Livraison",
-          "help": "La mise en prod d’un lot de tickets"
         },
         "setup": {
           "label": "Mise en place",
@@ -1125,12 +1066,6 @@
     "versionRun": "Lancer l'analyse"
   },
   "peek": {
-    "toDo_one": "{{count}} ticket à faire",
-    "toDo_other": "{{count}} tickets à faire",
-    "quiet": "Rien en cours sur le tableau.",
-    "more": "et {{count}} de plus",
-    "noRelease": "Aucune livraison en cours.",
-    "releaseRunning": "Livraison en cours",
     "openOnGithub": "Ouvrir sur GitHub",
     "prOf": "PR de {{ticket}}",
     "reading": "…"
@@ -1140,7 +1075,6 @@
     "settings": "Réglages",
     "projects": "Projets",
     "budget": "Budget",
-    "releases": "Livraisons",
     "home": "Accueil",
     "system": "Système",
     "search": "Rechercher",
@@ -1302,9 +1236,6 @@
     "file": "Fichier Figma",
     "ticketScreen": "Écran du ticket"
   },
-  "release": {
-    "name": "Livraison du {{date}}"
-  },
   "progress": {
     "codeOf": "code {{done}}/{{total}}"
   },
@@ -1364,12 +1295,6 @@
       "stepsLeft": "Il reste des étapes à cocher.",
       "stoppedEarly": "La session du ticket s'est arrêtée avant que la démo IA ait rapporté toutes ses étapes."
     },
-    "release": {
-      "sessionEnded": "La session s’est arrêtée avant la fin.",
-      "notStarted": "La livraison n'a pas démarré : {{error}}",
-      "stoppedByYou": "Arrêtée par toi.",
-      "cantResume": "Cette livraison n'a pas de session à reprendre."
-    },
     "sessions": {
       "ticket": "Session du ticket",
       "cleanup": "Mise au propre"
@@ -1401,11 +1326,6 @@
     "underFolder": "rangé sous {{folder}}",
     "noMainDart": "pubspec.yaml sans lib/main.dart",
     "libraryEntry": "{{field}} dans package.json, ni dev ni start"
-  },
-  "mainRelease": {
-    "noTicket": "Coche au moins un ticket.",
-    "oneProject": "Une livraison ne concerne qu’un projet.",
-    "alreadyRunning": "Une livraison de ce projet est déjà en cours."
   },
   "repo": {
     "binaryFile": "Fichier binaire"
@@ -1596,8 +1516,6 @@
       "secret_request": "Secret demandé",
       "secret_set": "Secret rangé",
       "setup_open": "Mise en place ouverte",
-      "release_read": "Livraison lue",
-      "release_finish": "Livraison terminée",
       "preview": "Aperçu",
       "device": "Appareil",
       "demo_plan": "Plan de test",
@@ -1671,9 +1589,7 @@
       "weight": "Tokens",
       "weightHint": "valeur API {{cost}}",
       "workingTickets_one": "{{count}} ticket",
-      "workingTickets_other": "{{count}} tickets",
-      "workingReleases_one": "{{count}} livraison",
-      "workingReleases_other": "{{count}} livraisons"
+      "workingTickets_other": "{{count}} tickets"
     },
     "waiting": "À toi",
     "waitingEmpty": "Rien ne t'attend : Jarvis te le dira ici.",
@@ -1701,11 +1617,6 @@
     "pathNotYet": "pas encore",
     "working": "En cours",
     "workingEmpty": "Rien ne tourne en ce moment.",
-    "releases": "Livraisons",
-    "releasesEmpty": "Aucune livraison pour l'instant.",
-    "seeAll": "Tout voir",
-    "releaseTickets_one": "{{count}} ticket",
-    "releaseTickets_other": "{{count}} tickets",
     "discussions": "Discussions récentes",
     "discussionsEmpty": "Aucune discussion pour l'instant.",
     "ago": {
@@ -1756,7 +1667,6 @@
     "kinds": {
       "discussion": "Discussion",
       "ticket": "Ticket",
-      "release": "Livraison",
       "setup": "Fondation"
     },
     "openSessions": "Sessions ouvertes",

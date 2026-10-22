@@ -20,7 +20,7 @@ export type Purgeable = {
 type TicketLike = { id: string; project: string; worktree: string; prs: readonly TicketPr[] }
 
 /**
- * Which ticket folders can go: in main (shipped by a release, or its PR merged by hand), with no
+ * Which ticket folders can go: in main (shipped by its mission, or its PR merged), with no
  * session open on it, and still on disk.
  */
 export function purgeableTickets(

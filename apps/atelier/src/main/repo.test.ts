@@ -5,22 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, removeWorktree, releaseWorktree, worktree } from './repo.js'
-
-describe('releaseWorktree', () => {
-  it('lays down a detached copy on the main branch, even when the repo is already on it', async () => {
-    const d = mkdtempSync(join(tmpdir(), 'depot-'))
-    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d, encoding: 'utf8' }).trim()
-    g('init', '-q', '-b', 'main')
-    g('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'x')
-    const wt = join(d, '..', `${d.split('/').pop()}-livraison-1`)
-    await releaseWorktree(d, wt)
-    expect(execFileSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).trim()).toBe(g('rev-parse', 'HEAD'))
-    expect(execFileSync('git', ['branch', '--show-current'], { cwd: wt, encoding: 'utf8' }).trim()).toBe('')
-    await removeWorktree(d, wt, true)
-    expect(existsSync(wt)).toBe(false)
-  })
-})
+import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {

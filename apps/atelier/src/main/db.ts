@@ -1387,6 +1387,11 @@ export function missionsOf(project: string): MissionRow[] {
   return open(dbPath()).prepare('select * from mission where project = ? order by number desc').all(project) as MissionRow[]
 }
 
+/** The tickets in production: their mission marked them shipped. */
+export function shippedTickets(): string[] {
+  return (open(dbPath()).prepare("select id from ticket where status = 'shipped'").all() as { id: string }[]).map((r) => r.id)
+}
+
 /** The mission a ticket belongs to: none for a ticket from before missions. */
 export function missionOfTicket(ticket: string): MissionRow | null {
   return (open(dbPath()).prepare('select m.* from mission m join ticket t on t.mission = m.id where t.id = ?').get(ticket) as MissionRow | undefined) ?? null

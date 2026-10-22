@@ -32,8 +32,6 @@ export type Page =
   | 'system'
   | 'chat'
   | 'missions'
-  | 'tickets'
-  | 'releases'
   | 'foundation'
   | 'memory'
   | 'figma'
@@ -52,8 +50,8 @@ const GLOBAL: Item[] = [
 
 /** The chosen project's work, then the project itself. The entries are the same for every
  *  project — only what they show changes: the rail stays the reference navigation. */
-// One door for the work (Theo, 2026-10-22): the missions' grid. A mission holds its tickets and its
-// releases; a plain discussion starts from the discussions' « + ».
+// One door for the work (Theo, 2026-10-22): the missions' grid. A mission holds its tickets and ships
+// them; a plain discussion starts from the discussions' « + ».
 const WORK: Item[] = [{ id: 'missions', label: t('appSidebar.missions'), Icon: LayoutGrid }]
 const PROJECT: Item[] = [
   { id: 'foundation', label: t('appSidebar.foundation'), Icon: Box },

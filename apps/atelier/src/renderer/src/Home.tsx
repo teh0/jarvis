@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, MessagesSquare, Rocket } from '@/components/design/icons'
+import { ArrowRight, MessagesSquare } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { HomeData, HomeTicket } from '../../shared/home'
 import { formatDuration, formatTokens, shortId } from '../../shared/format'
@@ -18,13 +18,11 @@ import Shade, { useMotif } from './Shade'
  */
 export default function Home({
   onOpenTicket,
-  onOpenReleases,
   onNewDiscussion,
   onOpenDiscussion,
 }: {
   /** `view`: the side view to bring in front (`demo`, for a ticket to test) */
   onOpenTicket: (id: string, view?: string) => void
-  onOpenReleases: () => void
   onNewDiscussion: () => void
   onOpenDiscussion: (project: string, session: string) => void
 }): React.JSX.Element {
@@ -46,7 +44,6 @@ export default function Home({
   const shippedWeek = d.tickets.filter((x) => x.shippedAt && now - Date.parse(x.shippedAt) < week)
   const leads = d.tickets.filter((x) => x.shippedAt).map((x) => Date.parse(x.shippedAt!) - Date.parse(x.createdAt))
   const working = d.tickets.filter((x) => x.alive || x.board === 'inProgress').filter((x) => !x.shipped)
-  const runningReleases = d.releases.filter((r) => r.state === 'running')
   const tokens = d.tickets.reduce((n, x) => n + x.tokens, 0)
   const cost = d.tickets.reduce((n, x) => n + x.cost, 0)
 
@@ -57,7 +54,7 @@ export default function Home({
           cards let it show through. */}
       <Shade
         activity={Object.values(d.activity).reduce((n, x) => n + x, 0)}
-        busy={working.length + runningReleases.length > 0}
+        busy={working.length > 0}
         waiting={d.waiting.length > 0}
         motif={motif}
         clearCentre={false}
@@ -72,7 +69,7 @@ export default function Home({
 
         <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-5">
           <Stat label={t('home.stats.waiting')} value={String(d.waiting.length)} hint={d.waiting.length ? waitingHint(d.waiting) : t('home.stats.waitingNone')} tone={d.waiting.length ? 'attention' : undefined} />
-          <Stat label={t('home.stats.working')} value={String(working.length + runningReleases.length)} hint={[t('home.stats.workingTickets', { count: working.length }), t('home.stats.workingReleases', { count: runningReleases.length })].join(' · ')} />
+          <Stat label={t('home.stats.working')} value={String(working.length)} hint={t('home.stats.workingTickets', { count: working.length })} />
           <Stat label={t('home.stats.shipped')} value={String(shippedWeek.length)} hint={t('home.stats.shippedHint', { count: d.tickets.length })} />
           <Stat label={t('home.stats.lead')} value={leads.length ? formatDuration(median(leads)) : '—'} hint={t('home.stats.leadHint')} />
           <Stat label={t('home.stats.weight')} value={formatTokens(tokens)} hint={t('home.stats.weightHint', { cost: dollars(cost) })} />
@@ -87,9 +84,7 @@ export default function Home({
                 d.waiting.map((w) => (
                   <Row
                     key={`${w.where}:${w.id}:${w.detail}`}
-                    onClick={() =>
-                      w.where === 'ticket' ? onOpenTicket(w.id, w.kind === 'demo' ? 'demo' : undefined) : onOpenReleases()
-                    }
+                    onClick={() => onOpenTicket(w.id, w.kind === 'demo' ? 'demo' : undefined)}
                     lead={<StateIcon state="waitingOnYou" />}
                     title={w.label}
                     meta={w.kind === 'demo' ? t('home.demoToTest') : w.detail}
@@ -100,7 +95,7 @@ export default function Home({
             </Card>
 
             <Card title={t('home.activity')} hint={t('home.activityHint')}>
-              <Heatmap activity={d.activity} busy={working.length + runningReleases.length > 0} />
+              <Heatmap activity={d.activity} busy={working.length > 0} />
             </Card>
 
             <Card title={t('home.weight')} hint={t('home.weightHint')}>
@@ -130,51 +125,22 @@ export default function Home({
               )}
             </Card>
 
-            <Card title={t('home.working')} count={working.length + runningReleases.length}>
-              {working.length + runningReleases.length === 0 ? (
+            <Card title={t('home.working')} count={working.length}>
+              {working.length === 0 ? (
                 <Empty icon="stopped" text={t('home.workingEmpty')} />
               ) : (
-                <>
-                  {working.map((x) => (
-                    <Row
-                      key={x.id}
-                      onClick={() => onOpenTicket(x.id)}
-                      lead={<StateIcon state={x.interrupted ? 'error' : 'active'} />}
-                      title={x.title}
-                      meta={x.lifeNote}
-                      side={shortId(x.projectName, x.number)}
-                    />
-                  ))}
-                  {runningReleases.map((r) => (
-                    <Row key={r.id} onClick={onOpenReleases} lead={<Rocket className="size-3.5 text-etat-actif" />} title={r.name} meta={r.stage} side={r.projectName} />
-                  ))}
-                </>
-              )}
-            </Card>
-
-            <Card title={t('home.releases')} count={d.releases.length} action={{ label: t('home.seeAll'), run: onOpenReleases }}>
-              {d.releases.length === 0 ? (
-                <Empty icon="pending" text={t('home.releasesEmpty')} />
-              ) : (
-                d.releases.slice(0, 5).map((r) => (
+                working.map((x) => (
                   <Row
-                    key={r.id}
-                    onClick={onOpenReleases}
-                    lead={<StateIcon state={r.state === 'done' ? 'done' : r.state === 'failed' ? 'error' : 'active'} />}
-                    title={r.name}
-                    meta={[t('home.releaseTickets', { count: r.tickets }), r.endedAt ? formatDuration(Date.parse(r.endedAt) - Date.parse(r.createdAt)) : ''].filter(Boolean).join(' · ')}
-                    side={
-                      <span className="flex items-center gap-1.5">
-                        <ProjectIcon project={r.project} name={r.projectName} size={14} />
-                        {r.projectName}
-                      </span>
-                    }
+                    key={x.id}
+                    onClick={() => onOpenTicket(x.id)}
+                    lead={<StateIcon state={x.interrupted ? 'error' : 'active'} />}
+                    title={x.title}
+                    meta={x.lifeNote}
+                    side={shortId(x.projectName, x.number)}
                   />
                 ))
               )}
             </Card>
-
-
           </div>
         </div>
       </div>

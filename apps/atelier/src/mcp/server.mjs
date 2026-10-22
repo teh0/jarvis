@@ -69,13 +69,7 @@ function renderTicket(id = TICKET) {
   return body || ''
 }
 
-/** A release session carries "release-<n>" in place of a ticket. */
-const RELEASE_ID = PHASE === 'release' ? Number(TICKET.replace(/^release-/, '')) || 0 : 0
-
-const ticketProject = () =>
-  RELEASE_ID
-    ? (db.prepare('select project from releases where id = ?').get(RELEASE_ID)?.project ?? '')
-    : (db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? '')
+const ticketProject = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
 
 /** A ticket of the session's project, from « BAS-2 » or « 2 »; null if the board has none. */
 const projectTicket = (ref) => {
@@ -347,51 +341,6 @@ const sectionKey = (line) => {
  * after the last task. Code blocks are not read as headings.
  */
 /**
- * A release's progress with what its session just declared: only the fields passed change, a
- * stage reached keeps its first time, parts are matched by name (shared/release.ts reads it).
- */
-export function mergeProgress(stored, a, at) {
-  let p = {}
-  try {
-    p = stored ? JSON.parse(stored) : {}
-  } catch {
-    p = {}
-  }
-  const out = { at: {}, notes: {}, parts: [], path: [], ...p }
-  if (Array.isArray(a.stages)) out.stages = a.stages
-  if (a.stage) {
-    out.stage = a.stage
-    if (!out.at[a.stage]) out.at = { ...out.at, [a.stage]: at }
-  }
-  if (typeof a.note === 'string' && (a.stage || out.stage)) out.notes = { ...out.notes, [a.stage || out.stage]: a.note }
-  if (typeof a.branch === 'string') out.branch = a.branch
-  if (a.pr) out.pr = { url: '', merged: false, ...(out.pr ?? {}), ...a.pr }
-  for (const point of a.path ?? []) {
-    const i = out.path.findIndex((x) => x.name === point.name)
-    if (point.state === 'removed') {
-      out.path = out.path.filter((x) => x.name !== point.name)
-      continue
-    }
-    const merged = { kind: 'step', state: 'pending', line: '', url: '', ...(i >= 0 ? out.path[i] : {}), ...point }
-    out.path = i >= 0 ? out.path.map((x, k) => (k === i ? merged : x)) : [...out.path, merged]
-  }
-  for (const part of a.parts ?? []) {
-    const i = out.parts.findIndex((x) => x.name === part.name)
-    // A part named wrongly, or that the plan dropped, leaves the screen.
-    if (part.state === 'removed') {
-      out.parts = out.parts.filter((x) => x.name !== part.name)
-      continue
-    }
-    const merged = { line: '', ...(i >= 0 ? out.parts[i] : {}), ...part }
-    out.parts = i >= 0 ? out.parts.map((x, k) => (k === i ? merged : x)) : [...out.parts, merged]
-  }
-  if (a.shipping) out.shipping = a.shipping
-  if (typeof a.release_notes === 'string') out.releaseNotes = a.release_notes
-  if (typeof a.recap === 'string') out.recap = a.recap
-  return out
-}
-
-/**
  * The project's sketch with what its setup session just declared (shared/sketch.ts reads it): only
  * the fields passed change; the product merges field by field; stakes and parts are matched by
  * their label or name, boxes by their chapter and label, and `removed: true` takes one off; chapters, tree and todo are replaced whole.
@@ -640,17 +589,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'release_start',
-    description:
-      "Put tickets in production: Jarvis opens a release session that ships them, following the project's .jarvis/release.md — the board's « Mettre en prod ». Only when the person asks, with the tickets they name; each needs its project's PR opened (board_read: « PR open » or merged). One release at a time per project.",
-    inputSchema: {
-      type: 'object',
-      properties: { tickets: { type: 'array', items: { type: 'string' }, description: 'ticket ids like BAS-2, or their numbers' } },
-      required: ['tickets'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'ticket_pr',
     description:
       "Link a pull request to a ticket, beside the PRs it already has — a ticket touching two repos has one in each: the board shows them, follows their state and CI, and the release ships them together. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
@@ -844,26 +782,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'release_read',
-    description:
-      "Read YOUR release: the project, the selected tickets and their PR (open or already merged, the CI state; a backward-compatibility section in a PR's body, which you read with `gh pr view`, flags what would break; without it, nothing breaks, that's the guardrail), then the project's foundation — .jarvis/release.md, which says how this project goes to production, and .jarvis/guardrails.md.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
-  {
-    name: 'release_finish',
-    description:
-      "Declare the release finished: `done` when .jarvis/release.md says it's done (for an app: often on TestFlight and the internal track), `failed` when you can't see it through. In `summary`, what went out and what's left to do by hand. Once, at the end.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        state: { type: 'string', enum: ['done', 'failed'] },
-        summary: { type: 'string', description: "what went out, where, and what's left to do by hand; or why it failed" },
-      },
-      required: ['state', 'summary'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'mission_write',
     description:
       "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and brief), then each time a decision is taken, a ticket teaches something, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
@@ -1017,80 +935,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'release_progress',
-    description:
-      "Tell Jarvis where YOUR release stands, as you go: the screen draws it for the person — your stages along the top; then a drawing from the tickets, along the path, to each part in production. Declare `stages` and `path` once you know how this project ships (its release.md), then call again at each stage and each time a point or a part changes state. Every field is optional and only what you pass changes; `path` points and `parts` are matched by name.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        stages: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'your stages, in order, a word or two each in the person\'s language, as this project ships ("Lire", "Plan validé", "Migrations", "Fusion", "Stores"); declared once, replaced whole',
-        },
-        stage: { type: 'string', description: 'the stage you are in now: one of `stages`' },
-        note: { type: 'string', description: 'a few words under the stage: "build · 44 tests · tsc", "watching deploy-bo"' },
-        path: {
-          type: 'array',
-          description:
-            'the code\'s way from the tickets to production, in order, as release.md ships it: e.g. the release branch, then its PR into main; or main, then the tag `app-v1.4.0`. A point the person must act on (a PR to merge) is `waiting`, with its `url`.',
-          items: {
-            type: 'object',
-            properties: {
-              name: { type: 'string', description: 'as it is called: "release/2026-10-15", "PR #41", "app-v1.4.0", "main"' },
-              kind: { type: 'string', enum: ['branch', 'pr', 'tag', 'step'] },
-              state: { type: 'string', enum: ['pending', 'active', 'waiting', 'done', 'error', 'removed'], description: '`removed` takes a point off the screen' },
-              line: { type: 'string', description: 'a few words under it: "build · 44 tests", "à toi : fusionne-la"' },
-              url: { type: 'string', description: 'where the person opens it (a PR)' },
-            },
-            required: ['name', 'state'],
-            additionalProperties: false,
-          },
-        },
-        branch: { type: 'string', description: 'the release branch, if the path has one: the Changes tab reads it' },
-        pr: {
-          type: 'object',
-          description: 'the release PR, if the path has one: the Changes tab shows its diff',
-          properties: { number: { type: 'number' }, url: { type: 'string' }, merged: { type: 'boolean' } },
-          required: ['number'],
-          additionalProperties: false,
-        },
-        parts: {
-          type: 'array',
-          description: 'the parts of the project, all of them once the plan is known (the untouched ones as `unchanged`)',
-          items: {
-            type: 'object',
-            properties: {
-              name: { type: 'string', description: 'as people say it: "Back-office", "Supabase database"' },
-              from: { type: 'string', description: 'the point of `path` it ships from (its name)' },
-              state: { type: 'string', enum: ['pending', 'active', 'done', 'unchanged', 'error', 'removed'], description: '`removed` takes a part off the screen (a wrong name, a part the plan dropped)' },
-              line: { type: 'string', description: 'one short line: what ships, the run you watch, what failed' },
-            },
-            required: ['name', 'state'],
-            additionalProperties: false,
-          },
-        },
-        shipping: {
-          type: 'array',
-          description: "what each ticket changes, in one sentence for the people who use the product (the person's language), not for developers",
-          items: {
-            type: 'object',
-            properties: { ticket: { type: 'string', description: 'its id, "BAS-3"' }, change: { type: 'string' } },
-            required: ['ticket', 'change'],
-            additionalProperties: false,
-          },
-        },
-        release_notes: { type: 'string', description: 'the release notes, ready to paste, at the end' },
-        recap: {
-          type: 'string',
-          description:
-            "at the end, in Markdown and the person's language: everything that went out, as you checked it. Free form; a `##` section per part named as in `parts` lets the screen open it from the drawing. What's left by hand goes here too.",
-        },
-      },
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'demo_plan',
     description:
       "Write the ticket's test scenario: the steps a person follows to see it work, each a gesture and what must be seen on screen, as many as the ticket needs and no more. Before touching the app. It can be rewritten until a step is reported. The person sees it in the ticket's Test tab, and ticks it.",
@@ -1204,32 +1048,30 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
-   setup get the same tools; the skill it follows makes the job. What it is attached to — a
-   ticket, a release, or nothing — only decides which of them have something to work on.
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket and the setup get
+   the same tools; the skill it follows makes the job. What it is attached to — a ticket, or
+   nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
+  'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   discussion: JARVIS_TOOLS,
   setup: JARVIS_TOOLS,
   ticket: JARVIS_TOOLS,
-  release: JARVIS_TOOLS,
 }
 // A session of no known phase gets no tool: nothing it could do would be expected.
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
-/** The tools that work on THE ticket or THE release this session is attached to. */
+/** The tools that work on THE ticket this session is attached to. */
 const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
 /** The ones a mission's steps use too, naming the mission's ticket: the brain's session carries none of its own. */
 const MISSION_TICKET_TOOLS = ['ticket_read', 'plan_write', 'plan_section', 'plan_check', 'demo_plan', 'demo_step', 'demo_summary']
-const RELEASE_BOUND = ['release_read', 'release_progress', 'release_finish']
 const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
@@ -1245,8 +1087,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         : `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
       true,
     )
-  if (RELEASE_BOUND.includes(name) && !RELEASE_ID)
-    return textResult(`${name} works on the release this session ships, and this session ships none.`, true)
   switch (name) {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
@@ -1468,50 +1308,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       )
     }
 
-    case 'release_read': {
-      const l = db.prepare('select * from releases where id = ?').get(RELEASE_ID)
-      if (!l) return textResult("This release doesn't exist.", true)
-      const tickets = db
-        .prepare(
-          'select t.* from release_tickets lt join ticket t on t.id = lt.ticket where lt.release_id = ? order by t.number',
-        )
-        .all(RELEASE_ID)
-      // The foundation says how it ships and what must hold.
-      const own = (name) => {
-        try {
-          return readFileSync(join(l.worktree || '', '.jarvis', name), 'utf8').trim()
-        } catch {
-          return ''
-        }
-      }
-      // Merged into the branch tickets go to (`base:` in jarvis.yaml), not into prod: dev for appwin.
-      const base = /^base:\s*([^\s#]+)/m.exec(own('jarvis.yaml'))?.[1] ?? 'the main branch'
-      // Every PR of a ticket, one per repo it touches: they ship together.
-      const pr = (t) => {
-        const prs = prsOf(t.id)
-        if (prs.length === 0) return '(no PR)'
-        return prs
-          .map((p) => (p.state === 'MERGED' ? `${p.url} (merged into ${base})` : `${p.url} (${p.state === 'CLOSED' ? 'closed' : 'open'}${p.ci ? `, CI ${p.ci}` : ''})`))
-          .join(' + ')
-      }
-      const howToShip = own('release.md')
-      const guardrails = own('guardrails.md')
-      return textResult(
-        [
-          `Release ${l.id} of project ${l.project}, started on ${l.created_at.slice(0, 16).replace('T', ' ')}.`,
-          '',
-          `Tickets (${tickets.length}):`,
-          ...tickets.flatMap((t) => [
-            `- ${displayIdOf(t)} · ${t.type} · ${t.title || 'Untitled'} — PRs ${pr(t)}`,
-            ...(t.release_note?.trim() ? [`  For the release: ${t.release_note.trim().replace(/\n/g, '\n  ')}`] : []),
-          ]),
-          '',
-          `How it ships: ${howToShip || '(not said — analyse the repo and propose .jarvis/release.md before merging anything)'}`,
-          `Guardrails: ${guardrails || '(not said)'}`,
-        ].join('\n'),
-      )
-    }
-
     case 'mission_write': {
       if (!PROJECT || !SESSION) return textResult('mission_write draws the map of a mission, and this session is no discussion of a project.', true)
       const at = now()
@@ -1631,35 +1427,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const p = mergeSketch(row.sketch, a)
       db.prepare('update project set sketch = ? where path = ?').run(JSON.stringify(p), PROJECT)
       return textResult(`On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
-    }
-
-    case 'release_progress': {
-      const row = db.prepare('select state, progress from releases where id = ?').get(RELEASE_ID)
-      if (!row) return textResult("This release doesn't exist.", true)
-      if (row.state !== 'running') return textResult('This release is already finished.', true)
-      const p = mergeProgress(row.progress, a, now())
-      db.prepare('update releases set progress = ? where id = ?').run(JSON.stringify(p), RELEASE_ID)
-      return textResult(`On screen: stage ${p.stage || '—'}, ${p.parts.length} part(s).`)
-    }
-
-    case 'release_finish': {
-      const state = String(a.state ?? '')
-      const summary = String(a.summary ?? '').trim()
-      if (state !== 'done' && state !== 'failed') return textResult('Refused: `state` is done or failed.', true)
-      if (!summary) return textResult("Refused: say what went out and what's left, or why it failed.", true)
-      const r = db
-        .prepare("update releases set state = ?, reason = ?, ended_at = ? where id = ? and state = 'running'")
-        .run(state, summary, now(), RELEASE_ID)
-      if (r.changes === 0) return textResult('This release is already finished.', true)
-      if (state === 'done') {
-        const row = db.prepare('select progress from releases where id = ?').get(RELEASE_ID)
-        db.prepare('update releases set progress = ? where id = ?').run(JSON.stringify(mergeProgress(row?.progress, { stage: 'done' }, now())), RELEASE_ID)
-      }
-      return textResult(
-        state === 'done'
-          ? 'Release done. Jarvis tidies up its tickets and its folder; you can stop.'
-          : 'Release recorded as failed. The user will decide what comes next; you can stop.',
-      )
     }
 
     case 'ticket_state': {
@@ -1889,39 +1656,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
     }
 
-    case 'release_start': {
-      /* Jarvis opens it (main/index.ts startRelease), as for the board's « Mettre en prod »: its folder, its
-         session. We ask, then wait for its answer on the row (Theo, 2026-10-21: « une discussion qui lance une
-         session de release »). */
-      const home = PROJECT || ticketProject()
-      if (!home) return textResult('No project for this session.', true)
-      const refs = (Array.isArray(a.tickets) ? a.tickets : []).map(String)
-      if (refs.length === 0) return textResult('Refused: name the tickets to put in production.', true)
-      const tickets = refs.map((r) => projectTicket(r))
-      const unknown = refs.filter((_, k) => !tickets[k])
-      if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board.`, true)
-      const unopened = tickets.filter((t) => !prsOf(t.id).some((p) => p.own) || prsState(prsOf(t.id)) === 'CLOSED')
-      if (unopened.length)
-        return textResult(`Refused: ${unopened.map(displayIdOf).join(', ')} has no PR opened in the project: nothing to ship yet.`, true)
-      const { lastInsertRowid: id } = screenRequest('release-start', JSON.stringify({ project: home, tickets: tickets.map((t) => t.id) }))
-      let started = null
-      // Its folder is a fresh copy of the repo: up to two minutes.
-      for (let i = 0; i < 240 && !started; i += 1) {
-        await new Promise((r) => setTimeout(r, 500))
-        const row = db.prepare('select verdict, note from verdict where id = ?').get(id)
-        if (row?.verdict === 'answered') {
-          try {
-            started = JSON.parse(row.note)
-          } catch {
-            started = { ok: false, reason: row.note }
-          }
-        }
-      }
-      if (!started) return textResult("Jarvis didn't open the release within two minutes: is it running?", true)
-      if (!started.ok) return textResult(`The release didn't start: ${started.reason}`, true)
-      return textResult(`The release of ${tickets.map(displayIdOf).join(', ')} starts: its session runs in Jarvis, under « Livraisons ». To show it to the person: screen_open releases.`)
-    }
-
     case 'ticket_pr': {
       const url = String(a.url ?? '').trim()
       const m = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+)/.exec(url)
@@ -2042,7 +1776,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'ticket_create': {
-      // In the session's project: a discussion's, a ticket's, a release's.
+      // In the session's project: a discussion's, a ticket's.
       const home = PROJECT || ticketProject()
       if (!home) return textResult('No project for this session.', true)
       const body = String(a.body ?? '').trim()

@@ -20,6 +20,6 @@ describe('phase agents', () => {
   })
   it('each session its own model, Opus by default', () => {
     expect(sessionAgentsOf('')).toEqual(DEFAULT_SESSION_AGENTS)
-    expect(sessionAgentsOf('{"release":{"model":"fable","effort":"max"}}').release).toEqual({ model: 'fable', effort: 'max' })
+    expect(sessionAgentsOf('{"setup":{"model":"fable","effort":"max"}}').setup).toEqual({ model: 'fable', effort: 'max' })
   })
 })

@@ -59,8 +59,8 @@ const load = (): Saved => {
   }
   return { width: OPENING, scopes: {} }
 }
-/** The screens that add their tabs with a « + » (a discussion, a ticket, a release): no rail on them. */
-const withAdd = (scope: string): boolean => /^(discussion|ticket|release):/.test(scope)
+/** The screens that add their tabs with a « + » (a discussion, a ticket): no rail on them. */
+const withAdd = (scope: string): boolean => /^(discussion|ticket):/.test(scope)
 
 const newId = (kind: Page['kind']): string => `${kind}:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 

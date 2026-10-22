@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Box, Check, Cpu, ListTodo, MessagesSquare, Plus, Rocket, SquareTerminal, X } from '@/components/design/icons'
+import { Box, Check, Cpu, ListTodo, MessagesSquare, Plus, SquareTerminal, X } from '@/components/design/icons'
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
@@ -85,8 +85,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
                   return <Icon className="size-3.5 shrink-0 text-muted-foreground" aria-label={t(`footer.kinds.${s.kind}`)} />
                 })()}
                 <span className="min-w-0 flex-1 truncate">
-                  {/* « Livraison du 15 octobre » already says what it is. */}
-                  {s.kind !== 'release' && <span className="text-muted-foreground">{t(`footer.kinds.${s.kind}`)} · </span>}
+                  <span className="text-muted-foreground">{t(`footer.kinds.${s.kind}`)} · </span>
                   {/* A Jarvis started before the kinds were shown names them in its label too. */}
                   {s.label.replace(/^(Discussion|Mise en place) · /, '')}
                 </span>
@@ -108,7 +107,7 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
 }
 
 /** Each kind of session with the icon of its page in the sidebar; the setup with its « Réviser la fondation » one. */
-const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, ticket: ListTodo, release: Rocket, setup: Box }
+const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, ticket: ListTodo, setup: Box }
 
 /** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
 function nameOf(w: FooterData['plan'][number]): string {

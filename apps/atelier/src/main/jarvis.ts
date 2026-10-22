@@ -2,8 +2,8 @@ import { guardrailsRole } from '../shared/demo.js'
 import { FROM_JARVIS, fromJarvis } from '../shared/chat.js'
 
 /**
- * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
- * setup are the same agent, with the same rights and the same tools. The skill it
+ * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket and the setup are
+ * the same agent, with the same rights and the same tools. The skill it
  * follows makes the job; Jarvis only says where it works, what it is attached to, and how it starts.
  *
  * One session stays apart: the cleanup (a few seconds of formatting, in the background).
@@ -14,7 +14,6 @@ export type JarvisJob =
   | { kind: 'discussion' }
   | { kind: 'setup' }
   | { kind: 'ticket'; number: number | null }
-  | { kind: 'release'; id: number }
 
 /** Every Jarvis session's tools: the same rights for every job. */
 export const JARVIS_TOOLS = 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
@@ -30,11 +29,6 @@ function jobLines(job: JarvisJob): string[] {
         'Send every subagent as its phase\'s type — jarvis-plan, jarvis-code, jarvis-review (review, foundation update),',
         'jarvis-demo (scenario, demo): their model and effort are set in Jarvis. Never a model of your own choosing.',
         "Write in the ticket in the ticket's language.",
-      ]
-    case 'release':
-      return [
-        `This session ships release ${job.id}, in a folder made for it on main as it is on the remote.`,
-        'Your method: the jarvis:release skill. Load it after the map and follow it.',
       ]
     case 'setup':
       return [
@@ -76,7 +70,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'The person sees Jarvis\'s screens, not your terminal. To show them something, use the tool that draws it',
     '(the "atelier" server). What each shows:',
     'Talking with them:',
-    '  your messages   the conversation (a discussion\'s chat, a ticket\'s or a release\'s Session tab)',
+    '  your messages   the conversation (a discussion\'s chat, a ticket\'s Session tab)',
     '  ask             a question card: choices with your recommendation and their cost; `input` for a field to fill',
     '                  (a link, a name); `stacks` on options to show logos as cards. A round = several questions in one call',
     '  notify          a notification on their Mac, when long work ends or something needs them',
@@ -98,10 +92,9 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'Other screens:',
     "  screen_open     puts a web page in front of the person, in Jarvis's browser",
     "  setup_open      opens the project's setup;  project_sketch   the project's panel beside the setup interview",
-    '  release_read, release_progress, release_finish   the release screen: its stages, its journey, its recap',
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets; a request is a card asking the",
     "                  person. A secret's value never goes in a file, a ticket or a message: say where it lives.",
-    'A ticket\'s or a release\'s tools answer only in a session attached to one.',
+    'A ticket\'s tools answer only in a session attached to one.',
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
     '',
@@ -123,16 +116,14 @@ export function revisionKickoff(from: number, to: number): string {
 }
 
 /** How a session of this job starts when Jarvis opens it fresh, with nothing from the person. */
-export function jarvisKickoff(job: JarvisJob, projectName: string): string {
-  return fromJarvis(kickoffOf(job, projectName))
+export function jarvisKickoff(job: JarvisJob): string {
+  return fromJarvis(kickoffOf(job))
 }
 
-function kickoffOf(job: JarvisJob, projectName: string): string {
+function kickoffOf(job: JarvisJob): string {
   switch (job.kind) {
     case 'ticket':
       return 'The ticket is ready. Load the jarvis:ticket skill and carry it.'
-    case 'release':
-      return `Ship release ${job.id} of ${projectName}. Load the jarvis:release skill, then release_read.`
     case 'setup':
       return 'Load the jarvis:foundation skill and run it on this project.'
     case 'discussion':
