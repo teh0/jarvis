@@ -12,6 +12,7 @@ import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { StepStrip } from './MissionMap'
+import { outcomeOf } from './LiveTrail'
 import { SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
@@ -421,14 +422,62 @@ export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView;
                 {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || e.command}
               </span>
             </button>
-            {open === key && (
-              <pre className="mb-1.5 ml-[150px] overflow-x-auto border-l border-white/10 pl-3 text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                {e.kind === 'command' ? `$ ${e.command ?? ''}${e.output ? `\n${e.output}` : ''}` : (e.hunks ?? []).flatMap((h) => h.lines).slice(0, 80).join('\n')}
-              </pre>
-            )}
+            {open === key && <FeedDetail event={e} cwd={cwd} />}
           </div>
         )
       })}
+    </div>
+  )
+}
+
+/**
+ * A feed line opened: a small terminal — its command with the paths made short and its result in words, its
+ * output in a dark frame of its own —, or a file's change with its lines, green and red as in Modifs.
+ */
+function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): React.JSX.Element {
+  const short = (text: string): string => (cwd ? text.split(cwd).join('.') : text).replace(/\/(?:private\/)?tmp\/[^\s'"]+\/scratchpad\//g, '…/')
+  if (e.kind === 'edit') {
+    const lines = (e.hunks ?? []).flatMap((h) => h.lines)
+    const added = lines.filter((l) => l.startsWith('+')).length
+    const removed = lines.filter((l) => l.startsWith('-')).length
+    return (
+      <div className="mt-1 mb-2.5 ml-[150px] overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
+        <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-1.5 text-note">
+          <span className="min-w-0 flex-1 truncate text-foreground/85">{short(e.file)}</span>
+          <span className="text-[var(--diff-ajout-texte)]">+{added}</span>
+          <span className="text-[var(--diff-retrait-texte)]">−{removed}</span>
+        </div>
+        <div className="max-h-64 overflow-auto py-1 text-[11px] leading-[18px]">
+          {lines.slice(0, 200).map((l, i) => (
+            <div
+              key={i}
+              className={cn(
+                'px-3 whitespace-pre',
+                l.startsWith('+') ? 'bg-[var(--diff-ajout-fond)] text-[var(--diff-ajout-texte)]' : l.startsWith('-') ? 'bg-[var(--diff-retrait-fond)] text-[var(--diff-retrait-texte)]' : 'text-muted-foreground',
+              )}
+            >
+              {l || ' '}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+  const result = outcomeOf(e)
+  return (
+    <div className="mt-1 mb-2.5 ml-[150px] overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
+      <div className="flex items-start gap-3 border-b border-white/[0.07] px-3 py-1.5 text-note">
+        <span className="min-w-0 flex-1 break-all text-foreground/85">
+          <span className="text-muted-foreground/70">$ </span>
+          {short(e.command ?? '')}
+        </span>
+        <span className={cn('shrink-0 font-sans', result.tone === 'ko' ? 'text-etat-danger-texte' : result.tone === 'running' ? 'text-etat-actif-texte' : 'text-etat-succes-texte')}>{result.text}</span>
+      </div>
+      {e.output?.trim() ? (
+        <pre className="max-h-64 overflow-auto px-3 py-2 text-[11px] leading-[18px] whitespace-pre-wrap text-muted-foreground">{short(e.output.trim())}</pre>
+      ) : (
+        <p className="px-3 py-2 font-sans text-note text-muted-foreground/70">{e.state === 'running' ? t('mission.feedRunning') : t('mission.feedNoOutput')}</p>
+      )}
     </div>
   )
 }
