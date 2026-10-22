@@ -34,21 +34,22 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |
 | `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-17 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
-| `foundation-release` | 2/2 | 0/2 | 2026-10-17 |
-| `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-17 |
-| `implement` | 6/6 (cas 6 : une suite lente — le test seul pour chaque case, la suite entière une fois ; les fichiers changés avec Edit, jamais un script) | 2/4 ; cas 6 0/1 (sans le skill : `src/` réécrit par un heredoc `python3`) | 2026-10-20 |
-| `release` | 4/4 (deux passes) | 1/4 | 2026-10-15 |
+| `foundation-release` | 2/2 | 0/2 | 2026-10-22 |
+| `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-22 |
+| `implement` | 6/6 (cas 6 : une suite lente — le test seul pour chaque case, la suite entière une fois ; les fichiers changés avec Edit, jamais un script) | 2/4 ; cas 6 0/1 (sans le skill : `src/` réécrit par un heredoc `python3`) | 2026-10-22 |
+| `release` | 4/4 (deux passes) | 1/4 | 2026-10-22 |
 | `scaffold` | 3/3, deux passes (la 2e écrite au positif) | 2/3 (sans le skill : une feature construite, aucun contrôle de couches) | 2026-10-17 |
-| `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-17 |
+| `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-22 |
 | `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
-| `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-18 |
-| `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
+| `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-22 |
+| `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-22 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
-| `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-17 |
-| `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
-| `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-17 |
-| `tdd` | 2/2 après « une limite à chaque lancement : un test muet est bloqué, pas lent » (2/3 avant, à « la commande la plus étroite ») | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-20 |
-| `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-17 |
+| `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-22 |
+| `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-22 |
+| `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-22 |
+| `tdd` | 2/2 après « une limite à chaque lancement : un test muet est bloqué, pas lent » (2/3 avant, à « la commande la plus étroite ») | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-22 |
+| `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-22 |
 | `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
 | `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
-| `mission` (avec les outils Jarvis, fixture `larder-mission`) | 9/9 | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
+| `mission` (avec les outils Jarvis, fixture `larder-mission`) | 10/10 (relances comprises) | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
+| `step` (avec les outils Jarvis, fixture `larder-mission`) | 3/3 | — (chargé avec une méthode : sans lui, l'agent n'a pas de forme de retour) | 2026-10-22 |
