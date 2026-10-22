@@ -51,7 +51,7 @@ Done when no screen and no feature is left out of a journey, or out of « Out of
 
 The first journey in the map's order that isn't done, isn't blocked and whose needs are merged,
 checked absent from the code.
-Write it in the shape of `jarvis:to-ticket`
+Write it in the shape of `jarvis:mission`'s ticket.md
 (« What the ticket carries »), in the person's language: a vertical slice a person can see working,
 its screens' links, what the last hand-off taught, and « When it's done » as what the AI demo must
 show. `ticket_create` with `start: true`, unless the running ticket touches the same code. A written

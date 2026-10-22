@@ -19,7 +19,7 @@ Nobody answers your questions mid-way.
   longer wait treat a symptom: trace back further.
 - **A hypothesis comes after a loop that goes red**, and each change tests one idea.
 - **A question the code and the docs don't settle stops you** (below) and goes back to whoever sent
-  you (in a ticket, `jarvis:ticket` takes it; in a discussion, the person).
+  you (in a mission, its brain takes it; in a discussion, the person).
 
 ## 1. Read
 

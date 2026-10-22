@@ -1,7 +1,7 @@
 {
   "name": "jarvis",
   "version": "0.3.0",
-  "description": "Jarvis's skills: brain, ticket, plan, implement, review, foundation…",
+  "description": "Jarvis's skills and agents: brain, mission, plan, implement, review, foundation…",
   "author": {
     "name": "Theo",
     "url": "https://github.com/teh0"
@@ -15,8 +15,8 @@
   ],
   "skills": [
     "./skills/brain",
-    "./skills/ticket",
-    "./skills/cleanup",
+    "./skills/mission",
+    "./skills/step",
     "./skills/plan",
     "./skills/implement",
     "./skills/debug",
@@ -30,7 +30,6 @@
     "./skills/foundation-release",
     "./skills/foundation-tidy-up",
     "./skills/scaffold",
-    "./skills/to-ticket",
     "./skills/grilling",
     "./skills/simulator",
     "./skills/demo",
@@ -43,6 +42,14 @@
     "./skills/codebase-design"
   ],
   "agents": [
-    "./agents/answerer.md"
+    "./agents/answerer.md",
+    "./agents/investigator.md",
+    "./agents/planner.md",
+    "./agents/implementer.md",
+    "./agents/builder.md",
+    "./agents/reviewer.md",
+    "./agents/demo.md",
+    "./agents/release.md",
+    "./agents/foundation-updater.md"
   ]
 }

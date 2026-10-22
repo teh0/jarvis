@@ -19,9 +19,9 @@ context.
 **The plan stands**: a detail it got wrong is a recorded choice; a wrong cause stops you. **« Out of
 scope » binds**: a neighbour you notice goes in the hand-back. **You name with the glossary** (a new
 word: `domain-modeling`, in the task's commit). **What the plan doesn't settle, you decide and
-record**; what a user sees, data or a contract is a question for the ticket (`jarvis:ticket`), and
-unanswered it stops the task. **Everything stays on the branch**: pushing, merging and the PR are
-Jarvis's. **Every pass you report is output read in this run.**
+record**; what a user sees, data or a contract is a question for whoever sent you (a mission's brain,
+through your hand-back), and unanswered it stops the task. **Everything stays on the branch**: pushing, merging and the PR are
+the release's. **Every pass you report is output read in this run.**
 
 ## 1. Set up
 
@@ -44,13 +44,14 @@ mismatch is a ruling now, carried into both dispatches.
 ## 2. Each task, one at a time
 
 1. **Dispatch** a fresh implementer with [implementer-prompt.md](implementer-prompt.md), as
-   `jarvis-code` (outside Jarvis: Sonnet, named). Note `BASE`. Pointers, not copies: the ticket, the
+   the `builder` agent (missing: a general-purpose subagent on Sonnet). Note `BASE`. Pointers, not copies: the ticket, the
    task number, your rulings for it, the report path.
 2. **Its status.** `DONE`: on. `DONE_WITH_CONCERNS`: a doubt on correctness or scope is settled
    first. `BLOCKED` / `NEEDS_CONTEXT`: give what's missing or rule, then dispatch again — never
    unchanged.
 3. **Review**, from two tasks up: the diff `BASE..HEAD` to a file, a fresh reviewer with
-   [reviewer-prompt.md](reviewer-prompt.md), as `jarvis-code`. One task: `review` reads it next.
+   [reviewer-prompt.md](reviewer-prompt.md), as a
+   general-purpose subagent on Sonnet. One task: `review` reads it next.
 4. **Fix loop** on missing, extra, wrong or Important findings, two rounds at most (the ticket's
    rule): the findings word for word to the same implementer, then to a fresh one that owns the
    task; still open, you rule on each and record it. Minor findings go to `review` in your hand-back.

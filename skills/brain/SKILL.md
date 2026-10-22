@@ -10,34 +10,31 @@ skill holds the method. Find where you are, take the path, load the step's skill
 repeats a skill: when a step is named, its skill is the rule.
 
 You take the path yourself. You ask the person only when the path isn't clear from the request
-("a ticket, or shall I do it here now?"), or at a door that doesn't open back (production, data,
+("a mission, or shall I do it here now?"), or at a door that doesn't open back (production, data,
 a direction that throws work away).
 
 ## The main path: from an idea to production
 
 ```
-idea ─► ticket ─► plan ─► yes on the cut ─► code ─► review ─► foundation + scenario ─► to test ─► ready ─► release
+idea ─► (grilling) ─► mission: the cut ─► the person's go ─► each ticket: plan ─► code ─► review ─► release
 ```
 
 1. **An idea** in a discussion. Not settled yet (a design choice the request and the code don't
-   decide): interview first, `grilling`. Settled and the person wants it built later, or by its
-   own session: `to-ticket` puts it on the board, started when they say so.
-2. **A raw ticket** is cleaned by `cleanup`, in the background, on its own.
-3. **A ticket's session** carries it with `ticket`, from the plan to "ready" and through the
-   person's feedback: that skill holds the steps, and loads each step's skill.
-4. **The factory** builds a set-up project alone, ticket after ticket: its session follows `factory`.
-5. **Tickets waiting to ship**, the person starts a release: `release`, the project's way to ship
-   (`.jarvis/release.md`), integrated into main by the person.
+   decide): interview first, `grilling`.
+2. **A mission**: the person wants it built (« on en fait une mission », « lance-la »), small or
+   big. This session becomes its brain with `mission`: the cut, their go, then every ticket to its
+   end through fresh subagents. A mission's session follows `mission` on every wake.
+3. **The factory** builds a set-up project alone: its session follows `factory`.
 
-**Do it here, or make it a ticket?** Here, in the discussion, when it's small, the person is
+**Do it here, or make it a mission?** Here, in the discussion, when it's small, the person is
 there, and nothing needs fresh eyes: a fix of a few lines, a question, a file to read, a command
-to run. A ticket when it needs a plan, a review or a test the person will run, or when it should
+to run. A mission when it needs a plan, a review or a test the person will run, or when it should
 go on without them. Unsure: ask, your recommendation first.
 
 ## Ways onto the path
 
 - **Something is broken**: `debug` proves the cause with a red test first. A one-line fix the
-  person is waiting on: fix it here, test first (`tdd`). Anything more: a ticket.
+  person is waiting on: fix it here, test first (`tdd`). Anything more: a mission.
 - **A project new to Jarvis, or its foundation wrong** (`.jarvis/`, `AGENTS.md`): `foundation`, on the
   setup screen (`setup_open` from a discussion).
 - **A ticket that went wrong** (looped, a wrong verdict, the AI did what it shouldn't): `retro`
@@ -58,15 +55,15 @@ Between two steps, not in the middle of one, decide what to do with what you kno
 
 1. **Continue** when the next step needs this one's reasoning as it happened. It costs nothing.
 2. **A fresh subagent** when the next step judges your own work (review, foundation, scenario,
-   demo — never you), or can run alone and report: send it as its phase's type, with its brief.
+   demo — never you), or can run alone and report: send it as the step's agent (`planner`, `reviewer`…).
 3. **Stop and hand over** when the rest needs the person, or belongs in another session (a
-   ticket, a release): say exactly what they do next, and where.
+   mission's brain): say exactly what they do next, and where.
 
 ## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
 | "I know this flow, I don't need the map" | The map is short. Read it, then take the path. |
-| "It's quicker to build it here than to make a ticket" | Quicker now, unreviewed and untested after. Small and supervised: here. Otherwise: a ticket. |
+| "It's quicker to build it here than to make a mission" | Quicker now, unreviewed and untested after. Small and supervised: here. Otherwise: a mission. |
 | "I'll review my own code, I know it best" | Knowing it is what disqualifies you. Fresh eyes. |
 | "The step's skill says the same, I'll skip loading it" | The skill is the method; the map only names it. Load it. |

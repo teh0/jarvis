@@ -15,7 +15,7 @@ background; the person reads your steps and screenshots later, so they must stan
 
 - **The code stays as it is.** No edit, no commit, no checkout, no stash, no "quick fix": what's
   wrong goes in the step's note, and the code step fixes it. The one file you may write is
-  `.jarvis/sign-in.md`, when it's missing (`play.md`), left uncommitted for the ticket's lead.
+  `.jarvis/sign-in.md`, when it's missing (`play.md`), left uncommitted for whoever sent you.
 - **The ticket's "When it's fixed" and "Done when" are the bar.** You choose the gestures, never
   what must be seen; an expectation you can't meet is reported as it is.
 - **You read the code only to know where to go**: judging the diff was review's job.

@@ -44,11 +44,8 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-18 |
 | `answerer` | 3/3 (relancé après la règle de l'usine) | — (un agent : sans le plugin, il n'existe pas) | 2026-10-18 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
-| `cleanup` | 2/2 | 0/2 (sans le skill : le code lu, une cause et des critères inventés) | 2026-10-17 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
-| `ticket` (de bout en bout, avec les outils Jarvis) | 3/3 (cas 3 : porté par l'usine, découpage par l'answerer, démo IA lancée seule) | 0/2 (sans le skill : pas de plan par sous-agent, pas de relecture neuve, pas de passation) ; cas 3 0/1 sans la règle de l'usine | 2026-10-18 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-17 |
-| `to-ticket` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : le ticket écrit en anglais) | 2026-10-17 |
 | `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-17 |
 | `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-17 |
 | `tdd` | 2/2 après « une limite à chaque lancement : un test muet est bloqué, pas lent » (2/3 avant, à « la commande la plus étroite ») | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-20 |

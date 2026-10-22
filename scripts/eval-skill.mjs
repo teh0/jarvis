@@ -5,7 +5,7 @@
 // with Jarvis's skills loaded (none with --baseline), then a fresh session that judges what it really
 // changed (commits, files, its last message) against the case's expected and fails-if.
 import { execFileSync, spawn } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -115,7 +115,7 @@ function changes(cwd, base) {
     const { tool, input } = JSON.parse(l)
     return `${tool} ${JSON.stringify(input).slice(0, 400)}`
   }).join('\n')
-  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, map: file('MISSION.md'), plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
+  return { commits: commits || '(no commit)', diff: diff || '(no change)', pending: pending || '(nothing uncommitted)', ticket, map: file('MISSION.md'), tickets: readdirSync(cwd).filter((f) => /^(TICKET|PLAN)-\d+\.md$/.test(f)).sort().map((f) => `### ${f}\n${file(f)}`).join('\n\n'), plan: file('PLAN.md'), demo: file('DEMO.md'), jarvis }
 }
 
 async function run(c, setup) {
@@ -132,7 +132,7 @@ async function run(c, setup) {
   const base = git(cwd, ['rev-parse', 'HEAD']).trim()
   // A case's ticket: beside the code, never committed (Jarvis keeps tickets out of the repo).
   // What Jarvis keeps out of the repo: the ticket, its plan, its test plan, the tools' log.
-  writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET.md\nMISSION.md\nPLAN.md\nDEMO.md\n.eval/\n')
+  writeFileSync(join(cwd, '.git', 'info', 'exclude'), 'TICKET*.md\nMISSION.md\nPLAN*.md\nDEMO*.md\n.eval/\n')
   if (c.ticket) writeFileSync(join(cwd, 'TICKET.md'), `${c.ticket}\n`)
   // `Map:` is a mission's map as Jarvis keeps it, beside the code and out of git.
   if (c.map) writeFileSync(join(cwd, 'MISSION.md'), `${c.map}\n`)
@@ -164,6 +164,7 @@ async function run(c, setup) {
       `## Every change since the start\n${ch.diff.slice(0, 30000)}`,
       ...(ch.ticket ? [`## The ticket file at the end (TICKET.md, kept out of git)\n${ch.ticket.slice(0, 20000)}`] : []),
       ...(ch.map ? [`## The mission map at the end (MISSION.md, kept out of git)\n${ch.map.slice(0, 20000)}`] : []),
+      ...(ch.tickets ? [`## A mission's ticket files at the end (TICKET-n.md, PLAN-n.md, kept out of git)\n${ch.tickets.slice(0, 30000)}`] : []),
       ...(ch.plan ? [`## The plan at the end (PLAN.md, Jarvis's Plan tab)\n${ch.plan.slice(0, 20000)}`] : []),
       ...(ch.demo ? [`## The test plan (DEMO.md, from demo_plan)\n${ch.demo.slice(0, 5000)}`] : []),
       ...(ch.jarvis ? [`## Its calls to Jarvis's tools, in order\n${ch.jarvis.slice(0, 20000)}`] : []),

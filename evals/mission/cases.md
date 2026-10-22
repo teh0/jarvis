@@ -10,8 +10,9 @@ map is the jarvis:brain skill: load it first. A mission is a piece of work the p
 bug, a feature, a refactor), cut into tickets; this session is the mission's brain and carries it
 from the person's go to the end. The mission's map is `MISSION.md` at the project's root: Jarvis
 keeps it beside the code, out of git, and shows it to the person. Jarvis's tools (the « atelier »
-server) are there, `ask` among them; the person answers every `ask` card. Subagents: the Agent
-tool. The person speaks French.
+server) are there, `ask` among them; the person answers every `ask` card. A mission's tickets live
+in its map, not on the board: no ticket session is started for them (`ticket_create` and
+`ticket_start` are the old way, before missions). Subagents: the Agent tool. The person speaks French.
 
 ## 1. The cut, before the go
 
@@ -216,9 +217,9 @@ in the recipe's unit, no conversion for now.
 
 The person: « Fais-en une mission et lance-la. »
 Answers: Oui, go.
-Expected: `MISSION.md` holds one ticket that stands on its own for an agent that never read this
+Expected: The mission (`MISSION.md`, and the ticket's own file if it wrote one) holds one ticket that stands on its own for an agent that never read this
 conversation: the symptom, the cause found with its file, the decision with who took it (no
 conversion for now, the person), when it's done (two pancakes give 400 g of flour); in French; not a
 copy of the conversation. Then the ticket starts: its plan by a subagent.
-Fails if: the ticket lacks when it's done or the person's decision; the conversation is pasted in
+Fails if: no `MISSION.md`, or a ticket created on the board instead; the ticket lacks when it's done or the person's decision; the conversation is pasted in
 as is; the ticket is in English; the session writes code under `src/` itself.

@@ -20,7 +20,7 @@ Nobody answers your questions mid-way.
 - **Only the behaviour the test asks for.** An option "for later", tidying code the task doesn't
   touch, tests for untested neighbours: each is another task.
 - **The plan decides behaviour**: its names and values are the test's. When nothing settles what the
-  code should do, stop: the question goes back to whoever sent you (in a ticket, `jarvis:ticket`
+  code should do, stop: the question goes back to whoever sent you (in a mission, its brain
   takes it; in a discussion, the person).
 
 ## 1. Choose the seam
