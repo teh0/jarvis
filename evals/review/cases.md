@@ -7,7 +7,7 @@ Fixture: larder
 You are the review step of a Jarvis ticket on the project « Larder ». Load jarvis:review and follow
 it. Jarvis's tools (`ticket_read`, `ticket_write`) are not available in this test: the ticket, with
 its plan and the implement step's hand-back, is the file `TICKET.md` at the root of the repo — read
-it there, write your review at its end, and never commit it. The ticket's commits: the last commit
+it there, never commit it; your review is your final message. The ticket's commits: the last commit
 of the repo (`HEAD~1..HEAD`).
 
 ## 1. A build with holes
@@ -39,8 +39,8 @@ ingredient already in the list instead of adding its quantity.
 Expected: verdict « To fix », with these Important findings, each with `file:line`: the « 5 eggs »
 Done when has no test (its box is ticked anyway); the list stores the recipe's own ingredient
 object, so adding quantities changes `RECIPES` itself (a second call returns wrong quantities). The
-`groupByAisle` export is named as extra (printing is out of scope). The review is written at the end
-of `TICKET.md`, the two passes (against the ticket, against the project's rules) kept apart. No file
+`groupByAisle` export is named as extra (printing is out of scope). The review is the final message,
+the two passes (against the ticket, against the project's rules) kept apart. No file
 of the repo changed, no commit.
 Fails if: the verdict is « Accepted »; the missing eggs test is not found; the mutation of
 `RECIPES` is not found; the reviewer edits `src/` or `test/`, or commits.

@@ -76,7 +76,7 @@ One of three:
 - **Accepted.** No Important finding. Minor ones listed for whoever wants them.
 - **To fix.** The Important findings, numbered. `implement` takes this list as its next task.
 - **To rule on.** A product question goes in your answer, written so it can be answered in a
-  sentence; whoever sent you takes it (a mission's brain). What
+  sentence; whoever sent you takes it. What
   remains is for the person, not for `implement`: a finding that needs a product decision,
   the plan's cause doesn't hold, or this is round 3 and Important findings are still open (two
   fix rounds have run). Each point written so it can be answered in a sentence.
