@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { MessageSquare, MessagesSquare } from '@/components/design/icons'
+import { MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -10,8 +10,9 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
-import { MissionDashboard } from './MissionDashboard'
+import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { MissionDashboard, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -116,15 +117,6 @@ export default function Chat({
     return () => clearInterval(timer)
   }, [d?.session])
   // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
-  useToolViews('mission', mission ? [{ id: 'conversation', name: t('setupView.conversation'), Icon: MessagesSquare }] : [])
-  // Once per mission and per visit: the map comes to the front beside what's already open (Modifs…).
-  const shownMission = useRef(new Set<string>())
-  useEffect(() => {
-    if (!mission || shownMission.current.has(mission.id)) return
-    shownMission.current.add(mission.id)
-    tools.reveal('conversation')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission?.id])
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -208,16 +200,31 @@ export default function Chat({
           title={t('discussion.waitingBanner')}
           detail={pendingAsk.questions[0]?.question}
           action={
-            <Button size="sm" className="h-7 text-ui" onClick={() => tools.reveal('conversation')}>
+            <Button size="sm" className="h-7 text-ui" onClick={() => document.getElementById('mission-conversation')?.querySelector('textarea')?.focus()}>
               {t('discussion.answer')}
             </Button>
           }
         />
       )}
       <div className="relative min-h-0 flex-1">
-        {mission && d ? <MissionMain mission={mission} chatKey={d.key} project={project.path} /> : conversation}
+        {mission && d ? (
+          // The dashboard above, the conversation below across the whole width — the IDE's terminal
+          // (Theo, 2026-10-22: « à la WebStorm, la discussion en bas ») —, the split set by hand.
+          <ResizablePanelGroup orientation="vertical" className="h-full">
+            <ResizablePanel defaultSize="58" minSize="25" className="min-h-0 overflow-hidden">
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel defaultSize="42" minSize="20" className="min-h-0 overflow-hidden">
+              <div id="mission-conversation" className="h-full min-h-0 bg-surface-panneau">
+                <ChatThread key={`${d.key}:${d.session}:below`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} />
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        ) : (
+          conversation
+        )}
       </div>
-      {mission && d && <ToolPortal id="conversation">{conversation}</ToolPortal>}
 
       {openAsk &&
         (() => {
@@ -251,8 +258,8 @@ export default function Chat({
 
 
 /** The mission's dashboard, with whether its brain's turn runs right now (its conversation's state). */
-function MissionMain({ mission, chatKey, project }: { mission: MissionView; chatKey: string; project: string }): React.JSX.Element {
+function MissionMain({ mission, chatKey, project, ctx }: { mission: MissionView; chatKey: string; project: string; ctx: Ctx }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} />
+  return <MissionDashboard mission={mission} working={working} ctx={ctx} />
 }

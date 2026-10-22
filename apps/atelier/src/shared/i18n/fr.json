@@ -1924,7 +1924,9 @@
       "running": "En cours",
       "waiting": "T'attend",
       "shipped": "Livré"
-    }
+    },
+    "stepsDone": "Étapes passées",
+    "theTicket": "Le ticket"
   },
   "missions": {
     "title": "Missions",
