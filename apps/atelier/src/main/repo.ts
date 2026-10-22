@@ -307,24 +307,6 @@ export function tree(cwd: string, sub: string): Entry[] {
 // the repo would show up in everyone's searches, builds and .gitignore.
 
 /**
- * The subjects of the base's latest commits, most recent first: enough to read
- * the repo's convention for a PR title. The remote base first, since it's the
- * one receiving the PR.
- */
-export async function baseSubjects(cwd: string, n = 30): Promise<string[]> {
-  const name = await defaultBranch(cwd)
-  for (const ref of [`origin/${name}`, name]) {
-    try {
-      const out = await git(cwd, ['log', '-n', String(n), '--no-merges', '--format=%s', ref])
-      return out.split('\n').filter((l) => l.trim() !== '')
-    } catch {
-      /* the next one */
-    }
-  }
-  return []
-}
-
-/**
  * The branch the foundation names (`base:` in .jarvis/jarvis.yaml), when it exists here: a project whose
  * work goes to `dev` while GitHub's default is `main` (appwin, Theo 2026-10-19). '' otherwise.
  */
@@ -354,21 +336,6 @@ export async function defaultBranch(cwd: string): Promise<string> {
     }
   }
   return 'main'
-}
-
-/** A readable branch name, taken from the ticket's title. */
-export function branchName(type: string, title: string, id: string): string {
-  const base = title
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/g, '')
-  // The ticket's id ends the name: two tickets with similar titles don't fight
-  // over the same branch, and we can trace the PR back to the ticket.
-  return `${type === 'bug' ? 'fix' : 'feat'}/${base || 'ticket'}-${id}`
 }
 
 export type Worktree = { path: string; branch: string }
@@ -410,68 +377,6 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
 }
 
 /** Removes a ticket's worktree. The branch stays. */
-/**
- * What a worktree carries that isn't committed.
- *
- * We ask BEFORE offering a deletion: "3 modified files" says what you'll lose,
- * "do you want to delete?" says nothing.
- */
-export async function dirtyFiles(
-  path: string,
-): Promise<{ count: number; files: string[] }> {
-  try {
-    const raw = await git(path, ['status', '--porcelain'])
-    const l = raw.split('\n').filter((x) => x.trim() !== '')
-    return { count: l.length, files: l.slice(0, 6).map((x) => x.slice(3)) }
-  } catch {
-    return { count: 0, files: [] }
-  }
-}
-
-/**
- * What a ticket's branch carries, and whether it's the only one carrying it.
- *
- * The test isn't "how many commits since main" — a stale local `main` reports
- * dozens that already exist elsewhere. We ask git WHICH OTHER BRANCHES contain
- * its tip: if there's one, this branch carries nothing unique and deleting it
- * loses nothing.
- */
-export async function branchContainment(
-  cwd: string,
-  branch: string,
-): Promise<{ unique: boolean; elsewhere: string[] }> {
-  if (!branch) return { unique: false, elsewhere: [] }
-  try {
-    const raw = await git(cwd, ['branch', '-a', '--contains', branch])
-    const others = raw
-      .split('\n')
-      .map((l) => l.replace(/^[*+ ]+/, '').trim())
-      .filter((l) => l !== '' && l !== branch && !l.includes('HEAD ->'))
-    return { unique: others.length === 0, elsewhere: others.slice(0, 3) }
-  } catch {
-    return { unique: false, elsewhere: [] }
-  }
-}
-
-/** Rename a branch. The worktree follows: it points at the ref, not the name. */
-export async function renameBranch(cwd: string, before: string, after: string): Promise<boolean> {
-  if (!before || !after || before === after) return false
-  try {
-    await git(cwd, ['branch', '-m', before, after])
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** Delete a branch. `-D` because the screen already said what it carries. */
-export async function removeBranch(cwd: string, branch: string): Promise<void> {
-  try {
-    await git(cwd, ['branch', '-D', branch])
-  } catch {
-    /* already gone, or never created */
-  }
-}
 
 /**
  * Remove a ticket's worktree.
@@ -585,16 +490,6 @@ export async function graft(cwd: string, wt: string): Promise<GraftResult> {
   return { files: env.linked, dirs: 0, errors: env.errors }
 }
 
-/**
- * Undo what a command changed in tracked files, right after it ran in a fresh
- * worktree: an `install` that rewrites a lockfile must not leave it for a step
- * to commit (the guardrail « never commit a rewritten lockfile »). Untracked
- * files (dependencies, build output) stay.
- */
-export async function restoreTracked(cwd: string): Promise<void> {
-  await git(cwd, ['checkout', '--', '.'])
-}
-
 /** Where a branch started: the up-to-date default branch if there is a remote, the local one otherwise. */
 async function baseRef(cwd: string): Promise<string> {
   const named = await foundationBase(cwd)
@@ -612,52 +507,11 @@ async function baseRef(cwd: string): Promise<string> {
   return 'HEAD'
 }
 
-/**
- * A file of the setup's worktree: committed on its branch since the base,
- * and whether it has changes not committed yet. Read by the setup screen.
- */
-export async function fileProgress(cwd: string, file: string): Promise<{ committed: boolean; dirty: boolean }> {
-  const base = await baseRef(cwd)
-  const log = await git(cwd, ['log', '--format=%H', `${base}..HEAD`, '--', file]).catch(() => '')
-  const status = await git(cwd, ['status', '--porcelain', '--', file]).catch(() => '')
-  return { committed: log.trim() !== '', dirty: status.trim() !== '' }
-}
-
-/** Commits one file alone, whatever else is staged or drafted beside it. */
-export async function commitFile(cwd: string, file: string, message: string): Promise<void> {
-  await git(cwd, ['add', '--', file])
-  await git(cwd, ['commit', '-q', '-m', message, '--', file])
-}
-
 /** How many commits the current branch has on top of its base. */
 export async function commitsAhead(cwd: string): Promise<number> {
   const base = await baseRef(cwd)
   const n = await git(cwd, ['rev-list', '--count', `${base}..HEAD`]).catch(() => '0')
   return Number(n.trim()) || 0
-}
-
-/** The tracked files with changes right now (paths relative to the worktree). */
-export async function changedTracked(cwd: string): Promise<string[]> {
-  const out = await git(cwd, ['diff', '--name-only']).catch(() => '')
-  return out.split('\n').filter(Boolean)
-}
-
-/**
- * Undo only what a command changed in tracked files: those changed after it
- * that weren't before. Drafts being written alongside are left alone.
- */
-export async function restoreChangedSince(cwd: string, before: string[]): Promise<string[]> {
-  const was = new Set(before)
-  const now = (await changedTracked(cwd)).filter((f) => !was.has(f))
-  if (now.length > 0) await git(cwd, ['checkout', '--', ...now])
-  return now
-}
-
-/** Has the current branch, since its base, a commit whose subject contains this text? */
-export async function hasCommitSince(cwd: string, text: string): Promise<boolean> {
-  const base = await baseRef(cwd)
-  const out = await git(cwd, ['log', '--format=%s', `${base}..HEAD`]).catch(() => '')
-  return out.split('\n').some((s) => s.includes(text))
 }
 
 /**

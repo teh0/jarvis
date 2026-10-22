@@ -1,14 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Check, ChevronDown, ChevronRight, Circle, Play, Send, X } from '@/components/design/icons'
+import { ChevronDown, ChevronRight, Circle } from '@/components/design/icons'
 import { Inline } from './AskView'
-import { targetOf, verbOf } from './ChatThread'
-import { useChat } from './useChat'
-import type { ChatItem } from '../../shared/chat'
 import { cn } from 'cn'
 import { PanelHead } from '@/components/design/panel'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
@@ -63,75 +58,21 @@ function StepCell({ status, running = false, className }: { status: DemoStepStat
  */
 type DemoProps = {
   ticket: string
-  /** the ticket's session, to show what its demo subagent does while the demo runs */
-  live?: { chatKey: string; project: string; cwd: string }
-  /** what the session said when it declared the ticket to test: what to know or do first */
-  beforeTest?: string
 }
 
 type DemoStep = DemoAttempt['steps'][number]
 
 /**
- * What Jarvis does while the demo runs (Theo, 2026-10-17: « je ne vois pas trop ce qu'elle fait »):
- * the demo subagent's last gestures and words, live — a command and what it's for, a file read, what
- * it concluded —, the newest at the bottom, the running one pulsing.
- */
-function DemoLive({ chatKey, project, cwd }: { chatKey: string; project: string; cwd: string }): React.JSX.Element | null {
-  const { s } = useChat(chatKey, project)
-  const agents = s.items.filter((i): i is Extract<ChatItem, { kind: 'agent' }> => i.kind === 'agent')
-  const agent = agents.findLast((a) => a.working) ?? agents.at(-1)
-  if (!agent) return null
-  const lines: { key: string; text: string; running: boolean; said: boolean }[] = []
-  for (const i of agent.items) {
-    if (i.kind === 'ai') lines.push({ key: i.id, text: i.text.split('\n').find((l) => l.trim()) ?? '', running: false, said: true })
-    if (i.kind === 'tools')
-      for (const c of i.calls) {
-        if (/^(Skill|ToolSearch|TodoWrite)$/.test(c.name)) continue
-        const why = String((c.input as Record<string, unknown> | undefined)?.description ?? '').trim()
-        lines.push({ key: c.id, text: why || [verbOf(c.name), targetOf(c, cwd)].filter(Boolean).join(' '), running: c.status === 'running', said: false })
-      }
-  }
-  const shown = lines.slice(-8)
-  return (
-    <div className="mx-4 mt-4 flex flex-col gap-2">
-      <span className="flex items-center gap-2 text-note text-muted-foreground">
-        <StateIcon state={agent.working ? 'active' : 'done'} size={11} />
-        {tr('demo.live')}
-      </span>
-      {shown.length === 0 ? (
-        <span className="text-ui text-muted-foreground">{agent.progress?.lastTool ? verbOf(agent.progress.lastTool) : tr('demo.planning')}</span>
-      ) : (
-        <div className="plat flex flex-col gap-1.5 border-l border-etat-actif/40 pl-3">
-          {shown.map((l, k) => (
-            <span key={l.key} className="anim-arrive flex min-w-0 items-start gap-2 text-ui" style={{ opacity: 0.4 + (0.6 * (k + 1)) / shown.length }}>
-              {!l.said && <StateIcon state={l.running ? 'active' : 'done'} size={10} muted={!l.running} className="mt-[5px] shrink-0" />}
-              <span className={cn('min-w-0', l.said ? 'text-foreground' : 'truncate text-foreground/80')} title={l.text}>
-                {l.said ? <Inline text={l.text} /> : l.text}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-
-/**
  * A test run, as test tools show one (Theo, 2026-10-19: « il faut vraiment que ce soit pratique ») —
  * TestRail's run, Playwright's steps: at the top, the attempt (a menu), a bar of the steps' colours, the
- * counts; on the left, the steps, one line each, filtered; on the right, the step at hand, large — what
- * to do, what must show, what the AI saw and its screenshot —, answered from the keyboard (⏎ works, F
- * doesn't), the next one opening by itself. What to do with the whole lives in the ticket's « À toi ».
+ * counts; then the steps by where they're played, the one at hand unfolded — what to do, what must show,
+ * what the AI saw and its screenshot. ↑ ↓ move from one step to the next.
  */
-export default function Demo({ ticket, beforeTest = '', live }: DemoProps): React.JSX.Element {
-  const [d, setD] = useState<{ skill: boolean; attempts: DemoAttempt[] } | null>(null)
+export default function Demo({ ticket }: DemoProps): React.JSX.Element {
+  const [d, setD] = useState<{ attempts: DemoAttempt[] } | null>(null)
   const [attemptId, setAttemptId] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
-  const [failing, setFailing] = useState(false)
-  const [note, setNote] = useState('')
   const [zoom, setZoom] = useState(false)
-  const [refusal, setRefusal] = useState('')
   // The step at hand unfolds in place; a click on it folds it back.
   const [opened, setOpened] = useState(true)
 
@@ -149,40 +90,24 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
   const attempts = d?.attempts ?? []
   const a = attempts.find((x) => x.id === attemptId) ?? attempts[0]
   const steps = a?.steps ?? []
-  const testing = !!d?.skill && a === attempts[0] && a?.state === 'toTest'
   // In the order they're shown: by surface.
   const shown = groupBySurface(steps).flatMap((g) => g.steps)
   const running = a?.state === 'running' ? steps.find((x) => x.status === 'todo')?.id : undefined
   const step = steps.find((x) => x.id === selected) ?? steps.find((x) => x.id === running) ?? steps.find((x) => x.status === 'failed') ?? steps.find((x) => x.status === 'todo') ?? steps[0]
-  const k = step ? steps.indexOf(step) : -1
 
   const go = (delta: number): void => {
     const list = shown.length ? shown : steps
     const i = list.findIndex((x) => x.id === step?.id)
     const next = list[Math.min(list.length - 1, Math.max(0, i + delta))]
     if (next) setSelected(next.id)
-    setFailing(false)
   }
-  const mark = (status: 'ok' | 'failed', why = ''): void => {
-    if (!step || !testing) return
-    void window.atelier.demoMark(ticket, step.id, status, why).then((r) => {
-      setRefusal(r.ok ? '' : r.reason)
-      void window.atelier.demo(ticket).then(setD)
-    })
-    setFailing(false)
-    setNote('')
-    const after = steps.slice(k + 1).find((x) => x.status === 'todo') ?? steps.find((x) => x.status === 'todo' && x.id !== step.id)
-    if (after) setSelected(after.id)
-  }
-  // The keyboard, as a test runner's: ↑ ↓ to move, ⏎ it works, F it doesn't — inside the panel only, once you've
-  // clicked in it: never the whole window's arrows and Enter (the conversation beside it scrolls and sends).
+  // The keyboard, as a test runner's: ↑ ↓ to move — inside the panel only, once you've clicked in it: never the
+  // whole window's arrows (the conversation beside it scrolls).
   const onKey = (e: React.KeyboardEvent): void => {
     const typing = (e.target as HTMLElement | null)?.closest?.('textarea, input, [contenteditable="true"]')
     if (typing) return
     if (e.key === 'ArrowDown') { e.preventDefault(); go(1) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); go(-1) }
-    else if (testing && e.key === 'Enter') { e.preventDefault(); mark('ok') }
-    else if (testing && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); setFailing(true) }
   }
 
   // Read in a moment: nothing until then, then it fades in (no « reading » line swapped out).
@@ -194,7 +119,6 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
   const passed = count((x) => x.status === 'ok')
   const failedOnly = count((x) => x.status === 'failed')
   const waiting = count((x) => x.status === 'todo' || x.status === 'blocked')
-  const todoLeft = count((x) => x.status === 'todo')
   const todo = todoOf(a.todo)
   // The steps by where they're played (Theo, 2026-10-21: « très compact et indigeste »), each numbered once.
   const groups = groupBySurface(steps)
@@ -212,19 +136,6 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
       {/* Where it stands, as every panel's head (PanelHead): a sentence, one bar, the one thing to do. */}
       <PanelHead
         title={said || e.label}
-        action={
-          testing && todoLeft === 0 ? (
-            <Button size="sm" className="h-7 gap-1.5" onClick={() => void window.atelier.ticketTestResult(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
-              <Send className="size-3" />
-              {tr('demo.toTest.send')}
-            </Button>
-          ) : testing ? (
-            <Button size="sm" variant="outline" className="h-7 gap-1.5" onClick={() => void window.atelier.ticketDemoAi(ticket).then((r) => setRefusal(r.ok ? '' : r.reason))}>
-              <Play className="size-3" />
-              {tr('demo.toTest.aiDemo')}
-            </Button>
-          ) : null
-        }
         parts={[
           { n: passed, tone: 'done' },
           { n: failedOnly, tone: 'danger' },
@@ -252,16 +163,13 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
               )}
             </DropdownMenu>
             <span>· {e.label}</span>
-            {testing && todoLeft > 0 && <span className="ml-auto">{tr('demo.toTest.left', { left: todoLeft })}</span>}
           </>
         }
       />
-      {refusal && <p className="border-b px-4 py-2 text-note text-etat-danger-texte">{refusal}</p>}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {(a.summary || todo.length > 0 || (testing && beforeTest)) && (
+        {(a.summary || todo.length > 0) && (
           <div className="border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground">
-            {testing && beforeTest && <Inline text={beforeTest} />}
             {a.summary && <p className="text-foreground/85">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
@@ -317,31 +225,6 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
                           <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-[300px] w-auto object-contain" />
                         </button>
                       )}
-                      {x.id === running && live && <DemoLive {...live} />}
-                      {testing && (
-                        failing ? (
-                          <div className="flex flex-col gap-2">
-                            <Textarea autoFocus value={note} onChange={(ev) => setNote(ev.target.value)} placeholder={tr('demo.toTest.notePlaceholder')} className="min-h-20" onKeyDown={(ev) => { if (ev.key === 'Enter' && ev.metaKey) mark('failed', note.trim()); if (ev.key === 'Escape') setFailing(false) }} />
-                            <div className="flex gap-2">
-                              <Button size="sm" className="h-8" onClick={() => mark('failed', note.trim())}>{tr('demo.toTest.broken')}</Button>
-                              <Button size="sm" variant="ghost" className="h-8" onClick={() => setFailing(false)}>{tr('common.cancel')}</Button>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap gap-2">
-                            <Button size="sm" className="h-8 gap-1.5" onClick={() => mark('ok')}>
-                              <Check className="size-3.5" />
-                              {tr('demo.toTest.works')}
-                              <span className="font-mono text-micro opacity-60">⏎</span>
-                            </Button>
-                            <Button size="sm" variant="outline" className="h-8 gap-1.5" onClick={() => setFailing(true)}>
-                              <X className="size-3.5" />
-                              {tr('demo.toTest.broken')}
-                              <span className="font-mono text-micro opacity-60">F</span>
-                            </Button>
-                          </div>
-                        )
-                      )}
                     </div>
                   </li>
                 ) : (
@@ -351,7 +234,6 @@ export default function Demo({ ticket, beforeTest = '', live }: DemoProps): Reac
                       onClick={() => {
                         setSelected(x.id)
                         setOpened(true)
-                        setFailing(false)
                       }}
                       className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent/50"
                     >

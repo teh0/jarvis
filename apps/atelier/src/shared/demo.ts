@@ -6,8 +6,6 @@
  * anything: a demo's outcome, what the ticket says about it. The main process gathers the facts and acts; these
  * functions decide, and they can be tested on their own.
  */
-import { t } from './i18n/index.js'
-import type { Progress } from './progress.js'
 
 /**
  * The atelier's rule, the same for every project: a project's guardrails add
@@ -117,18 +115,6 @@ export type DemoStepRow = {
 }
 
 /**
- * A demo's outcome, once ALL its steps are reported. Null before that, or
- * without a plan. A blocked step wins over a failure: a demo that couldn't
- * verify everything isn't sent back to code, someone is needed first.
- */
-export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'failed' | 'blocked' | null {
-  if (steps.length === 0 || steps.some((e) => e.status === 'todo')) return null
-  if (steps.some((e) => e.status === 'blocked')) return 'blocked'
-  if (steps.some((e) => e.status === 'failed')) return 'failed'
-  return 'passed'
-}
-
-/**
  * What a ticket's board and screen need to know about its latest demo:
  * - `none`: no demo yet, or the last one was cancelled;
  * - `toTest`: its test plan waits for the person;
@@ -136,60 +122,6 @@ export function demoOutcome(steps: Pick<DemoStepRow, 'status'>[]): 'passed' | 'f
  * - `passed`, `failed`, `blocked`: how the last attempt ended.
  */
 export type TicketDemoState = 'none' | 'toTest' | 'running' | 'passed' | 'failed' | 'blocked'
-
-export type DemoFacts = {
-  state: TicketDemoState
-  /** reported steps, out of the plan */
-  done: number
-  total: number
-  /** the failed or blocked step, to say which */
-  step: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'note' | 'status'> | null
-  /** why it's blocked when no step says so */
-  reason: string
-  /** the session's summary of the attempt (demo_summary) */
-  summary: string
-}
-
-/** A ticket's demo facts, drawn from its latest demo's rows. */
-export function demoFacts(d: { latest: DemoRow | null; steps: DemoStepRow[] }): DemoFacts {
-  const done = d.steps.filter((e) => e.status !== 'todo').length
-  const total = d.steps.length
-  const base = { done, total, step: null, reason: '', summary: d.latest?.summary ?? '' }
-  const failedStep =
-    d.steps.find((e) => e.status === 'blocked') ?? d.steps.find((e) => e.status === 'failed') ?? null
-  const step = failedStep
-    ? { n: failedStep.n, action: failedStep.action, expected: failedStep.expected, note: failedStep.note, status: failedStep.status }
-    : null
-  const x = d.latest
-  if (!x || x.state === 'cancelled') return { ...base, state: 'none' }
-  if (x.state === 'blocked') return { ...base, state: 'blocked', step, reason: x.reason }
-  if (x.state === 'failed') return { ...base, state: 'failed', step }
-  return { ...base, state: x.state }
-}
-
-/**
- * The progress the card shows for the demo: "à tester 1/5", "démo 3/5".
- * Null without a demo.
- */
-export function demoProgress(f: DemoFacts): Progress | null {
-  const p = (label: string): Progress => ({ stage: 'demo', done: f.done, total: f.total, label })
-  switch (f.state) {
-    case 'toTest':
-      return p(t('demo.progress.toTest', { done: f.done, total: f.total }))
-    case 'running':
-    case 'passed':
-      return p(f.total > 0 ? t('demo.progress.steps', { done: f.done, total: f.total }) : t('demo.progress.demo'))
-    case 'failed':
-    case 'blocked':
-      return p(
-        f.step
-          ? t(f.step.status === 'blocked' ? 'demo.progress.stepBlocked' : 'demo.progress.stepFailed', { n: f.step.n })
-          : t('demo.progress.blocked'),
-      )
-    default:
-      return null
-  }
-}
 
 /**
  * Each step's duration: from the end of the previous one (or the plan) to its
@@ -220,18 +152,3 @@ export function todoOf(raw: string | undefined): string[] {
  * What the person's hand test sends the ticket session (the jarvis:ticket skill):
  * every step, working or not, with what they saw. The session sorts it.
  */
-/** The person accepts an AI demo that passed (Theo, 2026-10-19: no ticking again what the AI played): the ticket is good. */
-export function approvalMessage(attempt: number): string {
-  return `Test (attempt ${attempt}): the person accepts the AI demo that passed — all good, nothing to test again.`
-}
-
-export function testResultMessage(attempt: number, steps: Pick<DemoStepRow, 'n' | 'action' | 'expected' | 'status' | 'note'>[]): string {
-  return [
-    `Test (attempt ${attempt}): the person tested by hand.`,
-    '',
-    ...steps.map(
-      (e) =>
-        `${e.n}. ${e.action} → ${e.expected} — ${e.status === 'ok' ? 'works' : `doesn't work: ${e.note || '(no note)'}`}`,
-    ),
-  ].join('\n')
-}

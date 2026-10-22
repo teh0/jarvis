@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addFigmaAccount, addFigmaFile, figmaAccounts, figmaFiles, figmaTokenCipher, figmaView, removeFigmaAccount,
-  setFigmaFileAccount, setFigmaToken, setFigmaTokenState, setFigmaView,
+  addFigmaAccount, addFigmaFile, figmaAccounts, figmaFiles, figmaTokenCipher, removeFigmaAccount,
+  setFigmaFileAccount, setFigmaToken, setFigmaTokenState,
 } from './db.js'
 
 /** The accounts in the base: a file of their own, so the in-memory base starts without account. */
@@ -44,11 +44,4 @@ describe('Figma accounts in the base', () => {
     expect(figmaAccounts().find((x) => x.id === a.id)!.token).toBeNull()
   })
 
-  it('keep the screen looked at, one per ticket', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    expect(figmaView('t1')).toBeNull()
-    setFigmaView('t1', { link: 'https://www.figma.com/design/K/x?node-id=1-2', fileKey: 'K', nodeId: '1:2', account: 1 })
-    setFigmaView('t1', { link: 'https://www.figma.com/design/K/x?node-id=3-4', fileKey: 'K', nodeId: '3:4', account: 1 })
-    expect(figmaView('t1')).toEqual({ link: 'https://www.figma.com/design/K/x?node-id=3-4', file_key: 'K', node_id: '3:4', account: 1 })
-  })
 })

@@ -2,13 +2,9 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
-import type { TicketRow, TicketPhase } from '../shared/entities.js'
-import type { TicketPr } from '../shared/pr.js'
+import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
-import type { Ask, SessionPhase } from '../shared/entities.js'
-import type { BoardStatus } from '../shared/board.js'
-import type { Preparation } from '../shared/preparation.js'
-import type { ThreadEvent } from '../shared/thread.js'
+import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { DiscussionState } from '../shared/discussion.js'
 import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
@@ -23,46 +19,6 @@ export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number |
 
 /** What the atelier sees of a ticket's folder: its pending questions. */
 type Draft = { asks: Ask[] }
-
-/** A ticket's content, read from the database. */
-export type TicketContent = {
-  /** cleaned up or not */
-  phase: TicketPhase
-  /** the type in the database: the cleanup may have corrected it */
-  type: TicketType
-  /** the board column and the ticket's progress; null if the ticket is missing */
-  boardState: BoardStatus | null
-  /** the pages a session put on screen, as tabs */
-  previews: { id: number; url: string; title: string; phase: string }[]
-  body: string
-  /** the plan the route's plan step wrote, apart from the request; empty before */
-  plan: string
-  /** its PRs, one per repo it touches: delivered once the project's own is open */
-  prs: TicketPr[]
-  /** in production: its mission marked it shipped */
-  released: boolean
-  /** what its session left for the release */
-  releaseNote: string
-}
-
-/** A preview of a ticket's PR, before opening it. */
-export type PrPreview =
-  | {
-      ok: true
-      title: string
-      body: string
-      branch: string
-      base: string
-      commits: number
-      uncommitted: number
-      lesson: string | null
-      ident: string
-    }
-  | { ok: false; reason: string }
-
-export type PrResult =
-  | { ok: true; url: string; number: number; state: 'OPEN' | 'MERGED' | 'CLOSED'; existed: boolean; lesson: boolean }
-  | { ok: false; error: string; lesson: boolean }
 
 /** The only surface the renderer sees of the system. Nothing else gets through. */
 const atelier = {
@@ -90,42 +46,6 @@ const atelier = {
   // A ticket's draft, and the session writing it with you.
   openDraft: (id: string): Promise<{ path: string; asks: Ask[] }> =>
     ipcRenderer.invoke('draft:open', id),
-  /** The ticket and the plan, read from the database — the agent writes them there through the MCP server. */
-  ticketContent: (id: string): Promise<TicketContent> => ipcRenderer.invoke('ticket:content', id),
-  /** The title and body of a ticket's PR, built from its data; nothing is sent. */
-  prPreview: (id: string): Promise<PrPreview> => ipcRenderer.invoke('pr:preview', id),
-  /** Pushes the branch and opens the PR; the lesson, if given, goes into CLAUDE.md first. */
-  openPr: (id: string, d: { title: string; body: string; lesson: string | null }): Promise<PrResult> =>
-    ipcRenderer.invoke('pr:open', id, d),
-  /** Forget a session to open a fresh one, with today's role. */
-  forgetSession: (ticket: string, phase: SessionPhase): Promise<void> =>
-    ipcRenderer.invoke('session:forget', ticket, phase),
-  /**
-   * The thread of a ticket's session, starting at index `from`. A changing
-   * `generation` means the thread restarted from scratch. `stages`: the
-   * readable names of the stages, from the sheet.
-   */
-  readThread: (
-    ticket: string,
-    from?: number,
-    phase?: SessionPhase,
-  ): Promise<{
-    generation: string
-    total: number
-    events: ThreadEvent[]
-    stages: Record<string, string>
-  }> => ipcRenderer.invoke('thread:read', ticket, from, phase),
-  /** Change a ticket's type by hand. */
-  setTicketType: (id: string, type: TicketType): Promise<void> =>
-    ipcRenderer.invoke('ticket:type', id, type),
-  /** Write the ticket by hand. Its title is reread from its first line. */
-  writeTicket: (id: string, body: string): Promise<void> =>
-    ipcRenderer.invoke('ticket:write', id, body),
-  /** What the cleanup and the ticket session receive before they start. */
-  promptsPreview: (
-    type: TicketType,
-  ): Promise<{ name: string; role: string; kickoff: string; tools: string; canWrite: boolean }[]> =>
-    ipcRenderer.invoke('prompts:preview', type),
   /** What fills a session's window. */
   context: (
     session: string,
@@ -142,34 +62,9 @@ const atelier = {
     session: string,
   ): Promise<{ total: number; main: Usage; subagents: Usage; subagentCount: number } | null> =>
     ipcRenderer.invoke('session:usage', session),
-  /** Start a ticket's cleanup, without mounting a terminal. */
-  startCleanup: (id: string): Promise<void> => ipcRenderer.invoke('cleanup:start', id),
-  /** Launch the ticket: its jarvis:ticket session starts, or resumes. */
-  startTicket: (id: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:start', id),
-  /** The ticket's worktree preparation, step by step; null if none ran since Jarvis started. */
-  preparation: (id: string): Promise<Preparation | null> => ipcRenderer.invoke('ticket:preparation', id),
   /** The ticket's demo: its attempts, most recent first. */
   demo: (ticket: string): Promise<{ skill: boolean; attempts: DemoAttempt[] }> =>
     ipcRenderer.invoke('demo:read', ticket),
-  /** The top of a ticket session's readable view: its declared state, its spells, the skills it has. */
-  ticketSpells: (
-    ticket: string,
-  ): Promise<{
-    session: string
-    life: { state: string; note: string; at: string | null } | null
-    used: Record<string, { count: number; last: string }>
-    skills: { name: string; description: string }[]
-    fill: { at: string; filled: number }[]
-  }> => ipcRenderer.invoke('ticket:spells', ticket),
-  /** A ticket carried by jarvis:ticket: the person sends the AI to play the test plan. */
-  ticketDemoAi: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:demoAi', ticket),
-  /** The person ticks a step by hand: works, doesn't (with what they saw), or back to do. */
-  demoMark: (ticket: string, stepId: number, status: 'ok' | 'failed' | 'todo', note: string): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('demo:mark', ticket, stepId, status, note),
-  /** Every step ticked: the result goes to the ticket session. */
-  ticketTestResult: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:testResult', ticket),
-  /** « Valider »: the AI demo that passed is accepted as played. */
-  ticketApproveDemo: (ticket: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('ticket:approveDemo', ticket),
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
   startProjectSession: (
     project: string,
@@ -246,10 +141,6 @@ const atelier = {
   models: (): Promise<ModelChoice[]> => ipcRenderer.invoke('settings:models'),
   sessionAgents: (): Promise<SessionAgents> => ipcRenderer.invoke('settings:sessionAgents'),
   setSessionAgents: (m: Partial<SessionAgents>): Promise<SessionAgents> => ipcRenderer.invoke('settings:setSessionAgents', m),
-  /** Where a session runs, or will: the chat or the terminal. */
-  sessionMode: (key: string): Promise<'chat' | 'terminal'> => ipcRenderer.invoke('session:mode', key),
-  /** Move a ticket's session between the chat and the terminal: it stops, the screen reopens it there. */
-  setSessionMode: (key: string, mode: 'chat' | 'terminal'): Promise<void> => ipcRenderer.invoke('session:setMode', key, mode),
   /** Move a discussion between the chat and the terminal: the same conversation goes on. */
   discussionMode: (project: string, mode: 'chat' | 'terminal'): Promise<{ ok: boolean; reason: string; key: string }> =>
     ipcRenderer.invoke('discussion:mode', project, mode),
@@ -341,8 +232,6 @@ const atelier = {
   /** The account a project's Figma file depends on. */
   setFigmaFileAccount: (id: number, account: number | null): Promise<void> =>
     ipcRenderer.invoke('figma:fileAccount', id, account),
-  /** A ticket's Figma screen; empty to clear it. */
-  linkTicketFigma: (id: string, link: string): Promise<void> => ipcRenderer.invoke('figma:ticket', id, link),
   /** The Figma accounts: names, and who their token belongs to — never the token. */
   figmaAccounts: (): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accounts'),
   addFigmaAccount: (name: string): Promise<FigmaAccount[]> => ipcRenderer.invoke('figma:accountAdd', name),
@@ -358,9 +247,6 @@ const atelier = {
   /** Open figma.com/login in the account's connection; resolves when the window closes. */
   figmaSignIn: (id: number): Promise<FigmaDisplayState> => ipcRenderer.invoke('figma:signIn', id),
   figmaSignOut: (id: number): Promise<void> => ipcRenderer.invoke('figma:signOut', id),
-  /** The page a ticket's Figma tab shows, for the agent (figma_current). */
-  figmaLooking: (ticket: string, url: string, account: number | null): Promise<void> =>
-    ipcRenderer.invoke('figma:looking', ticket, url, account),
   /** A discussion asked to open its project's setup screen. */
   onSetupOpen: (f: (project: string) => void): (() => void) => {
     const h = (_e: unknown, project: string): void => f(project)
@@ -425,18 +311,7 @@ const atelier = {
     ipcRenderer.on('draft:change', h)
     return () => ipcRenderer.off('draft:change', h)
   },
-  canResumeSession: (session: string): Promise<boolean> =>
-    ipcRenderer.invoke('session:canResume', session),
-  touchTicket: (id: string, title: string): Promise<void> => ipcRenderer.invoke('ticket:touch', id, title),
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
-  deleteTicket: (
-    id: string,
-    force = false,
-    withWorktree = true,
-    withBranch = false,
-  ): Promise<{ ok: boolean; reason: string }> =>
-    ipcRenderer.invoke('ticket:delete', id, force, withWorktree, withBranch),
-
   // The real terminal: a pty with Claude Code's full TUI.
   openTerminal: (
     id: string,
@@ -455,16 +330,11 @@ const atelier = {
   pathForFile: (f: File): string => webUtils.getPathForFile(f),
   resizeTerminal: (id: string, cols: number, rows: number): void =>
     ipcRenderer.send('term:resize', id, cols, rows),
-  closeTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:close', id),
   attachTerminal: (
     id: string,
   ): Promise<{ found: boolean; state: string; alive: boolean }> =>
     ipcRenderer.invoke('term:attach', id),
   detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
-  liveTerminals: (): Promise<string[]> => ipcRenderer.invoke('term:alive'),
-  /** For each terminal: is its process alive, and is it REALLY working? */
-  terminalStates: (): Promise<{ id: string; alive: boolean; busy: boolean }[]> =>
-    ipcRenderer.invoke('term:states'),
   /** What the ticket's branch adds since its base: commits, +N −M. */
   repoBranch: (
     cwd: string,
@@ -507,25 +377,12 @@ const atelier = {
 
 
 
-  /** A ticket as it is in the database. */
-  ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
-
   /** Answer an agent's question, from the interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
     ipcRenderer.invoke('ask:reply', id, qid, answer),
 
   /** The tickets with a session waiting for an answer. */
 
-  /** The latest session of this kind (cleanup or ticket), if any. */
-  sessionForPhase: (
-    ticket: string,
-    phase: string,
-  ): Promise<{ id: string; phase: string; started_at: string; ended_at: string | null } | null> =>
-    ipcRenderer.invoke('ticket:session-for', ticket, phase),
-  ticketSessions: (
-    ticket: string,
-  ): Promise<{ id: string; phase: string; started_at: string; ended_at: string | null }[]> =>
-    ipcRenderer.invoke('ticket:sessions', ticket),
   onTerminal: (
     f: (id: string, text: string) => void,
     onExit: (id: string, code: number) => void,

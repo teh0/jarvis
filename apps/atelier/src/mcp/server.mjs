@@ -2,13 +2,9 @@
 /**
  * The atelier's MCP server.
  *
- * It gives a session access to ITS ticket's data, and nothing else: the id is
- * passed as an argument at launch, never chosen by the agent.
- *
- * The point isn't tidiness, it's that the rules become ENFORCEABLE. As long as
- * the ticket was a file, "never overwrite what exists" was an instruction we
- * hoped would be followed. Here, the ticket's shape is checked on write, and a
- * session only sees its own ticket.
+ * It gives a session Jarvis's tools: its mission's map and tickets, their plans and demos, the
+ * screens it shows the person. A session only reaches its own mission's tickets: the session is
+ * passed as an argument at launch, never chosen by the agent, and the rules are enforced here.
  *
  * It runs in a separate node process, launched by the session through its
  * .mcp.json. Hence no dependency on the atelier: it only shares the SQLite
@@ -30,8 +26,9 @@ const arg = (name) => {
   return i === -1 ? '' : (process.argv[i + 1] ?? '')
 }
 
+/** The session's folder id (`discussion-<project>`): its questions, its requests to the screen. */
 const TICKET = arg('ticket')
-const PHASE = arg('phase') || 'cleanup'
+const PHASE = arg('phase') || 'discussion'
 const SESSION = arg('session')
 const DB_PATH = arg('db')
 /** A discussion's project (its repo path). */
@@ -46,22 +43,9 @@ const db = new DatabaseSync(DB_PATH)
 
 const now = () => new Date().toISOString()
 
-/** A ticket's title is its first line "# …". */
-const titleOf = (body) => {
-  const l = body.split('\n')[0] ?? ''
-  return l.startsWith('# ') ? l.slice(2).trim() : ''
-}
-
-const readTicket = (id = TICKET) =>
-  db
-    .prepare(
-      'select title, body, plan, phase, type, origin from ticket where id = ?',
-    )
-    .get(id) ?? null
-
 /** The ticket as it reads: its request, then its plan. */
-function renderTicket(id = TICKET) {
-  const t = readTicket(id)
+function renderTicket(id) {
+  const t = db.prepare('select body, plan from ticket where id = ?').get(id) ?? null
   if (!t) return "This ticket doesn't exist."
   /* The plan lives apart from the request (its own tab), but whoever reads the
      ticket reads both: the request first, then the plan. */
@@ -69,11 +53,10 @@ function renderTicket(id = TICKET) {
   return body || ''
 }
 
-const ticketProject = () => db.prepare('select project from ticket where id = ?').get(TICKET)?.project ?? ''
 
 /** A ticket of the session's project, from « BAS-2 » or « 2 »; null if the board has none. */
 const projectTicket = (ref) => {
-  const home = PROJECT || ticketProject()
+  const home = PROJECT
   const n = Number(/(\d+)\s*$/.exec(String(ref ?? '').trim())?.[1] ?? NaN)
   if (!home || !Number.isFinite(n)) return null
   return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
@@ -81,14 +64,6 @@ const projectTicket = (ref) => {
 
 /** A ticket's PRs, one per repo it touches (the pull_request table), in the order they were opened. */
 const prsOf = (id) => db.prepare('select * from pull_request where ticket = ? order by opened_at').all(id)
-
-/** Where a ticket's PRs stand together: open while one is to merge, merged once every one not closed is, the project's own among them (shared/pr.ts). */
-const prsState = (prs) => {
-  if (prs.length === 0) return ''
-  const live = prs.filter((p) => p.state !== 'CLOSED')
-  if (live.length === 0) return 'CLOSED'
-  return live.some((p) => p.own) && live.every((p) => p.state === 'MERGED') ? 'MERGED' : 'OPEN'
-}
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none (main/db.ts githubRepoOf). */
 const githubRepoOf = (folder) => {
@@ -99,14 +74,6 @@ const githubRepoOf = (folder) => {
     return ''
   }
 }
-
-/** The tickets it waits on whose PR isn't merged yet: it doesn't start before (a ticket's `blocked_by`). */
-const waitingOn = (t) =>
-  String(t.blocked_by ?? '')
-    .split(',')
-    .filter(Boolean)
-    .map((id) => db.prepare('select * from ticket where id = ?').get(id))
-    .filter((b) => b && prsState(prsOf(b.id)) !== 'MERGED')
 
 /** A request for the screen: Jarvis's main process reads it within a second (verdict table). */
 const screenRequest = (step, note) =>
@@ -123,69 +90,8 @@ const displayIdOf = (t) => {
   return `${raw.slice(0, 3).toUpperCase()}-${t.number}`
 }
 
-/**
- * The design to follow: the ticket's Figma screen, then the project's Figma
- * files. A database that hasn't run the migration yet has neither: stay
- * silent rather than fail.
- */
-function designs() {
-  let screen = ''
-  let files = []
-  try {
-    screen = db.prepare('select figma from ticket where id = ?').get(TICKET)?.figma ?? ''
-  } catch {
-    /* missing column */
-  }
-  try {
-    const p = ticketProject()
-    if (p) files = db.prepare('select name, link, account from figma_file where project = ? order by id').all(p)
-  } catch {
-    /* missing table */
-  }
-  if (!screen && files.length === 0) return ''
-  // The ticket's screen reads through the account of its file, else of the project's first file.
-  const screenFile = files.find((f) => figmaIdOf(f.link) === figmaIdOf(screen)) ?? files[0]
-  const via = (f) => {
-    const s = framelinkOf(f?.account ?? null)
-    return s ? ` → server ${s}` : ''
-  }
-  const anyServer = [screenFile, ...files].some((f) => framelinkOf(f?.account ?? null))
-  return (
-    `\n\n---\n\nTHE FIGMA DESIGN. ` +
-    (screen
-      ? `This ticket's screen: ${screen}${via(screenFile)}\nThat is the one you follow.`
-      : `This ticket has no Figma screen of its own; the project's files can serve as reference.`) +
-    (anyServer
-      ? ` Read a design with get_figma_data (fileKey and nodeId taken from the link) from its account's server; figma_current says which screen the user is looking at in the Figma tab.`
-      : screen
-        ? ` Read it with a Figma MCP if you have one.`
-        : '') +
-    (files.length > 0 ? `\nThe project's Figma files:\n${files.map((f) => `- ${f.name}: ${f.link}${via(f)}`).join('\n')}` : '')
-  )
-}
-
-/** The Figma accounts, without their token. A base without the table has none. */
-function figmaAccountsList() {
-  try {
-    return db.prepare("select id, name, slug, token != '' and token_state != 'redo' as mcp from figma_account order by id").all()
-  } catch {
-    return []
-  }
-}
-
-/**
- * The Framelink server that reads an account's designs, as Jarvis names it in
- * the session's MCP file (shared/figma.ts, serverNameOf); a link without
- * account goes to the first account. Empty when that account has no MCP access.
- */
-function framelinkOf(account) {
-  const accounts = figmaAccountsList()
-  const a = accounts.find((x) => x.id === account) ?? accounts[0]
-  return a && a.mcp ? `figma-${a.slug}` : ''
-}
-
 /** The demo THIS session is running: the one carrying its id, otherwise the ticket's running one. */
-const runningDemo = (ticket = TICKET) =>
+const runningDemo = (ticket) =>
   (SESSION ? db.prepare("select * from demo where ticket = ? and session = ? and state = 'running'").get(ticket, SESSION) : null) ??
   db.prepare("select * from demo where ticket = ? and state = 'running' order by id desc limit 1").get(ticket) ??
   null
@@ -195,7 +101,7 @@ const runningDemo = (ticket = TICKET) =>
  * brain's session, which carries no ticket of its own. Null elsewhere, or for a ticket of another mission.
  */
 const missionTicketOf = (ref) => {
-  if (ATTACHED_TICKET || !ref || !SESSION) return null
+  if (!ref || !SESSION) return null
   const t = projectTicket(ref)
   const m = db.prepare('select id from mission where session = ?').get(SESSION)
   return t && m && t.mission === m.id ? t : null
@@ -238,48 +144,6 @@ const waitForAnswer = async (qid) => {
   }
   rmSync(q, { force: true })
   return null
-}
-
-/**
- * What a ticket lacks to be readable. Null when it's fine.
- *
- * Two rules, no more: a title, and at least one section. The headings are the writer's — in the
- * ticket's language, named for what is under them (Theo, 2026-10-15: no closed list of titles).
- * A wall of text without a single heading is still refused: that one was seen.
- */
-function whatIsMissing(body) {
-  const lines = body.split('\n')
-  const title = (lines[0] ?? '').trim()
-  if (!title.startsWith('# ') || title.length < 4) return 'the first line must be the title, as "# my title".'
-  if (!lines.some((l) => /^##\s+\S/.test(l)))
-    return 'the ticket has no section. Put the text under level-2 headings ("## …") named for what is under them, in the ticket\'s language; two are often enough.'
-  return null
-}
-
-/**
- * The ticket's attachments, with their PATH ON DISK.
- *
- * The ticket cites them as "atelier://image/…", an address the interface can
- * display and no agent can open. Without this list, a screenshot became
- * invisible after the cleanup: the cleanup read it, the ticket session no longer
- * could — even though it needs it most.
- *
- * The folder is one of those the session is allowed to read.
- */
-function attachments() {
-  let names = []
-  try {
-    names = readdirSync(join(FOLDER, 'images')).filter((n) => !n.startsWith('.'))
-  } catch {
-    return ''
-  }
-  if (names.length === 0) return ''
-  return (
-    `\n\n---\n\nTHIS TICKET'S ATTACHMENTS, on disk. Open them with Read: ` +
-    `what they show is part of the request, and the ticket only cites them by a ` +
-    `display address you cannot open.\n` +
-    names.map((n) => `- ${join(FOLDER, 'images', n)}`).join('\n')
-  )
 }
 
 /** A heading's key: a task by its number, a part by its words. */
@@ -481,28 +345,16 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'ticket_start',
-    description:
-      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', description: "what its session is told when it already ran: why it's sent back, and what to do" }, ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
-      required: ['ticket'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'ticket_pr',
     description:
-      "Link a pull request to a ticket, beside the PRs it already has — a ticket touching two repos has one in each: the board shows them, follows their state and CI, and the release ships them together. For a PR opened outside Jarvis's button (by hand, with gh). Without `ticket`: the ticket this session carries.",
+      "Link a pull request to a ticket, beside the PRs it already has — a ticket touching two repos has one in each: Jarvis shows them and follows their state and CI.",
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: 'the PR link, https://github.com/<owner>/<repo>/pull/<n>' },
         ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' },
       },
-      required: ['url'],
+      required: ['url', 'ticket'],
       additionalProperties: false,
     },
   },
@@ -540,25 +392,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'ticket_state',
-    description:
-      "Say where the ticket you carry stands (jarvis:ticket skill). Jarvis shows it as is on the board, its column and your note: nothing else computes it. working: you are at it; to_test: the hand-off is written, the person tests (with the scenario of demo_plan when there is one to play; otherwise your note says how they check it); waiting: you can't go on without the person (say the exact gesture); ready: everything worked, the person can open the PR. Call it on every change, and always before you stop.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        state: { type: 'string', enum: ['working', 'to_test', 'waiting', 'ready'] },
-        note: { type: 'string', description: "one sentence for the person, in the ticket's language and the product's words: what you're doing now, and when you'll need them if you can tell (« Je code l'écran de consentement, 3e partie sur 5 ; je reviens vers toi pour tester dans une demi-heure ») — or what you need from them. Shown under the ticket's path at all times." },
-        release_note: {
-          type: 'string',
-          description:
-            "With ready, in the ticket's language: what the release must know to put it in production — what must go first (a PR of another repo, a ticket), migrations, secrets or variables to set in prod, what can't be undone, what to publish after (SDK, stores). « Rien de particulier » when nothing. Kept until you say it again.",
-        },
-      },
-      required: ['state', 'note'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'secret_set',
     description:
       "Store a value YOU created: the login or password of a test account you just opened. It goes encrypted into the store; the next sessions get it as $NAME. Never a real person's account, never a production token: for those, secret_request. project: this project only; studio: every project (also linked to this one).",
@@ -576,36 +409,8 @@ const TOOLS = [
   {
     name: 'ticket_read',
     description:
-      "Read the ticket: its type (bug or feature) on the first line, its body as it was validated, its plan, and the PATH ON DISK of its attachments — which you open with Read, because a screenshot is part of the request. Do this before anything else.",
-    inputSchema: { type: 'object', properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" } }, additionalProperties: false },
-  },
-  {
-    name: 'ticket_write',
-    description:
-      "Write the WHOLE ticket. ITS SHAPE IS CHECKED and a refusal says what's missing: first line \"# my title\", then level-2 sections in the ticket's language. Which headings: the skill you follow says (jarvis:cleanup, jarvis:to-ticket).",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        body: { type: 'string', description: 'the whole ticket, in Markdown' },
-        type: {
-          type: 'string',
-          enum: ['bug', 'feature'],
-          description:
-            'optional: the ticket\'s type, if it isn\'t the one it carries. "bug": something that worked and no longer does, or a wrong behaviour. "feature": something new.',
-        },
-        ticket: {
-          type: 'string',
-          description: "another ticket of the project (BAS-2, or its number), when the person asks to change it. Without it: the ticket this session carries.",
-        },
-        blocked_by: {
-          type: 'array',
-          items: { type: 'string' },
-          description:
-            'What the ticket waits on (ids like BAS-2): given alone, without `body`, only that changes; an empty list frees it.',
-        },
-      },
-      additionalProperties: false,
-    },
+      "Read a ticket of this session's mission: its type, its text, its plan, and its last demo scenario with where each step stood.",
+    inputSchema: { type: 'object', properties: { ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" } }, additionalProperties: false },
   },
   {
     name: 'plan_check',
@@ -614,7 +419,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
+        ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" },
         task: { type: 'string', description: 'the task number, e.g. 3' },
         box: { type: 'string', description: "the box's first words, e.g. Sans recette utilisée" },
         note: { type: 'string', description: 'optional: the proof in a few words' },
@@ -629,7 +434,7 @@ const TOOLS = [
       "Write ONE part of the plan as soon as it's settled, so the person watches the plan grow: its whole Markdown, heading line first — \"## Where it happens\" (or the plan's own heading in the ticket's language), or one task \"### Task 2: …\". A part already there with that heading (or that task number) is replaced, the rest kept; a new one is added at the end, a task after the last task. plan_write is for the whole plan at once.",
     inputSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" }, section: { type: 'string', description: 'the part, heading line first (## for a part, ### for a task)' } },
+      properties: { ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" }, section: { type: 'string', description: 'the part, heading line first (## for a part, ### for a task)' } },
       required: ['section'],
       additionalProperties: false,
     },
@@ -640,16 +445,10 @@ const TOOLS = [
       "Write the ticket's WHOLE plan, in its own place (Jarvis's Plan tab), never in the ticket: where it happens, the choices settled, \"Done when\", the proof, what's out of scope, the tasks with their boxes. ticket_read returns it under the ticket, after \"# Plan\". To tick boxes, rewrite the whole plan with the boxes ticked.",
     inputSchema: {
       type: 'object',
-      properties: { ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" }, plan: { type: 'string', description: 'the whole plan, in Markdown, without the "Plan" heading' } },
+      properties: { ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" }, plan: { type: 'string', description: 'the whole plan, in Markdown, without the "Plan" heading' } },
       required: ['plan'],
       additionalProperties: false,
     },
-  },
-  {
-    name: 'figma_current',
-    description:
-      "Say which Figma screen the user is looking at right now in the ticket's Figma tab: the link, the fileKey and the nodeId, and the Framelink server of its account. Then call that server's get_figma_data with this fileKey and nodeId to read the screen. Use it when they speak of \"this screen\", \"what I'm looking at\".",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'preview',
@@ -845,7 +644,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
+        ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" },
         steps: {
           type: 'array',
           minItems: 1,
@@ -887,7 +686,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
+        ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" },
         n: { type: 'integer', minimum: 1, description: "the step's number in the scenario" },
         status: { type: 'string', enum: ['ok', 'failed', 'blocked'] },
         screenshot: {
@@ -907,7 +706,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        ticket: { type: 'string', description: "in a mission: the ticket's id the brain gave you (« LAR-3 »); without it, the ticket this session carries" },
+        ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" },
         why: { type: 'string', description: 'in one sentence, why the demo is blocked or fails' },
         todo: {
           type: 'array',
@@ -920,63 +719,32 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
-  {
-    name: 'phase_done',
-    description:
-      "Say the ticket is cleaned up: it becomes ready for the ticket's session, and your session is over. Call this tool only once the ticket is written with ticket_write — it refuses an empty ticket, saying why.",
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-  },
 ]
 
-const refused = (why) => textResult(`Refused: ${why}`, true)
-
-/**
- * A Figma link's id: the file key, or `project-<n>` for a folder; null for
- * anything else. Same links as shared/figma.ts (isFigmaLink).
- */
-function figmaIdOf(link) {
-  try {
-    const u = new URL(link)
-    if (u.protocol !== 'https:' || !/(^|\.)figma\.com$/.test(u.hostname)) return null
-    const file = /^\/(?:file|design|proto|board|slides)\/([A-Za-z0-9]+)/.exec(u.pathname)
-    if (file) return file[1]
-    const folder = /^\/files\/(?:[^/]+\/)*project\/(\d+)/.exec(u.pathname)
-    return folder ? `project-${folder[1]}` : null
-  } catch {
-    return null
-  }
-}
 
 const server = new Server(
   { name: 'atelier', version: '1.0.0' },
   { capabilities: { tools: {} } },
 )
 
-/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket and the setup get
-   the same tools; the skill it follows makes the job. What it is attached to — a ticket, or
-   nothing — only decides which of them have something to work on.
-   The cleanup keeps its own: a few seconds of formatting in the background. */
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion — a mission's brain among them — and the
+   setup get the same tools; the skill it follows makes the job. */
 const JARVIS_TOOLS = [
-  'ask', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
+  'ask', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
-  'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
+  'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
 ]
 const TOOLS_BY_PHASE = {
-  cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   discussion: JARVIS_TOOLS,
   setup: JARVIS_TOOLS,
-  ticket: JARVIS_TOOLS,
 }
 // A session of no known phase gets no tool: nothing it could do would be expected.
 const ALLOWED = new Set(TOOLS_BY_PHASE[PHASE] ?? [])
 const SESSION_TOOLS = TOOLS.filter((o) => ALLOWED.has(o.name))
 
-/** The tools that work on THE ticket this session is attached to. */
-const TICKET_BOUND = ['ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'figma_current', 'demo_plan', 'demo_step', 'demo_summary']
-/** The ones a mission's steps use too, naming the mission's ticket: the brain's session carries none of its own. */
+/** The tools that work on a ticket of this session's mission, named by `ticket`: its steps run in subagents of the brain. */
 const MISSION_TICKET_TOOLS = ['ticket_read', 'plan_write', 'plan_section', 'plan_check', 'demo_plan', 'demo_step', 'demo_summary']
-const ATTACHED_TICKET = PHASE === 'ticket' || PHASE === 'cleanup'
 
 server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: SESSION_TOOLS }))
 
@@ -984,80 +752,28 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: a = {} } = request.params
   if (TOOLS.some((o) => o.name === name) && !ALLOWED.has(name))
     return textResult(`Tool reserved for another session than yours: ${name}.`, true)
-  if (TICKET_BOUND.includes(name) && !ATTACHED_TICKET && !(name === 'ticket_write' && a.ticket) && !(MISSION_TICKET_TOOLS.includes(name) && missionTicketOf(a.ticket)))
+  if (MISSION_TICKET_TOOLS.includes(name) && !missionTicketOf(a.ticket))
     return textResult(
-      MISSION_TICKET_TOOLS.includes(name) && SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
+      SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
         ? `${name} needs the mission's ticket: pass \`ticket\`, its id as the brain gave it (« LAR-3 »).`
-        : `${name} works on the ticket this session carries, and this session carries none.`,
+        : `${name} works on a ticket of this session's mission, and this session carries no mission.`,
       true,
     )
   switch (name) {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
       const mt = missionTicketOf(a.ticket)
-      if (mt) {
-        // Its last demo too: the scenario a demo agent replays rather than rewrites, and where it stood.
-        const d = db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
-        const steps = d ? db.prepare('select n, title, surface, action, expected, status, note from demo_step where demo = ? order by n').all(d.id) : []
-        const demo = steps.length
-          ? `\n\n# Demo scenario (attempt ${d.attempt}, ${d.state})\n\nTo play it again, pass these same steps to demo_plan.\n\n${steps.map((x) => `${x.n}. [${x.surface}] ${x.title}: ${x.action} → ${x.expected} — ${x.status}${x.note ? ` (${x.note})` : ''}`).join('\n')}`
-          : ''
-        return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}${demo}`)
-      }
-      /* The type first: the session's instructions depend on it (a bug is
-         decided alone, a feature keeps the interview). */
-      const type = readTicket()?.type ?? 'feature'
-      return textResult(
-        `Ticket type: ${type}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
-      )
-    }
-
-    case 'ticket_write': {
-      // Another ticket of the project, when the person asks; else the one this session carries.
-      const other = a.ticket ? projectTicket(a.ticket) : null
-      if (a.ticket && !other) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
-      const target = other?.id ?? TICKET
-      // What it waits on, alone: the ticket itself isn't rewritten.
-      if (a.body === undefined && Array.isArray(a.blocked_by)) {
-        const refs = a.blocked_by.map(String)
-        const blockers = refs.map((r) => projectTicket(r))
-        const unknown = refs.filter((_, k) => !blockers[k])
-        if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board.`, true)
-        db.prepare('update ticket set blocked_by = ?, updated_at = ? where id = ?').run(blockers.map((b) => b.id).join(','), now(), target)
-        const t = db.prepare('select * from ticket where id = ?').get(target)
-        return textResult(blockers.length ? `${displayIdOf(t)} waits on ${blockers.map(displayIdOf).join(', ')}: it starts once their PR is merged.` : `${displayIdOf(t)} waits on nothing.`)
-      }
-      if (a.body === undefined) return textResult('Refused: give `body` (the whole ticket), or `blocked_by` alone.', true)
-      /* The plan comes back with ticket_read, under « # Plan »: a step that
-         rewrites the whole ticket from it must not copy it into the request. */
-      const body = String(a.body ?? '').split(/^# Plan[ \t]*$/m)[0].trimEnd()
-      /* THE SHAPE IS ENFORCED, NOT REQUESTED.
-         We described it in the role and in the skill, and still got walls of
-         text without a single heading — an instruction you hope is followed
-         always ends up not being. Here it becomes a write condition: the
-         refusal says what's missing, and the agent fixes it instead of moving on. */
-      const missing = whatIsMissing(body)
-      if (missing) return textResult(`Refused: ${missing}`, true)
-      /* The type is judged from the request, and the cleanup reads it first:
-         a bug created as a "feature" changed the session's instructions (a bug
-         is decided alone, a feature keeps the interview). */
-      const type = a.type === 'bug' || a.type === 'feature' ? a.type : null
-      if (a.type !== undefined && type === null)
-        return textResult('Refused: `type` is "bug" or "feature".', true)
-      db.prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?').run(
-        body,
-        titleOf(body),
-        now(),
-        target,
-      )
-      const previousType = other?.type ?? readTicket()?.type
-      if (type && type !== previousType)
-        db.prepare('update ticket set type = ?, updated_at = ? where id = ?').run(type, now(), target)
-      return textResult(type && type !== previousType ? `Ticket written, type changed: ${previousType} → ${type}.` : 'Ticket written.')
+      // Its last demo too: the scenario a demo agent replays rather than rewrites, and where it stood.
+      const d = db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
+      const steps = d ? db.prepare('select n, title, surface, action, expected, status, note from demo_step where demo = ? order by n').all(d.id) : []
+      const demo = steps.length
+        ? `\n\n# Demo scenario (attempt ${d.attempt}, ${d.state})\n\nTo play it again, pass these same steps to demo_plan.\n\n${steps.map((x) => `${x.n}. [${x.surface}] ${x.title}: ${x.action} → ${x.expected} — ${x.status}${x.note ? ` (${x.note})` : ''}`).join('\n')}`
+        : ''
+      return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}${demo}`)
     }
 
     case 'plan_section': {
-      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const T = missionTicketOf(a.ticket).id
       const section = String(a.section ?? '').replace(/\r\n?/g, '\n').trim()
       const head = /^(#{2,3})\s+(.+)$/.exec(section.split('\n')[0] ?? '')
       if (!head) return textResult('Refused: the part starts with its heading, "## …" or "### Task N: …".', true)
@@ -1067,7 +783,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'plan_check': {
-      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const T = missionTicketOf(a.ticket).id
       const plan = String(db.prepare('select plan from ticket where id = ?').get(T)?.plan ?? '')
       if (!plan.trim()) return textResult('No plan yet: plan_write writes it.', true)
       const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*_`]/g, '').trim().toLowerCase()
@@ -1093,7 +809,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'plan_write': {
-      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const T = missionTicketOf(a.ticket).id
       const plan = String(a.plan ?? '').trim()
       if (!plan) return textResult('Refused: the plan is empty.', true)
       db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(plan, now(), T)
@@ -1126,51 +842,9 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (!/^https?:\/\//i.test(url)) {
         return textResult('Refused: only http:// and https:// addresses are shown.', true)
       }
-      const title = String(a.title ?? '').trim()
-      // A session attached to no ticket: the page opens in Jarvis's browser, beside its conversation.
-      if (!ATTACHED_TICKET) {
-        screenRequest('open-screen', JSON.stringify({ what: 'url', url, project: PROJECT || ticketProject(), session: SESSION }))
-        return textResult(`It's on screen, in Jarvis's browser beside the conversation.`)
-      }
-      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, url)
-      if (existing) {
-        db.prepare('update preview set title = ?, opened_at = ? where id = ?').run(
-          title,
-          now(),
-          existing.id,
-        )
-      } else {
-        db.prepare(
-          'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-        ).run(TICKET, url, title, PHASE, now())
-      }
-      db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
-      return textResult(
-        `It's on screen, in a tab « ${title || url} », beside the ticket. The user can close it whenever they want.`,
-      )
-    }
-
-    case 'figma_current': {
-      /* Written by the Figma tab as Theo moves in it (did-navigate,
-         did-navigate-in-page): the editor puts the screen in its URL. */
-      let v = null
-      try {
-        v = db.prepare('select link, file_key, node_id, account from figma_view where ticket = ?').get(TICKET) ?? null
-      } catch {
-        /* missing table */
-      }
-      if (!v) return textResult("The user hasn't opened this ticket's Figma tab. The project's designs are in ticket_read.")
-      const server = framelinkOf(v.account)
-      return textResult(
-        [
-          `The user is looking at: ${v.link}`,
-          `fileKey: ${v.file_key}`,
-          v.node_id ? `nodeId: ${v.node_id}` : 'nodeId: none (the whole file, or a page with no frame selected)',
-          server
-            ? `Read it with get_figma_data from the server ${server} (fileKey, nodeId).`
-            : "Its Figma account has no MCP access: you can't read it yourself; ask for a screenshot if you need one.",
-        ].join('\n'),
-      )
+      // The page opens in Jarvis's browser, beside the session's conversation.
+      screenRequest('open-screen', JSON.stringify({ what: 'url', url, project: PROJECT, session: SESSION }))
+      return textResult(`It's on screen, in Jarvis's browser beside the conversation.`)
     }
 
     case 'device': {
@@ -1180,7 +854,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const name = String(a.name ?? '').trim()
       const { lastInsertRowid: id } = screenRequest(
         'device',
-        JSON.stringify({ platform: android ? 'android' : 'ios', name, project: PROJECT || ticketProject(), session: SESSION, ticket: ATTACHED_TICKET }),
+        JSON.stringify({ platform: android ? 'android' : 'ios', name, project: PROJECT, session: SESSION }),
       )
       let started = null
       for (let i = 0; i < 400 && !started; i += 1) {
@@ -1196,20 +870,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       if (!started) return textResult("Jarvis didn't start the device within 200 s: is it running?", true)
       if (!started.ok) return textResult(`The device didn't start: ${started.reason}`, true)
-      // Outside a ticket, Jarvis already showed it in the tool area of this session's screen.
-      if (!ATTACHED_TICKET)
-        return textResult(`The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${started.device || 'unknown'}. Pass it to axe or adb.`)
-      const title = name || (android ? 'Android' : 'Simulateur')
-      const existing = db.prepare('select id from preview where ticket = ? and url = ?').get(TICKET, started.url)
-      if (!existing) {
-        db.prepare(
-          'insert into preview (ticket, url, title, phase, opened_at) values (?, ?, ?, ?, ?)',
-        ).run(TICKET, started.url, title, PHASE, now())
-      }
-      db.prepare('update ticket set updated_at = ? where id = ?').run(now(), TICKET)
-      return textResult(
-        `The device is on screen, in the tool area of the ticket (« ${title} »). Its identifier: ${started.device || 'unknown'}. Pass it to axe or adb.`,
-      )
+      // Jarvis already showed it in the tool area of this session's screen.
+      return textResult(`The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${started.device || 'unknown'}. Pass it to axe or adb.`)
     }
 
     case 'mission_write': {
@@ -1333,42 +995,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(`On screen: ${p.chapters.length} chapter(s), ${p.stakes.length} stake(s), ${p.parts.length} part(s).`)
     }
 
-    case 'ticket_state': {
-      const state = String(a.state ?? '')
-      if (!['working', 'to_test', 'waiting', 'ready'].includes(state))
-        return textResult('Refused: state is working, to_test, waiting or ready.', true)
-      const note = String(a.note ?? '').trim()
-      if (!note) return textResult('Refused: one sentence for the person.', true)
-      if (state === 'to_test') {
-        // The person tests the latest plan: an attempt to test, with its steps. Not after an AI demo that
-        // passed: it was played, the person validates it — ticking it again by hand made no sense (Theo, 2026-10-19).
-        const latest = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(TICKET)
-        const steps = latest ? db.prepare('select n, action, expected, surface, title from demo_step where demo = ? order by n').all(latest.id) : []
-        if (steps.length > 0 && latest.state !== 'toTest' && latest.state !== 'passed') {
-          const id = db
-            .prepare("insert into demo (ticket, attempt, state, priority, queued_at, planned_at, origin) values (?, ?, 'toTest', 0, ?, ?, 'fix')")
-            .run(TICKET, latest.attempt + 1, now(), now()).lastInsertRowid
-          const ins = db.prepare("insert into demo_step (demo, n, action, expected, surface, title, status) values (?, ?, ?, ?, ?, ?, 'todo')")
-          for (const e of steps) ins.run(id, e.n, e.action, e.expected, e.surface ?? '', e.title ?? '')
-        }
-      }
-      db.prepare('update ticket set life_state = ?, life_note = ?, life_parts = ?, life_at = ? where id = ?').run(
-        state,
-        note,
-        '',
-        now(),
-        TICKET,
-      )
-      if (typeof a.release_note === 'string') db.prepare('update ticket set release_note = ? where id = ?').run(a.release_note.trim(), TICKET)
-      return textResult(
-        state === 'to_test' || state === 'ready'
-          ? "Noted. Stop now: the person chooses, and their gesture will reach you as a message."
-          : 'Noted.',
-      )
-    }
-
     case 'secret_set': {
-      const project = PROJECT || ticketProject()
+      const project = PROJECT
       if (!project) return textResult('No project for this session.', true)
       const name = String(a.name ?? '').trim()
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_EMAIL).', true)
@@ -1383,9 +1011,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'demo_plan': {
       // A mission's ticket: its demo agent plays as soon as the scenario is written — one attempt opens, running.
-      const mt = missionTicketOf(a.ticket)
-      const T = mt?.id ?? TICKET
-      if (mt && !runningDemo(T)) {
+      const T = missionTicketOf(a.ticket).id
+      if (!runningDemo(T)) {
         if (db.prepare("select id from demo where state = 'running'").get())
           return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then write the scenario again.", true)
         const last = db.prepare('select attempt from demo where ticket = ? order by id desc limit 1').get(T)
@@ -1393,19 +1020,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           T, (last?.attempt ?? 0) + 1, now(), now(), SESSION ?? '', last ? 'fix' : 'code',
         )
       }
-      // In the ticket session: the scenario is written alone, before any demo. It goes into the
-      // attempt waiting to be tested, or opens one.
-      if (PHASE === 'ticket' && !runningDemo(T)) {
-        const last = db.prepare('select id, state, attempt from demo where ticket = ? order by id desc limit 1').get(T)
-        if (!last || last.state !== 'toTest')
-          db.prepare("insert into demo (ticket, attempt, state, priority, queued_at, origin) values (?, ?, 'toTest', 0, ?, ?)").run(
-            T,
-            (last?.attempt ?? 0) + 1,
-            now(),
-            last ? 'fix' : 'code',
-          )
-      }
-      const d = runningDemo(T) ?? (PHASE === 'ticket' ? db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(T) : null)
+      const d = runningDemo(T)
       if (!d) return textResult("No demo running for this ticket: Jarvis didn't start you for that.", true)
       const steps = Array.isArray(a.steps) ? a.steps : []
       if (steps.length === 0) return textResult('Refused: at least one step.', true)
@@ -1441,9 +1056,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const mt = missionTicketOf(a.ticket)
       // A mission's step lands on the ticket's latest attempt, running or not: whatever closed it (a turn's end, a
       // restart), the agent that played the step can still write it down (the ticket session's demo couldn't).
-      const d = mt ? (runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)) : runningDemo()
-      if (d === 'busy')
-        return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then report this step again.", true)
+      const d = runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
       if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)
       const step = db.prepare('select id from demo_step where demo = ? and n = ?').get(d.id, n)
@@ -1476,13 +1089,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const allOk =
         remaining.length === 0 &&
         db.prepare("select count(*) as n from demo_step where demo = ? and status != 'ok'").get(d.id).n === 0
-      if ((PHASE === 'ticket' || mt) && remaining.length === 0) {
+      if (remaining.length === 0) {
         // Nobody chains a ticket the session carries: the attempt closes on its outcome here.
         const statuses = db.prepare('select status from demo_step where demo = ?').all(d.id).map((r) => r.status)
         const outcome = statuses.includes('blocked') ? 'blocked' : statuses.includes('failed') ? 'failed' : 'passed'
         db.prepare('update demo set state = ?, ended_at = ? where id = ?').run(outcome, now(), d.id)
         // Passing at last, its old summary of what failed is wrong.
-        if (mt && outcome === 'passed') db.prepare("update demo set summary = '', todo = '[]' where id = ?").run(d.id)
+        if (outcome === 'passed') db.prepare("update demo set summary = '', todo = '[]' where id = ?").run(d.id)
       }
       return textResult(
         remaining.length === 0
@@ -1495,7 +1108,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'demo_summary': {
       // The latest attempt, even if Jarvis closed it as the session finished its turn.
-      const T = missionTicketOf(a.ticket)?.id ?? TICKET
+      const T = missionTicketOf(a.ticket).id
       const d = runningDemo(T) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(T)
       if (!d) return textResult('No demo for this ticket.', true)
       const why = String(a.why ?? '').trim()
@@ -1506,7 +1119,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'secret_list': {
-      const project = PROJECT || ticketProject()
+      const project = PROJECT
       if (!project) return textResult('No project for this session.', true)
       const links = new Set(db.prepare('select name from secret_link where project = ?').all(project).map((r) => r.name))
       const rows = db
@@ -1521,7 +1134,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'secret_request': {
-      const project = PROJECT || ticketProject()
+      const project = PROJECT
       if (!project) return textResult('No project for this session.', true)
       const name = String(a.name ?? '').trim()
       if (!/^[A-Z][A-Z0-9_]{1,63}$/.test(name)) return textResult('Refused: a name in UPPER_CASE_WITH_UNDERSCORES (TEST_PASSWORD).', true)
@@ -1546,26 +1159,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       return textResult(`No answer for ${name}: do without it, or ask again later.`, true)
     }
 
-    case 'ticket_start': {
-      const t = projectTicket(a.ticket)
-      if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
-      if (t.id === TICKET) return textResult('That is the ticket this session carries.', true)
-      const waits = t.driver === 'skill' ? [] : waitingOn(t)
-      if (waits.length)
-        return textResult(`${displayIdOf(t)} waits on ${waits.map((b) => `${displayIdOf(b)} (« ${b.title} »)`).join(', ')}: it starts once their PR is merged.`, true)
-      db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-        t.id, SESSION, 'start', 'requested', a.message ? JSON.stringify({ message: String(a.message) }) : `depuis la session ${PHASE}`, now(),
-      )
-      if (a.message) return textResult(`${displayIdOf(t)} is sent back: its session gets your message.`)
-      return textResult(`${displayIdOf(t)} starts: its session opens in Jarvis. Give the person its link, alone on its line: [${displayIdOf(t)} · ${t.title}](jarvis://ticket/${t.id})`)
-    }
-
     case 'ticket_pr': {
       const url = String(a.url ?? '').trim()
       const m = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/(\d+)/.exec(url)
       if (!m) return textResult('Refused: a GitHub PR link, https://github.com/<owner>/<repo>/pull/<n>.', true)
-      const t = a.ticket ? projectTicket(a.ticket) : ATTACHED_TICKET ? db.prepare('select * from ticket where id = ?').get(TICKET) : null
-      if (!t) return textResult(a.ticket ? `No ticket ${a.ticket} on this project's board.` : 'Name the ticket: this session carries none.', true)
+      const t = a.ticket ? projectTicket(a.ticket) : null
+      if (!t) return textResult(a.ticket ? `No ticket ${a.ticket} in this project.` : 'Name the ticket: `ticket`, its id (« LAR-3 »).', true)
       // Beside the ticket's other PRs, never in their place: a ticket touching two repos has one in each.
       const repo = /github\.com\/([^/]+\/[^/]+)\/pull\//.exec(url)[1]
       const own = repo === githubRepoOf(t.project) ? 1 : 0
@@ -1586,17 +1185,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         .prepare('select p.name, p.path, (select count(*) from ticket t where t.project = p.path) as tickets from project p order by p.name')
         .all()
       if (rows.length === 0) return textResult('Jarvis has no project.')
-      const home = PROJECT || ticketProject()
+      const home = PROJECT
       return textResult(rows.map((r) => `${r.name} — ${r.path} — ${r.tickets} ticket(s)${r.path === home ? ' (this session)' : ''}`).join('\n'))
     }
 
     case 'screen_open': {
       const what = String(a.what ?? '')
-      const home = PROJECT || ticketProject()
+      const home = PROJECT
       if (what === 'url') {
         const url = String(a.url ?? '').trim()
         if (!/^https?:\/\//i.test(url)) return textResult('Refused: only http:// and https:// addresses open.', true)
-        if (ATTACHED_TICKET) return textResult('In a ticket session, preview shows a page beside the ticket: use it.', true)
         screenRequest('open-screen', JSON.stringify({ what, url, project: home, session: SESSION }))
         return textResult("It's on screen, in Jarvis's browser.")
       }
@@ -1607,33 +1205,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const title = String(a.title ?? '').trim()
       const body = String(a.body ?? '').trim()
       if (!title) return textResult('Refused: a title.', true)
-      screenRequest('notify', JSON.stringify({ title, body, project: PROJECT || ticketProject(), ticket: ATTACHED_TICKET ? TICKET : '' }))
+      screenRequest('notify', JSON.stringify({ title, body, project: PROJECT, session: SESSION }))
       return textResult('Sent.')
     }
 
     case 'setup_open': {
-      const home = PROJECT || ticketProject()
+      const home = PROJECT
       if (!home) return textResult('No project for this session.', true)
       db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
         TICKET, SESSION, 'open-setup', 'requested', home, now(),
       )
       return textResult("The setup screen is opening in Jarvis. Tell the person in one sentence, and write nothing yourself.")
-    }
-
-    case 'phase_done': {
-      if (PHASE !== 'cleanup') return textResult('Tool reserved for the cleanup.', true)
-      /* Only the cleanup ends here: the ticket session declares its state with ticket_state.
-         An empty ticket isn't cleaned up, and we say so: a silent refusal let
-         the agent believe it was done. */
-      const t = readTicket()
-      if (String(t?.body ?? '').trim() === '') {
-        return textResult('Refused: the ticket is empty — write it with ticket_write.', true)
-      }
-      db.prepare("update ticket set phase = 'ready', updated_at = ? where id = ? and phase = 'raw'").run(
-        now(),
-        TICKET,
-      )
-      return textResult("The ticket is cleaned up. Your work is done: write nothing more on this ticket.")
     }
 
     default:

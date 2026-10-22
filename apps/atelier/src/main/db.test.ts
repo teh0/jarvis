@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import {
-  STEP_NAMES, localTickets, migrate, viewAsSentence, withAddress, takeRequest, putTicket, setRequest,
+  STEP_NAMES, migrate, viewAsSentence, withAddress,
   declareProject, declaredProjects, forgetProject,
 } from './db.js'
 
@@ -158,29 +158,6 @@ describe('the sheet in free-text parts', () => {
       { field: 'url', value_before: '', value_after: 'http://localhost:5173', source: 'main', reason: '' },
       { field: 'launch', value_before: '', value_after: 'flutter run', source: 'demo', reason: '' },
     ])
-  })
-})
-
-describe('a new ticket', () => {
-  it('takes the next number of its project, and keeps it', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    const t = { slug: 's', type: 'bug' as const, title: 't', phase: 'raw' as const }
-    putTicket({ ...t, id: 'x1', project: '/a' })
-    putTicket({ ...t, id: 'x2', project: '/a' })
-    putTicket({ ...t, id: 'y1', project: '/b' })
-    putTicket({ ...t, id: 'x1', project: '/a', title: 'renommé' })
-    const n = Object.fromEntries(localTickets().map((r) => [r.id, r.number]))
-    expect(n).toEqual({ x1: 1, x2: 2, y1: 1 })
-  })
-})
-
-describe('the pending request of a ticket', () => {
-  it('is taken once, then gone', () => {
-    process.env['ATELIER_BASE'] = ':memory:'
-    putTicket({ id: 'r1', project: '/a', slug: 's', type: 'bug', title: 't', phase: 'raw' })
-    setRequest('r1', 'le panier se vide')
-    expect(takeRequest('r1')).toBe('le panier se vide')
-    expect(takeRequest('r1')).toBe('')
   })
 })
 

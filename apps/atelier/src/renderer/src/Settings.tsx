@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Brain, Check, ChevronDown, ChevronRight, PenLine } from '@/components/design/icons'
+import { ArrowLeft, Brain, Check, ChevronDown } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
@@ -13,16 +13,13 @@ import PathChip from './PathChip'
 import { useTheme, type Theme } from '@/components/theme'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { TEMPLATES, type TicketType } from '../../shared/templates'
 import { cn } from 'cn'
 import { PageContainer } from '@/components/design/page'
-import { TypeIcon } from '@/components/design/type'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type PhaseAgent, type PhaseAgents, type SessionAgents } from '../../shared/models'
 import { PHASES } from '../../shared/phases'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 type SectionId =
   | 'mcp'
@@ -30,7 +27,6 @@ type SectionId =
   | 'github'
   | 'figma'
   | 'skills'
-  | 'prompts'
   | 'folders'
   | 'editors'
   | 'jarvis'
@@ -43,7 +39,6 @@ const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
   { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents') },
   { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
-  { id: 'prompts', title: t('settings.sections.prompts'), group: t('settings.groups.agents') },
   { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
   { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
@@ -134,7 +129,6 @@ export default function Settings({
             </SettingsSection>
           )}
           {section === 'agents' && <AgentsSection />}
-          {section === 'prompts' && <Prompts />}
           {section === 'folders' && (
             <>
               <FoldersSection reloadProjects={reloadProjects} />
@@ -572,87 +566,3 @@ function EditorsSection(): React.JSX.Element {
   )
 }
 
-/**
- * What a session receives BEFORE saying a word.
- *
- * This is the only place to read it. The role goes in as the system prompt, so
- * it shows nowhere — neither in the terminal nor in the transcript. The kickoff
- * goes in as a command argument, so it appears only once, buried. We spent a
- * day guessing what sessions really read; this page answers it in two seconds.
- */
-function Prompts(): React.JSX.Element {
-  const [type, setType] = useState<TicketType>('feature')
-  const [prompts, setPrompts] = useState<
-    { name: string; role: string; kickoff: string; tools: string; canWrite: boolean }[]
-  >([])
-  const [expanded, setExpanded] = useState<string | null>('Mise au propre')
-
-  useEffect(() => {
-    void window.atelier.promptsPreview(type).then(setPrompts)
-  }, [type])
-
-  return (
-    <SettingsSection
-      title={t('settings.prompts.title')}
-      action={
-        <Segments
-          label={t('settings.prompts.ticketType')}
-          value={type}
-          options={TEMPLATES.map((x) => ({ id: x.id, name: x.name, icon: <TypeIcon type={x.id} className="size-3" /> }))}
-          onChoose={setType}
-        />
-      }
-    >
-      {/* The role goes in as the system prompt: it can't be read anywhere else. */}
-      <RowGroup>
-        {prompts.map((r) => {
-          const isExpanded = expanded === r.name
-          return (
-            <Collapsible key={r.name} open={isExpanded} onOpenChange={(v) => setExpanded(v ? r.name : null)}>
-              <CollapsibleTrigger className="flex h-10 w-full items-center gap-2.5 px-3 text-left hover:bg-accent/50">
-                <ChevronRight
-                  className={cn('size-3.5 shrink-0 text-trait transition-transform', isExpanded && 'rotate-90')}
-                />
-                <span className="flex-1 text-ui font-medium">{r.name}</span>
-                {/* Who can write to the repo: the most consequential piece of
-                    information on this whole page. */}
-                {r.canWrite && (
-                  <span className="flex items-center gap-1 text-note text-muted-foreground">
-                    <PenLine className="size-3" />
-                    {t('settings.prompts.writesRepo')}
-                  </span>
-                )}
-                <span className="w-24 text-right font-mono text-note text-muted-foreground">
-                  {t('settings.prompts.chars', { length: r.role.length.toLocaleString('fr-FR') })}
-                </span>
-              </CollapsibleTrigger>
-
-              <CollapsibleContent>
-                <div className="flex flex-col gap-3 border-t px-3 py-3">
-                  {r.kickoff !== '' ? (
-                    <PromptBlock title={t('settings.prompts.kickoff')}>{r.kickoff}</PromptBlock>
-                  ) : (
-                    <p className="text-note text-muted-foreground">{t('settings.prompts.noKickoff')}</p>
-                  )}
-                  <PromptBlock title={t('settings.prompts.role')}>{r.role}</PromptBlock>
-                  <PromptBlock title={t('settings.prompts.tools')}>{r.tools}</PromptBlock>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          )
-        })}
-      </RowGroup>
-    </SettingsSection>
-  )
-}
-
-function PromptBlock({ title, children }: { title: string; children: string }): React.JSX.Element {
-  return (
-    <div className="flex flex-col gap-1">
-      <span className="text-note text-muted-foreground">{title}</span>
-      <pre className="max-h-[22rem] overflow-auto whitespace-pre-wrap break-words rounded-md border bg-muted px-3 py-2 font-mono text-note">
-        {children}
-      </pre>
-    </div>
-  )
-}

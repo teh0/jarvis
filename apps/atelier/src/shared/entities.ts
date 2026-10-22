@@ -69,10 +69,7 @@ export type TicketRow = {
   slug: string
   type: TicketType
   title: string
-  /**
-   * Cleaned up or not. This is not the board column: that one is read from
-   * facts (`shared/board.ts`).
-   */
+  /** Cleaned up or not: a ticket from before missions (decision 023). */
   phase: TicketPhase
   /** its PRs, one per repo it touches (the `pull_request` table), in the order they were opened */
   prs: TicketPr[]
@@ -170,9 +167,6 @@ export type TicketStep = (typeof TICKET_STEPS)[number]
  */
 export type TicketPhase = 'raw' | 'ready'
 
-/** What you pass to save a ticket: the database fills in the rest. */
-export type TicketInput = Pick<TicketRow, 'id' | 'project' | 'slug' | 'type' | 'title' | 'phase'>
-
 /**
  * A terminal's key is "ticket:session", never the ticket alone.
  *
@@ -207,20 +201,6 @@ export const TICKET = 'ticket' as const
  * workflows stay in the database, as history.
  */
 export type SessionPhase = typeof CLEANUP | typeof TICKET
-
-/**
- * A FREE terminal: a plain shell in the ticket's worktree.
- *
- * As soon as a ticket has its own directory, you want to run things there by
- * hand — an install, a test, a look at git. Without it you have to open a
- * terminal elsewhere and find the path yourself.
- *
- * They share the session machinery — same pseudo-terminal, same mirror, same
- * reattach — but no Claude session: no role, no database row, nothing to
- * resume.
- */
-export const shellKey = (ticket: string, n: number): string => `${ticket}:shell${n}`
-export const isShell = (key: string): boolean => key.split(':')[1]?.startsWith('shell') === true
 
 
 /**

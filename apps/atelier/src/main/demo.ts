@@ -53,25 +53,6 @@ export function screenshotOf(stepId: number): Uint8Array | null {
   return r?.screenshot ?? null
 }
 
-/** The person checked a step by hand: it works, it doesn't (and what they saw), or back to do. */
-export function markStep(stepId: number, status: 'ok' | 'failed' | 'todo', note = ''): void {
-  open(dbPath())
-    .prepare('update demo_step set status = ?, note = ?, ended_at = ? where id = ?')
-    .run(status, status === 'failed' ? note.trim() : '', status === 'todo' ? null : new Date().toISOString(), stepId)
-}
-
-/** Every step back to do: the AI demo plays the plan from the start. */
-export function resetSteps(demoId: number): void {
-  open(dbPath()).prepare("update demo_step set status = 'todo', note = '', ended_at = null where demo = ?").run(demoId)
-}
-
-/** The AI demo starts: a subagent of the ticket session plays it. */
-export function startDemo(id: number, session = ''): void {
-  open(dbPath())
-    .prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?")
-    .run(new Date().toISOString(), session, id)
-}
-
 /** Close a demo: its outcome, and why when no step says so. */
 export function closeDemo(id: number, state: DemoRow['state'], reason = ''): void {
   open(dbPath())

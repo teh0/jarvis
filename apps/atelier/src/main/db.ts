@@ -6,7 +6,6 @@ import type { Inventory } from '../shared/types.js'
 import type {
   ProjectRow,
   TicketRow,
-  TicketInput,
   MissionRow,
   RunRow,
 } from '../shared/entities.js'
@@ -1454,38 +1453,6 @@ export function setSetting(key: string, value: string): void {
     .run(key, value)
 }
 
-export function putTicket(t: TicketInput): void {
-  const now = new Date().toISOString()
-  open(dbPath())
-    .prepare(
-      // The number is set on insert, never on update: a ticket keeps its own
-      // for life.
-      `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number)
-       values (?, ?, ?, ?, ?, ?, ?, ?,
-               (select coalesce(max(number), 0) + 1 from ticket where project = ?))
-       on conflict(id) do update set project=excluded.project, slug=excluded.slug,
-         type=excluded.type, title=excluded.title, phase=excluded.phase,
-         updated_at=excluded.updated_at`,
-    )
-    .run(t.id, t.project, t.slug, t.type, t.title, t.phase, now, now, t.project)
-}
-
-/**
- * Update the title read from the draft WITHOUT touching the phase. An agent's
- * write must never move back a ticket that was already promoted.
- */
-export function touchTicket(id: string, title: string): void {
-  /* AN EMPTY TITLE IS NOT A TITLE. The screen takes the title from the ticket
-     body; until cleanup has written, that body is empty — and closing the view
-     then stored that emptiness over the title just typed. The rule lives here
-     rather than at each call site: there are three, and the next one would
-     forget. */
-  if (title.trim() === '') return
-  open(dbPath())
-    .prepare('update ticket set title = ?, updated_at = ? where id = ?')
-    .run(title, new Date().toISOString(), id)
-}
-
 export type SessionRow = {
   id: string
   ticket: string
@@ -1494,27 +1461,6 @@ export type SessionRow = {
   ended_at: string | null
   /** the directory it ran in — that is where Claude stored it */
   cwd: string
-}
-
-/** Record a session when it starts, under its phase. */
-export function openSession(id: string, ticket: string, phase: string, cwd = ''): void {
-  open(dbPath())
-    .prepare(
-      // A session's phase NEVER changes: its role is recorded at first launch
-      // (`systemPrompt.snapshot`), so a normalization session stays one even
-      // when opened from the plan screen. Relabelling it would resume it under
-      // a phase that is not its own, still doing its old job.
-      // Reopening a closed session does bring it back to life, though.
-      `insert into session (id, ticket, phase, started_at, cwd) values (?, ?, ?, ?, ?)
-       on conflict(id) do update set ended_at = null`,
-    )
-    .run(id, ticket, phase, new Date().toISOString(), cwd)
-}
-
-export function closeSession(id: string): void {
-  open(dbPath())
-    .prepare('update session set ended_at = ? where id = ? and ended_at is null')
-    .run(new Date().toISOString(), id)
 }
 
 /** A ticket's sessions, oldest first. */
@@ -1542,13 +1488,6 @@ export type VerdictRow = {
   handled: number
 }
 
-/** Record a verdict row: a session's request (start a ticket, open the setup) or one of Jarvis's own checks. */
-export function recordVerdict(v: { ticket: string; session?: string; step: string; verdict: string; note?: string }): void {
-  open(dbPath())
-    .prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)')
-    .run(v.ticket, v.session ?? '', v.step, v.verdict, v.note ?? '', new Date().toISOString())
-}
-
 /** A discussion started fresh: it joins the history (its title is read from its transcript). */
 export function recordDiscussion(session: string, project: string): void {
   open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
@@ -1568,13 +1507,6 @@ export function discussionsAll(): { session: string; project: string; created_at
   }[]
 }
 
-/** A ticket's verdicts, oldest first. */
-export function verdictsOf(ticket: string): VerdictRow[] {
-  return open(dbPath())
-    .prepare('select * from verdict where ticket = ? order by id')
-    .all(ticket) as VerdictRow[]
-}
-
 /** Requests a session left for Jarvis (a discussion asking to start a ticket, or to open the setup), not yet acted on. */
 export function pendingScreenRequests(step: string): VerdictRow[] {
   return open(dbPath()).prepare('select * from verdict where step = ? and handled = 0 order by id').all(step) as VerdictRow[]
@@ -1588,56 +1520,6 @@ export function answerRequest(id: number, note: string): void {
 /** Jarvis acted on this row: it won't act on it twice. */
 export function markVerdictHandled(id: number): void {
   open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
-}
-
-/** A ticket's worktree and branch, set when it moves to plan. */
-export function setTicketWorktree(id: string, worktree: string, branch: string): void {
-  open(dbPath())
-    .prepare('update ticket set worktree = ?, branch = ?, updated_at = ? where id = ?')
-    .run(worktree, branch, new Date().toISOString(), id)
-}
-
-export function setTicketType(id: string, type: 'bug' | 'feature'): void {
-  open(dbPath())
-    .prepare('update ticket set type = ?, updated_at = ? where id = ?')
-    .run(type, new Date().toISOString(), id)
-}
-
-export function setTicketSession(id: string, session: string): void {
-  open(dbPath())
-    .prepare('update ticket set session = ?, updated_at = ? where id = ?')
-    .run(session, new Date().toISOString(), id)
-}
-
-/** A ticket's original request, set when it is created. */
-export function setRequest(id: string, request: string): void {
-  open(dbPath())
-    .prepare('update ticket set request = ?, updated_at = ? where id = ?')
-    .run(request, new Date().toISOString(), id)
-}
-
-/** It is CONSUMED at first launch: a request is never sent twice. */
-export function takeRequest(id: string): string {
-  const r = open(dbPath()).prepare('select request from ticket where id = ?').get(id) as
-    | { request: string }
-    | undefined
-  const d = r?.request ?? ''
-  if (d !== '') {
-    open(dbPath()).prepare("update ticket set request = '' where id = ?").run(id)
-  }
-  return d
-}
-
-/**
- * Forget a phase's session, to open a FRESH one.
- *
- * A system prompt is frozen at startup and replayed on every resume: a session
- * never changes job, even when its role is corrected. For a new instruction to
- * reach it, there is no other way than starting over. The transcript stays on
- * disk — it is not ours.
- */
-export function forgetSession(ticket: string, phase: string): void {
-  open(dbPath()).prepare('delete from session where ticket = ? and phase = ?').run(ticket, phase)
 }
 
 type PrRow = { ticket: string; repo: string; number: number; url: string; state: string; ci: string; own: number }
@@ -1673,14 +1555,6 @@ export function localTicket(id: string): TicketRow | null {
 
 export function localTickets(): TicketRow[] {
   return withPrs(open(dbPath()).prepare('select * from ticket order by updated_at desc').all() as unknown as Omit<TicketRow, 'prs'>[])
-}
-
-export function deleteTicket(id: string): void {
-  const d = open(dbPath())
-  d.prepare('delete from document where ticket = ?').run(id)
-  d.prepare('delete from demo_step where demo in (select id from demo where ticket = ?)').run(id)
-  d.prepare('delete from demo where ticket = ?').run(id)
-  d.prepare('delete from ticket where id = ?').run(id)
 }
 
 // ── A ticket's web previews ─────────────────────────────────────────────────
@@ -1811,46 +1685,8 @@ export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
   open(dbPath()).prepare('update figma_account set token_state = ? where id = ?').run(state, id)
 }
 
-/** The screen Theo looks at in a ticket's Figma tab: the file, the frame, the account. */
-export function setFigmaView(ticket: string, v: { link: string; fileKey: string; nodeId: string; account: number | null }): void {
-  open(dbPath())
-    .prepare(
-      `insert into figma_view (ticket, link, file_key, node_id, account, updated_at) values (?, ?, ?, ?, ?, ?)
-       on conflict(ticket) do update set link = excluded.link, file_key = excluded.file_key, node_id = excluded.node_id,
-         account = excluded.account, updated_at = excluded.updated_at`,
-    )
-    .run(ticket, v.link, v.fileKey, v.nodeId, v.account, new Date().toISOString())
-}
-
-export function figmaView(ticket: string): { link: string; file_key: string; node_id: string; account: number | null } | null {
-  return (
-    (open(dbPath()).prepare('select link, file_key, node_id, account from figma_view where ticket = ?').get(ticket) as
-      | { link: string; file_key: string; node_id: string; account: number | null }
-      | undefined) ?? null
-  )
-}
-
 export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
-}
-
-/**
- * Add one of a ticket's PRs — beside those it has, never in their place —: number, link, the state GitHub
- * reports, and whether it is in the project's repo. The same link again only refreshes its state.
- */
-export function addTicketPr(id: string, pr: { number: number; url: string; state: string; own: boolean }): void {
-  const d = open(dbPath())
-  const now = new Date().toISOString()
-  d.prepare(
-    `insert into pull_request (ticket, repo, number, url, state, own, opened_at) values (?, ?, ?, ?, ?, ?, ?)
-     on conflict (ticket, url) do update set state = excluded.state, own = excluded.own`,
-  ).run(id, prRepoFromUrl(pr.url) ?? '', pr.number, pr.url, pr.state, pr.own ? 1 : 0, now)
-  d.prepare('update ticket set updated_at = ? where id = ?').run(now, id)
-}
-
-/** The ticket is carried by the jarvis:ticket skill from now on. */
-export function setDriver(id: string, driver: '' | 'skill'): void {
-  open(dbPath()).prepare('update ticket set driver = ? where id = ?').run(driver, id)
 }
 
 /** What the board shows for a ticket the session carries, until the session says otherwise. */
@@ -1877,24 +1713,8 @@ export function setPrState(url: string, state: string, ci: string): void {
   open(dbPath()).prepare('update pull_request set state = ?, ci = ? where url = ?').run(state, ci, url)
 }
 
-/** A ticket's Figma link; empty to clear it. */
-export function setTicketFigma(id: string, link: string): void {
-  const trimmed = link.trim()
-  if (trimmed !== '' && !isFigmaLink(trimmed)) throw new Error("Ce n'est pas un lien Figma.")
-  open(dbPath())
-    .prepare('update ticket set figma = ?, updated_at = ? where id = ?')
-    .run(trimmed, new Date().toISOString(), id)
-}
-
 // ── A ticket's content ──────────────────────────────────────────────────────
 //
 // The ticket lives in the database, not in a file. The agent reaches it through
 // the atelier's MCP server, which makes its shape ENFORCEABLE. The `amendment`
 // table, where the old phases added to the ticket, is no longer read.
-
-/** Write the ticket body: by cleanup, or by the human by hand. */
-export function writeBody(id: string, body: string, title: string): void {
-  open(dbPath())
-    .prepare('update ticket set body = ?, title = ?, updated_at = ? where id = ?')
-    .run(body, title, new Date().toISOString(), id)
-}

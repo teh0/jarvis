@@ -16,9 +16,6 @@ export const PROJECT_SESSION_FOLDER_ID = (kind: ProjectSessionKind, slug: string
 export const PROJECT_SESSION_KEY = (kind: ProjectSessionKind, slug: string): string =>
   `${PROJECT_SESSION_FOLDER_ID(kind, slug)}:${kind}`
 
-export const isProjectSessionKey = (key: string): boolean =>
-  /^(discussion|setup)-.*:(discussion|setup)$/.test(key)
-
 /** The branch the setup writes the foundation on, before its PR. */
 export const SETUP_BRANCH = 'jarvis/setup'
 

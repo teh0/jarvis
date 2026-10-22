@@ -9,7 +9,7 @@ import {
   watch as watchFs,
   type FSWatcher,
 } from 'node:fs'
-import { join, basename } from 'node:path'
+import { join } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
 import { TRAIL_MATCHER, trailHookFile } from './trail.js'
@@ -515,10 +515,6 @@ export function busySessions(id: string, closed: ReadonlySet<string> = new Set()
   })
 }
 
-/** Has the session already started answering once? See the "vu" marker. */
-export const hasResponded = (id: string, session: string): boolean =>
-  existsSync(join(folderOf(id), `vu-${session}`))
-
 /**
  * A dead session's questions are no longer questions.
  *
@@ -619,16 +615,6 @@ function recordResumeNote(ticket: string, askFile: string): void {
 }
 
 /**
- * Set a resume note by hand: the session will get it when it resumes.
- * That's how a test result gets back to a ticket session whose terminal is dead
- * (decision 015).
- */
-export function setResumeNote(id: string, session: string, text: string): void {
-  mkdirSync(folderOf(id), { recursive: true })
-  writeFileSync(resumeNotePath(id, session), text, 'utf8')
-}
-
-/**
  * What a session is told at launch, passed on its command line. Claude Code keeps only the first
  * line of that argument: a request typed in the new-ticket dialog, a resume note, lost everything
  * after their first line. Several lines go into a file of the ticket's folder (open to the
@@ -641,18 +627,6 @@ export function openingMessage(id: string, text: string): string {
   return `Your opening message is in ${path}: read it whole with Read, then act on it.`
 }
 
-/** A session's resume note, consumed along the way. */
-export function takeResumeNote(id: string, session: string): string | null {
-  const path = resumeNotePath(id, session)
-  try {
-    const text = readFileSync(path, 'utf8')
-    rmSync(path, { force: true })
-    return text.trim() || null
-  } catch {
-    return null
-  }
-}
-
 /**
  * An image attached to a ticket, written to its folder.
  *
@@ -660,28 +634,6 @@ export function takeResumeNote(id: string, session: string): string | null {
  * `Read` like any other file. The draft's folder is already open to it through
  * `--add-dir`, so there's nothing else to allow.
  */
-/**
- * Attach an image to a ticket. Returns the address that both displays it AND
- * can be read.
- *
- * The file stays on disk, in the ticket's folder: the agent opens it with Read,
- * because a screenshot often IS the request — ours carried four paragraphs of
- * text nobody read.
- */
-export function attachImage(id: string, name: string, data: Uint8Array): string {
-  const dir = join(folderOf(id), 'images')
-  mkdirSync(dir, { recursive: true })
-  // A file name coming from the clipboard can contain anything.
-  const safeName = name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'
-  const path = join(dir, `${Date.now().toString(36)}-${safeName}`)
-  writeFileSync(path, data)
-  // We return an ADDRESS, not a path, and not a `file://`: Chromium refuses to
-  // load a local file from a page served over http, which is the case in
-  // development. Our protocol works on both sides, and it's encoded — our
-  // folder goes through "Application Support", whose space would split an
-  // image's Markdown syntax in two.
-  return `atelier://image/${id}/${encodeURIComponent(basename(path))}`
-}
 
 /** The marker survives a killed session: we remove it when the session dies. */
 export function clearBusy(id: string, session: string): void {

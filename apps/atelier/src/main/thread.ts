@@ -166,16 +166,3 @@ export function endOrphans(session: string, d: ThreadSettings = {}): void {
 /** The number of subagents still working for a session. */
 export const activeSubagents = (session: string, d: ThreadSettings = {}): number =>
   activeSubagentsIn(track(session, d).state)
-
-/**
- * A session's thread from index `from`. `generation` changes when tracking
- * starts over: the screen then starts over too.
- */
-export function readThread(
-  session: string,
-  from: number,
-  d: ThreadSettings = {},
-): { generation: string; total: number; events: ThreadEvent[] } {
-  const s = track(session, d)
-  return { generation: s.generation, total: s.events.length, events: s.events.slice(from) }
-}

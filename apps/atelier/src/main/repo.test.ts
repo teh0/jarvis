@@ -50,53 +50,6 @@ describe('branchDiff', () => {
   })
 })
 
-describe('fileProgress and commitsAhead, on a branch without a remote', () => {
-  it('measure from main, not from the branch itself', async () => {
-    const { execFileSync } = await import('node:child_process')
-    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { fileProgress, commitsAhead } = await import('./repo')
-    const d = mkdtempSync(join(tmpdir(), 'repo-progress-'))
-    const g = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: d }).toString()
-    g('init', '-q', '-b', 'main')
-    writeFileSync(join(d, 'a'), '1')
-    g('add', '.'); g('commit', '-qm', 'init')
-    g('checkout', '-qb', 'jarvis/setup')
-    mkdirSync(join(d, '.jarvis'))
-    writeFileSync(join(d, '.jarvis', 'jarvis.yaml'), 'name: x')
-    g('add', '.'); g('commit', '-qm', 'docs(jarvis): jarvis.yaml')
-    writeFileSync(join(d, '.jarvis', 'guardrails.md'), '# g')
-    expect(await commitsAhead(d)).toBe(1)
-    expect(await fileProgress(d, '.jarvis/jarvis.yaml')).toEqual({ committed: true, dirty: false })
-    expect(await fileProgress(d, '.jarvis/guardrails.md')).toEqual({ committed: false, dirty: true })
-  })
-})
-
-describe('commitFile', () => {
-  it('commits that file alone, and leaves the other drafts as they are', async () => {
-    const { execFileSync } = await import('node:child_process')
-    const { mkdtempSync, writeFileSync, mkdirSync } = await import('node:fs')
-    const { tmpdir } = await import('node:os')
-    const { join } = await import('node:path')
-    const { commitFile, fileProgress } = await import('./repo')
-    const d = mkdtempSync(join(tmpdir(), 'repo-commit-'))
-    const g = (...a: string[]): string => execFileSync('git', a, { cwd: d }).toString()
-    g('init', '-q', '-b', 'main')
-    g('config', 'user.name', 't'); g('config', 'user.email', 't@t')
-    writeFileSync(join(d, 'a'), '1')
-    g('add', '.'); g('commit', '-qm', 'init')
-    g('checkout', '-qb', 'jarvis/setup')
-    mkdirSync(join(d, '.jarvis'))
-    writeFileSync(join(d, '.jarvis', 'product.md'), '# p')
-    writeFileSync(join(d, '.jarvis', 'guardrails.md'), '# g')
-    await commitFile(d, '.jarvis/product.md', 'docs(jarvis): product')
-    expect(g('log', '-1', '--format=%s').trim()).toBe('docs(jarvis): product')
-    expect(g('show', '--name-only', '--format=', 'HEAD').trim()).toBe('.jarvis/product.md')
-    expect(await fileProgress(d, '.jarvis/guardrails.md')).toEqual({ committed: false, dirty: true })
-  })
-})
-
 describe('linkEnvs', () => {
   it('links every .env of the repo, at any depth; an identical copy becomes a link, an edited one stays', async () => {
     const { execFileSync } = await import('node:child_process')

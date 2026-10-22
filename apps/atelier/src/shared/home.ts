@@ -1,4 +1,5 @@
-import type { BoardState } from './board.js'
+/** Where a ticket stands for the person: to do, at work, waiting on them, to review. */
+export type BoardState = 'todo' | 'inProgress' | 'waitingOnYou' | 'toReview'
 
 /** What the home page shows (main `home:read`): every project's work, read in one go. */
 export type HomeTicket = {

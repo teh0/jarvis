@@ -4,55 +4,6 @@
     "close": "Fermer"
   },
   "ticketCapture": {
-    "dialog": "Le ticket",
-    "close": "Fermer",
-    "cleanup": "Mettre au propre",
-    "session": "Session",
-    "hideSession": "Masquer la session",
-    "showSession": "Montrer la session",
-    "noSessionYet": "Pas encore de session",
-    "splitRight": "Scinder à droite",
-    "resetLayout": "Réinitialiser la disposition",
-    "sessionNames": {
-      "cleanup": "Mise au propre",
-      "ticket": "Session"
-    },
-    "afterStop": {
-      "cleanup": "Ce qui est déjà écrit dans le ticket reste.",
-      "ticket": "Le parcours s’arrête ici et le ticket t’attend. Sa conversation reste : « Lancer » ou « Repartir de sa conversation » la rouvre."
-    },
-    "stop": {
-      "button": "Arrêter",
-      "tooltip": "Arrête la session {{name}} : {{after}}",
-      "title": "Arrêter {{name}} ?",
-      "keepRunning": "Laisser tourner",
-      "busy": "la session est en train de répondre : son tour en cours s’arrête net",
-      "subagents_one": "un sous-agent travaille pour elle : il s’arrête aussi",
-      "subagents_other": "{{count}} sous-agents travaillent pour elle : ils s’arrêtent aussi",
-      "unanswered": "ses questions sans réponse disparaissent"
-    },
-    "sessionStates": {
-      "idle": "Au repos",
-      "closed": "Close"
-    },
-    "stats": {
-      "commits_one": "{{count}} commit",
-      "commits_other": "{{count}} commits",
-      "since": "depuis {{base}}",
-      "diff": "lignes changées depuis {{base}}, commitées ou non",
-      "duration": "durée de la session du ticket",
-      "tokens": "{{tokens}} jetons",
-      "tokensMain": "consommés par la session du ticket : {{tokens}} pour la session",
-      "tokensSubagents_one": "{{tokens}} pour {{count}} sous-agent",
-      "tokensSubagents_other": "{{tokens}} pour {{count}} sous-agents",
-      "tokensCache": "{{tokens}} relus du cache en plus",
-      "cost": "ce que l'API aurait facturé — l'abonnement le couvre"
-    },
-    "pr": {
-      "buttonTitle": "Pousser la branche et ouvrir la PR",
-      "button": "Valider et ouvrir la PR",
-      "openOnGithub": "Ouvrir la PR sur GitHub — {{url}}"
-    },
     "questions": {
       "waiting_one": "{{count}} question t'attend",
       "waiting_other": "{{count}} questions t'attendent",
@@ -68,130 +19,7 @@
       "step": "Étape {{n}} — {{text}}",
       "see": "Voir la démo"
     },
-    "launch": {
-      "title": "Lancer la session du ticket",
-      "preparing": "Préparation…",
-      "button": "Lancer"
-    },
-    "preparation": {
-      "title": "Préparation du ticket",
-      "detail": "La session démarre dès que le dossier de travail est prêt.",
-      "worktree": "Dossier de travail",
-      "worktreeCommand": "git fetch · git worktree add",
-      "env": "Fichiers d’environnement",
-      "install": "Dépendances · {{part}}",
-      "root": "racine",
-      "failed": "Une installation a échoué : la session démarre quand même, l’échec est noté."
-    },
-    "header": {
-      "closeKeepsSession": "Fermer — la session continue  (Esc)",
-      "closeEsc": "Fermer  (Esc)",
-      "ticketId": "Identifiant du ticket"
-    },
-    "properties": {
-      "sessions": "Sessions",
-      "subagents": "Sous-agents",
-      "mockup": "Maquette",
-      "repository": "Dépôt",
-      "base": "Base",
-      "worktree": "Worktree",
-      "error": "Erreur",
-      "ticket": "Ticket",
-      "type": "Type",
-      "project": "Projet",
-      "progress": "Avancement",
-      "duration": "Durée",
-      "cost": "Coût",
-      "branch": "Branche",
-      "commits": "Commits",
-      "diff": "Lignes"
-    },
-    "notice": {
-      "stopped": "La session s’est arrêtée.",
-      "restart": "Repartir de sa conversation"
-    },
-    "reading": {
-      "planAfterCleanup": "Le plan viendra de la session du ticket, une fois le ticket mis au propre.",
-      "planLaunch": "Le plan viendra de la session du ticket : lance-la.",
-      "head": "La demande, mise au propre",
-      "headMeta": "Écrite par Jarvis · tu peux la corriger directement",
-      "cleaningUp": "Mise au propre…",
-      "cleanupIdle": "La mise au propre est ouverte mais au repos. Sa session dira ce qu’elle attend.",
-      "cleanupStart": "Lance la mise au propre : c’est elle qui rédigera le ticket, ici même.",
-      "placeholder": "Écris le ticket…"
-    },
-    "tools": {
-      "figma": "Figma",
-      "browser": "Navigateur",
-      "simulator": "Simulateur",
-      "page": "Page",
-      "noDevice": "Aucun appareil à l’écran. La session du ticket le démarre avec l’outil device.",
-      "pageGone": "Cette page n’est plus ouverte par la session."
-    },
-    "menu": {
-      "closeOthers": "Fermer les autres onglets",
-      "closeRight": "Fermer les onglets à droite",
-      "closeLeft": "Fermer les onglets à gauche",
-      "moveToOther": "Déplacer dans l'autre moitié",
-      "merge": "Fusionner les moitiés",
-      "reopen": "Rouvrir l'onglet fermé"
-    },
-    "palette": {
-      "launch": "Lancer la session du ticket",
-      "stop": "Arrêter la session…",
-      "ship": "Valider et ouvrir la PR…",
-      "openPr": "Ouvrir la PR #{{number}} sur GitHub",
-      "answer_one": "Répondre à la question",
-      "answer_other": "Répondre aux {{count}} questions",
-      "openFigma": "Ouvrir Figma",
-      "openTool": "Ouvrir le {{name}}",
-      "closeTab": "Fermer l’onglet {{name}}",
-      "reopenTab": "Rouvrir l’onglet fermé",
-      "gather": "Rassembler les onglets",
-      "copyBranch": "Copier la branche"
-    },
-    "openDocument": {
-      "ticket": "Ouvrir le ticket",
-      "plan": "Ouvrir le plan",
-      "changes": "Ouvrir les modifs",
-      "demo": "Ouvrir la démo"
-    },
-    "sessionBar": {
-      "removeTab": "Retirer cet onglet — la session continue",
-      "terminal": "Terminal {{n}}",
-      "closeTerminal": "Fermer ce terminal",
-      "newTerminalTitle": "Ouvrir un terminal dans le dossier du ticket",
-      "newTerminal": "Nouveau terminal",
-      "viewMenu": "Vue et disposition",
-      "layout": "Disposition",
-      "auto": "Selon la place",
-      "bottom": "Sous le ticket",
-      "right": "À côté du ticket",
-      "autoBeside": "à côté",
-      "autoBelow": "dessous",
-      "startOver": "Recommencer à neuf"
-    },
-    "empty": {
-      "preparingWorktree": "Préparation du dossier de travail…",
-      "noSession": "Pas de session ouverte.",
-      "noCleanup": "Pas encore de mise au propre pour ce ticket.",
-      "chooseRepo": "Choisis un dépôt pour ouvrir une session."
-    },
-    "figmaField": {
-      "restart": "redémarrer Jarvis",
-      "inputLabel": "Lien Figma de l'écran",
-      "openTab": "Ouvrir l’onglet Figma",
-      "change": "Changer le lien Figma de l’écran",
-      "link": "Lier un écran Figma à ce ticket",
-      "label": "Lien Figma"
-    },
-    "typeMenu": {
-      "change": "Changer le type",
-      "changeFrom": "Changer le type — créé en {{type}}"
-    },
     "openMenu": {
-      "title": "Ouvrir le dossier du ticket",
-      "button": "Ouvrir",
       "reveal": "Révéler dans le Finder",
       "copyPath": "Copier le chemin"
     }
@@ -423,9 +251,6 @@
     "remove": "Supprimer",
     "confirmRemove": "Supprimer pour de bon"
   },
-  "newTicketDialog": {
-    "titleLabel": "Titre"
-  },
   "questionDialog": {
     "numbered": "Question {{position}}",
     "description": "Une question posée par l'agent.",
@@ -444,23 +269,6 @@
     "lessDetail": "Replier le détail",
     "ownAnswer": "Répondre autrement"
   },
-  "dialoguePR": {
-    "untested": "Pas encore testé : le scénario en est à {{done}}/{{total}}. La PR part sans test.",
-    "title": "Valider et ouvrir la PR",
-    "receives": "reçoit",
-    "commits_one": "{{count}} commit",
-    "commits_other": "{{count}} commits",
-    "readingTicket": "Lecture du ticket…",
-    "body": "Corps",
-    "uncommitted_one": "{{count}} fichier non commité dans le dossier de travail : ils ne partent pas.",
-    "uncommitted_other": "{{count}} fichiers non commités dans le dossier de travail : ils ne partent pas.",
-    "lesson": "Leçon pour le projet",
-    "noLesson": "Aucune leçon proposée",
-    "addToClaudeMd": "Ajouter au CLAUDE.md du projet",
-    "addToClaudeMdHint": "un commit docs: avant de pousser",
-    "sending": "Envoi…",
-    "open": "Ouvrir la PR"
-  },
   "settings": {
     "title": "Réglages",
     "nav": "Sections des réglages",
@@ -475,7 +283,6 @@
       "github": "GitHub",
       "figma": "Figma",
       "skills": "Skills",
-      "prompts": "Prompts",
       "folders": "Dossiers",
       "editors": "Éditeurs",
       "mcp": "MCP",
@@ -537,16 +344,6 @@
       "default": "Par défaut",
       "makeDefault": "Choisir par défaut",
       "none": "Aucun éditeur connu installé."
-    },
-    "prompts": {
-      "title": "Prompts des sessions",
-      "ticketType": "Type de ticket",
-      "writesRepo": "écrit dans le dépôt",
-      "chars": "{{length}} signes",
-      "kickoff": "Consigne de départ (argument)",
-      "noKickoff": "Pas de consigne de départ.",
-      "role": "Rôle (prompt système)",
-      "tools": "Outils autorisés"
     },
     "agents": {
       "loading": "Lecture des modèles de ton compte…",
@@ -872,17 +669,9 @@
       "todo": "À faire",
       "ok": "Vérifiée"
     },
-    "live": "Ce que fait Jarvis",
     "toTest": {
-      "aiDemo": "Lancer la démo IA",
-      "send": "Envoyer le résultat",
-      "approve": "Valider",
-      "works": "Ça marche",
-      "broken": "Ça ne marche pas",
-      "notePlaceholder": "Ce que tu as vu à la place (⌘↵ pour garder)",
       "do": "Fais",
-      "see": "Tu dois voir",
-      "left": "{{left}} à cocher"
+      "see": "Tu dois voir"
     },
     "origin": {
       "code": "après le code",
@@ -897,15 +686,7 @@
     "attempt": "Tentative {{n}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
     "seen": "Vu",
-    "enlarge": "Agrandir la capture",
-    "progress": {
-      "demo": "démo",
-      "toTest": "à tester {{done}}/{{total}}",
-      "steps": "démo {{done}}/{{total}}",
-      "stepBlocked": "démo · étape {{n}} bloquée",
-      "stepFailed": "démo · étape {{n}} ratée",
-      "blocked": "démo · bloquée"
-    }
+    "enlarge": "Agrandir la capture"
   },
   "browser": {
     "noResponse": "La page ne répond pas.",
@@ -919,20 +700,6 @@
     "serverStarting": "Un serveur de développement met parfois quelques secondes à démarrer.",
     "retry": "Réessayer"
   },
-  "figmaView": {
-    "none": "Aucune maquette : lie un fichier au projet (Réglages › Projet › Figma) ou un écran au ticket.",
-    "pickOther": "Choisir une autre maquette",
-    "ticket": "ticket",
-    "project": "projet",
-    "oneScreen": "un écran",
-    "thisTicket": "Ce ticket",
-    "theProject": "Le projet",
-    "loading": "Chargement",
-    "openInFigma": "Ouvrir dans Figma",
-    "signedOut": "Figma demande de te connecter{{account}}.",
-    "signIn": "Se connecter à Figma",
-    "reload": "Recharger"
-  },
   "terminal": {
     "ended": "— session terminée —",
     "pickRepo": "Choisis un dépôt, puis démarre la session.",
@@ -941,20 +708,6 @@
       "copy": "Copier le lien",
       "system": "Navigateur système",
       "inside": "Navigateur de Jarvis"
-    }
-  },
-  "quest": {
-    "gauge": "Contexte",
-    "timeOn": "Remettre le temps : chaque phase aussi longue que sa durée",
-    "timeOff": "Aplatir le temps : une vue d'ensemble des allers-retours",
-    "fillTitle": "Contexte de la session : {{used}} utilisés sur {{size}}. Plein, elle se résume et oublie le détail.",
-    "spent": "{{total}} consommés en tout, sous-agents compris",
-    "share": "{{phase}} · {{tokens}} · {{percent}} % du rempli",
-    "map": "La carte du ticket",
-    "atWork": "au travail…",
-    "noPhase": "Pas encore de phase : elles s’alignent ici quand la session avance.",
-    "passage": {
-      "tokens": "{{n}} jetons"
     }
   },
   "sessionHud": {
@@ -989,15 +742,6 @@
     }
   },
   "sessionUsage": {
-    "baseline": "Socle",
-    "baselineHint": "rôle, outils, mémoire : chargé à chaque tour",
-    "conversation": "Échange",
-    "conversationHint": "ce qui s’est dit depuis le début",
-    "free": "Libre",
-    "freeHint": "avant le résumé automatique",
-    "gaugeTitle": "Mémoire de travail : {{percent}} % remplie, relue à chaque tour — détail",
-    "gauge": "mémoire {{used}} / {{size}}",
-    "context": "Mémoire de travail",
     "ifApi": "Si c'était l'API",
     "tokens": "{{tokens}} consommés",
     "tokensTitle": "Consommés depuis le début : {{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
@@ -1126,12 +870,6 @@
       "openIn": "Ouvrir dans {{editor}}",
       "openInOther": "Ouvrir dans un autre éditeur…"
     },
-    "progress": {
-      "interview": "Entretien",
-      "plan": "Plan",
-      "code": "Code",
-      "step": "{{stage}} · étape {{step}} sur {{total}}"
-    },
     "state": {
       "todo": "À faire",
       "inProgress": "En cours",
@@ -1145,17 +883,6 @@
       "prMerged": "Fusionnée",
       "prClosed": "Fermée",
       "prOpen": "Ouverte"
-    }
-  },
-  "pr": {
-    "error": {
-      "noRemote": "Le dépôt n’a pas de dépôt distant « origin » : rien où pousser.",
-      "ghNotLoggedIn": "gh n’est pas connecté à GitHub : connecte-le dans Réglages › GitHub, puis recommence.",
-      "ghNotInstalled": "gh n’est pas installé sur cette machine.",
-      "pushRejected": "GitHub refuse la branche : elle y a déjà des commits que le dossier de travail n’a pas. Rien n’a été écrasé.",
-      "remoteRefused": "Le dépôt distant refuse la connexion : droits ou accès réseau.",
-      "noCommitsAhead": "La branche n’a aucun commit d’avance sur la base : pas de PR possible.",
-      "failed": "{{command}} a échoué : {{detail}}"
     }
   },
   "readable": {
@@ -1198,9 +925,6 @@
     "file": "Fichier Figma",
     "ticketScreen": "Écran du ticket"
   },
-  "progress": {
-    "codeOf": "code {{done}}/{{total}}"
-  },
   "layout": {
     "documents": {
       "ticket": "Ticket",
@@ -1234,32 +958,13 @@
     }
   },
   "main": {
-    "ticketNotFound": "Ticket introuvable.",
-    "waitsOn": "Ce ticket attend {{tickets}} : il démarre une fois leur PR fusionnée.",
     "unknownProject": "Projet inconnu.",
     "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
     "setupPrTitle": "Mise en place de Jarvis",
     "applyLocalBlocked": "Ce projet n’a pas encore de dépôt GitHub : les changements se fusionnent dans ton dossier, qui doit être sur {{main}} et sans changement en cours.",
     "publishHasRemote": "Ce projet a déjà un dépôt distant.",
-    "worktreeNotCreated": "Le dossier de travail n'a pas pu être créé.",
-    "noWorktree": "Le ticket n'a pas de dossier de travail.",
-    "noBranch": "Le dossier de travail n’est sur aucune branche.",
-    "skill": {
-      "started": "La session démarre.",
-      "preparing": "Préparation du dossier de travail…",
-      "demoRunning": "La démo IA déroule le scénario.",
-      "readingTest": "La session lit ton test.",
-      "sentBack": "Renvoyé."
-    },
     "demo": {
-      "notToTest": "Ce ticket n'est pas à tester.",
-      "anotherRunning": "Une autre démo tourne déjà : une seule à la fois.",
-      "stepsLeft": "Il reste des étapes à cocher.",
       "stoppedEarly": "La session du ticket s'est arrêtée avant que la démo IA ait rapporté toutes ses étapes."
-    },
-    "sessions": {
-      "ticket": "Session du ticket",
-      "cleanup": "Mise au propre"
     }
   },
   "github": {
@@ -1275,9 +980,6 @@
   },
   "inventory": {
     "allProjects": "(tous les projets)"
-  },
-  "mainPr": {
-    "lessonNotCommitted": "La leçon n’a pas pu être committée : {{error}}"
   },
   "projectIcon": {
     "notAnImage": "Ce fichier n'est pas une image.",
@@ -1324,8 +1026,6 @@
     "progress": "Progression",
     "v2": {
       "inProd": "en prod",
-      "merged": "fusionnée",
-      "see": "Voir",
       "director": {
         "running": "En cours…",
         "testsPassed": "{{count}} tests réussis",
@@ -1336,29 +1036,7 @@
         "failed": "Échec",
         "done": "Terminé"
       },
-      "resume": "Reprendre",
-      "resumeMessage": "Reprends où tu en étais : Jarvis a redémarré pendant ton travail.",
-      "more": "Lire la suite",
-      "less": "Replier",
-      "box": {
-        "toPlay": "À toi : le ticket est à tester",
-        "demoPassed": "À toi : la démo IA est passée, valide-la",
-        "demoFailed": "La démo a échoué",
-        "demoBlocked": "La démo est bloquée",
-        "ship": "À toi : prêt pour la PR"
-      }
-    },
-    "v4": {
-      "stage": {
-        "ticket": "Cadrage",
-        "plan": "Plan",
-        "implement": "Code",
-        "review": "Relecture",
-        "demo": "Démo",
-        "pr": "PR"
-      },
-      "task": "tâche {{n}} sur {{total}}",
-      "progress": "Progression"
+      "resume": "Reprendre"
     },
     "outcome": {
       "demo_none": "à tester",
@@ -1367,15 +1045,6 @@
       "demo_passed": "passée",
       "demo_failed": "échouée",
       "demo_blocked": "bloquée"
-    }
-  },
-  "ticketStage": {
-    "see": {
-      "plan": "Voir le plan",
-      "implement": "Voir le plan",
-      "review": "Voir les modifs",
-      "demo": "Voir la démo",
-      "ticket": "Voir le ticket"
     }
   },
   "chatView": {

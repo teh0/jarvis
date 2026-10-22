@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -214,6 +214,31 @@ describe('the demo of a mission ticket', () => {
     expect((await callTool('demo_summary', { ticket: 'BAS-1', why: ' ' })).isError).toBe(true)
     expect((await callTool('demo_summary', { ticket: 'BAS-1', why: 'Le second coupon passe.', todo: ['Refuser le cumul'] })).isError).toBe(false)
     expect(demo().summary).toBe('Le second coupon passe.')
+  })
+})
+
+describe('a demo step’s screenshot', () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4])
+  const steps = [1, 2].map((n) => ({ title: `pas ${n}`, action: `geste ${n}`, expected: `écran ${n}`, surface: 'iOS' }))
+
+  it('is kept in the database, from the session folder’s demo/', async () => {
+    mkdirSync(join(folder, 'demo'), { recursive: true })
+    writeFileSync(join(folder, 'demo', 'etape-1.png'), PNG)
+    expect((await callTool('demo_plan', { ticket: 'BAS-2', steps })).isError).toBe(false)
+    const r = await callTool('demo_step', { ticket: 'BAS-2', n: 1, status: 'ok', screenshot: 'etape-1.png', note: 'la liste est juste' })
+    expect(r.text).toContain('screenshot kept')
+    const e = db.prepare("select s.screenshot, s.screenshot_path from demo_step s join demo d on d.id = s.demo where d.ticket = ? and s.n = 1").get(ticket(2)!.id) as {
+      screenshot: Uint8Array
+      screenshot_path: string
+    }
+    expect(Buffer.from(e.screenshot).equals(PNG)).toBe(true)
+    expect(e.screenshot_path).toBe(join(folder, 'demo', 'etape-1.png'))
+  })
+
+  it('refuses one that is not a PNG; the scenario can no longer be rewritten once a step is reported', async () => {
+    writeFileSync(join(folder, 'pas-une-image.png'), 'bonjour')
+    expect((await callTool('demo_step', { ticket: 'BAS-2', n: 2, status: 'ok', screenshot: join(folder, 'pas-une-image.png'), note: 'x' })).isError).toBe(true)
+    expect((await callTool('demo_plan', { ticket: 'BAS-2', steps })).isError).toBe(true)
   })
 })
 

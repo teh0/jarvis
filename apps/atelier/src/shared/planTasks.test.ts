@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { parsePlan } from './planTasks.js'
-import { planProgress } from './progress.js'
 
 const FRENCH = `## Où ça se passe
 
@@ -127,11 +126,6 @@ describe('parsePlan', () => {
     expect(t.steps[2].text).toBe('`pnpm test` → 3 passed')
     expect(t.total).toBe(4)
     expect(p.after).toBe('## Review (round 1)\n\n- [ ] not a task box')
-  })
-
-  it('gives the board its count: a task done is one whose boxes are all ticked', () => {
-    expect(planProgress(FRENCH)).toEqual({ done: 1, total: 3 })
-    expect(planProgress(ENGLISH)).toEqual({ done: 0, total: 1 })
   })
 
   it('finds no task in a plan without any', () => {

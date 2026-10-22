@@ -66,13 +66,13 @@ describe('project_sketch, the map a setup draws', () => {
 describe('a discussion, its tools', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'figma_current', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read', 'ticket_start', 'ticket_state', 'ticket_write'])
+    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
   })
 
-  it("refuses a ticket's tool, attached to no ticket", async () => {
-    const r = await callTool('ticket_write', { body: '# x' })
+  it("refuses a mission ticket's tool to a discussion that carries no mission", async () => {
+    const r = await callTool('ticket_read', { ticket: 'BAS-1' })
     expect(r.isError).toBe(true)
-    expect(r.text).toContain('carries none')
+    expect(r.text).toContain('carries no mission')
   })
 
   it('secret_request waits for the person, and never returns the value', async () => {
@@ -107,22 +107,6 @@ describe('acting on its environment, from a discussion', () => {
     expect(r.text).toMatch(/^Basta — \/p\/basta — 2 ticket\(s\) \(this session\)$/)
   })
 
-  it('rewrites another ticket of the board, its shape checked', async () => {
-    expect((await callTool('ticket_write', { ticket: 'BAS-9', body: '# x' })).isError).toBe(true)
-    const body = '# Pod install fails on CI\n\n## Le symptôme\n\nIt fails.\n\n## Quand c’est réglé\n\nIt passes.'
-    const r = await callTool('ticket_write', { ticket: '1', body })
-    expect(r.isError).toBe(false)
-    expect(db.prepare('select title from ticket where number = 1').get()).toEqual({ title: 'Pod install fails on CI' })
-  })
-
-  it('starts a ticket waiting on the board', async () => {
-    expect((await callTool('ticket_start', { ticket: 'BAS-9' })).isError).toBe(true)
-    const r = await callTool('ticket_start', { ticket: '1' })
-    expect(r.text).toMatch(/jarvis:\/\/ticket\//)
-    const id = (db.prepare('select id from ticket where number = 1').get() as { id: string }).id
-    expect(db.prepare("select ticket from verdict where step = 'start' and ticket = ?").all(id)).toHaveLength(1)
-  })
-
   it("links a PR opened by hand to a ticket, beside its others: one in each repo it touches", async () => {
     expect((await callTool('ticket_pr', { url: 'https://example.com/x' })).isError).toBe(true)
     expect((await callTool('ticket_pr', { url: 'https://github.com/o/basta/pull/42' })).isError).toBe(true)
@@ -153,7 +137,7 @@ describe('acting on its environment, from a discussion', () => {
     const jarvis = setInterval(() => {
       const r = db.prepare("select id, note from verdict where step = 'device' and verdict = 'requested'").get() as { id: number; note: string } | undefined
       if (!r) return
-      expect(JSON.parse(r.note)).toMatchObject({ platform: 'ios', session: 's1', project: '/p/basta', ticket: false })
+      expect(JSON.parse(r.note)).toMatchObject({ platform: 'ios', session: 's1', project: '/p/basta' })
       db.prepare("update verdict set verdict = 'answered', note = ?, handled = 1 where id = ?").run(JSON.stringify({ ok: true, url: 'http://127.0.0.1:3100', device: 'ABC-123' }), r.id)
     }, 100)
     const r = await callTool('device', { platform: 'ios' })

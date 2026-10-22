@@ -1,5 +1,5 @@
 import { guardrailsRole } from '../shared/demo.js'
-import { FROM_JARVIS, fromJarvis } from '../shared/chat.js'
+import { fromJarvis } from '../shared/chat.js'
 
 /**
  * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket and the setup are
@@ -102,9 +102,6 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     .join('\n')
     .trim()
 }
-
-/** A message without Jarvis's mark: when the person's words join it. */
-export const unmarked = (text: string): string => (text.startsWith(FROM_JARVIS) ? text.slice(FROM_JARVIS.length) : text)
 
 /** How a setup in revision starts: the foundation's version, Jarvis's, and only what changed between. */
 export function revisionKickoff(from: number, to: number): string {
