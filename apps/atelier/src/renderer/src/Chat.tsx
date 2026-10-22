@@ -211,7 +211,7 @@ export default function Chat({
           // The conversation down the left, its whole height; the dashboard on the right (Theo, 2026-10-22:
           // « tout à gauche en longueur » — cut across, it was too short to read). The split set by hand.
           <ResizablePanelGroup orientation="horizontal" className="h-full">
-            <ResizablePanel defaultSize="40" minSize="25" className="min-h-0 overflow-hidden">
+            <ResizablePanel defaultSize="40" minSize="28" className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="h-full min-h-0 border-r border-white/[0.07] bg-surface-panneau">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
               </div>

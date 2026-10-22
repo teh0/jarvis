@@ -439,7 +439,8 @@ export function AskView({
         />
       ) : null}
 
-      <div className="flex items-center gap-2">
+      {/* In a narrow column (a mission's conversation on a small screen) the buttons go to the next line. */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {!writing && !field && (
           <Button variant="ghost" size="sm" className="h-7 px-2 text-ui text-muted-foreground" onClick={() => setWriting(true)}>
             {t('questionDialog.ownAnswer')}
