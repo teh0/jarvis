@@ -1941,13 +1941,23 @@
     "yesterday": "hier",
     "uncommitted": "{{n}} non commités",
     "intro": {
-      "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans son onglet.",
+      "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans une fenêtre à droite.",
       "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct."
     },
     "splitRight": "Scinder à droite",
     "splitBottom": "Scinder en bas",
     "join": "Tout regrouper",
-    "conversation": "Conversation"
+    "conversation": "Conversation",
+    "peek": {
+      "ticket": "Ticket",
+      "plan": "Plan",
+      "demo": "Démo",
+      "release": "Livraison",
+      "noPlan": "Pas encore de plan : il s'écrit à l'étape plan.",
+      "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo.",
+      "releaseIntro": "Ses passages à l'étape de livraison, et ce qu'ils ont rendu. Une livraison appartient à la mission : elle peut emporter plusieurs tickets.",
+      "noRelease": "Pas encore livré."
+    }
   },
   "missions": {
     "title": "Missions",

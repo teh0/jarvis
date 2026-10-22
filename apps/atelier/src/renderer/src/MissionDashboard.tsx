@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Bot, Columns2, FileText, GitBranch, ListTodo, Rows3 } from '@/components/design/icons'
+import { Bot, Columns2, FileText, GitBranch, ListTodo, Maximize2, Rows3, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activatePane, closeView, openView, openViews, placeView, pruneViews, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -190,11 +190,110 @@ export function MissionDashboard({
   )
 }
 
-/** A ticket in the side panel, opened from the board: where it stands, its agents at work, its steps, its text. */
-export function TicketPanel({ mission: m, ticketId, ctx }: { mission: MissionView; ticketId: string; ctx: Ctx }): React.JSX.Element | null {
+type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
+
+/**
+ * A ticket opened from the board, in a window that slides in from the right over the page — Notion's
+ * peek (Theo, 2026-10-22: « vraiment une fenêtre qui arrive de la droite comme Notion ») —, its own tabs
+ * inside: the ticket (where it stands, the agent at work live, its steps, its text), its plan, its test
+ * scenario, its release. Esc or the cross close it; the arrows widen it.
+ */
+export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: MissionView; ticketId: string | null; ctx: Ctx; onClose: () => void }): React.JSX.Element | null {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const x = m.tickets.find((y) => y.id === ticketId)
-  return x ? <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} /> : null
+  const [tab, setTab] = useState<PeekTab>('ticket')
+  const [wide, setWide] = useState(false)
+  const x = ticketId ? m.tickets.find((y) => y.id === ticketId) : undefined
+  useEffect(() => setTab('ticket'), [ticketId])
+  useEffect(() => {
+    if (!x) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [x, onClose])
+  if (!x) return null
+  const tabs: { id: PeekTab; name: string }[] = [
+    { id: 'ticket', name: t('mission.peek.ticket') },
+    { id: 'plan', name: t('mission.peek.plan') },
+    { id: 'demo', name: t('mission.peek.demo') },
+    { id: 'release', name: t('mission.peek.release') },
+  ]
+  return (
+    <div
+      role="dialog"
+      aria-label={x.title}
+      className={cn(
+        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-white/[0.14] bg-surface-panneau shadow-[-24px_0_48px_rgba(0,0,0,0.45)] motion-safe:animate-in motion-safe:slide-in-from-right motion-safe:duration-200',
+        wide ? 'w-[min(1100px,calc(100vw-80px))]' : 'w-[min(720px,calc(100vw-80px))]',
+      )}
+    >
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-white/[0.07] px-3">
+        <Ident>{shortId(ctx.projectName, x.number)}</Ident>
+        <TicketTypeLabel type={x.type} />
+        <span className="flex-1" />
+        <button type="button" onClick={() => setWide((w) => !w)} title={wide ? t('toolArea.narrow') : t('toolArea.widen')} className="grid size-7 place-items-center text-muted-foreground hover:bg-accent hover:text-foreground">
+          <Maximize2 className="size-3.5" />
+        </button>
+        <button type="button" onClick={onClose} title={t('toolArea.close')} className="grid size-7 place-items-center text-muted-foreground hover:bg-accent hover:text-foreground">
+          <X className="size-3.5" />
+        </button>
+      </div>
+      <div className="flex shrink-0 flex-col gap-3 px-6 pt-5">
+        <h2 className="text-[20px] leading-tight font-medium">{x.title}</h2>
+        <Steps ticket={x} />
+      </div>
+      <nav className="mt-4 flex h-9 shrink-0 items-stretch gap-0.5 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+        {tabs.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => setTab(p.id)}
+            className={cn('relative px-3 text-ui', tab === p.id ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}
+          >
+            {p.name}
+            {tab === p.id && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
+          </button>
+        ))}
+      </nav>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
+        {tab === 'plan' && <TicketFile ctx={ctx} name={`PLAN-${x.position}.md`} empty={t('mission.peek.noPlan')} />}
+        {tab === 'demo' && <TicketFile ctx={ctx} name={`DEMO-${x.position}.md`} empty={t('mission.peek.noDemo')} />}
+        {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} />}
+      </div>
+    </div>
+  )
+}
+
+/** A ticket's file in the mission's folder, read as it changes: its plan, its test scenario. */
+function TicketFile({ ctx, name, empty }: { ctx: Ctx; name: string; empty: string }): React.JSX.Element {
+  const [text, setText] = useState('')
+  useEffect(() => {
+    const read = (): void => void window.atelier.mission.file(ctx.cwd, name).then(setText).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [ctx.cwd, name])
+  return <div className="px-6 py-5">{text.trim() ? <Prose text={text} /> : <p className="text-ui text-muted-foreground">{empty}</p>}</div>
+}
+
+/**
+ * Its release, seen from the ticket: each time it went through the release step, what it handed back.
+ * A release belongs to the mission (it may carry several tickets, one in the middle to unblock the next);
+ * the ticket shows the ones it went out in.
+ */
+function TicketRelease({ ticket: x, runs, ctx }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx }): React.JSX.Element {
+  const mine = runs.filter((r) => r.ticket === x.id && r.step === 'release' && !r.parent)
+  return (
+    <div className="flex flex-col gap-1 px-6 py-5">
+      <Intro text={t('mission.peek.releaseIntro')} />
+      {mine.length === 0 && <p className="text-ui text-muted-foreground">{t('mission.peek.noRelease')}</p>}
+      {mine.map((r) => (
+        <DoneStep key={r.id} run={r} ctx={ctx} />
+      ))}
+    </div>
+  )
 }
 
 /** The line a view opens on: what it is for, for whoever discovers it. */
@@ -362,13 +461,13 @@ function LiveLine({ run, now, ctx }: { run: RunRow; now: number; ctx: Ctx }): Re
  * with its work as it goes — files changed with their lines, commands with their output —, each step
  * that ran with its hand-back, and the ticket's own text.
  */
-function TicketDetail({ ticket: x, runs, now, ctx }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx }): React.JSX.Element {
+function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; /** without its header: the peek shows it */ bare?: boolean }): React.JSX.Element {
   const mine = runs.filter((r) => r.ticket === x.id)
   const active = mine.filter((r) => !r.ended_at)
   const done = mine.filter((r) => r.ended_at && !r.parent)
   return (
     <div className="flex h-full min-h-0 flex-col">
-            <header className="flex shrink-0 flex-col gap-3 border-b border-white/[0.07] px-6 py-5">
+            <header className={cn('flex shrink-0 flex-col gap-3 border-b border-white/[0.07] px-6 py-5', bare && 'hidden')}>
               <span className="flex items-center gap-2">
                 <Ident>{shortId(ctx.projectName, x.number)}</Ident>
                 <TicketTypeLabel type={x.type} />

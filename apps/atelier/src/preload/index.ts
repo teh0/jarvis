@@ -304,6 +304,7 @@ const atelier = {
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   mission: {
+    file: (cwd: string, name: string): Promise<string> => ipcRenderer.invoke('mission:file', cwd, name),
     where: (cwd: string): Promise<{ branch: string; uncommitted: number; ahead: number } | null> => ipcRenderer.invoke('mission:where', cwd),
     ofSession: (session: string): Promise<import('../shared/entities').MissionView | null> => ipcRenderer.invoke('mission:ofSession', session),
     list: (project: string): Promise<(import('../shared/entities').MissionView & { state: import('../shared/discussion').DiscussionState })[]> =>

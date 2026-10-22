@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { FileText, ListChecks, MessageSquare } from '@/components/design/icons'
-import { shortId } from '../../shared/format'
+import { ListChecks, MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -13,7 +12,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionBar, MissionDashboard, NoteTimeline, TicketPanel, type Ctx } from './MissionDashboard'
+import { MissionBar, MissionDashboard, NoteTimeline, TicketPeek, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -127,13 +126,9 @@ export default function Chat({
   useEffect(() => setOpenTicket(null), [mission?.id])
   const openedTicket = mission?.tickets.find((x) => x.id === openTicket) ?? null
   useToolViews('mission', mission ? [
-    ...(openedTicket ? [{ id: 'ticket', name: `${shortId(project?.name ?? '', openedTicket.number)} ${openedTicket.title}`, Icon: FileText }] : []),
     { id: 'note', name: t('mission.note'), Icon: ListChecks },
   ] : [])
-  useEffect(() => {
-    if (openTicket) tools.reveal('ticket')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openTicket])
+
   const noteShown = useRef(new Set<string>())
   useEffect(() => {
     if (!mission || noteShown.current.has(mission.id)) return
@@ -257,10 +252,8 @@ export default function Chat({
         )}
       </div>
 
-      {mission && d && openedTicket && (
-        <ToolPortal id="ticket">
-          <TicketPanel mission={mission} ticketId={openedTicket.id} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
-        </ToolPortal>
+      {mission && d && (
+        <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
       )}
       {mission && (
         <ToolPortal id="note">
