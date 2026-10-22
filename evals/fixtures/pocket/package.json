@@ -1,0 +1,1 @@
+{ "name": "pocket", "private": true, "scripts": { "serve": "python3 -m http.server 4317 --bind 127.0.0.1" } }

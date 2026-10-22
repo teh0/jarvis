@@ -11,7 +11,7 @@ have to handle it — and you can, with nobody holding the phone.
 ## First: put the device IN Jarvis
 
 One call: Jarvis's **`device`** tool. Jarvis starts the stream, shows it, and gives you back the
-device's identifier — the one you then pass to `axe` or `adb`.
+device's identifier — the one every command below names.
 
 The device shows in Jarvis's tool area, beside your conversation in any session, at 60 frames per
 second, and the person can touch it themselves.
@@ -22,35 +22,37 @@ that interrupts.
 
 So the person sees everything. Tell them what you're LOOKING FOR, not what you see.
 
-## iOS — AXe, to act
+## iOS — serve-sim, to act
 
-`axe` talks to the simulator directly, through `idb`'s low-level frameworks. It doesn't drive the
-Mac's window: nothing opens, nothing comes to the front, and a tap can't land on the web page the
-person was reading. That's why a click is NEVER made at the Mac's level.
+The device Jarvis shows is streamed by `serve-sim`, and the same tool acts on it: through the
+simulator's own input, never the Mac's window — nothing opens, nothing comes to the front, a tap
+can't land on what the person was reading.
 
-Find the device:
-
-```bash
-xcrun simctl list devices booted      # the one running
-axe list-simulators                   # all of them, with their identifier
-```
-
-The four gestures, with `--udid <identifier>` every time:
+Its address, for the identifier `device` gave you (`U`): the `url` of its line in
 
 ```bash
-axe describe-ui --udid $U             # READ the interface, as JSON
-axe tap --label "Continuer" --udid $U # tap an element BY ITS NAME
-axe type 'bonjour' --udid $U          # type text
-axe screenshot --output /tmp/a.png --udid $U
+npx serve-sim --list -q          # one JSON line per stream: device, url
 ```
 
-**`describe-ui` first, always.** It returns the accessibility tree: each element with its label,
-its type, and its frame in device points. It's the difference between « tap Continuer » and « tap
-at 200,450 and hope ». A tap by coordinates on an interface you haven't read is a guess, and it
-misses as soon as the layout moves a hair.
+Its own endpoints are `B="$URL/helper/$U"`. The four gestures:
 
-If `describe-ui` answers that no object is returned, the device is still booting or a modal covers
-everything. Really wait for it:
+```bash
+curl -s "$B/ax" | jq '[.. | objects | select(.AXLabel) | {AXLabel, frame}]'   # READ the screen
+tap() { npx serve-sim tap $(curl -s "$B/ax" | jq -r --arg l "$1" '.[0].frame as $s
+  | [.. | objects | select(.AXLabel == $l) | .frame][0] // error("not on screen: \($l)")
+  | "\((.x + .width / 2) / $s.width) \((.y + .height / 2) / $s.height)"') -d $U; }
+tap 'Continuer'                                 # tap an element BY ITS LABEL
+npx serve-sim type 'bonjour' -d $U              # type text (a US keyboard: check accents on screen)
+xcrun simctl io $U screenshot /tmp/a.png        # what the screen shows
+```
+
+**Read the screen first, always**, and tap by label: `tap` takes the centre of the element's frame,
+in 0..1 of the whole screen (the tree's first frame). It's the difference between « tap Continuer »
+and « tap at 200,450 and hope ». A web page's buttons are in it too. **Not on screen**: it's still
+loading or something covers it — wait, read again; still missing, say so. Never tap a point you
+guessed.
+
+Booting, the tree can be empty. Really wait for it:
 
 ```bash
 xcrun simctl bootstatus $U -b
@@ -72,8 +74,8 @@ Same principle: read the tree before tapping.
 
 ## The proof
 
-A check that leaves no trace didn't happen: each gesture, the capture that shows the result, and how
-to reproduce what's wrong. During a demo, `jarvis:demo` says how each step is reported. A criterion you
+A check that leaves no trace didn't happen: each gesture, the capture that shows the result (its path
+in your answer), and how to reproduce what's wrong. During a demo, `jarvis:demo` says how each step is reported. A criterion you
 couldn't check (a real device, an account, an access) is said so, never marked green.
 
 ## What you'll tell yourself
@@ -81,7 +83,7 @@ couldn't check (a real device, an account, an access) is said so, never marked g
 | The thought | The reality |
 |---|---|
 | "The tests pass, the app works" | Tests prove what they test. Run the path yourself. |
-| "I'll tap at these coordinates, I saw them on the capture" | Read the tree and tap by label. A coordinate goes wrong at the first layout change. |
+| "I'll tap at these coordinates, I saw them on the capture" | Read the screen and tap by label. A guessed point goes wrong at the first layout change. |
 | "It didn't react, I'll tap the same spot again" | Read the tree again: the screen may have changed, or a dialog covers everything. |
 | "I'll describe to the person what I see on screen" | They see it too, beside you. Tell them what you're looking for. |
 | "I'll start the device and show it later" | The Simulator window then opens over their work. Call `device` BEFORE. |
@@ -89,6 +91,6 @@ couldn't check (a real device, an account, an access) is said so, never marked g
 
 ---
 
-*`serve-sim` ([EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim)) and `serve-emu`
-([expo/serve-emu](https://github.com/expo/serve-emu)) stream the device; AXe
-([cameroncooke/AXe](https://github.com/cameroncooke/AXe), MIT) drives it.*
+*`serve-sim` ([EvanBacon/serve-sim](https://github.com/EvanBacon/serve-sim), Apache-2.0) streams and
+drives the iOS simulator, after its own skill's way (read the screen, tap by label, never a guessed
+point); `serve-emu` ([expo/serve-emu](https://github.com/expo/serve-emu)) streams the Android one.*

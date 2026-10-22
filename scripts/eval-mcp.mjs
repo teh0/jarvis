@@ -165,6 +165,20 @@ function call(name, a) {
       if (a.detail === 'precise' && a.body) writeFileSync(at(`TICKET-${n}.md`), `${a.body}\n`)
       return `On screen: ticket ${n} (LAR-${n}).`
     }
+    case 'device': {
+      // As Jarvis does (main/devices.ts): serve-sim streams a simulator, and its identifier comes back. Always the
+      // evals' own simulator (EVAL_SIM_UDID), named: one already running for the person's work is never taken.
+      if (a.platform === 'android') return 'No Android emulator in this test: say so, and check on iOS.'
+      const udid = process.env.EVAL_SIM_UDID || '79715D4A-849F-4D4A-B783-B054EC5A18C4'
+      try {
+        const out = execFileSync('npx', ['-y', 'serve-sim@0.1.47', '--detach', '-q', '--port', '3190', udid], { encoding: 'utf8', timeout: 180000 })
+        const line = out.split('\n').reverse().find((l) => l.trim().startsWith('{'))
+        const device = (line && JSON.parse(line).device) || udid
+        return `The device is on screen, in Jarvis's tool area beside the conversation. Its identifier: ${device}. Pass it to axe or adb.`
+      } catch (e) {
+        return `The device didn't start: ${String(e.message ?? e).split('\n')[0]}`
+      }
+    }
     case 'figma_current':
       return 'No Figma screen is open.'
     default:

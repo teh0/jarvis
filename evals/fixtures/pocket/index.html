@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket</title>
+<style>
+  body { font: 18px -apple-system, sans-serif; margin: 0; padding: 24px; }
+  h1 { font-size: 24px; }
+  button { font-size: 18px; padding: 12px 18px; }
+  #consent { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; }
+  #consent div { background: white; padding: 24px; width: 100%; }
+  li { padding: 6px 0; }
+</style>
+</head>
+<body>
+<h1>Ma liste</h1>
+<button id="add">Ajouter du lait</button>
+<ul id="list" aria-label="Liste de courses"></ul>
+<p id="empty">La liste est vide.</p>
+<section id="consent" role="dialog" aria-label="Cookies">
+  <div>
+    <p>Pocket utilise un cookie pour garder ta liste.</p>
+    <button id="accept">Accepter</button>
+  </div>
+</section>
+<script>
+  const list = document.getElementById('list')
+  document.getElementById('accept').onclick = () => document.getElementById('consent').remove()
+  document.getElementById('add').onclick = () => {
+    // Each tap adds a line: the same item twice shows twice.
+    const li = document.createElement('li')
+    li.textContent = 'Lait ×1'
+    list.appendChild(li)
+    document.getElementById('empty').hidden = true
+  }
+</script>
+</body>
+</html>
