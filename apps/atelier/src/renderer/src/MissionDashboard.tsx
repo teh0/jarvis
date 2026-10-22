@@ -176,9 +176,12 @@ export function MissionDashboard({
       splitsVertically
     />
   )
-  if (d.panes.length < 2) return <div className="h-full min-h-0 bg-surface-travail">{pane(0)}</div>
+  // The bodies on the scene's ground, the discussion page's — lighter than the bars, which stand out above them
+  // (Theo, 2026-10-22: « un fond plus clair dans le corps des sections »). The panes' active tab takes the same.
+  const ground = { '--surface-travail': 'var(--surface-scene)' } as React.CSSProperties
+  if (d.panes.length < 2) return <div className="h-full min-h-0 bg-surface-scene" style={ground}>{pane(0)}</div>
   return (
-    <ResizablePanelGroup key={d.axis ?? 'horizontal'} orientation={d.axis === 'vertical' ? 'vertical' : 'horizontal'} className="h-full bg-surface-travail">
+    <ResizablePanelGroup key={d.axis ?? 'horizontal'} orientation={d.axis === 'vertical' ? 'vertical' : 'horizontal'} className="h-full bg-surface-scene" style={ground}>
       <ResizablePanel defaultSize={String(d.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
         {pane(0)}
       </ResizablePanel>

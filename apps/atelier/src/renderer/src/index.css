@@ -28,6 +28,7 @@
   --surface-panneau: oklch(0.977 0 0);  /* 2 — propriétés, sessions, barres d'onglets */
   --surface-travail: oklch(1 0 0);      /* 1 — le contenu : documents, diff, liste */
   --surface-elevee: oklch(1 0 0);       /* 3 — menus, dialogues, ⌘K : ombre et bordure */
+  --surface-scene: var(--surface-travail); /* la scène : en clair, le fond du travail */
 
   --background: var(--surface-travail);
   --foreground: #1a1a1d;
@@ -213,6 +214,7 @@
   --color-surface-panneau: var(--surface-panneau);
   --color-surface-travail: var(--surface-travail);
   --color-surface-elevee: var(--surface-elevee);
+  --color-surface-scene: var(--surface-scene);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
