@@ -418,7 +418,8 @@ function Turn({ items, ctx, fresh, last, busy }: { items: ChatItem[]; ctx: Ctx; 
   const working = (last && busy) || items.some((x) => (x.kind === 'agent' && (x.call.status === 'running' || x.working === true)) || (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')))
   return (
     <div className="relative mt-3 flex min-w-0 flex-col gap-3 pl-6 first:mt-0">
-      <StateIcon state={asking ? 'waitingOnYou' : working ? 'active' : 'done'} size={11} muted={!asking && !working} className="absolute top-[7px] left-0" />
+      {/* Its state only when it says something: at work, or waiting on you — a turn done needs no mark. */}
+      {(asking || working) && <StateIcon state={asking ? 'waitingOnYou' : 'active'} size={11} className="absolute top-[7px] left-0" />}
       {shown.map((x) => (
         <div key={x.id} className={cn('flex min-w-0 flex-col', fresh(x.id) && 'anim-arrive')}>
           <Item item={x} ctx={ctx} />
