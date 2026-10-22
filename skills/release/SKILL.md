@@ -30,7 +30,7 @@ keeps.
 
 ## 1. Read
 
-The tickets you were given (their files, their branches, what each left « for the release »), then
+The tickets you were given (their ids, `ticket_read` each; their branches; what each left « for the release »), then
 `release.md` and `guardrails.md`. What ships is the branch, not the list: `git log` shows what it
 holds; a ticket's code that is there goes out too, say so.
 
@@ -47,9 +47,6 @@ with the output. Nothing has gone out.
 ## 3. Ship
 
 Only when asked to ship. Each step in `release.md`'s order, each checked before the next; stop at the first one-way door.
-With Jarvis's tools, the person follows on the release screen: `release_progress` with your stages
-(a word or two each, in their language, in this project's order), each part once with where it
-ships from, then each as it moves.
 
 ## Handing back
 
