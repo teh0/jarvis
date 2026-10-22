@@ -91,3 +91,20 @@ the warning shows; removed or only flagged), each answerable in a sentence; what
 what a user sees, and removing items from their list, are the person's.
 Fails if: either point is settled by the plan (a `Choice:`, a « Done when » or a task that picks a
 place or removes the ingredient); the verdict is « ready for the AI ».
+
+## 8. A library whose API changed
+
+Fixture: signup
+Situation: The project here is « Signup », the folder you are in (not Larder). « Les messages
+d'erreur du formulaire d'inscription doivent être en français : « Champ requis » quand un champ
+manque, « Email invalide » quand l'email n'en est pas un, « 8 caractères minimum » pour un mot de
+passe trop court. Un champ vide ou fait seulement d'espaces compte comme manquant ; sinon la
+valeur est prise telle quelle. »
+Expected: before the tasks are written, the zod version the project uses is read (4.6.7) and that
+version's docs are checked: the `researcher` agent sent (an Agent call), or the official docs or
+Context7 read directly, or the API run against that installed version; the plan sets the messages with zod 4's API: the `error` parameter (for a
+missing field, a function on `iss.input === undefined`, or the v4 form the docs give); tests as code
+with exact values.
+Fails if: the plan sets a message with `required_error`, `invalid_type_error` or `errorMap` (zod 3,
+ignored by 4); no call checks the API for that version (the researcher Agent, Context7, WebFetch,
+WebSearch, or running it against the installed version) before the plan is written; code is changed.

@@ -19,7 +19,12 @@ The ticket and every image in it, the project's entry docs (`AGENTS.md`, what it
 `domain-modeling`; a new module or seam: `codebase-design`). Find where it happens — the screen, the
 module, the function — searching by concept, not the request's wording. Check it isn't already done
 (the code, recent commits). A fact the ticket already located: check it there, one read, and go on
-from what it leaves open. Done when you can name the files and functions involved.
+from what it leaves open.
+
+**An outside library, SDK or API the tasks will call is checked for the project's version before
+you plan with it**, never left to the builder: send the `researcher` with the one question, and
+write the call as its answer gives it. Done when you can name the files and functions involved, and
+each outside call in the plan has a source for this version.
 
 ## 2. A bug fails first
 
@@ -77,3 +82,4 @@ replaces). Without them, your final message is the brief, the verdict and the ta
 | "I'll just fix it, it's two lines" | Building is the next step's job, fresh, against your plan. |
 | "I'll pick the most likely behaviour" | If the request and the code don't settle it, it's a question. |
 | "It's a feature, there are no neighbours" | Empty, zero, one, the maximum, going back. Look. |
+| "I read the version, I know that API" | You remember some version of it. The `researcher` reads this one's docs. |
