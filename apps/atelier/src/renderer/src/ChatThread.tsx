@@ -417,10 +417,12 @@ function Turn({ items, ctx, fresh, last, busy }: { items: ChatItem[]; ctx: Ctx; 
   const asking = items.some((x) => x.kind === 'question' && x.call.status === 'running')
   const working = (last && busy) || items.some((x) => (x.kind === 'agent' && (x.call.status === 'running' || x.working === true)) || (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')))
   return (
-    <div className="relative mt-3 flex min-w-0 flex-col gap-3 pl-6 first:mt-0">
+    // Its words on the column's own edges, left as right (Theo, 2026-10-22: « le padding gauche plus important que le
+    // droit »): the working mark sits in the column's margin, not in a margin of its own.
+    <div className="relative mt-3 flex min-w-0 flex-col gap-3 first:mt-0">
       {/* Its state only when it says something: at work, or waiting on you — a turn done needs no mark. */}
       {/* Waiting on you, the question's card says it with its own « T'attend »: the margin says only work. */}
-      {working && !asking && <StateIcon state="active" size={11} className="absolute top-[7px] left-0" />}
+      {working && !asking && <StateIcon state="active" size={11} className="absolute top-[7px] -left-[18px]" />}
       {shown.map((x) => (
         <div key={x.id} className={cn('flex min-w-0 flex-col', fresh(x.id) && 'anim-arrive')}>
           <Item item={x} ctx={ctx} />
