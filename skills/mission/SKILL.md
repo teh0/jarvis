@@ -73,7 +73,8 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
 
 1. **Set the ticket's step** before sending it, and its status: waiting, with what for, when it
    waits on the person.
-2. **Send** the step's agent — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
+2. **Send** the step's agent in the background, then end your turn (§4): its hand-back wakes you, and
+   meanwhile you can read the person — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
    `foundation-updater` once a ticket taught something durable — with pointers, never pasted
    history: « Ticket 2: LAR-5. Branch: `feat/servings`. » It hands back its status, proof
    and what it learned. A fact you need yourself: the `investigator`.

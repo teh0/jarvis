@@ -83,7 +83,7 @@ function claude(cwd, prompt, extra, as = model) {
           for (const b of r.message?.content ?? []) {
             if (b.type !== 'tool_use') continue
             const i = b.input ?? {}
-            calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}`)
+            calls.push(`${b.name} ${String(i.command ?? i.file_path ?? i.pattern ?? i.skill ?? i.description ?? '').slice(0, 140)}${i.run_in_background ? ' (background)' : ''}`)
           }
       }
       done({ result, calls })
