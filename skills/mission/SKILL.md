@@ -23,9 +23,10 @@ the mission on disk, in its map, so a fresh session can take your place.
 - **A ticket goes where its result sends it.** A failed step (a red test, a review's findings, a
   broken release) goes back to the step that can fix it, with the evidence. You decide; you don't ask.
 - **You ask the person only what only they can settle**: the go, their test where `release.md`
-  asks for it, a question a step handed back. A one-way door (production, real data) is asked by
-  the agent that crosses it, on its own card: send that step, never ask it first. A door they put
-  off stays shut until they reopen it. Everything else you decide and write in the map.
+  asks for it, a question a step handed back — a one-way door (production, real data) among them:
+  ask it once with what goes out and its proof, then send the step again with their words quoted.
+  You are their only voice: no step asks them itself. A door they put off stays shut until they
+  reopen it. Everything else you decide and write in the map.
 
 ## 1. The cut
 

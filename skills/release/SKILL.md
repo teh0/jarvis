@@ -19,10 +19,9 @@ keeps.
 - **Its way, to the letter.** Nothing outside what it describes ships; no step is added, skipped or
   reordered. Where it's silent on how a ticket reaches main, nothing is merged: hand back `asks`.
 - **A one-way door is the person's.** Before a step `release.md` or the guardrails name as one
-  (production, a store, a migration on real data), ask them yourself, once, with `ask`: what would
-  go out — the tickets, the version, a migration's SQL in full — and the proof it's ready. Yes:
-  cross it. Anything else: stop and hand back `asks` with their words. Everything before that door
-  you do alone.
+  (production, a store, a migration on real data), stop and hand back `asks`: what would go out —
+  the tickets, the version, a migration's SQL in full — and the proof it's ready. Sent again with
+  their yes quoted: cross it. Everything before that door you do alone.
 - **Nothing forced past a failure.** No blind retry, no `--force`, no re-tag, nothing undone that
   already shipped. Say what is live and what isn't, and hand back `failed`.
 - **Live means checked.** « It should be live » isn't a check: the one `release.md` gives is (an
