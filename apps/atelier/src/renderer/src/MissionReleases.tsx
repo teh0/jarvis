@@ -17,6 +17,7 @@ import type { Ctx } from './MissionDashboard'
  */
 export default function MissionReleases({ mission: m, ctx, ticket = null }: { mission: MissionView; ctx: Ctx; ticket?: string | null }): React.JSX.Element | null {
   const [r, setR] = useState<Releases | null | undefined>(undefined)
+  const [all, setAll] = useState(false)
   useEffect(() => {
     let alive = true
     const read = (): void => void window.atelier.mission.releases(m.id).then((x) => alive && setR(x))
@@ -38,60 +39,52 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
   if (!r || cells.length === 0)
     return <p className="px-6 py-5 text-ui text-muted-foreground">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</p>
   const parts = [...new Set(r.stages.map((s) => s.part))].filter((p) => cells.some((c) => c.part === p))
-  const s = r.summary
+  const stagesOf = (part: string): ReleaseStage[] => r.stages.filter((x) => x.part === part).sort((a, b) => a.position - b.position)
+  const labelOf = (part: string, key: string): string => r.stages.find((x) => x.part === part && x.key === key)?.label ?? key
+  // What waits on you, first and in words: a shipment waiting for your yes, where, for which tickets, with its proof.
+  const yours = shipments.filter((x) => x.state === 'waiting_person')
+  const ticketIds = [...new Set(cells.map((c) => c.ticket))].sort((a, b) => (m.tickets.find((x) => x.id === a)?.position ?? 0) - (m.tickets.find((x) => x.id === b)?.position ?? 0))
+  const shown = all ? shipments : shipments.slice(0, 5)
   return (
-    <div className="flex flex-col gap-5 px-4 py-4">
-      {!ticket && (
-        <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-ui">
-          {s.waitingPerson > 0 && <Chip tone="wait" text={t('mission.releases.waitingPerson', { count: s.waitingPerson })} />}
-          {s.waitingExternal > 0 && <Chip tone="ext" text={t('mission.releases.waitingExternal', { count: s.waitingExternal })} />}
-          {s.running > 0 && <Chip tone="active" text={t('mission.releases.running', { count: s.running })} />}
-          {s.failed > 0 && <Chip tone="fail" text={t('mission.releases.failed', { count: s.failed })} />}
-          <Chip tone="done" text={t('mission.releases.shipped', { count: s.shipped.length, total: m.tickets.filter((x) => x.status !== 'dropped').length })} />
-        </div>
+    <div className="flex flex-col gap-4 px-4 py-4">
+      {yours.length > 0 && (
+        <section className="flex flex-col gap-1.5 border border-etat-attention/40 bg-etat-attention/[0.06] px-3.5 py-3">
+          {yours.map((x) => (
+            <span key={x.id} className="flex flex-wrap items-baseline gap-x-2 text-ui">
+              <span className={cn(MARK.waiting_person, 'size-2.5 translate-y-[1px]')} />
+              <span className="font-medium">{t('mission.releases.yours', { stage: labelOf(x.part, x.stage), part: x.part, tickets: x.tickets.map(idOf).join(', ') })}</span>
+              {x.proof && <span className="text-muted-foreground">· {x.proof}</span>}
+            </span>
+          ))}
+        </section>
       )}
-      {parts.map((part) => {
-        const all = r.stages.filter((x) => x.part === part).sort((a, b) => a.position - b.position)
-        const rows = cells.filter((c) => c.part === part)
-        // A retired stage shows only where a ticket went through it: history, not the way ahead.
-        const columns = all.filter((x) => !x.retired || rows.some((c) => c.cells.some((y) => y.stage === x.key && y.state !== 'todo')))
-        return (
-          <section key={part} className={cn('flex flex-col border border-white/[0.07]', glassClass)}>
-            <div className="flex h-9 items-center gap-2 border-b border-white/[0.07] px-3">
-              <span className="text-ui font-medium">{part}</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr>
-                    <th className="sticky left-0 z-[2] w-[220px] min-w-[220px] bg-[var(--surface-panneau)] px-3 py-2 text-left font-mono text-micro font-normal text-muted-foreground" />
-                    {columns.map((c) => (
-                      <th key={c.key} className="min-w-[96px] px-1 py-2 text-center font-mono text-micro font-normal whitespace-nowrap text-muted-foreground">
-                        <span className={cn(c.retired && 'line-through opacity-60')}>{c.label}</span>
-                        {(c.irreversible === 1 || c.gate !== 'auto') && (
-                          <span className="block text-[10px] text-muted-foreground/60">{c.irreversible === 1 ? t('mission.releases.irreversible') : t(`mission.releases.gate.${c.gate}` as Parameters<typeof t>[0])}</span>
-                        )}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <Path key={row.ticket} id={idOf(row.ticket)} title={titleOf(row.ticket)} columns={columns} cells={row.cells} bare={!!ticket} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )
-      })}
+      {ticketIds.map((id) => (
+        <section key={id} className={cn('flex flex-col gap-3 border border-white/[0.07] px-3.5 py-3', glassClass)}>
+          {!ticket && (
+            <span className="flex min-w-0 items-baseline gap-2">
+              <Ident>{idOf(id)}</Ident>
+              <span className="min-w-0 truncate text-ui font-medium">{titleOf(id)}</span>
+            </span>
+          )}
+          {parts
+            .filter((part) => cells.some((c) => c.ticket === id && c.part === part))
+            .map((part) => (
+              <Path key={part} part={part} multi={parts.length > 1} stages={stagesOf(part)} cells={cells.find((c) => c.ticket === id && c.part === part)?.cells ?? []} />
+            ))}
+        </section>
+      ))}
       <section className="flex flex-col gap-2">
         <span className="font-mono text-note text-muted-foreground">{t('mission.releases.history')}</span>
         <div className={cn('flex flex-col border border-white/[0.07]', glassClass)}>
-          {shipments.map((x) => (
+          {shown.map((x) => (
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
         </div>
+        {shipments.length > 5 && (
+          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground underline decoration-white/20 underline-offset-2 hover:text-foreground">
+            {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
+          </button>
+        )}
       </section>
     </div>
   )
@@ -116,38 +109,57 @@ const TONE: Record<string, string> = {
   rolled_back: 'text-etat-danger-texte',
 }
 
-/** A ticket's way through a part's stages: a line from where it started to where it is, a mark per stage, a word where it stands. */
-function Path({ id, title, columns, cells, bare }: { id: string; title: string; columns: ReleaseStage[]; cells: ReleaseCell[]; bare: boolean }): React.JSX.Element {
-  const at = columns.map((c) => cells.find((x) => x.stage === c.key) ?? { stage: c.key, state: 'todo' as const, shipment: null, rollout: null, ref: '' })
-  const last = at.reduce((n, x, k) => (x.state !== 'todo' ? k : n), -1)
+/**
+ * A ticket's way through one part, read left to right, each stage named beside its mark (Theo, 2026-10-22: « assez
+ * illisible »): the way behind it plain, where it stands framed in its state's colour with a word, the way ahead
+ * faint. It wraps when narrow; no column to match against a header.
+ */
+function Path({ part, multi, stages, cells }: { part: string; multi: boolean; stages: ReleaseStage[]; cells: ReleaseCell[] }): React.JSX.Element {
+  const at = stages
+    .map((st) => ({ st, c: cells.find((x) => x.stage === st.key) ?? { stage: st.key, state: 'todo' as const, shipment: null, rollout: null, ref: '' } }))
+    // A retired stage shows only where the ticket went through it.
+    .filter(({ st, c }) => !st.retired || c.state !== 'todo')
+  const last = at.reduce((n, x, k) => (x.c.state !== 'todo' ? k : n), -1)
   return (
-    <tr className="border-t border-white/[0.06]">
-      <td className="sticky left-0 z-[2] w-[220px] max-w-[220px] bg-[var(--surface-panneau)] px-3 py-2.5">
-        {bare ? (
-          <span className="text-note text-muted-foreground">{t('mission.releases.thisTicket')}</span>
-        ) : (
-          <span className="flex min-w-0 items-baseline gap-2">
-            <Ident>{id}</Ident>
-            <span className="min-w-0 truncate text-ui">{title}</span>
-          </span>
-        )}
-      </td>
-      {at.map((c, k) => {
-        const note = k === last ? noteOf(c) : ''
-        return (
-          <td key={c.stage} className="relative h-10 p-0">
-            {/* The way so far: the line reaches the furthest stage the ticket got to. */}
-            {k > 0 && k <= last && <span className="absolute top-1/2 left-0 h-[2px] w-1/2 -translate-y-1/2 bg-etat-succes/60" />}
-            {k < last && <span className="absolute top-1/2 right-0 h-[2px] w-1/2 -translate-y-1/2 bg-etat-succes/60" />}
-            <span className="relative flex h-full items-center justify-center">
-              <span className={cn('relative z-[1]', MARK[c.state], columns[k].irreversible === 1 && c.state !== 'todo' && 'outline outline-1 outline-offset-2 outline-dashed outline-white/40')} title={c.ref || undefined} />
-              {note && <span className={cn('absolute left-[calc(50%+12px)] z-[1] font-mono text-micro whitespace-nowrap', TONE[c.state])}>{note}</span>}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      {multi && <span className="font-mono text-micro text-muted-foreground">{part}</span>}
+      <div className="flex flex-wrap items-center gap-y-2">
+        {at.map(({ st, c }, k) => {
+          const here = k === last && c.state !== 'done'
+          const note = k === last ? noteOf(c) : ''
+          return (
+            <span key={st.key} className="flex items-center">
+              {k > 0 && <span className={cn('h-[2px] w-5', k <= last ? 'bg-etat-succes/60' : 'bg-white/[0.1]')} />}
+              <span
+                title={c.ref || undefined}
+                className={cn(
+                  'flex h-7 items-center gap-1.5 px-2 text-note whitespace-nowrap',
+                  here ? cn('border', BORDER[c.state]) : 'border border-transparent',
+                  c.state === 'todo' ? 'text-muted-foreground/50' : 'text-foreground/90',
+                  st.retired && 'line-through opacity-60',
+                )}
+              >
+                <span className={cn(MARK[c.state], 'size-2.5', st.irreversible === 1 && c.state !== 'todo' && 'outline outline-1 outline-offset-2 outline-dashed outline-white/40')} />
+                {st.label}
+                {st.irreversible === 1 && <span className="font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
+                {note && <span className={cn('font-mono text-micro', TONE[c.state])}>· {note}</span>}
+              </span>
             </span>
-          </td>
-        )
-      })}
-    </tr>
+          )
+        })}
+      </div>
+    </div>
   )
+}
+
+const BORDER: Record<string, string> = {
+  running: 'border-etat-actif/50',
+  waiting_person: 'border-etat-attention/60',
+  waiting_external: 'border-etat-actif/40 border-dashed',
+  failed: 'border-etat-danger/60',
+  rolled_back: 'border-etat-danger/60 border-dashed',
+  todo: 'border-transparent',
+  done: 'border-etat-succes/50',
 }
 
 /** The word beside where a ticket stands. */
@@ -191,15 +203,5 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
       </span>
       <span className={cn('font-mono text-micro whitespace-nowrap', TONE[s.state] ?? 'text-muted-foreground')}>{t(`mission.releases.state.${s.state}` as Parameters<typeof t>[0])}</span>
     </div>
-  )
-}
-
-function Chip({ tone, text }: { tone: 'wait' | 'ext' | 'active' | 'fail' | 'done'; text: string }): React.JSX.Element {
-  const mark = { wait: MARK.waiting_person, ext: MARK.waiting_external, active: MARK.running, fail: MARK.failed, done: MARK.done }[tone]
-  return (
-    <span className="flex items-center gap-2">
-      <span className={cn(mark, 'size-2.5')} />
-      {text}
-    </span>
   )
 }
