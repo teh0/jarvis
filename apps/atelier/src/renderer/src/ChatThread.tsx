@@ -280,7 +280,20 @@ export default function ChatThread({
       >
         <div className={cn('mx-auto flex w-full flex-col gap-4 px-6 pt-6 pb-4', column)}>
           {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
-          {stepsOf(s.items).map((b) =>
+          {onShowAgent ? (
+            // A mission's conversation, as an exchange: your words, then Jarvis's turn — what it says, its agents
+            // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse
+            // sur l'UX de la conversation »).
+            turnsOf(s.items).map((turn) =>
+              turn.you ? (
+                <div key={turn.id} className={cn('mt-3 flex min-w-0 flex-col first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
+                  <Item item={turn.you} ctx={ctx} />
+                </div>
+              ) : (
+                <Turn key={turn.id} items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} last={turn.id === turnsOf(s.items).at(-1)?.id} busy={s.busy} />
+              ),
+            )
+          ) : stepsOf(s.items).map((b) =>
             b.kind === 'step' ? (
               <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
             ) : (
@@ -381,6 +394,39 @@ function useLinks(onOpenInside: (url: string) => void): Components {
 /** Send (or stop): a 40 px square, Jarvis's shape — its metal rim removed (Theo, 2026-10-19, Jarvis at 42 GB). */
 const SEND_BUTTON =
   'flex size-10 cursor-pointer items-center justify-center rounded-[2px] border border-border bg-white p-0 text-[#121212] disabled:cursor-not-allowed dark:bg-[#1d1d1d] dark:text-[#f8f8f8]'
+
+/** A conversation as turns: each of your messages, and between them, everything Jarvis did and said. */
+function turnsOf(items: readonly ChatItem[]): { id: string; you?: ChatItem; items: ChatItem[] }[] {
+  const out: { id: string; you?: ChatItem; items: ChatItem[] }[] = []
+  for (const item of items) {
+    if (item.kind === 'you') out.push({ id: item.id, you: item, items: [] })
+    else if (out.length && !out.at(-1)!.you) out.at(-1)!.items.push(item)
+    else out.push({ id: item.id, items: [item] })
+  }
+  return out
+}
+
+/**
+ * One turn of Jarvis in a mission's conversation: one state at its side (at work, waiting on you, done), then
+ * what it said, its agents and its questions, evenly spaced; its reading, thinking and small commands left out —
+ * they are the Flux's.
+ */
+function Turn({ items, ctx, fresh, last, busy }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean; last: boolean; busy: boolean }): React.JSX.Element | null {
+  const shown = items.filter((x) => x.kind !== 'tools' && x.kind !== 'thinking')
+  if (shown.length === 0) return null
+  const asking = items.some((x) => x.kind === 'question' && x.call.status === 'running')
+  const working = (last && busy) || items.some((x) => (x.kind === 'agent' && (x.call.status === 'running' || x.working === true)) || (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')))
+  return (
+    <div className="relative mt-3 flex min-w-0 flex-col gap-3 pl-6 first:mt-0">
+      <StateIcon state={asking ? 'waitingOnYou' : working ? 'active' : 'done'} size={11} muted={!asking && !working} className="absolute top-[7px] left-0" />
+      {shown.map((x) => (
+        <div key={x.id} className={cn('flex min-w-0 flex-col', fresh(x.id) && 'anim-arrive')}>
+          <Item item={x} ctx={ctx} />
+        </div>
+      ))}
+    </div>
+  )
+}
 
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
   const state = stepState(block)
@@ -686,17 +732,6 @@ export function targetOf(c: ToolCall, cwd: string): string {
  * what it's for and how it went; what I merely read or searched groups itself into one quiet line.
  */
 function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
-  const show = useContext(ShowAgent)
-  const [open, setOpen] = useState(false)
-  // In a mission, the brain's small steps (reading, the map updated) fold into one quiet line.
-  if (show && !open)
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
-        <ChevronRight className="size-3" />
-        {t('chatView.actions', { count: calls.length })}
-        {calls.some((c) => c.status === 'running') && <StateIcon state="active" size={10} />}
-      </button>
-    )
   return <ToolList calls={calls} ctx={ctx} />
 }
 
