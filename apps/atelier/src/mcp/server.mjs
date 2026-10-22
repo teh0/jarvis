@@ -1267,7 +1267,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'ticket_read': {
       // A mission's ticket: its text and its plan, as its brain and its steps wrote them.
       const mt = missionTicketOf(a.ticket)
-      if (mt) return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}`)
+      if (mt) {
+        // Its last demo too: the scenario a demo agent replays rather than rewrites, and where it stood.
+        const d = db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
+        const steps = d ? db.prepare('select n, title, surface, action, expected, status, note from demo_step where demo = ? order by n').all(d.id) : []
+        const demo = steps.length
+          ? `\n\n# Demo scenario (attempt ${d.attempt}, ${d.state})\n\nTo play it again, pass these same steps to demo_plan.\n\n${steps.map((x) => `${x.n}. [${x.surface}] ${x.title}: ${x.action} → ${x.expected} — ${x.status}${x.note ? ` (${x.note})` : ''}`).join('\n')}`
+          : ''
+        return textResult(`Ticket ${displayIdOf(mt)}, type: ${mt.type || 'feature'}\n\n${renderTicket(mt.id) || '(the ticket is empty)'}${demo}`)
+      }
       /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
