@@ -86,9 +86,7 @@ On a round after the first, check each earlier finding first: fixed or not fixed
 
 ## Handing back
 
-Inside a ticket session, write the result in the ticket with `ticket_write`. Otherwise add to
-the ticket, after `implement`'s hand-back, in the ticket's language, and end with the same as
-your final message:
+In the ticket's language, as your final message:
 
 ```
 ## Review (round N)
