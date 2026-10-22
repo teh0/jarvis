@@ -5,7 +5,7 @@ import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type Ticke
 import { Inline } from './AskView'
 import { Bot, Columns2, FileText, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import { activatePane, closeView, openView, openViews, placeView, pruneViews, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
+import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
@@ -102,21 +102,18 @@ export function MissionDashboard({
   events?: TrailEvent[]
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const key = `atelier.missionLayout.${m.id}`
-  const [d, setD] = useState<Layout>(() => {
+  const key = `atelier.missionTree.${m.id}`
+  // By default the board and « En direct » on the left, the note and the feed on the right: the rest is the
+  // person's to arrange — any pane splits again, right or below (paneTree.ts).
+  const fallback = (): Node => ({
+    split: { axis: 'horizontal', size: 62, a: single(['tickets', 'live'], m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets'), b: single(['note', 'feed']) },
+  })
+  const [d, setD] = useState<Node>(() => {
     try {
-      const saved = localStorage.getItem(key)
-      // Its views only (tickets open in their own window now); one a saved layout lacks joins its first pane.
-      if (saved) {
-        const kept = pruneViews(readLayout(saved), (v) => VIEWS.includes(v))
-        const missing = VIEWS.filter((v) => !openViews(kept).includes(v))
-        return missing.length ? { ...kept, panes: kept.panes.map((p, i) => (i === 0 ? { ...p, tabs: [...p.tabs, ...missing] } : p)) } : kept
-      }
+      return readTree(localStorage.getItem(key), VIEWS, fallback)
     } catch {
-      /* private window: the default */
+      return fallback()
     }
-    // By default the board on the left, the note and the feed beside it: the rest is the person's to arrange.
-    return { panes: [{ tabs: ['tickets', 'live'], active: m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets' }, { tabs: ['note', 'feed'], active: 'note' }], focus: 0, size: 62, closed: [], known: [] }
   })
   useEffect(() => {
     try {
@@ -125,9 +122,10 @@ export function MissionDashboard({
       /* not remembered */
     }
   }, [d, key])
+  const [focus, setFocus] = useState<string>(() => panes(d)[0].id)
   const [dragging, setDragging] = useState(false)
   useEffect(() => {
-    if (agentFocus) setD((x) => openView(x, 'live'))
+    if (agentFocus) setD((x) => treeOpen(x, 'live'))
   }, [agentFocus?.n])
   const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
   const def = (v: View): ViewDef => {
@@ -176,50 +174,74 @@ export function MissionDashboard({
     if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
   }
-  const menu = (v: View): MenuEntry[][] => [
-    [
-      { key: 'right', name: t('mission.splitRight'), Icon: Columns2, run: () => setD((x) => splitView(x, v, 'right')) },
-      { key: 'bottom', name: t('mission.splitBottom'), Icon: Rows3, run: () => setD((x) => splitView(x, v, 'bottom')) },
-    ],
-    ...(d.panes.length === 2 ? [[{ key: 'join', name: t('mission.join'), Icon: ListTodo, run: () => setD(toggleSplit) }]] : []),
-  ]
-  const pane = (i: number): React.JSX.Element => (
+  const menu = (v: View): MenuEntry[][] => {
+    const here = paneOf(d, v)
+    return [
+      [
+        { key: 'right', name: t('mission.splitRight'), Icon: Columns2, run: () => here && setD((x) => split(x, v, here.id, 'right')) },
+        { key: 'bottom', name: t('mission.splitBottom'), Icon: Rows3, run: () => here && setD((x) => split(x, v, here.id, 'bottom')) },
+      ],
+      ...(panes(d).length > 1 ? [[{ key: 'join', name: t('mission.join'), Icon: ListTodo, run: () => setD((x) => join(x, v)) }]] : []),
+    ]
+  }
+  const many = panes(d).length > 1
+  const pane = (p: Pane): React.JSX.Element => (
     <TabPane
-      pane={d.panes[i]}
-      focus={d.focus === i}
-      isSplit={d.panes.length === 2}
+      pane={p}
+      focus={focus === p.id}
+      isSplit={many}
       defs={def}
       allViews={all}
-      openViews={new Set(openViews(d))}
+      openViews={new Set(openTabs(d))}
       closable={(v) => v.startsWith('ticket:')}
       dragging={dragging}
       setDragging={setDragging}
-      activate={(v) => setD((x) => activatePane(x, i, v))}
-      open={(v) => setD((x) => openView(x, v, i))}
-      close={(v) => setD((x) => closeView(x, v))}
-      place={(v, k) => setD((x) => placeView(x, v, i, k))}
-      split={(v, side) => setD((x) => splitView(x, v, side))}
-      toggleSplit={() => setD(toggleSplit)}
-      reset={() => setD({ panes: [{ tabs: ['tickets', 'live'], active: 'tickets' }, { tabs: ['note', 'feed'], active: 'note' }], focus: 0, size: 62, closed: [], known: [] })}
+      activate={(v) => {
+        setFocus(p.id)
+        setD((x) => activate(x, p.id, v))
+      }}
+      open={(v) => setD((x) => treeOpen(x, v, p.id))}
+      close={(v) => setD((x) => treeClose(x, v))}
+      place={(v, k) => setD((x) => place(x, v, p.id, k))}
+      split={(v, side) => setD((x) => split(x, v, p.id, side))}
+      toggleSplit={() => setD((x) => (panes(x).length > 1 ? join(x) : split(x, p.active, p.id, 'right')))}
+      reset={() => setD(fallback())}
       menu={menu}
       content={content}
       splitsVertically
     />
   )
+  // A split, drawn as two resizable halves; each half a pane or a split again.
+  const draw = (n: Node): React.JSX.Element => {
+    if ('pane' in n) return pane(n.pane)
+    const first = panes(n.split.a)[0].id
+    return (
+      <ResizablePanelGroup
+        key={`${n.split.axis}:${first}`}
+        orientation={n.split.axis}
+        className="h-full"
+        onLayoutChanged={(l) => {
+          const size = Object.values(l)[0]
+          if (typeof size === 'number' && Math.abs(size - n.split.size) > 0.5) setD((x) => resize(x, first, size))
+        }}
+      >
+        <ResizablePanel defaultSize={String(n.split.size)} minSize="15" className="min-h-0 min-w-0 overflow-hidden">
+          {draw(n.split.a)}
+        </ResizablePanel>
+        <ResizableHandle />
+        <ResizablePanel defaultSize={String(100 - n.split.size)} minSize="15" className="min-h-0 min-w-0 overflow-hidden">
+          {draw(n.split.b)}
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    )
+  }
   // Over the living terrain, as the home (Theo, 2026-10-22): the bodies see-through, the tab bars dark glass —
   // the panes' own surfaces made transparent here, the active tab with them.
   const ground = { '--surface-travail': 'transparent', '--surface-panneau': 'color-mix(in oklab, black 35%, transparent)' } as React.CSSProperties
-  if (d.panes.length < 2) return <div className="h-full min-h-0 [&_nav]:backdrop-blur-md" style={ground}>{pane(0)}</div>
   return (
-    <ResizablePanelGroup key={d.axis ?? 'horizontal'} orientation={d.axis === 'vertical' ? 'vertical' : 'horizontal'} className="h-full [&_nav]:backdrop-blur-md" style={ground}>
-      <ResizablePanel defaultSize={String(d.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
-        {pane(0)}
-      </ResizablePanel>
-      <ResizableHandle />
-      <ResizablePanel defaultSize={String(100 - d.size)} minSize="20" className="min-h-0 min-w-0 overflow-hidden">
-        {pane(1)}
-      </ResizablePanel>
-    </ResizablePanelGroup>
+    <div className="h-full min-h-0 [&_nav]:backdrop-blur-md" style={ground}>
+      {draw(d)}
+    </div>
   )
 }
 
