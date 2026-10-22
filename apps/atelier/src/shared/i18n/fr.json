@@ -1935,6 +1935,9 @@
     "files": "Fichiers en direct",
     "filesEmpty": "Aucun fichier modifié pour l'instant : ceux que les agents écrivent arrivent ici.",
     "filesFollow": "Suivre le dernier →",
+    "fileOutside": "Ce fichier est hors du dossier de la mission : je ne l'affiche pas.",
+    "fileBig": "Ce fichier est trop gros pour être affiché ici.",
+    "fileGone": "Ce fichier n'existe plus.",
     "demoLaunch": "Lancer la démo IA",
     "demoHint": "L'IA joue le scénario dans l'app, étape par étape, et te rend ses captures.",
     "demoAsked": "Demandé au cerveau : il envoie l'agent démo.",
@@ -1958,7 +1961,7 @@
       "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct.",
       "note": "Le brief : ce qu'on fait au final, tenu à jour par le cerveau. Dessous, ce qu'il a décidé et appris en route, le plus récent en haut.",
       "feed": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, en direct. Choisis un agent pour ne suivre que lui.",
-      "files": "Les fichiers que les agents modifient, le dernier en haut, et ses changements au fur et à mesure. Un clic sur un fichier le garde affiché."
+      "files": "Les fichiers que les agents écrivent, comme dans un éditeur : un onglet par fichier, le plus récent à gauche, les lignes qui viennent de changer allumées. Un clic sur un onglet le garde affiché."
     },
     "splitRight": "Scinder à droite",
     "splitBottom": "Scinder en bas",
