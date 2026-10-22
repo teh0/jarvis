@@ -13,7 +13,6 @@ import ChatThread from './ChatThread'
 import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { MissionBar, MissionDashboard, TicketPeek, type Ctx } from './MissionDashboard'
-import { withAsks } from '../../shared/missionWait'
 import type { TrailEvent } from '../../shared/trail'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
@@ -109,7 +108,7 @@ export default function Chat({
 
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) beside it,
   // in the tool area, opened once the first time it appears.
-  const [declared, setMission] = useState<MissionView | null>(null)
+  const [mission, setMission] = useState<MissionView | null>(null)
   useEffect(() => {
     setMission(null)
     const session = d?.session
@@ -119,8 +118,6 @@ export default function Chat({
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
   }, [d?.session])
-  // As declared, with « T'attend » read from the questions its agents left waiting (withAsks).
-  const mission = declared ? withAsks(declared, trail) : null
   // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
 
   // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),

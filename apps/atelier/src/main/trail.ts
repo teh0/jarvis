@@ -45,14 +45,14 @@ export function trailHookFile(folder: string): string {
 }
 
 /** The tools whose calls go on the trail: files once done, commands when they start and when they end. */
-export const TRAIL_MATCHER = 'Read|Edit|MultiEdit|Write|NotebookEdit|Bash|mcp__atelier__ask'
+export const TRAIL_MATCHER = 'Read|Edit|MultiEdit|Write|NotebookEdit|Bash'
 
 type Payload = {
   session_id?: string
   hook_event_name?: string
   tool_name?: string
   tool_use_id?: string
-  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string; subagent_type?: string; questions?: { question?: string }[] }
+  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string; subagent_type?: string }
   tool_response?: { type?: string; structuredPatch?: TrailHunk[] | null; content?: string; stdout?: string; stderr?: string } | null
   error?: string
   agent_id?: string
@@ -101,20 +101,6 @@ function recordRun(p: Payload, at: string): void {
 /** One call, as the screen needs it; null for what it doesn't show. */
 export function eventOf(p: Payload, at: number): TrailEvent | null {
   const tool = p.tool_name ?? ''
-  // A question to the person, and who asks it: the screen moves the ticket its agent works on to « T'attend » until
-  // it's answered (Theo, 2026-10-22: « T'attend » read from facts).
-  if (tool === 'mcp__atelier__ask')
-    return {
-      at,
-      kind: 'ask',
-      file: '',
-      agent: p.agent_id ?? '',
-      call: callOf(p.transcript_path, p.agent_id ?? ''),
-      ...(p.session_id ? { session: p.session_id } : {}),
-      id: p.tool_use_id ?? '',
-      description: p.tool_input?.questions?.[0]?.question ?? '',
-      state: p.hook_event_name === 'PreToolUse' ? 'running' : 'done',
-    }
   if (tool === 'Bash') {
     const r = p.tool_response
     const failed = p.hook_event_name === 'PostToolUseFailure'
