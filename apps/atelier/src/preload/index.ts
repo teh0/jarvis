@@ -7,7 +7,7 @@ import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { DiscussionState } from '../shared/discussion.js'
-import type { PhaseAgents, ModelChoice, SessionAgents } from '../shared/models.js'
+import type { ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
@@ -135,9 +135,6 @@ const atelier = {
       return () => ipcRenderer.off('trail:add', h)
     },
   },
-  /** Each phase's agent (Réglages › Agents), and the models the account offers. */
-  phaseAgents: (): Promise<PhaseAgents> => ipcRenderer.invoke('settings:phaseAgents'),
-  setPhaseAgents: (m: Partial<PhaseAgents>): Promise<PhaseAgents> => ipcRenderer.invoke('settings:setPhaseAgents', m),
   models: (): Promise<ModelChoice[]> => ipcRenderer.invoke('settings:models'),
   sessionAgents: (): Promise<SessionAgents> => ipcRenderer.invoke('settings:sessionAgents'),
   setSessionAgents: (m: Partial<SessionAgents>): Promise<SessionAgents> => ipcRenderer.invoke('settings:setSessionAgents', m),

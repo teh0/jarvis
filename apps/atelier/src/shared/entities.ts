@@ -167,40 +167,11 @@ export type TicketStep = (typeof TICKET_STEPS)[number]
  */
 export type TicketPhase = 'raw' | 'ready'
 
-/**
- * A terminal's key is "ticket:session", never the ticket alone.
- *
- * A role is recorded at first launch (`systemPrompt.snapshot`): the cleanup
- * session stays a ticket writer forever. If it shared its key with the
- * ticket session, opening the ticket session would reattach to the cleanup
- * terminal still alive.
- */
-export const termKey = (ticket: string, phase: SessionPhase): string => `${ticket}:${phase}`
-
-/** The ticket of a terminal key. */
+/** The folder of a terminal key, "folder:session". */
 export const termTicket = (key: string): string => key.split(':')[0]
 
-/** The session of a terminal key. */
-export const termPhase = (key: string): SessionPhase =>
-  (key.split(':')[1] as SessionPhase) || CLEANUP
-
-/** The session that cleans up the request when the ticket is created. */
-export const CLEANUP = 'cleanup' as const
-
-/**
- * The TICKET session (decision 023): one Claude Code session carries the whole
- * ticket with the jarvis:ticket skill, under the key "ticket:ticket"; the steps
- * that need fresh eyes (review, foundation, scenario, demo) it gives to
- * subagents. The person talks to it at any time.
- */
+/** The phase of a ticket's own session, from before missions: its history stays in the database. */
 export const TICKET = 'ticket' as const
-
-/**
- * A ticket's sessions: its cleanup, then its ticket session. The
- * `session.phase` column holds one of them; sessions from the old phases and
- * workflows stay in the database, as history.
- */
-export type SessionPhase = typeof CLEANUP | typeof TICKET
 
 
 /**

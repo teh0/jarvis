@@ -1,10 +1,6 @@
 /**
- * A ticket's demo, and the guardrails every session reads. See
- * docs/decisions/015-la-fin-dun-ticket.md.
- *
- * Everything decided here is decided on database rows, without launching
- * anything: a demo's outcome, what the ticket says about it. The main process gathers the facts and acts; these
- * functions decide, and they can be tested on their own.
+ * A ticket's demo — its rows, its steps' durations, what to do after it — and the guardrails every
+ * session reads. See docs/decisions/015-la-fin-dun-ticket.md.
  */
 
 /**
@@ -115,15 +111,6 @@ export type DemoStepRow = {
 }
 
 /**
- * What a ticket's board and screen need to know about its latest demo:
- * - `none`: no demo yet, or the last one was cancelled;
- * - `toTest`: its test plan waits for the person;
- * - `running`: the AI demo plays it;
- * - `passed`, `failed`, `blocked`: how the last attempt ended.
- */
-export type TicketDemoState = 'none' | 'toTest' | 'running' | 'passed' | 'failed' | 'blocked'
-
-/**
  * Each step's duration: from the end of the previous one (or the plan) to its
  * own end. Null until it's reported.
  */
@@ -148,7 +135,3 @@ export function todoOf(raw: string | undefined): string[] {
   }
 }
 
-/**
- * What the person's hand test sends the ticket session (the jarvis:ticket skill):
- * every step, working or not, with what they saw. The session sorts it.
- */

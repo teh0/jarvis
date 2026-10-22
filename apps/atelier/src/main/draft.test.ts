@@ -1,4 +1,3 @@
-import { execFileSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -61,7 +60,7 @@ describe('the session settings', () => {
   })
 
   it("a Jarvis session reads and writes its project's memory, wherever it works", () => {
-    expect(JSON.parse(readFileSync(settingsFile('t2', true, 'ticket', '/m/basta'), 'utf8')).autoMemoryDirectory).toBe('/m/basta')
+    expect(JSON.parse(readFileSync(settingsFile('t2', true, 'discussion', '/m/basta'), 'utf8')).autoMemoryDirectory).toBe('/m/basta')
     expect(JSON.parse(readFileSync(settingsFile('t2', false), 'utf8')).autoMemoryDirectory).toBeUndefined()
   })
 
@@ -72,14 +71,6 @@ describe('the session settings', () => {
     for (const writes of [false, true]) expect(commands(writes).every((c) => c.endsWith('hook-trail.sh"'))).toBe(true)
   })
 
-  it('the ticket session, after a compaction, is told where its memory is (decision 023)', () => {
-    const start = (suffix: string) => JSON.parse(readFileSync(settingsFile('t2', true, suffix), 'utf8')).hooks.SessionStart
-    expect(start('').some((r: { matcher?: string }) => r.matcher === 'compact')).toBe(false)
-    const rule = start('ticket').find((r: { matcher?: string }) => r.matcher === 'compact')
-    const printed = execFileSync('sh', ['-c', rule.hooks[0].command], { encoding: 'utf8' })
-    expect(printed).toContain('ticket_read')
-    expect(printed).toContain('never redo it')
-  })
 })
 
 describe('a question blocks the session until its answer', () => {

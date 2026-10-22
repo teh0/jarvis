@@ -4,32 +4,13 @@
     "close": "Fermer"
   },
   "ticketCapture": {
-    "questions": {
-      "waiting_one": "{{count}} question t'attend",
-      "waiting_other": "{{count}} questions t'attendent",
-      "allAnswered": "Toutes répondues : envoie-les, l’agent reprend.",
-      "progress": "({{answered}}/{{total}} répondues)",
-      "send": "Envoyer les réponses",
-      "answer": "Répondre"
-    },
-    "waitingOnYou": "La session t’attend",
-    "openSession": "Voir la session",
-    "demo": {
-      "blocked": "La démo est bloquée",
-      "step": "Étape {{n}} — {{text}}",
-      "see": "Voir la démo"
-    },
     "openMenu": {
       "reveal": "Révéler dans le Finder",
       "copyPath": "Copier le chemin"
     }
   },
   "tickets": {
-    "all": "Tous",
     "untitled": "Sans titre",
-    "noProject": "Aucun projet",
-    "noProjectText": "Un ticket appartient à un dépôt. Déclare-en un dans les réglages.",
-    "openSettings": "Ouvrir les réglages",
     "prOpenToMerge": "PR à relire",
     "prMergedWaiting": "fusionnée, attend la prod",
     "ciRunning": "Vérifs en cours",
@@ -356,21 +337,9 @@
         "xhigh": "Réflexion très haute",
         "max": "Réflexion max"
       },
-      "phase": {
-        "plan": "Le plan et son découpage en tâches",
-        "implement": "Les implémenteurs, une tâche chacun, et leur relecture",
-        "review": "La relecture et la mise à jour de la fondation",
-        "demo": "Le scénario de test et la démo IA"
-      },
       "sessions": "Sessions",
       "sessionsHelp": "La session que Jarvis lance pour chaque chose : son modèle et sa réflexion. Vaut pour les sessions lancées ensuite.",
-      "phases": "Sous-agents d'un ticket",
-      "phasesHelp": "Les yeux neufs que la session d'un ticket envoie à chaque phase, avec ce modèle et cette réflexion.",
       "session": {
-        "ticket": {
-          "label": "Ticket",
-          "help": "La session qui mène un ticket et envoie ses sous-agents"
-        },
         "discussion": {
           "label": "Discussion",
           "help": "Une discussion libre sur un projet"
@@ -710,37 +679,6 @@
       "inside": "Navigateur de Jarvis"
     }
   },
-  "sessionHud": {
-    "spells": "Les sorts de la session",
-    "cast_one": "lancé {{count}} fois",
-    "cast_other": "lancé {{count}} fois",
-    "neverCast": "jamais lancé",
-    "spell": {
-      "plan": "Plan",
-      "implement": "Code",
-      "tdd": "Test d’abord",
-      "debug": "Diagnostic",
-      "review": "Relecture",
-      "foundation-update": "Fondation",
-      "demo": "Démo",
-      "simulator": "Simulateur",
-      "domain-modeling": "Vocabulaire du métier",
-      "codebase-design": "Conception du code",
-      "Agent": "Sous-agents",
-      "Bash": "Commandes",
-      "Read": "Lire un fichier",
-      "Edit": "Écrire un fichier",
-      "Grep": "Chercher dans le code",
-      "ticket_state": "Dire où en est le ticket",
-      "ticket_write": "Lire et écrire le ticket",
-      "demo_plan": "Écrire le scénario",
-      "demo_step": "Rapporter une étape de démo",
-      "ask": "Te poser une question",
-      "secret_request": "Secrets du projet",
-      "device": "Ouvrir un simulateur",
-      "preview": "Ouvrir une page web"
-    }
-  },
   "sessionUsage": {
     "ifApi": "Si c'était l'API",
     "tokens": "{{tokens}} consommés",
@@ -774,7 +712,6 @@
   },
   "peek": {
     "openOnGithub": "Ouvrir sur GitHub",
-    "prOf": "PR de {{ticket}}",
     "reading": "…"
   },
   "appSidebar": {
@@ -885,9 +822,6 @@
       "prOpen": "Ouverte"
     }
   },
-  "readable": {
-    "preparation": "Préparation"
-  },
   "thread": {
     "tokens": "{{tokens}} jetons",
     "kiloTokens": "{{thousands}} k jetons",
@@ -924,14 +858,6 @@
   "figma": {
     "file": "Fichier Figma",
     "ticketScreen": "Écran du ticket"
-  },
-  "layout": {
-    "documents": {
-      "ticket": "Ticket",
-      "plan": "Plan",
-      "changes": "Modifs",
-      "demo": "Démo"
-    }
   },
   "templates": {
     "feature": "Feature",
@@ -1037,14 +963,6 @@
         "done": "Terminé"
       },
       "resume": "Reprendre"
-    },
-    "outcome": {
-      "demo_none": "à tester",
-      "demo_toTest": "à tester",
-      "demo_running": "en cours",
-      "demo_passed": "passée",
-      "demo_failed": "échouée",
-      "demo_blocked": "bloquée"
     }
   },
   "chatView": {

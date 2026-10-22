@@ -3,7 +3,7 @@ import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './s
 import type { CreatureLife } from '../shared/creature.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
-import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
@@ -14,19 +14,19 @@ import {
   localTickets,
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
-  sessionsOf, sessionFor,
+  sessionFor,
   recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests, answerRequest,
   takePendingSecrets,
 } from './db.js'
 import type { Ask, TicketRow } from '../shared/entities.js'
-import { termTicket, termPhase, TICKET } from '../shared/entities.js'
+import { termTicket, TICKET } from '../shared/entities.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
 import { planUsage } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
-import { phaseAgentsOf, agentDefinitions, sessionAgentsOf, type PhaseAgents, type SessionAgents } from '../shared/models.js'
+import { sessionAgentsOf, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import * as secrets from './secrets.js'
 import {
@@ -45,10 +45,6 @@ import {
   stepDurations,
 } from '../shared/demo.js'
 import { readPr } from './pr.js'
-import {
-  prsState,
-} from '../shared/pr.js'
-import { shortId } from '../shared/format.js'
 import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
@@ -83,8 +79,8 @@ function figmaForSession(
 }
 
 /** A project's designs, for a session: its files and the ticket's screen, each with its account. */
-const projectDesigns = (project: string, ticketLink = ''): { name: string; link: string; account: number | null }[] =>
-  project ? figmaChoices(ticketLink, figmaFiles(project), figmaAccounts()) : []
+const projectDesigns = (project: string): { name: string; link: string; account: number | null }[] =>
+  project ? figmaChoices('', figmaFiles(project), figmaAccounts()) : []
 
 // Installed (Jarvis.app), the sessions need the terminal's PATH: claude, git, gh, pnpm.
 if (app.isPackaged) adoptLoginPath()
@@ -183,12 +179,7 @@ const secretMask = (project: string): string[] =>
   project ? maskable([...Object.values(projectSecrets(project)), ...secrets.envFileValues(project)]) : []
 
 
-/**
- * Where a terminal's bytes go. A session opened from the screen talks to it;
- * a session the atelier opens on its own — the ticket session, started from a
- * discussion or told about the person's test — talks to every window, and a ticket's screen reattaches when it opens
- * (`term:attach`).
- */
+/** Where a session's messages go: every window, each screen taking what concerns it. */
 type Sender = (channel: string, ...args: unknown[]) => void
 
 const toAllWindows: Sender = (channel, ...args) => {
@@ -196,21 +187,8 @@ const toAllWindows: Sender = (channel, ...args) => {
     if (!w.webContents.isDestroyed()) w.webContents.send(channel, ...args)
 }
 
-/**
- * A ticket's sessions that are answering right now. A closed session's marker
- * doesn't count, and is removed along the way (see `draft.busySessions`).
- */
-const closedSessions = (ticket: string): Set<string> =>
-  new Set(sessionsOf(ticket).filter((s) => s.ended_at !== null).map((s) => s.id))
-
-const busySessionsOf = (ticket: string): Set<string> =>
-  new Set(draft.busySessions(ticket, closedSessions(ticket)))
-
-/**
- * A ticket's questions that are REALLY waiting: those of a closed session
- * — stopped with the button, killed from outside, crashed — are dropped.
- */
-const pendingAsksOf = (ticket: string): Ask[] => draft.pendingAsks(ticket, closedSessions(ticket))
+/** A session folder's questions that are waiting for the person (main/draft.ts). */
+const pendingAsksOf = (folder: string): Ask[] => draft.pendingAsks(folder)
 
 /**
  * A Jarvis session runs in a terminal or in the chat (main/chat.ts): these answer for both, so
@@ -230,8 +208,6 @@ const sessions = {
   running: (key: string): boolean => terminal.alive().includes(key) || chat.isRunning(key),
 }
 
-/** Each phase's agent (Réglages › Agents), defaults included; an older setting held models only. */
-const phaseAgents = (): PhaseAgents => phaseAgentsOf(setting('phaseAgents', '') || setting('phaseModels', ''))
 /** The model and effort of each session Jarvis launches (Réglages › Agents). */
 const sessionAgents = (): SessionAgents => sessionAgentsOf(setting('sessionAgents', ''))
 
@@ -554,12 +530,6 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
   }))
-  // Each phase's agent (Réglages › Agents): its model and effort, given to the sessions launched next.
-  ipcMain.handle('settings:phaseAgents', () => phaseAgents())
-  ipcMain.handle('settings:setPhaseAgents', (_e, m: Partial<PhaseAgents>) => {
-    setSetting('phaseAgents', JSON.stringify(phaseAgentsOf(JSON.stringify({ ...phaseAgents(), ...m }))))
-    return phaseAgents()
-  })
   ipcMain.handle('settings:sessionAgents', () => sessionAgents())
   ipcMain.handle('settings:setSessionAgents', (_e, m: Partial<SessionAgents>) => {
     setSetting('sessionAgents', JSON.stringify(sessionAgentsOf(JSON.stringify({ ...sessionAgents(), ...m }))))
@@ -671,8 +641,6 @@ app.whenReady().then(() => {
     resuming: boolean
     /** its first message; '' waits for the person */
     prompt: string
-    /** a ticket's own design link */
-    figmaLink?: string
   }
 
   /**
@@ -683,9 +651,8 @@ app.whenReady().then(() => {
 
   const jarvisSpec = (d: JarvisLaunch): chat.ChatSpec => {
     // Its designs: Framelink for their accounts, and which server reads which file.
-    const figma = figmaForSession(projectDesigns(d.project, d.figmaLink ?? ''))
+    const figma = figmaForSession(projectDesigns(d.project))
     const hasFoundation = foundationOf(d.cwd).foundation !== null
-    if (d.job.kind === 'ticket') mkdirSync(join(draft.folderOf(d.folderId), 'demo'), { recursive: true })
     return {
       cwd: d.cwd,
       session: d.session,
@@ -710,8 +677,6 @@ app.whenReady().then(() => {
       ),
       // Our skills, loaded explicitly: the project's settings don't see them.
       plugin: pluginDir(),
-      // One subagent type per phase, with the model and effort set in Réglages › Agents.
-      agents: agentDefinitions(phaseAgents()),
       // Every session sees the project's other repositories, as a dev with both open.
       addDirs: [draft.folderOf(d.folderId), ...projectRepos(d.project)],
       // A card question must BLOCK the session until answered (SESSION_ENV). The Figma tokens
@@ -746,7 +711,6 @@ app.whenReady().then(() => {
           '--strict-mcp-config',
           '--setting-sources', 'project',
           ...(s.plugin ? ['--plugin-dir', s.plugin] : []),
-          '--agents', JSON.stringify(s.agents),
           '--dangerously-skip-permissions',
           /* The first message as an argument, LAST: `--allowedTools` is variadic and would
              swallow an argument after it. Claude Code receives it before drawing anything. */
@@ -1419,9 +1383,8 @@ app.whenReady().then(() => {
   // ── The demo (decision 015) ─────────────────────────────────────────────
 
   /**
-   * The AI demo whose ticket session died before it reported every step: it
-   * says so, rather than run forever. An atelier restart lands here too: the
-   * session died with the previous one.
+   * The AI demo whose agent died before it reported every step: it says so, rather than run forever.
+   * An atelier restart lands here too: the agent died with the previous one.
    */
   const closeDeadDemo = (): void => {
     const d = demos.runningDemo()
@@ -1591,21 +1554,14 @@ app.whenReady().then(() => {
    */
   const openSessions = (): import('../shared/types.js').FooterSession[] =>
     sessions.alive().flatMap((key): import('../shared/types.js').FooterSession[] => {
-      const busy = chat.isOpen(key)
-        ? chat.isBusy(key)
-        : (() => {
-            const own = sessionFor(termTicket(key), termPhase(key))
-            return own !== null && busySessionsOf(termTicket(key)).has(own.id)
-          })()
+      // A session in the terminal says nothing of its turns: open, not known at work.
+      const busy = chat.isOpen(key) && chat.isBusy(key)
       for (const p of declaredProjects()) {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
         if (key === PROJECT_SESSION_KEY('discussion', p.slug))
           return [{ key, kind: 'discussion', target: projectSessions.get(key) ?? '', project: p.path, label: tr('footer.discussionOf', { name: p.name }), busy }]
       }
-      const t = localTicket(termTicket(key))
-      if (!t) return []
-      const name = declaredProjects().find((p) => p.path === t.project)?.name ?? ''
-      return [{ key, kind: 'ticket', target: t.id, project: t.project, label: `${shortId(name, t.number ?? 0)} · ${t.title.trim()}`, busy }]
+      return []
     })
 
   /**
@@ -1698,16 +1654,11 @@ app.whenReady().then(() => {
         project: t.project,
         projectName: nameOf(t.project),
         board,
-        interrupted: false,
-        demo: null,
-        prState: prsState(t.prs),
         shipped: shipped.has(t.id),
         // A shipped ticket's last change is its mission marking it shipped.
         shippedAt: shipped.has(t.id) ? t.updated_at : null,
         createdAt: t.created_at,
         lifeNote: t.life_note ?? '',
-        alive: false,
-        subagents: 0,
         tokens: use?.total ?? 0,
         subagentTokens: use ? usageTotal(use.subagents) : 0,
         cost: ctx?.cost ?? 0,

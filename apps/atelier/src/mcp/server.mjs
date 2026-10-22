@@ -1055,7 +1055,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     case 'demo_step': {
       const mt = missionTicketOf(a.ticket)
       // A mission's step lands on the ticket's latest attempt, running or not: whatever closed it (a turn's end, a
-      // restart), the agent that played the step can still write it down (the ticket session's demo couldn't).
+      // restart), the agent that played the step can still write it down.
       const d = runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)
       if (!d) return textResult('No demo running for this ticket.', true)
       const n = Number(a.n)

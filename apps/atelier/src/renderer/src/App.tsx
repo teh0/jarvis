@@ -550,12 +550,8 @@ export default function App(): React.JSX.Element {
       <Footer
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
-          if (s.kind === 'setup') {
-            const p = (projects ?? []).find((x) => x.path === s.target)
-            if (p) setSettingUp(p)
-            return
-          }
-          openMissionOf(s.target)
+          const p = (projects ?? []).find((x) => x.path === s.target)
+          if (p) setSettingUp(p)
         }}
       />
 

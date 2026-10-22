@@ -139,21 +139,9 @@ export function clearSecretsFile(id: string): void {
   rmSync(join(folderOf(id), 'secrets.env'), { force: true })
 }
 
-/** What the ticket session reads right after a compaction: where its memory is. */
-export const AFTER_COMPACT = [
-  'Your conversation was just summarized. Before going on:',
-  '- load the jarvis:ticket skill again;',
-  '- read the ticket (ticket_read): the request, then the plan and its ticked boxes, are your memory;',
-  '- `git log` says what is committed. A ticked or committed task is done: never redo it.',
-  'Trust the ticket and git over the summary.',
-].join('\n')
-
-const afterCompactFile = (id: string): string => join(folderOf(id), 'after-compact.md')
 
 export function settingsFile(id: string, writes = false, suffix = '', memory = ''): string {
-  if (suffix === 'ticket') writeFileSync(afterCompactFile(id), `${AFTER_COMPACT}\n`, 'utf8')
-  // One file per session when needed: the ticket session keeps its own, with
-  // its after-compaction note.
+  // One file per session kind (a discussion's, a setup's).
   const path = join(folderOf(id), `settingsFile${suffix ? `-${suffix}` : ''}.json`)
   writeFileSync(
     path,
@@ -161,9 +149,6 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
     // already covers Write and NotebookEdit. The other two did nothing, and it
     // said so on every launch.
     //
-    // The cleanup doesn't touch the repo: it writes a ticket. The ticket session
-    // has nothing else to do — and it works in a worktree that belongs to this
-    // ticket alone, so what it breaks only breaks there.
     JSON.stringify({
       permissions: { deny: [...(writes ? [] : ['Edit(./**)']), ...SECRET_DENY] },
       // The client's repo never names the tool: no « Co-Authored-By: Claude », no « Generated with
@@ -211,12 +196,6 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
         // worth something if something puts it right.
         SessionStart: [
           { hooks: [{ type: 'command', command: `"${busyHookFile(id)}" stop`, timeout: 5 }] },
-          // The ticket session lives long (decision 021): after a compaction, its
-          // memory is the ticket, not its summary. What the hook prints joins its
-          // context — Superpowers does the same with its ledger.
-          ...(suffix === 'ticket'
-            ? [{ matcher: 'compact', hooks: [{ type: 'command', command: `cat "${afterCompactFile(id)}"`, timeout: 5 }] }]
-            : []),
         ],
       },
     }),
@@ -277,9 +256,7 @@ export function mcpConfig(
       },
     },
   }
-  // The ticket session has its own: the cleanup's never overwrites it.
-  const file = d.phase === 'ticket' ? `mcp-${d.phase}.json` : 'mcp.json'
-  const path = join(folderOf(id), file)
+  const path = join(folderOf(id), 'mcp.json')
   mkdirSync(folderOf(id), { recursive: true })
   writeFileSync(path, JSON.stringify(merged, null, 2), 'utf8')
   return path
@@ -626,14 +603,6 @@ export function openingMessage(id: string, text: string): string {
   writeFileSync(path, text, 'utf8')
   return `Your opening message is in ${path}: read it whole with Read, then act on it.`
 }
-
-/**
- * An image attached to a ticket, written to its folder.
- *
- * The agent doesn't get an attachment: it gets a PATH, which it opens with
- * `Read` like any other file. The draft's folder is already open to it through
- * `--add-dir`, so there's nothing else to allow.
- */
 
 /** The marker survives a killed session: we remove it when the session dies. */
 export function clearBusy(id: string, session: string): void {

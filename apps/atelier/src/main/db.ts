@@ -1463,13 +1463,6 @@ export type SessionRow = {
   cwd: string
 }
 
-/** A ticket's sessions, oldest first. */
-export function sessionsOf(ticket: string): SessionRow[] {
-  return open(dbPath())
-    .prepare('select * from session where ticket = ? order by started_at')
-    .all(ticket) as SessionRow[]
-}
-
 /** The latest session of a given phase, if any. */
 export function sessionFor(ticket: string, phase: string): SessionRow | null {
   return (open(dbPath())

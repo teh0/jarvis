@@ -2,18 +2,15 @@ import { guardrailsRole } from '../shared/demo.js'
 import { fromJarvis } from '../shared/chat.js'
 
 /**
- * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket and the setup are
- * the same agent, with the same rights and the same tools. The skill it
- * follows makes the job; Jarvis only says where it works, what it is attached to, and how it starts.
- *
- * One session stays apart: the cleanup (a few seconds of formatting, in the background).
+ * One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion — a mission's brain among them — and
+ * the setup are the same agent, with the same rights and the same tools. The skill it follows makes the
+ * job; Jarvis only says where it works, what it is attached to, and how it starts.
  */
 
 /** What a session is attached to: its job. */
 export type JarvisJob =
   | { kind: 'discussion' }
   | { kind: 'setup' }
-  | { kind: 'ticket'; number: number | null }
 
 /** Every Jarvis session's tools: the same rights for every job. */
 export const JARVIS_TOOLS = 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQuestion'
@@ -21,15 +18,6 @@ export const JARVIS_TOOLS = 'Read,Grep,Glob,Write,Edit,Bash,Agent,Skill,AskUserQ
 /** What this session is here for, in a few lines: its folder, what it's attached to, its skill. */
 function jobLines(job: JarvisJob): string[] {
   switch (job.kind) {
-    case 'ticket':
-      return [
-        `This session carries ticket${job.number ? ` n°${job.number}` : ''} end to end, in its own folder and branch.`,
-        'Your method: the jarvis:ticket skill. Load it after the map, again on every message from the person, and follow it.',
-        'Nobody chains the steps for you: you decide where the ticket goes.',
-        'Send every subagent as its phase\'s type — jarvis-plan, jarvis-code, jarvis-review (review, foundation update),',
-        'jarvis-demo (scenario, demo): their model and effort are set in Jarvis. Never a model of your own choosing.',
-        "Write in the ticket in the ticket's language.",
-      ]
     case 'setup':
       return [
         "This session sets the project up with the person: an interview, then its foundation (.jarvis/ and AGENTS.md),",
@@ -40,7 +28,7 @@ function jobLines(job: JarvisJob): string[] {
     case 'discussion':
       return [
         "This session is attached to nothing: a free conversation, in the project's own folder (the person's",
-        'copy of the repo). When they ask, you do it — edit files, commit, pull, run commands. Here or a ticket: the map says.',
+        'copy of the repo). When they ask, you do it — edit files, commit, pull, run commands. Here or a mission: the map says.',
       ]
   }
 }
@@ -70,29 +58,28 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'The person sees Jarvis\'s screens, not your terminal. To show them something, use the tool that draws it',
     '(the "atelier" server). What each shows:',
     'Talking with them:',
-    '  your messages   the conversation (a discussion\'s chat, a ticket\'s Session tab)',
+    '  your messages   the conversation, beside the mission\'s page when it carries one',
     '  ask             a question card: choices with your recommendation and their cost; `input` for a field to fill',
     '                  (a link, a name); `stacks` on options to show logos as cards. A round = several questions in one call',
     '  notify          a notification on their Mac, when long work ends or something needs them',
     '  the project memory   what you write there shows « Mémorisé » in the conversation',
-    'The tickets (they live in Jarvis, never in files nor gh issues):',
-    '  ticket_start    launch a ticket waiting on the board; ticket_write with `ticket` rewrites another one',
-    '  ticket_pr       link a PR opened by hand to a ticket: the board follows it',
-    "  project_list    Jarvis's projects",
-    'The ticket this session carries, tab by tab:',
-    '  ticket_read, ticket_write   the Ticket tab (the WHOLE ticket: a title, then sections)',
-    '  plan_write, plan_section    the Plan tab, written part by part as it is settled: the person watches it grow',
+    'A mission (a discussion the person turned into a piece of work; tickets live in Jarvis, never in files nor gh issues):',
+    '  mission_write   its map beside the conversation: title, brief, decisions, what it learned, its status',
+    '  mission_ticket  one of its tickets, by position: its text, its status and step, what it waits on',
+    '  mission_read    the mission as it stands: its tickets, their plans, what each step handed back, their PRs',
+    'Its tickets, each named by its id (`ticket`, « LAR-3 »), by you or the steps you send:',
+    '  ticket_read     its text, its plan, its last demo scenario',
+    '  plan_write, plan_section    its plan, written part by part as it is settled: the person watches it grow',
     '  plan_check      ticks a box of the plan as soon as its output is seen',
-    '  ticket_state    its column on the board and your note on its card (working, to_test, waiting, ready)',
-    '  demo_plan, demo_step, demo_summary   the Test tab: the steps the person follows, each with its screenshot',
-    '  preview         the Browser tab, on the address you give;  device   the Simulator tab, a live device',
-    '  figma_current   the design beside the ticket',
+    '  demo_plan, demo_step, demo_summary   its demo: the steps played, each with its screenshot',
+    '  ticket_pr       links a PR to it: Jarvis follows its state and CI',
     'Other screens:',
-    "  screen_open     puts a web page in front of the person, in Jarvis's browser",
+    "  preview         a web page in Jarvis's browser, beside the conversation;  device   a live simulator or emulator",
+    "  screen_open     a web page you point the person at, in Jarvis's browser",
     "  setup_open      opens the project's setup;  project_sketch   the project's panel beside the setup interview",
+    "  project_list    Jarvis's projects",
     "  secret_list, secret_request, secret_set   the project's or the studio's secrets; a request is a card asking the",
     "                  person. A secret's value never goes in a file, a ticket or a message: say where it lives.",
-    'A ticket\'s tools answer only in a session attached to one.',
     '',
     d.hasFoundation ? "The project's rules are in AGENTS.md and in .jarvis/." : '',
     '',
@@ -117,8 +104,6 @@ export function jarvisKickoff(job: JarvisJob): string {
 
 function kickoffOf(job: JarvisJob): string {
   switch (job.kind) {
-    case 'ticket':
-      return 'The ticket is ready. Load the jarvis:ticket skill and carry it.'
     case 'setup':
       return 'Load the jarvis:foundation skill and run it on this project.'
     case 'discussion':

@@ -18,8 +18,7 @@ import { PageContainer } from '@/components/design/page'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
-import { SESSION_KINDS, type Effort, type ModelChoice, type PhaseAgent, type PhaseAgents, type SessionAgents } from '../../shared/models'
-import { PHASES } from '../../shared/phases'
+import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
 
 type SectionId =
   | 'mcp'
@@ -167,54 +166,33 @@ function AppearanceSection(): React.JSX.Element {
 }
 
 /**
- * Who works with which model: the sessions Jarvis launches (a ticket's, a discussion, a release, the
- * setup), then the subagents a ticket's session sends for each phase. The models are the account's
- * own list; the effort, what each model accepts. Fable plans by default.
+ * Who works with which model: the sessions Jarvis launches (a discussion, the setup). The models are the
+ * account's own list; the effort, what each model accepts.
  */
 function AgentsSection(): React.JSX.Element {
-  const [phases, setPhases] = useState<PhaseAgents | null>(null)
   const [sessions, setSessions] = useState<SessionAgents | null>(null)
   const [models, setModels] = useState<ModelChoice[] | null>(null)
   useEffect(() => {
-    void window.atelier.phaseAgents().then(setPhases)
     void window.atelier.sessionAgents().then(setSessions)
     void window.atelier.models().then(setModels)
   }, [])
   return (
-    <>
-      <SettingsSection title={t('settings.agents.sessions')}>
-        <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.sessionsHelp')}</p>
-        <RowGroup>
-          {SESSION_KINDS.map((k) => (
-            <SettingsRow key={k} label={t(`settings.agents.session.${k}.label`)} description={t(`settings.agents.session.${k}.help`)}>
-              {sessions && (
-                <AgentChoice
-                  agent={sessions[k]}
-                  models={models}
-                  onChange={(a) => void window.atelier.setSessionAgents({ [k]: a }).then(setSessions)}
-                />
-              )}
-            </SettingsRow>
-          ))}
-        </RowGroup>
-      </SettingsSection>
-      <SettingsSection title={t('settings.agents.phases')}>
-        <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.phasesHelp')}</p>
-        <RowGroup>
-          {PHASES.map((p) => (
-            <SettingsRow key={p.step} label={p.label} description={t(`settings.agents.phase.${p.step}`)}>
-              {phases && (
-                <AgentChoice
-                  agent={phases[p.step]}
-                  models={models}
-                  onChange={(a) => void window.atelier.setPhaseAgents({ [p.step]: a }).then(setPhases)}
-                />
-              )}
-            </SettingsRow>
-          ))}
-        </RowGroup>
-      </SettingsSection>
-    </>
+    <SettingsSection title={t('settings.agents.sessions')}>
+      <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.sessionsHelp')}</p>
+      <RowGroup>
+        {SESSION_KINDS.map((k) => (
+          <SettingsRow key={k} label={t(`settings.agents.session.${k}.label`)} description={t(`settings.agents.session.${k}.help`)}>
+            {sessions && (
+              <AgentChoice
+                agent={sessions[k]}
+                models={models}
+                onChange={(a) => void window.atelier.setSessionAgents({ [k]: a }).then(setSessions)}
+              />
+            )}
+          </SettingsRow>
+        ))}
+      </RowGroup>
+    </SettingsSection>
   )
 }
 
@@ -224,9 +202,9 @@ function AgentChoice({
   models,
   onChange,
 }: {
-  agent: PhaseAgent
+  agent: SessionAgent
   models: ModelChoice[] | null
-  onChange: (a: PhaseAgent) => void
+  onChange: (a: SessionAgent) => void
 }): React.JSX.Element {
   const model = models?.find((m) => m.value === agent.model)
   const efforts = model?.efforts ?? []

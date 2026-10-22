@@ -10,18 +10,11 @@ export type HomeTicket = {
   project: string
   projectName: string
   board: BoardState
-  interrupted: boolean
-  /** where its demo stands, if it has one */
-  demo: string | null
-  prState: string
   shipped: boolean
   /** when its mission marked it shipped */
   shippedAt: string | null
   createdAt: string
   lifeNote: string
-  alive: boolean
-  /** the subagents working for its live session */
-  subagents: number
   /** tokens it went through, its subagents' included, and theirs alone */
   tokens: number
   subagentTokens: number

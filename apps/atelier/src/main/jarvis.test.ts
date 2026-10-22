@@ -4,7 +4,6 @@ import { jarvisKickoff, jarvisRole } from './jarvis.js'
 describe('one Jarvis for every job', () => {
   it('gives every job the same tools, and its own skill', () => {
     const jobs = [
-      { job: { kind: 'ticket', number: 7 } as const, skill: 'jarvis:ticket' },
       { job: { kind: 'setup' } as const, skill: 'jarvis:foundation' },
       { job: { kind: 'discussion' } as const, skill: 'jarvis:brain' },
     ]
@@ -14,10 +13,10 @@ describe('one Jarvis for every job', () => {
       expect(r).toContain('Basta')
       expect(r).toContain(skill)
       expect(r).toContain('jarvis:brain')
-      for (const tool of ['ticket_start', 'ticket_pr', 'screen_open', 'notify', 'ticket_state', 'secret_set', 'ask']) expect(r).toContain(tool)
+      for (const tool of ['mission_write', 'mission_ticket', 'mission_read', 'ticket_read', 'plan_write', 'demo_step', 'ticket_pr', 'preview', 'device', 'screen_open', 'notify', 'secret_set', 'ask']) expect(r).toContain(tool)
       expect(r).toContain('.jarvis/guardrails.md')
     }
-    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'ticket', number: 7 }, hasFoundation: true })).toContain('n°7')
+    expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: true })).not.toMatch(/jarvis:ticket|jarvis:factory|ticket_state|ticket_start/)
   })
 
   it('without a foundation, says the project has no guardrails yet', () => {

@@ -43,7 +43,7 @@ export default function Home({
   const week = 7 * 24 * 3600_000
   const shippedWeek = d.tickets.filter((x) => x.shippedAt && now - Date.parse(x.shippedAt) < week)
   const leads = d.tickets.filter((x) => x.shippedAt).map((x) => Date.parse(x.shippedAt!) - Date.parse(x.createdAt))
-  const working = d.tickets.filter((x) => x.alive || x.board === 'inProgress').filter((x) => !x.shipped)
+  const working = d.tickets.filter((x) => x.board === 'inProgress' && !x.shipped)
   const tokens = d.tickets.reduce((n, x) => n + x.tokens, 0)
   const cost = d.tickets.reduce((n, x) => n + x.cost, 0)
 
@@ -133,7 +133,7 @@ export default function Home({
                   <Row
                     key={x.id}
                     onClick={() => onOpenTicket(x.id)}
-                    lead={<StateIcon state={x.interrupted ? 'error' : 'active'} />}
+                    lead={<StateIcon state="active" />}
                     title={x.title}
                     meta={x.lifeNote}
                     side={shortId(x.projectName, x.number)}

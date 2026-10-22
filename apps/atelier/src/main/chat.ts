@@ -32,8 +32,6 @@ export type ChatSpec = {
   /** the MCP config file Jarvis wrote for the session (`draft.mcpConfig`) */
   mcpConfigPath: string
   plugin: string | null
-  /** one subagent type per phase (shared/models.ts) */
-  agents: Record<string, { description: string; prompt: string; model: string; effort?: Effort }>
   addDirs: string[]
   env: Record<string, string>
   /** secret values never shown */
@@ -169,7 +167,6 @@ function start(key: string, c: Live): void {
       mcpServers: mcpServersOf(s.mcpConfigPath),
       strictMcpConfig: true,
       plugins: s.plugin ? [{ type: 'local', path: s.plugin }] : [],
-      agents: s.agents,
       additionalDirectories: s.addDirs,
       permissionMode: 'bypassPermissions',
       allowDangerouslySkipPermissions: true,

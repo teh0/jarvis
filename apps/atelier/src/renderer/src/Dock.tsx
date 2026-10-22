@@ -20,13 +20,16 @@ import {
   ContextMenuTrigger,
 } from '@/components/ui/context-menu'
 import { Shortcut } from '@/components/design/misc'
-import type { Pane, View } from '../../shared/layout'
 import { t } from '../../shared/i18n'
 
+/** A view of a pane: its id, as the screen that shows it names it. */
+export type View = string
+/** A pane: its tabs, in order, and the one in front. */
+export type Pane = { tabs: View[]; active: View }
+
 /**
- * A ticket's tabs and its dock, WebStorm / VS Code style.
- * The screen decides nothing here: the layout is computed in
- * `shared/layout.ts`; these components show it and report the gestures.
+ * Tabs and their dock, WebStorm / VS Code style: these components show a pane and report the
+ * gestures; the screen that holds them decides.
  * See docs/design/langage.md, « Onglets et dock ».
  */
 
