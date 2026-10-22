@@ -1502,6 +1502,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const fields = ['title', 'goal', 'status', 'decisions', 'learned'].filter((k) => typeof a[k] === 'string')
       if (a.status && !['discussion', 'running', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
       for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
+      // Each line of the note, dated the first time it appears; a line rewritten is a new entry, one gone leaves.
+      if (typeof a.decisions === 'string' || typeof a.learned === 'string') {
+        const lines = (md) => String(md ?? '').split('\n').map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)
+        const old = (() => { try { return JSON.parse(row.notes || '[]') } catch { return [] } })()
+        const next = []
+        for (const [kind, field] of [['decision', 'decisions'], ['learned', 'learned']]) {
+          const text = typeof a[field] === 'string' ? a[field] : row[field]
+          for (const l of lines(text)) next.push({ kind, text: l, at: old.find((e) => e.kind === kind && e.text === l)?.at ?? at })
+        }
+        db.prepare('update mission set notes = ? where id = ?').run(JSON.stringify(next), row.id)
+      }
       if (a.status === 'running' && !row.go_at) db.prepare('update mission set go_at = ? where id = ?').run(at, row.id)
       if (a.status === 'done' && !row.done_at) db.prepare('update mission set done_at = ? where id = ?').run(at, row.id)
       return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.`)

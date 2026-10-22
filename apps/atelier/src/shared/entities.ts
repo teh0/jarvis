@@ -34,7 +34,12 @@ export type MissionRow = {
   updated_at: string
   go_at: string | null
   done_at: string | null
+  /** JSON of NoteEntry[]: each line of the decisions and of what was learned, with when it first appeared */
+  notes?: string
 }
+
+/** One line of a mission's note, dated by Jarvis the first time its brain wrote it. */
+export type NoteEntry = { kind: 'decision' | 'learned'; text: string; at: string }
 
 /** A project declared by the user. Identity only: the rest is read back from disk. */
 export type ProjectRow = {
@@ -133,7 +138,8 @@ export type RunRow = {
   description: string
   started_at: string
   ended_at: string | null
-  outcome: '' | 'done' | 'failed' | 'asks'
+  /** stopped: its brain's session ended under it (a restart), it never handed back */
+  outcome: '' | 'done' | 'failed' | 'asks' | 'stopped'
   /** its hand-back, as it ended */
   summary: string
 }

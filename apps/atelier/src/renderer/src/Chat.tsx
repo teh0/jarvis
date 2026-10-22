@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { MessageSquare } from '@/components/design/icons'
+import { ListChecks, MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -10,9 +10,9 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
+import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionDashboard, type Ctx } from './MissionDashboard'
+import { MissionDashboard, NoteTimeline, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -118,6 +118,17 @@ export default function Chat({
   }, [d?.session])
   // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
 
+  // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),
+  // brought to the front once per visit.
+  useToolViews('mission', mission ? [{ id: 'note', name: t('mission.note'), Icon: ListChecks }] : [])
+  const noteShown = useRef(new Set<string>())
+  useEffect(() => {
+    if (!mission || noteShown.current.has(mission.id)) return
+    noteShown.current.add(mission.id)
+    tools.reveal('note')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mission?.id])
+
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
@@ -218,13 +229,21 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
           conversation
         )}
       </div>
+
+      {mission && (
+        <ToolPortal id="note">
+          <div className="h-full overflow-y-auto">
+            <NoteTimeline mission={mission} />
+          </div>
+        </ToolPortal>
+      )}
 
       {openAsk &&
         (() => {
@@ -258,8 +277,8 @@ export default function Chat({
 
 
 /** The mission's dashboard, with whether its brain's turn runs right now (its conversation's state). */
-function MissionMain({ mission, chatKey, project, ctx }: { mission: MissionView; chatKey: string; project: string; ctx: Ctx }): React.JSX.Element {
+function MissionMain({ mission, chatKey, project, ctx, asking }: { mission: MissionView; chatKey: string; project: string; ctx: Ctx; asking: boolean }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} ctx={ctx} />
+  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} />
 }

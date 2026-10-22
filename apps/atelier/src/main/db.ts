@@ -1125,6 +1125,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists idx_run_mission on run(mission, started_at);
       `),
   },
+  {
+    // A mission's note as entries (2026-10-22): each line its brain writes under its decisions or what was
+    // learned, with the moment Jarvis first saw it — a date per addition, never guessed from the text.
+    name: "a mission's note keeps when each line was added",
+    run: (d) => addColumn(d, 'mission', 'notes', "text not null default '[]'"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1329,6 +1335,11 @@ export function openRun(r: { id: string; session: string; parent: string; agent:
 export function endRun(id: string, at: string, last: string, failed = false): void {
   const status = /^\s*Status:\s*(done|failed|asks)\b/im.exec(last)?.[1] ?? (failed ? 'failed' : 'done')
   open(dbPath()).prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, status, last.slice(0, 4000), id)
+}
+
+/** Its brain's session no longer runs (Jarvis restarted, the conversation stopped): what it still had running stopped with it. */
+export function stopOrphanRuns(session: string, at: string): void {
+  open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where session = ? and ended_at is null").run(at, session)
 }
 
 /** A mission's runs, oldest first. */

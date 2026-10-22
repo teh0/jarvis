@@ -93,6 +93,7 @@ import {
   missionsOf,
   ticketsOfMission,
   runsOfMission,
+  stopOrphanRuns,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1581,6 +1582,7 @@ app.whenReady().then(() => {
     if (!p) return []
     digestDiscussion(project)
     const live = new Set(sessions.alive())
+    for (const m of missionsOf(project)) closeOrphans(m, live)
     return missionsOf(project).map((m) => ({ ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
   })
   ipcMain.handle('discussion:list', () => {
@@ -1742,6 +1744,13 @@ app.whenReady().then(() => {
    * its piece committed in the setup's folder (shared/setupChapters.ts).
    */
   /** The mission a discussion's session carries, as its brain declared it (mission_write); null for a plain discussion. */
+  /** A mission whose brain no longer runs: its agents still marked running stopped with it — their end will never come. */
+  const closeOrphans = (m: { project: string; session: string }, live = new Set(sessions.alive())): void => {
+    const p = declaredProjects().find((x) => x.path === m.project)
+    if (!p) return
+    const key = PROJECT_SESSION_KEY('discussion', p.slug)
+    if (!(live.has(key) && projectSessions.get(key) === m.session)) stopOrphanRuns(m.session, new Date().toISOString())
+  }
   /** What the discussion's hooks dropped (an agent started or ended): digested before a mission is read. */
   const digestDiscussion = (project: string): void => {
     const p = declaredProjects().find((x) => x.path === project)
@@ -1749,7 +1758,10 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
-    if (m) digestDiscussion(m.project)
+    if (m) {
+      digestDiscussion(m.project)
+      closeOrphans(m)
+    }
     return m ? { ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id) } : null
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {

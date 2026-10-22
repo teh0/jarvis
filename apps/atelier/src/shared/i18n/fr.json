@@ -1926,7 +1926,16 @@
       "shipped": "Livré"
     },
     "stepsDone": "Étapes passées",
-    "theTicket": "Le ticket"
+    "theTicket": "Le ticket",
+    "live": "En direct",
+    "brainAsks": "attend ta réponse",
+    "idle": "Rien ne tourne. Le cerveau est libre : écris-lui dans la conversation.",
+    "idleAsks": "Une question t'attend dans la conversation.",
+    "idleThinking": "Le cerveau réfléchit.",
+    "note": "Note de mission",
+    "noteDecision": "Décision",
+    "noteLearned": "Appris",
+    "yesterday": "hier"
   },
   "missions": {
     "title": "Missions",
