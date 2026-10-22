@@ -12,7 +12,7 @@ import { Prose } from '@/components/design/prose'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { StepStrip } from './MissionMap'
 import { SubagentWork, useAgentNow } from './ChatThread'
-import { cardClass } from '@/components/ui/card'
+import { cardClass, glassClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
 
@@ -121,25 +121,32 @@ export function MissionDashboard({
   const content = (v: View): React.ReactNode => {
     if (v === 'tickets')
       return (
-        <div className="h-full overflow-y-auto px-6 py-5">
-          <Intro text={t('mission.intro.tickets')} />
-          {m.goal && <p className="mb-5 max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-            {COLUMNS.map((c) => {
-              const cards = m.tickets.filter(c.has)
-              return (
-                <section key={c.id} className="flex min-w-0 flex-col gap-2">
-                  <span className="flex h-7 items-center gap-2 text-ui">
-                    <StateIcon state={c.state} size={12} />
-                    <span className="text-foreground/85">{t(`mission.column.${c.id}`)}</span>
-                    <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
-                  </span>
-                  {cards.map((x) => (
-                    <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
-                  ))}
-                </section>
-              )
-            })}
+        <div className="flex h-full min-h-0 flex-col">
+          <div className="shrink-0 px-4 pt-3 pb-2">
+            <Intro text={t('mission.intro.tickets')} />
+            {m.goal && <p className="max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
+          </div>
+          {/* The board's own columns (Tickets.tsx): full height, each on its glass, its state and its count on
+              top — the columns read as columns (Theo, 2026-10-22: « reprends ce composant de board »). */}
+          <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
+            <div className="flex min-h-full w-max gap-2">
+              {COLUMNS.map((c) => {
+                const cards = m.tickets.filter(c.has)
+                return (
+                  <section key={c.id} className={cn('flex w-[280px] shrink-0 flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
+                    <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
+                      <StateLabel state={c.state} label={t(`mission.column.${c.id}`)} large ink />
+                      <span className="font-mono text-note text-muted-foreground">{cards.length}</span>
+                    </div>
+                    <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
+                      {cards.map((x) => (
+                        <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
+                      ))}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
           </div>
         </div>
       )
