@@ -207,20 +207,6 @@ const missionTicketOf = (ref) => {
   return t && m && t.mission === m.id ? t : null
 }
 
-/**
- * A factory ticket plays its own AI demo (skills/ticket, « When the factory carries it »): nobody is
- * there to start it, so its first reported step starts the attempt waiting to be tested.
- */
-const factoryDemo = () => {
-  if (PHASE !== 'ticket' || db.prepare('select origin from ticket where id = ?').get(TICKET)?.origin !== 'factory') return null
-  const d = db.prepare("select * from demo where ticket = ? and state = 'toTest' order by id desc limit 1").get(TICKET)
-  if (!d) return null
-  // One AI demo at a time (main/demo.ts): two would fight over the simulator.
-  if (db.prepare("select id from demo where state = 'running'").get()) return 'busy'
-  db.prepare("update demo set state = 'running', started_at = ?, session = ? where id = ?").run(now(), SESSION ?? '', d.id)
-  return runningDemo()
-}
-
 const textResult = (s, isError = false) => ({ content: [{ type: 'text', text: s }], isError })
 
 /**
@@ -558,7 +544,7 @@ const TOOLS = [
         wait: {
           type: 'boolean',
           description:
-            "false: the card stays for the person and you go on; their answer comes back to you later as a message — for a session that must not stop, like the factory's. Otherwise you wait.",
+            "false: the card stays for the person and you go on; their answer comes back to you later as a message — for a session that must not stop. Otherwise you wait.",
         },
       },
       required: ['questions'],
@@ -617,7 +603,7 @@ const TOOLS = [
   {
     name: 'ticket_create',
     description:
-      "Create a ticket on Jarvis's board when the person asks, or when the factory's site manager writes the next ticket — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
+      "Create a ticket on Jarvis's board when the person asks — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -644,11 +630,11 @@ const TOOLS = [
   {
     name: 'ticket_start',
     description:
-      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks, or when the factory's site manager starts the next ticket. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
+      "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
     inputSchema: {
       type: 'object',
       properties: {
-        message: { type: 'string', description: "what its session is told when it already ran: why it's sent back, and what to do (the factory's site manager)" }, ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
+        message: { type: 'string', description: "what its session is told when it already ran: why it's sent back, and what to do" }, ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
       required: ['ticket'],
       additionalProperties: false,
     },
@@ -1219,8 +1205,8 @@ const server = new Server(
   { capabilities: { tools: {} } },
 )
 
-/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release, the
-   setup and the factory get the same tools; the skill it follows makes the job. What it is attached to — a
+/* One Jarvis, whatever it's asked (Theo, 2026-10-13): a discussion, a ticket, a release and the
+   setup get the same tools; the skill it follows makes the job. What it is attached to — a
    ticket, a release, or nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
@@ -1233,7 +1219,6 @@ const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
   discussion: JARVIS_TOOLS,
   setup: JARVIS_TOOLS,
-  factory: JARVIS_TOOLS,
   ticket: JARVIS_TOOLS,
   release: JARVIS_TOOLS,
 }
@@ -1279,10 +1264,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       /* The type first: the session's instructions depend on it (a bug is
          decided alone, a feature keeps the interview). */
       const type = readTicket()?.type ?? 'feature'
-      // A factory ticket: nobody answers its questions, the site manager reads what it hands off.
-      const factory = readTicket()?.origin === 'factory' ? '\nCarried by the factory: the person is away. The site manager reads your hand-off.' : ''
       return textResult(
-        `Ticket type: ${type}${factory}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
+        `Ticket type: ${type}\n\n${renderTicket() || '(the ticket is empty)'}${attachments()}${designs()}`,
       )
     }
 
@@ -1788,7 +1771,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const mt = missionTicketOf(a.ticket)
       // A mission's step lands on the ticket's latest attempt, running or not: whatever closed it (a turn's end, a
       // restart), the agent that played the step can still write it down (the ticket session's demo couldn't).
-      const d = mt ? (runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)) : (runningDemo() ?? factoryDemo())
+      const d = mt ? (runningDemo(mt.id) ?? db.prepare('select * from demo where ticket = ? order by id desc limit 1').get(mt.id)) : runningDemo()
       if (d === 'busy')
         return textResult("Another ticket's AI demo holds the simulator. Wait a few minutes (Bash sleep), then report this step again.", true)
       if (!d) return textResult('No demo running for this ticket.', true)
@@ -2103,12 +2086,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         shown.push(`![](atelier://image/${id}/${encodeURIComponent(name)})`)
       }
       const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
-      // Written by the factory's site manager: its own, Jarvis wakes it each time the ticket moves.
-      const origin = PHASE === 'factory' ? 'factory' : ''
       db.prepare(
         `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin, blocked_by)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, ?, ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody, origin, blockers.map((b) => b.id).join(','))
+         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, '', ?)`,
+      ).run(id, home, project.slug, type, title, at, at, home, fullBody, blockers.map((b) => b.id).join(','))
       const waits = waitingOn(db.prepare('select * from ticket where id = ?').get(id))
       if (a.start === true && waits.length === 0)
         db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(

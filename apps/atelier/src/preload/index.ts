@@ -21,32 +21,6 @@ import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
 
 
-/** A project on the Usine page: its factory's state, what it cost, its map and its tickets (main/factory.ts). */
-export type FactoryView = {
-  path: string
-  name: string
-  /** '' stopped, 'on' running, 'paused' */
-  state: '' | 'on' | 'paused'
-  /** why it paused: 'budget', or '' when the person paused it */
-  reason: string
-  /** USD, as the API would bill */
-  budget: number
-  cost: number
-  /** its foundation exists: it can enter the factory */
-  canStart: boolean
-  /** `.jarvis/factory.md`, as the skill writes it; '' before */
-  map: string
-  /** the site manager's chat: its key, its drafts' folder, its session (the running one, else the last) */
-  key: string
-  folder: string
-  session: string
-  /** the site manager's session runs, and works right now */
-  alive: boolean
-  busy: boolean
-  tickets: TicketRow[]
-  /** what the site manager asked the person without waiting */
-  asks: Ask[]
-}
 
 /** What the atelier sees of a ticket's folder: its pending questions. */
 type Draft = { asks: Ask[] }
@@ -201,7 +175,7 @@ const atelier = {
   /** A project's own session — the free discussion or the setup: open it (or get the running one), read it, stop it. */
   startProjectSession: (
     project: string,
-    kind: 'discussion' | 'setup' | 'factory',
+    kind: 'discussion' | 'setup',
     revision = false,
     /** the discussion's message, from the chat */
     message = '',
@@ -236,7 +210,7 @@ const atelier = {
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
   projectSession: (
     project: string,
-    kind: 'discussion' | 'setup' | 'factory',
+    kind: 'discussion' | 'setup',
   ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' } | null> =>
     ipcRenderer.invoke('projectSession:read', project, kind),
   /** Jarvis in the chat (main/chat.ts): its conversation so far, a message, stop, and each record live. */
@@ -281,17 +255,8 @@ const atelier = {
   /** Move a discussion between the chat and the terminal: the same conversation goes on. */
   discussionMode: (project: string, mode: 'chat' | 'terminal'): Promise<{ ok: boolean; reason: string; key: string }> =>
     ipcRenderer.invoke('discussion:mode', project, mode),
-  stopProjectSession: (project: string, kind: 'discussion' | 'setup' | 'factory'): Promise<void> =>
+  stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
     ipcRenderer.invoke('projectSession:stop', project, kind),
-  /** The factory: every project's, and its gestures — start, pause, resume, stop, its budget. */
-  factory: {
-    list: (): Promise<FactoryView[]> => ipcRenderer.invoke('factory:list'),
-    start: (project: string): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('factory:start', project),
-    pause: (project: string): Promise<void> => ipcRenderer.invoke('factory:pause', project),
-    resume: (project: string): Promise<{ ok: boolean; reason: string; key: string }> => ipcRenderer.invoke('factory:resume', project),
-    stop: (project: string): Promise<void> => ipcRenderer.invoke('factory:stop', project),
-    budget: (project: string, usd: number): Promise<void> => ipcRenderer.invoke('factory:budget', project, usd),
-  },
   /** The tunnel that brings a project in: the repositories on this Mac, then the project made. */
   tunnel: {
     repos: (): Promise<{ path: string; name: string; touchedAt: number; inJarvis: string | null }[]> => ipcRenderer.invoke('tunnel:repos'),

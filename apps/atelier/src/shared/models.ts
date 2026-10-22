@@ -79,8 +79,8 @@ export function agentDefinitions(a: PhaseAgents): Record<string, { description: 
   )
 }
 
-/** The sessions Jarvis launches itself, each its own model: the one that carries a ticket, a discussion, a release, the setup, the factory. */
-export const SESSION_KINDS = ['ticket', 'discussion', 'release', 'setup', 'factory'] as const
+/** The sessions Jarvis launches itself, each its own model: the one that carries a ticket, a discussion, a release, the setup. */
+export const SESSION_KINDS = ['ticket', 'discussion', 'release', 'setup'] as const
 export type SessionKind = (typeof SESSION_KINDS)[number]
 export type SessionAgents = Record<SessionKind, PhaseAgent>
 
@@ -90,7 +90,6 @@ export const DEFAULT_SESSION_AGENTS: SessionAgents = {
   discussion: { model: 'opus', effort: '' },
   release: { model: 'opus', effort: '' },
   setup: { model: 'opus', effort: '' },
-  factory: { model: 'opus', effort: '' },
 }
 
 /** The stored setting, with the defaults for what it doesn't say. */

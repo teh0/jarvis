@@ -846,8 +846,8 @@ export default function Shade({
  * Jarvis behind the whole frame (Theo, 2026-10-18: « on ne peut pas l'afficher aussi sur les
  * drawers ? »): ONE terrain under the screen and the tool area together, so it shows faintly behind
  * the side panels too, through their glass — never one per column. A screen says what it lives on
- * (`useFrameShade`); the frame draws it. A screen opened over another (a ticket, a setup, a project's
- * factory) is a `ShadeLayer`: only the top one is seen and only its signals count.
+ * (`useFrameShade`); the frame draws it. A screen opened over another (a ticket, a setup) is a
+ * `ShadeLayer`: only the top one is seen and only its signals count.
  */
 /** A wave across the terrain: its id (once), its colour (a state's). */
 export type Ripple = { id: string; tone: 'actif' | 'succes' | 'attention' | 'neutre' }

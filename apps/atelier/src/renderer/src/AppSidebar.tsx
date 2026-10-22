@@ -36,7 +36,6 @@ export type Page =
   | 'missions'
   | 'tickets'
   | 'releases'
-  | 'factory'
   | 'foundation'
   | 'memory'
   | 'figma'

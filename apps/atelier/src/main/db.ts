@@ -1848,41 +1848,6 @@ export function setLife(id: string, state: string, note: string): void {
   open(dbPath()).prepare('update ticket set life_state = ?, life_note = ?, life_at = ? where id = ?').run(state, note, new Date().toISOString(), id)
 }
 
-// ── The factory ─────────────────────────────────────────────────────────────
-
-/** A project's factory: '' stopped, 'on' running, 'paused' (its reason: 'budget', or the person). */
-export type FactoryRow = { path: string; slug: string; name: string; factory: '' | 'on' | 'paused'; factory_reason: string; factory_budget: number }
-
-export function factoryProjects(): FactoryRow[] {
-  return open(dbPath()).prepare('select path, slug, name, factory, factory_reason, factory_budget from project order by name').all() as FactoryRow[]
-}
-
-export function setFactory(project: string, state: '' | 'on' | 'paused', reason = ''): void {
-  open(dbPath()).prepare('update project set factory = ?, factory_reason = ? where path = ?').run(state, reason, project)
-}
-
-export function setFactoryBudget(project: string, usd: number): void {
-  open(dbPath()).prepare('update project set factory_budget = ? where path = ?').run(usd, project)
-}
-
-/** The tickets the project's site manager wrote, by number. */
-export function factoryTickets(project: string): TicketRow[] {
-  return withPrs(open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as unknown as Omit<TicketRow, 'prs'>[])
-}
-
-/** The site manager was told of this move: the next wake leaves it out. */
-export function markFactorySeen(id: string, lifeAt: string): void {
-  open(dbPath()).prepare('update ticket set origin_seen = ? where id = ?').run(lifeAt, id)
-}
-
-export function recordFactorySession(session: string, project: string): void {
-  open(dbPath()).prepare('insert or ignore into factory_session (session, project, started_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
-}
-
-export function factorySessions(project: string): string[] {
-  return (open(dbPath()).prepare('select session from factory_session where project = ? order by started_at').all(project) as { session: string }[]).map((r) => r.session)
-}
-
 /** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */
 export function takePendingSecrets(): { scope: 'project' | 'studio'; project: string; name: string; value: string }[] {
   const d = open(dbPath())

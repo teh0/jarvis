@@ -7,7 +7,6 @@ describe('one Jarvis for every job', () => {
       { job: { kind: 'ticket', number: 7 } as const, skill: 'jarvis:ticket' },
       { job: { kind: 'release', id: 2 } as const, skill: 'jarvis:release' },
       { job: { kind: 'setup' } as const, skill: 'jarvis:foundation' },
-      { job: { kind: 'factory' } as const, skill: 'jarvis:factory' },
       { job: { kind: 'discussion' } as const, skill: 'jarvis:brain' },
     ]
     for (const { job, skill } of jobs) {
@@ -29,7 +28,6 @@ describe('one Jarvis for every job', () => {
   it('starts each job on its skill; a discussion waits for the person', () => {
     expect(jarvisKickoff({ kind: 'release', id: 3 }, 'Basta')).toContain('jarvis:release')
     expect(jarvisKickoff({ kind: 'setup' }, 'Basta')).toContain('jarvis:foundation')
-    expect(jarvisKickoff({ kind: 'factory' }, 'Basta')).toContain('jarvis:factory')
     expect(jarvisKickoff({ kind: 'discussion' }, 'Basta')).toBe('')
   })
 })

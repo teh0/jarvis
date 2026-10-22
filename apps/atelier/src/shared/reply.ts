@@ -1,7 +1,7 @@
 /**
  * A round of questions answered, as the session receives it: « header — question », then « Réponse : … », each
  * question blank-line apart. One format, written here and read here — the screens (a discussion, a ticket, a setup)
- * and main (the factory) all go through it, never a regex of their own.
+ * all go through it, never a regex of their own.
  */
 export type AskedQuestion = { header?: string; question: string }
 

@@ -11,7 +11,6 @@ import Missions from './Missions'
 import Home from './Home'
 import Footer from './Footer'
 import { Releases } from './Release'
-import Factory from './Factory'
 import { PageContainer } from '@/components/design/page'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -302,8 +301,6 @@ export default function App(): React.JSX.Element {
     setPage('tickets')
     setCapture({ id: t.id, type: t.type, project: t.project, session: t.session || undefined, phase: t.phase, view })
   }
-  // The Usine page, on a project's block: what waits on you there is at its top.
-  const [factoryFocus, setFactoryFocus] = useState<string | null>(null)
   // The small creation dialog. The ticket doesn't exist yet at this point.
   const [creatingTicket, setCreatingTicket] = useState(false)
   // The command palette, ⌘K.
@@ -498,8 +495,6 @@ export default function App(): React.JSX.Element {
                 // An open ticket sits ON TOP of the page: going back to it
                 // closes the ticket, otherwise the click does nothing visible.
                 setCapture(null)
-                // The Usine from the rail: its overview, not the project « À toi » last opened.
-                if (p === 'factory') setFactoryFocus(null)
                 setPage(p)
               }}
               badges={{}}
@@ -548,7 +543,6 @@ export default function App(): React.JSX.Element {
               <Releases projects={projects ?? []} onOpenTicket={openTicket} />
             </PageContainer>
           )}
-          {page === 'factory' && <Factory projects={projects ?? []} onOpenTicket={openTicket} focus={factoryFocus} />}
           {page === 'budget' && (
             <PageContainer>
               <Budget />
@@ -579,10 +573,6 @@ export default function App(): React.JSX.Element {
                 })
               }
               onOpenReleases={() => setPage('releases')}
-              onOpenFactory={(project) => {
-                setFactoryFocus(project)
-                setPage('factory')
-              }}
               onNewTicket={() => {
                 setPage('tickets')
                 setCreatingTicket(true)
@@ -684,7 +674,6 @@ export default function App(): React.JSX.Element {
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
           if (s.kind === 'release') return setPage('releases')
-          if (s.kind === 'factory') return setPage('factory')
           if (s.kind === 'setup') {
             const p = (projects ?? []).find((x) => x.path === s.target)
             if (p) setSettingUp(p)

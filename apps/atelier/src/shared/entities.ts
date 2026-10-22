@@ -86,10 +86,6 @@ export type TicketRow = {
   /** the parts to launch to test it, comma-separated, from .jarvis/jarvis.yaml */
   life_parts?: string
   life_at?: string | null
-  /** 'factory': written by the project's site manager, which Jarvis wakes each time it moves */
-  origin?: '' | 'factory'
-  /** the last `life_at` the site manager was told of */
-  origin_seen?: string
   /** the tickets it waits on, by id, comma-separated: it starts once their PR is merged */
   blocked_by?: string
   /** what the release must know, left by its session (ticket_state): read by the release, shown on the ticket */
