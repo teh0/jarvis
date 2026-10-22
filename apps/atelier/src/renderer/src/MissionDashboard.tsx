@@ -4,7 +4,7 @@ import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type Ticke
 import { Inline } from './AskView'
 import { Bot, Columns2, FileText, GitBranch, ListTodo, Rows3 } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import { activatePane, closeView, openView, openViews, placeView, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
+import { activatePane, closeView, openView, openViews, placeView, pruneViews, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
@@ -73,13 +73,30 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
  * other — a tab dragged to an edge, or its menu. The ticket page's own tab panes (Dock.tsx, layout.ts).
  * Each view opens on one line that says what it is for, for whoever discovers it.
  */
-export function MissionDashboard({ mission: m, working, asking = false, ctx }: { mission: MissionView; working: boolean; asking?: boolean; ctx: Ctx }): React.JSX.Element {
+export function MissionDashboard({
+  mission: m,
+  working,
+  asking = false,
+  ctx,
+  opened = null,
+  onOpenTicket,
+}: {
+  mission: MissionView
+  working: boolean
+  asking?: boolean
+  ctx: Ctx
+  /** the ticket shown in the side panel */
+  opened?: string | null
+  /** a ticket opens beside, in the side panel (Theo, 2026-10-22: « comme sur Notion ») */
+  onOpenTicket: (id: string) => void
+}): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const key = `atelier.missionLayout.${m.id}`
   const [d, setD] = useState<Layout>(() => {
     try {
       const saved = localStorage.getItem(key)
-      if (saved) return readLayout(saved)
+      // Tickets open beside now, in the side panel: a layout saved with ticket tabs keeps its two views.
+      if (saved) return pruneViews(readLayout(saved), (v) => v === 'tickets' || v === 'live')
     } catch {
       /* private window: the default */
     }
@@ -100,8 +117,7 @@ export function MissionDashboard({ mission: m, working, asking = false, ctx }: {
     if (v === 'live') return { id: v, name: t('mission.tab.live'), Icon: Bot, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
     return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
-  const all: ViewDef[] = [def('tickets'), def('live'), ...m.tickets.map((x) => def(`ticket:${x.id}`))]
-  const openTicket = (id: string): void => setD((x) => openView(x, `ticket:${id}`))
+  const all: ViewDef[] = [def('tickets'), def('live')]
   const content = (v: View): React.ReactNode => {
     if (v === 'tickets')
       return (
@@ -119,7 +135,7 @@ export function MissionDashboard({ mission: m, working, asking = false, ctx }: {
                     <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
                   </span>
                   {cards.map((x) => (
-                    <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => openTicket(x.id)} />
+                    <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
                   ))}
                 </section>
               )
@@ -128,8 +144,7 @@ export function MissionDashboard({ mission: m, working, asking = false, ctx }: {
         </div>
       )
     if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />
-    const x = ticketOf(v)
-    return x ? <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} /> : null
+    return null
   }
   const menu = (v: View): MenuEntry[][] => [
     [
@@ -173,6 +188,13 @@ export function MissionDashboard({ mission: m, working, asking = false, ctx }: {
       </ResizablePanel>
     </ResizablePanelGroup>
   )
+}
+
+/** A ticket in the side panel, opened from the board: where it stands, its agents at work, its steps, its text. */
+export function TicketPanel({ mission: m, ticketId, ctx }: { mission: MissionView; ticketId: string; ctx: Ctx }): React.JSX.Element | null {
+  const now = useNow(m.runs.some((r) => !r.ended_at))
+  const x = m.tickets.find((y) => y.id === ticketId)
+  return x ? <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} /> : null
 }
 
 /** The line a view opens on: what it is for, for whoever discovers it. */
@@ -283,40 +305,42 @@ const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: Stat
 ]
 
 /** A ticket's card (the board's glass): its id, its title, its steps; while an agent works on it, what it does right now; what it waits on you for. */
-function Card({ ticket: x, runs, now, ctx, onOpen }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void }): React.JSX.Element {
+function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean }): React.JSX.Element {
   const active = runs.filter((r) => !r.ended_at).at(-1)
   const dropped = x.status === 'dropped'
+  // Every card the same height, the same three lines (Theo, 2026-10-22: « elles doivent avoir la même hauteur
+  // toujours ») — what it is, its title on two lines kept, and where it stands, a line always there.
+  const where = x.status === 'shipped' ? t('mission.ticketStatus.shipped') : dropped ? t('mission.ticketStatus.dropped') : x.detail === 'rough' && x.status === 'upcoming' ? t('mission.rough') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
   return (
     <button
       type="button"
       onClick={onOpen}
       className={cn(
         cardClass,
-        'flex min-w-0 flex-col gap-2.5 px-3 py-2.5 text-left outline-none hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50',
+        'flex h-[118px] min-w-0 flex-col px-3 pt-2.5 text-left outline-none hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50',
         active && 'pouls-interne',
         x.status === 'waiting' && 'border-etat-attention/45 dark:border-etat-attention/45',
+        open && 'border-foreground/40 dark:border-foreground/40',
       )}
     >
-      <span className="flex h-5 items-center gap-2">
+      <span className="flex h-5 shrink-0 items-center gap-2">
         <Ident>{shortId(ctx.projectName, x.number)}</Ident>
         <TicketTypeLabel type={x.type} />
         <span className="flex-1" />
-        {x.detail === 'rough' && x.status === 'upcoming' && <span className="text-note text-muted-foreground">{t('mission.rough')}</span>}
+        <span className="font-mono text-note text-muted-foreground">{where}</span>
       </span>
-      <span className={cn('line-clamp-2 text-ui leading-[18px]', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
-      <span className="flex items-center gap-2">
+      <span className={cn('mt-1.5 line-clamp-2 h-9 shrink-0 text-ui leading-[18px]', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
+      <span className="mt-auto flex h-9 shrink-0 items-center gap-2.5 border-t border-white/[0.07]">
         <StepStrip ticket={x} />
-        {x.step && !dropped && x.status !== 'upcoming' && (
-          <span className="text-note text-muted-foreground">{x.status === 'shipped' ? t('mission.ticketStatus.shipped') : t(`mission.step.${x.step}`)}</span>
-        )}
+        {active ? (
+          <LiveLine run={active} now={now} ctx={ctx} />
+        ) : x.status === 'waiting' ? (
+          <span className="flex min-w-0 flex-1 items-center gap-2 text-note">
+            <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
+            {x.wait_text && <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>}
+          </span>
+        ) : null}
       </span>
-      {active && <LiveLine run={active} now={now} ctx={ctx} />}
-      {x.status === 'waiting' && (
-        <span className="flex flex-col gap-0.5">
-          <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
-          {x.wait_text && <span className="line-clamp-2 text-note text-muted-foreground">{x.wait_text}</span>}
-        </span>
-      )}
     </button>
   )
 }
@@ -325,8 +349,7 @@ function Card({ ticket: x, runs, now, ctx, onOpen }: { ticket: TicketRow; runs: 
 function LiveLine({ run, now, ctx }: { run: RunRow; now: number; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   return (
-    <span className="flex min-w-0 items-center gap-2 border-t border-white/[0.07] pt-2 text-note">
-      <StateIcon state="active" size={10} className="shrink-0" />
+    <span className="flex min-w-0 flex-1 items-center gap-2 text-note">
       <span className="min-w-0 flex-1 truncate text-foreground/80">{doing.text || run.description || run.agent}</span>
       <span className="shrink-0 font-mono text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
     </span>

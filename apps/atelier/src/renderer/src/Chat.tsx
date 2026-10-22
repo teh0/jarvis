@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ListChecks, MessageSquare } from '@/components/design/icons'
+import { FileText, ListChecks, MessageSquare } from '@/components/design/icons'
+import { shortId } from '../../shared/format'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -12,7 +13,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionBar, MissionDashboard, NoteTimeline, type Ctx } from './MissionDashboard'
+import { MissionBar, MissionDashboard, NoteTimeline, TicketPanel, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -120,7 +121,19 @@ export default function Chat({
 
   // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),
   // brought to the front once per visit.
-  useToolViews('mission', mission ? [{ id: 'note', name: t('mission.note'), Icon: ListChecks }] : [])
+  // A ticket opened from the board: beside, in the side panel, the board still in sight (Theo, 2026-10-22:
+  // « un pane à droite comme sur Notion »).
+  const [openTicket, setOpenTicket] = useState<string | null>(null)
+  useEffect(() => setOpenTicket(null), [mission?.id])
+  const openedTicket = mission?.tickets.find((x) => x.id === openTicket) ?? null
+  useToolViews('mission', mission ? [
+    ...(openedTicket ? [{ id: 'ticket', name: `${shortId(project?.name ?? '', openedTicket.number)} ${openedTicket.title}`, Icon: FileText }] : []),
+    { id: 'note', name: t('mission.note'), Icon: ListChecks },
+  ] : [])
+  useEffect(() => {
+    if (openTicket) tools.reveal('ticket')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTicket])
   const noteShown = useRef(new Set<string>())
   useEffect(() => {
     if (!mission || noteShown.current.has(mission.id)) return
@@ -236,7 +249,7 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
@@ -244,6 +257,11 @@ export default function Chat({
         )}
       </div>
 
+      {mission && d && openedTicket && (
+        <ToolPortal id="ticket">
+          <TicketPanel mission={mission} ticketId={openedTicket.id} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+        </ToolPortal>
+      )}
       {mission && (
         <ToolPortal id="note">
           <div className="h-full overflow-y-auto">
@@ -284,8 +302,24 @@ export default function Chat({
 
 
 /** The mission's dashboard, with whether its brain's turn runs right now (its conversation's state). */
-function MissionMain({ mission, chatKey, project, ctx, asking }: { mission: MissionView; chatKey: string; project: string; ctx: Ctx; asking: boolean }): React.JSX.Element {
+function MissionMain({
+  mission,
+  chatKey,
+  project,
+  ctx,
+  asking,
+  opened,
+  onOpenTicket,
+}: {
+  mission: MissionView
+  chatKey: string
+  project: string
+  ctx: Ctx
+  asking: boolean
+  opened: string | null
+  onOpenTicket: (id: string) => void
+}): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} />
+  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} />
 }
