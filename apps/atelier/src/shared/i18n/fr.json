@@ -1929,7 +1929,8 @@
       "waiting": "T'attend",
       "shipped": "Livré"
     },
-    "stepsDone": "Étapes passées",
+    "stepsDone": "Ses étapes",
+    "watchLive": "Voir en direct →",
     "theTicket": "Le ticket",
     "live": "En direct",
     "brainAsks": "attend ta réponse",

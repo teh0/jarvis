@@ -21,7 +21,7 @@ import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
-export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void }
+export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void; /** an agent's work, live in the Flux */ showAgent?: (run: string) => void }
 
 /**
  * A mission's page (Theo, 2026-10-22: « un vrai dashboard de mission »): where it stands, at a glance —
@@ -688,21 +688,25 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
               )}
             </header>
             <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-6">
-              {active.map((r) => (
-                <section key={r.id} className="flex flex-col gap-3">
-                  <span className="flex items-center gap-2 text-ui">
-                    <StateIcon state="active" size={12} />
-                    <span className="font-medium">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
-                    <span className="font-mono text-note text-muted-foreground">{r.agent}</span>
-                    <span className="flex-1" />
-                    <span className="font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
-                  </span>
-                  <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running onOpenInside={ctx.openInside} />
-                </section>
-              ))}
-              {done.length > 0 && (
+              {/* The ticket first (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »):
+                  its text, then its steps one line each — an agent's work is watched in the Flux, not here. */}
+              {x.body?.trim() && <Prose text={x.body} />}
+              {(active.length > 0 || done.length > 0) && (
                 <section className="flex flex-col gap-1">
                   <span className="mb-1 text-note text-muted-foreground">{t('mission.stepsDone')}</span>
+                  {active.map((r) => (
+                    <div key={r.id} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 px-2 text-ui">
+                      <StateIcon state="active" size={12} className="shrink-0" />
+                      <span className="shrink-0">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
+                      <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
+                      <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
+                      {ctx.showAgent && (
+                        <button type="button" onClick={() => ctx.showAgent?.(r.id)} className="shrink-0 text-note text-[var(--texte-lecture)] hover:text-foreground">
+                          {t('mission.watchLive')}
+                        </button>
+                      )}
+                    </div>
+                  ))}
                   {done.map((r) => (
                     <DoneStep key={r.id} run={r} ctx={ctx} />
                   ))}
