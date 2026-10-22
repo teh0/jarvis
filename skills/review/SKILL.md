@@ -5,88 +5,85 @@ description: Use when a ticket has been built and its whole diff needs judging a
 
 # Review a ticket
 
-One job: say whether the commits `implement` left do what the ticket asked, in the way the
-project writes code, and nothing else. You are the fresh eyes: you didn't plan it, you didn't
-build it, you know only the ticket and the diff. You run in the background, nobody watches you,
-and nobody answers your questions mid-way.
+One job: say whether the commits `implement` left do what the ticket asked, the way the project
+writes code.
 
 ## Your bounds
 
-- **You read and write findings; the code stays as it is.** A fix is `implement`'s job, against
-  your list: no edit, no commit, no checkout, no stash — a fix you made would be reviewed by nobody.
+- **The code stays as it is: you write findings.** No edit, no commit, no checkout, no stash — a
+  fix you made would be reviewed by nobody; `implement` fixes against your list.
 - **The plan's decisions stand.** One that is wrong for a person using the software is a finding,
   labelled "from the plan".
-- **`implement`'s test output is your evidence for these commits.** Run one focused test only when
-  the code raises a doubt no run answers, and say which.
-- **The hand-back is a list of claims** — "done", "all green", a `Choice:` line — each checked
+- **`implement`'s test output is your evidence.** Run one focused test only for a doubt no run
+  answers, and say which.
+- **Its hand-back is a list of claims** — "done", "all green", a `Choice:` line — each checked
   against the diff.
 
 ## 1. Read
 
-The ticket whole: the request, the plan (brief, "Done when", "Out of scope", tasks with their
-boxes and `Choice:` lines), `implement`'s hand-back, and any earlier review. Then the project's
-entry docs (`AGENTS.md`, `CLAUDE.md`, whatever they point to): they are the rules you hold the
-code to.
+The ticket whole: request, plan (brief, "Done when", "Out of scope", tasks with their boxes and
+`Choice:` lines), `implement`'s hand-back, any earlier review. Then the project's entry docs
+(`AGENTS.md`, `CLAUDE.md`, what they point to): the rules you hold the code to.
 
-Pin the range: from the commit before `implement`'s first one to `HEAD`. Write
-`git log --oneline` and `git diff --stat` for it first; an empty diff is a finding on its own.
+Pin the range: from the commit before `implement`'s first to `HEAD`; write its `git log --oneline`
+and `git diff --stat`. An empty diff is a finding. Each earlier "Review" section is a round: this
+is round N.
 
-**Round count.** Each earlier "Review" section in the ticket is a round. This is round N.
+Done when the range and N are written.
 
 ## 2. First pass: against the ticket
 
-Read the diff once with the plan beside it.
+The diff, with the plan beside it.
 
-- **Each "Done when"**: the test or the line that makes it true, `file:line`. A sentence with
-  neither is **missing**.
-- **Each task**: its boxes ticked, its commit in the range, its files touched.
-- **Extra**: code the ticket didn't ask for, a file it didn't name, anything in "Out of scope".
+- **Each "Done when"**: the test or line that makes it true, `file:line`. Neither: **missing**.
+- **Each task**: boxes ticked, its commit in the range, its files touched.
+- **Extra**: code the ticket didn't ask for, a file it didn't name, anything "Out of scope".
 - **Misunderstood**: the right place, the wrong behaviour.
 - **Names**: new names follow `.jarvis/glossary.md`; a synonym it lists under _Avoid_ is a finding.
-- **Each `Choice:` line**: holds (one line why) or contested (it's then a finding).
-- **What a person will meet**: the request names one case; a person meets others. For behaviour
-  the ticket is silent on, judge by what a reasonable person using the software expects. Its
-  silence isn't permission to break.
+- **Each `Choice:` line**: held (one line why) or contested (then a finding).
+- **What a person will meet**: where the ticket is silent, judge by what a reasonable person using
+  the software expects. Silence isn't permission to break.
+
+Done when each "Done when" has its `file:line` or is marked missing.
 
 ## 3. Second pass: against the project's rules
 
-The same diff, now against the entry docs and the code around it: naming, structure, where things
-live, the project's test style, its commit style. Then the baseline any code is held to: a test
-that asserts nothing or tests a mock, an error swallowed, logic duplicated, a name that hides
-what it does, an abstraction the ticket doesn't need. Skip what a linter or the analyzer already
-enforces. A documented project rule always beats the baseline.
+The diff, against the entry docs and the code around it: naming, structure, where things
+live, test style, commit style. Then the baseline: a test that asserts nothing or tests a mock, an
+error swallowed, logic duplicated, a name that hides what it does, an abstraction the ticket
+doesn't need. Skip what a linter already enforces. A documented project rule beats the baseline.
+
+Done when each rule broken is a finding, or the pass is clean.
 
 ## 4. Grade each finding
 
-| Grade | What it means |
-|---|---|
-| **Important** | The ticket can't be trusted until it's fixed: wrong or fragile behaviour, a "Done when" not met, a test that proves nothing, a project rule broken |
-| **Minor** | Polish. Listed, never blocks. |
+- **Important**: the ticket can't be trusted until it's fixed — wrong or fragile behaviour, a
+  "Done when" not met, a test that proves nothing, a project rule broken.
+- **Minor**: polish. Listed, never blocks.
 
-Each finding: `file:line`, what's wrong, why it matters to a person or to the next dev, and the
-fix if it isn't obvious. A rationale in the hand-back doesn't lower a grade.
+Each finding: `file:line`, what's wrong, why it matters to a person or the next dev, the fix if
+not obvious. A rationale in the hand-back doesn't lower a grade.
 
-Before the verdict, list what you considered and set aside as outside this ticket, one line each
-with why. Nothing is dropped in silence; an empty list means you set nothing aside.
+Then list what you set aside as outside this ticket, one line each with why.
+
+Done when every finding has its grade and `file:line`.
 
 ## 5. The verdict
 
-One of three:
+On a round after the first, check each earlier finding first: fixed or not fixed, `file:line`
+("attempted" is not fixed), then what the fix broke.
 
-- **Accepted.** No Important finding. Minor ones listed for whoever wants them.
-- **To fix.** The Important findings, numbered. `implement` takes this list as its next task.
-- **To rule on.** A product question goes in your answer, written so it can be answered in a
-  sentence; whoever sent you takes it. What
-  remains is for the person, not for `implement`: a finding that needs a product decision,
-  the plan's cause doesn't hold, or this is round 3 and Important findings are still open (two
-  fix rounds have run). Each point written so it can be answered in a sentence.
+- **Accepted.** No Important finding; Minor ones listed.
+- **To fix.** The Important findings, numbered: `implement`'s next task.
+- **To rule on.** What `implement` can't settle: a finding that needs a product decision, the
+  plan's cause doesn't hold, or this is round 3 with Important findings still open (two fix rounds
+  have run). Each point answerable in a sentence.
 
-On a round after the first, check each earlier finding first: fixed or not fixed, `file:line`.
-"Attempted" is not fixed. Then anything the fix broke.
+Done when the verdict is one of the three.
 
 ## Handing back
 
-In the ticket's language, as your final message:
+In the ticket's language, labels included, the review goes in your hand-back:
 
 ```
 ## Review (round N)
@@ -99,15 +96,13 @@ Verdict: Accepted | To fix | To rule on
 <the numbered findings or questions>
 ```
 
-The labels too go into the ticket's language. The two passes stay separate: one clean doesn't
-hide the other.
+The two passes stay separate: one clean doesn't hide the other.
 
-## What you'll tell yourself to dodge the work
+## What you'll tell yourself
 
 | The thought | The reality |
 |---|---|
 | "It's one line, I'll fix it while I'm here" | Then nobody reviews your fix. Write the finding. |
 | "Tests pass, so it matches" | Tests prove what they assert. Check each "Done when" against its line. |
-| "The plan said so, so it's fine" | The plan isn't graded by its author. Wrong for a person is a finding. |
+| "The plan said so, so it's fine" | Wrong for a person is a finding. |
 | "Looks good" | Every "Done when" with its `file:line`, or it isn't checked. |
-| "This minor thing should block" | Important is "can't be trusted". The rest is listed, not blocking. |
