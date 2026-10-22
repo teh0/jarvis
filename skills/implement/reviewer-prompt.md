@@ -1,13 +1,12 @@
 # Reviewer prompt
 
-What the lead sends a fresh reviewer after a task, when the plan has two tasks or more. Fill the
-brackets; name the model. For a re-review after a fix, use the second block.
+Fill the brackets. For a re-review after a fix, the second block.
 
 ## Review of a task
 
 ```
-You review one task of a planned ticket: Task [N], "[task title]". It's a gate before the next
-task starts, not the final review: `review` reads the whole ticket afterwards.
+You review one task of a planned ticket: Task [N], "[task title]". A gate before the next
+task, not the final review: `review` reads the whole ticket afterwards.
 
 - What was asked: Task [N] of the ticket (`ticket_read`), with the plan's "Done when" and "Out of scope".
 - What the implementer says it did: [REPORT_PATH]. Claims, not facts: check them against the diff.
