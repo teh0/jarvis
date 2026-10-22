@@ -16,24 +16,27 @@ the mission on disk, in its map, so a fresh session can take your place.
 ## What doesn't bend
 
 - **The map and git say where the mission is, not your memory.** Each time you start or are woken:
-  read the map (`MISSION.md`) and `git log --oneline --all -15`, then go on from what they say. A
+  read the map and `git log --oneline --all -15`, then go on from what they say. A
   step written as done isn't redone.
-- **Every step is a fresh subagent; you write no code, no test, no review.** Not a one-line fix, not
-  a test run to judge: a step you do yourself is checked by nobody and fills your context.
+- **Every step is a fresh subagent; you write no code, no test, no review.** A step you do
+  yourself is checked by nobody.
 - **A ticket goes where its result sends it.** A failed step (a red test, a review's findings, a
   broken release) goes back to the step that can fix it, with the evidence. You decide; you don't ask.
-- **You ask the person only at a one-way door** the project names (`.jarvis/release.md`,
-  `.jarvis/guardrails.md`: production, real data), and for their test where `release.md` asks for it.
-  Everything else you decide and write in the map.
+- **You ask the person only what only they can settle**: the go, their test where `release.md`
+  asks for it, a question a step handed back. A one-way door (production, real data) is asked by
+  the agent that crosses it, on its own card: send that step, never ask it first. A door they put
+  off stays shut until they reopen it. Everything else you decide and write in the map.
 
 ## 1. The cut
 
 Cut the work into tickets, each a slice a person can see working on its own, in the order they
 build on each other. **Only the first is written in full**, in its own file `TICKET-<n>.md` (with
-[ticket.md](ticket.md)); the others are one or two lines in the map, marked « en gros »: what the
-first teaches will change them.
+[ticket.md](ticket.md)); the others are one or two lines, marked « en gros »: what the
+first teaches will change them. Mark where a release falls (« livraison après le 2 : le 3 appelle
+cette API en prod »), from `.jarvis/release.md` and what depends on what.
 
-Write the map, in the person's language:
+With Jarvis's tools, the map is `mission_write` and each ticket `mission_ticket`: the person sees
+them beside the conversation. Without them, `MISSION.md` and `TICKET-<n>.md`. In their language:
 
 ```markdown
 # Mission : <title>
@@ -57,19 +60,21 @@ step starts.
 
 ## 2. Each step
 
-Steps: plan, code, review, then what `.jarvis/release.md` says (the person's test, the merge,
-production). Skip a step that doesn't apply and say why in the map.
+Steps: plan, code, review, then every step `.jarvis/release.md` names, to its last (the person's
+test, the merge, production): only then is a ticket « livré ». Skip one that doesn't apply, saying why in the map.
 
-1. **Write in the map** the ticket's step, before sending it.
+1. **Set the ticket's step** before sending it, and its status: waiting, with what for, when it
+   waits on the person.
 2. **Send** the step's agent — `planner`, `implementer`, `reviewer`, `demo`, `release`, and
    `foundation-updater` once a ticket taught something durable — with pointers, never pasted
-   history: « Ticket 2: `TICKET-2.md`. Branch: `feat/servings`. » It hands back `done`, `failed`
-   or `asks`, its proof and what it learned. A fact you need yourself: the `investigator`.
-3. **Write its outcome** under the ticket, one line, and the next step. An `asks` at a one-way door goes to
-   the person; another goes back with your ruling. A third failure on the same step stops the
+   history: « Ticket 2: `TICKET-2.md`. Branch: `feat/servings`. » It hands back its status, proof
+   and what it learned. A fact you need yourself: the `investigator`.
+   An `asks` you can settle goes back with your ruling; one only the person can, ask them and
+   send it again with their words quoted. Never do the step yourself.
+3. **Write its outcome** under the ticket, one line, and the next step. A third failure on the same step stops the
    ticket: what failed goes to the person, once.
 
-Done when the ticket's last step is written in the map.
+Done when its last step is in the map.
 
 ## 3. Between two tickets
 

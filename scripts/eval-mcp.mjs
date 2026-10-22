@@ -121,6 +121,28 @@ function call(name, a) {
       writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**But** : ${m.goal}\n**Statut** : ${m.status}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
       return 'On screen: the mission map.'
     }
+    case 'mission_ticket': {
+      // One ticket of the map, kept in MISSION.md's « ## Tickets » for the judge, matched by position;
+      // a precise one also in TICKET-<position>.md, as the steps read it.
+      const n = Number(a.position)
+      if (!n) return 'mission_ticket needs a position (from 1).'
+      const old = read('MISSION.md')
+      const head = old.includes('## Tickets') ? old.slice(0, old.indexOf('## Tickets')) : `${old.trimEnd()}\n\n`
+      const blocks = new Map()
+      for (const m of (/^## Tickets\n([\s\S]*)/m.exec(old)?.[1] ?? '').matchAll(/^### (\d+)\. (.*?)(?: — (.*))?\n([\s\S]*?)(?=^### \d+\.|$(?![\s\S]))/gm))
+        blocks.set(Number(m[1]), { title: m[2].trim(), state: (m[3] ?? '').trim(), body: m[4].trim() })
+      const was = blocks.get(n) ?? { title: '', state: '', body: '' }
+      const status = a.status === 'waiting' && a.wait_text ? `waiting (${a.wait_kind ?? ''} : ${a.wait_text})` : a.status === 'dropped' && a.drop_reason ? `dropped (${a.drop_reason})` : a.status
+      const parts = was.state.split(' · ')
+      const detail = a.detail ?? (parts.length > 1 ? parts[0] : '')
+      const before = parts[parts.length - 1]
+      const state = [status ?? before.split(', étape')[0], a.step ? `étape : ${a.step}` : /étape : \S+/.exec(before)?.[0]].filter(Boolean).join(', ')
+      blocks.set(n, { title: a.title ?? was.title, state: [detail, state].filter(Boolean).join(' · ') || was.state, body: a.body ?? was.body })
+      const tickets = [...blocks.entries()].sort((x, y) => x[0] - y[0]).map(([k, t]) => `### ${k}. ${t.title} — ${t.state}\n${t.body}`).join('\n\n')
+      writeFileSync(at('MISSION.md'), `${head}## Tickets\n\n${tickets}\n`)
+      if (a.detail === 'precise' && a.body) writeFileSync(at(`TICKET-${n}.md`), `${a.body}\n`)
+      return `On screen: ticket ${n}.`
+    }
     case 'figma_current':
       return 'No Figma screen is open.'
     default:
