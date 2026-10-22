@@ -60,7 +60,7 @@ const atelier = {
   /** What a session consumed in total, subagents included. */
   usage: (
     session: string,
-  ): Promise<{ total: number; main: Usage; subagents: Usage; subagentCount: number } | null> =>
+  ): Promise<{ total: number; main: Usage; subagents: Usage; subagentCount: number; agents: { role: string; description: string; tokens: number }[] } | null> =>
     ipcRenderer.invoke('session:usage', session),
   /** The ticket's demo: its attempts, most recent first. */
   demo: (ticket: string): Promise<{ skill: boolean; attempts: DemoAttempt[] }> =>

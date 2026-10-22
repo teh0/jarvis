@@ -682,7 +682,9 @@
   "sessionUsage": {
     "ifApi": "Si c'était l'API",
     "tokens": "{{tokens}} consommés",
-    "tokensTitle": "Consommés depuis le début : {{main}} pour la discussion, {{sub}} pour ses sous-agents, {{cache}} relus du cache en plus"
+    "breakdown": "Où sont partis les tokens",
+    "conversation": "La conversation",
+    "cacheAside": "Sans compter {{cache}} relus du cache."
   },
   "app": {
     "appName": "Jarvis",

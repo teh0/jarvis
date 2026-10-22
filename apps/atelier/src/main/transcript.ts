@@ -254,12 +254,15 @@ export function consumption(session: string): {
   main: Usage
   subagents: Usage
   subagentCount: number
+  /** each subagent: its role (agent type), what it was sent for, and what it consumed — cache reads aside */
+  agents: { role: string; description: string; tokens: number }[]
 } | null {
   const files = sessionChain(session)
   if (files.length === 0) return null
   let main = { ...EMPTY_USAGE }
   let subagents = { ...EMPTY_USAGE }
   let subagentCount = 0
+  const agents: { role: string; description: string; tokens: number }[] = []
   for (const p of files) {
     try {
       main = addUsage(main, sumUsage(readFileSync(p, 'utf8')))
@@ -275,15 +278,24 @@ export function consumption(session: string): {
     }
     for (const n of names) {
       try {
-        subagents = addUsage(subagents, sumUsage(readFileSync(join(dir, n), 'utf8')))
+        const u = sumUsage(readFileSync(join(dir, n), 'utf8'))
+        subagents = addUsage(subagents, u)
         subagentCount += 1
+        // Its role and its errand, as Claude Code noted them beside its log.
+        let meta: { agentType?: string; description?: string } = {}
+        try {
+          meta = JSON.parse(readFileSync(join(dir, n.replace(/\.jsonl$/, '.meta.json')), 'utf8'))
+        } catch {
+          /* an older log, without its note */
+        }
+        agents.push({ role: (meta.agentType ?? '').replace(/^[^:]+:/, ''), description: meta.description ?? '', tokens: u.input + u.cache + u.output })
       } catch {
         /* file gone */
       }
     }
   }
   const t = addUsage(main, subagents)
-  return { total: t.input + t.cache + t.output, main, subagents, subagentCount }
+  return { total: t.input + t.cache + t.output, main, subagents, subagentCount, agents }
 }
 
 /**
