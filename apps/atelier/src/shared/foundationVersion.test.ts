@@ -12,7 +12,8 @@ describe("the foundation's version", () => {
   })
 
   it('has its line in the foundation skill, every version up to the current one', () => {
-    const skill = readFileSync(join(import.meta.dirname, '../../../../skills/foundation/SKILL.md'), 'utf8')
+    // The versions live beside the skill, read on a revision (skills/foundation/revision.md).
+    const skill = readFileSync(join(import.meta.dirname, '../../../../skills/foundation/revision.md'), 'utf8')
     for (let v = 1; v <= FOUNDATION_VERSION; v++) expect(skill).toContain(`**v${v}**`)
     expect(skill).not.toContain(`**v${FOUNDATION_VERSION + 1}**`)
     const template = readFileSync(join(import.meta.dirname, '../../../../skills/foundation/templates/jarvis.yaml'), 'utf8')

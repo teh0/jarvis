@@ -6,7 +6,8 @@ import { SETUP_CHAPTERS } from './setupChapters'
 describe("the setup's chapters", () => {
   it('are the foundation skill\'s table, the same names in the same order, each with its proof', () => {
     const skill = readFileSync(join(import.meta.dirname, '../../../../skills/foundation/SKILL.md'), 'utf8')
-    const table = skill.slice(skill.indexOf('## 2. The chapters'), skill.indexOf('**These chapters'))
+    const from = skill.indexOf('## 2. The chapters')
+    const table = skill.slice(from, skill.indexOf('\n## ', from + 1))
     const rows = table
       .split('\n')
       .filter((l) => l.startsWith('| ') && !l.startsWith('| Chapter') && !l.startsWith('|---'))
