@@ -1098,6 +1098,7 @@
     "fit": "Ajuster"
   },
   "home": {
+    "releaseWaits": "{{stage}} de {{part}} attend ton oui",
     "hello": {
       "night": "Bonne nuit",
       "morning": "Bonjour",
@@ -1117,6 +1118,8 @@
       "waitingQuestions_other": "{{count}} questions",
       "waitingDemos_one": "{{count}} ticket à tester",
       "waitingDemos_other": "{{count}} tickets à tester",
+      "waitingReleases_one": "{{count}} envoi à valider",
+      "waitingReleases_other": "{{count}} envois à valider",
       "waitingNone": "rien à faire",
       "working": "Missions",
       "shipped": "Livrés · 7 j",

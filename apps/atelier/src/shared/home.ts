@@ -46,8 +46,8 @@ export type HomeMission = {
 export type HomeData = {
   tickets: HomeTicket[]
   missions: HomeMission[]
-  /** what waits on you, by mission: its brain's question, or one of its tickets */
-  waiting: { kind: 'question' | 'demo'; mission: string; project: string; session: string; label: string; projectName: string; detail: string }[]
+  /** what waits on you, by mission: its brain's question, one of its tickets, or a shipment awaiting your yes */
+  waiting: { kind: 'question' | 'demo' | 'release'; mission: string; project: string; session: string; label: string; projectName: string; detail: string }[]
   discussions: { session: string; project: string; projectName: string; title: string; updatedAt: string; alive: boolean }[]
   /** Jarvis's answers by « YYYY-MM-DD|hour », over the last fourteen days */
   activity: Record<string, number>

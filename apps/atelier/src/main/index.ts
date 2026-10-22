@@ -1699,6 +1699,13 @@ app.whenReady().then(() => {
         if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
         for (const x of tickets)
           if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : 'question', detail: x.wait_text ?? x.title })
+        // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
+        // goes, as release.md names it (Theo, 2026-10-22: the home said « rien ne t'attend » while a yes was awaited).
+        if (state !== 'asks') {
+          const r = releasesOfMission(m.id)
+          for (const x of r?.shipments.filter((y) => y.state === 'waiting_person') ?? [])
+            waiting.push({ ...base, kind: 'release', detail: tr('home.releaseWaits', { stage: r!.stages.find((y) => y.part === x.part && y.key === x.stage)?.label ?? x.stage, part: x.part }) })
+        }
       }
     missions.sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
     const discussions: HomeData['discussions'] = []

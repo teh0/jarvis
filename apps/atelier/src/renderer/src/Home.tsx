@@ -341,12 +341,14 @@ function ago(iso: string): string {
 }
 
 
-/** What waits on you, counted by kind: « 1 question · 2 tickets à tester ». */
+/** What waits on you, counted by kind: « 1 question · 2 tickets à tester · 1 envoi à valider ». */
 function waitingHint(w: HomeData['waiting']): string {
   const questions = w.filter((x) => x.kind === 'question').length
   const demos = w.filter((x) => x.kind === 'demo').length
+  const releases = w.filter((x) => x.kind === 'release').length
   return [
     questions ? t('home.stats.waitingQuestions', { count: questions }) : '',
     demos ? t('home.stats.waitingDemos', { count: demos }) : '',
+    releases ? t('home.stats.waitingReleases', { count: releases }) : '',
   ].filter(Boolean).join(' · ')
 }
