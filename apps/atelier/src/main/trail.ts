@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { join, relative } from 'node:path'
 import { structuredPatch } from 'diff'
 import type { TrailEvent, TrailHunk } from '../shared/trail.js'
+import { endRun, openRun } from './db.js'
 
 /**
  * WHAT A SESSION READS AND WRITES, AS IT DOES IT.
@@ -51,10 +52,12 @@ type Payload = {
   hook_event_name?: string
   tool_name?: string
   tool_use_id?: string
-  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string }
+  tool_input?: { file_path?: string; notebook_path?: string; content?: string; command?: string; description?: string; subagent_type?: string }
   tool_response?: { type?: string; structuredPatch?: TrailHunk[] | null; content?: string; stdout?: string; stderr?: string } | null
   error?: string
   agent_id?: string
+  agent_type?: string
+  last_assistant_message?: string
   transcript_path?: string
 }
 
@@ -70,6 +73,28 @@ function callOf(transcript: string | undefined, agent: string): string {
     return meta.toolUseId ?? ''
   } catch {
     return ''
+  }
+}
+
+/**
+ * An agent's start or end, for a mission's runs (db.ts): the Agent call that starts it — from the brain,
+ * or from another agent (`agent_id` names that one) —, and the SubagentStop that ends it.
+ */
+function recordRun(p: Payload, at: string): void {
+  const tool = p.tool_name ?? ''
+  if (p.hook_event_name === 'PreToolUse' && (tool === 'Agent' || tool === 'Task') && p.tool_use_id && p.session_id)
+    openRun({
+      id: p.tool_use_id,
+      session: p.session_id,
+      parent: p.agent_id ? callOf(p.transcript_path, p.agent_id) : '',
+      agent: p.tool_input?.subagent_type ?? 'general-purpose',
+      description: p.tool_input?.description ?? '',
+      at,
+    })
+  else if (p.hook_event_name === 'PostToolUseFailure' && (tool === 'Agent' || tool === 'Task') && p.tool_use_id) endRun(p.tool_use_id, at, p.error ?? '', true)
+  else if (p.hook_event_name === 'SubagentStop' && p.agent_id) {
+    const call = callOf(p.transcript_path, p.agent_id)
+    if (call) endRun(call, at, p.last_assistant_message ?? '')
   }
 }
 
@@ -130,7 +155,9 @@ function digest(folder: string): TrailEvent[] {
   const fresh: TrailEvent[] = []
   for (const { path, at } of calls) {
     try {
-      const e = eventOf(JSON.parse(readFileSync(path, 'utf8')) as Payload, Math.round(at))
+      const p = JSON.parse(readFileSync(path, 'utf8')) as Payload
+      recordRun(p, new Date(at).toISOString())
+      const e = eventOf(p, Math.round(at))
       if (e) fresh.push(e)
     } catch {
       /* a call we can't read: dropped */

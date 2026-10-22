@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ListChecks, MessageSquare } from '@/components/design/icons'
+import { MessageSquare, MessagesSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -11,7 +11,8 @@ import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
-import { MissionMap } from './MissionMap'
+import { MissionDashboard } from './MissionDashboard'
+import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
@@ -114,13 +115,14 @@ export default function Chat({
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
   }, [d?.session])
-  useToolViews('mission', mission ? [{ id: 'mission', name: t('mission.tab'), Icon: ListChecks }] : [])
+  // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
+  useToolViews('mission', mission ? [{ id: 'conversation', name: t('setupView.conversation'), Icon: MessagesSquare }] : [])
   // Once per mission and per visit: the map comes to the front beside what's already open (Modifs…).
   const shownMission = useRef(new Set<string>())
   useEffect(() => {
     if (!mission || shownMission.current.has(mission.id)) return
     shownMission.current.add(mission.id)
-    tools.reveal('mission')
+    tools.reveal('conversation')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mission?.id])
 
@@ -201,14 +203,21 @@ export default function Chat({
       )}
       {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
           terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
-      <div className="relative min-h-0 flex-1">
-        {conversation}
-      </div>
-      {mission && (
-        <ToolPortal id="mission">
-          <MissionMap mission={mission} />
-        </ToolPortal>
+      {mission && d && pendingAsk && d.mode === 'chat' && (
+        <Banner
+          title={t('discussion.waitingBanner')}
+          detail={pendingAsk.questions[0]?.question}
+          action={
+            <Button size="sm" className="h-7 text-ui" onClick={() => tools.reveal('conversation')}>
+              {t('discussion.answer')}
+            </Button>
+          }
+        />
       )}
+      <div className="relative min-h-0 flex-1">
+        {mission && d ? <MissionMain mission={mission} chatKey={d.key} project={project.path} /> : conversation}
+      </div>
+      {mission && d && <ToolPortal id="conversation">{conversation}</ToolPortal>}
 
       {openAsk &&
         (() => {
@@ -240,3 +249,10 @@ export default function Chat({
   )
 }
 
+
+/** The mission's dashboard, with whether its brain's turn runs right now (its conversation's state). */
+function MissionMain({ mission, chatKey, project }: { mission: MissionView; chatKey: string; project: string }): React.JSX.Element {
+  const { s } = useChat(chatKey, project)
+  const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
+  return <MissionDashboard mission={mission} working={working} />
+}

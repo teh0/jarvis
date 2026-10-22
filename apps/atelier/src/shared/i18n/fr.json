@@ -1900,7 +1900,8 @@
       "review": "relecture",
       "demo": "démo",
       "test": "ton test",
-      "release": "livraison"
+      "release": "livraison",
+      "foundation": "fondation"
     },
     "ticketStatus": {
       "upcoming": "à venir",
@@ -1913,6 +1914,16 @@
       "test": "À tester",
       "question": "Une question",
       "release": "Livraison à valider"
+    },
+    "brain": "Cerveau",
+    "brainWorking": "travaille",
+    "brainFree": "libre",
+    "shipped": "{{n}}/{{total}} livrés",
+    "column": {
+      "upcoming": "À venir",
+      "running": "En cours",
+      "waiting": "T'attend",
+      "shipped": "Livré"
     }
   },
   "missions": {

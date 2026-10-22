@@ -92,6 +92,7 @@ import {
   missionOfSession,
   missionsOf,
   ticketsOfMission,
+  runsOfMission,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1578,8 +1579,9 @@ app.whenReady().then(() => {
   ipcMain.handle('mission:list', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return []
+    digestDiscussion(project)
     const live = new Set(sessions.alive())
-    return missionsOf(project).map((m) => ({ ...m, tickets: ticketsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
+    return missionsOf(project).map((m) => ({ ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
   })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
@@ -1740,9 +1742,15 @@ app.whenReady().then(() => {
    * its piece committed in the setup's folder (shared/setupChapters.ts).
    */
   /** The mission a discussion's session carries, as its brain declared it (mission_write); null for a plain discussion. */
+  /** What the discussion's hooks dropped (an agent started or ended): digested before a mission is read. */
+  const digestDiscussion = (project: string): void => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (p) trailOf(draft.folderOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)))
+  }
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null
-    return m ? { ...m, tickets: ticketsOfMission(m.id) } : null
+    if (m) digestDiscussion(m.project)
+    return m ? { ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id) } : null
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))

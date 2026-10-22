@@ -8,6 +8,7 @@ import type {
   TicketRow,
   TicketInput,
   MissionRow,
+  RunRow,
 } from '../shared/entities.js'
 import { prRepoFromUrl, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
@@ -1100,6 +1101,30 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       d.exec('create index if not exists idx_ticket_mission on ticket(mission, position)')
     },
   },
+  {
+    // A mission's runs (2026-10-22): each agent its brain or one of its agents starts, from Claude Code's
+    // own hooks — the Agent call that starts it, the SubagentStop that ends it. A step's start and end are
+    // facts, never guessed from what anyone says.
+    name: 'a run: one agent started for a mission, from its start to its end',
+    run: (d) =>
+      d.exec(`
+        create table if not exists run (
+          id          text primary key,
+          session     text not null,
+          mission     text not null default '',
+          ticket      text not null default '',
+          parent      text not null default '',
+          step        text not null default '',
+          agent       text not null default '',
+          description text not null default '',
+          started_at  text not null,
+          ended_at    text,
+          outcome     text not null default '',
+          summary     text not null default ''
+        );
+        create index if not exists idx_run_mission on run(mission, started_at);
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1264,6 +1289,51 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
   return open(dbPath())
     .prepare('select path, slug, name from project order by name')
     .all() as Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
+}
+
+/** The step each agent does: what a run started by the brain is for. */
+const STEP_OF_AGENT: Record<string, string> = { planner: 'plan', implementer: 'code', reviewer: 'review', demo: 'demo', release: 'release', 'foundation-updater': 'foundation' }
+
+/**
+ * An agent starts (its Agent call, from the hook). Started by the brain of a mission: it works on the
+ * ticket the brain set at its step (mission_ticket) — the most recently moved one. Started by another
+ * agent (a builder by the implementer): it belongs where its parent does.
+ */
+export function openRun(r: { id: string; session: string; parent: string; agent: string; description: string; at: string }): void {
+  const d = open(dbPath())
+  if (d.prepare('select 1 from run where id = ?').get(r.id)) return
+  const agent = r.agent.replace(/^jarvis:/, '')
+  let mission = ''
+  let ticket = ''
+  let step = ''
+  const up = r.parent ? (d.prepare('select mission, ticket, step from run where id = ?').get(r.parent) as { mission: string; ticket: string; step: string } | undefined) : undefined
+  if (up) ({ mission, ticket, step } = up)
+  else {
+    const m = d.prepare('select id from mission where session = ?').get(r.session) as { id: string } | undefined
+    mission = m?.id ?? ''
+    step = STEP_OF_AGENT[agent] ?? ''
+    if (mission && step) {
+      const t = d
+        .prepare("select id from ticket where mission = ? and step = ? and status in ('running', 'waiting') order by updated_at desc limit 1")
+        .get(mission, step) as { id: string } | undefined
+      ticket = t?.id ?? ''
+    }
+  }
+  if (!mission) return
+  d.prepare('insert into run (id, session, mission, ticket, parent, step, agent, description, started_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(
+    r.id, r.session, mission, ticket, r.parent, step, agent, r.description, r.at,
+  )
+}
+
+/** An agent ends: its outcome is the `Status:` line its hand-back opens with (skills/step), done otherwise. */
+export function endRun(id: string, at: string, last: string, failed = false): void {
+  const status = /^\s*Status:\s*(done|failed|asks)\b/im.exec(last)?.[1] ?? (failed ? 'failed' : 'done')
+  open(dbPath()).prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, status, last.slice(0, 4000), id)
+}
+
+/** A mission's runs, oldest first. */
+export function runsOfMission(mission: string): RunRow[] {
+  return open(dbPath()).prepare('select * from run where mission = ? order by started_at').all(mission) as RunRow[]
 }
 
 /** A mission's tickets, in their order. */

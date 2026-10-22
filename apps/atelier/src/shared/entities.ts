@@ -119,8 +119,27 @@ export type TicketRow = {
   drop_reason?: string
 }
 
-/** A mission as the screen shows it: its row, and its tickets in order. */
-export type MissionView = MissionRow & { tickets: TicketRow[] }
+/** One agent started for a mission, from Claude Code's hooks: its start and its end are facts. */
+export type RunRow = {
+  /** the Agent call's tool_use_id */
+  id: string
+  session: string
+  mission: string
+  ticket: string
+  /** the run that started it, '' when the brain did */
+  parent: string
+  step: string
+  agent: string
+  description: string
+  started_at: string
+  ended_at: string | null
+  outcome: '' | 'done' | 'failed' | 'asks'
+  /** its hand-back, as it ended */
+  summary: string
+}
+
+/** A mission as the screen shows it: its row, its tickets in order, and every agent it ran. */
+export type MissionView = MissionRow & { tickets: TicketRow[]; runs: RunRow[] }
 
 /** A mission's ticket, as its brain declares it (mission_ticket). */
 export type TicketDetail = 'rough' | 'precise'

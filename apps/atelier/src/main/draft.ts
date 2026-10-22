@@ -178,6 +178,8 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
       hooks: {
         PreToolUse: [
           { matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
+          // An agent starts: a mission's run opens (main/trail.ts, db.ts openRun).
+          { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           {
             matcher: 'AskUserQuestion',
             // The path is QUOTED: a hook's command goes through a shell, and
@@ -192,7 +194,9 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
         // the ticket's page shows them as they happen (main/trail.ts).
         // A command shows from its start, its output once it ends — or fails.
         PostToolUse: [{ matcher: TRAIL_MATCHER, hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
-        PostToolUseFailure: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
+        // An agent ends: its run closes, with its hand-back.
+        SubagentStop: [{ hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
+        PostToolUseFailure: [{ matcher: 'Bash|Agent|Task', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] }],
         // Claude Code itself says when it starts answering and when it's done.
         // We no longer guess it from the terminal stream, which also moves when
         // you type and when the TUI redraws.
