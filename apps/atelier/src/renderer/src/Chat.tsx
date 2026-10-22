@@ -241,10 +241,11 @@ export default function Chat({
           // « tout à gauche en longueur » — cut across, it was too short to read). The split set by hand.
           <ResizablePanelGroup orientation="horizontal" className="h-full">
             <ResizablePanel defaultSize="40" minSize="28" className="min-h-0 overflow-hidden">
-              {/* The conversation on the frame's ground, the darkest; the centre, what's read, on the work's
-                  (langage.md, « Surfaces » — Theo, 2026-10-22: « plus de contraste entre les sections »). */}
-              <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12] bg-surface-scene">
-                <span className="flex h-9 shrink-0 items-center bg-surface-panneau px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">{t('mission.conversation')}</span>
+              {/* Over Jarvis's living terrain, as the home and the discussion (Theo, 2026-10-22: « le pattern de
+                  cellules vivantes derrière, l'UI transparente comme sur la home ») — the bodies see-through, the
+                  bars dark glass above them so the titles stay sharp. */}
+              <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12]">
+                <span className="flex h-9 shrink-0 items-center bg-black/35 px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-md">{t('mission.conversation')}</span>
                 {/* Its own frame: what the conversation pins to its top (« Ta demande ») stays under the bar. */}
                 <div className="relative min-h-0 flex-1 overflow-hidden">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
