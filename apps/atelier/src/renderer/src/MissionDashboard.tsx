@@ -776,7 +776,13 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
         <Ident>{shortId(ctx.projectName, x.number)}</Ident>
         <TicketTypeLabel type={x.type} />
         <span className="flex-1" />
-        <span className="font-mono text-note text-muted-foreground">{where}</span>
+        {/* The step at work, read at a glance (Theo, 2026-10-23: « savoir d'un coup d'œil quelle étape du ticket est
+            en train d'être faite »): its word and its place among the steps, in the active tone. */}
+        {x.status === 'running' && x.step ? (
+          <StateLabel state="active" label={`${where.charAt(0).toUpperCase()}${where.slice(1)} · ${TICKET_STEPS.indexOf(x.step) + 1}/${TICKET_STEPS.length}`} />
+        ) : (
+          <span className="font-mono text-note text-muted-foreground">{where}</span>
+        )}
       </span>
       <span className={cn('mt-1.5 line-clamp-2 h-9 shrink-0 text-ui leading-[18px]', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
       <span className="mt-auto flex h-9 shrink-0 items-center gap-2.5 border-t border-white/[0.07]">
