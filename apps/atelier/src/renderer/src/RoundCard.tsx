@@ -93,7 +93,6 @@ function Question({
   first: boolean
 }): React.JSX.Element {
   const [detail, setDetail] = useState(false)
-  const [writing, setWriting] = useState(own !== '' || q.options.length === 0)
   const { question, context } = splitQuestion(q)
   const fromContext = splitContext(context)
   const lead = q.lead?.trim() || fromContext.lead
@@ -121,7 +120,7 @@ function Question({
           const on = !own.trim() && picked.includes(name)
           const { why, cost } = splitCost(o.why ?? o.description ?? '')
           return (
-            <button key={name} type="button" onClick={() => (onOwn(''), setWriting(false), onPick(name))} className="group flex min-w-0 flex-col gap-0.5 py-1.5 text-left">
+            <button key={name} type="button" onClick={() => (onOwn(''), onPick(name))} className="group flex min-w-0 flex-col gap-0.5 py-1.5 text-left">
               <span className="flex items-center gap-3">
                 <span className={cn('grid size-[14px] shrink-0 place-items-center border', on ? 'border-foreground' : 'border-white/30 group-hover:border-white/60')}>
                   {on && <span className="size-[6px] bg-foreground" />}
@@ -145,19 +144,16 @@ function Question({
             </button>
           )
         })}
-        {writing ? (
+        {/* Your own words go in the composer under the card (« Ou écris ici : ta réponse… »): a field here only
+            for a question with no choice to pick, a piece of information to type (Theo, 2026-10-22: « pas fan de
+            l'option Répondre autrement »). */}
+        {q.options.length === 0 && (
           <input
-            autoFocus={q.options.length > 0}
             value={own}
             onChange={(e) => onOwn(e.target.value)}
             placeholder={q.input?.placeholder ?? t('round.own')}
             className="mt-1 h-8 border-b border-white/15 bg-transparent text-ui outline-none placeholder:text-muted-foreground/60 focus:border-foreground/50"
           />
-        ) : (
-          <button type="button" onClick={() => setWriting(true)} className="flex items-center gap-3 py-1.5 text-left text-ui text-muted-foreground hover:text-foreground">
-            <span className="size-[14px] shrink-0 border border-dashed border-white/25" />
-            {t('round.ownButton')}
-          </button>
         )}
       </div>
     </div>
