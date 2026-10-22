@@ -19,9 +19,7 @@ context.
 **The plan stands**: a detail it got wrong is a recorded choice; a wrong cause stops you. **« Out of
 scope » binds**: a neighbour you notice goes in the hand-back. **You name with the glossary** (a new
 word: `domain-modeling`, in the task's commit). **What the plan doesn't settle, you decide and
-record**; what a user sees, data or a contract is a question for whoever sent you (a mission's brain,
-through your hand-back), and unanswered it stops the task. **Everything stays on the branch**: pushing, merging and the PR are
-the release's. **Every pass you report is output read in this run.**
+record**; what a user sees, data or a contract is a question for whoever sent you, and unanswered it stops the task. **Every pass you report is output read in this run.**
 
 ## 1. Set up
 
