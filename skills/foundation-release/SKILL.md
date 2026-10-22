@@ -19,8 +19,7 @@ write carries where you read it.
 **Several repositories** (the project's `repos`): each secondary gets its own section — what in it
 reaches production, and how a release involves it: by itself (a CI of the primary updates it, a
 release only checks it went through), or by hand (a PR there to merge, before or after the primary,
-and why). Jarvis tracks one repository per ticket and per release; this section is how the rest
-follows.
+and why). This section is how the other repositories follow.
 
 ## 2. Ask what the files don't show
 
@@ -40,7 +39,7 @@ What happens by hand leaves no file. Ask, in rounds (`foundation`, « How you as
 ## 3. Unknown is not guessed
 
 A step nobody confirmed and no file shows is « À compléter: to confirm at the first release », never
-a plausible command. `release` stops on it and asks; what it learns comes back here.
+a plausible command. `release` stops on it and hands back `asks`; what it learns comes back here.
 
 ## Done when
 
