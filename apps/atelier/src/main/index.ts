@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './spotify.js'
 import type { CreatureLife } from '../shared/creature.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
-import { join, extname, basename, dirname, resolve as resolvePath } from 'node:path'
+import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, mkdirSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
 import { trustFolder } from './trust.js'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -1775,19 +1775,6 @@ app.whenReady().then(() => {
   }
   /** Where a mission works, for its header: the folder's branch and how many files wait uncommitted. */
   /** A ticket's own file in the mission's folder (its plan, its test scenario), written by its step's agent (skills/step). */
-  // A file of the mission's folder as it is now, for its live view: nothing outside that folder, nothing too big to show.
-  ipcMain.handle('mission:read', (_e, cwd: string, file: string) => {
-    if (!cwd || !file) return null
-    const root = resolvePath(cwd)
-    const full = resolvePath(root, file)
-    if (!full.startsWith(`${root}/`)) return { text: '', outside: true }
-    try {
-      if (statSync(full).size > 512 * 1024) return { text: '', big: true }
-      return { text: readFileSync(full, 'utf8') }
-    } catch {
-      return { text: '', gone: true }
-    }
-  })
   ipcMain.handle('mission:where', async (_e, cwd: string) => {
     const s = cwd ? await repo.state(cwd) : null
     return s ? { branch: s.branch, uncommitted: s.changes.length, ahead: s.ahead } : null

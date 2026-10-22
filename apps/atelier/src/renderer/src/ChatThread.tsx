@@ -786,14 +786,35 @@ function Quiet({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
 
 /** A file I changed: its name and its count, then the change itself — its first lines, all of them on a click. */
 function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Element {
-  const [all, setAll] = useState(false)
   const i = call.input
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const file = targetOf(call, cwd)
   const lines =
     call.name === 'Write'
       ? s(i.content).split('\n').slice(0, 400).map((text) => ({ sign: '+' as const, text }))
       : (call.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []).flatMap((e) => editLines(s(e.old_string), s(e.new_string)))
+  return <ChangeCard file={targetOf(call, cwd)} path={s(i.file_path)} lines={lines} state={call.status === 'running' ? 'running' : call.status === 'error' ? 'error' : 'done'} error={call.result} />
+}
+
+/**
+ * A change to a file, as the conversation shows it — and the mission's live files too (Theo, 2026-10-22: « un
+ * affichage comme actuellement dans Jarvis »): its name and its count, its first lines coloured, all on a click.
+ */
+export function ChangeCard({
+  file,
+  path = '',
+  lines,
+  state = 'done',
+  error = '',
+}: {
+  /** as shown: relative to the project, or absolute outside it */
+  file: string
+  /** the real path, for its menu */
+  path?: string
+  lines: { sign: '+' | '-' | ' '; text: string }[]
+  state?: 'running' | 'error' | 'done'
+  error?: string
+}): React.JSX.Element {
+  const [all, setAll] = useState(false)
   const plus = lines.filter((l) => l.sign === '+').length
   const minus = lines.filter((l) => l.sign === '-').length
   // The change with a line of what's around it, not the whole unchanged block it sits in.
@@ -809,8 +830,8 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
   return (
     <div className="flex min-w-0 flex-col">
       <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
-        {call.status === 'running' ? <StateIcon state="active" muted size={13} /> : call.status === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
-        <FileMenu path={s(i.file_path) || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40">
+        {state === 'running' ? <StateIcon state="active" muted size={13} /> : state === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
+        <FileMenu path={path || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40">
           {file.split('/').pop()}
         </FileMenu>
         <span className="font-mono text-note tabular-nums">
@@ -848,7 +869,7 @@ function EditCard({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
           )}
         </div>
       )}
-      {call.status === 'error' && <div className="ml-[13px] border-l pl-2 font-mono text-note text-danger">{call.result}</div>}
+      {state === 'error' && <div className="ml-[13px] border-l pl-2 font-mono text-note text-danger">{error}</div>}
     </div>
   )
 }

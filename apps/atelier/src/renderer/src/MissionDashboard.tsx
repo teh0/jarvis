@@ -10,13 +10,12 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
-import { langOfFile, useTokens } from '@/components/design/code'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { StepStrip } from './MissionMap'
 import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
-import { SubagentWork, useAgentNow } from './ChatThread'
+import { ChangeCard, SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
@@ -594,119 +593,32 @@ function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void;
  * output in a dark frame of its own —, or a file's change with its lines, green and red as in Modifs.
  */
 /**
- * The files the mission's agents are writing, as an editor shows them (Theo, 2026-10-22: « pas l'onglet diff git,
- * un vrai onglet où je vois les fichiers se modifier en live »): a tab per file touched, the newest first and lit;
- * the file whole, coloured, read again each time an agent writes it, the lines it just wrote lit and brought into
- * view. It follows the last file written until you pick a tab.
+ * The files the mission's agents are writing, live (Theo, 2026-10-22: « un affichage comme actuellement dans Jarvis,
+ * inutile d'afficher tout »): each change as the conversation shows one — the file, its count, its first lines
+ * coloured —, the newest on top, with who wrote it and when.
  */
 function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
-  const now = useNow(true)
-  const [picked, setPicked] = useState<string | null>(null)
-  const edits = events.filter((e) => e.kind === 'edit' && (!e.session || e.session === m.session))
-  const last = new Map<string, TrailEvent>()
-  for (const e of edits) last.set(e.file, e)
-  const list = [...last.values()].sort((a, b) => b.at - a.at)
-  const shown = picked && last.has(picked) ? picked : list[0]?.file
-  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
+  const edits = events.filter((e) => e.kind === 'edit' && (!e.session || e.session === m.session)).reverse()
+  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f)
   const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
-  if (list.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
-  const edit = shown ? last.get(shown) : undefined
+  if (edits.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* The editor's tabs: one per file written, the newest on the left. */}
-      <div className="flex h-8 shrink-0 items-stretch overflow-x-auto border-b border-white/[0.07] bg-black/20">
-        {list.map((e) => {
-          const on = e.file === shown
-          return (
-            <button
-              key={e.file}
-              type="button"
-              onClick={() => setPicked(e.file)}
-              title={e.file}
-              className={cn(
-                'flex shrink-0 items-center gap-2 border-r border-white/[0.06] px-3 font-mono text-note',
-                on ? 'bg-white/[0.07] text-foreground shadow-[inset_0_-1px_0_var(--foreground)]' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <span aria-hidden className={cn('size-[6px] shrink-0', now - e.at < 60_000 ? 'bg-etat-actif pouls-interne' : 'bg-white/[0.15]')} />
-              {e.file.split('/').pop()}
-            </button>
-          )
-        })}
-        <span className="flex-1" />
-        {picked && picked !== list[0]?.file && (
-          <button type="button" onClick={() => setPicked(null)} className="shrink-0 px-3 text-note text-[var(--texte-lecture)] hover:text-foreground">
-            {t('mission.filesFollow')}
-          </button>
-        )}
-      </div>
-      {edit && (
-        <>
-          <div className="flex h-7 shrink-0 items-center gap-2 px-3 font-mono text-note text-muted-foreground">
-            <span className="min-w-0 flex-1 truncate">{rel(edit.file)}</span>
-            <span className="shrink-0">
-              {who(edit)} · {new Date(edit.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            </span>
-          </div>
-          <LiveFile key={edit.file} edit={edit} cwd={cwd} />
-        </>
-      )}
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
+      {edits.map((e, k) => (
+        <div key={`${e.at}:${e.file}:${k}`} className="anim-arrive flex min-w-0 flex-col gap-1">
+          <span className="px-1.5 font-mono text-micro text-muted-foreground/70 tabular-nums">
+            {new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {who(e)}
+          </span>
+          <ChangeCard
+            file={rel(e.file)}
+            path={e.file}
+            lines={(e.hunks ?? []).flatMap((h) => h.lines).map((l) => ({ sign: (l[0] === '+' || l[0] === '-' ? l[0] : ' ') as '+' | '-' | ' ', text: l.slice(1) }))}
+          />
+        </div>
+      ))}
     </div>
   )
 }
-
-/** One file as it is now, read again at each write, with the lines of the last write lit and scrolled to. */
-function LiveFile({ edit, cwd }: { edit: TrailEvent; cwd: string }): React.JSX.Element {
-  const [file, setFile] = useState<{ text: string; outside?: boolean; big?: boolean; gone?: boolean } | null>(null)
-  useEffect(() => {
-    let alive = true
-    void window.atelier.mission.read(cwd, edit.file).then((r) => alive && setFile(r))
-    return () => {
-      alive = false
-    }
-  }, [cwd, edit.file, edit.at])
-  // The lines the last write left, in the file as it now reads.
-  const lit = new Set<number>()
-  for (const h of edit.hunks ?? []) {
-    let n = h.newStart
-    for (const l of h.lines) {
-      if (l.startsWith('-')) continue
-      if (l.startsWith('+')) lit.add(n)
-      n++
-    }
-  }
-  const first = Math.min(...lit)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!file?.text || !Number.isFinite(first)) return
-    box.current?.querySelector(`[data-line="${first}"]`)?.scrollIntoView({ block: 'center' })
-  }, [file?.text, first])
-  const lines = (file?.text ?? '').split('\n')
-  const tokens = useTokens(file?.text ?? '', langOfFile(edit.file))
-  if (!file) return <div className="min-h-0 flex-1" />
-  if (file.outside || file.big || file.gone)
-    return <p className="px-4 py-3 text-ui text-muted-foreground">{t(file.outside ? 'mission.fileOutside' : file.big ? 'mission.fileBig' : 'mission.fileGone')}</p>
-  const width = String(lines.length).length
-  return (
-    <div ref={box} className="min-h-0 flex-1 overflow-auto bg-black/30 py-1 font-mono text-[12px] leading-[19px]">
-      {lines.map((text, k) => {
-        const n = k + 1
-        const on = lit.has(n)
-        return (
-          <div key={k} data-line={n} className={cn('flex min-w-max', on && 'bg-[var(--diff-ajout-fond)] shadow-[inset_2px_0_0_var(--diff-ajout-texte)]')}>
-            <span className={cn('sticky left-0 shrink-0 bg-inherit pr-3 pl-3 text-right tabular-nums select-none', on ? 'text-[var(--diff-ajout-texte)]' : 'text-muted-foreground/40')} style={{ width: `${width + 3}ch` }}>
-              {n}
-            </span>
-            <span className="pr-4 whitespace-pre">
-              {tokens?.[k] ? tokens[k].map((x, i) => <span key={i} className="tok" style={x.style}>{x.content}</span>) : text || ' '}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 
 function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): React.JSX.Element {
   const short = (text: string): string => (cwd ? text.split(cwd).join('.') : text).replace(/\/(?:private\/)?tmp\/[^\s'"]+\/scratchpad\//g, '…/')
