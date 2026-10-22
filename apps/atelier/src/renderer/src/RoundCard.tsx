@@ -7,6 +7,7 @@ import { Inline, optionLabel, splitContext, splitCost, splitQuestion, withOption
 import { StateLabel } from '@/components/design/state'
 import { Prose } from '@/components/design/prose'
 import { ArrowRight } from '@/components/design/icons'
+import { cardClass } from '@/components/ui/card'
 
 /**
  * A round of questions in one frame (Theo, 2026-10-22: « éviter les imbrications, un truc plus simple à
@@ -30,7 +31,8 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
   }
   return (
     <div
-      className="flex flex-col border border-white/[0.1] bg-white/[0.02]"
+      // The home's glass (Theo, 2026-10-22): a block over the terrain, see-through and blurred.
+      className={cn(cardClass, 'flex flex-col')}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
           e.preventDefault()
