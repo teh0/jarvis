@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { GitBranch } from '@/components/design/icons'
+import { GitBranch, ListTodo, X } from '@/components/design/icons'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
@@ -12,7 +12,6 @@ import { SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass } from '@/components/ui/card'
 import { Ident } from '@/components/design/misc'
 import { TicketTypeLabel } from '@/components/design/type'
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
 export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void }
@@ -64,41 +63,114 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
   )
 }
 
+/** A tab of the mission's centre: its two fixed views, or a ticket opened from them. */
+type Tab = 'tickets' | 'live' | `ticket:${string}`
+
+/**
+ * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »):
+ * « Tickets » and « En direct » always there, each ticket opened in a tab of its own, closed with its ×.
+ * Each view opens on one line that says what it is for, for whoever discovers it.
+ */
 export function MissionDashboard({ mission: m, working, asking = false, ctx }: { mission: MissionView; working: boolean; asking?: boolean; ctx: Ctx }): React.JSX.Element {
-  const [opened, setOpened] = useState<string | null>(null)
   const now = useNow(m.runs.some((r) => !r.ended_at))
+  const [tabs, setTabs] = useState<Tab[]>(['tickets', 'live'])
+  const [active, setActive] = useState<Tab>(() => (m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets'))
+  const open = (id: string): void => {
+    const tab: Tab = `ticket:${id}`
+    setTabs((l) => (l.includes(tab) ? l : [...l, tab]))
+    setActive(tab)
+  }
+  const close = (tab: Tab): void => {
+    setTabs((l) => l.filter((x) => x !== tab))
+    if (active === tab) setActive('tickets')
+  }
+  const ticketOf = (tab: Tab): TicketRow | undefined => (tab.startsWith('ticket:') ? m.tickets.find((x) => x.id === tab.slice(7)) : undefined)
+  const shown = ticketOf(active)
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Its goal, the one sentence the top bar has no room for. */}
-      {m.goal && <p className="shrink-0 border-b border-white/[0.07] px-6 py-3 text-ui text-foreground/75">{m.goal}</p>}
-
-      <div className="flex min-h-0 flex-1">
-        {/* Its tickets by where they stand, and its note. */}
-        <aside className="flex w-[300px] shrink-0 flex-col gap-6 overflow-y-auto border-r border-white/[0.07] px-4 py-5">
-          {COLUMNS.map((c) => {
-            const cards = m.tickets.filter(c.has)
-            if (cards.length === 0) return null
+      <nav className="relative flex h-9 shrink-0 items-stretch bg-surface-panneau pr-1 shadow-[inset_0_-1px_0_var(--border)]">
+        <div className="flex min-w-0 items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none]">
+          {tabs.map((tab, k) => {
+            const x = ticketOf(tab)
+            if (tab.startsWith('ticket:') && !x) return null
+            const isActive = active === tab
+            const name = x ? `${shortId(ctx.projectName, x.number)} ${x.title}` : t(`mission.tab.${tab as 'tickets' | 'live'}`)
+            const running = tab === 'live' && m.runs.some((r) => !r.ended_at)
             return (
-              <section key={c.id} className="flex flex-col gap-2">
-                <span className="flex h-6 items-center gap-2 text-ui">
-                  <StateIcon state={c.state} size={12} />
-                  <span className="text-foreground/85">{t(`mission.column.${c.id}`)}</span>
-                  <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
-                </span>
-                {cards.map((x) => (
-                  <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => setOpened(x.id)} />
-                ))}
-              </section>
+              <div
+                key={tab}
+                className={cn(
+                  'group/onglet relative flex shrink-0 items-center px-0.5 pb-px transition-colors hover:bg-accent',
+                  isActive && (k === 0 ? 'bg-surface-travail shadow-[inset_-1px_0_0_var(--border)]' : 'bg-surface-travail shadow-[inset_1px_0_0_var(--border),inset_-1px_0_0_var(--border)]'),
+                )}
+              >
+                {isActive && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
+                <button
+                  type="button"
+                  onClick={() => setActive(tab)}
+                  aria-current={isActive}
+                  title={name}
+                  className={cn('flex h-7 max-w-[240px] items-center gap-1.5 px-2 text-ui leading-none', isActive ? 'font-medium text-foreground' : 'text-muted-foreground', x && 'pr-1')}
+                >
+                  {tab === 'tickets' && <ListTodo className="size-3.5 shrink-0 text-trait" />}
+                  {tab === 'live' && <StateIcon state={running ? 'active' : 'pending'} size={12} muted={!running} />}
+                  {x && <span className="shrink-0 whitespace-nowrap font-mono text-note text-muted-foreground">{shortId(ctx.projectName, x.number)}</span>}
+                  <span className="truncate">{x ? x.title : name}</span>
+                  {x && (
+                    <span
+                      role="button"
+                      tabIndex={-1}
+                      aria-label={t('dock.closeView', { name })}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        close(tab)
+                      }}
+                      className="rounded-none p-0.5 text-muted-foreground opacity-0 group-hover/onglet:opacity-100 hover:bg-background hover:text-foreground"
+                    >
+                      <X className="size-3" />
+                    </span>
+                  )}
+                </button>
+              </div>
             )
           })}
-        </aside>
+        </div>
+      </nav>
 
-        {/* What happens now: the agents at work as a graph, and the chosen one's work as it goes. */}
-        <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />
+      <div className="min-h-0 flex-1 bg-surface-travail">
+        {active === 'tickets' && (
+          <div className="h-full overflow-y-auto px-6 py-5">
+            <Intro text={t('mission.intro.tickets')} />
+            {m.goal && <p className="mb-5 max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+              {COLUMNS.map((c) => {
+                const cards = m.tickets.filter(c.has)
+                return (
+                  <section key={c.id} className="flex min-w-0 flex-col gap-2">
+                    <span className="flex h-7 items-center gap-2 text-ui">
+                      <StateIcon state={c.state} size={12} />
+                      <span className="text-foreground/85">{t(`mission.column.${c.id}`)}</span>
+                      <span className="font-mono text-note text-muted-foreground tabular-nums">{cards.length}</span>
+                    </span>
+                    {cards.map((x) => (
+                      <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => open(x.id)} />
+                    ))}
+                  </section>
+                )
+              })}
+            </div>
+          </div>
+        )}
+        {active === 'live' && <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} />}
+        {shown && <TicketDetail key={shown.id} ticket={shown} runs={m.runs} now={now} ctx={ctx} />}
       </div>
-      <TicketSheet ticket={m.tickets.find((x) => x.id === opened) ?? null} runs={m.runs} now={now} ctx={ctx} onClose={() => setOpened(null)} />
     </div>
   )
+}
+
+/** The line a view opens on: what it is for, for whoever discovers it. */
+function Intro({ text }: { text: string }): React.JSX.Element {
+  return <p className="mb-4 text-note text-muted-foreground">{text}</p>
 }
 
 /**
@@ -113,9 +185,9 @@ function Live({ mission: m, working, asking, now, ctx }: { mission: MissionView;
   const top = running.filter((r) => !r.parent || !running.some((p) => p.id === r.parent))
   const ticketOf = (r: RunRow): TicketRow | undefined => m.tickets.find((x) => x.id === r.ticket)
   return (
-    <section className="flex min-w-0 flex-1 flex-col">
+    <section className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex shrink-0 flex-col gap-4 border-b border-white/[0.07] px-6 py-5">
-        <span className="text-note text-muted-foreground">{t('mission.live')}</span>
+        <span className="text-note text-muted-foreground">{t('mission.intro.live')}</span>
         <div className="flex min-w-0 items-start gap-0 overflow-x-auto pb-1">
           <Node title={t('mission.brain')} sub={asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />
           {top.length > 0 && (
@@ -260,21 +332,18 @@ function LiveLine({ run, now, ctx }: { run: RunRow; now: number; ctx: Ctx }): Re
  * with its work as it goes — files changed with their lines, commands with their output —, each step
  * that ran with its hand-back, and the ticket's own text.
  */
-function TicketSheet({ ticket: x, runs, now, ctx, onClose }: { ticket: TicketRow | null; runs: RunRow[]; now: number; ctx: Ctx; onClose: () => void }): React.JSX.Element {
-  const mine = x ? runs.filter((r) => r.ticket === x.id) : []
+function TicketDetail({ ticket: x, runs, now, ctx }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx }): React.JSX.Element {
+  const mine = runs.filter((r) => r.ticket === x.id)
   const active = mine.filter((r) => !r.ended_at)
   const done = mine.filter((r) => r.ended_at && !r.parent)
   return (
-    <Sheet open={x !== null} onOpenChange={(o) => !o && onClose()}>
-      <SheetContent side="right" className="w-[760px] gap-0 border-white/10 bg-surface-panneau p-0 sm:max-w-[760px]">
-        {x && (
-          <>
-            <SheetHeader className="gap-3 border-b border-white/[0.07] px-6 py-5">
+    <div className="flex h-full min-h-0 flex-col">
+            <header className="flex shrink-0 flex-col gap-3 border-b border-white/[0.07] px-6 py-5">
               <span className="flex items-center gap-2">
                 <Ident>{shortId(ctx.projectName, x.number)}</Ident>
                 <TicketTypeLabel type={x.type} />
               </span>
-              <SheetTitle className="text-[20px] leading-tight font-medium">{x.title}</SheetTitle>
+              <h2 className="text-[20px] leading-tight font-medium">{x.title}</h2>
               <Steps ticket={x} />
               {x.status === 'waiting' && (
                 <span className="flex items-start gap-2 text-ui">
@@ -282,7 +351,7 @@ function TicketSheet({ ticket: x, runs, now, ctx, onClose }: { ticket: TicketRow
                   {x.wait_text && <span className="text-muted-foreground">{x.wait_text}</span>}
                 </span>
               )}
-            </SheetHeader>
+            </header>
             <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-6">
               {active.map((r) => (
                 <section key={r.id} className="flex flex-col gap-3">
@@ -311,10 +380,7 @@ function TicketSheet({ ticket: x, runs, now, ctx, onClose }: { ticket: TicketRow
                 </section>
               )}
             </div>
-          </>
-        )}
-      </SheetContent>
-    </Sheet>
+    </div>
   )
 }
 

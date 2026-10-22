@@ -1881,7 +1881,10 @@
     "outside": "Ouvrir dans le navigateur"
   },
   "mission": {
-    "tab": "Mission",
+    "tab": {
+      "tickets": "Tickets",
+      "live": "En direct"
+    },
     "number": "Mission {{n}}",
     "status": {
       "discussion": "en discussion",
@@ -1936,7 +1939,11 @@
     "noteDecision": "Décision",
     "noteLearned": "Appris",
     "yesterday": "hier",
-    "uncommitted": "{{n}} non commités"
+    "uncommitted": "{{n}} non commités",
+    "intro": {
+      "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans son onglet.",
+      "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct."
+    }
   },
   "missions": {
     "title": "Missions",
