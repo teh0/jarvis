@@ -205,16 +205,44 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const [tab, setTab] = useState<PeekTab>('ticket')
   const [wide, setWide] = useState(false)
-  const x = ticketId ? m.tickets.find((y) => y.id === ticketId) : undefined
-  useEffect(() => setTab('ticket'), [ticketId])
+  // The last ticket shown stays while the window slides away: it leaves as smoothly as it came.
+  const [shownId, setShownId] = useState<string | null>(ticketId)
   useEffect(() => {
-    if (!x) return
+    if (ticketId) setShownId(ticketId)
+  }, [ticketId])
+  const open = ticketId !== null
+  const x = shownId ? m.tickets.find((y) => y.id === shownId) : undefined
+  // Mounted off-screen first, then slid in on the next frame: the way in is animated too.
+  const [entered, setEntered] = useState(false)
+  useEffect(() => {
+    if (!open || !x) return setEntered(false)
+    let second = 0
+    const first = requestAnimationFrame(() => (second = requestAnimationFrame(() => setEntered(true))))
+    return () => {
+      cancelAnimationFrame(first)
+      cancelAnimationFrame(second)
+    }
+  }, [open, !!x])
+  useEffect(() => setTab('ticket'), [ticketId])
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') onClose()
     }
+    // A click outside closes it, as in Notion — but a click on another ticket's card opens that one instead.
+    const onDown = (e: PointerEvent): void => {
+      const target = e.target as Element | null
+      if (!target || box.current?.contains(target) || target.closest('[data-ticket-card],[role=menu],[role=dialog]:not([data-peek])')) return
+      onClose()
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [x, onClose])
+    window.addEventListener('pointerdown', onDown, true)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown, true)
+    }
+  }, [open, onClose])
   if (!x) return null
   const tabs: { id: PeekTab; name: string }[] = [
     { id: 'ticket', name: t('mission.peek.ticket') },
@@ -224,10 +252,16 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
   ]
   return (
     <div
+      ref={box}
       role="dialog"
+      data-peek
       aria-label={x.title}
+      aria-hidden={!open}
+      onTransitionEnd={() => !open && setShownId(null)}
       className={cn(
-        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-white/[0.14] bg-surface-panneau shadow-[-24px_0_48px_rgba(0,0,0,0.45)] motion-safe:animate-in motion-safe:slide-in-from-right motion-safe:duration-200',
+        // One transform that slides, on the compositor: no layout redone while it moves, nothing that jerks.
+        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-white/[0.14] bg-surface-panneau shadow-[-24px_0_48px_rgba(0,0,0,0.45)] will-change-transform motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-out',
+        open && entered ? 'translate-x-0' : 'pointer-events-none translate-x-full',
         wide ? 'w-[min(1100px,calc(100vw-80px))]' : 'w-[min(720px,calc(100vw-80px))]',
       )}
     >
@@ -416,6 +450,7 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
   return (
     <button
       type="button"
+      data-ticket-card
       onClick={onOpen}
       className={cn(
         cardClass,
