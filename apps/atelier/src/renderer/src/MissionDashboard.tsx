@@ -150,7 +150,6 @@ export function MissionDashboard({
       return (
         <div className="flex h-full min-h-0 flex-col">
           <div className="shrink-0 px-4 pt-3 pb-2">
-            <Intro text={t('mission.intro.tickets')} />
             {missionLead(m) && <p className="max-w-[80ch] text-ui text-foreground/80"><Inline text={missionLead(m)} /></p>}
           </div>
           {/* The board's own columns (Tickets.tsx): full height, each on its glass, its state and its count on
@@ -177,8 +176,8 @@ export function MissionDashboard({
           </div>
         </div>
       )
-    if (v === 'note') return <div className="h-full overflow-y-auto"><Intro text={t('mission.intro.note')} pad /><NoteTimeline mission={m} /></div>
-    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed
+    if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
+    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><MissionFeed
             mission={m}
             events={events}
             cwd={ctx.cwd}
@@ -194,7 +193,7 @@ export function MissionDashboard({
               })
             }
           /></div></div>
-    if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.files')} pad /><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
+    if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
   }
   const menu = (v: View): MenuEntry[][] => {
@@ -439,7 +438,6 @@ function TicketRelease({ ticket: x, runs, ctx }: { ticket: TicketRow; runs: RunR
   const mine = runs.filter((r) => r.ticket === x.id && r.step === 'release' && !r.parent)
   return (
     <div className="flex flex-col gap-1 px-6 py-5">
-      <Intro text={t('mission.peek.releaseIntro')} />
       {mine.length === 0 && <p className="text-ui text-muted-foreground">{t('mission.peek.noRelease')}</p>}
       {mine.map((r) => (
         <DoneStep key={r.id} run={r} ctx={ctx} />
@@ -775,11 +773,6 @@ function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): Reac
       )}
     </div>
   )
-}
-
-/** The line a view opens on: what it is for, for whoever discovers it. */
-function Intro({ text, pad = false }: { text: string; /** in a view with no padding of its own */ pad?: boolean }): React.JSX.Element {
-  return <p className={cn('text-note text-muted-foreground', pad ? 'shrink-0 px-5 pt-4 pb-1' : 'mb-4')}>{text}</p>
 }
 
 const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: StateName; has: (x: TicketRow) => boolean }[] = [
