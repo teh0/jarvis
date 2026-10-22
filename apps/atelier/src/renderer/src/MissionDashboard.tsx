@@ -465,10 +465,13 @@ export function MissionFeed({
   const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
   const box = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
+  // The newest on top (Theo, 2026-10-22: « du plus récent au plus ancien »): it stays in view while you are at
+  // the top; scrolled down to read, what arrives doesn't move you.
   useEffect(() => {
     const el = box.current
-    if (el && pinned.current) el.scrollTop = el.scrollHeight
+    if (el && pinned.current) el.scrollTop = 0
   }, [lines.length, lines.at(-1)?.state])
+  const newestFirst = [...lines].reverse()
   const [open, setOpen] = useState<string | null>(null)
   const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
   const top = m.runs.filter((r) => !r.parent)
@@ -494,13 +497,13 @@ export function MissionFeed({
       ref={box}
       onScroll={(e) => {
         const el = e.currentTarget
-        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+        pinned.current = el.scrollTop < 40
       }}
       className="h-full overflow-y-auto px-3 py-3 font-mono text-note"
     >
       {lines.length === 0 && <p className="px-1 font-sans text-ui text-muted-foreground">{t('mission.feedEmpty')}</p>}
-      {lines.map((e, k) => {
-        const key = `${e.id ?? e.file}:${k}`
+      {newestFirst.map((e, k) => {
+        const key = `${e.id ?? e.file}:${lines.length - 1 - k}`
         const state: StateName = e.kind === 'edit' ? 'done' : e.state === 'running' ? 'active' : e.state === 'failed' ? 'error' : 'done'
         return (
           <div key={key} className="anim-arrive flex flex-col">
