@@ -52,8 +52,7 @@ mismatch is a ruling now, carried into both dispatches.
 3. **Review**, from two tasks up: the diff `BASE..HEAD` to a file, a fresh reviewer with
    [reviewer-prompt.md](reviewer-prompt.md), as a
    general-purpose subagent on Sonnet. One task: `review` reads it next.
-4. **Fix loop** on missing, extra, wrong or Important findings, two rounds at most (the ticket's
-   rule): the findings word for word to the same implementer, then to a fresh one that owns the
+4. **Fix loop** on missing, extra, wrong or Important findings, two rounds at most: the findings word for word to the same implementer, then to a fresh one that owns the
    task; still open, you rule on each and record it. Minor findings go to `review` in your hand-back.
 5. **Tick** `Committed`, and on.
 
@@ -77,8 +76,7 @@ as you found it.
 
 ## Handing back
 
-With Jarvis, in the ticket with `ticket_write`; otherwise after the plan, in the ticket's language,
-and as your final message:
+In the ticket's language, as your final message:
 
 - **Outcome**: done, or stopped and why in a line.
 - **Commits**: hash and message.
