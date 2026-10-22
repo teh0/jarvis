@@ -1,0 +1,19 @@
+diff --git a/TICKET-1.md b/TICKET-1.md
+new file mode 100644
+index 0000000..79221a0
+--- /dev/null
++++ b/TICKET-1.md
+@@ -0,0 +1,13 @@
++# Le repas d'une recette supprimée
++
++## Le symptôme
++Une recette supprimée reste prévue dans la semaine : la liste de courses l'ignore sans rien dire.
++
++## Trouvé
++- `buildShoppingList` saute une recette inconnue (`if (!recipe) continue`, src/shoppingList.js).
++
++## Ouvert
++- Ce que la personne doit voir sur la liste pour ce repas : rien, une ligne d'alerte, ou le repas retiré de la semaine. Personne ne l'a décidé, et le code ne le dit pas.
++
++## Fini quand
++- La liste dit quelque chose de juste pour un repas dont la recette n'existe plus.
