@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { LayoutGrid, ListChecks, MessageSquare, SquareTerminal } from '@/components/design/icons'
+import { LayoutGrid, MessageSquare } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -10,9 +10,10 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
+import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionBar, MissionDashboard, MissionFeed, NoteTimeline, TicketPeek, type Ctx } from './MissionDashboard'
+import { MissionBar, MissionDashboard, TicketPeek, type Ctx } from './MissionDashboard'
+import type { TrailEvent } from '../../shared/trail'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -128,17 +129,7 @@ export default function Chat({
   // Modifs reads where the work happens: the mission's own folder once made, else the discussion's.
   const workDir = mission?.folder || cwd
   useToolChanges(workDir ? { cwd: workDir } : null)
-  useToolViews('mission', mission ? [
-    { id: 'note', name: t('mission.note'), Icon: ListChecks },
-  ] : [])
 
-  const noteShown = useRef(new Set<string>())
-  useEffect(() => {
-    if (!mission || noteShown.current.has(mission.id)) return
-    noteShown.current.add(mission.id)
-    tools.reveal('note')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mission?.id])
 
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
@@ -256,7 +247,7 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
@@ -266,29 +257,6 @@ export default function Chat({
 
       {mission && d && (
         <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside }} />
-      )}
-      {mission && (
-        <ToolPortal id="note">
-          {/* The note, and under it the live feed of every command (Theo, 2026-10-22: « en dessous des notes de
-              mission »), the split set by hand. */}
-          <ResizablePanelGroup orientation="vertical" className="h-full">
-            <ResizablePanel defaultSize="45" minSize="15" className="min-h-0 overflow-hidden">
-              <div className="h-full overflow-y-auto">
-                <NoteTimeline mission={mission} />
-              </div>
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel defaultSize="55" minSize="15" className="flex min-h-0 flex-col overflow-hidden">
-              <span className="flex h-8 shrink-0 items-center gap-2 bg-black/35 px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">
-                <SquareTerminal className="size-3.5 text-muted-foreground" />
-                {t('mission.feed')}
-              </span>
-              <div className="min-h-0 flex-1">
-                <MissionFeed mission={mission} events={trail} cwd={mission.folder || cwd} />
-              </div>
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        </ToolPortal>
       )}
 
       {openAsk &&
@@ -332,6 +300,7 @@ function MissionMain({
   opened,
   onOpenTicket,
   agentFocus,
+  events,
 }: {
   mission: MissionView
   chatKey: string
@@ -341,8 +310,9 @@ function MissionMain({
   opened: string | null
   onOpenTicket: (id: string) => void
   agentFocus: { id: string; n: number } | null
+  events: TrailEvent[]
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} />
+  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} events={events} />
 }

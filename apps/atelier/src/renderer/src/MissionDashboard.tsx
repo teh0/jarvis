@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Bot, Columns2, FileText, GitBranch, ListTodo, Maximize2, Rows3, X } from '@/components/design/icons'
+import { Bot, Columns2, FileText, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activatePane, closeView, openView, openViews, placeView, pruneViews, readLayout, splitView, toggleSplit, type Layout, type View } from '../../shared/layout'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -67,6 +67,9 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
   )
 }
 
+/** The mission's centre views: every one can be arranged, none closed for good. */
+const VIEWS = ['tickets', 'live', 'note', 'feed']
+
 /**
  * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
  * « composer l'affichage en splitant en haut, en bas, à droite, à gauche »): « Tickets » and « En direct »
@@ -82,6 +85,7 @@ export function MissionDashboard({
   opened = null,
   onOpenTicket,
   agentFocus = null,
+  events = [],
 }: {
   mission: MissionView
   working: boolean
@@ -93,18 +97,25 @@ export function MissionDashboard({
   onOpenTicket: (id: string) => void
   /** an agent asked for from the conversation: « En direct » comes forward on it */
   agentFocus?: { id: string; n: number } | null
+  /** the hooks' trail of the mission's conversation: its live feed */
+  events?: TrailEvent[]
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const key = `atelier.missionLayout.${m.id}`
   const [d, setD] = useState<Layout>(() => {
     try {
       const saved = localStorage.getItem(key)
-      // Tickets open beside now, in the side panel: a layout saved with ticket tabs keeps its two views.
-      if (saved) return pruneViews(readLayout(saved), (v) => v === 'tickets' || v === 'live')
+      // Its views only (tickets open in their own window now); one a saved layout lacks joins its first pane.
+      if (saved) {
+        const kept = pruneViews(readLayout(saved), (v) => VIEWS.includes(v))
+        const missing = VIEWS.filter((v) => !openViews(kept).includes(v))
+        return missing.length ? { ...kept, panes: kept.panes.map((p, i) => (i === 0 ? { ...p, tabs: [...p.tabs, ...missing] } : p)) } : kept
+      }
     } catch {
       /* private window: the default */
     }
-    return { panes: [{ tabs: ['tickets', 'live'], active: m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets' }], focus: 0, size: 50, closed: [], known: [] }
+    // By default the board on the left, the note and the feed beside it: the rest is the person's to arrange.
+    return { panes: [{ tabs: ['tickets', 'live'], active: m.runs.some((r) => !r.ended_at) ? 'live' : 'tickets' }, { tabs: ['note', 'feed'], active: 'note' }], focus: 0, size: 62, closed: [], known: [] }
   })
   useEffect(() => {
     try {
@@ -122,9 +133,11 @@ export function MissionDashboard({
     const x = ticketOf(v)
     if (x) return { id: v, name: `${shortId(ctx.projectName, x.number)} ${x.title}`, Icon: FileText, category: 'document' }
     if (v === 'live') return { id: v, name: t('mission.tab.live'), Icon: Bot, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
+    if (v === 'note') return { id: v, name: t('mission.note'), Icon: ListChecks, category: 'document' }
+    if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool' }
     return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
-  const all: ViewDef[] = [def('tickets'), def('live')]
+  const all: ViewDef[] = VIEWS.map(def)
   const content = (v: View): React.ReactNode => {
     if (v === 'tickets')
       return (
@@ -158,6 +171,8 @@ export function MissionDashboard({
         </div>
       )
     if (v === 'live') return <Live mission={m} working={working} asking={asking} now={now} ctx={ctx} focus={agentFocus} />
+    if (v === 'note') return <div className="h-full overflow-y-auto"><Intro text={t('mission.intro.note')} pad /><NoteTimeline mission={m} /></div>
+    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
   }
   const menu = (v: View): MenuEntry[][] => [
@@ -184,7 +199,7 @@ export function MissionDashboard({
       place={(v, k) => setD((x) => placeView(x, v, i, k))}
       split={(v, side) => setD((x) => splitView(x, v, side))}
       toggleSplit={() => setD(toggleSplit)}
-      reset={() => setD({ panes: [{ tabs: ['tickets', 'live'], active: 'tickets' }], focus: 0, size: 50, closed: [], known: [] })}
+      reset={() => setD({ panes: [{ tabs: ['tickets', 'live'], active: 'tickets' }, { tabs: ['note', 'feed'], active: 'note' }], focus: 0, size: 62, closed: [], known: [] })}
       menu={menu}
       content={content}
       splitsVertically
@@ -419,8 +434,8 @@ export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView;
 }
 
 /** The line a view opens on: what it is for, for whoever discovers it. */
-function Intro({ text }: { text: string }): React.JSX.Element {
-  return <p className="mb-4 text-note text-muted-foreground">{text}</p>
+function Intro({ text, pad = false }: { text: string; /** in a view with no padding of its own */ pad?: boolean }): React.JSX.Element {
+  return <p className={cn('text-note text-muted-foreground', pad ? 'shrink-0 px-5 pt-4 pb-1' : 'mb-4')}>{text}</p>
 }
 
 /**
