@@ -8,7 +8,7 @@ description: Use when a domain word appears, is unclear or disputed, when naming
 > Adapted from Matt Pocock's `domain-modeling` skill (MIT, `LICENSE-mattpocock`). In Jarvis, the
 > glossary is the foundation's `.jarvis/glossary.md`: the project's domains, then the
 > ubiquitous language of each. ADRs stay in `docs/adr/`. In a ticket, a question
-> about a term goes back to whoever sent you (a mission's brain); the glossary is still updated in the step's commit.
+> about a term goes back to whoever sent you; the glossary is still updated in the step's commit.
 
 Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* `.jarvis/glossary.md` for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
 
