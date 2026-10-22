@@ -17,10 +17,10 @@ the foundation; then you say so and stop.
 - **You add or change a few lines.** A piece that doesn't exist yet (several, after a setup) you
   **create** with its skill (`jarvis:foundation-guardrails`, `jarvis:foundation-architecture`), from
   only what this ticket proved: three lines are a fine first piece. A piece that no longer fits (the
-  product pivots, the architecture is replaced) is `foundation`'s job: recommend a setup in revision
-  (`setup_open`) and stop.
+  product pivots, the architecture is replaced) is `foundation`'s job: hand back that a setup in revision is
+  needed, and stop.
 - **You edit only `.jarvis/`, `AGENTS.md` and `CLAUDE.md`**, and commit on the branch you're on;
-  Jarvis pushes and opens the PR. A gap between the foundation and existing code becomes a proposed
+  the release step ships it. A gap between the foundation and existing code becomes a proposed
   ticket.
 - **Every line comes from somewhere you can point to**: the diff, a `Choice:` line, the review, or
   the plan.
@@ -65,8 +65,7 @@ Nothing to change: no commit. That is a full and common answer.
 
 ## Handing back
 
-Inside a ticket session, write the result in the ticket with `ticket_write`. Otherwise add to
-the ticket, in the ticket's language, and end with the same as your final message:
+In the ticket's language, as your final message:
 
 ```
 ## Foundation
