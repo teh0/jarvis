@@ -537,7 +537,7 @@ const Prose = memo(function Prose({ text, links, refs = null }: { text: string; 
   return (
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14).
-    <div className="prose prose-sm min-w-0 max-w-[72ch] text-lecture leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+    <div className="prose prose-sm min-w-0 max-w-none text-lecture leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-lecture prose-h3:text-lecture prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
       <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
@@ -1163,7 +1163,7 @@ function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> })
       type="button"
       // Its block opens and shows itself — scrolled to when out of sight, lit a moment when it's already there.
       onClick={() => agents.get(item.callId)?.()}
-      className="flex w-full max-w-[68ch] min-w-0 items-center gap-2 text-left text-note text-muted-foreground hover:text-foreground"
+      className="flex w-full min-w-0 items-center gap-2 text-left text-note text-muted-foreground hover:text-foreground"
     >
       <StateIcon state={item.failed ? 'error' : 'done'} size={10} />
       <span className="shrink-0 whitespace-nowrap text-[var(--texte-fort)]">{t(item.failed ? 'chatView.agentFailed' : 'chatView.agentBack', { name: item.name || 'Agent' })}</span>
@@ -1250,7 +1250,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
 function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element {
   const answers = item.call.result ? readReply(item.call.result) : []
   return (
-    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-3', 'max-w-[68ch] px-4 py-3.5')}>
+    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-3', 'px-4 py-3.5')}>
       <span className="flex items-center gap-2 text-note text-muted-foreground">
         <StateIcon state={answers.length ? 'done' : 'waitingOnYou'} size={10} />
         {t('chatView.asked')}

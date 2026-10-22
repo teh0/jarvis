@@ -250,7 +250,7 @@ export default function Chat({
                 <span className="flex h-9 shrink-0 items-center bg-black/35 px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)] backdrop-blur-md">{t('mission.conversation')}</span>
                 {/* Its own frame: what the conversation pins to its top (« Ta demande ») stays under the bar. */}
                 <div className="relative min-h-0 flex-1 overflow-hidden bg-white/[0.035]">
-                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide onShowAgent={(id) => setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))} />
                 </div>
               </div>
             </ResizablePanel>
