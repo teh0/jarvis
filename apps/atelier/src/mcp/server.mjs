@@ -1552,8 +1552,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (a.status === 'running' && !row.folder && WORKTREES) {
         try {
           const project = db.prepare('select slug from project where path = ?').get(PROJECT)
-          const folder = join(WORKTREES, project?.slug ?? 'project', `mission-${row.number}`)
-          const branch = `mission/${row.number}`
+          // Named after the mission (Theo, 2026-10-22: « mission-<n>-<nom>, plus parlant »): « Signaler les recettes
+          // inconnues » → folder mission-2-signaler-les-recettes-inconnues, branch mission/2-signaler-les-recettes-inconnues.
+          const title = String(a.title ?? row.title ?? '')
+          const words = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+          const name = words.slice(0, 40).replace(/-[^-]*$/, (w) => (words.length > 40 ? '' : w)).replace(/-+$/, '')
+          const tail = name ? `${row.number}-${name}` : `${row.number}`
+          const folder = join(WORKTREES, project?.slug ?? 'project', `mission-${tail}`)
+          const branch = `mission/${tail}`
           const g = (...args) => execFileSync('git', ['-C', PROJECT, ...args], { encoding: 'utf8' }).trim()
           const base = (() => { try { return g('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') } catch { return g('rev-parse', '--abbrev-ref', 'HEAD') } })()
           mkdirSync(dirname(folder), { recursive: true })
