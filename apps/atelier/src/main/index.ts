@@ -11,9 +11,9 @@ import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
-  putTicket, touchTicket, localTickets, deleteTicket, setTicketSession,
+  touchTicket, localTickets, deleteTicket, setTicketSession,
   setTicketWorktree, localTicket, writeBody,
-  setRequest, takeRequest,
+  takeRequest,
   previews,
   figmaFiles, addFigmaFile, removeFigmaFile, setTicketFigma, addTicketPr, setPrState,
   openSession, closeSession, sessionsOf, sessionFor, forgetSession, setTicketType,
@@ -21,7 +21,7 @@ import {
   setDriver, setLife, takePendingSecrets,
 } from './db.js'
 import { fromJarvis } from '../shared/chat.js'
-import type { Ask, TicketInput, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
+import type { Ask, TicketPhase, TicketRow, SessionPhase } from '../shared/entities.js'
 import { termTicket, termPhase, termKey, isShell, CLEANUP, TICKET } from '../shared/entities.js'
 import { planProgress } from '../shared/progress.js'
 import { skillMessages, runCommands } from './route.js'
@@ -43,7 +43,7 @@ import {
   isProjectSessionKey,
   type ProjectSessionKind,
 } from '../shared/discussion.js'
-import { lifeBoardState, waitingOn, type BoardStatus, type BoardSummary } from '../shared/board.js'
+import { lifeBoardState, waitingOn, type BoardStatus } from '../shared/board.js'
 import {
   newPreparation,
   withInstalls,
@@ -764,14 +764,8 @@ app.whenReady().then(() => {
     draft.replyAsk(id, qid, answer),
   )
 
-  ipcMain.handle('draft:image', (_e, id: string, name: string, data: Uint8Array) =>
-    draft.attachImage(id, name, data),
-  )
-
   // Is there a conversation to resume, or must a new one be opened?
   ipcMain.handle('session:canResume', (_e, s: string) => transcript.transcriptExists(s))
-  ipcMain.handle('draft:newId', () => draft.newId())
-  ipcMain.handle('ticket:put', (_e, t: TicketInput) => putTicket(t))
   ipcMain.handle(
     'ticket:touch',
     async (_e, id: string, title: string) => {
@@ -797,16 +791,6 @@ app.whenReady().then(() => {
     const l = localTickets()
     for (const t of l) refreshPrState(t)
     return l
-  })
-  /** What a ticket's worktree holds that isn't committed. */
-  ipcMain.handle('ticket:dirty', async (_e, id: string) => {
-    const t = localTicket(id)
-    if (!t?.worktree) return { count: 0, files: [], branch: '', unique: false, elsewhere: [] }
-    const [dirty, br] = await Promise.all([
-      repo.dirtyFiles(t.worktree),
-      repo.branchContainment(t.project, t.branch),
-    ])
-    return { ...dirty, branch: t.branch, ...br }
   })
 
   ipcMain.handle(
@@ -1383,14 +1367,6 @@ app.whenReady().then(() => {
   ipcMain.handle('term:close', (_e, key: string) => {
     endSession(key)
   })
-  // The tickets with a session waiting for an answer. A question blocks an
-  // agent: it must be visible from anywhere, not only when its ticket's screen
-  // is open.
-  ipcMain.handle('tickets:waiting', () =>
-    localTickets()
-      .filter((t) => pendingAsksOf(t.id).length > 0)
-      .map((t) => t.id),
-  )
 
   /**
    * Close a finished cleanup on its own.
@@ -1992,7 +1968,7 @@ app.whenReady().then(() => {
   }
 
   /**
-   * « … et lance-le » from a discussion (`ticket_create start:true`): the ticket starts on its
+   * A ticket started from a session (`ticket_start`): it starts on its
    * own, carried by its session. The request is marked handled first: a later pass never starts
    * it twice. A ticket created by a discussion has no folder yet: its session needs one.
    */
@@ -2502,35 +2478,6 @@ app.whenReady().then(() => {
   })
 
   /**
-   * The board: each ticket's board state and progress. Read from facts on
-   * every call — the database, live terminals, hook markers —
-   * and never stored.
-   */
-  /**
-   * The board at a glance, for the rail: the tickets not shipped yet by what they ask of you — a
-   * ticket whose PR is open (or merged by hand) waits to ship, as the board's « À livrer ».
-   */
-  ipcMain.handle('tickets:summary', (): Record<string, BoardSummary> => {
-    const aliveKeys = new Set(sessions.alive())
-    const shipped = new Set(shippedTickets())
-    // Per project: the rail shows the chosen one's beside « Tickets », the others' in the switcher.
-    const out: Record<string, BoardSummary> = {}
-    for (const t of localTickets()) {
-      if (shipped.has(t.id)) continue
-      const s = (out[t.project] ??= { waitingOnYou: 0, interrupted: 0, inProgress: 0, toReview: 0, toShip: 0 })
-      if (t.prs.some((p) => p.own) && prsState(t.prs) !== 'CLOSED') {
-        s.toShip++
-        continue
-      }
-      const b = ticketBoardStatus(t, aliveKeys)
-      if (b.state === 'waitingOnYou') s.waitingOnYou++
-      else if (b.interrupted) s.interrupted++
-      else if (b.state === 'inProgress') s.inProgress++
-      else if (b.state === 'toReview') s.toReview++
-    }
-    return out
-  })
-  /**
    * The home page (shared/home.ts): every project's work in one read — tickets with their weight,
    * what waits on you, discussions, the last fortnight's activity.
    */
@@ -2704,13 +2651,6 @@ app.whenReady().then(() => {
     }
   })
 
-  ipcMain.handle('tickets:board', () => {
-    const aliveKeys = new Set(sessions.alive())
-    const allTickets = localTickets()
-    for (const t of allTickets) refreshPrState(t)
-    return Object.fromEntries(allTickets.map((t) => [t.id, ticketBoardStatus(t, aliveKeys)]))
-  })
-
   /**
    * What a ticket's two sessions receive BEFORE they start.
    *
@@ -2822,7 +2762,6 @@ app.whenReady().then(() => {
     if (type === 'bug' || type === 'feature') setTicketType(id, type)
   })
 
-  ipcMain.handle('ticket:request', (_e, id: string, request: string) => setRequest(id, request))
   ipcMain.handle('ticket:get', (_e, id: string) => localTicket(id))
   ipcMain.handle('ticket:sessions', (_e, ticket: string) => sessionsOf(ticket))
   ipcMain.handle('ticket:session-for', (_e, ticket: string, phase: SessionPhase) =>

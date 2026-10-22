@@ -3,7 +3,6 @@ import { cn } from 'cn'
 import { claimed } from './ticketClaims'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import LinkChooser from './LinkChooser'
-import type { BoardSummary } from '../../shared/board'
 import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Home from './Home'
@@ -220,15 +219,6 @@ export default function App(): React.JSX.Element {
     }
   }, [projects])
 
-  // The board at a glance, beside « Tickets » in the rail.
-  const [boardSummary, setBoardSummary] = useState<Record<string, BoardSummary>>({})
-  useEffect(() => {
-    if (typeof window.atelier.boardSummary !== 'function') return
-    const read = (): void => void window.atelier.boardSummary().then(setBoardSummary)
-    read()
-    const timer = setInterval(read, 2000)
-    return () => clearInterval(timer)
-  }, [])
   /**
    * A ticket opens in its mission: the mission's page, which then opens the ticket beside its board once it
    * has read its tickets (it claims them, ticketClaims.ts). A ticket of no mission opens nothing.
@@ -443,7 +433,6 @@ export default function App(): React.JSX.Element {
               page={page}
               go={setPage}
               badges={{}}
-              boards={boardSummary}
               onSettings={() => setSettingsOpen(true)}
               onSearch={() => setPalette(true)}
               underBar={merged || folded}

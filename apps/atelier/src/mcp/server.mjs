@@ -34,7 +34,7 @@ const TICKET = arg('ticket')
 const PHASE = arg('phase') || 'cleanup'
 const SESSION = arg('session')
 const DB_PATH = arg('db')
-/** A discussion's project (its repo path): where `ticket_create` puts its tickets. */
+/** A discussion's project (its repo path). */
 const PROJECT = arg('project')
 const WORKTREES = arg('worktrees')
 if (!TICKET || !DB_PATH) {
@@ -239,51 +239,6 @@ const waitForAnswer = async (qid) => {
   rmSync(q, { force: true })
   return null
 }
-
-/**
- * Another ticket's questions waiting for the person: its session's `ask` cards, in that ticket's folder
- * beside ours (main/draft.ts). A discussion answers them when the person tells it to (Theo, 2026-10-21:
- * « une conversation peut répondre à une question posée dans une session de ticket »).
- */
-const askFolderOf = (id) => join(dirname(FOLDER), id)
-
-const pendingAsksOf = (id) => {
-  let names
-  try {
-    names = readdirSync(askFolderOf(id))
-  } catch {
-    return []
-  }
-  return names
-    .filter((n) => n.startsWith('ask-') && n.endsWith('.json'))
-    .map((n) => n.slice(4, -5))
-    .filter((qid) => !names.includes(`ask-${qid}.reply`))
-    .sort()
-    .flatMap((qid) => {
-      try {
-        const questions = JSON.parse(readFileSync(join(askFolderOf(id), `ask-${qid}.json`), 'utf8'))?.tool_input?.questions
-        return Array.isArray(questions) ? [{ qid, questions }] : []
-      } catch {
-        // Half written: read whole on the next call.
-        return []
-      }
-    })
-}
-
-/** A round as the session reads it, one block per question (shared/reply.ts says the same). */
-const formatReply = (questions, answers) =>
-  questions.map((q, k) => `${q.header || `Q${k + 1}`} — ${q.question}\nRéponse : ${answers[k] ?? ''}`).join('\n\n')
-
-/** A pending round, for the discussion to read before it answers. */
-const askText = (ask) =>
-  ask.questions
-    .map((q, k) => {
-      const options = (Array.isArray(q.options) ? q.options : []).map(
-        (o) => `   - ${o.label}${o.recommended ? ' (recommended)' : ''}${o.why ? ` — ${o.why}` : ''}${o.cost ? ` Cost: ${o.cost}` : ''}`,
-      )
-      return [`${k + 1}. ${q.header ? `${q.header} — ` : ''}${q.question}`, ...(q.lead ? [`   ${q.lead}`] : []), ...options].join('\n')
-    })
-    .join('\n')
 
 /**
  * What a ticket lacks to be readable. Null when it's fine.
@@ -526,57 +481,6 @@ const TOOLS = [
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
-    name: 'board_read',
-    description:
-      "Read the project's Jarvis board — never through its database. Without `ticket`: every ticket of the project, newest first, one line each (id, type, state, PR, title). With `ticket` (\"BAS-2\" or 2): that ticket whole — its request, its plan, and what its session last declared.",
-    inputSchema: {
-      type: 'object',
-      properties: { ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' } },
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'ticket_answer',
-    description:
-      "Answer, in the person's place, the questions another ticket's session is waiting on — only when the person tells you to (« réponds oui au ticket Billing »), never on your own. board_read with `ticket` shows them. One answer per question, in their order, in the person's words or the option's label. Its session gets them as the person's answer, relayed by you, and goes on.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        ticket: { type: 'string', description: 'a ticket id like BAS-2, or its number' },
-        answers: { type: 'array', items: { type: 'string' }, description: 'one per question of the round, in order' },
-      },
-      required: ['ticket', 'answers'],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: 'ticket_create',
-    description:
-      "Create a ticket on Jarvis's board when the person asks — from a discussion, or from a ticket's session for another subject of the same project: already accepted. The body starts with \"# title\". start: true starts its route right away (\"and start it\"). Once per ticket; several subjects, several calls.",
-    inputSchema: {
-      type: 'object',
-      properties: {
-        body: { type: 'string', description: 'the whole ticket, in Markdown, title "# …" on the first line' },
-        type: { type: 'string', enum: ['feature', 'bug'] },
-        start: { type: 'boolean', description: 'start its route right away' },
-        blocked_by: {
-          type: 'array',
-          items: { type: 'string' },
-          description:
-            'The tickets that must be merged before this one starts (ids like BAS-2), when a task is cut in tickets that ship in order: the API before the SDK that calls it. Only a real gate; create the blockers first.',
-        },
-        images: {
-          type: 'array',
-          items: { type: 'string' },
-          description:
-            "Absolute paths of the images the person gave in this discussion (a screenshot of the bug, a mock-up): they become the ticket's attachments, which every later session opens. Pass them whenever the person shared one about this ticket.",
-        },
-      },
-      required: ['body', 'type'],
-      additionalProperties: false,
-    },
-  },
-  {
     name: 'ticket_start',
     description:
       "Start an existing ticket of the board: its session opens in Jarvis and carries it (jarvis:ticket). For a ticket that waits in « À faire », when the person asks. A ticket already running is left as it is. With `message`, a ticket that already ran (at test, waiting, silent) is sent back: its session gets the message and goes on.",
@@ -691,13 +595,13 @@ const TOOLS = [
         },
         ticket: {
           type: 'string',
-          description: "another ticket of the project (BAS-2, or its number), when the person asks to change it; read it first with board_read. Without it: the ticket this session carries.",
+          description: "another ticket of the project (BAS-2, or its number), when the person asks to change it. Without it: the ticket this session carries.",
         },
         blocked_by: {
           type: 'array',
           items: { type: 'string' },
           description:
-            'What the ticket waits on (ids like BAS-2), as ticket_create takes it: given alone, without `body`, only that changes; an empty list frees it.',
+            'What the ticket waits on (ids like BAS-2): given alone, without `body`, only that changes; an empty list frees it.',
         },
       },
       additionalProperties: false,
@@ -1053,7 +957,7 @@ const server = new Server(
    nothing — only decides which of them have something to work on.
    The cleanup keeps its own: a few seconds of formatting in the background. */
 const JARVIS_TOOLS = [
-  'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
+  'ask', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
@@ -1084,7 +988,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     return textResult(
       MISSION_TICKET_TOOLS.includes(name) && SESSION && db.prepare('select 1 from mission where session = ?').get(SESSION)
         ? `${name} needs the mission's ticket: pass \`ticket\`, its id as the brain gave it (« LAR-3 »).`
-        : `${name} works on the ticket this session carries, and this session carries none. To read another ticket: board_read. To work on one: it has its own session in Jarvis.`,
+        : `${name} works on the ticket this session carries, and this session carries none.`,
       true,
     )
   switch (name) {
@@ -1714,118 +1618,6 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         TICKET, SESSION, 'open-setup', 'requested', home, now(),
       )
       return textResult("The setup screen is opening in Jarvis. Tell the person in one sentence, and write nothing yourself.")
-    }
-
-    case 'board_read': {
-      const home = PROJECT || ticketProject()
-      if (!home) return textResult('No project for this session.', true)
-      const LIFE = { working: 'working', to_test: 'to test', waiting: 'waiting for the person', ready: 'ready for the PR' }
-      const stateOf = (t) =>
-        prsState(prsOf(t.id)) === 'MERGED' ? 'in main' : LIFE[t.life_state] ?? (t.phase === 'raw' ? 'to clean up' : 'to do')
-      const prsLine = (t) => prsOf(t.id).map((p) => `PR ${p.url} ${(p.state || 'open').toLowerCase()}`).join(' · ')
-      const wanted = String(a.ticket ?? '').trim()
-      if (!wanted) {
-        const rows = db
-          .prepare('select * from ticket where project = ? order by coalesce(number, 0) desc, updated_at desc')
-          .all(home)
-        if (rows.length === 0) return textResult('The board has no ticket for this project.')
-        return textResult(
-          rows
-            .map((t) => {
-              const waits = t.driver === 'skill' ? [] : waitingOn(t)
-              const prs = prsState(prsOf(t.id))
-              const asks = pendingAsksOf(t.id).length ? ' · a question waits for the person' : ''
-              return `${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prs ? ` · PR ${prs.toLowerCase()}` : ''}${waits.length ? ` · waits on ${waits.map(displayIdOf).join(', ')}` : ''}${asks} — ${t.title || '(untitled)'}`
-            })
-            .join('\n'),
-        )
-      }
-      const n = Number(/(\d+)\s*$/.exec(wanted)?.[1] ?? NaN)
-      const t = db.prepare('select * from ticket where project = ? and number = ?').get(home, n)
-      if (!t) return textResult(`No ticket ${wanted} on this project's board.`, true)
-      const plan = t.plan?.trim() ? `\n\n# Plan\n\n${t.plan.trim()}` : ''
-      const life = t.life_note ? `\n\n# Last declared by its session (${stateOf(t)})\n\n${t.life_note}` : ''
-      const ask = pendingAsksOf(t.id)[0]
-      const asking = ask ? `\n\n# Its session waits for the person's answer\n\n${askText(ask)}` : ''
-      return textResult(`${displayIdOf(t)} · ${t.type} · ${stateOf(t)}${prsLine(t) ? ` · ${prsLine(t)}` : ''}\n\n${t.body || '(empty)'}${plan}${life}${asking}`)
-    }
-
-    case 'ticket_answer': {
-      const t = projectTicket(a.ticket ?? '')
-      if (!t) return textResult(`No ticket ${a.ticket} on this project's board.`, true)
-      if (t.id === TICKET) return textResult('Refused: these are your own questions; the person answers them.', true)
-      // The oldest round first: a session asks one at a time, and waits on it.
-      const ask = pendingAsksOf(t.id)[0]
-      if (!ask) return textResult(`${displayIdOf(t)}'s session waits on no question.`, true)
-      const answers = (Array.isArray(a.answers) ? a.answers : []).map((x) => String(x).trim())
-      if (answers.length !== ask.questions.length || answers.some((x) => !x))
-        return textResult(`Refused: ${ask.questions.length} question(s), one answer each:\n${askText(ask)}`, true)
-      // The shape the screen writes (main/draft.ts replyAsk): the session can't tell a door from the other, but its lead says who relayed.
-      writeFileSync(
-        join(askFolderOf(t.id), `ask-${ask.qid}.reply`),
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: 'PreToolUse',
-            permissionDecision: 'deny',
-            permissionDecisionReason: `Réponse de l'utilisateur, transmise par sa discussion : ${formatReply(ask.questions, answers)}`,
-          },
-        }),
-        'utf8',
-      )
-      return textResult(`Answered: ${displayIdOf(t)}'s session goes on with it.`)
-    }
-
-    case 'ticket_create': {
-      // In the session's project: a discussion's, a ticket's.
-      const home = PROJECT || ticketProject()
-      if (!home) return textResult('No project for this session.', true)
-      const body = String(a.body ?? '').trim()
-      const title = titleOf(body)
-      if (!title) return textResult('Refused: the body must start with "# title".', true)
-      const type = a.type === 'bug' ? 'bug' : 'feature'
-      const project = db.prepare('select slug from project where path = ?').get(home)
-      if (!project) return textResult(`Project unknown to Jarvis: ${home}.`, true)
-      const blockerRefs = (Array.isArray(a.blocked_by) ? a.blocked_by : []).map(String)
-      const blockers = blockerRefs.map((r) => projectTicket(r))
-      const unknown = blockerRefs.filter((_, k) => !blockers[k])
-      if (unknown.length) return textResult(`Refused: no ticket ${unknown.join(', ')} on this project's board — create the blockers first.`, true)
-      const id = Math.random().toString(36).slice(2, 11).padEnd(9, '0')
-      const at = now()
-      // The images the person gave: copied into the ticket's folder, like a drop in the new-ticket
-      // dialog, and shown at the end of its body.
-      const images = (Array.isArray(a.images) ? a.images : []).map(String)
-      const shown = []
-      const refused = []
-      for (const src of images) {
-        const ok = /\.(png|jpe?g|gif|webp)$/i.test(src) && existsSync(src)
-        if (!ok) {
-          refused.push(src)
-          continue
-        }
-        const dir = join(dirname(FOLDER), id, 'images')
-        mkdirSync(dir, { recursive: true })
-        const name = `${Date.now().toString(36)}-${(src.split('/').pop() ?? 'image.png').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^-+/, '') || 'image.png'}`
-        writeFileSync(join(dir, name), readFileSync(src))
-        shown.push(`![](atelier://image/${id}/${encodeURIComponent(name)})`)
-      }
-      const fullBody = shown.length ? `${body}\n\n${shown.join('\n')}` : body
-      db.prepare(
-        `insert into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, body, origin, blocked_by)
-         values (?, ?, ?, ?, ?, 'ready', ?, ?, (select coalesce(max(number), 0) + 1 from ticket where project = ?), ?, '', ?)`,
-      ).run(id, home, project.slug, type, title, at, at, home, fullBody, blockers.map((b) => b.id).join(','))
-      const waits = waitingOn(db.prepare('select * from ticket where id = ?').get(id))
-      if (a.start === true && waits.length === 0)
-        db.prepare('insert into verdict (ticket, session, step, verdict, note, at) values (?, ?, ?, ?, ?, ?)').run(
-          id, SESSION, 'start', 'requested', PHASE === 'ticket' ? `depuis le ticket ${TICKET}` : `depuis la session ${PHASE}`, at,
-        )
-      const row = db.prepare('select * from ticket where id = ?').get(id)
-      // The link opens the ticket's page in Jarvis, from the terminal: a click on it.
-      return textResult(
-        `Ticket ${displayIdOf(row)} created on the board${waits.length ? `, in « À faire »; it waits on ${waits.map(displayIdOf).join(', ')} and starts once their PR is merged` : a.start === true ? ', and its route starts' : ', in « À faire »'}: « ${title} ».\n` +
-          `Give it to the person as a Markdown link, alone on its line (a click opens the ticket in Jarvis): [${displayIdOf(row)} · ${title}](jarvis://ticket/${id})` +
-          (shown.length ? `\n${shown.length} image(s) attached.` : '') +
-          (refused.length ? `\nNot attached (not an image, or not found): ${refused.join(', ')}` : ''),
-      )
     }
 
     case 'phase_done': {

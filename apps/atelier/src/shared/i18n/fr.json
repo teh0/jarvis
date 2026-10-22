@@ -197,54 +197,17 @@
     }
   },
   "tickets": {
-    "title": "Tickets",
     "all": "Tous",
-    "reading": "Lecture…",
     "untitled": "Sans titre",
     "noProject": "Aucun projet",
     "noProjectText": "Un ticket appartient à un dépôt. Déclare-en un dans les réglages.",
     "openSettings": "Ouvrir les réglages",
-    "noTicket": "Aucun ticket",
-    "noTicketText": "Un ticket vit ici de sa demande à sa pull request.",
-    "layout": "Disposition",
-    "list": "Liste",
-    "listHint": "Liste groupée par état",
-    "board": "Tableau",
-    "boardHint": "Tableau en colonnes",
-    "newTicket": "Nouveau ticket",
-    "toShip": "À livrer",
     "prOpenToMerge": "PR à relire",
     "prMergedWaiting": "fusionnée, attend la prod",
     "ciRunning": "Vérifs en cours",
-    "ciRed": "Vérifs en échec",
-    "question": "Question",
-    "waitsOn": "attend {{tickets}}",
-    "active": "Actif",
-    "agents_one": "{{count}} agent",
-    "agents_other": "{{count}} agents",
-    "actions": "Actions",
-    "open": "Ouvrir",
-    "deleteMenu": "Supprimer…",
-    "delete": {
-      "failed": "La suppression n'a pas abouti.",
-      "title": "Supprimer ce ticket ?",
-      "description": "{{title}} — avec son brouillon et ses sessions.",
-      "worktree": "Le dossier de travail",
-      "uncommitted_one": "{{count}} fichier modifié et jamais commité — ce travail n'existe nulle part ailleurs",
-      "uncommitted_other": "{{count}} fichiers modifiés et jamais commités — ce travail n'existe nulle part ailleurs",
-      "branch": "La branche",
-      "onlyBranch": "elle est la seule à porter ses commits — les perdre serait définitif",
-      "alreadyIn": "déjà contenue dans {{branches}}",
-      "anotherBranch": "une autre branche",
-      "deletingFolder": "Suppression du dossier…",
-      "deleteAnyway": "Supprimer quand même",
-      "delete": "Supprimer"
-    },
-    "interrupted": "Interrompue"
+    "ciRed": "Vérifs en échec"
   },
   "discussion": {
-    "button": "Discuter",
-    "buttonHint": "Une conversation avec l’IA sur le projet. Dis « transforme ça en ticket (et lance-le) » quand c’est mûr.",
     "stop": "Arrêter",
     "waitingBanner": "La discussion t’attend",
     "answer": "Répondre"
@@ -1086,7 +1049,6 @@
     "projectGroup": "Projet",
     "pickProject": "Choisir un projet",
     "newProject": "Créer ou importer un projet…",
-    "elsewhere": "Un autre projet t'attend",
     "missions": "Missions"
   },
   "system": {
@@ -1542,18 +1504,6 @@
     "agentLineDone": "terminé",
     "agentLineFailed": "en échec",
     "agentLineAsks": "a une question"
-  },
-  "boardSummary": {
-    "waitingOnYou_one": "{{count}} ticket t’attend",
-    "waitingOnYou_other": "{{count}} tickets t’attendent",
-    "interrupted_one": "{{count}} ticket interrompu",
-    "interrupted_other": "{{count}} tickets interrompus",
-    "inProgress_one": "{{count}} ticket en cours",
-    "inProgress_other": "{{count}} tickets en cours",
-    "toReview_one": "{{count}} ticket à vérifier",
-    "toReview_other": "{{count}} tickets à vérifier",
-    "toShip_one": "{{count}} ticket à livrer",
-    "toShip_other": "{{count}} tickets à livrer"
   },
   "canvas": {
     "zoomIn": "Zoomer",

@@ -2,11 +2,11 @@ import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
 import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
-import type { TicketRow, TicketInput, TicketPhase } from '../shared/entities.js'
+import type { TicketRow, TicketPhase } from '../shared/entities.js'
 import type { TicketPr } from '../shared/pr.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask, SessionPhase } from '../shared/entities.js'
-import type { BoardStatus, BoardSummary } from '../shared/board.js'
+import type { BoardStatus } from '../shared/board.js'
 import type { Preparation } from '../shared/preparation.js'
 import type { ThreadEvent } from '../shared/thread.js'
 import type { ChatRecord } from '../shared/chat.js'
@@ -88,7 +88,6 @@ const atelier = {
     ipcRenderer.invoke('github:login', token),
   repoLinks: (slugs: string[]): Promise<RepoLink[]> => ipcRenderer.invoke('github:repoLinks', slugs),
   // A ticket's draft, and the session writing it with you.
-  newDraftId: (): Promise<string> => ipcRenderer.invoke('draft:newId'),
   openDraft: (id: string): Promise<{ path: string; asks: Ask[] }> =>
     ipcRenderer.invoke('draft:open', id),
   /** The ticket and the plan, read from the database — the agent writes them there through the MCP server. */
@@ -362,13 +361,6 @@ const atelier = {
   /** The page a ticket's Figma tab shows, for the agent (figma_current). */
   figmaLooking: (ticket: string, url: string, account: number | null): Promise<void> =>
     ipcRenderer.invoke('figma:looking', ticket, url, account),
-  /** Each ticket's column and progress, by id. */
-  board: (): Promise<Record<string, BoardStatus>> => ipcRenderer.invoke('tickets:board'),
-  /** The board at a glance, for the rail. */
-  boardSummary: (): Promise<Record<string, BoardSummary>> => ipcRenderer.invoke('tickets:summary'),
-  /** Attach an image to a ticket. Returns the path the agent can read. */
-  attachImage: (id: string, name: string, data: Uint8Array): Promise<string> =>
-    ipcRenderer.invoke('draft:image', id, name, data),
   /** A discussion asked to open its project's setup screen. */
   onSetupOpen: (f: (project: string) => void): (() => void) => {
     const h = (_e: unknown, project: string): void => f(project)
@@ -435,19 +427,8 @@ const atelier = {
   },
   canResumeSession: (session: string): Promise<boolean> =>
     ipcRenderer.invoke('session:canResume', session),
-  putTicket: (t: TicketInput): Promise<void> => ipcRenderer.invoke('ticket:put', t),
   touchTicket: (id: string, title: string): Promise<void> => ipcRenderer.invoke('ticket:touch', id, title),
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
-  /** What the ticket's worktree holds that isn't committed. */
-  ticketDirtyState: (
-    id: string,
-  ): Promise<{
-    count: number
-    files: string[]
-    branch: string
-    unique: boolean
-    elsewhere: string[]
-  }> => ipcRenderer.invoke('ticket:dirty', id),
   deleteTicket: (
     id: string,
     force = false,
@@ -525,9 +506,6 @@ const atelier = {
   /** What a new worktree takes along besides tracked files. */
 
 
-  /** Keep the original request, for the session that will take it. */
-  setRequest: (id: string, request: string): Promise<void> =>
-    ipcRenderer.invoke('ticket:request', id, request),
 
   /** A ticket as it is in the database. */
   ticket: (id: string): Promise<TicketRow | null> => ipcRenderer.invoke('ticket:get', id),
@@ -537,7 +515,6 @@ const atelier = {
     ipcRenderer.invoke('ask:reply', id, qid, answer),
 
   /** The tickets with a session waiting for an answer. */
-  waitingTickets: (): Promise<string[]> => ipcRenderer.invoke('tickets:waiting'),
 
   /** The latest session of this kind (cleanup or ticket), if any. */
   sessionForPhase: (

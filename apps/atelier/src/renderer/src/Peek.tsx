@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
 import { GitPullRequest } from '@/components/design/icons'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { StateLabel, prStateOf } from '@/components/design/state'
-import { StageProgress } from '@/components/design/progress'
+import { StateLabel, prStateOf, type StateName } from '@/components/design/state'
 import { TicketTypeLabel } from '@/components/design/type'
 import { Ident } from '@/components/design/misc'
 import { PrNumbers } from '@/components/design/prNumbers'
 import type { TicketRow } from '../../shared/entities'
-import type { BoardStatus } from '../../shared/board'
 import { prsCi, prsState } from '../../shared/pr'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
@@ -20,7 +18,6 @@ import { t } from '../../shared/i18n'
 
 type Peek = {
   tickets: TicketRow[]
-  board: Record<string, BoardStatus>
   names: Record<string, string>
 }
 
@@ -32,10 +29,9 @@ function usePeek(on: boolean): Peek | null {
     const read = (): void =>
       void Promise.all([
         window.atelier.localTickets(),
-        window.atelier.board(),
         window.atelier.projects(),
-      ]).then(([tickets, board, projects]) => {
-        if (live) setP({ tickets, board, names: Object.fromEntries(projects.map((x) => [x.path, x.name])) })
+      ]).then(([tickets, projects]) => {
+        if (live) setP({ tickets, names: Object.fromEntries(projects.map((x) => [x.path, x.name])) })
       })
     read()
     const timer = setInterval(read, 3000)
@@ -66,9 +62,10 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
   )
 }
 
-/** One ticket: its id and type, its title, where it stands. */
+/** One ticket: its id and type, its title, where it stands in its mission (its status, its step). */
 function TicketCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
-  const s = p.board[x.id]
+  const state: StateName = x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'dropped' ? 'stopped' : 'todo'
+  const word = x.status === 'dropped' ? t('mission.ticketStatus.dropped') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
@@ -81,10 +78,7 @@ function TicketCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
       ) : delivered(x) ? (
         <PrLine x={x} />
       ) : (
-        <span className="flex items-center gap-2.5">
-          <StateLabel state={s?.state ?? 'todo'} muted={!s || s.state === 'todo'} />
-          <StageProgress p={s?.progress} showWord />
-        </span>
+        <StateLabel state={state} label={word} muted={state === 'todo'} />
       )}
     </div>
   )

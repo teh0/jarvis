@@ -14,7 +14,7 @@ describe('one Jarvis for every job', () => {
       expect(r).toContain('Basta')
       expect(r).toContain(skill)
       expect(r).toContain('jarvis:brain')
-      for (const tool of ['board_read', 'ticket_create', 'ticket_start', 'ticket_pr', 'screen_open', 'notify', 'ticket_state', 'secret_set', 'ask']) expect(r).toContain(tool)
+      for (const tool of ['ticket_start', 'ticket_pr', 'screen_open', 'notify', 'ticket_state', 'secret_set', 'ask']) expect(r).toContain(tool)
       expect(r).toContain('.jarvis/guardrails.md')
     }
     expect(jarvisRole({ projectName: 'Basta', job: { kind: 'ticket', number: 7 }, hasFoundation: true })).toContain('n°7')

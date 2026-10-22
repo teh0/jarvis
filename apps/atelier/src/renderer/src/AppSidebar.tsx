@@ -15,8 +15,6 @@ import { t } from '../../shared/i18n'
 import { JarvisMark } from '@/components/design/jarvisMark'
 import { Shortcut } from '@/components/design/misc'
 import { cn } from 'cn'
-import type { BoardSummary } from '../../shared/board'
-import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import type { Project } from '../../shared/types'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -76,11 +74,8 @@ export default function AppSidebar({
   project,
   onProject,
   onNewProject,
-  boards = {},
   children,
 }: {
-  /** each project's board at a glance, by path: what there is to see in the others */
-  boards?: Record<string, BoardSummary>
   projects: Project[]
   /** the project the rail is about */
   project: Project | null
@@ -100,8 +95,6 @@ export default function AppSidebar({
   /** the window's bar lies over the rail's top (the rail runs up to the window's top) */
   underBar?: boolean
 }): React.JSX.Element {
-  // Another project waits on you: a square of amber on the closed switcher, the one state that calls you.
-  const elsewhere = projects.some((p) => p.path !== project?.path && (boards[p.path]?.waitingOnYou ?? 0) > 0)
   const entry = ({ id, label, Icon }: Item): React.JSX.Element => (
     <SidebarMenuItem key={id}>
       {/* The current page has the active background: the reference navigation never changes look. */}
@@ -157,8 +150,7 @@ export default function AppSidebar({
                   <SidebarMenuButton tooltip={project?.name ?? t('appSidebar.pickProject')} className={cn(MENU_BUTTON_CLASS, 'font-semibold text-sidebar-foreground')}>
                     {project ? <ProjectIcon project={project.path} name={project.name} size={16} /> : <FolderPlus />}
                     <span className="truncate">{project?.name ?? t('appSidebar.pickProject')}</span>
-                    {elsewhere && <span className="ml-auto size-1.5 shrink-0 bg-etat-attention" aria-label={t('appSidebar.elsewhere')} title={t('appSidebar.elsewhere')} />}
-                    <ChevronsUpDown className={cn('!size-3.5 text-muted-foreground', !elsewhere && 'ml-auto')} />
+                    <ChevronsUpDown className="ml-auto !size-3.5 text-muted-foreground" />
                   </SidebarMenuButton>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-(--radix-dropdown-menu-trigger-width) min-w-[220px]">
@@ -166,9 +158,6 @@ export default function AppSidebar({
                     <DropdownMenuItem key={p.path} onSelect={() => onProject(p.path)} className="gap-2 text-ui">
                       <ProjectIcon project={p.path} name={p.name} size={16} />
                       <span className="flex-1 truncate">{p.name}</span>
-                      <span className="flex items-center gap-2">
-                        <BoardSummaryBadge s={boards[p.path] ?? null} small />
-                      </span>
                       <Check className={cn('size-3.5', project?.path !== p.path && 'invisible')} />
                     </DropdownMenuItem>
                   ))}

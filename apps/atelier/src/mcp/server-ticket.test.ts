@@ -79,14 +79,4 @@ describe('the ticket session', () => {
     await callTool('ticket_state', { state: 'working', note: 'Je reprends.' })
     expect(db.prepare("select release_note from ticket where id = 't1'").get()).toEqual({ release_note: 'Aucune migration.' })
   })
-
-  it('creates another ticket in its own project, when the person asks', async () => {
-    const r = await callTool('ticket_create', { body: '# Deploy rule in the foundation', type: 'feature' })
-    expect(r.text).toContain('created')
-    expect(db.prepare("select project, slug, phase from ticket where title = 'Deploy rule in the foundation'").get()).toEqual({
-      project: '/p',
-      slug: 'p',
-      phase: 'ready',
-    })
-  })
 })
