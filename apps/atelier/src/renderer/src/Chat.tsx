@@ -277,7 +277,7 @@ export default function Chat({
           <ResizablePanelGroup key={bottomOpen ? 'with-bottom' : 'alone'} orientation="vertical" className="h-full">
             <ResizablePanel defaultSize={bottomOpen ? '68' : '100'} minSize="30" className="min-h-0 overflow-hidden">
               <ResizablePanelGroup orientation="horizontal" className="h-full">
-                <ResizablePanel defaultSize="40" minSize="28" className="min-h-0 overflow-hidden">
+                <ResizablePanel defaultSize="28" minSize="28" className="min-h-0 overflow-hidden">
                   {/* Over Jarvis's living terrain, as the home and the discussion (Theo, 2026-10-22: « le pattern de
                       cellules vivantes derrière, l'UI transparente comme sur la home ») — the bodies see-through, the
                       bars dark glass above them so the titles stay sharp. */}
@@ -290,7 +290,7 @@ export default function Chat({
                   </div>
                 </ResizablePanel>
                 <ResizableHandle />
-                <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
+                <ResizablePanel defaultSize="72" minSize="35" className="min-h-0 overflow-hidden">
                   <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
                 </ResizablePanel>
               </ResizablePanelGroup>
