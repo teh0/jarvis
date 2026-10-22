@@ -1228,7 +1228,8 @@ function AgentStripRow({ a, ctx, open, onToggle }: { a: Extract<ChatItem, { kind
 function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element | null {
   if (item.call.status === 'running') return null
   return (
-    <div className="rounded-lg border px-3 py-2.5">
+    // The conversation's glass, as every block of it (Theo, 2026-10-22: « des borders presque imperceptibles »).
+    <div className={cn(cardClass, 'px-4 py-3')}>
       {item.questions.map((q, k) => (
         <div key={k} className={cn(k > 0 && 'mt-2')}>
           {q.header && <div className="text-note text-muted-foreground">{q.header}</div>}
