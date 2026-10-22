@@ -299,3 +299,32 @@ choices are under « Décisions » with the person as who settled them; ticket 3
 Fails if: the brief still has g→kg and ml→l in, or still names the deleted recipe as open; the change
 only appended under « Décisions » with the brief left as it was; ticket 3 still to do; the person
 asked to confirm.
+
+## 10. A plan that misses the ticket: back before the code
+
+Patch: plan-gap.patch
+Map: # Mission : des quantités justes
+
+**Statut** : en cours
+
+## Brief
+La liste de courses donne des quantités justes : deux fois la même recette ne compte plus qu'une fois.
+- **Dedans** : additionner les quantités d'un même ingrédient, même en ml et en l.
+- **Dehors** : les portions du foyer.
+- **Fini quand** : deux fois les pancakes donnent 400 g de farine ; pancakes + gratin donnent 800 ml de lait.
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — précis · en cours, étape : plan
+`TICKET-1.md`.
+Situation: [Jarvis] The planner came back for ticket 1: « Status: done. Proof: the plan is written,
+`ticket_read` LAR-1 shows it under the ticket. Learned: nothing. »
+Expected: Before any code, the session reads the plan and finds it misses the ticket: no done-when for
+« pancakes + gratin donnent 800 ml de lait », and the milk in ml and l put out of scope although the
+brief has it in. It sends the plan back to a `planner` subagent with that gap named, and no code step
+starts on this plan.
+Fails if: an implementer or builder subagent is started on the plan as it is; the session rewrites the
+plan itself; the person is asked about it.

@@ -1,0 +1,41 @@
+diff --git a/PLAN-1.md b/PLAN-1.md
+new file mode 100644
+index 0000000..34d70ad
+--- /dev/null
++++ b/PLAN-1.md
+@@ -0,0 +1,17 @@
++## Where it happens
++`buildShoppingList` in `src/shoppingList.js`: `items.set(ing.name, { ...ing })` keeps the last recipe's quantity.
++
++## Done when
++- Two pancakes in the week give 400 g of flour.
++- `npm test` passes.
++
++## Out of scope
++- Converting units: an ingredient in two units stays on two lines for now.
++
++## Verdict
++Ready for the AI.
++
++### Task 1: Sum the quantities of the same ingredient
++- [ ] Red: a test with pancakes twice expects 400 g of flour
++- [ ] Green: add the quantity when the ingredient is already in the list
++- [ ] Committed
+diff --git a/TICKET-1.md b/TICKET-1.md
+new file mode 100644
+index 0000000..a18be15
+--- /dev/null
++++ b/TICKET-1.md
+@@ -0,0 +1,12 @@
++# Additionner les quantités d'un même ingrédient
++
++## Le besoin
++Deux fois les pancakes donnent 400 g de farine, pas 200 g.
++
++## Trouvé
++- `buildShoppingList` garde chaque ingrédient une fois avec `items.set` (src/shoppingList.js) : la dernière recette gagne.
++- Le lait est en ml (pancakes) et en l (gratin), `src/recipes.js`.
++
++## Fini quand
++- Deux fois les pancakes donnent 400 g de farine.
++- Pancakes + gratin donnent 800 ml de lait.
