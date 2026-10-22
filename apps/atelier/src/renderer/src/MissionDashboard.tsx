@@ -28,7 +28,7 @@ export function MissionDashboard({ mission: m, working, ctx }: { mission: Missio
   const now = useNow(m.runs.some((r) => !r.ended_at))
   return (
     <div className="flex h-full flex-col overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-8 py-8">
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-8 px-6 py-7">
         {/* What it is and where it stands. */}
         <header className="flex flex-col gap-2">
           <span className="flex items-center gap-3 font-mono text-note text-muted-foreground">
@@ -56,7 +56,7 @@ export function MissionDashboard({ mission: m, working, ctx }: { mission: Missio
         </header>
 
         {/* Its tickets as a board, in the order of the work. */}
-        <section className="grid grid-cols-4 gap-3">
+        <section className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-3">
           {COLUMNS.map((c) => {
             const cards = m.tickets.filter(c.has)
             return (
@@ -75,7 +75,7 @@ export function MissionDashboard({ mission: m, working, ctx }: { mission: Missio
         </section>
 
         {/* Its note: what was decided, and what the tickets taught. */}
-        <section className="grid grid-cols-2 gap-8 border-t border-white/10 pt-6">
+        <section className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-8 border-t border-white/10 pt-6">
           <Note title={t('mission.decisions')} text={m.decisions} />
           <Note title={t('mission.learned')} text={m.learned} />
         </section>

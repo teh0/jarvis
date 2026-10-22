@@ -208,17 +208,17 @@ export default function Chat({
       )}
       <div className="relative min-h-0 flex-1">
         {mission && d ? (
-          // The dashboard above, the conversation below across the whole width — the IDE's terminal
-          // (Theo, 2026-10-22: « à la WebStorm, la discussion en bas ») —, the split set by hand.
-          <ResizablePanelGroup orientation="vertical" className="h-full">
-            <ResizablePanel defaultSize="58" minSize="25" className="min-h-0 overflow-hidden">
-              <MissionMain mission={mission} chatKey={d.key} project={project.path} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
+          // The conversation down the left, its whole height; the dashboard on the right (Theo, 2026-10-22:
+          // « tout à gauche en longueur » — cut across, it was too short to read). The split set by hand.
+          <ResizablePanelGroup orientation="horizontal" className="h-full">
+            <ResizablePanel defaultSize="40" minSize="25" className="min-h-0 overflow-hidden">
+              <div id="mission-conversation" className="h-full min-h-0 border-r border-white/[0.07] bg-surface-panneau">
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
+              </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel defaultSize="42" minSize="20" className="min-h-0 overflow-hidden">
-              <div id="mission-conversation" className="h-full min-h-0 bg-surface-panneau">
-                <ChatThread key={`${d.key}:${d.session}:below`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} wide />
-              </div>
+            <ResizablePanel defaultSize="60" minSize="35" className="min-h-0 overflow-hidden">
+              <MissionMain mission={mission} chatKey={d.key} project={project.path} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: d.cwd, openInside }} />
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (
