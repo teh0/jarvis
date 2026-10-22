@@ -14,6 +14,7 @@ import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { MissionBar, MissionDashboard, TicketPeek, type Ctx } from './MissionDashboard'
 import type { TrailEvent } from '../../shared/trail'
+import { claimTickets } from './ticketClaims'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -125,6 +126,19 @@ export default function Chat({
   // A ticket opened from the board: beside, in the side panel, the board still in sight (Theo, 2026-10-22:
   // « un pane à droite comme sur Notion »).
   const [openTicket, setOpenTicket] = useState<string | null>(null)
+  // A ticket of this mission named anywhere — a « LAR-4 » in the conversation, its preview, the terminal — opens
+  // here, in its window, not on the old ticket page (Theo, 2026-10-22): the page claims it (ticketClaims.ts).
+  const missionTickets = useRef<Set<string>>(new Set())
+  missionTickets.current = new Set(mission?.tickets.map((x) => x.id) ?? [])
+  useEffect(
+    () =>
+      claimTickets((id) => {
+        if (!missionTickets.current.has(id)) return false
+        setOpenTicket(id)
+        return true
+      }),
+    [],
+  )
   // An agent's line in the conversation opens it « En direct »: which one, and a count so the same one opens again.
   const [agentFocus, setAgentFocus] = useState<{ id: string; n: number } | null>(null)
   // The bottom panel, shown or hidden, remembered across missions; an agent asked for shows it.

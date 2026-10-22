@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { claimed } from './ticketClaims'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import { BoardSummaryBadge } from '@/components/design/boardSummary'
 import { ReleaseBadge } from './Peek'
@@ -242,6 +243,8 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     const open = (e: Event): void => {
       const id = (e as CustomEvent<string>).detail
+      // A screen that holds it opens it there: a mission's ticket, in its mission (ticketClaims.ts).
+      if (claimed(id)) return
       void window.atelier.ticket(id).then((t) => {
         if (!t) return
         setSettingsOpen(false)
