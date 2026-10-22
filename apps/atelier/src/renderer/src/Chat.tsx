@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { LayoutGrid, ListChecks, MessageSquare } from '@/components/design/icons'
+import { LayoutGrid, ListChecks, MessageSquare, SquareTerminal } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
@@ -12,7 +12,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { MissionBar, MissionDashboard, NoteTimeline, TicketPeek, type Ctx } from './MissionDashboard'
+import { MissionBar, MissionDashboard, MissionFeed, NoteTimeline, TicketPeek, type Ctx } from './MissionDashboard'
 import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
@@ -269,9 +269,25 @@ export default function Chat({
       )}
       {mission && (
         <ToolPortal id="note">
-          <div className="h-full overflow-y-auto">
-            <NoteTimeline mission={mission} />
-          </div>
+          {/* The note, and under it the live feed of every command (Theo, 2026-10-22: « en dessous des notes de
+              mission »), the split set by hand. */}
+          <ResizablePanelGroup orientation="vertical" className="h-full">
+            <ResizablePanel defaultSize="45" minSize="15" className="min-h-0 overflow-hidden">
+              <div className="h-full overflow-y-auto">
+                <NoteTimeline mission={mission} />
+              </div>
+            </ResizablePanel>
+            <ResizableHandle />
+            <ResizablePanel defaultSize="55" minSize="15" className="flex min-h-0 flex-col overflow-hidden">
+              <span className="flex h-8 shrink-0 items-center gap-2 bg-black/35 px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">
+                <SquareTerminal className="size-3.5 text-muted-foreground" />
+                {t('mission.feed')}
+              </span>
+              <div className="min-h-0 flex-1">
+                <MissionFeed mission={mission} events={trail} cwd={mission.folder || cwd} />
+              </div>
+            </ResizablePanel>
+          </ResizablePanelGroup>
         </ToolPortal>
       )}
 

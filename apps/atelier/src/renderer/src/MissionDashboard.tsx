@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
+import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
 import { Bot, Columns2, FileText, GitBranch, ListTodo, Maximize2, Rows3, X } from '@/components/design/icons'
@@ -342,6 +343,77 @@ function TicketRelease({ ticket: x, runs, ctx }: { ticket: TicketRow; runs: RunR
       {mine.map((r) => (
         <DoneStep key={r.id} run={r} ctx={ctx} />
       ))}
+    </div>
+  )
+}
+
+/**
+ * « Flux » (Theo, 2026-10-22: « voir en live l'historique de toutes les commandes faites par Jarvis et ses
+ * sous-agents, un peu comme un live Twitch »): every command and every file changed, by the brain or an agent,
+ * one line each as it lands, the newest at the bottom; the view follows unless you scrolled up to read.
+ * From the hooks (main/trail.ts): facts, never what anyone says.
+ */
+export function MissionFeed({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
+  // A command arrives twice, at its start and at its end: its line is its last word.
+  const lines: TrailEvent[] = []
+  const byId = new Map<string, number>()
+  for (const e of events) {
+    if (e.session && e.session !== m.session) continue
+    if (e.kind === 'read') continue
+    if (e.kind === 'command' && e.id) {
+      const k = byId.get(e.id)
+      if (k !== undefined) {
+        lines[k] = { ...lines[k], ...e, at: lines[k].at }
+        continue
+      }
+      byId.set(e.id, lines.length)
+    }
+    lines.push(e)
+  }
+  const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
+  const box = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  useEffect(() => {
+    const el = box.current
+    if (el && pinned.current) el.scrollTop = el.scrollHeight
+  }, [lines.length, lines.at(-1)?.state])
+  const [open, setOpen] = useState<string | null>(null)
+  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
+  return (
+    <div
+      ref={box}
+      onScroll={(e) => {
+        const el = e.currentTarget
+        pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+      }}
+      className="h-full overflow-y-auto px-3 py-3 font-mono text-note"
+    >
+      {lines.length === 0 && <p className="px-1 font-sans text-ui text-muted-foreground">{t('mission.feedEmpty')}</p>}
+      {lines.map((e, k) => {
+        const key = `${e.id ?? e.file}:${k}`
+        const state: StateName = e.kind === 'edit' ? 'done' : e.state === 'running' ? 'active' : e.state === 'failed' ? 'error' : 'done'
+        return (
+          <div key={key} className="anim-arrive flex flex-col">
+            <button
+              type="button"
+              onClick={() => setOpen((o) => (o === key ? null : key))}
+              className="-mx-1 flex min-w-0 items-start gap-2 rounded-sm px-1 py-[3px] text-left hover:bg-white/[0.04]"
+            >
+              <span className="shrink-0 tabular-nums text-muted-foreground/60">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+              <span className={cn('w-[84px] shrink-0 truncate', e.call ? 'text-etat-actif-texte' : 'text-foreground/80')}>{who(e)}</span>
+              <StateIcon state={state} size={10} muted={state === 'done'} className="mt-[3px] shrink-0" />
+              <span className={cn('min-w-0 flex-1 break-words', e.state === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/85')}>
+                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || e.command}
+              </span>
+            </button>
+            {open === key && (
+              <pre className="mb-1.5 ml-[150px] overflow-x-auto border-l border-white/10 pl-3 text-[11px] leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                {e.kind === 'command' ? `$ ${e.command ?? ''}${e.output ? `\n${e.output}` : ''}` : (e.hunks ?? []).flatMap((h) => h.lines).slice(0, 80).join('\n')}
+              </pre>
+            )}
+          </div>
+        )
+      })}
     </div>
   )
 }

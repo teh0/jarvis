@@ -1961,7 +1961,10 @@
       "noRelease": "Pas encore livré."
     },
     "makeItButton": "En faire une mission",
-    "makeIt": "On en fait une mission : découpe-moi ça."
+    "makeIt": "On en fait une mission : découpe-moi ça.",
+    "feed": "Flux",
+    "feedEmpty": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, s'affichera ici en direct.",
+    "feedEdit": "modifie"
   },
   "missions": {
     "title": "Missions",
