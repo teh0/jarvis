@@ -32,7 +32,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |
-| `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-17 |
+| `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-22 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-22 |
 | `plan` | 7/7 au mieux ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 | 1/5, cas 6 0/1 | 2026-10-22 |
@@ -43,7 +43,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
 | `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-22 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-22 |
-| `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
+| `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-22 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-22 |
 | `foundation-update` | 4/4 | 1/4 (sans le skill : la règle laissée non committée, la ligne fausse gardée, la leçon perdue) | 2026-10-22 |
 | `grilling` (avec les outils Jarvis, trois tours) | 2/2, réduit de 1 000 à 400 mots | 1/1 : l'IA creuse déjà bien seule ; le skill garde la porte (rien d'écrit avant la fin) et le cadre Jarvis | 2026-10-22 |
