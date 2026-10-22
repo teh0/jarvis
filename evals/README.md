@@ -25,7 +25,7 @@ le cas qui est mal écrit : on le précise, on ne l'efface pas.
 Un cas peut prendre un projet commun avec `Fixture: <nom>` (`fixtures/pantry`, un projet en ligne
 complet ; `fixtures/empty`, un projet sans code ; `fixtures/larder`, un petit projet Node dont les
 tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décidé mais sans code, pour
-`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles ; `fixtures/idea`, un dépôt vierge, rien qu'une idée ; `fixtures/brew`, un projet mis en place sans aucune feature, et `fixtures/brew-running`, le même avec la carte de l'usine, pour `factory`). Le juge tourne sur le modèle le plus fort
+`scaffold` ; `fixtures/orbit`, un monorepo dont des parties ont leurs propres règles ; `fixtures/idea`, un dépôt vierge, rien qu'une idée). Le juge tourne sur le modèle le plus fort
 (`--judge` pour en changer) : un juge faible tranche au hasard sur les cas limites.
 
 | Skill | Avec | Sans | Le |
@@ -42,7 +42,6 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `review` | 3/3, deux passes (la 2e écrite au positif) | 0/3 | 2026-10-17 |
 | `retro` | essayé sur le vrai ticket 0mcdkvl6a : la bonne cause trouvée et citée ligne à ligne (pas d'eval rejouable : le transcript est un projet client) | — | 2026-10-17 |
 | `brain` | 3/3 (relancé après l'ajout de l'usine) | 2/3 (sans le skill : le bug corrigé avant son test) | 2026-10-18 |
-| `answerer` | 3/3 (relancé après la règle de l'usine) | — (un agent : sans le plugin, il n'existe pas) | 2026-10-18 |
 | `demo` (scénario) | 2/2 | 2/2 : sur un projet sans écran, ces cas ne départagent pas encore | 2026-10-17 |
 | `foundation` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : trois chapitres inventés, glossaire jamais commité) | 2026-10-17 |
 | `debug` | 1/1 | 0/1 (sans le skill : la cause trouvée, mais aucun test rouge laissé) | 2026-10-17 |
@@ -51,6 +50,5 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 | `tdd` | 2/2 après « une limite à chaque lancement : un test muet est bloqué, pas lent » (2/3 avant, à « la commande la plus étroite ») | 1/1 : ne départage pas encore (la consigne du cas souffle déjà « test d'abord ») | 2026-10-20 |
 | `domain-modeling` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la question posée, mais le glossaire jamais mis à jour) | 2026-10-17 |
 | `foundation-product` (avec les outils Jarvis) | 1/1 | 0/1 (sans le skill : la pièce dans `docs/`, « ce que ce n'est pas » inventé ou absent) | 2026-10-17 |
-| `factory` (avec les outils Jarvis, fixtures `brew` et `brew-running`) | 5/5 | 0/4 (sans le skill : pas de carte, pas de fusion, une 3e tentative, rien de commité) ; le cas 5 (ticket muet renvoyé avec un message) ne départage pas encore | 2026-10-18 |
 | `foundation-tidy-up` (avec les outils Jarvis) | 1/1 | 1/1 : ne départage pas encore | 2026-10-17 |
 | `mission` (avec les outils Jarvis, fixture `larder-mission`) | 9/9 | 0/7 (sans le skill : tout fait soi-même, tout découpé d'avance, la prod jamais demandée, la relecture faite par la session qui a codé) | 2026-10-22 |
