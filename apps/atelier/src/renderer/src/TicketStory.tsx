@@ -40,6 +40,8 @@ export type StoryProps = {
   demoState: TicketDemoState
   /** at work by what it last said, but its session doesn't run: cut off (Jarvis restarted) */
   interrupted?: boolean
+  /** never launched: no session of its own, nothing to wait for before showing it */
+  untouched?: boolean
   /** the PR can be opened (demo passed, ticket ready): opens its preview; null otherwise */
   ship: (() => void) | null
   /** its PR, once opened and not merged yet */
@@ -101,6 +103,7 @@ export default function TicketPage({
   releaseNote,
   demoState,
   interrupted = false,
+  untouched = false,
   ship,
   pr,
   tools: views,
@@ -127,7 +130,9 @@ export default function TicketPage({
   // Its step's blocks (Tools' useStageBlocks), once the ticket is read — before, it would say « framing » a moment
   // and its blocks would open, then change at once (Theo, 2026-10-21: « l'onglet de droite s'update très brut »).
   // The test needs room: its steps and the one at hand side by side.
-  const read = life !== null || chapters.length > 0
+  // Never launched, it has only itself to show: its block opens, to read it before « Lancer » (Theo, 2026-10-22: « on
+  // ne peut pas consulter le ticket »).
+  const read = life !== null || chapters.length > 0 || untouched
   useStageBlocks(
     read ? stage : null,
     BLOCKS_OF[stage].filter((id) => (id === 'changes' ? !!cwd : views.some((v) => v.id === id))),

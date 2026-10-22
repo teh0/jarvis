@@ -330,6 +330,8 @@ export default function TicketCapture({
   const [sessions, setSessions] = useState<
     { id: string; phase: SessionPhase; started_at: string; ended_at: string | null }[]
   >([])
+  // The list answered once: until then « no ticket session » is not known yet.
+  const [sessionsRead, setSessionsRead] = useState(false)
   const [termStates, setTermStates] = useState<{ id: string; alive: boolean; busy: boolean }[]>([])
   // A question whose session is closed waits for no one: no card, no
   // « Répondre », no « t'attend ». The folder does not necessarily change when
@@ -563,15 +565,16 @@ export default function TicketCapture({
     let alive = true
     const poll = (): void => {
       void window.atelier.ticketSessions(id).then((l) => {
-        if (alive)
-          setSessions(
-            l.map((x) => ({
-              id: x.id,
-              phase: x.phase as SessionPhase,
-              started_at: x.started_at,
-              ended_at: x.ended_at,
-            })),
-          )
+        if (!alive) return
+        setSessions(
+          l.map((x) => ({
+            id: x.id,
+            phase: x.phase as SessionPhase,
+            started_at: x.started_at,
+            ended_at: x.ended_at,
+          })),
+        )
+        setSessionsRead(true)
       })
       void window.atelier.terminalStates().then((l) => alive && setTermStates(l))
     }
@@ -1736,6 +1739,7 @@ export default function TicketCapture({
             merged={prsState(prs) === 'MERGED' && !released}
             demoState={demoFacts?.state ?? 'none'}
             interrupted={boardState?.interrupted === true}
+            untouched={sessionsRead && !hasTicketSession}
             releaseNote={releaseNote}
             ship={canShip ? () => setPrDialogOpen(true) : null}
             pr={ownPr && prsState(prs) !== 'MERGED' ? { number: ownPr.number, url: ownPr.url } : null}
