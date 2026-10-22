@@ -58,7 +58,16 @@ export default function MissionReleases({ mission: m, ctx, ticket = null }: { mi
           ))}
         </section>
       )}
-      {ticketIds.map((id) => (
+      {ticket ? (
+        <Flow
+          id={idOf(ticket)}
+          title={titleOf(ticket)}
+          parts={parts
+            .filter((part) => cells.some((c) => c.ticket === ticket && c.part === part))
+            .map((part) => ({ part, stages: stagesOf(part), cells: cells.find((c) => c.ticket === ticket && c.part === part)?.cells ?? [] }))}
+          shipment={(sid) => r.shipments.find((x) => x.id === sid)}
+        />
+      ) : ticketIds.map((id) => (
         <section key={id} className={cn('flex flex-col gap-3 border border-white/[0.07] px-3.5 py-3', glassClass)}>
           {!ticket && (
             <span className="flex min-w-0 items-baseline gap-2">
@@ -145,6 +154,76 @@ function Path({ part, multi, stages, cells }: { part: string; multi: boolean; st
                 {note && <span className={cn('font-mono text-micro', TONE[c.state])}>· {note}</span>}
               </span>
             </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One ticket's way to production as the old release drawing showed it (Theo, 2026-10-22: « en graph comme on avait
+ * avant pour un ticket »): the ticket on top, a curve down to each part of the project, side by side, then each
+ * part's stages as cards one under the other — a green line where the ticket went, a faint one ahead, the card it
+ * waits at glowing amber; each card with its state, its time and its proof.
+ */
+function Flow({ id, title, parts, shipment }: { id: string; title: string; parts: { part: string; stages: ReleaseStage[]; cells: ReleaseCell[] }[]; shipment: (id: string) => ShipmentWithTickets | undefined }): React.JSX.Element {
+  const n = parts.length
+  return (
+    <div className="flex flex-col items-stretch">
+      <div className="mx-auto flex max-w-[360px] min-w-0 items-baseline gap-2 border border-white/[0.12] bg-[var(--surface-panneau)] px-3.5 py-2.5">
+        <Ident>{id}</Ident>
+        <span className="min-w-0 truncate text-ui font-medium">{title}</span>
+      </div>
+      {/* The fork: from the ticket down to each part. */}
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" className="h-10 w-full" aria-hidden>
+        {parts.map((_, k) => {
+          const x = (100 * (k + 0.5)) / n
+          return <path key={k} d={`M50 0 C 50 22, ${x} 18, ${x} 40`} fill="none" stroke="var(--etat-succes)" strokeOpacity={0.55} strokeWidth={1.6} vectorEffect="non-scaling-stroke" />
+        })}
+      </svg>
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+        {parts.map(({ part, stages, cells }) => {
+          const at = stages
+            .map((st) => ({ st, c: cells.find((x) => x.stage === st.key) ?? { stage: st.key, state: 'todo' as const, shipment: null, rollout: null, ref: '' } }))
+            .filter(({ st, c }) => !st.retired || c.state !== 'todo')
+          const last = at.reduce((m, x, k) => (x.c.state !== 'todo' ? k : m), -1)
+          return (
+            <div key={part} className="flex min-w-0 flex-col items-center">
+              <span className="mb-2 font-mono text-micro text-muted-foreground">{part}</span>
+              {at.map(({ st, c }, k) => {
+                const sh = c.shipment ? shipment(c.shipment) : undefined
+                const when = sh ? new Date(sh.updated_at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
+                const word = c.state === 'todo' ? '' : t(`mission.releases.state.${c.state}` as Parameters<typeof t>[0])
+                return (
+                  <div key={st.key} className="flex w-full flex-col items-center">
+                    {k > 0 && <span className={cn('h-5 w-[2px]', k <= last ? 'bg-etat-succes/55' : 'border-l-2 border-dashed border-white/[0.12]')} />}
+                    <div
+                      title={[sh?.ref, sh?.proof, sh?.link].filter(Boolean).join(' · ') || undefined}
+                      className={cn(
+                        'flex w-full max-w-[260px] min-w-0 flex-col gap-0.5 border px-3 py-2',
+                        c.state === 'todo' ? 'border-white/[0.06] text-muted-foreground/60' : 'border-white/[0.12] bg-[var(--surface-panneau)]',
+                        c.state !== 'todo' && c.state !== 'done' && BORDER[c.state],
+                        c.state === 'waiting_person' && 'pouls-interne bg-etat-attention/[0.08]',
+                        st.irreversible === 1 && 'outline outline-1 outline-offset-2 outline-dashed outline-white/25',
+                      )}
+                    >
+                      <span className="flex min-w-0 items-center gap-2 text-ui">
+                        <span className={cn(MARK[c.state], 'size-2.5 shrink-0')} />
+                        <span className="min-w-0 truncate">{st.label}</span>
+                        {st.irreversible === 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
+                      </span>
+                      {(word || when) && (
+                        <span className={cn('font-mono text-micro', TONE[c.state] ?? 'text-muted-foreground')}>
+                          {[word, c.rollout != null && c.rollout < 100 ? `${c.rollout} %` : '', when].filter(Boolean).join(' · ')}
+                        </span>
+                      )}
+                      {sh?.proof && <span className="truncate text-micro text-muted-foreground">{sh.proof}</span>}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
           )
         })}
       </div>
