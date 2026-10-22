@@ -9,6 +9,33 @@ import type { TicketPr } from './pr'
  */
 import type { TicketType } from './templates.js'
 
+/** Where a mission is: talked through, carried after the person's go, or done. « Waits on you » is derived, never stored. */
+export type MissionStatus = 'discussion' | 'running' | 'done'
+
+/**
+ * A mission (2026-10-22): a discussion the person turned into a piece of work, cut into tickets. Its
+ * session is the discussion's, now its brain; the map is what that brain declares with mission_write.
+ */
+export type MissionRow = {
+  id: string
+  project: string
+  /** its number within the project: with the project prefix, « M-3 » */
+  number: number
+  session: string
+  title: string
+  status: MissionStatus
+  /** the outcome, one sentence */
+  goal: string
+  /** Markdown: each choice and who settled it */
+  decisions: string
+  /** Markdown: what each ticket taught */
+  learned: string
+  created_at: string
+  updated_at: string
+  go_at: string | null
+  done_at: string | null
+}
+
 /** A project declared by the user. Identity only: the rest is read back from disk. */
 export type ProjectRow = {
   path: string

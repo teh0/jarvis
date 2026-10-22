@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { MessageSquare } from '@/components/design/icons'
-import type { Ask } from '../../shared/entities'
+import { ListChecks, MessageSquare } from '@/components/design/icons'
+import type { Ask, MissionRow } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -10,7 +10,8 @@ import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
-import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
+import { ToolAddInHeader, ToolPortal, useToolChanges, useTools, useToolViews } from './Tools'
+import { MissionMap } from './MissionMap'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
@@ -101,6 +102,24 @@ export default function Chat({
     }
   }, [trail.length, d?.session, cwd])
 
+  // Turned into a mission, the discussion is its brain: the map it declares (mission_write) beside it,
+  // in the tool area, opened once the first time it appears.
+  const [mission, setMission] = useState<MissionRow | null>(null)
+  useEffect(() => {
+    setMission(null)
+    const session = d?.session
+    if (!session) return
+    const read = (): void => void window.atelier.mission.ofSession(session).then(setMission).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 1500)
+    return () => clearInterval(timer)
+  }, [d?.session])
+  useToolViews('mission', mission ? [{ id: 'mission', name: t('mission.tab'), Icon: ListChecks }] : [])
+  useEffect(() => {
+    if (mission) tools.revealFirst('mission')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mission?.id])
+
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
   const [openAsk, setOpenAsk] = useState<{ qid: string; i: number } | null>(null)
@@ -181,6 +200,11 @@ export default function Chat({
       <div className="relative min-h-0 flex-1">
         {conversation}
       </div>
+      {mission && (
+        <ToolPortal id="mission">
+          <MissionMap mission={mission} />
+        </ToolPortal>
+      )}
 
       {openAsk &&
         (() => {

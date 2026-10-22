@@ -1878,5 +1878,17 @@
   "links": {
     "inJarvis": "Ouvrir dans Jarvis",
     "outside": "Ouvrir dans le navigateur"
+  },
+  "mission": {
+    "tab": "Mission",
+    "number": "Mission {{n}}",
+    "status": {
+      "discussion": "en discussion",
+      "running": "en cours",
+      "done": "terminée"
+    },
+    "decisions": "Décisions",
+    "learned": "Appris",
+    "nothing": "Rien encore."
   }
 }

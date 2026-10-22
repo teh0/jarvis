@@ -106,6 +106,21 @@ function call(name, a) {
       writeFileSync(at('.eval/board.md'), `${board}\n- n°${n} « ${a.title ?? (a.body ?? '').split('\n')[0]} » — ${a.start && !waits ? 'working' : 'ready'}${waits}\n`)
       return `Ticket n°${n} created${a.start ? ' and started' : ''}.`
     }
+    case 'mission_write': {
+      // The map Jarvis would draw, kept in MISSION.md for the judge: its head replaced, its tickets kept.
+      const old = read('MISSION.md')
+      const field = (re) => (re.exec(old)?.[1] ?? '').trim()
+      const m = {
+        title: a.title ?? field(/^# Mission : (.*)$/m),
+        goal: a.goal ?? field(/^\*\*But\*\* : (.*)$/m),
+        status: a.status ?? field(/^\*\*Statut\*\* : (.*)$/m),
+        decisions: a.decisions ?? field(/^## Décisions\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
+        learned: a.learned ?? field(/^## Appris\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
+      }
+      const rest = /^## Tickets[\s\S]*/m.exec(old)?.[0] ?? ''
+      writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**But** : ${m.goal}\n**Statut** : ${m.status}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
+      return 'On screen: the mission map.'
+    }
     case 'figma_current':
       return 'No Figma screen is open.'
     default:

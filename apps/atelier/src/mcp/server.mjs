@@ -866,6 +866,22 @@ const TOOLS = [
     },
   },
   {
+    name: 'mission_write',
+    description:
+      "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and goal), then each time a decision is taken, a ticket teaches something, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        title: { type: 'string', description: 'a few words: "Des quantités justes"' },
+        goal: { type: 'string', description: 'the outcome, one sentence' },
+        status: { type: 'string', enum: ['discussion', 'running', 'done'], description: "discussion until the person's go, running after it, done once every ticket shipped" },
+        decisions: { type: 'string', description: 'Markdown list, whole: each choice and who settled it (the person, or you, accepted)' },
+        learned: { type: 'string', description: 'Markdown list, whole: what each ticket taught, one line each' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'project_sketch',
     description:
       "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a chapter done, a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
@@ -1167,7 +1183,7 @@ const JARVIS_TOOLS = [
   'ask', 'board_read', 'ticket_answer', 'ticket_create', 'ticket_start', 'ticket_pr', 'project_list', 'screen_open', 'notify',
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'ticket_write', 'plan_write', 'plan_section', 'plan_check', 'ticket_state', 'preview', 'device', 'figma_current',
-  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch',
+  'demo_plan', 'demo_step', 'demo_summary', 'release_start', 'release_read', 'release_progress', 'release_finish', 'project_sketch', 'mission_write',
 ]
 const TOOLS_BY_PHASE = {
   cleanup: ['ask', 'ticket_read', 'ticket_write', 'preview', 'device', 'phase_done', 'figma_current'],
@@ -1450,6 +1466,23 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           `Guardrails: ${guardrails || '(not said)'}`,
         ].join('\n'),
       )
+    }
+
+    case 'mission_write': {
+      if (!PROJECT || !SESSION) return textResult('mission_write draws the map of a mission, and this session is no discussion of a project.', true)
+      const at = now()
+      let row = db.prepare('select * from mission where session = ?').get(SESSION)
+      if (!row) {
+        const n = (db.prepare('select max(number) as n from mission where project = ?').get(PROJECT)?.n ?? 0) + 1
+        db.prepare('insert into mission (id, project, number, session, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(`m${Date.now().toString(36)}`, PROJECT, n, SESSION, at, at)
+        row = db.prepare('select * from mission where session = ?').get(SESSION)
+      }
+      const fields = ['title', 'goal', 'status', 'decisions', 'learned'].filter((k) => typeof a[k] === 'string')
+      if (a.status && !['discussion', 'running', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
+      for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
+      if (a.status === 'running' && !row.go_at) db.prepare('update mission set go_at = ? where id = ?').run(at, row.id)
+      if (a.status === 'done' && !row.done_at) db.prepare('update mission set done_at = ? where id = ?').run(at, row.id)
+      return textResult(`On screen: mission ${row.number}${fields.length ? `, ${fields.join(', ')} updated` : ''}.`)
     }
 
     case 'project_sketch': {

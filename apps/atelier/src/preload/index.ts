@@ -303,6 +303,9 @@ const atelier = {
       ipcRenderer.invoke('tunnel:create', primary, secondaries),
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
+  mission: {
+    ofSession: (session: string): Promise<import('../shared/entities').MissionRow | null> => ipcRenderer.invoke('mission:ofSession', session),
+  },
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
     say: (project: string, text: string): Promise<void> => ipcRenderer.invoke('setupView:say', project, text),

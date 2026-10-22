@@ -7,6 +7,7 @@ import type {
   ProjectRow,
   TicketRow,
   TicketInput,
+  MissionRow,
 } from '../shared/entities.js'
 import { prRepoFromUrl, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
@@ -1057,6 +1058,30 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       for (const c of ['pr', 'pr_url', 'pr_state', 'pr_ci']) d.exec(`alter table ticket drop column ${c}`)
     },
   },
+  {
+    // A mission (2026-10-22): a discussion the person turned into a piece of work. The same session is its
+    // brain; the map it declares (mission_write) is drawn beside the conversation.
+    name: 'a mission: a discussion turned into a piece of work',
+    run: (d) =>
+      d.exec(`
+        create table if not exists mission (
+          id         text primary key,
+          project    text not null,
+          number     integer not null,
+          session    text not null unique,
+          title      text not null default '',
+          status     text not null default 'discussion',
+          goal       text not null default '',
+          decisions  text not null default '',
+          learned    text not null default '',
+          created_at text not null,
+          updated_at text not null,
+          go_at      text,
+          done_at    text,
+          unique (project, number)
+        );
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1221,6 +1246,11 @@ export function declaredProjects(): Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
   return open(dbPath())
     .prepare('select path, slug, name from project order by name')
     .all() as Pick<ProjectRow, 'path' | 'slug' | 'name'>[]
+}
+
+/** The mission a session is the brain of, if the person turned its discussion into one. */
+export function missionOfSession(session: string): MissionRow | null {
+  return (open(dbPath()).prepare('select * from mission where session = ?').get(session) as MissionRow | undefined) ?? null
 }
 
 /** What the project's setup session declared (project_sketch), as JSON; '' before it does. */

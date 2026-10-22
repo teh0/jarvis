@@ -89,6 +89,7 @@ import { homedir } from 'node:os'
 import { APP_NAME, dataFolder, worktreesFolder } from './dataFolder.js'
 import {
   figmaAccounts, addFigmaAccount, removeFigmaAccount, setFigmaFileAccount, setFigmaView,
+  missionOfSession,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -1728,6 +1729,8 @@ app.whenReady().then(() => {
    * The setup's sketch, as its session declared it, with the proof of each chapter it says is done:
    * its piece committed in the setup's folder (shared/setupChapters.ts).
    */
+  /** The mission a discussion's session carries, as its brain declared it (mission_write); null for a plain discussion. */
+  ipcMain.handle('mission:ofSession', (_e, session: string) => (session ? missionOfSession(session) : null))
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))
     const dir = setupDirOf(project)
