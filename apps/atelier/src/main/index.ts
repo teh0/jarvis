@@ -1588,7 +1588,7 @@ app.whenReady().then(() => {
     digestDiscussion(project)
     const live = new Set(sessions.alive())
     for (const m of missionsOf(project)) closeOrphans(m, live)
-    return missionsOf(project).map((m) => ({ ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
+    return missionsOf(project).map((m) => ({ ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: runsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
   })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
@@ -1778,7 +1778,7 @@ app.whenReady().then(() => {
       digestDiscussion(m.project)
       closeOrphans(m)
     }
-    return m ? { ...m, tickets: ticketsOfMission(m.id), runs: runsOfMission(m.id) } : null
+    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: runsOfMission(m.id) } : null
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))
@@ -2428,6 +2428,11 @@ app.whenReady().then(() => {
    * in the background. A merged PR no longer changes. `gh` finds the PR by its link, whatever its repo.
    */
   const prStateReadAt = new Map<string, number>()
+  /** A mission's tickets, their PRs read again from GitHub in the background (at most once a minute each). */
+  const withFreshPrs = (l: TicketRow[]): TicketRow[] => {
+    for (const t of l) refreshPrState(t)
+    return l
+  }
   const refreshPrState = (t: TicketRow): void => {
     for (const p of t.prs) {
       if (p.state === 'MERGED') continue
