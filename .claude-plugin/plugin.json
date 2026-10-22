@@ -38,7 +38,8 @@
     "./skills/release",
     "./skills/retro",
     "./skills/domain-modeling",
-    "./skills/codebase-design"
+    "./skills/codebase-design",
+    "./skills/research"
   ],
   "agents": [
     "./agents/investigator.md",
@@ -48,6 +49,7 @@
     "./agents/reviewer.md",
     "./agents/demo.md",
     "./agents/release.md",
-    "./agents/foundation-updater.md"
+    "./agents/foundation-updater.md",
+    "./agents/researcher.md"
   ]
 }
