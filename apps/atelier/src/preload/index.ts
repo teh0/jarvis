@@ -161,6 +161,8 @@ const atelier = {
     ofTicket: (ticket: string): Promise<{ project: string; session: string } | null> => ipcRenderer.invoke('mission:ofTicket', ticket),
     list: (project: string): Promise<(import('../shared/entities').MissionView & { state: import('../shared/discussion').DiscussionState })[]> =>
       ipcRenderer.invoke('mission:list', project),
+    /** what reached where: the project's stages, the mission's shipments, each ticket stage by stage */
+    releases: (mission: string): Promise<import('../shared/releases').MissionReleases | null> => ipcRenderer.invoke('mission:releases', mission),
   },
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),

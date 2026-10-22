@@ -9,6 +9,7 @@ import type {
   MissionRow,
   RunRow,
 } from '../shared/entities.js'
+import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
 import { prRepoFromUrl, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
@@ -1145,6 +1146,60 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a mission has a brief',
     run: (d) => addColumn(d, 'mission', 'brief', "text not null default ''"),
   },
+  {
+    // A project's release tracks (2026-10-22): one per part, its stages in order, as the release agent of a
+    // mission read them in `.jarvis/release.md` (release_stages). A stage gone from release.md stays, retired:
+    // the shipments that reached it still read. Not the old `releases` tables, which belong to a removed flow.
+    name: "a project's release tracks, one per part",
+    run: (d) =>
+      d.exec(`
+        create table if not exists release_stage (
+          project      text not null,
+          part         text not null,
+          position     integer not null,
+          key          text not null,
+          label        text not null,
+          gate         text not null default 'auto',
+          irreversible integer not null default 0,
+          retired      integer not null default 0,
+          updated_at   text not null,
+          primary key (project, part, key)
+        );
+      `),
+  },
+  {
+    // What reached where (2026-10-22): each action moving a part's changes to a stage, recorded by the release
+    // agent (release_record), with the tickets it carries — one or many, from one or many missions. Never guessed
+    // from git: the screen draws what was declared.
+    name: 'a shipment: changes of a part moved to a stage, with its tickets',
+    run: (d) =>
+      d.exec(`
+        create table if not exists release_shipment (
+          id         text primary key,
+          project    text not null,
+          part       text not null,
+          stage      text not null,
+          state      text not null,
+          ref        text not null default '',
+          rollout    integer,
+          proof      text not null default '',
+          link       text not null default '',
+          retries    text,
+          session    text not null default '',
+          run        text,
+          started_at text not null,
+          updated_at text not null,
+          ended_at   text
+        );
+        create index if not exists idx_release_shipment_project on release_shipment(project, part, stage);
+        create table if not exists release_shipment_ticket (
+          shipment text not null references release_shipment(id) on delete cascade,
+          ticket   text not null,
+          primary key (shipment, ticket)
+        );
+        create index if not exists idx_release_shipment_ticket on release_shipment_ticket(ticket);
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1394,6 +1449,27 @@ export function shippedTickets(): string[] {
 /** The mission a ticket belongs to: none for a ticket from before missions. */
 export function missionOfTicket(ticket: string): MissionRow | null {
   return (open(dbPath()).prepare('select m.* from mission m join ticket t on t.mission = m.id where t.id = ?').get(ticket) as MissionRow | undefined) ?? null
+}
+
+/**
+ * A mission's releases as its release agent declared them: its project's stages, retired ones included, and the
+ * shipments carrying at least one of its tickets, each with all the tickets it carries.
+ */
+export function releasesOfMission(mission: string): { tickets: string[]; stages: ReleaseStage[]; shipments: ShipmentWithTickets[] } | null {
+  const d = open(dbPath())
+  const m = d.prepare('select project from mission where id = ?').get(mission) as { project: string } | undefined
+  if (!m) return null
+  const tickets = (d.prepare('select id from ticket where mission = ? order by position').all(mission) as { id: string }[]).map((t) => t.id)
+  const stages = d.prepare('select * from release_stage where project = ? order by part, position, retired').all(m.project) as unknown as ReleaseStage[]
+  const rows = d
+    .prepare(
+      `select distinct s.* from release_shipment s join release_shipment_ticket st on st.shipment = s.id join ticket t on t.id = st.ticket
+       where t.mission = ? order by s.started_at`,
+    )
+    .all(mission) as unknown as ReleaseShipment[]
+  const carried = d.prepare('select ticket from release_shipment_ticket where shipment = ? order by ticket')
+  const shipments = rows.map((s) => ({ ...s, tickets: (carried.all(s.id) as { ticket: string }[]).map((x) => x.ticket) }))
+  return { tickets, stages, shipments }
 }
 
 /** The mission a session is the brain of, if the person turned its discussion into one. */

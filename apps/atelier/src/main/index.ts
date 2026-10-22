@@ -54,6 +54,7 @@ import {
   missionOfTicket,
   shippedTickets,
   missionsOf,
+  releasesOfMission,
   ticketsOfMission,
   runsOfMission,
   stopOrphanRuns,
@@ -61,6 +62,7 @@ import {
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
 import { figmaChoices } from '../shared/figma.js'
+import { releaseCells, type MissionReleases } from '../shared/releases.js'
 
 /**
  * What a session gets of Figma: one Framelink per account concerned that has
@@ -1055,6 +1057,11 @@ app.whenReady().then(() => {
   ipcMain.handle('mission:ofTicket', (_e, ticket: string) => {
     const m = ticket ? missionOfTicket(ticket) : null
     return m ? { project: m.project, session: m.session } : null
+  })
+  /** A mission's releases, as its release agent declared them (release_stages, release_record): what reached where. */
+  ipcMain.handle('mission:releases', (_e, mission: string): MissionReleases | null => {
+    const r = mission ? releasesOfMission(mission) : null
+    return r ? { stages: r.stages, shipments: r.shipments, ...releaseCells(r.stages, r.shipments, r.tickets) } : null
   })
   ipcMain.handle('mission:ofSession', (_e, session: string) => {
     const m = session ? missionOfSession(session) : null

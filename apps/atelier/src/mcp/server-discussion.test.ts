@@ -66,7 +66,7 @@ describe('project_sketch, the map a setup draws', () => {
 describe('a discussion, its tools', () => {
   it('offers every Jarvis tool, like any session', async () => {
     const names = (await client.listTools()).tools.map((t) => t.name).sort()
-    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
+    expect(names).toEqual(['ask', 'demo_plan', 'demo_step', 'demo_summary', 'device', 'mission_read', 'mission_ticket', 'mission_write', 'notify', 'plan_check', 'plan_section', 'plan_write', 'preview', 'project_list', 'project_sketch', 'release_record', 'release_stages', 'screen_open', 'secret_list', 'secret_request', 'secret_set', 'setup_open', 'ticket_pr', 'ticket_read'])
   })
 
   it("refuses a mission ticket's tool to a discussion that carries no mission", async () => {

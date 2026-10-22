@@ -62,6 +62,26 @@ const projectTicket = (ref) => {
   return db.prepare('select * from ticket where project = ? and number = ?').get(home, n) ?? null
 }
 
+/** The shipments carrying a ticket of this mission, each with every ticket it carries, oldest first. */
+const shipmentsOfMission = (mission) =>
+  db
+    .prepare('select distinct s.* from release_shipment s join release_shipment_ticket st on st.shipment = s.id join ticket t on t.id = st.ticket where t.mission = ? order by s.started_at')
+    .all(mission)
+    .map((s) => ({ ...s, tickets: db.prepare('select ticket from release_shipment_ticket where shipment = ?').all(s.id).map((x) => x.ticket) }))
+
+/**
+ * A ticket at each stage of a part: the latest shipment of that stage carrying it, by its last change then its
+ * start (shared/releases.ts releaseCells, which this process can't import).
+ */
+const releaseCellsOf = (shipments, ticket, part) => {
+  const latest = new Map()
+  const sorted = shipments
+    .filter((s) => s.part === part && s.tickets.includes(ticket))
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at) || b.started_at.localeCompare(a.started_at))
+  for (const s of sorted) if (!latest.has(s.stage)) latest.set(s.stage, s)
+  return latest
+}
+
 /** A ticket's PRs, one per repo it touches (the pull_request table), in the order they were opened. */
 const prsOf = (id) => db.prepare('select * from pull_request where ticket = ? order by opened_at').all(id)
 
@@ -529,6 +549,65 @@ const TOOLS = [
     },
   },
   {
+    name: 'release_stages',
+    description:
+      "Declare the project's release tracks as `.jarvis/release.md` writes them: one per part, its stages in order. Each part you pass is replaced whole; a stage no longer listed is kept retired, for the shipments that reached it; parts you don't pass stay as they are. Call it before recording a shipment, and again whenever release.md changed. Labels in the person's language.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        parts: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              part: { type: 'string', description: 'as release.md names it: "API", "App iOS"' },
+              stages: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    key: { type: 'string', description: 'a stable id: "staging", "prod"' },
+                    label: { type: 'string', description: 'what the person reads: "Préprod"' },
+                    gate: { type: 'string', enum: ['auto', 'person', 'external'], description: "who lets it go: nobody, the person's yes, or the outside (a store review)" },
+                    irreversible: { type: 'boolean', description: "can't be taken back (a migration, a store release)" },
+                  },
+                  required: ['key', 'label', 'gate'],
+                  additionalProperties: false,
+                },
+              },
+            },
+            required: ['part', 'stages'],
+            additionalProperties: false,
+          },
+        },
+      },
+      required: ['parts'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'release_record',
+    description:
+      "Record a shipment — one action moving a part's changes to a stage — as it happens: open it (no id; the id comes back), then update it by id until it ends. The person sees what reached where from these alone. Only declared stages (release_stages). A stage behind the person opens as waiting_person; it moves on once the brain sends you back with their yes. done needs its proof.",
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: 'the shipment to update; omit to open a new one' },
+        part: { type: 'string' },
+        stage: { type: 'string', description: "the stage's key" },
+        tickets: { type: 'array', items: { type: 'string' }, description: 'the tickets it carries: "LAR-3"; optional on an update' },
+        state: { type: 'string', enum: ['running', 'done', 'failed', 'waiting_person', 'waiting_external', 'rolled_back'] },
+        ref: { type: 'string', description: 'the commit, tag or build shipped' },
+        rollout: { type: 'number', description: 'the share of users reached, in percent' },
+        proof: { type: 'string', description: 'one line showing it got there: the check you ran and what it said' },
+        link: { type: 'string', description: 'the deploy, the build, the release page' },
+        retries: { type: 'string', description: 'the id of the failed shipment this one redoes' },
+      },
+      required: ['state'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'project_sketch',
     description:
       "Draw the project's map beside the setup conversation, as you learn it: the screen shows it to the person while you ask. Call it after each answer that changes something — a chapter done, a stake decided, a part and its stacks, the repo's tree. Every field is optional and only what you pass changes. Free text in the person's language: it is drawn as you write it.",
@@ -734,6 +813,7 @@ const JARVIS_TOOLS = [
   'setup_open', 'secret_request', 'secret_list', 'secret_set',
   'ticket_read', 'plan_write', 'plan_section', 'plan_check', 'preview', 'device',
   'demo_plan', 'demo_step', 'demo_summary', 'project_sketch', 'mission_read', 'mission_write', 'mission_ticket',
+  'release_stages', 'release_record',
 ]
 const TOOLS_BY_PHASE = {
   discussion: JARVIS_TOOLS,
@@ -955,7 +1035,144 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           out.push(`- ${r.step || r.agent}: ${r.outcome || 'ended'}${r.summary ? ` — ${r.summary.split('\n').find((l) => l.trim())?.trim().slice(0, 200)}` : ''}`)
         for (const pr of prsOf(x.id)) out.push(`- PR: ${pr.url} (${pr.state || 'open'})`)
       }
+      // What reached where, as the release agent recorded it (release_stages, release_record).
+      out.push('', '## Releases')
+      const stages = db.prepare('select * from release_stage where project = ? order by part, position, retired').all(m.project)
+      const parts = [...new Set(stages.map((x) => x.part))]
+      if (parts.length === 0) out.push('(no track declared yet: release_stages, from .jarvis/release.md)')
+      for (const part of parts) {
+        const live = stages.filter((x) => x.part === part && !x.retired)
+        out.push(`- ${part}: ${live.map((x) => `${x.label} (${[x.key, x.gate !== 'auto' && x.gate, x.irreversible && 'irreversible'].filter(Boolean).join(', ')})`).join(' → ') || '(every stage retired)'}`)
+      }
+      const shipments = shipmentsOfMission(m.id)
+      const stageOf = (part, key) => stages.find((x) => x.part === part && x.key === key)
+      for (const x of tickets) {
+        const touched = [...new Set(shipments.filter((s) => s.tickets.includes(x.id)).map((s) => s.part))]
+        if (touched.length === 0) {
+          out.push(`- ${displayIdOf(x)}: not shipped anywhere yet`)
+          continue
+        }
+        const said = touched.map((part) => {
+          const cells = [...releaseCellsOf(shipments, x.id, part).values()]
+          const reached = cells.filter((s) => s.state === 'done').sort((a, b) => (stageOf(part, b.stage)?.position ?? 0) - (stageOf(part, a.stage)?.position ?? 0))[0]
+          const open = cells.filter((s) => s.state !== 'done').map((s) => `${s.state} at ${stageOf(part, s.stage)?.label ?? s.stage} (shipment ${s.id})`)
+          const at = reached ? `reached ${stageOf(part, reached.stage)?.label ?? reached.stage}${reached.ref ? ` (${reached.ref})` : ''}${reached.rollout !== null ? `, ${reached.rollout} %` : ''}` : 'nothing reached yet'
+          return `${part}: ${[at, ...open].join(', ')}`
+        })
+        out.push(`- ${displayIdOf(x)}: ${said.join('; ')}`)
+      }
       return textResult(out.join('\n'))
+    }
+
+    case 'release_stages': {
+      if (!PROJECT) return textResult("release_stages declares a project's release tracks, and this session has no project.", true)
+      const parts = Array.isArray(a.parts) ? a.parts : []
+      if (parts.length === 0) return textResult('Refused: at least one part.', true)
+      const clean = []
+      for (const p of parts) {
+        const part = String(p?.part ?? '').trim()
+        if (!part) return textResult('Refused: each part has its name, as release.md writes it.', true)
+        const stages = (Array.isArray(p.stages) ? p.stages : []).map((x) => ({ key: String(x?.key ?? '').trim(), label: String(x?.label ?? '').trim(), gate: x?.gate, irreversible: x?.irreversible ? 1 : 0 }))
+        if (stages.length === 0) return textResult(`Refused: ${part} has no stage.`, true)
+        if (stages.some((x) => !x.key || !x.label)) return textResult(`Refused: each stage of ${part} has a key and a label.`, true)
+        const bad = stages.find((x) => !['auto', 'person', 'external'].includes(x.gate))
+        if (bad) return textResult(`Unknown gate for ${part} « ${bad.key} »: ${bad.gate}.`, true)
+        if (new Set(stages.map((x) => x.key)).size !== stages.length) return textResult(`Refused: two stages of ${part} share a key.`, true)
+        clean.push({ part, stages })
+      }
+      const at = now()
+      const retiredNow = []
+      db.exec('begin')
+      try {
+        const upsert = db.prepare(
+          `insert into release_stage (project, part, position, key, label, gate, irreversible, retired, updated_at) values (?, ?, ?, ?, ?, ?, ?, 0, ?)
+           on conflict (project, part, key) do update set position = excluded.position, label = excluded.label, gate = excluded.gate,
+             irreversible = excluded.irreversible, retired = 0, updated_at = excluded.updated_at`,
+        )
+        for (const { part, stages } of clean) {
+          const keys = stages.map((x) => x.key)
+          for (const old of db.prepare('select key, label from release_stage where project = ? and part = ? and retired = 0').all(PROJECT, part))
+            if (!keys.includes(old.key)) {
+              db.prepare('update release_stage set retired = 1, updated_at = ? where project = ? and part = ? and key = ?').run(at, PROJECT, part, old.key)
+              retiredNow.push(`${part} « ${old.label} »`)
+            }
+          stages.forEach((x, i) => upsert.run(PROJECT, part, i + 1, x.key, x.label, x.gate, x.irreversible, at))
+        }
+        db.exec('commit')
+      } catch (e) {
+        db.exec('rollback')
+        return textResult(`The tracks couldn't be written: ${String(e?.message ?? e)}`, true)
+      }
+      return textResult(
+        `On screen: ${clean.map(({ part, stages }) => `${part}: ${stages.map((x) => x.label).join(' → ')}`).join('; ')}.${retiredNow.length ? ` Retired, kept for history: ${retiredNow.join(', ')}.` : ''}`,
+      )
+    }
+
+    case 'release_record': {
+      if (!PROJECT || !SESSION) return textResult("release_record records a shipment of a mission's project, and this session is no discussion of a project.", true)
+      const STATES = ['running', 'done', 'failed', 'waiting_person', 'waiting_external', 'rolled_back']
+      const ENDED = ['done', 'failed', 'rolled_back']
+      if (!STATES.includes(a.state)) return textResult(`Unknown state: ${a.state}.`, true)
+      const old = a.id ? db.prepare('select * from release_shipment where id = ? and project = ?').get(String(a.id), PROJECT) : null
+      if (a.id && !old) return textResult(`No shipment ${a.id} in this project: omit id to open a new one.`, true)
+      const part = String(a.part ?? old?.part ?? '').trim()
+      const stage = String(a.stage ?? old?.stage ?? '').trim()
+      if (old && (part !== old.part || stage !== old.stage)) return textResult('Refused: a shipment stays on its part and stage; open a new one for another.', true)
+      const st = db.prepare('select * from release_stage where project = ? and part = ? and key = ?').get(PROJECT, part, stage)
+      if (!st || (!old && st.retired)) {
+        const known = db.prepare('select part, key from release_stage where project = ? and retired = 0 order by part, position').all(PROJECT)
+        return textResult(
+          `Refused: « ${stage} » of « ${part} » is ${st ? 'retired from' : 'not in'} the declared tracks (${known.map((x) => `${x.part}/${x.key}`).join(', ') || 'none'}). Ship only what .jarvis/release.md says: if it doesn't say how, hand back \`asks\` so the brain asks the person to write that stage in release.md first.`,
+          true,
+        )
+      }
+      let tickets = null
+      if (!old || a.tickets !== undefined) {
+        const refs = Array.isArray(a.tickets) ? a.tickets : []
+        if (refs.length === 0) return textResult('Refused: a shipment carries at least one ticket (« LAR-3 »).', true)
+        tickets = []
+        for (const ref of refs) {
+          const t = projectTicket(ref)
+          if (!t) return textResult(`Unknown ticket: ${ref}.`, true)
+          if (!tickets.some((x) => x.id === t.id)) tickets.push(t)
+        }
+      }
+      const proof = a.proof !== undefined ? String(a.proof).trim() : (old?.proof ?? '')
+      if (a.state === 'done' && !proof) return textResult('Refused: done needs its proof — one line: the check you ran and what it said.', true)
+      if (st.gate === 'person' && !old && a.state !== 'waiting_person')
+        return textResult(`Refused: « ${st.label} » waits for the person's yes. Open the shipment as waiting_person and hand back \`asks\`; the brain sends you back with their yes, then update it by its id.`, true)
+      if (old && ENDED.includes(old.state) && a.state !== old.state && !(old.state === 'done' && a.state === 'rolled_back'))
+        return textResult(`Refused: shipment ${old.id} ended ${old.state}. To redo it, open a new one with retries: "${old.id}".`, true)
+      if (a.retries !== undefined && !db.prepare('select 1 from release_shipment where id = ? and project = ?').get(String(a.retries), PROJECT))
+        return textResult(`Unknown shipment to retry: ${a.retries}.`, true)
+      const rollout = a.rollout !== undefined ? Math.round(Number(a.rollout)) : (old?.rollout ?? null)
+      if (rollout !== null && !(rollout >= 0 && rollout <= 100)) return textResult('Refused: rollout is a percent, 0 to 100.', true)
+      const at = now()
+      const id = old?.id ?? `sh${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+      const endedAt = ENDED.includes(a.state) ? (old && old.state === a.state ? old.ended_at : at) : null
+      const run = db.prepare("select id from run where session = ? and ended_at is null and (step = 'release' or agent like '%release%') order by started_at desc limit 1").get(SESSION)?.id ?? old?.run ?? null
+      const field = (k) => (a[k] !== undefined ? String(a[k]).trim() : (old?.[k] ?? ''))
+      db.exec('begin')
+      try {
+        if (old)
+          db.prepare('update release_shipment set state = ?, ref = ?, rollout = ?, proof = ?, link = ?, retries = ?, run = ?, updated_at = ?, ended_at = ? where id = ?').run(
+            a.state, field('ref'), rollout, proof, field('link'), a.retries !== undefined ? String(a.retries) : old.retries, run, at, endedAt, id,
+          )
+        else
+          db.prepare(
+            'insert into release_shipment (id, project, part, stage, state, ref, rollout, proof, link, retries, session, run, started_at, updated_at, ended_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          ).run(id, PROJECT, part, stage, a.state, field('ref'), rollout, proof, field('link'), a.retries !== undefined ? String(a.retries) : null, SESSION, run, at, at, endedAt)
+        if (tickets) {
+          db.prepare('delete from release_shipment_ticket where shipment = ?').run(id)
+          for (const t of tickets) db.prepare('insert into release_shipment_ticket (shipment, ticket) values (?, ?)').run(id, t.id)
+        }
+        db.exec('commit')
+      } catch (e) {
+        db.exec('rollback')
+        return textResult(`The shipment couldn't be written: ${String(e?.message ?? e)}`, true)
+      }
+      const carried = db.prepare('select t.* from release_shipment_ticket st join ticket t on t.id = st.ticket where st.shipment = ? order by t.number').all(id).map(displayIdOf)
+      return textResult(`Shipment ${id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${carried.join(', ')}.`)
     }
 
     case 'mission_ticket': {
