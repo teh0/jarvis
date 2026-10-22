@@ -642,27 +642,78 @@ function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void;
  * inutile d'afficher tout »): each change as the conversation shows one — the file, its count, its first lines
  * coloured —, the newest on top, with who wrote it and when.
  */
-function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
-  const edits = events.filter((e) => e.kind === 'edit' && (!e.session || e.session === m.session)).reverse()
-  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f)
-  const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
-  if (edits.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
+function LiveFiles({ mission: m, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
+  const files = useLiveFiles(m.folder || cwd)
+  if (files.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
-      {edits.map((e, k) => (
-        <div key={`${e.at}:${e.file}:${k}`} className="anim-arrive flex min-w-0 flex-col gap-1">
+      {files.map((x) => (
+        <div key={x.path} className="anim-arrive flex min-w-0 flex-col gap-1">
           <span className="px-1.5 font-mono text-micro text-muted-foreground/70 tabular-nums">
-            {new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {who(e)}
+            {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
+            {' · '}
+            {x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
           </span>
-          <ChangeCard
-            file={rel(e.file)}
-            path={e.file}
-            lines={(e.hunks ?? []).flatMap((h) => h.lines).map((l) => ({ sign: (l[0] === '+' || l[0] === '-' ? l[0] : ' ') as '+' | '-' | ' ', text: l.slice(1) }))}
-          />
+          <ChangeCard file={x.path} path={`${m.folder || cwd}/${x.path}`} lines={x.lines} />
         </div>
       ))}
     </div>
   )
+}
+
+type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '+' | '-' | ' '; text: string }[] }
+
+/**
+ * The files the mission changed, read from its folder and git, not from the agents' tools (Theo, 2026-10-23: « je ne
+ * vois aucun fichier modifié en live », « fais quelque chose de robuste »): an agent that writes through a script, a
+ * formatter or a generator changes files all the same. Every 2 s, the branch against main and what lies uncommitted;
+ * a file whose count of lines changed is seen anew goes on top with the time it was seen. Its lines: what is
+ * uncommitted when there is some — the work as it happens —, else what the branch brings.
+ */
+function useLiveFiles(cwd: string): LiveFile[] {
+  const [files, setFiles] = useState<LiveFile[]>([])
+  useEffect(() => {
+    if (!cwd) return
+    let alive = true
+    const seen = new Map<string, { sig: string; at: number; lines: LiveFile['lines']; committed: boolean }>()
+    let first = true
+    const read = async (): Promise<void> => {
+      const d = await window.atelier.repoBranchDiff(cwd).catch(() => null)
+      if (!alive || !d) return
+      const now = Date.now()
+      const loose = new Map(d.uncommitted.map((f) => [f.path, f]))
+      const all = new Set([...d.files.map((f) => f.path), ...loose.keys()])
+      const branch = new Map(d.files.map((f) => [f.path, f]))
+      for (const path of all.keys()) {
+        const u = loose.get(path)
+        const c = branch.get(path)
+        const sig = `${c ? `${c.additions}/${c.deletions}` : ''}|${u ? `${u.additions}/${u.deletions}` : ''}`
+        const was = seen.get(path)
+        if (was && was.sig === sig) continue
+        const diff = await window.atelier.repoFileDiff(cwd, path, u ? 'travail' : 'branche').catch(() => ({ text: '' }))
+        if (!alive) return
+        const lines = diff.text
+          .split('\n')
+          .filter((l) => !l.startsWith('@@') && !l.startsWith('\\'))
+          .map((l) => ({ sign: (l[0] === '+' || l[0] === '-' ? l[0] : ' ') as '+' | '-' | ' ', text: l.slice(1) }))
+        seen.set(path, { sig, at: first ? 0 : now, lines, committed: !u })
+      }
+      for (const path of [...seen.keys()]) if (!all.has(path)) seen.delete(path)
+      first = false
+      setFiles(
+        [...seen.entries()]
+          .map(([path, x]) => ({ path, at: x.at, committed: x.committed, lines: x.lines }))
+          .sort((a, b) => b.at - a.at || a.path.localeCompare(b.path)),
+      )
+    }
+    void read()
+    const timer = setInterval(() => void read(), 2000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [cwd])
+  return files
 }
 
 function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): React.JSX.Element {
