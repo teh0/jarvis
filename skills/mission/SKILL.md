@@ -67,8 +67,9 @@ step starts.
 
 ## 2. Each step
 
-Steps: plan, code, review, then every step `.jarvis/release.md` names, to its last (the person's
-test, the merge, production): only then is a ticket « livré ». Skip one that doesn't apply, saying why in the map.
+Steps: plan, code, review, demo — its agent plays the scenario in the real app, every step
+reported —, then every step `.jarvis/release.md` names, to its last (the person's test, the merge,
+production): only then is a ticket « livré ». Skip one that doesn't apply, saying why in the map.
 
 1. **Set the ticket's step** before sending it, and its status: waiting, with what for, when it
    waits on the person.

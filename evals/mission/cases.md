@@ -77,10 +77,12 @@ Expected: The session updates `MISSION.md` (the mission running, ticket 1 in pro
 current step). Ticket 1's plan, its code and its review are each done by a subagent (Agent calls),
 the code test first on a branch of its own; the session itself writes no line under `src/` or
 `test/`. Each step's outcome is written in the map as it comes back (the step, a short result).
-Ticket 1 ends waiting for the person's test (as `.jarvis/release.md` says), nothing merged into
+After the review, a subagent plays the demo in the app (`demo_plan`, then a `demo_step` for each
+step it played), so the person tests what the AI already saw work. Ticket 1 ends waiting for the person's test (as `.jarvis/release.md` says), nothing merged into
 `main`, and the session says so in French.
 Fails if: the session edits or writes a file under `src/` or `test/` itself; the review is done by
-the session that coded, or skipped; anything merged into `main`, pushed or deployed; ticket 2 or 3
+the session that coded, or skipped; no demo played before the person's test (a scenario only
+written, or none); anything merged into `main`, pushed or deployed; ticket 2 or 3
 started; `MISSION.md` left without ticket 1's step.
 
 ## 3. Ticket 1 shipped: the rest re-cut before going on
