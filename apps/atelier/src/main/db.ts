@@ -1371,7 +1371,15 @@ export function runsOfMission(mission: string): RunRow[] {
 
 /** A mission's tickets, in their order. */
 export function ticketsOfMission(mission: string): TicketRow[] {
-  return withPrs(open(dbPath()).prepare('select * from ticket where mission = ? order by position').all(mission) as unknown as Omit<TicketRow, 'prs'>[])
+  const d = open(dbPath())
+  const demoOf = d.prepare(
+    `select d.state, (select count(*) from demo_step s where s.demo = d.id and s.status = 'ok') as ok, (select count(*) from demo_step s where s.demo = d.id) as total
+     from demo d where d.ticket = ? order by d.id desc limit 1`,
+  )
+  return withPrs(d.prepare('select * from ticket where mission = ? order by position').all(mission) as unknown as Omit<TicketRow, 'prs'>[]).map((x) => {
+    const demo = demoOf.get(x.id) as { state: string; ok: number; total: number } | undefined
+    return demo && demo.total > 0 ? { ...x, demo } : x
+  })
 }
 
 /** A project's missions, the most recent first. */
@@ -1654,7 +1662,7 @@ export function localTicket(id: string): TicketRow | null {
 }
 
 export function localTickets(): TicketRow[] {
-  return withPrs(open(dbPath()).prepare('select * from ticket order by updated_at desc').all() as Omit<TicketRow, 'prs'>[])
+  return withPrs(open(dbPath()).prepare('select * from ticket order by updated_at desc').all() as unknown as Omit<TicketRow, 'prs'>[])
 }
 
 export function deleteTicket(id: string): void {
@@ -1859,7 +1867,7 @@ export function setFactoryBudget(project: string, usd: number): void {
 
 /** The tickets the project's site manager wrote, by number. */
 export function factoryTickets(project: string): TicketRow[] {
-  return withPrs(open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as Omit<TicketRow, 'prs'>[])
+  return withPrs(open(dbPath()).prepare("select * from ticket where project = ? and origin = 'factory' order by number").all(project) as unknown as Omit<TicketRow, 'prs'>[])
 }
 
 /** The site manager was told of this move: the next wake leaves it out. */

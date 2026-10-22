@@ -709,11 +709,27 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
         ) : x.status === 'waiting' ? (
           <span className="flex min-w-0 flex-1 items-center gap-2 text-note">
             <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
-            {x.wait_text && <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>}
+            {x.demo ? <DemoBadge demo={x.demo} /> : x.wait_text && <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>}
           </span>
+        ) : x.demo ? (
+          <DemoBadge demo={x.demo} />
         ) : null}
       </span>
     </button>
+  )
+}
+
+/**
+ * Its AI demo, at a glance on its card (Theo, 2026-10-22: « je n'avais pas vu qu'il avait fait la démo, la card
+ * affichait encore À tester »): passed, failed or running, and how many steps went through.
+ */
+function DemoBadge({ demo }: { demo: NonNullable<TicketRow['demo']> }): React.JSX.Element {
+  const state: StateName = demo.state === 'running' ? 'active' : demo.state === 'passed' ? 'done' : demo.state === 'toTest' ? 'pending' : 'error'
+  return (
+    <span className={cn('flex min-w-0 shrink-0 items-center gap-1.5 text-note', state === 'done' ? 'text-etat-succes-texte' : state === 'error' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
+      <StateIcon state={state} size={10} />
+      <span className="font-mono tabular-nums">{t('mission.demoBadge', { ok: demo.ok, total: demo.total })}</span>
+    </span>
   )
 }
 

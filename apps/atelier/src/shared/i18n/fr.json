@@ -1938,6 +1938,7 @@
     "files": "Fichiers en direct",
     "filesEmpty": "Aucun fichier modifié pour l'instant : ceux que les agents écrivent arrivent ici.",
     "demoLaunch": "Lancer la démo IA",
+    "demoBadge": "Démo IA {{ok}}/{{total}}",
     "demoHint": "L'IA joue le scénario dans l'app, étape par étape, et te rend ses captures.",
     "demoAsked": "Demandé au cerveau : il envoie l'agent démo.",
     "demoRunning": "La démo IA tourne.",

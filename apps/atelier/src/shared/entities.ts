@@ -76,6 +76,8 @@ export type TicketRow = {
   phase: TicketPhase
   /** its PRs, one per repo it touches (the `pull_request` table), in the order they were opened */
   prs: TicketPr[]
+  /** a mission's ticket: its last demo, how many of its steps passed out of all */
+  demo?: { state: string; ok: number; total: number }
   /** 'skill': the session carries the ticket with jarvis:ticket (every ticket started since decision 023) */
   driver?: '' | 'skill'
   /** what that session last declared with ticket_state: working, to_test, waiting, ready */
