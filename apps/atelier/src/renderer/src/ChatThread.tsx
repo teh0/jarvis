@@ -1433,12 +1433,25 @@ function Composer({
   const picker = useRef<HTMLInputElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => box.current?.focus(), [])
-  // The box grows with what you write, up to a third of the screen.
+  // The box grows with what you write, up to a third of the screen — measured again when its width changes: measured
+  // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: « la zone de
+  // chat est devenue énorme »).
   useEffect(() => {
     const el = box.current
     if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 240)}px`
+    const fit = (): void => {
+      el.style.height = 'auto'
+      el.style.height = `${Math.min(el.scrollHeight, 240)}px`
+    }
+    fit()
+    let width = el.clientWidth
+    const seen = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      fit()
+    })
+    seen.observe(el)
+    return () => seen.disconnect()
   }, [text])
 
   // A capture just taken, offered above the box (Theo, 2026-10-14): one click attaches it, or it
