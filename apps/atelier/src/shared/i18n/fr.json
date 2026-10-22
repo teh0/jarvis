@@ -1937,6 +1937,8 @@
     "idleAsks": "Une question t'attend dans la conversation.",
     "idleThinking": "Le cerveau réfléchit.",
     "note": "Note de mission",
+    "brief": "Brief",
+    "history": "En route",
     "noteDecision": "Décision",
     "noteLearned": "Appris",
     "yesterday": "hier",
@@ -1944,7 +1946,7 @@
     "intro": {
       "tickets": "Les tickets de la mission, rangés par état. Un clic en ouvre un dans une fenêtre à droite.",
       "live": "Les agents qui travaillent en ce moment pour la mission, et ce qu'ils font. Choisis-en un pour suivre son travail en direct.",
-      "note": "Ce que le cerveau a décidé et appris, au fil de la mission, la plus récente en haut.",
+      "note": "Le brief : ce qu'on fait au final, tenu à jour par le cerveau. Dessous, ce qu'il a décidé et appris en route, le plus récent en haut.",
       "feed": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, en direct. Choisis un agent pour ne suivre que lui."
     },
     "splitRight": "Scinder à droite",

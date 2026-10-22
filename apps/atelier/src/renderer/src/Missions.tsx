@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../shared/entities'
 import { StepStrip } from './MissionMap'
+import { missionLead } from './MissionDashboard'
+import { Inline } from './AskView'
 import type { DiscussionState } from '../../shared/discussion'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -86,7 +88,7 @@ function MissionSquare({ mission: m, onOpen }: { mission: Mission; onOpen: () =>
       </span>
       <span className="relative mt-auto flex min-w-0 flex-col gap-1.5">
         <span className="line-clamp-2 text-[17px] leading-snug font-medium">{m.title || t('mission.untitled')}</span>
-        {m.goal && <span className="line-clamp-3 text-ui text-muted-foreground">{m.goal}</span>}
+        {missionLead(m) && <span className="line-clamp-3 text-ui text-muted-foreground"><Inline text={missionLead(m)} /></span>}
       </span>
       {/* Its tickets, a strip of steps each: where the whole mission stands, at a glance. */}
       {m.tickets.length > 0 && (

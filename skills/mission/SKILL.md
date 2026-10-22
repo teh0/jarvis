@@ -29,6 +29,8 @@ the mission on disk, in its map, so a fresh session can take your place.
 
 ## 1. The cut
 
+**Write the brief first**, then keep it true: a decision that moves the scope rewrites it whole.
+
 Cut the work into tickets, each a slice a person can see working on its own, in the order they
 build on each other. **Only the first is written in full**, in its own file `TICKET-<n>.md` (with
 [ticket.md](ticket.md)); the others are one or two lines, marked « en gros »: what the
@@ -41,8 +43,13 @@ them beside the conversation. Without them, `MISSION.md` and `TICKET-<n>.md`. In
 ```markdown
 # Mission : <title>
 
-**But** : <the outcome, one sentence>
 **Statut** : en discussion | en cours | terminée
+
+## Brief
+<what the person gets at the end, and why>
+- **Dedans** : <…>
+- **Dehors** : <…; what stays open>
+- **Fini quand** : <what they see working>
 
 ## Décisions
 - <a choice> (<who settled it: the person, or you, accepted>)

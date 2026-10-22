@@ -144,7 +144,7 @@ export function MissionDashboard({
         <div className="flex h-full min-h-0 flex-col">
           <div className="shrink-0 px-4 pt-3 pb-2">
             <Intro text={t('mission.intro.tickets')} />
-            {m.goal && <p className="max-w-[80ch] text-ui text-foreground/80">{m.goal}</p>}
+            {missionLead(m) && <p className="max-w-[80ch] text-ui text-foreground/80"><Inline text={missionLead(m)} /></p>}
           </div>
           {/* The board's own columns (Tickets.tsx): full height, each on its glass, its state and its count on
               top — the columns read as columns (Theo, 2026-10-22: « reprends ce composant de board »). */}
@@ -766,6 +766,12 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
  * ajout »): each decision and each thing learned, newest first, with when its brain first wrote it —
  * the newest one types on as it arrives.
  */
+/** The mission in a sentence: its brief's first paragraph, or the goal of a mission from before the brief. */
+export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
+  const first = (m.brief ?? '').split(/\n\s*\n/).find((p) => p.trim() && !/^\s*(?:[-*+]|\d+[.)]|#)/.test(p))
+  return first ? first.replace(/\s*\n\s*/g, ' ').trim() : m.goal
+}
+
 export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JSX.Element {
   let entries: NoteEntry[] = []
   try {
@@ -778,9 +784,19 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned]] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
+  const label = 'font-mono text-note text-muted-foreground'
   return (
     <section className="flex flex-col gap-3 px-5 py-5">
-      {sorted.length === 0 && <span className="text-ui text-muted-foreground/60">{t('mission.nothing')}</span>}
+      {/* The brief on top, as a ticket's text (Theo, 2026-10-22: « une idée de ce qu'on dit faire finalement »):
+          rewritten whole as the scope moves, where the dated lines below say how it got there. */}
+      {m.brief?.trim() && (
+        <div className="flex flex-col gap-2 border-b border-white/[0.07] pb-5">
+          <span className={label}>{t('mission.brief')}</span>
+          <Prose text={m.brief} />
+        </div>
+      )}
+      {m.brief?.trim() && sorted.length > 0 && <span className={cn(label, 'pt-1')}>{t('mission.history')}</span>}
+      {sorted.length === 0 && !m.brief?.trim() && <span className="text-ui text-muted-foreground/60">{t('mission.nothing')}</span>}
       <ol className="flex flex-col">
         {sorted.map((e, i) => (
           <li key={`${e.kind}:${e.text}`} className="relative flex flex-col gap-1 border-l border-white/10 pb-4 pl-4 last:pb-0">

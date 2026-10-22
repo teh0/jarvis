@@ -880,12 +880,12 @@ const TOOLS = [
   {
     name: 'mission_write',
     description:
-      "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and goal), then each time a decision is taken, a ticket teaches something, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
+      "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and brief), then each time a decision is taken, a ticket teaches something, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
     inputSchema: {
       type: 'object',
       properties: {
         title: { type: 'string', description: 'a few words: "Des quantités justes"' },
-        goal: { type: 'string', description: 'the outcome, one sentence' },
+        brief: { type: 'string', description: "Markdown, whole: what the person will have at the end and why, what's in, what's out, when it's done; rewritten whenever the scope moves" },
         status: { type: 'string', enum: ['discussion', 'running', 'done'], description: "discussion until the person's go, running after it, done once every ticket shipped" },
         decisions: { type: 'string', description: 'Markdown list, whole: each choice and who settled it (the person, or you, accepted)' },
         learned: { type: 'string', description: 'Markdown list, whole: what each ticket taught, one line each' },
@@ -1516,7 +1516,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.prepare('insert into mission (id, project, number, session, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(`m${Date.now().toString(36)}`, PROJECT, n, SESSION, at, at)
         row = db.prepare('select * from mission where session = ?').get(SESSION)
       }
-      const fields = ['title', 'goal', 'status', 'decisions', 'learned'].filter((k) => typeof a[k] === 'string')
+      const fields = ['title', 'brief', 'status', 'decisions', 'learned'].filter((k) => typeof a[k] === 'string')
       if (a.status && !['discussion', 'running', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
       for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
       // Each line of the note, dated the first time it appears; a line rewritten is a new entry, one gone leaves.

@@ -24,8 +24,10 @@ export type MissionRow = {
   session: string
   title: string
   status: MissionStatus
-  /** the outcome, one sentence */
+  /** the outcome, one sentence: a mission from before the brief */
   goal: string
+  /** Markdown, rewritten whole: what it does and why, what's in, what's out, when it's done */
+  brief?: string
   /** Markdown: each choice and who settled it */
   decisions: string
   /** Markdown: what each ticket taught */

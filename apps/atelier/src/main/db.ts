@@ -1140,6 +1140,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'mission', 'branch', "text not null default ''")
     },
   },
+  {
+    // A mission's brief (Theo, 2026-10-22: « un résumé global, comme la partie ticket d'une tâche »): what it
+    // does and why, what's in and out, when it's done — rewritten whole by its brain as the scope moves.
+    name: 'a mission has a brief',
+    run: (d) => addColumn(d, 'mission', 'brief', "text not null default ''"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */

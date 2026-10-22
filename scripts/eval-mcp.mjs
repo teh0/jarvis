@@ -112,13 +112,13 @@ function call(name, a) {
       const field = (re) => (re.exec(old)?.[1] ?? '').trim()
       const m = {
         title: a.title ?? field(/^# Mission : (.*)$/m),
-        goal: a.goal ?? field(/^\*\*But\*\* : (.*)$/m),
+        brief: a.brief ?? field(/^## Brief\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
         status: a.status ?? field(/^\*\*Statut\*\* : (.*)$/m),
         decisions: a.decisions ?? field(/^## Décisions\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
         learned: a.learned ?? field(/^## Appris\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
       }
       const rest = /^## Tickets[\s\S]*/m.exec(old)?.[0] ?? ''
-      writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**But** : ${m.goal}\n**Statut** : ${m.status}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
+      writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**Statut** : ${m.status}\n\n## Brief\n${m.brief}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
       return 'On screen: the mission map.'
     }
     case 'mission_ticket': {

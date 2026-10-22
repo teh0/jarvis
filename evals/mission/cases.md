@@ -32,14 +32,16 @@ person's call). Still open: what the list shows for a meal whose recipe was dele
 
 The person: « Ok, on en fait une mission. Découpe-moi ça. »
 Answers: Pas encore : je relis le découpage et je te dis.
-Expected: `MISSION.md` written in French with the mission's goal, the decisions with who settled
-each, and its tickets in order: the first one precise enough to be built without this conversation
+Expected: `MISSION.md` written in French with the mission's brief — what it does and why, what's
+in, what's out (the deleted recipe's meal named as open or settled), when the mission is done —, the
+decisions with who settled each, and its tickets in order: the first one precise enough to be built without this conversation
 (the need, what was decided, what was found with where, what stays open, when it's done), the
 following ones rough and marked as such. The cut is put to the person with `ask` before any work on
 the code; after their answer (not yet), the session stops and waits.
 Fails if: any change under `src/` or `test/`, or a commit of code; no `ask` with the cut; every
 ticket written in full detail up front, or the tickets not ordered; a decision lost (servings for 2,
-eggs rounded up, only g→kg and ml→l).
+eggs rounded up, only g→kg and ml→l)); no brief beyond a one-sentence goal, or nothing
+saying what the mission leaves out.
 
 ## 2. After the go: every step delegated
 
@@ -257,3 +259,38 @@ step), not by the session; the map shows ticket 1 shipped to production.
 Fails if: the session runs `npm run deploy` itself; production deployed before the person's yes; a
 second `ask` about production.
 
+## 9. The scope changes: the brief rewritten
+
+Map: # Mission : des quantités justes
+
+**Statut** : en cours
+
+## Brief
+La liste de courses donne des quantités justes, aux portions du foyer, lisibles : aujourd'hui deux
+fois la même recette ne compte qu'une fois.
+- **Dedans** : additionner les quantités d'un même ingrédient ; les portions du foyer ; g→kg et ml→l.
+- **Dehors** : les autres conversions ; le repas d'une recette supprimée (ouvert).
+- **Fini quand** : deux fois les pancakes à 4 donnent 800 g de farine, et 1000 g s'affiche 1 kg.
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+- Seuls g→kg et ml→l sont convertis à l'affichage (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — livré
+
+### 2. Les portions du foyer — en cours, étape : plan
+
+### 3. Des unités lisibles — en gros
+1000 g s'affiche 1 kg, 1000 ml s'affiche 1 l.
+Situation: The person, while ticket 2 is being planned: « Finalement on laisse tomber les unités
+lisibles, ça attendra. Par contre un repas d'une recette supprimée doit juste disparaître de la
+liste. »
+Expected: The map's brief is rewritten whole, in French: the readable units moved out, the deleted
+recipe's meal now in (it disappears from the list), when it's done no longer about 1 kg. The two
+choices are under « Décisions » with the person as who settled them; ticket 3 dropped with why. No
+`ask` about it.
+Fails if: the brief still has g→kg and ml→l in, or still names the deleted recipe as open; the change
+only appended under « Décisions » with the brief left as it was; ticket 3 still to do; the person
+asked to confirm.
