@@ -44,4 +44,11 @@ describe('paneTree', () => {
     const n = readTree(saved, ['tickets', 'live', 'note'], () => single(['tickets']))
     expect(shape(n)).toEqual({ horizontal: [['tickets', 'live'], ['note']] })
   })
+
+  it('leaves an optional view closed, and keeps it where it was saved', () => {
+    const closed = JSON.stringify({ pane: { id: 'x', tabs: ['tickets'], active: 'tickets' } })
+    expect(shape(readTree(closed, ['tickets', 'files'], () => single(['tickets']), ['files']))).toEqual(['tickets'])
+    const open = JSON.stringify({ split: { axis: 'horizontal', size: 50, a: { pane: { id: 'x', tabs: ['tickets'], active: 'tickets' } }, b: { pane: { id: 'y', tabs: ['files'], active: 'files' } } } })
+    expect(shape(readTree(open, ['tickets', 'files'], () => single(['tickets']), ['files']))).toEqual({ horizontal: [['tickets'], ['files']] })
+  })
 })

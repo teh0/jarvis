@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Columns2, FileText, Play, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
+import { Columns2, FileText, Pencil, Play, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -71,7 +71,7 @@ export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: str
 }
 
 /** The mission's centre views: every one can be arranged, none closed for good. */
-const VIEWS = ['tickets', 'note', 'feed']
+const VIEWS = ['tickets', 'note', 'feed', 'files']
 
 /**
  * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
@@ -112,7 +112,7 @@ export function MissionDashboard({
   })
   const [d, setD] = useState<Node>(() => {
     try {
-      return readTree(localStorage.getItem(key), VIEWS, fallback)
+      return readTree(localStorage.getItem(key), VIEWS, fallback, ['files'])
     } catch {
       return fallback()
     }
@@ -135,6 +135,7 @@ export function MissionDashboard({
     if (x) return { id: v, name: `${shortId(ctx.projectName, x.number)} ${x.title}`, Icon: FileText, category: 'document' }
     if (v === 'note') return { id: v, name: t('mission.note'), Icon: ListChecks, category: 'document' }
     if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
+    if (v === 'files') return { id: v, name: t('mission.files'), Icon: Pencil, category: 'tool' }
     return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
   }
   const all: ViewDef[] = VIEWS.map(def)
@@ -171,7 +172,23 @@ export function MissionDashboard({
         </div>
       )
     if (v === 'note') return <div className="h-full overflow-y-auto"><Intro text={t('mission.intro.note')} pad /><NoteTimeline mission={m} /></div>
-    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed mission={m} events={events} cwd={ctx.cwd} focus={agentFocus} working={working} asking={asking} /></div></div>
+    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.feed')} pad /><div className="min-h-0 flex-1"><MissionFeed
+            mission={m}
+            events={events}
+            cwd={ctx.cwd}
+            focus={agentFocus}
+            working={working}
+            asking={asking}
+            filesOpen={!!paneOf(d, 'files')}
+            onToggleFiles={() =>
+              setD((x) => {
+                if (paneOf(x, 'files')) return treeClose(x, 'files')
+                const feed = paneOf(x, 'feed')
+                return feed ? split(x, 'files', feed.id, 'right') : treeOpen(x, 'files')
+              })
+            }
+          /></div></div>
+    if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><Intro text={t('mission.intro.files')} pad /><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
   }
   const menu = (v: View): MenuEntry[][] => {
@@ -438,6 +455,8 @@ export function MissionFeed({
   focus = null,
   working = false,
   asking = false,
+  filesOpen = false,
+  onToggleFiles,
 }: {
   mission: MissionView
   events: TrailEvent[]
@@ -447,6 +466,9 @@ export function MissionFeed({
   working?: boolean
   /** a question of the mission waits on you */
   asking?: boolean
+  /** the live files beside it: shown or not, and the button that toggles them */
+  filesOpen?: boolean
+  onToggleFiles?: () => void
 }): React.JSX.Element {
   // Which agent the feed follows ('' for all): picked on its chips, or asked for from the conversation.
   const [only, setOnly] = useState<string>(focus?.id ?? '')
@@ -509,6 +531,22 @@ export function MissionFeed({
               state={!r.ended_at ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'}
             />
           ))}
+          {/* The files being written, split beside the feed or closed (Theo, 2026-10-22: « dans le header, la
+              possibilité de toggle cette section »). */}
+          {onToggleFiles && (
+            <>
+              <span className="flex-1" />
+              <button
+                type="button"
+                aria-pressed={filesOpen}
+                onClick={onToggleFiles}
+                className={cn('flex h-6 items-center gap-1.5 border px-2 text-note', filesOpen ? 'border-white/25 bg-white/[0.08] text-foreground' : 'border-white/[0.08] text-muted-foreground hover:text-foreground')}
+              >
+                <Pencil className="size-3" />
+                {t('mission.files')}
+              </button>
+            </>
+          )}
         </div>
       )}
     <div
@@ -570,6 +608,78 @@ function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void;
  * A feed line opened: a small terminal — its command with the paths made short and its result in words, its
  * output in a dark frame of its own —, or a file's change with its lines, green and red as in Modifs.
  */
+/**
+ * The files the mission's agents are changing, live (Theo, 2026-10-22: « un onglet en scindage à droite pour voir
+ * les fichiers modifiés en live », as an IDE's terminal beside its editor): each file touched, the newest on top,
+ * the one just written lit; under them, the chosen file's changes as they were made, the newest first. It follows
+ * the last file written until you pick one.
+ */
+function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
+  const now = useNow(true)
+  const [picked, setPicked] = useState<string | null>(null)
+  const edits = events.filter((e) => e.kind === 'edit' && (!e.session || e.session === m.session))
+  const files = new Map<string, { file: string; last: TrailEvent; added: number; removed: number; count: number }>()
+  for (const e of edits) {
+    const lines = (e.hunks ?? []).flatMap((h) => h.lines)
+    const f = files.get(e.file) ?? { file: e.file, last: e, added: 0, removed: 0, count: 0 }
+    f.last = e
+    f.added += lines.filter((l) => l.startsWith('+')).length
+    f.removed += lines.filter((l) => l.startsWith('-')).length
+    f.count++
+    files.set(e.file, f)
+  }
+  const list = [...files.values()].sort((a, b) => b.last.at - a.last.at)
+  const shown = picked && files.has(picked) ? picked : list[0]?.file
+  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
+  const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
+  if (list.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
+  return (
+    <div className="flex h-full min-h-0 flex-col font-mono text-note">
+      <div className="max-h-[40%] shrink-0 overflow-y-auto border-b border-white/[0.07] px-3 py-2">
+        {list.map((f) => {
+          const fresh = now - f.last.at < 60_000
+          return (
+            <button
+              key={f.file}
+              type="button"
+              onClick={() => setPicked(f.file)}
+              className={cn('-mx-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2 px-1 py-[3px] text-left hover:bg-white/[0.04]', f.file === shown && 'bg-white/[0.06]')}
+            >
+              <span aria-hidden className={cn('size-[6px] shrink-0', fresh ? 'bg-etat-actif pouls-interne' : 'bg-white/[0.15]')} />
+              <span className="min-w-0 flex-1 truncate text-foreground/85" title={f.file}>{rel(f.file)}</span>
+              <span className="shrink-0 text-[var(--diff-ajout-texte)]">+{f.added}</span>
+              <span className="shrink-0 text-[var(--diff-retrait-texte)]">−{f.removed}</span>
+              <span className="w-[84px] shrink-0 truncate text-right text-muted-foreground">{who(f.last)}</span>
+              <span className="w-[64px] shrink-0 text-right tabular-nums text-muted-foreground/60">{new Date(f.last.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div className="flex shrink-0 items-center gap-2 px-3 pt-2 pb-1 text-muted-foreground">
+        <span className="min-w-0 flex-1 truncate">{shown && rel(shown)}</span>
+        {picked && picked !== list[0]?.file && (
+          <button type="button" onClick={() => setPicked(null)} className="shrink-0 font-sans text-[var(--texte-lecture)] hover:text-foreground">
+            {t('mission.filesFollow')}
+          </button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+        {edits
+          .filter((e) => e.file === shown)
+          .reverse()
+          .map((e, k) => (
+            <div key={`${e.at}:${k}`} className="flex flex-col">
+              <span className="pt-1 text-muted-foreground/60 tabular-nums">
+                {new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · {who(e)}
+              </span>
+              <FeedDetail event={e} cwd={cwd} />
+            </div>
+          ))}
+      </div>
+    </div>
+  )
+}
+
 function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): React.JSX.Element {
   const short = (text: string): string => (cwd ? text.split(cwd).join('.') : text).replace(/\/(?:private\/)?tmp\/[^\s'"]+\/scratchpad\//g, '…/')
   if (e.kind === 'edit') {

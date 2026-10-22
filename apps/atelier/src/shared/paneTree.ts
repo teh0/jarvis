@@ -140,8 +140,11 @@ export function resize(n: Node, firstPaneOfA: string, size: number): Node {
   return { split: { ...n.split, a: resize(n.split.a, firstPaneOfA, size), b: resize(n.split.b, firstPaneOfA, size) } }
 }
 
-/** Read back a saved tree, keeping only known views; anything unreadable gives the fallback. */
-export function readTree(raw: string | null | undefined, known: View[], fallback: () => Node): Node {
+/**
+ * Read back a saved tree, keeping only known views; anything unreadable gives the fallback. An `optional` view (one
+ * you open when you want it) stays where it was saved, and isn't added back once closed.
+ */
+export function readTree(raw: string | null | undefined, known: View[], fallback: () => Node, optional: View[] = []): Node {
   if (!raw) return fallback()
   try {
     const keep = (x: unknown): Node | null => {
@@ -161,7 +164,7 @@ export function readTree(raw: string | null | undefined, known: View[], fallback
     }
     let tree = tidy(keep(JSON.parse(raw)), known.slice(0, 1))
     // A view the saved tree lacks (one added since) joins its first pane.
-    for (const v of known) if (!paneOf(tree, v)) tree = open(tree, v, panes(tree)[0].id)
+    for (const v of known) if (!optional.includes(v) && !paneOf(tree, v)) tree = open(tree, v, panes(tree)[0].id)
     return tree
   } catch {
     return fallback()
