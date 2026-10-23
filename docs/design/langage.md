@@ -153,15 +153,36 @@ posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
   un clic ouvre la mission ; une livraison qui attend ton oui est aussi un **wizz** (sa fenêtre
   tremble, une fois). Seulement ce qui change, jamais ce qui attendait déjà à l'ouverture.
 
+- **Le menu jarvis** est le menu Démarrer de XP : un bandeau bleu à l'image de Jarvis ; à gauche les
+  projets puis les missions en cours ; à droite les outils ; en bas les raccourcis à apprendre.
+- **L'Aero Peek** : survoler un bouton de la barre des tâches montre l'aperçu de sa fenêtre.
+- **Le logo du projet** est posé dans le coin de l'icône de toute fenêtre qui lui appartient : le
+  repère parmi beaucoup de fenêtres.
+- **Les sons** : un carillon quand quelque chose se met à t'attendre, un bourdonnement pour un wizz,
+  synthétisés (rien d'enregistré de personne) ; le haut-parleur de la zone de notification les coupe.
+- **Les pense-bêtes** : clic droit sur le bureau ; jaunes, écrits à la main, chacun sur son bureau.
+
 Les applications du bureau, chacune une fenêtre :
 
 - **La fenêtre d'un projet** : Messenger, ses missions comme des contacts, groupées (t'attend, au
   travail, en discussion, finies).
 - **La fenêtre d'une mission** : une fenêtre de conversation Messenger 2009. En haut la scène (son
   image, son nom, son état en mots, son message perso : ce qu'elle fait) ; dessous une **barre
-  d'activités** (Tickets, Livraisons, Note, Flux, Fichiers) : chacune s'ouvre à côté de la
-  conversation, recliquée elle se referme, et la conversation est seule. Un point dit ce qui bouge.
-  La conversation d'abord : « Tu dis : », « Jarvis dit : », lisible avant d'être d'époque.
+  d'activités** (Tickets, Livraisons, Note, Flux, Fichiers) : chacune s'allume seule, celles
+  allumées s'empilent à côté de la conversation, chacune son en-tête de groupe et sa croix ; par
+  défaut les tickets, le flux et les fichiers, pour voir les agents et les fichiers en direct
+  (Theo : « on a perdu la vue des agents en live »). Un point dit ce qui bouge.
+- **Une discussion** s'ouvre sur la scène de Jarvis (son image, « Jarvis (Disponible) », son message
+  perso), « En faire une mission » en bouton gel quand c'est le moment.
+- **Un ticket** s'ouvre dans sa propre fenêtre, en feuille de propriétés : son type, son titre, ses
+  six étapes en barre d'assistant (vert fait, bleu en cours, ambre t'attend), des onglets en relief
+  (Ticket, Plan, Démo, Livraison).
+- **La recherche** (⌘K) : celle du menu Démarrer de Windows 7 — projets, missions en cours,
+  applications, commandes ; Entrée ouvre dans sa fenêtre.
+- **Les réglages** : le Panneau de configuration de XP — le volet de tâches bleu, chaque groupe dans
+  sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe.
+- **La page d'un projet** (Fondation, mémoire, Figma, secrets, MCP) : un bandeau bord à bord (son
+  icône à cliquer pour la changer, son nom, ses faits), des onglets en relief.
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une
@@ -171,6 +192,36 @@ Les applications du bureau, chacune une fenêtre :
 Références libres lues pour ce système : 7.css (MIT, l'habillage Windows 7, la référence de style
 des barres de titre et des boutons), XP.css et 98.css (MIT), daedalOS et winXP (bureaux complets,
 pour les idées, pas pour le code).
+
+### Les pièces de la conversation
+
+- **Messenger, lisible d'abord** : « Tu dis : » / « Jarvis dit : » une fois par suite de messages,
+  aligné à gauche, sans bulles.
+- **Une question** de Jarvis est une **invitation** : tête ambre « Jarvis te demande », de vrais
+  boutons radio, « recommandé » en badge vert, « Répondre » en bouton gel vert. Réglée, elle dit ce
+  que tu as répondu, ou qu'elle est restée sans réponse — jamais l'erreur technique.
+- **Un agent** est un invité : il « a rejoint la conversation » pendant qu'il travaille, il « l'a
+  quittée » avec son issue ; un clic ouvre son travail au Flux.
+- **Ce qui arrive sans que personne parle** (mémoire, interruption, erreur) : une petite ligne
+  d'événement, son icône d'abord.
+- **Le travail de Jarvis** se replie en arbre de l'Explorateur : la case +/−, l'icône, les mots, la
+  branche en pointillé ; une commande dit son issue d'une coche ou d'une croix.
+- **La zone de saisie** : sa barre (Wizz, Joindre, les touches), la boîte blanche, « Envoyer » à
+  côté ; la **barre d'état** de la fenêtre dit « Dernier message reçu à… » ou « Jarvis est en train
+  d'écrire… », et ce que la conversation a consommé.
+- **Le flux** est une console d'époque : Cascadia Mono sur gris-noir (jamais du noir pur), l'invite
+  qui clignote en attendant, les agents en bleu, le cerveau en or, les échecs en rouge.
+- **La note** : le brief en pense-bête jaune, l'historique en journal (un drapeau par décision, une
+  ampoule par apprentissage).
+- **Une activité vide** montre une icône et ce qui viendra, comme un dossier vide de l'Explorateur.
+
+### Les icônes
+
+**Fugue Icons** (Yusuke Kamiyamane, CC BY 3.0), en 2x (fugue-2x-icons) pour le Retina, posées par
+`components/bureau/og.tsx` ; licence et crédit dans `assets/icons/fugue/LICENSE.md` et sur la page
+Système. Seules les icônes utilisées sont copiées ; une neuve vient du jeu complet, sous son nom. Les
+états restent des pastilles dessinées (`StateIcon`) : brillantes, un signe blanc dedans (▶ ! ✓ × –)
+pour se lire sans couleur.
 
 ### Formes
 
