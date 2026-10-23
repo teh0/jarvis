@@ -567,7 +567,8 @@ export default function App(): React.JSX.Element {
             ) : app === 'system' ? (
               <System />
             ) : p && app !== 'tasks' && app !== 'device' ? (
-              <PageContainer>
+              // In its window, the page's band runs edge to edge: no page margins.
+              <>
                 <ProjectPage
                   key={`${p.path}:${app}`}
                   project={p}
@@ -579,7 +580,7 @@ export default function App(): React.JSX.Element {
                     window.atelier.remove(p.path)
                   }}
                 />
-              </PageContainer>
+              </>
             ) : null
           }
         />

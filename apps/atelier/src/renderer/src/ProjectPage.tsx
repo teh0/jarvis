@@ -1,7 +1,6 @@
 import { gitMoves } from '../../shared/format'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ChevronRight,
   Copy,
   FolderOpen,
   GitBranch,
@@ -115,57 +114,61 @@ export default function ProjectPage({
     section === 'foundation' ? foundationTabs : section === 'memory' ? ['memory', 'decisions'] : [section]
 
   return (
-    <div>
-      {/* The breadcrumb IS the title: « Projets › basta », just once. */}
-      <header className="flex h-8 items-center gap-2">
-        <h2 className="flex min-w-0 flex-1 items-center gap-1 truncate text-page font-semibold">
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault()
-              void uploadIcon(e.dataTransfer.files[0])
-            }}
-            title={t('projectPage.chooseImage')}
-            className="mx-0.5 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-          >
-            <ProjectIcon project={project.path} name={project.name} size={20} />
-          </button>
-          <span className="font-normal text-muted-foreground">{project.name}</span>
-          <ChevronRight className="size-3.5 shrink-0 text-trait" aria-hidden />
-          {t(`appSidebar.${section}`)}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              void uploadIcon(e.target.files?.[0])
-              e.target.value = ''
-            }}
-          />
-          {project.monorepo && <span className="ml-2 text-note font-normal text-muted-foreground">{t('projects.monorepo')}</span>}
-        </h2>
+    <div className="flex min-h-full flex-col">
+      {/* The page's band, as every window's top (langage.md, « Le bureau »): the project's icon — a click or a drop
+          changes it —, its name and the section, the facts on one line; the page's gestures on the right. */}
+      <header className="bureau-bandeau flex shrink-0 items-center gap-3 px-4 py-3">
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            void uploadIcon(e.dataTransfer.files[0])
+          }}
+          title={t('projectPage.chooseImage')}
+          className="shrink-0 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          <ProjectIcon project={project.path} name={project.name} size={40} />
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            void uploadIcon(e.target.files?.[0])
+            e.target.value = ''
+          }}
+        />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <b className="truncate text-[15px] font-semibold text-[var(--bureau-encre)]">{project.name}</b>
+            <span className="shrink-0 text-[12px] text-[var(--bureau-encre-pale)]">({t(`appSidebar.${section}`)}{project.monorepo ? ` · ${t('projects.monorepo')}` : ''})</span>
+          </span>
+          <span className="flex min-w-0 items-center gap-3 overflow-hidden text-[12px] whitespace-nowrap text-[var(--bureau-encre-douce)]">
+            <span className="shrink-0">{project.slug}</span>
+            <span className="flex min-w-0 items-center gap-1">
+              <GitBranch className="size-3 shrink-0" aria-hidden />
+              <span className="truncate">{project.git.branch}</span>
+              {moved ? ` · ${moved}` : ''}
+            </span>
+            {link?.openIssues != null && <span>{t('projects.issues', { count: link.openIssues })}</span>}
+          </span>
+        </span>
         {inRepo && section === 'foundation' && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1.5"
-            title={t('projectBanner.reviseHint')}
-            onClick={() => setSetupOpen({ revision: true })}
-          >
+          <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('projectBanner.reviseHint')} onClick={() => setSetupOpen({ revision: true })}>
             <Box className="size-3.5" />
             {t('projectBanner.revise')}
           </Button>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
+            <Button variant="gel" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-60">
+          <DropdownMenuContent align="end" className="bureau-tokens light w-60 rounded-[3px] text-[12px]">
             <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
               {t('projectPage.chooseImage')}
@@ -198,30 +201,13 @@ export default function ProjectPage({
         </DropdownMenu>
       </header>
       {iconRejection !== '' && (
-        <p className="flex items-center gap-2 text-ui text-etat-danger-texte">
+        <p className="flex items-center gap-2 px-4 pt-2 text-[12px] text-[var(--bureau-danger)]">
           <StateIcon state="error" />
           {iconRejection}
         </p>
       )}
-
-      {/* The facts, on one line, like an object page's header. */}
-      {section === 'foundation' && <p className="flex min-w-0 items-center gap-3 overflow-hidden whitespace-nowrap font-mono text-note text-muted-foreground">
-        <span className="shrink-0">{project.slug}</span>
-        <span className="flex min-w-0 items-center gap-1">
-          <GitBranch className="size-3 shrink-0 text-trait" aria-hidden />
-          <span className="truncate">{project.git.branch}</span>
-          {moved ? ` · ${moved}` : ''}
-        </span>
-        {/* Scope and server counts are on the tabs. */}
-        {link?.openIssues != null && (
-          <span>
-            {t('projects.issues', { count: link.openIssues })}
-          </span>
-        )}
-      </p>}
-
       {f && !inRepo && section === 'foundation' && (
-        <div className="mt-4 overflow-hidden rounded-md border">
+        <div className="mx-4 mt-3 overflow-hidden rounded-[3px] border border-[#e0c870]">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
@@ -234,8 +220,7 @@ export default function ProjectPage({
           />
         </div>
       )}
-
-      {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="mt-4 mb-4">
+      {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="">
         <TabsList>
           {(
             [
@@ -252,12 +237,12 @@ export default function ProjectPage({
           ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
             <TabsTrigger key={id} value={id}>
               {label}
-              {n !== null && <span className="font-mono text-note font-normal text-muted-foreground">{n}</span>}
+              {n !== null && <span className="font-normal text-[var(--bureau-encre-pale)]">({n})</span>}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>}
-      {sectionTabs.length <= 1 && <div className="h-4" />}
+      <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
 
       {/* The parts as the repo shows them today: detected, never kept in a config. */}
       {tab === 'scopes' && (
@@ -307,6 +292,7 @@ export default function ProjectPage({
 
 
       {tab === 'figma' && <ProjectFigmaFiles project={project.path} onCount={setFigmas} />}
+      </div>
     </div>
   )
 }

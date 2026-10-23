@@ -49,9 +49,8 @@ export function useProjectIcon(project: string): LoadedIcon {
 }
 
 /**
- * A project's icon: the chosen image, else the app icon found in the repo, else
- * its initial on a neutral square. 4 px radius (like chips), no added color:
- * it's an identity, not a state. The name is the tooltip.
+ * A project's icon: the chosen image, else the app icon found in the repo, else its initial on a folder's yellow,
+ * glossy, as the desktop's folders (langage.md, « Le bureau »). The name is the tooltip.
  */
 export function ProjectIcon({
   project,
@@ -73,7 +72,7 @@ export function ProjectIcon({
         alt={name}
         title={name}
         style={style}
-        className={cn('shrink-0 rounded-none object-cover', className)}
+        className={cn('shrink-0 rounded-[18%] object-cover shadow-[0_1px_2px_rgb(0_0_0/0.3)]', className)}
         draggable={false}
       />
     )
@@ -84,7 +83,7 @@ export function ProjectIcon({
       title={name}
       style={{ ...style, fontSize: Math.max(9, Math.round(size * 0.55)) }}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-none bg-muted font-medium uppercase leading-none text-muted-foreground',
+        'inline-flex shrink-0 items-center justify-center rounded-[18%] bg-[linear-gradient(#ffe9a8,#f5c443_60%,#e2a721)] font-bold uppercase leading-none text-[#7a4f00] shadow-[inset_0_1px_0_rgb(255_255_255/0.7),0_1px_2px_rgb(0_0_0/0.3)]',
         className,
       )}
     >
