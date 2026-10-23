@@ -1376,6 +1376,15 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "action": {
+      "title": { "test": "{{id}} t'attend : ton test", "question": "{{id}} t'attend : une question", "release": "{{id}} t'attend : la livraison" },
+      "ok": "C'est bon pour {{id}}.",
+      "okButton": "C'est bon",
+      "demo": "Voir la démo",
+      "release": "Voir la livraison",
+      "notOk": "Ça ne va pas…",
+      "answer": "Répondre"
+    },
     "agents": {
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
       "noneTicket": "Aucun agent n'a encore travaillé sur ce ticket.",
@@ -1391,6 +1400,8 @@
       "working_other": "{{count}} agents au travail",
       "idle": "rien ne tourne",
       "files": "Fichiers modifiés",
+      "more_one": "{{count}} autre",
+      "more_other": "{{count}} autres",
       "agents": "Agents"
     },
     "filesEmptyShort": "Aucun fichier modifié pour l'instant.",

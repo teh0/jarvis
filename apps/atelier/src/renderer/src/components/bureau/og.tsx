@@ -23,5 +23,6 @@ export type OgName =
 export const OG_NAMES = Object.keys(byName).sort() as OgName[]
 
 export function Og({ name, size = 16, className, title }: { name: OgName; size?: number; className?: string; title?: string }): React.JSX.Element {
-  return <img src={byName[name]} width={size} height={size} alt={title ?? ''} title={title} draggable={false} className={cn('inline-block shrink-0 select-none', className)} />
+  // Its size held by style: in a row that grows (a note on two lines), a flex parent would stretch it otherwise.
+  return <img src={byName[name]} width={size} height={size} style={{ width: size, height: size }} alt={title ?? ''} title={title} draggable={false} className={cn('inline-block shrink-0 object-contain select-none', className)} />
 }

@@ -59,7 +59,6 @@ export function MissionBand({
       </span>
       <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[560px]:flex">
         <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
-        {m.branch && <span className="font-mono">{m.branch}</span>}
       </span>
     </div>
   )
