@@ -31,6 +31,8 @@ import { sessionAgentsOf, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import * as secrets from './secrets.js'
 import {
+  DISCUSSION_FOLDER_ID,
+  DISCUSSION_KEY,
   PROJECT_SESSION_FOLDER_ID,
   PROJECT_SESSION_KEY,
   type DiscussionState,
@@ -761,6 +763,13 @@ app.whenReady().then(() => {
 
   /** A live project session's Claude session, by terminal key. */
   const projectSessions = new Map<string, string>()
+  /** The discussion on screen for a project: the one « Nouvelle discussion » replaces, the others going on. */
+  const onScreenDiscussion = (slug: string): string => savedConversation(PROJECT_SESSION_FOLDER_ID('discussion', slug))
+  const showDiscussion = (slug: string, session: string): void => {
+    const folder = PROJECT_SESSION_FOLDER_ID('discussion', slug)
+    draft.create(folder)
+    writeFileSync(conversationFile(folder), session)
+  }
 
   /**
    * Open a project's discussion or setup, or hand back the one already
@@ -780,18 +789,21 @@ app.whenReady().then(() => {
     if (revision) revisions.add(project)
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
-    const key = PROJECT_SESSION_KEY(kind, p.slug)
-    if (sessions.alive().includes(key)) {
+    // A discussion: the one on screen for this project, its own key; the setup: one per project.
+    const onScreen = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    const key = kind === 'discussion' ? (onScreen ? DISCUSSION_KEY(p.slug, onScreen) : '') : PROJECT_SESSION_KEY(kind, p.slug)
+    if (key && sessions.alive().includes(key)) {
       if (message.trim()) sessions.send(key, message)
       return { ok: true, reason: '', key }
     }
     // A second call while the first is still preparing (the screen mounts twice
     // in development) waits for it instead of creating the worktree again.
-    const pending = startingSessions.get(key)
+    const starting = `${kind}:${p.slug}`
+    const pending = startingSessions.get(starting)
     if (pending) return pending
-    const start = openProjectSession(p, project, kind, key, message)
-    startingSessions.set(key, start)
-    return start.finally(() => startingSessions.delete(key))
+    const start = openProjectSession(p, project, kind, message)
+    startingSessions.set(starting, start)
+    return start.finally(() => startingSessions.delete(starting))
   }
 
   const startingSessions = new Map<string, Promise<{ ok: boolean; reason: string; key: string }>>()
@@ -800,10 +812,16 @@ app.whenReady().then(() => {
     p: { slug: string; name: string },
     project: string,
     kind: ProjectSessionKind,
-    key: string,
     message = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
-    const folderId = PROJECT_SESSION_FOLDER_ID(kind, p.slug)
+    // A discussion is a conversation that outlives Jarvis: the one on screen resumes where it was until
+    // « Nouvelle discussion ». The setup starts fresh each time.
+    const saved = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    const resuming = saved !== '' && transcript.transcriptExists(saved)
+    const session = resuming ? saved : randomUUID()
+    // Each discussion its own folder and key, so the others go on; the setup, the project's.
+    const folderId = kind === 'discussion' ? DISCUSSION_FOLDER_ID(p.slug, session) : PROJECT_SESSION_FOLDER_ID(kind, p.slug)
+    const key = kind === 'discussion' ? DISCUSSION_KEY(p.slug, session) : PROJECT_SESSION_KEY(kind, p.slug)
     draft.create(folderId)
     let cwd = project
     try {
@@ -818,14 +836,9 @@ app.whenReady().then(() => {
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
     }
-    // A discussion is a conversation that outlives Jarvis: it resumes where it
-    // was until « Nouvelle discussion ». The setup starts fresh each time.
-    const saved = kind === 'discussion' ? savedConversation(folderId) : ''
-    const resuming = saved !== '' && transcript.transcriptExists(saved)
-    const session = resuming ? saved : randomUUID()
     projectSessions.set(key, session)
     if (kind === 'discussion') {
-      writeFileSync(conversationFile(folderId), session)
+      showDiscussion(p.slug, session)
       // A resumed one may predate the history: recorded too (once).
       recordDiscussion(session, project)
     }
@@ -862,11 +875,10 @@ app.whenReady().then(() => {
     startProjectSession(project, kind, revision, message),
   )
 
-  /** « Nouvelle discussion »: the running one stops, the next message starts a fresh one. */
+  /** « Nouvelle discussion »: the next one starts fresh; the one on screen until now goes on, a mission's brain included. */
   ipcMain.handle('discussion:new', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return
-    sessions.close(PROJECT_SESSION_KEY('discussion', p.slug))
     rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
   })
 
@@ -876,11 +888,11 @@ app.whenReady().then(() => {
    * does right now — works, or asks you something. One that nobody spoke in is
    * left out.
    */
-  /** What a project's discussion does right now: only its open one can work, or wait on a question it left. */
+  /** What a discussion does right now, each its own: at work, waiting on a question it left, or nothing. */
   const discussionState = (slug: string, session: string, live = new Set(sessions.alive())): DiscussionState => {
-    const key = PROJECT_SESSION_KEY('discussion', slug)
+    const key = DISCUSSION_KEY(slug, session)
     if (!live.has(key) || projectSessions.get(key) !== session) return ''
-    if (pendingAsksOf(PROJECT_SESSION_FOLDER_ID('discussion', slug)).length > 0) return 'asks'
+    if (pendingAsksOf(DISCUSSION_FOLDER_ID(slug, session)).length > 0) return 'asks'
     return chat.isOpen(key) && chat.isBusy(key) ? 'working' : ''
   }
   /** A project's missions for its grid, each with what its brain does right now. */
@@ -911,8 +923,8 @@ app.whenReady().then(() => {
         /* being written: next read */
       }
       if (!title) continue
-      // Only the project's open discussion can be at work: its session alive, a turn under way or a subagent in
-      // the background; a question it left waits on you.
+      // Each discussion its own state: its session alive, a turn under way or a subagent in the background; a
+      // question it left waits on you.
       const state = discussionState(p.slug, r.session, live)
       out.push({ session: r.session, project: r.project, title, updated_at: updated, state })
     }
@@ -926,23 +938,17 @@ app.whenReady().then(() => {
   ipcMain.handle('discussion:delete', (_e, project: string, session: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (p) {
-      const key = PROJECT_SESSION_KEY('discussion', p.slug)
-      if (projectSessions.get(key) === session) {
-        sessions.close(key)
-        rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
-      }
+      sessions.close(DISCUSSION_KEY(p.slug, session))
+      if (onScreenDiscussion(p.slug) === session) rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
     }
     forgetDiscussion(session)
   })
 
-  /** Open a past discussion: the project's running one stops, this one resumes in its terminal. */
+  /** Open a discussion: on screen; still running, as it is — else it resumes. The others go on. */
   ipcMain.handle('discussion:open', async (_e, project: string, session: string) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
-    const key = PROJECT_SESSION_KEY('discussion', p.slug)
-    if (projectSessions.get(key) === session && sessions.alive().includes(key)) return { ok: true, reason: '', key }
-    sessions.close(key)
-    writeFileSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), session)
+    showDiscussion(p.slug, session)
     return startProjectSession(project, 'discussion')
   })
   /** One piece of a project's foundation, as text, for its tab: from the repo, or the setup's branch. */
@@ -972,10 +978,12 @@ app.whenReady().then(() => {
   ipcMain.handle('projectSession:read', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return null
-    const key = PROJECT_SESSION_KEY(kind, p.slug)
+    // A discussion: the one on screen, by its own key and folder.
+    const onScreen = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    const key = kind === 'discussion' ? (onScreen ? DISCUSSION_KEY(p.slug, onScreen) : '') : PROJECT_SESSION_KEY(kind, p.slug)
     return {
       key,
-      folder: PROJECT_SESSION_FOLDER_ID(kind, p.slug),
+      folder: kind === 'discussion' ? (onScreen ? DISCUSSION_FOLDER_ID(p.slug, onScreen) : '') : PROJECT_SESSION_FOLDER_ID(kind, p.slug),
       session: projectSessions.get(key) ?? '',
       alive: sessions.alive().includes(key),
       cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
@@ -1008,7 +1016,9 @@ app.whenReady().then(() => {
   ipcMain.handle('discussion:mode', (_e, project: string, mode: 'chat' | 'terminal') => {
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
-    const key = PROJECT_SESSION_KEY('discussion', p.slug)
+    const onScreen = onScreenDiscussion(p.slug)
+    if (!onScreen) return startProjectSession(project, 'discussion')
+    const key = DISCUSSION_KEY(p.slug, onScreen)
     if (mode === 'terminal') inTerminal.add(key)
     else inTerminal.delete(key)
     sessions.close(key)
@@ -1040,13 +1050,18 @@ app.whenReady().then(() => {
   const closeOrphans = (m: { project: string; session: string }, live = new Set(sessions.alive())): void => {
     const p = declaredProjects().find((x) => x.path === m.project)
     if (!p) return
-    const key = PROJECT_SESSION_KEY('discussion', p.slug)
+    const key = DISCUSSION_KEY(p.slug, m.session)
     if (!(live.has(key) && projectSessions.get(key) === m.session)) stopOrphanRuns(m.session, new Date().toISOString())
   }
-  /** What the discussion's hooks dropped (an agent started or ended): digested before a mission is read. */
+  /**
+   * What the discussions' hooks dropped (an agent started or ended): digested before a mission is read — each
+   * mission's own folder, and the project's shared one where discussions wrote before they had their own.
+   */
   const digestDiscussion = (project: string): void => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (p) trailOf(draft.folderOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)))
+    if (!p) return
+    trailOf(draft.folderOf(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)))
+    for (const m of missionsOf(project)) trailOf(draft.folderOf(DISCUSSION_FOLDER_ID(p.slug, m.session)))
   }
   /** Where a mission works, for its header: the folder's branch and how many files wait uncommitted. */
   /** A ticket's own file in the mission's folder (its plan, its test scenario), written by its step's agent (skills/step). */
@@ -1093,7 +1108,10 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('projectSession:stop', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)
-    if (p) sessions.close(PROJECT_SESSION_KEY(kind, p.slug))
+    if (!p) return
+    // A discussion: the one on screen; the others go on.
+    const onScreen = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    sessions.close(kind === 'discussion' ? (onScreen ? DISCUSSION_KEY(p.slug, onScreen) : '') : PROJECT_SESSION_KEY(kind, p.slug))
   })
 
   /**
@@ -1603,7 +1621,7 @@ app.whenReady().then(() => {
       const busy = chat.isOpen(key) && chat.isBusy(key)
       for (const p of declaredProjects()) {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
-        if (key === PROJECT_SESSION_KEY('discussion', p.slug))
+        if (key.startsWith(`${PROJECT_SESSION_FOLDER_ID('discussion', p.slug)}-`) && key.endsWith(':discussion'))
           return [{ key, kind: 'discussion', target: projectSessions.get(key) ?? '', project: p.path, label: tr('footer.discussionOf', { name: p.name }), busy }]
       }
       return []
@@ -1762,7 +1780,7 @@ app.whenReady().then(() => {
       } catch {
         /* unreadable: its first date */
       }
-      discussions.push({ session: r.session, project: p.path, projectName: p.name, title, updatedAt: updated, alive: aliveKeys.has(PROJECT_SESSION_KEY('discussion', p.slug)) })
+      discussions.push({ session: r.session, project: p.path, projectName: p.name, title, updatedAt: updated, alive: aliveKeys.has(DISCUSSION_KEY(p.slug, r.session)) })
     }
     discussions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     const since = new Date(Date.now() - 14 * 24 * 3600_000)

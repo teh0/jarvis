@@ -16,6 +16,16 @@ export const PROJECT_SESSION_FOLDER_ID = (kind: ProjectSessionKind, slug: string
 export const PROJECT_SESSION_KEY = (kind: ProjectSessionKind, slug: string): string =>
   `${PROJECT_SESSION_FOLDER_ID(kind, slug)}:${kind}`
 
+/**
+ * One discussion's own folder and terminal key: one per conversation, so several live side by side — a mission's
+ * brain at work for hours, another mission, a plain discussion beside them (Theo, 2026-10-23: « il faut bien une
+ * session Claude par mission »). The project's own folder (PROJECT_SESSION_FOLDER_ID) keeps only which one is on
+ * screen.
+ */
+export const DISCUSSION_FOLDER_ID = (slug: string, session: string): string =>
+  `${PROJECT_SESSION_FOLDER_ID('discussion', slug)}-${session.slice(0, 8)}`
+export const DISCUSSION_KEY = (slug: string, session: string): string => `${DISCUSSION_FOLDER_ID(slug, session)}:discussion`
+
 /** The branch the setup writes the foundation on, before its PR. */
 export const SETUP_BRANCH = 'jarvis/setup'
 
