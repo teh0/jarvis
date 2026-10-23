@@ -89,6 +89,22 @@
     radial-gradient(120% 60% at 92% 122%, #79c95c 0%, #4a9a36 40%, transparent 41%),
     linear-gradient(#8ec4f2 0%, #5b9be0 40%, #2a64b3 100%);
 }
+/* The wallpapers (right click on the desktop): drawn, no image. Colline is the default. */
+.bureau[data-wall='ciel'] {
+  background:
+    radial-gradient(28% 10% at 22% 24%, rgb(255 255 255 / 0.85), transparent 70%),
+    radial-gradient(22% 8% at 70% 16%, rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(34% 12% at 58% 62%, rgb(255 255 255 / 0.55), transparent 70%),
+    linear-gradient(#4f9be8 0%, #8cc3f4 60%, #cfe6fb 100%);
+}
+.bureau[data-wall='aurore'] {
+  background:
+    radial-gradient(60% 40% at 20% 30%, rgb(80 220 170 / 0.55), transparent 70%),
+    radial-gradient(50% 35% at 75% 55%, rgb(70 140 255 / 0.55), transparent 70%),
+    radial-gradient(40% 30% at 55% 15%, rgb(150 110 255 / 0.35), transparent 70%),
+    linear-gradient(#081a3a 0%, #0f3a6e 60%, #11507f 100%);
+}
+.bureau[data-wall='uni'] { background: #3a6ea5; }
 .bureau .font-mono, .bureau code, .bureau kbd { font-family: var(--bureau-mono); }
 
 /* ── A window ── */

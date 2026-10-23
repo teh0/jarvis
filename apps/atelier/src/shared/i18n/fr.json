@@ -1483,6 +1483,9 @@
     "toastRelease": "t'a envoyé un wizz : {{detail}}",
     "fluxShow": "Voir le flux",
     "activities": "Activités de la mission",
+    "wallpaper": "Fond d'écran",
+    "wall": { "colline": "Colline", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
+    "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Flux", "files": "Fichiers" },
     "fluxHide": "Masquer le flux",
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur" }

@@ -357,13 +357,66 @@ export default function Desktop({
     )
   }
 
+  // The wallpaper, the desktop's right click; remembered.
+  const WALLS = ['colline', 'ciel', 'aurore', 'uni'] as const
+  const [wall, setWall] = useState<string>(() => {
+    try {
+      return localStorage.getItem('jarvis.bureau.wall') ?? 'colline'
+    } catch {
+      return 'colline'
+    }
+  })
+  const chooseWall = (w: string): void => {
+    setWall(w)
+    try {
+      localStorage.setItem('jarvis.bureau.wall', w)
+    } catch {
+      /* not remembered */
+    }
+  }
+
+  /**
+   * A taskbar button's right click, as Windows 7's jump lists: what it holds at hand — a project's missions under
+   * way and a new one, a mission's project —, then the window's own gestures.
+   */
+  const jumpList = (w: Win): React.ReactNode => {
+    const c = contentOf(w.id)
+    const p = c ? projects.find((x) => x.path === c.project) : undefined
+    const missions = p ? (home?.missions ?? []).filter((m) => m.project === p.path && m.status !== 'done').slice(0, 6) : []
+    return (
+      <>
+        {c?.kind === 'project' && p && (
+          <>
+            {missions.map((m) => (
+              <ContextMenuItem key={m.id} onSelect={() => openMission(p.path, m.session)}>
+                <MissionPicture statut={statutOf(m, isWaiting(m))} cells={cellsOf(m, statutOf(m, isWaiting(m)))} size={16} />
+                <span className="truncate">{m.title || t('bureau.discussion')}</span>
+              </ContextMenuItem>
+            ))}
+            {missions.length > 0 && <ContextMenuSeparator />}
+            <ContextMenuItem onSelect={() => startMission(p.path)}>{t('bureau.jump.newMission')}</ContextMenuItem>
+            <ContextMenuSeparator />
+          </>
+        )}
+        {(c?.kind === 'mission' || c?.kind === 'new') && p && (
+          <>
+            <ContextMenuItem onSelect={() => open(p.path)}>{t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
+            <ContextMenuSeparator />
+          </>
+        )}
+        <ContextMenuItem onSelect={() => (w.minimised ? raise(w.id) : patch(w.id, { minimised: true }))}>{w.minimised ? t('bureau.jump.restore') : t('bureau.minimise')}</ContextMenuItem>
+        <ContextMenuItem onSelect={() => close(w.id)}>{t('bureau.jump.closeWindow')}</ContextMenuItem>
+      </>
+    )
+  }
+
   const live = (home?.missions ?? [])
     .filter((m) => m.status !== 'done')
     .map((m) => ({ m, waiting: isWaiting(m) }))
     .sort((a, b) => Number(b.waiting || b.m.state === 'asks') - Number(a.waiting || a.m.state === 'asks'))
 
   return (
-    <div className="bureau light absolute inset-0 z-40 overflow-hidden select-none">
+    <div className="bureau light absolute inset-0 z-40 overflow-hidden select-none" data-wall={wall}>
       {/* The top bar (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
           trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, the search on its right. It
           drags the app's window; windows stop under it. */}
@@ -414,6 +467,14 @@ export default function Desktop({
             {t('bureau.app.tasks')} <span className="ml-auto opacity-60">⌘⇧Échap</span>
           </ContextMenuItem>
           <ContextMenuItem onSelect={() => openApp('settings')}>{t('bureau.app.settings')}</ContextMenuItem>
+          <ContextMenuSeparator />
+          <div className="px-2 py-1 text-[11px] text-[var(--bureau-encre-pale)]">{t('bureau.wallpaper')}</div>
+          {WALLS.map((x) => (
+            <ContextMenuItem key={x} onSelect={() => chooseWall(x)}>
+              <span className="w-3 text-center">{wall === x ? '●' : ''}</span>
+              {t(`bureau.wall.${x}`)}
+            </ContextMenuItem>
+          ))}
         </ContextMenuContent>
       </ContextMenu>
 
@@ -681,7 +742,16 @@ export default function Desktop({
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
-          {wins.map((w) => <TaskButton key={w.id} w={w} on={active === w.id && !w.minimised} />)}
+          {wins.map((w) => (
+            <ContextMenu key={w.id}>
+              <ContextMenuTrigger asChild>
+                <span className="flex min-w-0">
+                  <TaskButton w={w} on={active === w.id && !w.minimised} />
+                </span>
+              </ContextMenuTrigger>
+              <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">{jumpList(w)}</ContextMenuContent>
+            </ContextMenu>
+          ))}
         </div>
         {/* The desktops, as a pager: each one's number and how many windows it holds; ⌃1 to ⌃4. */}
         <div className="flex h-full items-center gap-0.5 px-1.5" role="tablist" aria-label={t('bureau.desks')}>
