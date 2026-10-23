@@ -70,22 +70,13 @@ export function MissionExplorer({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hover, canBack, canForward, back, forward])
-  // The live pane: open or folded, and its share of the height, remembered.
-  const [liveOpen, setLiveOpen] = useState(() => {
-    try {
-      return localStorage.getItem('jarvis.bureau.liveOpen') !== '0'
-    } catch {
-      return true
-    }
-  })
-  const setLive = (o: boolean): void => {
-    setLiveOpen(o)
-    try {
-      localStorage.setItem('jarvis.bureau.liveOpen', o ? '1' : '0')
-    } catch {
-      /* not remembered */
-    }
-  }
+  // The live pane opens by itself while an agent works and folds to its line when all is quiet; a click overrides it
+  // until the work starts or stops again.
+  const working = m.runs.some((r) => !r.ended_at && !r.parent)
+  const [override, setOverride] = useState<boolean | null>(null)
+  useEffect(() => setOverride(null), [working])
+  const liveOpen = override ?? working
+  const setLive = (o: boolean): void => setOverride(o)
   const [liveSize] = useState(() => {
     try {
       return Number(localStorage.getItem('jarvis.bureau.liveSize')) || 40
@@ -160,7 +151,7 @@ export function MissionExplorer({
       {/* The view on top; under it, always, the live pane: every agent at work and every file changed in the session
           (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents et les fichiers
           modifiés »). Its height set by hand, folded to one line when the room is wanted. */}
-      {liveOpen ? (
+      {liveOpen && !(place.kind === 'view' && (place.view === 'feed' || place.view === 'files')) ? (
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1" onLayoutChanged={(l) => typeof l.live === 'number' && keepLiveSize(l.live)}>
           <ResizablePanel id="view" defaultSize={String(100 - liveSize)} minSize="25" className="min-h-0 overflow-hidden">
             {viewBody}
@@ -193,7 +184,8 @@ export function MissionExplorer({
       ) : (
         <>
           <div className="min-h-0 flex-1 overflow-hidden">{viewBody}</div>
-          <LiveHeader mission={m} open={false} onToggle={() => setLive(true)} />
+          {/* The view on top is already the live work: the pane keeps its line, never the same thing twice. */}
+          <LiveHeader mission={m} open={false} onToggle={() => (place.kind === 'view' && (place.view === 'feed' || place.view === 'files') ? go({ kind: 'home' }) : setLive(true))} />
           <DetailsPane mission={m} projectName={ctx.projectName} events={events} now={now} onFeed={() => setLive(true)} onTicket={(id) => go({ kind: 'ticket', id, tab: 'live' })} />
         </>
       )}

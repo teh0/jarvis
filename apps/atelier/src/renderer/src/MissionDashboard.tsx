@@ -16,7 +16,7 @@ import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
 import MissionReleases from './MissionReleases'
-import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
+import { ChangeCard, MessengerStyle, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { cardClass, glassClass } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Ident } from '@/components/design/misc'
@@ -737,11 +737,15 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
 /** One agent's block: open while it works (or asked for), its work as the conversation draws it. */
 function AgentRun({ run: r, mission: m, ctx, now, focus }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null }): React.JSX.Element {
   const running = !r.ended_at
-  const [open, setOpen] = useState(running)
+  // Open while it works, folded once it's done — a click keeps its own choice until then.
+  const [chosen, setChosen] = useState<boolean | null>(null)
+  useEffect(() => setChosen(null), [running])
+  const open = chosen ?? running
+  const setOpen = (f: (o: boolean) => boolean): void => setChosen(f(open))
   const box = useRef<HTMLElement>(null)
   useEffect(() => {
     if (focus?.id !== r.id) return
-    setOpen(true)
+    setChosen(true)
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [focus?.n])
   const x = m.tickets.find((y) => y.id === r.ticket)
@@ -762,8 +766,10 @@ function AgentRun({ run: r, mission: m, ctx, now, focus }: { run: RunRow; missio
       </button>
       {open && (
         <div className="border-t border-[#d6e5f5] bg-white px-3 py-2.5">
-          <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} />
-          {!running && r.summary && <p className="mt-2 border-t border-[#e3edf7] pt-2 text-[12.5px] text-[var(--bureau-encre-douce)]"><Inline text={r.summary} /></p>}
+          {/* Its own words, not Jarvis's: outside Messenger's style; its hand-back is its last message, once. */}
+          <MessengerStyle.Provider value={false}>
+            <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
+          </MessengerStyle.Provider>
         </div>
       )}
     </section>
@@ -972,25 +978,36 @@ function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false, compact =
   ) : x.status === 'waiting' && x.wait_text ? (
     <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>
   ) : null
-  if (compact)
+  if (compact) {
+    // Its state in words, as a label of its tone: where it is and who it waits on (Theo, 2026-10-24: « on ne voit
+    // pas bien l'état des tickets »).
+    const label = dropped
+      ? t('mission.ticketStatus.dropped')
+      : x.status === 'waiting'
+        ? t(`mission.wait.${x.wait_kind || 'question'}`)
+        : x.status === 'running' && x.step
+          ? `${t(`mission.column.${column.id}`)} · ${t(`mission.step.${x.step}` as Parameters<typeof t>[0])}`
+          : t(`mission.column.${column.id}`)
+    const tone = dropped || x.status === 'upcoming' ? 'avenir' : x.status === 'waiting' ? 'attention' : x.status === 'shipped' ? 'livre' : 'actif'
     return (
       <button
         type="button"
         onClick={onOpen}
-        className={cn('flex min-w-0 flex-col gap-0.5 border-b border-[#e3edf7] px-3 py-1.5 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]', open && 'bg-[var(--bureau-selection)]')}
+        className={cn('flex min-w-0 flex-col gap-1.5 border-b border-[#e3edf7] px-3 py-2.5 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]', open && 'bg-[var(--bureau-selection)]')}
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <StateIcon state={x.status === 'shipped' ? 'done' : column.state} size={14} />
+          <StateIcon state={x.status === 'shipped' ? 'done' : column.state} size={16} />
           <span className="shrink-0 text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
           <span className={cn('min-w-0 flex-1 truncate text-[13px] text-[var(--bureau-encre)]', dropped && 'text-[var(--bureau-encre-pale)] line-through')}>{x.title}</span>
+          <span className="bureau-etiquette shrink-0 px-2 py-0.5 text-[11.5px] font-semibold" data-ton={tone}>{label}</span>
         </span>
-        {/* Its status as Messenger wrote a contact's, in brackets; then what it does now. */}
-        <span className="flex min-w-0 items-center gap-2 pl-[24px] text-[12px] text-[var(--bureau-encre-douce)]">
-          <span className="shrink-0 italic">({dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`).toLowerCase()})</span>
-          {now_}
+        <span className="flex min-w-0 items-center gap-3 pl-[26px]">
+          <StepBar ticket={x} />
+          {now_ && <span className="flex min-w-0 flex-1 items-center gap-2 text-[12px] text-[var(--bureau-encre-douce)]">{now_}</span>}
         </span>
       </button>
     )
+  }
   return (
     <button
       type="button"
@@ -1067,9 +1084,9 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
 function DemoBadge({ demo }: { demo: NonNullable<TicketRow['demo']> }): React.JSX.Element {
   const state: StateName = demo.state === 'running' ? 'active' : demo.state === 'passed' ? 'done' : demo.state === 'toTest' ? 'pending' : 'error'
   return (
-    <span className={cn('flex min-w-0 shrink-0 items-center gap-1.5 text-note', state === 'done' ? 'text-etat-succes-texte' : state === 'error' ? 'text-etat-danger-texte' : 'text-muted-foreground')}>
-      <StateIcon state={state} size={10} />
-      <span className="font-mono tabular-nums">{t('mission.demoBadge', { ok: demo.ok, total: demo.total })}</span>
+    <span className={cn('flex min-w-0 shrink-0 items-center gap-1.5 text-[12px]', state === 'done' ? 'text-[#2e7a1f]' : state === 'error' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-douce)]')}>
+      <Og name="traffic-light" size={14} />
+      <span className="tabular-nums">{t('mission.demoBadge', { ok: demo.ok, total: demo.total })}</span>
     </span>
   )
 }
@@ -1204,6 +1221,20 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
         )
       })}
     </div>
+  )
+}
+
+/** The six steps in small, for a ticket's line: done green, at work blue, waiting amber, to come grey. */
+function StepBar({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
+  const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
+  return (
+    <span className="flex shrink-0 gap-[3px]" title={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
+      {TICKET_STEPS.map((s, i) => {
+        const passed = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
+        const current = i === at && (x.status === 'running' || x.status === 'waiting')
+        return <span key={s} className="bureau-etape h-[7px] w-5" data-etat={current ? (x.status === 'waiting' ? 'attention' : 'actif') : passed ? 'fait' : undefined} />
+      })}
+    </span>
   )
 }
 

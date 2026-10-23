@@ -838,10 +838,14 @@ function Tools({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   return <ToolList calls={calls} ctx={ctx} />
 }
 
+/** An agent's work shown at a glance (the mission's live pane): only its changes stand, the rest folds into one line. */
+const CompactWork = createContext(false)
+
 function ToolList({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Element {
+  const compact = useContext(CompactWork)
   const groups: (ToolCall | ToolCall[])[] = []
   for (const c of calls) {
-    const quiet = ['read', 'search', 'web'].includes(categoryOf(c.name))
+    const quiet = compact ? !(categoryOf(c.name) === 'edit' && c.name !== 'NotebookEdit') : ['read', 'search', 'web'].includes(categoryOf(c.name))
     const last = groups[groups.length - 1]
     if (quiet && Array.isArray(last)) last.push(c)
     else groups.push(quiet ? [c] : c)
@@ -850,7 +854,7 @@ function ToolList({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.El
     <div className="flex min-w-0 flex-col gap-1.5">
       {groups.map((g) =>
         Array.isArray(g) ? (
-          g.length === 1 ? (
+          g.length === 1 && !compact ? (
             <CallLine key={g[0].id} call={g[0]} cwd={ctx.cwd} />
           ) : (
             <Quiet key={g[0].id} calls={g} ctx={ctx} />
@@ -1124,7 +1128,10 @@ export function SubagentWork({
   callId,
   running,
   onOpenInside,
+  compact = false,
 }: {
+  /** at a glance: its reads and commands folded, its words and its changes in sight */
+  compact?: boolean
   chatKey: string
   project: string
   cwd: string
@@ -1140,7 +1147,16 @@ export function SubagentWork({
   if (!log) return <p className="text-note text-muted-foreground">{t('chatView.agentStarting')}</p>
   const [first, ...rest] = log.items
   const briefed = first?.kind === 'you'
+  const items = (briefed ? rest : log.items).filter((x) => !compact || x.kind !== 'thinking')
+  // At a glance, the tools in a row between two things said make one line: their calls merged.
+  const shown: ChatItem[] = []
+  for (const x of items) {
+    const last = shown.at(-1)
+    if (compact && x.kind === 'tools' && last?.kind === 'tools') shown[shown.length - 1] = { ...last, calls: [...last.calls, ...x.calls] }
+    else shown.push(x)
+  }
   return (
+    <CompactWork.Provider value={compact}>
     <div className="flex min-w-0 flex-col gap-3">
       {briefed && (
         <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
@@ -1149,10 +1165,11 @@ export function SubagentWork({
         </button>
       )}
       {briefed && brief && <Prose text={first.text} links={ctx.links} />}
-      {(briefed ? rest : log.items).map((x) => (
+      {shown.map((x) => (
         <Item key={x.id} item={x} ctx={ctx} />
       ))}
     </div>
+    </CompactWork.Provider>
   )
 }
 
