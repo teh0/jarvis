@@ -80,7 +80,7 @@ export function useSessionUsage(session: string): SessionUsage | null {
  * subagents included, and what the API would have billed — the same numbers as a ticket's, in the
  * same words.
  */
-export function DiscussionUsage({ session }: { session: string }): React.JSX.Element | null {
+export function DiscussionUsage({ session, plain = false }: { session: string; /** in a window's status bar: its own type, no code face */ plain?: boolean }): React.JSX.Element | null {
   const usage = useSessionUsage(session)
   const c = useContextWindow(session)
   if (!usage || usage.total <= 0) return null
@@ -88,7 +88,7 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
   // Simpler (Theo, 2026-10-20: « simplifier l'affichage de consommation ; pour le moment, enlève la
   // limite »): what it consumed and what it would have cost, one quiet line; the context gauge stays off.
   return (
-    <div className="flex min-h-7 items-center justify-end gap-x-2 font-mono text-micro whitespace-nowrap text-muted-foreground/70 tabular-nums">
+    <div className={plain ? 'flex items-center gap-x-1.5 whitespace-nowrap tabular-nums' : 'flex min-h-7 items-center justify-end gap-x-2 font-mono text-micro whitespace-nowrap text-muted-foreground/70 tabular-nums'}>
       <HoverCard openDelay={200}>
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>

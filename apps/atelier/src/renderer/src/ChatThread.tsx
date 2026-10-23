@@ -47,6 +47,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
 import { TitleMark } from '@/components/bureau/window'
+import { Og } from '@/components/bureau/og'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -200,7 +201,12 @@ export default function ChatThread({
               type="button"
               onClick={toEnd}
               title={t('chatView.toLast')}
-              className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-none border border-white/[0.1] bg-[var(--surface-panneau)] px-3.5 text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground"
+              className={cn(
+                'anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 px-3.5',
+                msn
+                  ? 'rounded-[3px] border border-[#8fb3d9] bg-[linear-gradient(#ffffff,#dde9f6)] text-[12px] text-[var(--bureau-encre)] shadow-[0_3px_10px_rgb(30_70_130/0.3)] hover:border-[#6f9fd4]'
+                  : 'rounded-none border border-white/[0.1] bg-[var(--surface-panneau)] text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground',
+              )}
             >
               <ArrowDown className="size-3.5" />
               {t('chatView.toLast')}
@@ -214,20 +220,31 @@ export default function ChatThread({
             <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : column)}>{shownStatus}</div>
           </div>
         )}
-        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} column={column} />
+        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} column={column} extra={msn ? <MsnWizz chatKey={chatKey} /> : undefined} />
       </>
       )}
-      {session && (
-        <div className={'px-6'}>
-          <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : column)}>
-            <DiscussionUsage session={session} />
-          </div>
+      {msn ? (
+        // The window's status bar, as Messenger's: when it last spoke, and what the conversation consumed.
+        <div className="bureau-statut flex h-[22px] shrink-0 items-center gap-3 px-3 text-[11px] text-[var(--bureau-encre-douce)]">
+          {s.busy && !ask ? <MsnTyping since={busySince} /> : <span className="truncate">{lastSaid ? t('chatView.msnLast', { at: saidAt(lastSaid) }) : ''}</span>}
+          <span className="flex-1" />
+          {session && <DiscussionUsage session={session} plain />}
         </div>
+      ) : (
+        session && (
+          <div className={'px-6'}>
+            <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : column)}>
+              <DiscussionUsage session={session} />
+            </div>
+          </div>
+        )
       )}
     </>
   )
 
   const msn = useContext(MessengerStyle)
+  // When it last spoke to you, for the window's status bar.
+  const lastSaid = [...s.items].reverse().find((x): x is Extract<ChatItem, { kind: 'ai' }> => x.kind === 'ai' && !!x.at)?.at
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
   const aroundStatus = useContext(ComposerStatus)
@@ -328,8 +345,6 @@ export default function ChatThread({
           {s.busy && !ask && (msn ? null : <Working since={busySince} />)}
         </div>
       </div>
-      {msn && <MsnTyping busy={s.busy && !ask} since={busySince} />}
-      {msn && !footer && <MsnTools chatKey={chatKey} />}
       {composer(false)}
     </div>
     </AgentRegistry.Provider>
@@ -1416,33 +1431,25 @@ function Working({ since }: { since: number | null }): React.JSX.Element {
   )
 }
 
-/** « Jarvis est en train d'écrire… », under the conversation, as Messenger's status line: only while it works. */
-function MsnTyping({ busy, since }: { busy: boolean; since: number | null }): React.JSX.Element {
-  const now = useNow(busy)
+/** « Jarvis est en train d'écrire… », in the window's status bar as Messenger's, while it works: a pencil, how long. */
+function MsnTyping({ since }: { since: number | null }): React.JSX.Element {
+  const now = useNow(true)
   return (
-    <div className="flex h-6 shrink-0 items-center gap-1.5 border-t border-[var(--border)] bg-[#f7fbff] px-4 text-[11.5px] text-[var(--bureau-encre-douce)] italic">
-      {busy && (
-        <>
-          <span className="size-2.5 rotate-[-20deg] rounded-[2px] bg-[linear-gradient(#ffe39a,#e8a400)]" aria-hidden />
-          {t('chatView.msnTyping')}
-          {since && <span className="font-mono not-italic">{formatDuration(Math.max(0, now - since))}</span>}
-        </>
-      )}
-    </div>
+    <span className="flex min-w-0 items-center gap-1.5 italic">
+      <Og name="pencil" size={14} />
+      <span className="truncate">{t('chatView.msnTyping')}</span>
+      {since && <span className="not-italic tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
+    </span>
   )
 }
 
-/**
- * Messenger's toolbar over the box, every button doing something: the Wizz asks the brain, right now, where it
- * stands — in two lines, what it does and what it waits for.
- */
-function MsnTools({ chatKey }: { chatKey: string }): React.JSX.Element {
+/** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
+function MsnWizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   return (
-    <div className="flex shrink-0 items-center gap-1 border-t border-[#d3e3f3] bg-[linear-gradient(#f7fbff,#e7f0fa)] px-3 py-1">
-      <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" title={t('chatView.msnWizzTitle')} onClick={() => void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
-        〰 {t('chatView.msnWizz')}
-      </Button>
-    </div>
+    <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" title={t('chatView.msnWizzTitle')} onClick={() => void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+      <Og name="bell" />
+      {t('chatView.msnWizz')}
+    </button>
   )
 }
 
@@ -1511,7 +1518,10 @@ function Composer({
   scene = false,
   asking = false,
   column = 'max-w-[760px]',
+  extra,
 }: {
+  /** Messenger's box: buttons of its own on its toolbar (the Wizz) */
+  extra?: React.ReactNode
   /** the conversation's column width (ChatThread) */
   column?: string
   /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
@@ -1633,6 +1643,148 @@ function Composer({
     }
   }
 
+  const msn = useContext(MessengerStyle)
+  // What's joined, on one row: the files as labels, the images as thumbnails; and the field itself — the same in every box.
+  const attached = (
+    (images.length > 0 || files.length > 0) && (
+  <div className={cn('flex flex-wrap items-center gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
+    {files.map((f) => (
+      <span key={f.path} title={f.path} className="flex h-7 max-w-[260px] items-center gap-1.5 rounded-md border bg-background/40 pr-1 pl-2 text-ui">
+        <FileText className="size-3.5 shrink-0 text-muted-foreground" />
+        <span className="truncate font-mono text-note">{f.name}</span>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          type="button"
+          title={t('chatView.removeFile')}
+          onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))}
+          className="size-5 text-muted-foreground"
+        >
+          <X className="size-3" />
+        </Button>
+      </span>
+    ))}
+    {images.map((img, k) => (
+      <div key={k} className="relative">
+        <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+          <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
+        </button>
+        <Button
+          variant="outline"
+          size="icon-xs"
+          type="button"
+          title={t('chatView.removeImage')}
+          onClick={() => setImages((x) => x.filter((_, n) => n !== k))}
+          className="absolute -top-1.5 -right-1.5 size-4 bg-background text-muted-foreground"
+        >
+          <X className="size-2.5" />
+        </Button>
+      </div>
+    ))}
+  </div>
+)
+  )
+  const field = (
+    <Textarea
+            variant="bare"
+            ref={box}
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onPaste={(e) => {
+              const files = [...e.clipboardData.files]
+              if (files.some((f) => f.type.startsWith('image/'))) {
+                e.preventDefault()
+                addFiles(files)
+                // Pasted by hand: the offer of the same image has no more reason to be.
+                if (offer?.copied) setOffer(null)
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault()
+                go()
+              }
+              if (e.key === 'Escape' && busy) onStop()
+            }}
+            placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[length:var(--texte-conversation)]') : msn ? 'min-h-[60px] px-2.5 py-2 text-[length:var(--texte-conversation)] leading-[1.5]' : 'px-3.5 pt-3 pb-1 text-lecture')}
+          />
+  )
+  // In a desktop window, Messenger's typing area (2009): its toolbar over the box, the box, a big « Envoyer » beside it.
+  if (msn)
+    return (
+      <div className="bureau-zone-saisie shrink-0 px-3 pt-1 pb-2.5">
+        {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
+        {offer && (
+          <div className="anim-apparait mb-1.5 flex items-center gap-2 rounded-[3px] border border-[#e6c34a] bg-[linear-gradient(#fffbe6,#fff1b8)] px-2 py-1.5 text-[12px]">
+            <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
+              <img src={offer.url} alt="" className="h-9 w-14 border border-[#c9b25a] object-cover" />
+            </button>
+            <span className="min-w-0 flex-1">
+              <b className="font-semibold">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
+              <span className="block text-[11px] text-[var(--bureau-encre-douce)]">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+            </span>
+            <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={takeOffer}>
+              {t('chatView.screenshotAdd')}
+            </Button>
+            <button type="button" className="bureau-outil grid size-5 place-items-center" onClick={() => setOffer(null)} aria-label={t('common.close')}>
+              ×
+            </button>
+          </div>
+        )}
+        <div className="mb-1 flex h-7 items-center gap-0.5">
+          {extra}
+          <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" title={t('chatView.attach')} onClick={() => picker.current?.click()}>
+            <Og name="paper-clip" />
+            {t('chatView.msnAttach')}
+          </button>
+          {onToTerminal && (
+            <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" onClick={onToTerminal}>
+              <Og name="terminal" />
+              {t('chatView.toTerminal')}
+            </button>
+          )}
+          <span className="flex-1" />
+          <span className="hidden text-[11px] text-[var(--bureau-encre-pale)] @[520px]:inline">{t('chatView.msnKeys')}</span>
+        </div>
+        <div
+          className="flex items-stretch gap-2"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault()
+            addFiles(e.dataTransfer.files)
+          }}
+        >
+          <input
+            ref={picker}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              addFiles(e.target.files ?? [])
+              e.target.value = ''
+              box.current?.focus()
+            }}
+          />
+          <div className="bureau-saisie flex min-w-0 flex-1 flex-col">
+            {attached}
+            {field}
+          </div>
+          {busy && !ready ? (
+            <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px]" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+              <Og name="cross" />
+              {t('chatView.stop')}
+            </Button>
+          ) : (
+            <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px] font-semibold" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+              <Og name="mail-send" />
+              {t('chatView.send')}
+            </Button>
+          )}
+        </div>
+      </div>
+    )
   return (
     <div className={cn('shrink-0', 'px-6 pb-4')}>
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
@@ -1681,70 +1833,9 @@ function Composer({
             box.current?.focus()
           }}
         />
-        {/* What's joined, on one row: the files as labels, the images as thumbnails. */}
-        {(images.length > 0 || files.length > 0) && (
-          <div className={cn('flex flex-wrap items-center gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
-            {files.map((f) => (
-              <span key={f.path} title={f.path} className="flex h-7 max-w-[260px] items-center gap-1.5 rounded-md border bg-background/40 pr-1 pl-2 text-ui">
-                <FileText className="size-3.5 shrink-0 text-muted-foreground" />
-                <span className="truncate font-mono text-note">{f.name}</span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  type="button"
-                  title={t('chatView.removeFile')}
-                  onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))}
-                  className="size-5 text-muted-foreground"
-                >
-                  <X className="size-3" />
-                </Button>
-              </span>
-            ))}
-            {images.map((img, k) => (
-              <div key={k} className="relative">
-                <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
-                  <img src={img.url} alt="" className="size-14 rounded-md border object-cover" />
-                </button>
-                <Button
-                  variant="outline"
-                  size="icon-xs"
-                  type="button"
-                  title={t('chatView.removeImage')}
-                  onClick={() => setImages((x) => x.filter((_, n) => n !== k))}
-                  className="absolute -top-1.5 -right-1.5 size-4 bg-background text-muted-foreground"
-                >
-                  <X className="size-2.5" />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
+        {attached}
         <div>
-          <Textarea
-            variant="bare"
-            ref={box}
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onPaste={(e) => {
-              const files = [...e.clipboardData.files]
-              if (files.some((f) => f.type.startsWith('image/'))) {
-                e.preventDefault()
-                addFiles(files)
-                // Pasted by hand: the offer of the same image has no more reason to be.
-                if (offer?.copied) setOffer(null)
-              }
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault()
-                go()
-              }
-              if (e.key === 'Escape' && busy) onStop()
-            }}
-            placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[length:var(--texte-conversation)]') : 'px-3.5 pt-3 pb-1 text-lecture')}
-          />
+          {field}
         </div>
         {scene ? (
           // Under the words: the keys on the left, small; send (or stop) on the right, a real button.
