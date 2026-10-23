@@ -110,14 +110,14 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
 const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, setup: Box }
 
 /** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
-function nameOf(w: FooterData['plan'][number]): string {
+export function nameOf(w: FooterData['plan'][number]): string {
   if (w.kind === 'session') return t('footer.session')
   if (w.kind === 'weekly_all') return t('footer.week')
   return w.label
 }
 
 /** « 16 min », « 2 j 3 h »: what's left before a window resets. */
-function resetIn(iso: string | null): string {
+export function resetIn(iso: string | null): string {
   if (!iso) return ''
   const min = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60_000))
   if (min < 60) return `${min} min`

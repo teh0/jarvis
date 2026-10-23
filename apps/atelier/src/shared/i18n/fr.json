@@ -1415,7 +1415,10 @@
     "minimise": "Réduire",
     "maximise": "Agrandir",
     "restore": "Restaurer",
-    "close": "Fermer"
+    "close": "Fermer",
+    "aiTitle": "Consommation de l'IA (forfait Claude)",
+    "aiReset": "repart à zéro dans {{reset}}",
+    "aiLeft": "reste {{percent}} %"
   },
   "missions": {
     "title": "Missions",

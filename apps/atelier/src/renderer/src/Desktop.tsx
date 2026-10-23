@@ -14,6 +14,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import Missions from './Missions'
+import { nameOf, resetIn } from './Footer'
+import { useProjectIcon } from '@/components/design/projectIcon'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
 type Win = { id: string; project: string; place: WindowPlace; z: number; minimised: boolean; maximised: boolean }
 
@@ -110,11 +113,7 @@ export default function Desktop({
               onDoubleClick={() => open(p.path)}
               onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
             >
-              <span className="bureau-dossier">
-                <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[#8a5a00] [text-shadow:none]">
-                  {p.name.slice(0, 1).toUpperCase()}
-                </span>
-              </span>
+              <DesktopIcon project={p.path} name={p.name} />
               {n > 0 && <span className="bureau-pastille absolute top-0.5 right-3 z-[2] grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold">{n}</span>}
               <span className="text-[12px] leading-tight">{p.name}</span>
             </button>
@@ -227,23 +226,97 @@ export default function Desktop({
             )
           })}
         </div>
-        <Clock />
+        <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
+          <AiGauge />
+          <Clock />
+        </div>
       </footer>
     </div>
   )
 }
 
-/** The tray: Jarvis's mark and the time. */
+/**
+ * A project on the desktop (Theo, 2026-10-23: « les icônes de bureau peuvent être les icônes de projet »): its own
+ * icon — the image chosen, else the app icon found in its repo — as an application's, rounded and lifted; a folder
+ * with its initial when it has none.
+ */
+function DesktopIcon({ project, name }: { project: string; name: string }): React.JSX.Element {
+  const icon = useProjectIcon(project)
+  if (icon)
+    return (
+      <img
+        src={icon.url}
+        alt=""
+        draggable={false}
+        className="size-12 rounded-[10px] object-cover shadow-[0_2px_4px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.5)]"
+      />
+    )
+  return (
+    <span className="bureau-dossier">
+      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[#8a5a00] [text-shadow:none]">
+        {name.slice(0, 1).toUpperCase()}
+      </span>
+    </span>
+  )
+}
+
+type Plan = Awaited<ReturnType<Window['atelier']['footer']>>['plan']
+
+/**
+ * The AI's consumption in the tray, as an old laptop's battery (Theo, 2026-10-23: « rajouter dès maintenant la
+ * consommation IA »): what is left of the week's Claude plan, amber then red as it runs low; a click details every window —
+ * the five hours, the week, Fable — with what is used and when it starts over.
+ */
+function AiGauge(): React.JSX.Element | null {
+  const [plan, setPlan] = useState<Plan | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.footer !== 'function') return
+    const read = (): void => void window.atelier.footer().then((d) => setPlan(d.plan)).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  const week = plan?.find((x) => x.kind === 'weekly_all')
+  if (!plan || !week) return null
+  const tone = (s: string): string => (s === 'critical' ? 'bg-[linear-gradient(#ff8a7a,#d4472d)]' : s === 'warning' ? 'bg-[linear-gradient(#ffe39a,#e08a00)]' : 'bg-[linear-gradient(#a6e98f,#3fb53b)]')
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className="flex items-center gap-1.5 rounded-[3px] px-1 py-0.5 hover:bg-white/15" title={t('bureau.aiTitle')}>
+          <span className="relative h-3 w-6 rounded-[2px] border border-white/80 p-px after:absolute after:top-[3px] after:-right-[3px] after:h-1 after:w-[2px] after:rounded-r-[1px] after:bg-white/80">
+            {/* A battery holds what is left: the week's plan, emptying as it is used. */}
+            <span className={cn('block h-full rounded-[1px]', tone(week.severity))} style={{ width: `${Math.max(0, 100 - week.percent)}%` }} />
+          </span>
+          <span className="tabular-nums">{t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}</span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="end" className="light w-72 rounded-md border-[#7fa7d3] p-0 font-[var(--bureau-ui)]">
+        <div className="rounded-t-md bg-[linear-gradient(#5d9be0,#2f6fbf)] px-3 py-1.5 text-[12px] font-semibold text-white">{t('bureau.aiTitle')}</div>
+        <div className="grid gap-2.5 p-3">
+          {plan.map((w) => (
+            <div key={`${w.kind}:${w.label}`} className="grid gap-1">
+              <span className="flex items-baseline gap-2 text-[12px]">
+                <b className="font-semibold">{nameOf(w)}</b>
+                <span className="ml-auto tabular-nums">{t('footer.used', { percent: w.percent })}</span>
+              </span>
+              <span className="bureau-progres block bg-[#dfe8f2] shadow-none">
+                <i className={tone(w.severity)} style={{ width: `${Math.min(100, w.percent)}%` }} />
+              </span>
+              {w.resetsAt && <span className="text-[11px] text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
+            </div>
+          ))}
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/** The tray's clock. */
 function Clock(): React.JSX.Element {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return (
-    <div className="bureau-zone flex h-full items-center gap-2.5 px-3 text-[12px]">
-      <TitleMark light />
-      <time>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
-    </div>
-  )
+  return <time>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }
