@@ -288,11 +288,9 @@ export function MissionDashboard({
       </ResizablePanelGroup>
     )
   }
-  // Over the living terrain, as the home (Theo, 2026-10-22): the bodies see-through, the tab bars dark glass —
-  // the panes' own surfaces made transparent here, the active tab with them.
-  const ground = { '--surface-travail': 'transparent', '--surface-panneau': 'color-mix(in oklab, black 35%, transparent)' } as React.CSSProperties
+  // The panes on their own surfaces: the living terrain they once let through is gone (langage.md, « Le bureau »).
   return (
-    <div className="h-full min-h-0 [&_nav]:backdrop-blur-md" style={ground}>
+    <div className="h-full min-h-0">
       {draw(d)}
     </div>
   )

@@ -35,6 +35,8 @@
   /* Ce qu'on lit longtemps (la conversation) : un ton sous le texte d'interface, le gras au ton plein. */
   --texte-lecture: #2b2b30;
   --texte-fort: #1a1a1d;
+  /* The conversation's text: 15 px, a notch under in a desktop window (bureau.css). */
+  --texte-conversation: 15px;
   --card: var(--surface-travail);
   --card-foreground: #1a1a1d;
   --popover: var(--surface-elevee);

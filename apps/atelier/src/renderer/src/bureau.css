@@ -33,6 +33,51 @@
   --bureau-termine: #9aa5b1;
 }
 
+/*
+ * Every existing component, dressed for the desktop (Theo, 2026-10-23: « adapter les composants existants avec la
+ * nouvelle intention design »): inside the desktop, Jarvis's own tokens take the era's values — surfaces in
+ * Messenger's pale blues, its borders, its link blue, its fonts, a small radius — so the tabs, panels, feeds, cards and
+ * buttons of every screen opened in a window follow without being rewritten one by one. The state tones stay ours.
+ */
+.bureau,
+.bureau .light {
+  --font-sans: var(--bureau-ui);
+  --font-mono: var(--bureau-mono);
+  --radius: 3px;
+  --texte-conversation: 13.5px;
+  --surface-cadre: #dce8f5;
+  --surface-panneau: #eef5fc;
+  --surface-travail: #ffffff;
+  --surface-elevee: #ffffff;
+  --surface-scene: #ffffff;
+  --background: #ffffff;
+  --foreground: var(--bureau-encre);
+  --texte-lecture: #22313f;
+  --texte-fort: var(--bureau-encre);
+  --card: #ffffff;
+  --card-foreground: var(--bureau-encre);
+  --popover: #ffffff;
+  --popover-foreground: var(--bureau-encre);
+  --primary: #2a62c9;
+  --primary-foreground: #ffffff;
+  --secondary: #e4eefa;
+  --secondary-foreground: #234;
+  --muted: #f2f7fd;
+  --muted-foreground: var(--bureau-encre-douce);
+  --accent: var(--bureau-survol);
+  --accent-foreground: var(--bureau-encre);
+  --border: #c3d8ee;
+  --input: #a9c6e6;
+  --ring: #3d84e8;
+  --trait: #7e98b6;
+  --sidebar: #dce8f5;
+  --sidebar-foreground: #2a4a6e;
+  --sidebar-accent: var(--bureau-selection);
+  --sidebar-accent-foreground: var(--bureau-encre);
+  --sidebar-border: #c3d8ee;
+  font-family: var(--bureau-ui);
+}
+
 /* ── The desktop's ground: a sky, two green hills ── */
 .bureau {
   font-family: var(--bureau-ui);

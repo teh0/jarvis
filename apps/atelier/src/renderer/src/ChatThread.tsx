@@ -464,7 +464,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
     case 'you':
       return (
         <div className="group/msg ml-16 flex flex-col self-end">
-          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-[15px] leading-[1.6]', item.pending && 'border-dashed text-foreground/60')}>
+          <div className={cn(cardClass, 'whitespace-pre-wrap px-3.5 py-2.5 text-[length:var(--texte-conversation)] leading-[1.6]', item.pending && 'border-dashed text-foreground/60')}>
             {item.images.length > 0 && (
               <div className={cn(item.text && 'mb-2')}>
                 <Thumbnails images={item.images} />
@@ -537,7 +537,7 @@ const Prose = memo(function Prose({ text, links, refs = null }: { text: string; 
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14). 15 px, as Claude and ChatGPT read
     // (Theo, 2026-10-22: « la police un peu petite »).
-    <div className="prose prose-sm min-w-0 max-w-none text-[15px] leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-[1em] prose-h3:text-[1em] prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+    <div className="prose prose-sm min-w-0 max-w-none text-[length:var(--texte-conversation)] leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-[1em] prose-h3:text-[1em] prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
       <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
@@ -1307,9 +1307,9 @@ function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question'
       {item.questions.map((q, k) => (
         <div key={k} className="flex flex-col gap-1.5">
           {k > 0 && q.header && <span className="text-note text-muted-foreground">{q.header}</span>}
-          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', 'text-[15px]')}>{q.question}</p>
+          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', 'text-[length:var(--texte-conversation)]')}>{q.question}</p>
           {answers[k] !== undefined && (
-            <p className={cn('flex items-baseline gap-2 leading-[1.6]', 'text-[15px]')}>
+            <p className={cn('flex items-baseline gap-2 leading-[1.6]', 'text-[length:var(--texte-conversation)]')}>
               <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
               <span className="min-w-0 font-medium text-[var(--texte-fort)]">{answers[k]}</span>
             </p>
@@ -1318,7 +1318,7 @@ function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question'
       ))}
       {/* Answered in your own words, not question by question. */}
       {item.call.result && answers.length === 0 && (
-        <p className="flex items-baseline gap-2 text-[15px] leading-[1.6]">
+        <p className="flex items-baseline gap-2 text-[length:var(--texte-conversation)] leading-[1.6]">
           <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
           <span className="min-w-0 whitespace-pre-wrap text-[var(--texte-fort)]">{item.call.result.trim()}</span>
         </p>
@@ -1666,7 +1666,7 @@ function Composer({
               if (e.key === 'Escape' && busy) onStop()
             }}
             placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[15px]') : 'px-3.5 pt-3 pb-1 text-lecture')}
+            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[length:var(--texte-conversation)]') : 'px-3.5 pt-3 pb-1 text-lecture')}
           />
         </div>
         {scene ? (
@@ -1965,7 +1965,7 @@ function You({
           // Your words as readable as mine (Theo, 2026-10-21): the same size and air; on its lighter ground the
           // brighter text, so it keeps its contrast; a reading measure.
           'flex max-w-[60ch] flex-col gap-2 border border-white/[0.06] bg-white/[0.07] whitespace-pre-wrap leading-[1.6] text-[var(--texte-fort)]',
-          'px-4 py-3 text-[15px]',
+          'px-4 py-3 text-[length:var(--texte-conversation)]',
           fresh && 'anim-arrive',
           pending && 'border border-dashed border-border bg-transparent text-foreground/60',
         )}
