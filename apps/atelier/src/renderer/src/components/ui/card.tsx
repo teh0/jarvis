@@ -2,19 +2,13 @@ import * as React from "react"
 import { cn } from "cn"
 
 /**
- * shadcn's card, in Jarvis's glass (2026-10-16): almost transparent, a fine outline, a little blur —
- * what lives beneath (the tissue, the shape) shows through. No shadow, no big radius: the structure
- * is felt, it doesn't show (langage.md, « Densité »).
+ * shadcn's card in the bureau (langage.md, « Le bureau »): a white frame of the window's blue, barely rounded, a
+ * hairline shadow — no glass any more, the terrain under it is gone.
  */
-/** The glass itself, for what must stay its own element (a clickable card, an article). */
-const cardClass =
-  "rounded-none border border-black/[0.07] bg-black/[0.015] text-card-foreground backdrop-blur-md dark:border-white/[0.07] dark:bg-white/[0.025]"
-/**
- * A whole panel over the frame's terrain (the tool area, a ticket's side panel): a thinner glass,
- * barely blurred, so the cells still read as cells, faint and dimmed under the words (Theo,
- * 2026-10-18: the living cells behind the side panels too).
- */
-const glassClass = "bg-white/40 backdrop-blur-[1.5px] dark:bg-black/30"
+/** The frame itself, for what must stay its own element (a clickable card, an article). */
+const cardClass = "rounded-[3px] border border-[#c3d8ee] bg-white text-card-foreground shadow-[0_1px_2px_rgb(30_70_130/0.08)]"
+/** A whole panel's ground (the tool area, a column of the board): the window's pale blue. */
+const glassClass = "bg-[#f4f8fd]"
 
 /**
  * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the

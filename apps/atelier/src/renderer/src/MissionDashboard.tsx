@@ -178,17 +178,17 @@ export function MissionDashboard({
           <div className={cn('flex shrink-0 items-center justify-end px-3 pt-2 pb-2', only && 'hidden')}>
             {/* As a board or as a list (Theo, 2026-10-22: « un toggle pour afficher la vue board ou liste »), kept per mission. */}
             <ToggleGroup type="single" value={shape} onValueChange={(v) => v && setShape(v as 'board' | 'list')} variant="outline" size="sm" className="shrink-0 rounded-none">
-              <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
+              <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-[var(--bureau-selection)] data-[state=on]:text-foreground">
                 <Columns2 className="size-3.5" />
               </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label={t('mission.shapeList')} title={t('mission.shapeList')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
+              <ToggleGroupItem value="list" aria-label={t('mission.shapeList')} title={t('mission.shapeList')} className="rounded-none text-muted-foreground data-[state=on]:bg-[var(--bureau-selection)] data-[state=on]:text-foreground">
                 <Rows3 className="size-3.5" />
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
           {shape === 'list' ? (
             <div className={cn('min-h-0 flex-1 overflow-auto', !only && 'px-3 pb-3')}>
-              <div className={cn('flex flex-col', !only && cn('border border-black/[0.07] dark:border-white/[0.07]', glassClass))}>
+              <div className={cn('flex flex-col', !only && cn('border border-[#c3d8ee]', glassClass))}>
                 {m.tickets.map((x) => (
                   <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} compact={!!only} />
                 ))}
@@ -203,7 +203,7 @@ export function MissionDashboard({
               {COLUMNS.map((c) => {
                 const cards = m.tickets.filter(c.has)
                 return (
-                  <section key={c.id} className={cn('flex w-[280px] shrink-0 flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
+                  <section key={c.id} className={cn('flex w-[280px] shrink-0 flex-col border border-[#c3d8ee]', glassClass)}>
                     <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
                       <StateLabel state={c.state} label={t(`mission.column.${c.id}`)} large ink />
                       <span className="font-mono text-note text-muted-foreground">{cards.length}</span>
@@ -366,7 +366,7 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
       onTransitionEnd={() => !open && setShownId(null)}
       className={cn(
         // One transform that slides, on the compositor: no layout redone while it moves, nothing that jerks.
-        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-white/[0.14] bg-surface-panneau shadow-[-24px_0_48px_rgba(0,0,0,0.45)] will-change-transform motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-out',
+        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-[#9fbbd9] bg-surface-panneau shadow-[-8px_0_24px_rgb(30_70_130/0.25)] will-change-transform motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-out',
         open && entered ? 'translate-x-0' : 'pointer-events-none translate-x-full',
         wide ? 'w-[min(1100px,calc(100vw-80px))]' : 'w-[min(720px,calc(100vw-80px))]',
       )}
@@ -484,7 +484,7 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
       {/* Played again only once a scenario exists (Theo, 2026-10-23: « le bouton s'affiche alors qu'il n'y a pas
           encore la démo générée »): the first one is written and played at the demo step. */}
       {ctx.say && state.played && (
-        <div className="flex shrink-0 items-center gap-3 border-b border-white/[0.07] px-6 py-3">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[#d6e5f5] px-6 py-3">
           <span className="min-w-0 flex-1 text-ui text-muted-foreground">
             {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.demoHint')}
           </span>
@@ -864,8 +864,8 @@ function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false, compact =
       type="button"
       onClick={onOpen}
       className={cn(
-        'flex h-11 min-w-0 items-center gap-3 border-b border-white/[0.06] px-3 text-left last:border-b-0 hover:bg-white/[0.04]',
-        open && 'bg-white/[0.06]',
+        'flex h-11 min-w-0 items-center gap-3 border-b border-[#e3edf7] px-3 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]',
+        open && 'bg-[var(--bureau-selection)]',
         active && 'pouls-interne',
       )}
     >
@@ -892,7 +892,7 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
       onClick={onOpen}
       className={cn(
         cardClass,
-        'flex h-[118px] min-w-0 flex-col px-3 pt-2.5 text-left outline-none hover:border-white/20 focus-visible:ring-2 focus-visible:ring-ring/50',
+        'flex h-[118px] min-w-0 flex-col px-3 pt-2.5 text-left outline-none hover:border-[#a9c6e6] focus-visible:ring-2 focus-visible:ring-ring/50',
         active && 'pouls-interne',
         x.status === 'waiting' && 'border-etat-attention/45 dark:border-etat-attention/45',
         open && 'border-foreground/40 dark:border-foreground/40',
@@ -911,7 +911,7 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
         )}
       </span>
       <span className={cn('mt-1.5 line-clamp-2 h-9 shrink-0 text-ui leading-[18px]', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
-      <span className="mt-auto flex h-9 shrink-0 items-center gap-2.5 border-t border-white/[0.07]">
+      <span className="mt-auto flex h-9 shrink-0 items-center gap-2.5 border-t border-[#d6e5f5]">
         <StepStrip ticket={x} />
         {active ? (
           <LiveLine run={active} now={now} ctx={ctx} />
@@ -965,7 +965,7 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
   const done = mine.filter((r) => r.ended_at && !r.parent)
   return (
     <div className="flex h-full min-h-0 flex-col">
-            <header className={cn('flex shrink-0 flex-col gap-3 border-b border-white/[0.07] px-6 py-5', bare && 'hidden')}>
+            <header className={cn('flex shrink-0 flex-col gap-3 border-b border-[#d6e5f5] px-6 py-5', bare && 'hidden')}>
               <span className="flex items-center gap-2">
                 <Ident>{shortId(ctx.projectName, x.number)}</Ident>
                 <TicketTypeLabel type={x.type} />
@@ -1038,14 +1038,14 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   const state: StateName = r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'
   return (
     <div className="flex flex-col">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-ui hover:bg-white/[0.04]">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-ui hover:bg-[var(--bureau-survol)]">
         <StateIcon state={state} size={12} muted={state === 'done'} className="shrink-0" />
         <span className="shrink-0">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
         <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
         <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </button>
       {open && (
-        <div className="anim-arrive mb-3 ml-[22px] flex flex-col gap-3 border-l border-white/10 pl-3">
+        <div className="anim-arrive mb-3 ml-[22px] flex flex-col gap-3 border-l border-dotted border-[#9fbbd9] pl-3">
           {r.summary && <Prose text={r.summary} />}
           <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={false} onOpenInside={ctx.openInside} />
         </div>

@@ -328,7 +328,7 @@ export default function Chat({
             variant="ghost"
             size="sm"
             aria-pressed={bottomOpen}
-            className={cn('h-7 gap-1.5 text-ui', bottomOpen ? 'bg-white/[0.08] text-foreground' : 'text-muted-foreground')}
+            className={cn('h-7 gap-1.5 text-ui', bottomOpen ? 'bg-[var(--bureau-selection)] text-foreground' : 'text-muted-foreground')}
             title={t('mission.bottomToggle')}
             onClick={() => setBottomOpen((o) => !o)}
           >
@@ -425,7 +425,7 @@ export default function Chat({
               {/* Over Jarvis's living terrain, as the home and the discussion (Theo, 2026-10-22: « le pattern de
                   cellules vivantes derrière, l'UI transparente comme sur la home ») — the bodies see-through, the
                   bars dark glass above them so the titles stay sharp. */}
-              <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-white/[0.12]">
+              <div id="mission-conversation" className="flex h-full min-h-0 flex-col border-r border-[#c3d8ee]">
                 <span className="flex h-9 shrink-0 items-center bg-surface-panneau px-4 text-ui font-medium text-foreground/85 shadow-[inset_0_-1px_0_var(--border)]">{t('mission.conversation')}</span>
                 {/* Its own frame: what the conversation pins to its top (« Ta demande ») stays under the bar. */}
                 <div className="relative min-h-0 flex-1 overflow-hidden bg-surface-travail">
@@ -444,7 +444,7 @@ export default function Chat({
                 {bottomOpen && (
                   <>
                     <ResizableHandle />
-                    <ResizablePanel defaultSize="32" minSize="12" className="min-h-0 overflow-hidden border-t border-white/[0.12]">
+                    <ResizablePanel defaultSize="32" minSize="12" className="min-h-0 overflow-hidden border-t border-[#c3d8ee]">
                       <MissionMain area="bottom" mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
                     </ResizablePanel>
                   </>
