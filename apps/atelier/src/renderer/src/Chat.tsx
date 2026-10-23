@@ -12,6 +12,7 @@ import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import { useGroupRef } from 'react-resizable-panels'
 import { MissionBar, MissionDashboard, TicketPeek, type Ctx } from './MissionDashboard'
 import type { TrailEvent } from '../../shared/trail'
 import { claimTickets } from './ticketClaims'
@@ -110,15 +111,51 @@ export default function Chat({
   // Turned into a mission, the discussion is its brain: the map it declares (mission_write) beside it,
   // in the tool area, opened once the first time it appears.
   const [mission, setMission] = useState<MissionView | null>(null)
+  // The discussion becoming its mission, seen live (Theo, 2026-10-23: « bosser la transition entre la discussion et
+  // la page de mission »): the conversation, read as a discussion a moment ago, makes room and the mission's page
+  // comes in beside it. Only when it happens on screen — a mission opened later just shows.
+  const [born, setBorn] = useState(false)
   useEffect(() => {
     setMission(null)
+    setBorn(false)
     const session = d?.session
     if (!session) return
-    const read = (): void => void window.atelier.mission.ofSession(session).then(setMission).catch(() => undefined)
+    // Born on screen: the first time this page sees it, it was made a few seconds ago — often within the
+    // discussion's very first turn, before the page ever showed it as a plain discussion.
+    let seen = false
+    const read = (): void =>
+      void window.atelier.mission
+        .ofSession(session)
+        .then((m) => {
+          if (m && !seen) {
+            seen = true
+            const fresh = Date.now() - Date.parse(m.created_at) < 45_000
+            if (fresh && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setBorn(true)
+          }
+          setMission(m)
+        })
+        .catch(() => undefined)
     read()
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
   }, [d?.session])
+  // The room made: the conversation goes from the whole width to its place, the page's other panels from nothing to
+  // theirs, eased, then the panels get their limits back.
+  const missionGroup = useGroupRef()
+  useEffect(() => {
+    if (!born) return
+    let frame = 0
+    const start = performance.now()
+    const ease = (x: number): number => 1 - Math.pow(1 - x, 3)
+    const step = (now: number): void => {
+      const k = ease(Math.min(1, Math.max(0, now - start) / 620))
+      missionGroup.current?.setLayout({ conversation: 100 - 72 * k, work: 72 * k })
+      if (k < 1) frame = requestAnimationFrame(step)
+      else setTimeout(() => setBorn(false), 120)
+    }
+    frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(frame)
+  }, [born, missionGroup])
   // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
 
   // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),
@@ -287,8 +324,8 @@ export default function Chat({
           // The conversation down the left, its whole height (Theo, 2026-10-22: « tout à gauche en longueur », then
           // « le rail du chat en full height, le terminal après le rail »); on the right, the dashboard, and under it the
           // feed and the files written — as an IDE's terminal, under the work only. The splits set by hand.
-          <ResizablePanelGroup orientation="horizontal" className="h-full">
-            <ResizablePanel defaultSize="28" minSize="28" className="min-h-0 overflow-hidden">
+          <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
+            <ResizablePanel id="conversation" defaultSize={born ? '100' : '28'} minSize={born ? '0' : '28'} className="min-h-0 overflow-hidden">
               {/* Over Jarvis's living terrain, as the home and the discussion (Theo, 2026-10-22: « le pattern de
                   cellules vivantes derrière, l'UI transparente comme sur la home ») — the bodies see-through, the
                   bars dark glass above them so the titles stay sharp. */}
@@ -301,7 +338,9 @@ export default function Chat({
               </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel defaultSize="72" minSize="35" className="min-h-0 overflow-hidden">
+            <ResizablePanel id="work" defaultSize={born ? '0' : '72'} minSize={born ? '0' : '35'} className="min-h-0 overflow-hidden">
+              {/* While the room is made, the page keeps its own width and comes in, rather than being squeezed. */}
+              <div className={cn('h-full', born && 'mission-arrive min-w-[960px]')}>
               <ResizablePanelGroup key={bottomOpen ? 'with-bottom' : 'alone'} orientation="vertical" className="h-full">
                 <ResizablePanel defaultSize={bottomOpen ? '68' : '100'} minSize="30" className="min-h-0 overflow-hidden">
                   <MissionMain mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
@@ -315,6 +354,7 @@ export default function Chat({
                   </>
                 )}
               </ResizablePanelGroup>
+              </div>
             </ResizablePanel>
           </ResizablePanelGroup>
         ) : (

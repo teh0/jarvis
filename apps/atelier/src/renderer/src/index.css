@@ -705,7 +705,10 @@ code.mot { display: inline; }
   to   { opacity: 1; transform: none; }
 }
 .anim-arrive { animation: arrive 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .anim-arrive { animation: none; } }
+/* A discussion becoming its mission: the page comes in beside the conversation as it makes room. */
+@keyframes mission-arrive { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
+.mission-arrive { animation: mission-arrive 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both; }
+@media (prefers-reduced-motion: reduce) { .anim-arrive, .mission-arrive { animation: none; } }
 
 /* Jarvis au centre de la scène d'un ticket : une onde part de lui à chaque action d'un agent (sa couleur
    dit l'outil), et chaque agent au travail tourne autour de lui. */
