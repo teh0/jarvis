@@ -187,7 +187,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
           <p className="px-4 py-3 text-ui text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
-            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare={plain && groups.length === 1}>
+            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
                   <li key={x.id} className="mx-2 my-1 rounded-[3px] border border-[#c3d8ee] bg-[#f7fbff] px-3 py-3">
