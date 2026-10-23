@@ -55,6 +55,8 @@ function StepCell({ status, running = false, className }: { status: DemoStepStat
  */
 type DemoProps = {
   ticket: string
+  /** plain (Theo, 2026-10-24: « simplifie vraiment »): its host says where it stands; no head, no group title for one place */
+  plain?: boolean
 }
 
 type DemoStep = DemoAttempt['steps'][number]
@@ -65,7 +67,7 @@ type DemoStep = DemoAttempt['steps'][number]
  * counts; then the steps by where they're played, the one at hand unfolded — what to do, what must show,
  * what the AI saw and its screenshot. ↑ ↓ move from one step to the next.
  */
-export default function Demo({ ticket }: DemoProps): React.JSX.Element {
+export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.Element {
   const [d, setD] = useState<{ attempts: DemoAttempt[] } | null>(null)
   const [attemptId, setAttemptId] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
@@ -131,7 +133,7 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
   return (
     <div tabIndex={-1} onKeyDown={onKey} className="anim-fondu flex min-h-0 flex-1 flex-col outline-none">
       {/* Where it stands, as every panel's head (PanelHead): a sentence, one bar, the one thing to do. */}
-      <PanelHead
+      {!(plain && attempts.length <= 1) && <PanelHead
         title={said || e.label}
         parts={[
           { n: passed, tone: 'done' },
@@ -162,7 +164,7 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
             <span>· {e.label}</span>
           </>
         }
-      />
+      />}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0) && (
@@ -185,7 +187,7 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
           <p className="px-4 py-3 text-ui text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
-            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)}>
+            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare={plain && groups.length === 1}>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
                   <li key={x.id} className="mx-2 my-1 rounded-[3px] border border-[#c3d8ee] bg-[#f7fbff] px-3 py-3">
@@ -197,7 +199,7 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
                       </span>
                     </button>
                     <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-[13px] leading-[1.55]">
-                      {x.title && (
+                      {x.title && !plain && (
                         <div className="flex flex-col gap-1">
                           <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.toTest.do')}</span>
                           <p className="text-[var(--texte-lecture)]">
@@ -301,7 +303,7 @@ function groupBySurface(steps: DemoStep[]): Surface[] {
  * A surface's steps, under its name and how it stands: open while something there waits on you or fails, folded
  * once all passed.
  */
-function SurfaceGroup({ name, steps, running, current, children }: { name: string; steps: DemoStep[]; running?: number; /** it holds the step at hand: the one group open (Theo, 2026-10-21: « indigeste ») */ current: boolean; children: React.ReactNode }): React.JSX.Element {
+function SurfaceGroup({ name, steps, running, current, children, bare = false }: { name: string; steps: DemoStep[]; running?: number; /** alone: no title, its steps only */ bare?: boolean; /** it holds the step at hand: the one group open (Theo, 2026-10-21: « indigeste ») */ current: boolean; children: React.ReactNode }): React.JSX.Element {
   const waiting = steps.filter((x) => x.status !== 'ok').length
   const failed = steps.filter((x) => x.status === 'failed').length
   const [open, setOpen] = useState(current || steps.some((x) => x.id === running))
@@ -309,12 +311,13 @@ function SurfaceGroup({ name, steps, running, current, children }: { name: strin
   useEffect(() => {
     if (current) setOpen(true)
   }, [current])
+  if (bare) return <ol className="bg-white py-1.5">{children}</ol>
   return (
     <section className="border-b border-[#d6e5f5]">
       <button type="button" onClick={() => setOpen(!open)} className="bureau-groupe flex h-8 w-full items-center gap-2 px-3 text-left text-[12.5px]">
         <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
         <Og name="desktop" size={14} />
-        <span className="font-semibold">{name}</span>
+        <span className="font-semibold">{tr('demo.playedIn', { where: name })}</span>
         <span className={cn('text-[12px] font-normal', failed ? 'text-[var(--bureau-danger)]' : waiting ? 'text-[var(--bureau-attention)]' : 'text-[var(--bureau-encre-douce)]')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>

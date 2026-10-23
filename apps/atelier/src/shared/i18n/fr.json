@@ -640,9 +640,10 @@
       "ok": "Vérifiée"
     },
     "toTest": {
-      "do": "Fais",
-      "see": "Tu dois voir"
+      "do": "Ce que l'IA a fait",
+      "see": "Attendu"
     },
+    "playedIn": "Joué dans : {{where}}",
     "origin": {
       "code": "après le code",
       "fix": "après la correction",
@@ -655,7 +656,7 @@
     "screenshotAlt": "Capture de l'étape {{n}}",
     "attempt": "Tentative {{n}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
-    "seen": "Vu",
+    "seen": "Constaté",
     "enlarge": "Agrandir la capture"
   },
   "browser": {
@@ -1398,6 +1399,9 @@
       "okHint": "Le test est bon : Jarvis fusionne le ticket dans main, puis te redemande ton accord avant la mise en production.",
       "demo": "Voir la démo",
       "decide": "La démo te convient ?",
+      "played": "L'IA a joué ton scénario : {{ok}} étapes sur {{total}} réussies.",
+      "lead": "Regarde-les, puis dis en bas si c'est bon.",
+      "replay": "Rejouer la démo",
       "release": "Voir la livraison",
       "notOk": "Signaler un problème",
       "notOkHint": "Écris dans la conversation ce qui ne va pas : Jarvis corrige avant de te redemander.",

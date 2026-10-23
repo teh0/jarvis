@@ -429,7 +429,7 @@ export function TicketSheet({
         )}
         <h2 className="text-[17px] leading-tight font-semibold text-[var(--bureau-encre)]">{x.title}</h2>
         <Steps ticket={x} />
-        {x.status === 'waiting' && (
+        {x.status === 'waiting' && tab !== 'demo' && (
           <span className="flex items-start gap-2 rounded-[3px] border border-[#e8d38a] bg-[linear-gradient(#fff9e3,#ffefc2)] px-2 py-1 text-[12px]">
             <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
             {x.wait_text && <span className="text-[var(--bureau-encre-douce)]">{x.wait_text}</span>}
@@ -487,49 +487,49 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
   }, [x.id])
   if (!state) return null
   const id = shortId(ctx.projectName, x.number)
+  const waitingTest = x.status === 'waiting' && x.wait_kind === 'test'
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Played again only once a scenario exists (Theo, 2026-10-23: « le bouton s'affiche alors qu'il n'y a pas
-          encore la démo générée »): the first one is written and played at the demo step. */}
-      {/* The ticket waits on your test: the decision is made here, after the demo (Theo, 2026-10-24). */}
-      {ctx.say && x.status === 'waiting' && x.wait_kind === 'test' && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#ecd896] bg-[linear-gradient(#fffaea,#fff3cf)] px-4 py-2.5">
-          <span className="min-w-0 flex-1 text-[12.5px] font-semibold text-[#6b4a00]">{t('mission.action.decide')}</span>
-          <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px]" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
-            <Og name="tick" size={14} />
-            {t('mission.action.okButton')}
-          </Button>
-          <Button
-            variant="gel"
-            size="sm"
-            className="h-7 gap-1.5 px-2.5 text-[12px]"
-            title={t('mission.action.notOkHint')}
-            onClick={(e) => (e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()}
-          >
-            <Og name="exclamation" size={14} />
-            {t('mission.action.notOk')}
-          </Button>
-        </div>
-      )}
-      {ctx.say && state.played && (
-        <div className="bureau-outils flex shrink-0 items-center gap-3 px-4 py-2">
-          <span className="min-w-0 flex-1 text-[12.5px] text-[var(--bureau-encre-douce)]">
-            {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.demoHint')}
-          </span>
-          <button
-            type="button"
-            disabled={state.running || asked}
-            onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))}
-            className="flex h-7 shrink-0 items-center gap-1.5 rounded-[3px] border border-[#1d4f99] bg-[linear-gradient(#8cc0f5,#3d84e8_50%,#2a6fd6_51%,#4a8fe8)] px-3 text-[12px] font-semibold text-white [text-shadow:0_1px_0_rgb(0_0_0/0.25)] hover:brightness-105 disabled:opacity-50"
-          >
-            <Og name="traffic-light" size={14} />
-            {t('mission.demoLaunch')}
-          </button>
-        </div>
+      {/* Read in the order of a test (Theo, 2026-10-24: « tu comprends ce qu'on doit faire ? »): one sentence on what
+          to do, the steps the AI played, then the decision at the bottom, where a task ends. */}
+      {state.played && (
+        <p className={cn('shrink-0 border-b px-4 py-2.5 text-[13px] font-semibold', waitingTest ? 'border-[#ecd896] bg-[#fffaee] text-[#6b4a00]' : 'border-[#d6e5f5] bg-[#f4f8fd] text-[var(--bureau-encre)]')}>
+          {x.demo ? t('mission.action.played', { ok: x.demo.ok, total: x.demo.total }) : ''}
+          {waitingTest && ` ${t('mission.action.lead')}`}
+        </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} /> : <PaneEmpty icon="traffic-light" text={t('mission.peek.noDemo')} />}
+        {state.played ? <Demo ticket={x.id} plain /> : <PaneEmpty icon="traffic-light" text={t('mission.peek.noDemo')} />}
       </div>
+      {/* The foot: replay on the left, a link; the decision on the right, when the ticket waits on your test. */}
+      {ctx.say && (state.played || waitingTest) && (
+        <footer className={cn('flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-2.5', waitingTest ? 'border-[#ecd896] bg-[linear-gradient(#fffaea,#fff3cf)]' : 'border-[#c3d8ee] bg-[#f4f8fd]')}>
+          {state.played && (
+            <button type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-[12px] text-[var(--bureau-lien)] hover:underline disabled:text-[var(--bureau-encre-pale)] disabled:no-underline">
+              {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.action.replay')}
+            </button>
+          )}
+          <span className="flex-1" />
+          {waitingTest && (
+            <>
+              <Button
+                variant="gel"
+                size="sm"
+                className="h-8 gap-1.5 px-3 text-[12.5px]"
+                title={t('mission.action.notOkHint')}
+                onClick={(e) => (e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()}
+              >
+                <Og name="exclamation" size={14} />
+                {t('mission.action.notOk')}
+              </Button>
+              <Button variant="gel-vert" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+                <Og name="tick" size={14} />
+                {t('mission.action.okButton')}
+              </Button>
+            </>
+          )}
+        </footer>
+      )}
     </div>
   )
 }
