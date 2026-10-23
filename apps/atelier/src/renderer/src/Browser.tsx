@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowLeft, ArrowRight, ExternalLink, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
+import { ArrowLeft, ArrowRight, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Og } from '@/components/bureau/og'
 
 /**
  * A web page, inside the atelier, in a tab next to the ticket.
@@ -120,61 +120,43 @@ export default function Browser({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      <div className="flex shrink-0 items-center gap-1 border-b px-2 py-1.5">
-        <Button
-          variant="ghost"
-          size="icon-md"
-          className="text-muted-foreground disabled:opacity-25"
-          disabled={!canGoBack}
-          onClick={() => webviewRef.current?.goBack()}
-          title={t('browser.back')}
-          aria-label={t('browser.back')}
-        >
+      {/* Internet Explorer 7's bar (langage.md, « Le bureau »): round glossy back and forward, the address in a white box
+          with its globe, reload at its end; the page in the system's browser on the right. */}
+      <div className="bureau-outils flex shrink-0 items-center gap-1.5 px-2 py-1.5">
+        <button type="button" className="bureau-nav-rond grid size-7 place-items-center" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
           <ArrowLeft className="size-4" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-md"
-          className="text-muted-foreground disabled:opacity-25"
-          disabled={!canGoForward}
-          onClick={() => webviewRef.current?.goForward()}
-          title={t('browser.forward')}
-          aria-label={t('browser.forward')}
-        >
-          <ArrowRight className="size-4" />
-        </Button>
-        <Button variant="ghost" size="icon-md" className="text-muted-foreground disabled:opacity-25" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
-          {loading ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
-        </Button>
-        <Input
-          autoFocus={!mounted}
-          placeholder={t('browser.addressPlaceholder')}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') navigate(input.trim())
-          }}
-          spellCheck={false}
-          aria-label={t('browser.address')}
-          className="h-7 min-w-0 flex-1 border-0 bg-muted px-3 font-mono shadow-none focus-visible:bg-background focus-visible:ring-1 focus-visible:ring-ring/40 dark:bg-muted"
-        />
-        <Button
-          variant="ghost"
-          size="icon-md"
-          className="text-muted-foreground disabled:opacity-25"
-          disabled={!mounted}
-          onClick={() => window.open(address, '_blank')}
-          title={t('browser.openInSystem')}
-          aria-label={t('browser.openInSystem')}
-        >
-          <ExternalLink className="size-3.5" />
-        </Button>
+        </button>
+        <button type="button" className="bureau-nav-rond grid size-6 place-items-center" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
+          <ArrowRight className="size-3.5" />
+        </button>
+        <span className="bureau-saisie ml-1 flex h-7 min-w-0 flex-1 items-center gap-1.5 pl-2">
+          <Og name="globe" size={14} />
+          <input
+            autoFocus={!mounted}
+            placeholder={t('browser.addressPlaceholder')}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') navigate(input.trim())
+            }}
+            spellCheck={false}
+            aria-label={t('browser.address')}
+            className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--bureau-encre)] outline-none placeholder:text-[var(--bureau-encre-pale)]"
+          />
+          <button type="button" className="grid h-full w-7 place-items-center border-l border-[#d6e5f5] text-[#1f5fbf] hover:bg-[var(--bureau-survol)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
+          </button>
+        </span>
+        <button type="button" className="bureau-outil flex h-7 items-center gap-1.5 px-2 text-[12px] disabled:opacity-40" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
+          <Og name="application-export" size={14} />
+        </button>
       </div>
 
       <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-900">
         {!mounted && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background">
-            <p className="text-ui text-muted-foreground">{t('browser.noPage')}</p>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white">
+            <Og name="globe" size={24} className="opacity-60" />
+            <p className="text-[12.5px] text-[var(--bureau-encre-douce)]">{t('browser.noPage')}</p>
           </div>
         )}
         {mounted && <webview
