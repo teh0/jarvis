@@ -54,7 +54,9 @@ export default function System(): React.JSX.Element {
 
         <SettingsSection title={t('system.buttons')}>
           <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" className="h-7">{t('system.main')}</Button>
             <Button variant="gel" size="sm" className="h-7 text-[12px]">{t('system.gel')}</Button>
+            <Button variant="destructive" size="sm" className="h-7">{t('system.destroy')}</Button>
             <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 text-[12px]"><Og name="tick" size={14} />{t('round.send')}</Button>
             <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]"><Og name="bell" />Wizz</button>
             <button type="button" className="bureau-nav-rond grid size-7 place-items-center text-[13px]">←</button>
