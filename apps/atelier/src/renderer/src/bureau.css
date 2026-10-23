@@ -204,6 +204,11 @@
 .bureau-carte[data-ton='livre'] { border-color: #9fd28f; background: #f3fbef; }
 .bureau-carte[data-ton='livre'] .bureau-carte-etat { color: #2e7a1f; }
 .bureau-carte[data-ton='avenir'] { background: #f8fafc; border-style: dashed; }
+.bureau-colonne { border: 1px solid #c3d8ee; border-radius: 4px; background: #f4f8fd; }
+.bureau-colonne-tete { color: #1f4f8f; background: linear-gradient(#ffffff, #e3eefa); border-bottom: 1px solid #c3d8ee; border-radius: 4px 4px 0 0; }
+.bureau-colonne[data-col='waiting'] { background: #fffaee; border-color: #ecd896; }
+.bureau-colonne[data-col='waiting'] .bureau-colonne-tete { color: #8a5a00; background: linear-gradient(#fffdf5, #ffefc2); border-color: #ecd896; }
+.bureau-colonne[data-col='shipped'] .bureau-colonne-tete { color: #2e7a1f; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

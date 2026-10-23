@@ -178,56 +178,58 @@ export function MissionExplorer({
   )
 }
 
-/** The groups the tickets fall in, in the order they're read: what waits on you first. */
-const GROUPS: { id: 'waiting' | 'running' | 'upcoming' | 'shipped' | 'dropped'; open: boolean }[] = [
-  { id: 'waiting', open: true },
-  { id: 'running', open: true },
-  { id: 'upcoming', open: true },
-  { id: 'shipped', open: false },
-  { id: 'dropped', open: false },
+/** The board's columns, in the order a ticket goes through them. */
+const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; icon: OgName }[] = [
+  { id: 'upcoming', icon: 'clock-history' },
+  { id: 'running', icon: 'hammer-screwdriver' },
+  { id: 'waiting', icon: 'exclamation' },
+  { id: 'shipped', icon: 'tick' },
 ]
 
 /**
- * The mission's tickets as Messenger's contact list (docs/design/recherche-hierarchie-mission.md): a title that names
- * the section, then groups titled by state with their count, foldable — what waits on you first and large, what's
- * shipped folded and small. The group says the state; the card says the ticket.
+ * The mission's tickets as a kanban board (Theo, 2026-10-24: « afficher la vue ticket en tableau kanban, j'ai bien
+ * réfléchi »): under a title that names the section, one column per state in the order a ticket goes — to come, at
+ * work, waiting on you, shipped —, each titled with its count; the cards in it keep their look by state, the one that
+ * waits on you amber with its buttons. Dropped tickets go under « À venir », struck through.
  */
 function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void }): React.JSX.Element {
-  const [folded, setFolded] = useState<Record<string, boolean>>({})
-  const of = (g: string): MissionView['tickets'] => m.tickets.filter((x) => (x.status ?? 'upcoming') === g).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+  const of = (c: string): MissionView['tickets'] =>
+    m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
   const kept = m.tickets.filter((x) => x.status !== 'dropped')
   const summary = [
     t('mission.home.count', { count: kept.length }),
-    ...GROUPS.filter((g) => g.id !== 'dropped' && of(g.id).length > 0).map((g) => t(`mission.home.short.${g.id}` as Parameters<typeof t>[0], { count: of(g.id).length })),
+    ...COLUMNS.filter((c) => of(c.id).length > 0).map((c) => t(`mission.home.short.${c.id}` as Parameters<typeof t>[0], { count: of(c.id).length })),
   ].join(' · ')
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
-      <header className="flex shrink-0 items-baseline gap-3 px-4 pt-3.5 pb-2">
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex shrink-0 items-baseline gap-3 px-4 pt-3.5 pb-2.5">
         <h2 className="text-[15px] font-semibold text-[var(--bureau-encre)]">{t('mission.home.title')}</h2>
         <span className="text-[12px] text-[var(--bureau-encre-douce)]">{summary}</span>
       </header>
-      {m.tickets.length === 0 && <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>}
-      {GROUPS.map((g) => {
-        const list = of(g.id)
-        if (list.length === 0) return null
-        const open = !(folded[g.id] ?? !g.open)
-        return (
-          <section key={g.id} className="flex flex-col pb-2">
-            <button type="button" onClick={() => setFolded((f) => ({ ...f, [g.id]: open }))} className="flex items-center gap-1.5 px-4 py-1 text-left text-[12.5px] font-semibold text-[#1f4f8f] hover:underline">
-              <span className={cn('inline-block text-[9px] transition-transform', open && 'rotate-90')}>▶</span>
-              {t(`mission.home.group.${g.id}` as Parameters<typeof t>[0])}
-              <span className="font-normal text-[var(--bureau-encre-pale)]">({list.length})</span>
-            </button>
-            {open && (
-              <div className={cn('grid gap-2 px-4 pt-1', g.id === 'waiting' || g.id === 'running' ? 'grid-cols-[repeat(auto-fill,minmax(400px,1fr))]' : 'grid-cols-1')}>
-                {list.map((x) => (
-                  <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
-                ))}
-              </div>
-            )}
-          </section>
-        )
-      })}
+      {m.tickets.length === 0 ? (
+        <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
+      ) : (
+        <div className="grid min-h-0 flex-1 grid-cols-[repeat(4,minmax(0,1fr))] gap-2 px-4 pb-4">
+          {COLUMNS.map((c) => {
+            const list = of(c.id)
+            return (
+              <section key={c.id} className="bureau-colonne flex min-h-0 flex-col" data-col={c.id}>
+                <header className="bureau-colonne-tete flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12.5px] font-semibold">
+                  <Og name={c.icon} size={14} />
+                  {t(`mission.home.group.${c.id}` as Parameters<typeof t>[0])}
+                  <span className="ml-auto font-normal text-[var(--bureau-encre-pale)] tabular-nums">{list.length}</span>
+                </header>
+                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+                  {list.length === 0 && <p className="px-1 py-2 text-center text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.home.emptyColumn')}</p>}
+                  {list.map((x) => (
+                    <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }
@@ -241,22 +243,15 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
     e.stopPropagation()
     ;(e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
   }
-  const label =
-    x.status === 'waiting'
-      ? t(`mission.wait.${kind}` as Parameters<typeof t>[0])
-      : x.status === 'running' && x.step
-        ? `${t('mission.column.running')} · ${t(`mission.step.${x.step}` as Parameters<typeof t>[0])}`
-        : x.status === 'dropped'
-          ? t('mission.ticketStatus.dropped')
-          : t(`mission.column.${x.status === 'shipped' ? 'shipped' : 'upcoming'}` as Parameters<typeof t>[0])
   // To come, shipped or dropped: one line, the contact of a group that asks for nothing.
   if (tone === 'livre' || tone === 'avenir')
     return (
-      <button type="button" onClick={() => onOpen()} className="flex min-w-0 items-center gap-2.5 rounded-[3px] px-2 py-1.5 text-left text-[13px] hover:bg-[var(--bureau-survol)]">
-        <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
-        <span className="shrink-0 font-semibold text-[#1f4f8f]">{id}</span>
-        <span className={cn('min-w-0 flex-1 truncate', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
-        {x.status !== 'shipped' && x.status !== 'dropped' && <StepBar ticket={x} />}
+      <button type="button" onClick={() => onOpen()} className="bureau-carte flex min-w-0 flex-col gap-1 px-3 py-2 text-left text-[13px]" data-ton={tone}>
+        <span className="flex items-center gap-2">
+          <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
+          <span className="font-semibold text-[#1f4f8f]">{id}</span>
+        </span>
+        <span className={cn('leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
       </button>
     )
   return (
@@ -265,35 +260,35 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
           <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{id}</span>
-          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : x.status === 'waiting' ? label : ''}</span>
+          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}</span>
         </span>
-        <span className="text-[15px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
+        <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
         <StepBar ticket={x} />
         {run && <AgentNow run={run} ctx={ctx} now={now} />}
         {x.status === 'waiting' && x.wait_text && <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{plainText(x.wait_text)}</span>}
         {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
       </button>
       {x.status === 'waiting' && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-[#ecd896] px-3.5 py-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#ecd896] px-3 py-2">
           {kind === 'test' && ctx.say && (
-            <Button variant="gel-vert" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+            <Button variant="gel-vert" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
               <Og name="tick" size={14} />
               {t('mission.action.okButton')}
             </Button>
           )}
           {kind === 'test' && (
-            <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('demo')}>
+            <Button variant="gel" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => onOpen('demo')}>
               <Og name="traffic-light" size={14} />
               {t('mission.action.demo')}
             </Button>
           )}
           {kind === 'release' && (
-            <Button size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('release')}>
+            <Button size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => onOpen('release')}>
               <Og name="rocket" size={14} />
               {t('mission.action.release')}
             </Button>
           )}
-          <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={write}>
+          <Button variant="gel" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={write}>
             <Og name="balloon" size={14} />
             {kind === 'test' ? t('mission.action.notOk') : t('mission.action.answer')}
           </Button>

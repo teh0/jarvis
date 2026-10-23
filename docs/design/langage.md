@@ -202,9 +202,9 @@ Tirée de la recherche sur les logiciels de l'époque (`docs/design/recherche-hi
 
 - **Aucune zone sans nom** : chaque section a son titre ou son onglet écrit, jamais une icône seule ; la
   barre d'adresse nomme toujours où l'on est (« Mission › Tickets »).
-- **Des groupes titrés par état, avec leur compte**, comme la liste de contacts de Messenger : « T'attend (1) »,
-  « En cours », « À venir », « Livrés » repliés. Le groupe dit l'état ; la carte dit le ticket. Ce qui t'attend
-  en haut et en grand, le reste en une ligne.
+- **Les tickets en kanban** (Theo, 2026-10-24) : une colonne par état dans l'ordre du parcours — À venir, En cours,
+  T'attend, Livrés —, chacune titrée avec son compte ; la colonne dit l'état, la carte dit le ticket. La carte qui
+  t'attend est ambre et porte ses boutons ; celle au travail est bordée de bleu avec son agent en direct.
 - **Un seul point focal** : la carte qui t'attend quand il y en a une ; ce qu'il faut faire n'est dit qu'une
   fois, sur elle, avec les boutons pour le faire. Le bandeau dit l'état en quelques mots.
 - **Le secondaire en bas, en petit, en gris** : la ligne « En direct ».

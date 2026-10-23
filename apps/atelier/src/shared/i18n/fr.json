@@ -1387,7 +1387,8 @@
       "count_one": "{{count}} ticket",
       "count_other": "{{count}} tickets",
       "short": { "waiting": "{{count}} t'attend", "running": "{{count}} en cours", "upcoming": "{{count}} à venir", "shipped": "{{count}} livré(s)" },
-      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" }
+      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" },
+      "emptyColumn": "Aucun ticket ici."
     },
     "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
