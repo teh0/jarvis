@@ -19,6 +19,9 @@ export type OgName =
   | 'application-blue' | 'counter' | 'script-text' | 'application-export' | 'home'
   | 'speaker-volume-control' | 'speaker-volume-control-mute' | 'sticky-note' | 'sticky-note--plus'
 
+/** Every icon the bureau carries, for the design system's page. */
+export const OG_NAMES = Object.keys(byName).sort() as OgName[]
+
 export function Og({ name, size = 16, className, title }: { name: OgName; size?: number; className?: string; title?: string }): React.JSX.Element {
   return <img src={byName[name]} width={size} height={size} alt={title ?? ''} title={title} draggable={false} className={cn('inline-block shrink-0 select-none', className)} />
 }
