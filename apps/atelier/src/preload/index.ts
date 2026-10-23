@@ -101,6 +101,12 @@ const atelier = {
     ipcRenderer.invoke('discussion:delete', project, session),
   /** One piece of the foundation, as text (null if not written). */
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
+  /** One discussion by its own session: its key, folder, whether it runs (a desktop window per mission). */
+  discussionSession: (
+    project: string,
+    session: string,
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' } | null> =>
+    ipcRenderer.invoke('discussion:read', project, session),
   projectSession: (
     project: string,
     kind: 'discussion' | 'setup',

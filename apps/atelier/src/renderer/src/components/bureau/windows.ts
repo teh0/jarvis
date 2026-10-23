@@ -54,7 +54,7 @@ const KEY = 'jarvis.bureau.windows'
 function load(): Win[] {
   try {
     const l = JSON.parse(localStorage.getItem(KEY) ?? '[]') as Win[]
-    return Array.isArray(l) ? l.filter((w) => w && typeof w.id === 'string' && w.place) : []
+    return Array.isArray(l) ? l.filter((w) => w && typeof w.id === 'string' && w.place).map((w) => (w.id.includes(':') && !w.id.startsWith('/') ? w : { ...w, id: `p:${w.id}` })) : []
   } catch {
     return []
   }
@@ -69,6 +69,8 @@ export function useWindows(): {
   raise: (id: string) => void
   close: (id: string) => void
   cycle: () => void
+  /** a window that becomes another thing (a new mission once its session exists): same place, new identity */
+  rename: (from: string, to: string) => void
 } {
   const [wins, setWins] = useState<Win[]>(load)
   useEffect(() => {
@@ -91,6 +93,7 @@ export function useWindows(): {
     patch,
     raise,
     close: (id) => setWins((l) => l.filter((w) => w.id !== id)),
+    rename: (from, to) => setWins((l) => (l.some((w) => w.id === to) ? l.filter((w) => w.id !== from) : l.map((w) => (w.id === from ? { ...w, id: to } : w)))),
     // The window under the active one comes up, as Ctrl+Tab does.
     cycle: () =>
       setWins((l) => {
@@ -99,4 +102,25 @@ export function useWindows(): {
         return next ? l.map((w) => (w.id === next.id ? { ...w, minimised: false, z: Math.max(10, ...l.map((x) => x.z)) + 1 } : w)) : l
       }),
   }
+}
+
+/** What a window holds, from its id: a project's messenger, a mission's conversation, or a mission being started. */
+export type Content = { kind: 'project'; project: string } | { kind: 'mission'; project: string; session: string } | { kind: 'new'; project: string; n: number }
+
+const SEP = '::'
+export const projectWindow = (project: string): string => `p:${project}`
+export const missionWindow = (project: string, session: string): string => `m:${project}${SEP}${session}`
+export const newWindow = (project: string, n: number): string => `n:${project}${SEP}${n}`
+
+export function contentOf(id: string): Content | null {
+  const kind = id.slice(0, 2)
+  const rest = id.slice(2)
+  if (kind === 'p:') return { kind: 'project', project: rest }
+  const at = rest.lastIndexOf(SEP)
+  if (at < 0) return null
+  const project = rest.slice(0, at)
+  const tail = rest.slice(at + SEP.length)
+  if (kind === 'm:') return { kind: 'mission', project, session: tail }
+  if (kind === 'n:') return { kind: 'new', project, n: Number(tail) || 0 }
+  return null
 }

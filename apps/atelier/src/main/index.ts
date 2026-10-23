@@ -974,6 +974,24 @@ app.whenReady().then(() => {
       : { ok: false, reason: tr('main.unknownProject'), url: '' },
   )
 
+  /**
+   * One discussion by its own session, whatever is on screen (Theo, 2026-10-23: the desktop, a window per mission):
+   * its key, its folder, whether it runs, in the chat or the terminal.
+   */
+  ipcMain.handle('discussion:read', (_e, project: string, session: string) => {
+    const p = declaredProjects().find((x) => x.path === project)
+    if (!p || !session) return null
+    const key = DISCUSSION_KEY(p.slug, session)
+    return {
+      key,
+      folder: DISCUSSION_FOLDER_ID(p.slug, session),
+      session: projectSessions.get(key) ?? '',
+      alive: sessions.alive().includes(key),
+      cwd: project,
+      mode: chat.isOpen(key) ? ('chat' as const) : ('terminal' as const),
+    }
+  })
+
   /** A project session: its key, its folder, and whether it runs. */
   ipcMain.handle('projectSession:read', (_e, project: string, kind: ProjectSessionKind) => {
     const p = declaredProjects().find((x) => x.path === project)

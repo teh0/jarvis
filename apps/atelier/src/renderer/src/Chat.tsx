@@ -71,7 +71,10 @@ export default function Chat({
     }
     else if (target?.session) void window.atelier.openDiscussion(path, target.session).then(done)
     else void window.atelier.startProjectSession(path, 'discussion').then(done)
-    const read = (): void => void window.atelier.projectSession(path, 'discussion').then(setD)
+    // A window for one session reads that session, whatever is on screen elsewhere; else the project's own one.
+    const own = target?.session && !target.fresh ? target.session : ''
+    const read = (): void =>
+      void (own && typeof window.atelier.discussionSession === 'function' ? window.atelier.discussionSession(path, own) : window.atelier.projectSession(path, 'discussion')).then(setD)
     read()
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)

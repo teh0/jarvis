@@ -1419,7 +1419,10 @@
     "aiTitle": "Consommation de l'IA (forfait Claude)",
     "aiReset": "repart à zéro dans {{reset}}",
     "aiLeft": "reste {{percent}} %",
-    "search": "Rechercher"
+    "search": "Rechercher",
+    "discussion": "Discussion",
+    "newMission": "Nouvelle mission - {{name}}",
+    "newMissionShort": "Nouvelle mission"
   },
   "messenger": {
     "count_one": "{{count}} mission",

@@ -4,7 +4,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, TOP, clamp, frameOf, snapAt, useWindows, type Area, type Mode } from '@/components/bureau/windows'
+import { BAR, TOP, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import {
   DropdownMenu,
@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import ProjectMessenger from './ProjectMessenger'
+import Chat from './Chat'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -48,8 +49,6 @@ export function cellsOf(m: HomeMission, statut: Statut): Cell[] {
  */
 export default function Desktop({
   projects,
-  onOpenMission,
-  onStartMission,
   onFoundation,
   onNewProject,
   onSettings,
@@ -57,8 +56,6 @@ export default function Desktop({
   onSearch,
 }: {
   projects: Project[]
-  onOpenMission: (project: string, session: string) => void
-  onStartMission: (project: string) => void
   onFoundation: (project: string) => void
   onNewProject: () => void
   onSettings: () => void
@@ -76,7 +73,7 @@ export default function Desktop({
       clearInterval(timer)
     }
   }, [])
-  const { wins, active, open: openWindow, patch, raise, close, cycle } = useWindows()
+  const { wins, active, open: openWindow, patch, raise, close, cycle, rename } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
   // The work area, measured: where windows live, between the top strip and the taskbar.
   const work = useRef<HTMLDivElement>(null)
@@ -116,7 +113,44 @@ export default function Desktop({
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
 
   // A project's messenger: one window per project, cascaded from the icons.
-  const open = (project: string): void => openWindow(project, { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
+  const open = (project: string): void => openWindow(projectWindow(project), { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
+  // A mission's conversation, beside its project's messenger (rule 3: Jarvis places it, the rest of the work area).
+  const besideMessenger = (project: string): { x: number; y: number; w: number; h: number } => {
+    const m = wins.find((w) => w.id === projectWindow(project) && !w.minimised)
+    const x = m ? Math.min(m.place.x + m.place.w + 12, area.w - 520) : 120
+    return { x, y: 0, w: Math.max(520, area.w - x - 290), h: area.h }
+  }
+  const openMission = (project: string, session: string): void => openWindow(missionWindow(project, session), besideMessenger(project))
+  const [fresh, setFresh] = useState(0)
+  const startMission = (project: string): void => {
+    const n = Date.now()
+    setFresh(n)
+    openWindow(newWindow(project, n), besideMessenger(project))
+  }
+  // A mission's title for its window and its taskbar button: as Jarvis lists it.
+  const missionOf = (session: string): HomeMission | undefined => (home?.missions ?? []).find((m) => m.session === session)
+
+  /** A window's button in the taskbar: its picture and name; it blinks while what it holds waits on you. */
+  const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
+    const c = contentOf(w.id)
+    const p = c ? projects.find((x) => x.path === c.project) : undefined
+    if (!c || !p) return null
+    const m = c.kind === 'mission' ? missionOf(c.session) : undefined
+    const waiting = c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false
+    const statut = m ? statutOf(m, isWaiting(m)) : undefined
+    return (
+      <button
+        type="button"
+        className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
+        data-on={on ? '' : undefined}
+        data-flash={waiting && !on ? '' : undefined}
+        onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
+      >
+        {m && statut ? <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={18} /> : <TitleMark light />}
+        <span className="truncate">{c.kind === 'project' ? p.name : c.kind === 'mission' ? m?.title || t('bureau.discussion') : t('bureau.newMissionShort')}</span>
+      </button>
+    )
+  }
 
   const live = (home?.missions ?? [])
     .filter((m) => m.status !== 'done')
@@ -189,7 +223,7 @@ export default function Desktop({
               key={m.id}
               type="button"
               className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-center gap-2 rounded-md border border-transparent px-1.5 py-1 text-left hover:border-white/25 hover:bg-white/10"
-              onClick={() => onOpenMission(m.project, m.session)}
+              onClick={() => openMission(m.project, m.session)}
             >
               <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={28} />
               <span className="min-w-0">
@@ -219,34 +253,53 @@ export default function Desktop({
         )}
         {area.w > 0 &&
           wins.map((w) => {
-            const p = projects.find((x) => x.path === w.id)
-            if (!p || w.minimised) return null
+            const c = contentOf(w.id)
+            const p = c ? projects.find((x) => x.path === c.project) : undefined
+            if (!c || !p || w.minimised) return null
+            const title =
+              c.kind === 'project'
+                ? t('bureau.missionsOf', { name: p.name })
+                : c.kind === 'mission'
+                  ? `${missionOf(c.session)?.title || t('bureau.discussion')} - ${p.name}`
+                  : t('bureau.newMission', { name: p.name })
             return (
               <DesktopWindow
-                  key={w.id}
-                  title={t('bureau.missionsOf', { name: p.name })}
-                  frame={frameOf(w, area)}
-                  mode={w.mode}
-                  z={w.z}
-                  active={active === w.id}
-                  onRaise={() => active !== w.id && raise(w.id)}
-                  onDragStart={(px) => {
-                    // A maximised or snapped window lets go: back to its own size, under the pointer.
-                    if (w.mode !== 'normal') patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: px - w.place.w / 2, y: 0 }, area) })
-                  }}
-                  onDrag={(px, py) => setPreview(snapAt(px, py, area))}
-                  onDragStop={(x, y, px, py) => {
-                    setPreview(null)
-                    const m = snapAt(px, py, area)
-                    patch(w.id, m ? { mode: m } : { mode: 'normal', place: clamp({ ...w.place, x, y }, area) })
-                  }}
-                  onResizeStop={(place) => patch(w.id, { place: clamp(place, area) })}
-                  onMinimise={() => patch(w.id, { minimised: true })}
-                  onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
-                  onClose={() => close(w.id)}
-                >
-                  <ProjectMessenger project={p} onOpen={(session) => onOpenMission(p.path, session)} onStart={() => onStartMission(p.path)} onFoundation={() => onFoundation(p.path)} />
-                </DesktopWindow>
+                key={w.id}
+                title={title}
+                frame={frameOf(w, area)}
+                mode={w.mode}
+                z={w.z}
+                active={active === w.id}
+                onRaise={() => active !== w.id && raise(w.id)}
+                onDragStart={(px) => {
+                  // A maximised or snapped window lets go: back to its own size, under the pointer.
+                  if (w.mode !== 'normal') patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: px - w.place.w / 2, y: 0 }, area) })
+                }}
+                onDrag={(px, py) => setPreview(snapAt(px, py, area))}
+                onDragStop={(x, y, px, py) => {
+                  setPreview(null)
+                  const m = snapAt(px, py, area)
+                  patch(w.id, m ? { mode: m } : { mode: 'normal', place: clamp({ ...w.place, x, y }, area) })
+                }}
+                onResizeStop={(place) => patch(w.id, { place: clamp(place, area) })}
+                onMinimise={() => patch(w.id, { minimised: true })}
+                onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
+                onClose={() => close(w.id)}
+              >
+                {c.kind === 'project' ? (
+                  <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => onFoundation(p.path)} />
+                ) : (
+                  <Chat
+                    projects={projects}
+                    target={c.kind === 'mission' ? { project: p.path, session: c.session, fresh: false, n: 0 } : { project: p.path, session: null, fresh: c.n === fresh, n: c.n }}
+                    // A new mission's window becomes its mission's once the session exists.
+                    onSession={(session) => {
+                      if (c.kind === 'new' && session) rename(w.id, missionWindow(p.path, session))
+                    }}
+                    onMissions={() => open(p.path)}
+                  />
+                )}
+              </DesktopWindow>
             )
           })}
       </div>
@@ -277,24 +330,7 @@ export default function Desktop({
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
-          {wins.map((w) => {
-            const p = projects.find((x) => x.path === w.id)
-            if (!p) return null
-            const on = active === w.id && !w.minimised
-            return (
-              <button
-                key={w.id}
-                type="button"
-                className="bureau-tache flex h-[26px] max-w-44 min-w-0 items-center gap-1.5 px-2 text-[12px]"
-                data-on={on ? '' : undefined}
-                data-flash={waitingIn(p.path) > 0 && !on ? '' : undefined}
-                onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
-              >
-                <TitleMark light />
-                <span className="truncate">{p.name}</span>
-              </button>
-            )
-          })}
+          {wins.map((w) => <TaskButton key={w.id} w={w} on={active === w.id && !w.minimised} />)}
         </div>
         <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
           <AiGauge />

@@ -558,8 +558,6 @@ export default function App(): React.JSX.Element {
       {page === 'home' && !settingsOpen && !creating && !settingUp && (
         <Desktop
           projects={projects ?? []}
-          onOpenMission={(p, session) => showDiscussion(p, session)}
-          onStartMission={(p) => showDiscussion(p, null, true)}
           onFoundation={(p) => {
             chooseProject(p)
             setPage('foundation')
