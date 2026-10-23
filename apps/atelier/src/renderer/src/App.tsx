@@ -558,14 +558,29 @@ export default function App(): React.JSX.Element {
       {page === 'home' && !settingsOpen && !creating && !settingUp && (
         <Desktop
           projects={projects ?? []}
-          onFoundation={(p) => {
-            chooseProject(p)
-            setPage('foundation')
-          }}
           onNewProject={() => setCreating(true)}
-          onSettings={() => setSettingsOpen(true)}
-          onSystem={() => setPage('system')}
           onSearch={() => setPalette(true)}
+          renderApp={(app, p, close) =>
+            app === 'settings' ? (
+              <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
+            ) : app === 'system' ? (
+              <System />
+            ) : p ? (
+              <PageContainer>
+                <ProjectPage
+                  key={`${p.path}:${app}`}
+                  project={p}
+                  section={app}
+                  link={repoLinks.get(p.slug)}
+                  remove={() => {
+                    close()
+                    setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
+                    window.atelier.remove(p.path)
+                  }}
+                />
+              </PageContainer>
+            ) : null
+          }
         />
       )}
 

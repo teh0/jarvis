@@ -1422,7 +1422,8 @@
     "search": "Rechercher",
     "discussion": "Discussion",
     "newMission": "Nouvelle mission - {{name}}",
-    "newMissionShort": "Nouvelle mission"
+    "newMissionShort": "Nouvelle mission",
+    "app": { "settings": "Réglages", "system": "Système", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
   },
   "messenger": {
     "count_one": "{{count}} mission",

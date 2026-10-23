@@ -4,7 +4,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, TOP, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, TOP, appWindow, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import {
   DropdownMenu,
@@ -49,18 +49,15 @@ export function cellsOf(m: HomeMission, statut: Statut): Cell[] {
  */
 export default function Desktop({
   projects,
-  onFoundation,
   onNewProject,
-  onSettings,
-  onSystem,
   onSearch,
+  renderApp,
 }: {
   projects: Project[]
-  onFoundation: (project: string) => void
   onNewProject: () => void
-  onSettings: () => void
-  onSystem: () => void
   onSearch: () => void
+  /** one of Jarvis's screens, drawn in an application window: settings, design system, a project's page */
+  renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
 }): React.JSX.Element {
   const [home, setHome] = useState<HomeData | null>(null)
   useEffect(() => {
@@ -127,6 +124,9 @@ export default function Desktop({
     setFresh(n)
     openWindow(newWindow(project, n), besideMessenger(project))
   }
+  // One of Jarvis's screens as an application window, centred in the work area.
+  const openApp = (app: AppId, project = ''): void =>
+    openWindow(appWindow(app, project), { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) })
   // A mission's title for its window and its taskbar button: as Jarvis lists it.
   const missionOf = (session: string): HomeMission | undefined => (home?.missions ?? []).find((m) => m.session === session)
 
@@ -134,6 +134,18 @@ export default function Desktop({
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
     const c = contentOf(w.id)
     const p = c ? projects.find((x) => x.path === c.project) : undefined
+    if (c?.kind === 'app')
+      return (
+        <button
+          type="button"
+          className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
+          data-on={on ? '' : undefined}
+          onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
+        >
+          <TitleMark light />
+          <span className="truncate">{t(`bureau.app.${c.app}`)}{p ? ` - ${p.name}` : ''}</span>
+        </button>
+      )
     if (!c || !p) return null
     const m = c.kind === 'mission' ? missionOf(c.session) : undefined
     const waiting = c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false
@@ -255,13 +267,20 @@ export default function Desktop({
           wins.map((w) => {
             const c = contentOf(w.id)
             const p = c ? projects.find((x) => x.path === c.project) : undefined
-            if (!c || !p || w.minimised) return null
+            // An app window may belong to no project (the settings, the design system).
+            if (!c || w.minimised || (!p && !(c.kind === 'app' && !c.project))) return null
+            if (!p && c.kind !== 'app') return null
+            const name = p?.name ?? ''
             const title =
-              c.kind === 'project'
-                ? t('bureau.missionsOf', { name: p.name })
-                : c.kind === 'mission'
-                  ? `${missionOf(c.session)?.title || t('bureau.discussion')} - ${p.name}`
-                  : t('bureau.newMission', { name: p.name })
+              c.kind === 'app'
+                ? name
+                  ? `${t(`bureau.app.${c.app}`)} - ${name}`
+                  : t(`bureau.app.${c.app}`)
+                : c.kind === 'project'
+                  ? t('bureau.missionsOf', { name })
+                  : c.kind === 'mission'
+                    ? `${missionOf(c.session)?.title || t('bureau.discussion')} - ${name}`
+                    : t('bureau.newMission', { name })
             return (
               <DesktopWindow
                 key={w.id}
@@ -286,8 +305,10 @@ export default function Desktop({
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
                 onClose={() => close(w.id)}
               >
-                {c.kind === 'project' ? (
-                  <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => onFoundation(p.path)} />
+                {c.kind === 'app' ? (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(c.app, p, () => close(w.id))}</div>
+                ) : !p ? null : c.kind === 'project' ? (
+                  <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
                 ) : (
                   <Chat
                     projects={projects}
@@ -325,8 +346,8 @@ export default function Desktop({
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onNewProject}>＋ {t('bureau.addProject')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onSystem}>◧ {t('bureau.system')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={onSettings}>⚙ {t('bureau.settings')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openApp('system')}>◧ {t('bureau.app.system')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openApp('settings')}>⚙ {t('bureau.app.settings')}</DropdownMenuItem>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>

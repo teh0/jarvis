@@ -105,12 +105,19 @@ export function useWindows(): {
 }
 
 /** What a window holds, from its id: a project's messenger, a mission's conversation, or a mission being started. */
-export type Content = { kind: 'project'; project: string } | { kind: 'mission'; project: string; session: string } | { kind: 'new'; project: string; n: number }
+/** A screen of Jarvis opened as an application window: its settings, its design system, one of a project's pages. */
+export type AppId = 'settings' | 'system' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
+export type Content =
+  | { kind: 'project'; project: string }
+  | { kind: 'mission'; project: string; session: string }
+  | { kind: 'new'; project: string; n: number }
+  | { kind: 'app'; app: AppId; project: string }
 
 const SEP = '::'
 export const projectWindow = (project: string): string => `p:${project}`
 export const missionWindow = (project: string, session: string): string => `m:${project}${SEP}${session}`
 export const newWindow = (project: string, n: number): string => `n:${project}${SEP}${n}`
+export const appWindow = (app: AppId, project = ''): string => `a:${app}${SEP}${project}`
 
 export function contentOf(id: string): Content | null {
   const kind = id.slice(0, 2)
@@ -122,5 +129,6 @@ export function contentOf(id: string): Content | null {
   const tail = rest.slice(at + SEP.length)
   if (kind === 'm:') return { kind: 'mission', project, session: tail }
   if (kind === 'n:') return { kind: 'new', project, n: Number(tail) || 0 }
+  if (kind === 'a:') return { kind: 'app', app: project as AppId, project: tail }
   return null
 }
