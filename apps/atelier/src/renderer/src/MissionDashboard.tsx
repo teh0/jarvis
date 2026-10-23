@@ -692,7 +692,19 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
   const runs = m.runs
     .filter((r) => !r.parent && (!ticket || r.ticket === ticket))
     .sort((a, b) => Number(!b.ended_at) - Number(!a.ended_at) || b.started_at.localeCompare(a.started_at))
-  const brain = ticket ? [] : events.filter((e) => !e.call && (!e.session || e.session === m.session) && e.kind !== 'read').slice(-6).reverse()
+  // A command arrives at its start and at its end: its line is its last word.
+  const brainAll: TrailEvent[] = []
+  const seen = new Map<string, number>()
+  for (const e of events) {
+    if (ticket || e.call || (e.session && e.session !== m.session) || e.kind === 'read') continue
+    const k = e.kind === 'command' && e.id ? seen.get(e.id) : undefined
+    if (k !== undefined) brainAll[k] = { ...brainAll[k], ...e, at: brainAll[k].at }
+    else {
+      if (e.kind === 'command' && e.id) seen.set(e.id, brainAll.length)
+      brainAll.push(e)
+    }
+  }
+  const brain = brainAll.slice(-6).reverse()
   if (runs.length === 0 && brain.length === 0) return <PaneEmpty icon="user" text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
   return (
     <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto bg-white px-2.5 py-2">
