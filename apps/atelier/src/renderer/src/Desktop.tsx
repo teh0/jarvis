@@ -14,7 +14,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -790,23 +789,67 @@ export default function Desktop({
               jarvis
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="start" className="light w-64 rounded-md p-0 font-[var(--bureau-ui)]">
-            <DropdownMenuLabel className="rounded-t-md bg-[linear-gradient(#5aa0f0,#1f5fc8)] px-3 py-2.5 text-[14px] font-bold text-white">{t('bureau.menuTitle')}</DropdownMenuLabel>
-            <div className="p-1">
-              {projects.map((p) => (
-                <DropdownMenuItem key={p.path} onSelect={() => open(p.path)}>
-                  <Og name="folder" /> {p.name}
-                  {waitingIn(p.path) > 0 && <span className="ml-auto text-[11px] text-[var(--bureau-attention)]">{t('bureau.waitingCount', { count: waitingIn(p.path) })}</span>}
+          {/* XP's start menu (langage.md, « Le bureau »): a blue band with Jarvis's picture; on the white, the projects
+              and the missions under way, what waits on you first; on the pale blue, the tools; at the bottom, the
+              shortcuts to learn. */}
+          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu light w-[480px] overflow-hidden rounded-t-[8px] rounded-b-none border-[#1f5fc8] p-0 font-[var(--bureau-ui)]">
+            <div className="flex items-center gap-2.5 bg-[linear-gradient(#5aa0f0,#1f5fc8_60%,#1a52b5)] px-3 py-2.5 text-white">
+              <MissionPicture logo statut="disponible" size={40} />
+              <span className="flex flex-col">
+                <b className="text-[15px] font-bold [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">Jarvis</b>
+                <span className="text-[11.5px] opacity-85">{t('bureau.menuTitle')}</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-[1fr_190px] border-t-2 border-[#f0a21b]">
+              <div className="flex flex-col bg-white p-1.5">
+                {projects.map((p) => (
+                  <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
+                    <ProjectBadge project={p.path} name={p.name} size={28} inline />
+                    <span className="flex min-w-0 flex-col">
+                      <b className="truncate text-[12.5px] font-semibold">{p.name}</b>
+                      <span className={cn('truncate text-[11px]', waitingIn(p.path) > 0 ? 'text-[var(--bureau-attention)]' : 'opacity-70')}>
+                        {waitingIn(p.path) > 0 ? t('bureau.waitingCount', { count: waitingIn(p.path) }) : t('bureau.missionCount', { count: (home?.missions ?? []).filter((m) => m.project === p.path && m.status !== 'done').length })}
+                      </span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+                {live.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[#1f4f8f]">{t('bureau.gadget')}</span>
+                    {live.slice(0, 5).map(({ m, waiting }) => (
+                      <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
+                        <MissionPicture statut={statutOf(m, waiting)} cells={cellsOf(m, statutOf(m, waiting))} size={20} />
+                        <span className="min-w-0 truncate text-[12px]">{m.title || t('bureau.discussion')}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
+              </div>
+              <div className="flex flex-col border-l border-[#95bdee] bg-[#d3e5fa] p-1.5 text-[#0b2a6b]">
+                {(
+                  [
+                    ['globe', 'browser', () => openPage('')],
+                    ['mobile-phone', 'device', () => showDevice()],
+                    ['system-monitor', 'tasks', () => openTasks()],
+                    ['palette', 'system', () => openApp('system')],
+                    ['gear', 'settings', () => openApp('settings')],
+                  ] as const
+                ).map(([icon, app, run]) => (
+                  <DropdownMenuItem key={app} onSelect={run} className="gap-2 py-1.5 font-semibold">
+                    <Og name={icon} size={20} />
+                    <span className="text-[12px]">{t(`bureau.app.${app}`)}</span>
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator className="bg-[#95bdee]" />
+                <DropdownMenuItem onSelect={onNewProject} className="gap-2 py-1.5">
+                  <Og name="folder--plus" size={20} />
+                  <span className="text-[12px]">{t('bureau.addProject')}</span>
                 </DropdownMenuItem>
-              ))}
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onNewProject}><Og name="folder--plus" /> {t('bureau.addProject')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openPage('')}><Og name="globe" /> {t('bureau.app.browser')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => showDevice()}><Og name="mobile-phone" /> {t('bureau.app.device')}</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => openTasks()}><Og name="system-monitor" /> {t('bureau.app.tasks')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openApp('system')}><Og name="palette" /> {t('bureau.app.system')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openApp('settings')}><Og name="gear" /> {t('bureau.app.settings')}</DropdownMenuItem>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-[linear-gradient(#3d84e8,#1f5fc8)] px-3 py-1.5 text-[11px] text-white/90">
+              <span>{t('bureau.menuKeys')}</span>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
