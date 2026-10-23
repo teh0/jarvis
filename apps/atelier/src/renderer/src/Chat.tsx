@@ -285,7 +285,7 @@ export default function Chat({
       {/* In a desktop window, a mission's top is Messenger's scene (MissionBand); elsewhere, the object header. */}
       {framed && mission && d && (
         <div className="@container">
-          <MissionBand mission={mission} projectName={project.name} asking={!!pendingAsk} />
+          <MissionBand mission={mission} projectName={project.name} project={project.path} asking={!!pendingAsk} />
         </div>
       )}
       {framed && !mission && (

@@ -4,7 +4,8 @@ import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Og, type OgName } from './og'
 import { Button } from '@/components/ui/button'
-import { MissionPicture, type Cell, type Statut } from './missionPicture'
+import { MissionPicture, type Statut } from './missionPicture'
+import { MissionIcon } from './missionIcon'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
 export function missionStatut(m: MissionView, asking: boolean): Statut {
@@ -37,18 +38,20 @@ function personalMessage(m: MissionView, statut: Statut, projectName: string): s
 export function MissionBand({
   mission: m,
   projectName,
+  project,
   asking,
 }: {
   mission: MissionView
   projectName: string
+  /** the project's folder: its logo is the mission's picture (Theo, 2026-10-24: « le carré, c'est assez abstrait ») */
+  project: string
   asking: boolean
 }): React.JSX.Element {
   const statut = missionStatut(m, asking)
   const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  const cells: Cell[] = kept.map((x) => (x.status === 'shipped' ? 'livre' : x.status === 'running' ? 'actif' : x.status === 'waiting' ? 'attention' : 'avenir'))
   return (
     <div className="bureau-bandeau grid shrink-0 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
-      <MissionPicture statut={statut} cells={cells} size={48} />
+      <MissionIcon project={project} name={projectName} statut={statut} size={44} />
       <span className="min-w-0">
         <span className="flex min-w-0 items-baseline gap-1.5">
           <b className="truncate text-[14px] font-semibold">{m.title || t('mission.untitled')}</b>

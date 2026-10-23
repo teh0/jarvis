@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { TicketRow } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { groupOf, nowOf, type Group, type Mission } from './Missions'
 import { Inline } from './AskView'
-import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
+import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
+import { MissionIcon } from '@/components/bureau/missionIcon'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,12 +14,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 const GROUPS: Group[] = ['waiting', 'working', 'discussion', 'done']
 const STATUT: Record<Group, Statut> = { waiting: 'attention', working: 'actif', discussion: 'disponible', done: 'termine' }
 
-/** A mission's track for its picture, ticket by ticket. */
-function cellsOf(tickets: TicketRow[]): Cell[] {
-  return tickets
-    .filter((x) => x.status !== 'dropped')
-    .map((x): Cell => (x.status === 'shipped' ? 'livre' : x.status === 'running' ? 'actif' : x.status === 'waiting' ? 'attention' : 'avenir'))
-}
 
 /**
  * A project's messenger window (langage.md, « Le bureau »; Theo, 2026-10-23: « l'intérieur de la fenêtre d'un projet en
@@ -112,7 +106,7 @@ export default function ProjectMessenger({
                     onClick={() => onOpen(m.session)}
                     className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-[3px] border border-transparent py-[3px] pr-2.5 pl-6 text-left hover:border-[#cfe1f4] hover:bg-[var(--bureau-survol)] focus-visible:border-[#a8c9ee] focus-visible:bg-[var(--bureau-selection)] focus-visible:outline-none"
                   >
-                    <MissionPicture statut={STATUT[g]} cells={cellsOf(m.tickets)} size={32} />
+                    <MissionIcon project={project.path} name={project.name} statut={STATUT[g]} size={32} />
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-baseline gap-1">
                         <b className="truncate font-semibold">{m.title || t('mission.untitled')}</b>

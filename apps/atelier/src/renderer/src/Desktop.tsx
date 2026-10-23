@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
+import { MissionIcon } from '@/components/bureau/missionIcon'
 import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { StickyNote, useStickies } from '@/components/bureau/stickies'
@@ -345,12 +346,9 @@ export default function Desktop({
     const m = c?.kind === 'mission' ? missionOf(c.session) : undefined
     const p = c ? projects.find((x) => x.path === c.project) : undefined
     const statut = m ? statutOf(m, isWaiting(m)) : undefined
-    const base =
-      m && statut ? (
-        <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={size + 2} />
-      ) : (
-        <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'ticket' ? 'ticket' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
-      )
+    // A mission is its project's logo with its state in the corner (Theo, 2026-10-24: « le carré, c'est assez abstrait »).
+    if (m && statut && p) return <MissionIcon project={p.path} name={p.name} statut={statut} size={size} />
+    const base = <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'ticket' ? 'ticket' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
     if (!p || c?.kind === 'project') return base
     return (
       <span className="relative inline-flex shrink-0 pr-1 pb-1">
@@ -377,7 +375,7 @@ export default function Desktop({
           <span className="truncate">{title}</span>
         </span>
         <span className="flex items-center gap-2.5 px-3 py-3">
-          {m && statut ? <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={40} /> : <MissionPicture logo size={40} statut="termine" />}
+          {m && statut ? <MissionIcon project={m.project} name={m.projectName} statut={statut} size={40} /> : <MissionPicture logo size={40} statut="termine" />}
           <span className="min-w-0 truncate text-[12px] text-[var(--bureau-encre-douce)]">{sub}</span>
         </span>
       </button>
@@ -449,7 +447,7 @@ export default function Desktop({
           <>
             {missions.map((m) => (
               <ContextMenuItem key={m.id} onSelect={() => openMission(p.path, m.session)}>
-                <MissionPicture statut={statutOf(m, isWaiting(m))} cells={cellsOf(m, statutOf(m, isWaiting(m)))} size={16} />
+                <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, isWaiting(m))} size={16} />
                 <span className="truncate">{m.title || t('bureau.discussion')}</span>
               </ContextMenuItem>
             ))}
@@ -585,7 +583,7 @@ export default function Desktop({
               className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-center gap-2 rounded-md border border-transparent px-1.5 py-1 text-left hover:border-white/25 hover:bg-white/10"
               onClick={() => openMission(m.project, m.session)}
             >
-              <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={28} />
+              <MissionIcon project={m.project} name={m.projectName} statut={statut} size={28} />
               <span className="min-w-0">
                 <b className="block truncate text-[11.5px] font-semibold">{m.title || t('mission.untitled')}</b>
                 <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'text-[#ffd98a]' : 'opacity-85')}>
@@ -824,7 +822,7 @@ export default function Desktop({
                     <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[#1f4f8f]">{t('bureau.gadget')}</span>
                     {live.slice(0, 5).map(({ m, waiting }) => (
                       <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
-                        <MissionPicture statut={statutOf(m, waiting)} cells={cellsOf(m, statutOf(m, waiting))} size={20} />
+                        <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, waiting)} size={20} />
                         <span className="min-w-0 truncate text-[12px]">{m.title || t('bureau.discussion')}</span>
                       </DropdownMenuItem>
                     ))}
@@ -1054,7 +1052,7 @@ function MsnToast({ title, line, m, onOpen, onClose }: { title: string; line: st
         </button>
       </div>
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[linear-gradient(#ffffff,#eaf3fd)] p-2.5 text-left">
-        <MissionPicture statut="attention" cells={m ? cellsOf(m, 'attention') : ['attention']} size={36} />
+        {m ? <MissionIcon project={m.project} name={m.projectName} statut="attention" size={36} /> : <MissionPicture statut="attention" cells={['attention']} size={36} />}
         <span className="min-w-0">
           <b className="block truncate font-semibold">{title}</b>
           <span className="line-clamp-2 text-[var(--bureau-encre-douce)]">{line}</span>
