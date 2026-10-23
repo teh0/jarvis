@@ -217,5 +217,9 @@ export const desktopSurface: {
     showDevice: (url: string, project?: string) => void
     /** a mission's ticket, in a window of its own */
     openTicket: (project: string, session: string, ticket: string, label: string) => void
+    openProject: (project: string) => void
+    openMission: (project: string, session: string) => void
+    startMission: (project: string) => void
+    openApp: (app: AppId, project?: string) => void
   }
 } = { current: null }

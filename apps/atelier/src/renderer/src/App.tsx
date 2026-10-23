@@ -603,6 +603,7 @@ export default function App(): React.JSX.Element {
         onClose={() => setPalette(false)}
         onNewProject={() => setCreating(true)}
         onSettings={() => setSettingsOpen(true)}
+        projects={projects ?? []}
       />
 
 

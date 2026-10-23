@@ -808,9 +808,10 @@
     "question": "La question, dans la scène"
   },
   "palette": {
-    "title": "Palette de commandes",
-    "description": "Aller à un ticket ou lancer une commande",
-    "placeholder": "Aller à un ticket, lancer une commande…",
+    "apps": "Applications",
+    "title": "Rechercher dans Jarvis",
+    "description": "Ouvrir un projet, une mission, une application, ou lancer une commande",
+    "placeholder": "Un projet, une mission, une application…",
     "noResults": "Aucun résultat",
     "commands": "Commandes",
     "openSettings": "Ouvrir les réglages",

@@ -282,18 +282,6 @@ export default function Desktop({
     const k = wins.filter((w) => w.id.startsWith('t:')).length
     openWindow(id, { x: Math.max(0, area.w - 700) - k * 26, y: 24 + k * 26, w: 660, h: Math.max(420, area.h - 80) })
   }
-  const surface = useRef({ openPage, showDevice, openTicket })
-  surface.current = { openPage, showDevice, openTicket }
-  useEffect(() => {
-    desktopSurface.current = {
-      openUrl: (u, project) => surface.current.openPage(u, project),
-      showDevice: (u) => surface.current.showDevice(u),
-      openTicket: (project, session, ticket, label) => surface.current.openTicket(project, session, ticket, label),
-    }
-    return () => {
-      desktopSurface.current = null
-    }
-  }, [])
   const hostOf = (u: string): string => {
     try {
       return new URL(u).host
@@ -304,6 +292,23 @@ export default function Desktop({
   const pageTitle = (id: string): string => pages[id]?.title || (pages[id]?.url ? hostOf(pages[id].url) : t('bureau.app.browser'))
   // The task manager: a smaller window, top right of the work area. Also ⌘⇧Échap, as Windows' Ctrl+Shift+Esc.
   const openTasks = (): void => openWindow(appWindow('tasks'), { x: Math.max(0, area.w - 640), y: 12, w: 600, h: 460 })
+  // The desktop's gestures, for what lives outside it: a session's page, a link, the search.
+  const surface = useRef({ openPage, showDevice, openTicket, open, openMission, startMission, openApp, openTasks })
+  surface.current = { openPage, showDevice, openTicket, open, openMission, startMission, openApp, openTasks }
+  useEffect(() => {
+    desktopSurface.current = {
+      openUrl: (u, project) => surface.current.openPage(u, project),
+      showDevice: (u) => surface.current.showDevice(u),
+      openTicket: (project, session, ticket, label) => surface.current.openTicket(project, session, ticket, label),
+      openProject: (project) => surface.current.open(project),
+      openMission: (project, session) => surface.current.openMission(project, session),
+      startMission: (project) => surface.current.startMission(project),
+      openApp: (app, project) => (app === 'tasks' ? surface.current.openTasks() : surface.current.openApp(app, project)),
+    }
+    return () => {
+      desktopSurface.current = null
+    }
+  }, [])
   // « Réorganiser en cascade »: every window of the desktop back to its size, stepped from the top left.
   const cascade = (): void =>
     wins
