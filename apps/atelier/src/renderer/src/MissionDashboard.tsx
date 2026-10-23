@@ -305,7 +305,7 @@ export function MissionDashboard({
   )
 }
 
-export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
+export type PeekTab = 'ticket' | 'live' | 'plan' | 'demo' | 'release'
 
 /**
  * A ticket opened from the board, in a window that slides in from the right over the page — Notion's
@@ -398,7 +398,13 @@ export function TicketSheet({
   tab,
   onTab,
   tools,
+  events,
+  band = true,
 }: {
+  /** the trail: given, an « En direct » tab shows this ticket's work as it happens */
+  events?: TrailEvent[]
+  /** its own band on top; without, a host draws the title (the mission's explorer draws it in its address) */
+  band?: boolean
   mission: MissionView
   ticket: TicketRow
   ctx: Ctx
@@ -410,6 +416,7 @@ export function TicketSheet({
 }): React.JSX.Element {
   const tabs: { id: PeekTab; name: string; icon: OgName }[] = [
     { id: 'ticket', name: t('mission.peek.ticket'), icon: 'ticket' },
+    ...(events ? [{ id: 'live' as const, name: t('mission.peek.live'), icon: 'terminal' as const }] : []),
     { id: 'plan', name: t('mission.peek.plan'), icon: 'script-text' },
     { id: 'demo', name: t('mission.peek.demo'), icon: 'traffic-light' },
     { id: 'release', name: t('mission.peek.release'), icon: 'rocket' },
@@ -417,13 +424,15 @@ export function TicketSheet({
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre,#fff)]">
       <div className="bureau-bandeau flex shrink-0 flex-col gap-2.5 px-4 pt-3 pb-3">
-        <span className="flex items-center gap-2">
-          <Og name="ticket" size={16} />
-          <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
-          <TicketTypeLabel type={x.type} />
-          <span className="flex-1" />
-          {tools}
-        </span>
+        {band && (
+          <span className="flex items-center gap-2">
+            <Og name="ticket" size={16} />
+            <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
+            <TicketTypeLabel type={x.type} />
+            <span className="flex-1" />
+            {tools}
+          </span>
+        )}
         <h2 className="text-[17px] leading-tight font-semibold text-[var(--bureau-encre)]">{x.title}</h2>
         <Steps ticket={x} />
         {x.status === 'waiting' && (
@@ -444,6 +453,11 @@ export function TicketSheet({
       </nav>
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
+        {tab === 'live' && events && (
+          <div className="flex h-full min-h-0 flex-col">
+            <MissionFeed mission={m} events={events} cwd={ctx.cwd} ticket={x.id} />
+          </div>
+        )}
         {tab === 'plan' &&
           (x.plan?.trim() ? (
             <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
@@ -541,7 +555,10 @@ export function MissionFeed({
   focus = null,
   working = false,
   asking = false,
+  ticket,
 }: {
+  /** one ticket's work only: its agents and theirs */
+  ticket?: string
   mission: MissionView
   events: TrailEvent[]
   cwd: string
@@ -566,6 +583,7 @@ export function MissionFeed({
     return out
   }
   const kept = only && only !== 'brain' ? family(only) : null
+  const ofTicket = ticket ? new Set(m.runs.filter((r) => !r.parent && r.ticket === ticket).flatMap((r) => [...family(r.id)])) : null
   // A command arrives twice, at its start and at its end: its line is its last word.
   const lines: TrailEvent[] = []
   const byId = new Map<string, number>()
@@ -573,6 +591,7 @@ export function MissionFeed({
     if (e.session && e.session !== m.session) continue
     if (e.kind === 'read') continue
     if (only === 'brain' ? !!e.call : kept && !kept.has(e.call)) continue
+    if (ofTicket && !ofTicket.has(e.call)) continue
     if (e.kind === 'command' && e.id) {
       const k = byId.get(e.id)
       if (k !== undefined) {
@@ -595,7 +614,7 @@ export function MissionFeed({
   const newestFirst = [...lines].reverse()
   const [open, setOpen] = useState<string | null>(null)
   const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
-  const top = m.runs.filter((r) => !r.parent)
+  const top = m.runs.filter((r) => !r.parent && (!ticket || r.ticket === ticket))
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* The agents, one chip each — those at work pulse —: a click follows one (« En direct » folded in here). */}
@@ -611,7 +630,7 @@ export function MissionFeed({
             }}
           >
           <Chip on={!only} onClick={() => setOnly('')} label={t('mission.feedAll')} />
-          <Chip on={only === 'brain'} onClick={() => setOnly('brain')} label={`${t('mission.brain')} · ${asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')}`} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />
+          {!ticket && <Chip on={only === 'brain'} onClick={() => setOnly('brain')} label={`${t('mission.brain')} · ${asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')}`} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />}
           {top.map((r) => (
             <Chip
               key={r.id}
@@ -982,7 +1001,7 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4">
               {/* The ticket first (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »):
                   its text, then its steps one line each — an agent's work is watched in the Flux, not here. */}
-              {x.body?.trim() && <Prose text={x.body} />}
+              {x.body?.trim() && <TicketBody body={x.body} done={x.status === 'shipped'} />}
               {(active.length > 0 || done.length > 0) && (
                 <section className="flex flex-col gap-1">
                   <span className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.stepsDone')}</span>
@@ -1005,6 +1024,72 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
                 </section>
               )}
             </div>
+    </div>
+  )
+}
+
+/** A ticket's sections, by their heading: their icon, and whether they open by themselves. */
+const SECTIONS: { match: RegExp; icon: OgName; open: boolean; checks?: boolean }[] = [
+  { match: /besoin|symptôme|problème/i, icon: 'information', open: true },
+  { match: /fini quand|critère|terminé quand/i, icon: 'tick', open: true, checks: true },
+  { match: /ouvert|question/i, icon: 'exclamation', open: true },
+  { match: /décidé|décision/i, icon: 'flag-green', open: false },
+  { match: /trouvé|contexte|technique/i, icon: 'magnifier', open: false },
+]
+
+/**
+ * A ticket's text as the Explorer's task pane (langage.md, « Le bureau »): each `##` section a group with its icon, its
+ * box to fold it — what to build and when it's done open, what was found and decided folded, a click away —; « Fini
+ * quand » as a list to tick, ticked whole once the ticket is shipped.
+ */
+function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.Element {
+  const parts = body.split(/^##\s+/m)
+  const intro = parts[0].trim()
+  const sections = parts.slice(1).map((p) => {
+    const nl = p.indexOf('\n')
+    const title = (nl < 0 ? p : p.slice(0, nl)).trim()
+    const md = nl < 0 ? '' : p.slice(nl + 1).trim()
+    return { title, md, kind: SECTIONS.find((k) => k.match.test(title)) }
+  })
+  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.map((x) => [x.title, x.kind?.open ?? true])))
+  if (sections.length === 0) return <Prose text={body} />
+  return (
+    <div className="flex flex-col gap-2.5">
+      {intro && <Prose text={intro} />}
+      {sections.map((x) => {
+        const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
+        const isOpen = open[x.title] ?? true
+        return (
+          <section key={x.title} className="overflow-hidden rounded-[3px] border border-[#c3d8ee]">
+            <button type="button" onClick={() => setOpen((o) => ({ ...o, [x.title]: !isOpen }))} className="bureau-groupe flex h-7 w-full items-center gap-2 px-2 text-left text-[12.5px] font-semibold">
+              <span className="bureau-plus" aria-hidden>{isOpen ? '−' : '+'}</span>
+              <Og name={x.kind?.icon ?? 'document-text'} size={14} />
+              {x.title}
+              {items.length > 0 && <span className="ml-auto font-normal text-[var(--bureau-encre-pale)]">{done ? items.length : 0}/{items.length}</span>}
+            </button>
+            {isOpen && (
+              <div className="bg-white px-3 py-2.5">
+                {items.length > 0 ? (
+                  <ul className="flex flex-col gap-1.5">
+                    {items.map((it, k) => (
+                      <li key={k} className="flex items-start gap-2 text-[13px] leading-snug">
+                        <span className="bureau-choix mt-[2px] grid size-[14px] shrink-0 place-items-center rounded-[2px]">
+                          {done && <span className="text-[10px] leading-none font-bold text-[#21a121]">✓</span>}
+                        </span>
+                        <span className={cn(done && 'text-[var(--bureau-encre-douce)]')}>
+                          <Inline text={it} />
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <Prose text={x.md} className="text-[13px]" />
+                )}
+              </div>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }

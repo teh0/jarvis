@@ -167,16 +167,19 @@ Les applications du bureau, chacune une fenêtre :
 - **La fenêtre d'un projet** : Messenger, ses missions comme des contacts, groupées (t'attend, au
   travail, en discussion, finies).
 - **La fenêtre d'une mission** : une fenêtre de conversation Messenger 2009. En haut la scène (son
-  image, son nom, son état en mots, son message perso : ce qu'elle fait) ; dessous une **barre
-  d'activités** (Tickets, Livraisons, Note, Flux, Fichiers) : chacune s'allume seule, celles
-  allumées s'empilent à côté de la conversation, chacune son en-tête de groupe et sa croix ; par
-  défaut les tickets, le flux et les fichiers, pour voir les agents et les fichiers en direct
-  (Theo : « on a perdu la vue des agents en live »). Un point dit ce qui bouge.
+  image, son nom, son état en mots, son message perso : ce qu'elle fait). À gauche la conversation ;
+  à droite **l'Explorateur de la mission** : une vue à la fois, jamais de panneaux emboîtés (Theo :
+  « je n'aime pas les multi-fenêtres qui s'emboîtent »). Sa barre : précédent et suivant (⌘[ ⌘]),
+  l'adresse (« mission › LAR-6 »), chaque partie un lien ; les vues à un clic (tickets, flux,
+  fichiers, livraisons, note). L'accueil : le brief en pense-bête, puis les tickets ; un ticket
+  s'ouvre à sa place. En bas, **le volet de détails** dit toujours ce qui tourne (l'agent, ce qu'il
+  fait, depuis quand, le dernier fichier modifié) : le direct ne quitte jamais l'écran.
+- **La page d'un ticket** : son titre, ses six étapes en barre d'assistant, des onglets en relief
+  (Ticket, En direct — le travail de ce ticket seul —, Plan, Démo, Livraison). Son texte en groupes
+  repliables avec leur icône : le besoin, l'ouvert et « Fini quand » ouverts, le décidé et le trouvé
+  repliés ; « Fini quand » en cases à cocher, cochées une fois le ticket livré.
 - **Une discussion** s'ouvre sur la scène de Jarvis (son image, « Jarvis (Disponible) », son message
   perso), « En faire une mission » en bouton gel quand c'est le moment.
-- **Un ticket** s'ouvre dans sa propre fenêtre, en feuille de propriétés : son type, son titre, ses
-  six étapes en barre d'assistant (vert fait, bleu en cours, ambre t'attend), des onglets en relief
-  (Ticket, Plan, Démo, Livraison).
 - **La recherche** (⌘K) : celle du menu Démarrer de Windows 7 — projets, missions en cours,
   applications, commandes ; Entrée ouvre dans sa fenêtre.
 - **Les réglages** : le Panneau de configuration de XP — le volet de tâches bleu, chaque groupe dans

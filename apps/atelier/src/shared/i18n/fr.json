@@ -1374,12 +1374,20 @@
     "splitBottom": "Scinder en bas",
     "join": "Tout regrouper",
     "conversation": "Conversation",
+    "address": "Adresse dans la mission",
+    "readBrief": "Lire le brief",
+    "details": {
+      "quiet": "Rien ne tourne · dernier mouvement à {{at}}",
+      "nothing": "Rien ne tourne pour l'instant : le travail des agents s'affichera ici.",
+      "lastFile": "Dernier fichier modifié : {{file}} à {{at}}"
+    },
     "peek": {
       "ticket": "Ticket",
       "plan": "Plan",
       "demo": "Démo",
       "release": "Livraison",
       "noPlan": "Pas encore de plan : il s'écrit à l'étape plan.",
+      "live": "En direct",
       "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo.",
       "noRelease": "Pas encore livré."
     },

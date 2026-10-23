@@ -97,3 +97,14 @@ export function gitMoves(git: { dirty: number; ahead: number; behind: number }):
     .filter(Boolean)
     .join(' · ')
 }
+
+/** A line of Markdown read as words: emphasis, code and links dropped, their text kept (a summary on one line). */
+export function plainText(md: string): string {
+  return md
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(\*|_)(.+?)\1/g, '$2')
+    .replace(/`([^`]*)`/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

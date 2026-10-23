@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
-import { shortId } from '../../../../shared/format'
+import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Og, type OgName } from './og'
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ function personalMessage(m: MissionView, statut: Statut, projectName: string): s
     return `♪ ${x ? `${shortId(projectName, x.number)} · ` : ''}${run.description || run.agent}`
   }
   const first = (m.brief ?? '').split(/\n\s*\n/).find((p) => p.trim() && !/^\s*(?:[-*+]|\d+[.)]|#)/.test(p))
-  return (first ?? m.goal ?? '').replace(/\s+/g, ' ').trim()
+  return plainText(first ?? m.goal ?? '')
 }
 
 /**
