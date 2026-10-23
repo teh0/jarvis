@@ -331,7 +331,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
  */
 export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
   const setup = useSetup(project.path, revision)
-  const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, stop, done } = setup
+  const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, done } = setup
   const [details, setDetails] = useState(false)
   const [tab, setTab] = useState<'conversation' | 'changes'>('conversation')
   return (
@@ -354,7 +354,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
           onClose={onClose}
           details={
             details && (
-              <section className="flex h-[42%] min-h-[180px] shrink-0 flex-col border-t border-[#a9c1dc] bg-[#f4f8fc]" aria-label={t('assistant.details')}>
+              <section className="flex h-[55%] min-h-[220px] shrink-0 flex-col border-t border-[#a9c1dc] bg-[#f4f8fc]" aria-label={t('assistant.details')}>
                 <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-3" role="tablist">
                   {(['conversation', 'changes'] as const).map((v) => (
                     <button key={v} type="button" role="tab" aria-selected={tab === v} onClick={() => setTab(v)} className="bureau-onglet flex h-7 items-center gap-1.5 px-3 text-[12px]">
@@ -362,18 +362,6 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
                       {v === 'conversation' ? t('assistant.conversation') : t('assistant.changes', { count: changed })}
                     </button>
                   ))}
-                  <span className="flex-1" />
-                  <span className="self-center">
-                    {session.alive ? (
-                      <WizardButton className="h-6 min-w-0" onClick={stop}>
-                        {t('discussion.stop')}
-                      </WizardButton>
-                    ) : (
-                      <WizardButton className="h-6 min-w-0" onClick={start}>
-                        {t('setupView.resume')}
-                      </WizardButton>
-                    )}
-                  </span>
                 </nav>
                 <div className="min-h-0 flex-1 overflow-hidden border-t border-[#9fbbd9] bg-white">
                   {tab === 'conversation' ? (
