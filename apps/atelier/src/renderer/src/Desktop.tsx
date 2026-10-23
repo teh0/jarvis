@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import ProjectMessenger from './ProjectMessenger'
 import Chat from './Chat'
+import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -310,6 +311,7 @@ export default function Desktop({
                 ) : !p ? null : c.kind === 'project' ? (
                   <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
                 ) : (
+                  <MessengerStyle.Provider value>
                   <Chat
                     projects={projects}
                     target={c.kind === 'mission' ? { project: p.path, session: c.session, fresh: false, n: 0 } : { project: p.path, session: null, fresh: c.n === fresh, n: c.n }}
@@ -320,6 +322,7 @@ export default function Desktop({
                     onMissions={() => open(p.path)}
                     framed
                   />
+                  </MessengerStyle.Provider>
                 )}
               </DesktopWindow>
             )

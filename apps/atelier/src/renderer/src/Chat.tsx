@@ -20,6 +20,7 @@ import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
+import { MissionBand } from '@/components/bureau/missionBand'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -253,8 +254,14 @@ export default function Chat({
 
   return (
     <div className={cn('flex h-full flex-col', !shaded && 'bg-surface-travail')}>
+      {/* In a desktop window, a mission's top is Messenger's scene (MissionBand); elsewhere, the object header. */}
+      {framed && mission && d && (
+        <div className="@container">
+          <MissionBand mission={mission} projectName={project.name} asking={!!pendingAsk} fluxOpen={bottomOpen} onFlux={() => setBottomOpen((o) => !o)} />
+        </div>
+      )}
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
-      <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
+      <div className={cn('flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]', framed && mission && 'hidden')}>
         {/* Only its name (Theo, 2026-10-20: « que le nom de la conversation ») — the project is the rail's,
             a new discussion the rail's « + ». */}
         {/* A mission's page: back to the missions' grid (Theo, 2026-10-22: « une flèche pour la quitter »). */}

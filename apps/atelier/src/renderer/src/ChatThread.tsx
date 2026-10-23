@@ -46,6 +46,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
+import { TitleMark } from '@/components/bureau/window'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -226,6 +227,7 @@ export default function ChatThread({
     </>
   )
 
+  const msn = useContext(MessengerStyle)
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
   const aroundStatus = useContext(ComposerStatus)
@@ -286,7 +288,22 @@ export default function ChatThread({
             // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse
             // sur l'UX de la conversation »).
             turnsOf(s.items).map((turn) =>
-              turn.you ? (
+              msn ? (
+                turn.you && turn.you.kind === 'you' ? (
+                  <div key={turn.id} className={cn('mt-2 first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
+                    <MsnGroup who="you" at={turn.you.at}>
+                      <p className={cn('whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', turn.you.pending && 'text-foreground/50 italic')}>{turn.you.text}</p>
+                      {turn.you.images.length > 0 && <Thumbnails images={turn.you.images} />}
+                    </MsnGroup>
+                  </div>
+                ) : (
+                  <div key={turn.id} className="mt-2 first:mt-0">
+                    <MsnGroup who="jarvis">
+                      <Turn items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} />
+                    </MsnGroup>
+                  </div>
+                )
+              ) : turn.you ? (
                 <div key={turn.id} className={cn('mt-3 flex min-w-0 flex-col first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
                   <Item item={turn.you} ctx={ctx} />
                 </div>
@@ -308,9 +325,11 @@ export default function ChatThread({
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
           ))}
-          {s.busy && !ask && <Working since={busySince} />}
+          {s.busy && !ask && (msn ? null : <Working since={busySince} />)}
         </div>
       </div>
+      {msn && <MsnTyping busy={s.busy && !ask} since={busySince} />}
+      {msn && !footer && <MsnTools chatKey={chatKey} />}
       {composer(false)}
     </div>
     </AgentRegistry.Provider>
@@ -338,6 +357,34 @@ const AgentRegistry = createContext(new Map<string, () => void>())
  * cette section, plutôt que d'encombrer la discussion »). Null: everything shows here, as in a discussion.
  */
 const ShowAgent = createContext<((callId: string) => void) | null>(null)
+
+/**
+ * The conversation as Messenger drew it, in a desktop window (langage.md, « Le bureau »; Theo, 2026-10-23: « reprendre
+ * les codes du tchat à la MSN, avec un bon équilibre de la lisibilité »): everything left-aligned, no bubbles — « Tu dis : »,
+ * « Jarvis dit : » once per run of messages, the words on a reading measure; « Jarvis est en train d'écrire… »; the
+ * toolbar over the box, its Wizz asking the brain where it stands.
+ */
+export const MessengerStyle = createContext(false)
+
+/** One run of messages by one side, as Messenger grouped them: who speaks, once, then what they said. */
+function MsnGroup({ who, at, children }: { who: 'you' | 'jarvis'; at?: string; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className="group/msn flex min-w-0 flex-col gap-1">
+      <span className="flex items-center gap-1.5 text-[12px] text-[var(--bureau-encre-pale)]">
+        {who === 'jarvis' ? (
+          <TitleMark />
+        ) : (
+          <span className="grid size-3.5 place-items-center rounded-[2px] bg-[linear-gradient(#7fb6f2,#2c6fc4)] text-[8px] font-bold text-white">✎</span>
+        )}
+        <span>
+          <b className="font-semibold text-[#2a4a6e]">{who === 'jarvis' ? 'Jarvis' : t('chatView.msnYou')}</b> {who === 'jarvis' ? t('chatView.msnSays') : t('chatView.msnYouSay')}
+        </span>
+        {at && <span className="ml-auto opacity-0 transition-opacity group-hover/msn:opacity-100">{saidAt(at)}</span>}
+      </span>
+      <div className="flex min-w-0 max-w-[68ch] flex-col gap-2.5 pl-5">{children}</div>
+    </div>
+  )
+}
 
 /** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
 export const ComposerStatus = createContext<React.ReactNode>(null)
@@ -1365,6 +1412,36 @@ function Working({ since }: { since: number | null }): React.JSX.Element {
       <StateIcon state="active" muted size={12} />
       {t('chatView.working')}
       {since && <span className="font-mono">{formatDuration(Date.now() - since)}</span>}
+    </div>
+  )
+}
+
+/** « Jarvis est en train d'écrire… », under the conversation, as Messenger's status line: only while it works. */
+function MsnTyping({ busy, since }: { busy: boolean; since: number | null }): React.JSX.Element {
+  const now = useNow(busy)
+  return (
+    <div className="flex h-6 shrink-0 items-center gap-1.5 border-t border-[var(--border)] bg-[#f7fbff] px-4 text-[11.5px] text-[var(--bureau-encre-douce)] italic">
+      {busy && (
+        <>
+          <span className="size-2.5 rotate-[-20deg] rounded-[2px] bg-[linear-gradient(#ffe39a,#e8a400)]" aria-hidden />
+          {t('chatView.msnTyping')}
+          {since && <span className="font-mono not-italic">{formatDuration(Math.max(0, now - since))}</span>}
+        </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Messenger's toolbar over the box, every button doing something: the Wizz asks the brain, right now, where it
+ * stands — in two lines, what it does and what it waits for.
+ */
+function MsnTools({ chatKey }: { chatKey: string }): React.JSX.Element {
+  return (
+    <div className="flex shrink-0 items-center gap-1 border-t border-[#d3e3f3] bg-[linear-gradient(#f7fbff,#e7f0fa)] px-3 py-1">
+      <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" title={t('chatView.msnWizzTitle')} onClick={() => void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+        〰 {t('chatView.msnWizz')}
+      </Button>
     </div>
   )
 }

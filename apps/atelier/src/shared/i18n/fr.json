@@ -991,6 +991,13 @@
     }
   },
   "chatView": {
+    "msnYou": "Tu",
+    "msnYouSay": "dis :",
+    "msnSays": "dit :",
+    "msnTyping": "Jarvis est en train d'écrire…",
+    "msnWizz": "Wizz",
+    "msnWizzTitle": "Secouer Jarvis : il fait le point tout de suite",
+    "msnWizzMessage": "Wizz ! Fais le point en deux lignes : ce que tu fais en ce moment, et ce que tu attends.",
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
     "placeholderAsk": "Ou écris ici : ta réponse, une précision, une question…",
@@ -1423,6 +1430,9 @@
     "discussion": "Discussion",
     "newMission": "Nouvelle mission - {{name}}",
     "newMissionShort": "Nouvelle mission",
+    "shipped": "{{shipped}}/{{total}} tickets livrés",
+    "fluxShow": "Voir le flux",
+    "fluxHide": "Masquer le flux",
     "app": { "settings": "Réglages", "system": "Système", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
   },
   "messenger": {
