@@ -297,7 +297,16 @@ export default function ChatThread({
         className="min-h-0 flex-1 overflow-y-auto"
       >
         <div className={cn('mx-auto flex w-full flex-col gap-4 px-6 pt-6 pb-4', column)}>
-          {s.items.length === 0 && !s.streaming && !ask && <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>}
+          {s.items.length === 0 && !s.streaming && !ask &&
+            (msn ? (
+              // Messenger opened a conversation with a line of its own, grey, before anyone spoke.
+              <p className="flex items-start gap-2 text-[12px] text-[var(--bureau-encre-pale)]">
+                <Og name="information" size={14} className="mt-[1px] opacity-80" />
+                {t('chatView.msnIntro')}
+              </p>
+            ) : (
+              <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>
+            ))}
           {onShowAgent ? (
             // A mission's conversation, as an exchange: your words, then Jarvis's turn — what it says, its agents
             // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse

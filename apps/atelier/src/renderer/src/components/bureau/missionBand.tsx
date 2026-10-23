@@ -3,6 +3,7 @@ import type { MissionView } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Og, type OgName } from './og'
+import { Button } from '@/components/ui/button'
 import { MissionPicture, type Cell, type Statut } from './missionPicture'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
@@ -131,5 +132,31 @@ export function ActivityPane({ activity, mission, onClose, children }: { activit
       </header>
       <div className="min-h-0 flex-1">{children}</div>
     </section>
+  )
+}
+
+/**
+ * A discussion's window top, as Messenger's scene for a contact (langage.md, « Le bureau »): Jarvis's picture, « Jarvis »
+ * and its status, its personal message — the conversation's title once it has one, else what it asks you —; on the
+ * right, the gesture of the moment: make it a mission.
+ */
+export function JarvisBand({ message, busy, onMakeMission }: { message: string; busy: boolean; onMakeMission?: () => void }): React.JSX.Element {
+  return (
+    <div className="bureau-bandeau grid shrink-0 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
+      <MissionPicture logo statut={busy ? 'actif' : 'disponible'} size={48} />
+      <span className="min-w-0">
+        <span className="flex min-w-0 items-baseline gap-1.5">
+          <b className="truncate text-[14px] font-semibold">Jarvis</b>
+          <span className="shrink-0 text-[12px] text-[var(--bureau-encre-pale)]">({t(busy ? 'messenger.statut.actif' : 'messenger.statut.disponible')})</span>
+        </span>
+        <span className="block truncate text-[12px] text-[var(--bureau-encre-douce)] italic">{message}</span>
+      </span>
+      {onMakeMission && (
+        <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" onClick={onMakeMission}>
+          <Og name="balloon--plus" size={14} />
+          {t('mission.makeItButton')}
+        </Button>
+      )}
+    </div>
   )
 }
