@@ -737,10 +737,10 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
 /** One agent's block: open while it works (or asked for), its work as the conversation draws it. */
 function AgentRun({ run: r, mission: m, ctx, now, focus }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null }): React.JSX.Element {
   const running = !r.ended_at
-  // Open while it works, folded once it's done — a click keeps its own choice until then.
+  // Folded by default, at work or not — its line says enough (Theo, 2026-10-24: « par défaut, je ne veux pas le détail
+  // d'un agent dans l'historique »); a click, or « Voir en direct » from the conversation, opens it.
   const [chosen, setChosen] = useState<boolean | null>(null)
-  useEffect(() => setChosen(null), [running])
-  const open = chosen ?? running
+  const open = chosen ?? false
   const setOpen = (f: (o: boolean) => boolean): void => setChosen(f(open))
   const box = useRef<HTMLElement>(null)
   useEffect(() => {
