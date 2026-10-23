@@ -169,7 +169,7 @@ export function useWindows(): {
 
 /** What a window holds, from its id: a project's messenger, a mission's conversation, or a mission being started. */
 /** A screen of Jarvis opened as an application window: its settings, its design system, one of a project's pages. */
-export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device'
+export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise'
 export type Content =
   | { kind: 'project'; project: string }
   | { kind: 'mission'; project: string; session: string }

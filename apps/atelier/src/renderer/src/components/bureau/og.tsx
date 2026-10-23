@@ -18,6 +18,7 @@ export type OgName =
   | 'traffic-light' | 'chart' | 'dashboard' | 'light-bulb' | 'hammer-screwdriver' | 'arrow-circle-double'
   | 'application-blue' | 'counter' | 'script-text' | 'application-export' | 'home'
   | 'speaker-volume-control' | 'speaker-volume-control-mute' | 'sticky-note' | 'sticky-note--plus'
+  | 'wand-magic' | 'tick-circle'
 
 /** Every icon the bureau carries, for the design system's page. */
 export const OG_NAMES = Object.keys(byName).sort() as OgName[]

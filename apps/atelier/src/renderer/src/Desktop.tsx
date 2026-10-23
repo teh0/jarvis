@@ -62,6 +62,8 @@ const APP_ICON: Record<AppId, OgName> = {
   secrets: 'key',
   mcp: 'plug',
   device: 'mobile-phone',
+  setup: 'wand-magic',
+  revise: 'wand-magic',
 }
 
 /**
@@ -73,12 +75,10 @@ const APP_ICON: Record<AppId, OgName> = {
  */
 export default function Desktop({
   projects,
-  onNewProject,
   onSearch,
   renderApp,
 }: {
   projects: Project[]
-  onNewProject: () => void
   onSearch: () => void
   /** one of Jarvis's screens, drawn in an application window: settings, design system, a project's page */
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
@@ -243,7 +243,13 @@ export default function Desktop({
   }
   // One of Jarvis's screens as an application window, centred in the work area.
   const openApp = (app: AppId, project = ''): void =>
-    openWindow(appWindow(app, project), { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) })
+    openWindow(
+      appWindow(app, project),
+      // The setup assistant at a wizard's size, as Vista's: one page at a time needs no more.
+      app === 'setup' || app === 'revise'
+        ? { x: Math.max(0, area.w / 2 - 400), y: Math.max(0, area.h / 2 - 330), w: 800, h: Math.min(660, area.h) }
+        : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
+    )
   // The web pages and the device: each window's address (and a page's title), remembered with the windows.
   const [pages, setPages] = useState<Record<string, { url: string; title?: string }>>(() => {
     try {
@@ -508,7 +514,7 @@ export default function Desktop({
               <Og name="balloon--plus" /> {t('bureau.newMissionIn', { name: p.name })}
             </ContextMenuItem>
           ))}
-          <ContextMenuItem onSelect={onNewProject}><Og name="folder--plus" /> {t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('setup')}><Og name="folder--plus" /> {t('bureau.addProject')}</ContextMenuItem>
           <ContextMenuItem onSelect={() => stickies.add(desk, Math.max(0, area.w / 2 - 105 + stickies.list.length * 18), 40 + stickies.list.length * 18)}>
             <Og name="sticky-note--plus" /> {t('bureau.stickyNew')}
           </ContextMenuItem>
@@ -559,7 +565,7 @@ export default function Desktop({
             </button>
           )
         })}
-        <button type="button" className="bureau-icone grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center opacity-90" onDoubleClick={onNewProject} onKeyDown={(e) => e.key === 'Enter' && onNewProject()}>
+        <button type="button" className="bureau-icone grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center opacity-90" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
           <span className="grid size-10 place-items-center rounded-[4px] border-2 border-dashed border-white/70 text-[22px] leading-none">+</span>
           <span className="text-[12px] leading-tight">{t('bureau.addProject')}</span>
         </button>
@@ -845,7 +851,7 @@ export default function Desktop({
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator className="bg-[#95bdee]" />
-                <DropdownMenuItem onSelect={onNewProject} className="gap-2 py-1.5">
+                <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2 py-1.5">
                   <Og name="folder--plus" size={20} />
                   <span className="text-[12px]">{t('bureau.addProject')}</span>
                 </DropdownMenuItem>

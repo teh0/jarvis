@@ -132,6 +132,7 @@ import System from './System'
 import ProjectTunnel from './ProjectTunnel'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
+import { SetupAssistant, SetupStart } from './SetupWizard'
 import SecretRequests from './SecretRequests'
 import Settings, { useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
@@ -187,13 +188,20 @@ export default function App(): React.JSX.Element {
   const [settingUp, setSettingUp] = useState<Project | null>(null)
   // A setup in revision: a foundation written for an older version of what Jarvis expects.
   const [revising, setRevising] = useState(false)
+  // On the desktop, bringing a project in is the assistant's window (langage.md, « Le bureau »); elsewhere, the screen over the page.
+  const newProject = (): void => (desktopSurface.current ? desktopSurface.current.openApp('setup') : setCreating(true))
+  const setUp = (p: Project, revision = false): void => {
+    if (desktopSurface.current) return desktopSurface.current.openApp(revision ? 'revise' : 'setup', p.path)
+    setRevising(revision)
+    setSettingUp(p)
+  }
   // « Fais la mise en place » in a discussion: its setup screen opens, over it.
   useEffect(
     () =>
       window.atelier.onSetupOpen((path) => {
         void window.atelier.projects().then((l) => {
           const p = l.find((x) => x.path === path)
-          if (p) setSettingUp(p)
+          if (p) setUp(p)
         })
       }),
     [],
@@ -216,8 +224,7 @@ export default function App(): React.JSX.Element {
               id={id}
               name={p.name}
               onAnalyse={() => {
-                setRevising(true)
-                setSettingUp(p)
+                setUp(p, true)
               }}
               onLater={() => rememberLater(p.path)}
             />
@@ -455,7 +462,7 @@ export default function App(): React.JSX.Element {
               projects={projects ?? []}
               project={project}
               onProject={chooseProject}
-              onNewProject={() => setCreating(true)}
+              onNewProject={newProject}
             >
               <Discussions
                 projects={projects ?? []}
@@ -559,14 +566,25 @@ export default function App(): React.JSX.Element {
       {page === 'home' && !settingsOpen && !creating && !settingUp && (
         <Desktop
           projects={projects ?? []}
-          onNewProject={() => setCreating(true)}
           onSearch={() => setPalette(true)}
           renderApp={(app, p, close) =>
             app === 'settings' ? (
               <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
             ) : app === 'system' ? (
               <System />
-            ) : p && app !== 'tasks' && app !== 'device' ? (
+            ) : app === 'setup' && !p ? (
+              // The assistant's first page, the code; the project made, the same window goes on to its interview.
+              <SetupStart
+                onClose={close}
+                onDone={(made) => {
+                  close()
+                  reload()
+                  desktopSurface.current?.openApp('setup', made.path)
+                }}
+              />
+            ) : (app === 'setup' || app === 'revise') && p ? (
+              <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
+            ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' ? (
               // In its window, the page's band runs edge to edge: no page margins.
               <>
                 <ProjectPage
@@ -590,7 +608,7 @@ export default function App(): React.JSX.Element {
         onOpenSession={(s) => {
           if (s.kind === 'discussion') return showDiscussion(s.project, s.target || null)
           const p = (projects ?? []).find((x) => x.path === s.target)
-          if (p) setSettingUp(p)
+          if (p) setUp(p)
         }}
       />
 
@@ -601,7 +619,7 @@ export default function App(): React.JSX.Element {
       <Palette
         open={palette}
         onClose={() => setPalette(false)}
-        onNewProject={() => setCreating(true)}
+        onNewProject={newProject}
         onSettings={() => setSettingsOpen(true)}
         projects={projects ?? []}
       />

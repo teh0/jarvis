@@ -37,48 +37,9 @@ export default function SetupView({
   revision?: boolean
   onClose: () => void
 }): React.JSX.Element {
-  const [session, setSession] = useState<{ key: string; folder: string; cwd: string; alive: boolean } | null>(null)
-  const [failure, setFailure] = useState('')
-  const [asks, setAsks] = useState<Ask[]>([])
-  const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
+  const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, stop, done } = useSetup(project.path, revision)
   // The chapter open at the right: the current one, unless a done one is picked there.
   const [picked, setPicked] = useState<string | null>(null)
-  // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
-  const [changed, setChanged] = useState(0)
-  const [applied, setApplied] = useState<string | null>(null)
-  useEffect(() => {
-    if (!session?.cwd) return
-    const read = (): void =>
-      void window.atelier.repoBranchDiff(session.cwd).then((r) => setChanged(r ? r.commits.length + r.uncommitted.length : 0)).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [session?.cwd])
-
-  const readSession = (): void =>
-    void window.atelier.projectSession(project.path, 'setup').then((d) => d && setSession({ key: d.key, folder: d.folder, cwd: d.cwd, alive: d.alive }))
-  const start = (): void =>
-    void window.atelier.startProjectSession(project.path, 'setup', revision).then((r) => (r.ok ? readSession() : setFailure(r.reason)))
-
-  useEffect(() => {
-    start()
-    // Whether it still runs: the screen offers to resume once it stopped.
-    const timer = setInterval(readSession, 3000)
-    return () => clearInterval(timer)
-  }, [project.path])
-
-  useEffect(() => {
-    const read = (): void => void window.atelier.setupView.sketch(project.path).then(setSketch).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 1500)
-    return () => clearInterval(timer)
-  }, [project.path])
-
-  useEffect(() => {
-    if (!session?.folder) return
-    void window.atelier.openDraft(session.folder).then((d) => setAsks(d.asks))
-    return window.atelier.onDraftChange((which, d) => which === session.folder && setAsks(d.asks))
-  }, [session?.folder])
 
   // Beside the interview, in the tool area: its progress — the chapters, the open one with its boxes
   // (Theo, 2026-10-16: « un aperçu du résumé de chaque phase ») —, the conversation, the changes.
@@ -106,8 +67,6 @@ export default function SetupView({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
-  const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
-
   return (
     /* Dark whatever the theme: the frame goes dark with it, its terrain behind the tool area too. */
     <ShadeLayer className="dark absolute inset-0 z-30 flex flex-col overflow-hidden text-foreground" signals={{ activity: 0, busy: false, waiting: false, dark: true }}>
@@ -122,7 +81,7 @@ export default function SetupView({
         </span>
         <span className="flex-1" />
         {session?.alive ? (
-          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={() => void window.atelier.stopProjectSession(project.path, 'setup').then(readSession)}>
+          <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" onClick={stop}>
             <Stop className="size-3" />
             {t('discussion.stop')}
           </Button>
@@ -180,6 +139,57 @@ export default function SetupView({
   )
 }
 
+/**
+ * A project's setup session, as both its screens read it — the desktop's assistant and the full screen: the session
+ * (started, or resumed), the questions waiting, the chapters it declared, what it changed in the repo.
+ */
+export function useSetup(project: string, revision: boolean) {
+  const [session, setSession] = useState<{ key: string; folder: string; cwd: string; alive: boolean } | null>(null)
+  const [failure, setFailure] = useState('')
+  const [asks, setAsks] = useState<Ask[]>([])
+  const [sketch, setSketch] = useState<ProjectSketch>(EMPTY_SKETCH)
+  // What the setup changed in the repo so far, commits and files not yet committed: the Modifs door.
+  const [changed, setChanged] = useState(0)
+  const [applied, setApplied] = useState<string | null>(null)
+  useEffect(() => {
+    if (!session?.cwd) return
+    const read = (): void =>
+      void window.atelier.repoBranchDiff(session.cwd).then((r) => setChanged(r ? r.commits.length + r.uncommitted.length : 0)).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [session?.cwd])
+
+  const readSession = (): void =>
+    void window.atelier.projectSession(project, 'setup').then((d) => d && setSession({ key: d.key, folder: d.folder, cwd: d.cwd, alive: d.alive }))
+  const start = (): void =>
+    void window.atelier.startProjectSession(project, 'setup', revision).then((r) => (r.ok ? readSession() : setFailure(r.reason)))
+  const stop = (): void => void window.atelier.stopProjectSession(project, 'setup').then(readSession)
+
+  useEffect(() => {
+    start()
+    // Whether it still runs: the screen offers to resume once it stopped.
+    const timer = setInterval(readSession, 3000)
+    return () => clearInterval(timer)
+  }, [project])
+
+  useEffect(() => {
+    const read = (): void => void window.atelier.setupView.sketch(project).then(setSketch).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 1500)
+    return () => clearInterval(timer)
+  }, [project])
+
+  useEffect(() => {
+    if (!session?.folder) return
+    void window.atelier.openDraft(session.folder).then((d) => setAsks(d.asks))
+    return window.atelier.onDraftChange((which, d) => which === session.folder && setAsks(d.asks))
+  }, [session?.folder])
+
+  const done = sketch.chapters.length > 0 && sketch.chapters.every((c) => c.state === 'done' || c.state === 'skipped')
+  return { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, stop, done }
+}
+
 /** The last thing Jarvis said, and what it does right now — itself, or the subagents working for it. */
 export function nowOf(items: ChatItem[], cwd: string): { said: string; doing: string; helpers: string } {
   const said = [...items].reverse().find((i) => i.kind === 'ai')
@@ -206,7 +216,7 @@ type Answered = { header: string; question: string; answer: string; box?: string
  * Every question asked and its answer, in order: the recap that builds up as the interview goes.
  * A round's answer comes back as one text, a « Réponse : » line per question.
  */
-function answersOf(items: ChatItem[]): Answered[] {
+export function answersOf(items: ChatItem[]): Answered[] {
   return items.flatMap((i) => {
     if (i.kind !== 'question' || i.call.status === 'running' || !i.call.result) return []
     const said = readReply(i.call.result)
@@ -218,7 +228,7 @@ function answersOf(items: ChatItem[]): Answered[] {
  * Which phase each answer belongs to: the phase active when the answer first showed, kept by project
  * in the browser's storage — the session declares its chapters, not which question was for which.
  */
-function usePhases(project: string, answers: Answered[], active: string): Record<string, string> {
+export function usePhases(project: string, answers: Answered[], active: string): Record<string, string> {
   const key = `jarvis.setup.phases:${project}`
   const [map, setMap] = useState<Record<string, string>>(() => {
     try {
@@ -636,23 +646,10 @@ function Chapter({ boxes, lines }: { boxes: ProjectSketch['boxes']; lines: Answe
 }
 
 /**
- * The setup's changes, applied by the person (Theo, 2026-10-15): what changed, a look at it, then one
- * click — the branch pushed, its PR merged. Before it, what goes to main: the folders it touches, since
- * a push there may deploy (the project's release.md says what).
+ * Applying the setup's changes, as both its screens offer it: a look at what goes, then the pull request — or, a
+ * project with no remote, a new GitHub repository under an owner the person picks, or kept on the Mac.
  */
-function ApplyBar({
-  project,
-  changed,
-  applied,
-  onApplied,
-  onSee,
-}: {
-  project: string
-  changed: number
-  applied: string | null
-  onApplied: (url: string) => void
-  onSee: () => void
-}): React.JSX.Element {
+export function useApply(project: string, onApplied: (url: string) => void) {
   const [step, setStep] = useState<'idle' | 'confirm' | 'applying'>('idle')
   const [preview, setPreview] = useState<{ commits: number; folders: string[]; dirty: boolean; base: string; remote: boolean } | null>(null)
   // A project with no remote: published to a new GitHub repository, under an owner the person picks.
@@ -689,6 +686,28 @@ function ApplyBar({
       else setFailure(r.reason)
     })
   }
+  return { step, setStep, preview, owners, owner, setOwner, visibility, setVisibility, name, failure, confirm, publish, apply }
+}
+
+/**
+ * The setup's changes, applied by the person (Theo, 2026-10-15): what changed, a look at it, then one
+ * click — the branch pushed, its PR merged. Before it, what goes to main: the folders it touches, since
+ * a push there may deploy (the project's release.md says what).
+ */
+function ApplyBar({
+  project,
+  changed,
+  applied,
+  onApplied,
+  onSee,
+}: {
+  project: string
+  changed: number
+  applied: string | null
+  onApplied: (url: string) => void
+  onSee: () => void
+}): React.JSX.Element {
+  const { step, setStep, preview, owners, owner, setOwner, visibility, setVisibility, name, failure, confirm, publish, apply } = useApply(project, onApplied)
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/[0.12] bg-white/[0.03] px-5 py-4 text-ui backdrop-blur-md">
       {applied !== null && changed === 0 ? (
@@ -803,7 +822,7 @@ function SkeletonLaying({ s, doing }: { s: ProjectSketch; doing: string }): Reac
  * session writes it; beside a folder it described, its note and its stack's logo. The files themselves
  * are the disk's, never declared.
  */
-function SetupExplorer({ project, s, open, onOpen }: { project: string; s: ProjectSketch; open: string | null; onOpen: (path: string) => void }): React.JSX.Element {
+export function SetupExplorer({ project, s, open, onOpen }: { project: string; s: ProjectSketch; open: string | null; onOpen: (path: string) => void }): React.JSX.Element {
   const [files, setFiles] = useState<FolderFile[]>([])
   useEffect(() => {
     if (typeof window.atelier.setupView.files !== 'function') return

@@ -186,6 +186,19 @@ Les applications du bureau, chacune une fenêtre :
   sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe.
 - **La page d'un projet** (Fondation, mémoire, Figma, secrets, MCP) : un bandeau bord à bord (son
   icône à cliquer pour la changer, son nom, ses faits), des onglets en relief.
+- **L'assistant Ajout d'un projet** : l'Aero Wizard de Vista (Theo, 2026-10-24 : « la DA OS Windows Vista »),
+  une fenêtre à la taille d'un assistant, ouverte par l'icône « Ajouter un projet » du bureau, son clic droit, le
+  menu jarvis ou ⌘K. En haut, la flèche ronde de retour et l'étape où l'on est ; puis **la consigne principale** en
+  bleu, la seule chose que la page demande (« Où est le code du projet ? », puis chaque question de l'entretien), sa
+  phrase dessous ; le contenu sur blanc ; en bas, la barre grise des commandes : à gauche où en est la mise en place
+  (une barre verte des chapitres faits, « Étape 3 sur 8 : Règles (2/4 points) ») et « Afficher les détails », à
+  droite « Suivant » et « Fermer ». Un choix est un **lien de commande** : sa flèche verte, son nom en bleu, son
+  pourquoi et son coût dessous, « (recommandé) » en mots ; un clic répond. Plusieurs réponses : des cases, puis
+  « Suivant ». Tes mots : un champ nommé sous les choix. Pendant que Jarvis travaille, une lueur parcourt la barre
+  verte et une ligne dit ce qu'il fait. « Afficher les détails » ouvre sous la page, comme le journal d'un
+  installeur, la conversation et les fichiers modifiés. Le projet fait, la même fenêtre passe à l'entretien ; la
+  dernière page résume les chapitres et propose d'appliquer les changements, puis « Terminer ». Hors du bureau,
+  l'écran plein cadre d'avant reste (« Entretien de mise en place »).
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une

@@ -1,4 +1,42 @@
 {
+  "assistant": {
+    "name": "Ajout d’un projet",
+    "back": "Précédent",
+    "code": "Le code",
+    "next": "Suivant",
+    "making": "Ajout…",
+    "finish": "Terminer",
+    "recommended": "recommandé",
+    "chosen": "Le code choisi",
+    "onThisMac": "Les dépôts de ton Mac",
+    "col": {
+      "name": "Nom",
+      "where": "Emplacement",
+      "touched": "Modifié"
+    },
+    "browse": "Parcourir…",
+    "newFolder": "Nouveau dossier…",
+    "details": "Détails",
+    "conversation": "Conversation",
+    "changes_one": "Fichiers modifiés ({{count}})",
+    "changes_other": "Fichiers modifiés ({{count}})",
+    "showDetails": "Afficher les détails",
+    "hideDetails": "Masquer les détails",
+    "starting": "Je prépare la mise en place",
+    "working": "Je travaille sur ton projet",
+    "points": "{{filled}}/{{total}} points",
+    "waitJarvis": "Je n’ai pas encore de question : attends que j’aie fini de lire.",
+    "pickOne": "Clique un choix, ou écris ta réponse.",
+    "closeWhy": "Fermer la fenêtre : la mise en place garde où elle en est.",
+    "sentKicker": "Réponse déjà envoyée",
+    "doneKicker": "Mise en place terminée",
+    "questionOf": "Question {{n}} sur {{total}}",
+    "own": "Ou réponds avec tes mots :",
+    "skip": "Je ne sais pas : à compléter plus tard",
+    "yourTurn": "À toi : dis-moi la suite dans les détails.",
+    "doneLead": "Voici ce que nous avons posé ensemble. Applique les changements, puis « Terminer ».",
+    "applyTitle": "Appliquer les changements"
+  },
   "common": {
     "loading": "Lecture…",
     "cancel": "Annuler",
@@ -1549,7 +1587,7 @@
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
     "fluxHide": "Masquer le flux",
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur" }
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation" }
   },
   "messenger": {
     "count_one": "{{count}} mission",
