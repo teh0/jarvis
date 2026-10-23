@@ -13,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import Missions from './Missions'
+import ProjectMessenger from './ProjectMessenger'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -50,6 +50,7 @@ export default function Desktop({
   projects,
   onOpenMission,
   onStartMission,
+  onFoundation,
   onNewProject,
   onSettings,
   onSystem,
@@ -57,6 +58,7 @@ export default function Desktop({
   projects: Project[]
   onOpenMission: (project: string, session: string) => void
   onStartMission: (project: string) => void
+  onFoundation: (project: string) => void
   onNewProject: () => void
   onSettings: () => void
   onSystem: () => void
@@ -85,7 +87,7 @@ export default function Desktop({
       const here = l.find((w) => w.id === project)
       if (here) return l.map((w) => (w.id === project ? { ...w, minimised: false, z: top + 1 } : w))
       const n = l.length
-      return [...l, { id: project, project, place: { x: 140 + n * 32, y: 56 + n * 28, w: 380, h: 520 }, z: top + 1, minimised: false, maximised: false }]
+      return [...l, { id: project, project, place: { x: 140 + n * 32, y: 56 + n * 28, w: 320, h: 540 }, z: top + 1, minimised: false, maximised: false }]
     })
   const patch = (id: string, p: Partial<Win>): void => setWins((l) => l.map((w) => (w.id === id ? { ...w, ...p } : w)))
 
@@ -176,7 +178,7 @@ export default function Desktop({
             onMaximise={() => patch(w.id, { maximised: !w.maximised })}
             onClose={() => setWins((l) => l.filter((x) => x.id !== w.id))}
           >
-            <Missions project={p} onOpen={(session) => onOpenMission(p.path, session)} onStart={() => onStartMission(p.path)} />
+            <ProjectMessenger project={p} onOpen={(session) => onOpenMission(p.path, session)} onStart={() => onStartMission(p.path)} onFoundation={() => onFoundation(p.path)} />
           </DesktopWindow>
         )
       })}

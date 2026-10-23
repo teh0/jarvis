@@ -13,9 +13,9 @@ import { JarvisMark } from '@/components/design/jarvisMark'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
 
-type Mission = MissionView & { state: DiscussionState }
+export type Mission = MissionView & { state: DiscussionState }
 
-type Group = 'waiting' | 'working' | 'discussion' | 'done'
+export type Group = 'waiting' | 'working' | 'discussion' | 'done'
 const GROUPS: { key: Group; state: StateName }[] = [
   { key: 'waiting', state: 'waitingOnYou' },
   { key: 'working', state: 'active' },
@@ -24,7 +24,7 @@ const GROUPS: { key: Group; state: StateName }[] = [
 ]
 
 /** Where a mission sits on the page: what it asks of you first, then what moves, then what is still talked, then what is done. */
-function groupOf(m: Mission): Group {
+export function groupOf(m: Mission): Group {
   if (m.state === 'asks' || m.tickets.some((x) => x.status === 'waiting')) return 'waiting'
   if (m.status === 'done') return 'done'
   if (m.state === 'working' || m.status === 'running') return 'working'
@@ -101,7 +101,7 @@ export default function Missions({
 }
 
 /** What happens now, in one line: the question, the agent at work and its ticket, the brief while talked, or when it ended. */
-function nowOf(m: Mission, group: Group, projectName: string): string {
+export function nowOf(m: Mission, group: Group, projectName: string): string {
   if (group === 'waiting') {
     const x = m.tickets.find((y) => y.status === 'waiting')
     if (x?.wait_text) return `${shortId(projectName, x.number)} · ${x.wait_text}`

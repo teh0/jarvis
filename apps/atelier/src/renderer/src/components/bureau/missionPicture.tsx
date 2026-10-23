@@ -25,7 +25,8 @@ export const LOGO: [number, number][] = [
 
 /**
  * A mission's display picture, Messenger's: a glossy frame in its status colour, and inside, the mission's own track —
- * one square per ticket, up to nine, on a 3 × 3 grid. `logo` draws Jarvis's mark instead (the person, a project).
+ * one square per ticket, up to nine, on a grid that fits them (one ticket fills it). `logo` draws Jarvis's mark
+ * instead (the person, a project).
  */
 export function MissionPicture({
   statut = 'disponible',
@@ -42,13 +43,16 @@ export function MissionPicture({
   label?: string
   className?: string
 }): React.JSX.Element {
-  const nine = Array.from({ length: 9 }, (_, i): Cell | 'logo' | null =>
-    logo ? (LOGO.some(([r, c]) => r * 3 + c === i) ? 'logo' : null) : i < cells.length ? cells[i] : null,
+  // The grid fits the track: one ticket, one big square; up to four, two by two; then three by three.
+  const track = cells.length ? cells.slice(0, 9) : (['avenir'] as Cell[])
+  const side = logo ? 3 : Math.max(1, Math.ceil(Math.sqrt(track.length)))
+  const nine = Array.from({ length: side * side }, (_, i): Cell | 'logo' | null =>
+    logo ? (LOGO.some(([r, c]) => r * 3 + c === i) ? 'logo' : null) : i < track.length ? track[i] : null,
   )
   return (
     <Avatar className={cn('bureau-dp shrink-0 overflow-visible rounded-[4px]', className)} style={{ width: size, height: size, padding: Math.max(2, Math.round(size / 11)) }} data-statut={statut} aria-label={label}>
       <AvatarFallback className="rounded-[2px] bg-[linear-gradient(160deg,#ffffff,#e7f0f9)]">
-        <span className="grid aspect-square w-[78%] grid-cols-3 gap-[8%]" aria-hidden>
+        <span className={cn('grid aspect-square gap-[8%]', side === 1 ? 'w-[62%]' : 'w-[78%]')} style={{ gridTemplateColumns: `repeat(${side}, minmax(0, 1fr))` }} aria-hidden>
           {nine.map((c, i) => (
             <i key={i} className={cn('rounded-[18%]', c === 'logo' ? CELL.livre : c ? CELL[c] : 'bg-transparent')} />
           ))}

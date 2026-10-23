@@ -560,6 +560,10 @@ export default function App(): React.JSX.Element {
           projects={projects ?? []}
           onOpenMission={(p, session) => showDiscussion(p, session)}
           onStartMission={(p) => showDiscussion(p, null, true)}
+          onFoundation={(p) => {
+            chooseProject(p)
+            setPage('foundation')
+          }}
           onNewProject={() => setCreating(true)}
           onSettings={() => setSettingsOpen(true)}
           onSystem={() => setPage('system')}

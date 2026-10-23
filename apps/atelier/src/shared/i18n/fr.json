@@ -1420,6 +1420,17 @@
     "aiReset": "repart à zéro dans {{reset}}",
     "aiLeft": "reste {{percent}} %"
   },
+  "messenger": {
+    "count_one": "{{count}} mission",
+    "count_other": "{{count}} missions",
+    "waiting_one": "✉ {{count}} mission t'attend",
+    "waiting_other": "✉ {{count}} missions t'attendent",
+    "nothingWaits": "Rien ne t'attend ici",
+    "foundation": "Fondation",
+    "search": "Rechercher une mission…",
+    "empty": "Aucune mission ici pour l'instant : dis à Jarvis ce que tu veux faire.",
+    "statut": { "disponible": "Disponible", "actif": "Au travail", "attention": "T'attend", "danger": "Bloquée", "termine": "Terminée" }
+  },
   "missions": {
     "title": "Missions",
     "start": "Nouvelle mission",

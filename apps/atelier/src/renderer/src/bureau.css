@@ -9,9 +9,12 @@
 @font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawk.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawksb.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
 @font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawkb.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+/* Its ellipsis draws as a single dot: « … » comes from the system's sans instead (a truncated line, a placeholder),
+   through a face that holds that one character, placed first in the stack. */
+@font-face { font-family: 'Bureau Ellipsis'; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Arial'), local('ArialMT'); unicode-range: U+2026; }
 
 :root {
-  --bureau-ui: 'Selawik', 'Segoe UI', Tahoma, sans-serif;
+  --bureau-ui: 'Bureau Ellipsis', 'Selawik', 'Segoe UI', Tahoma, sans-serif;
   --bureau-mono: 'Cascadia Mono', ui-monospace, monospace;
   --bureau-fenetre: #ffffff;
   --bureau-fenetre-bord: #8fb3d9;
