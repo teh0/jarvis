@@ -105,6 +105,11 @@
   color: #2a4a6e;
 }
 .bureau-bandeau { background: linear-gradient(var(--bureau-bandeau-a), #d6e6f7); border-bottom: 1px solid #c3d8ee; }
+.bureau-outils { background: linear-gradient(#f7fbff, #e6f0fa); border-bottom: 1px solid #c3d8ee; }
+.bureau-outil { border: 1px solid transparent; border-radius: 3px; color: var(--bureau-encre); }
+.bureau-outil:hover { border-color: #a9c6e6; background: linear-gradient(#ffffff, #e3eefa); }
+.bureau-outil[aria-pressed='true'] { border-color: #8fb3d9; background: linear-gradient(#dbe9f8, #c7dcf3); box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.2); }
+.bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid #c3d8ee; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;
   border-radius: 3px;

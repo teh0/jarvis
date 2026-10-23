@@ -21,7 +21,7 @@ import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
-import { MissionBand } from '@/components/bureau/missionBand'
+import { MissionActivities, MissionBand, type Activity } from '@/components/bureau/missionBand'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -155,9 +155,15 @@ export default function Chat({
     let frame = 0
     const start = performance.now()
     const ease = (x: number): number => 1 - Math.pow(1 - x, 3)
+    // In a desktop window, the pane beside the conversation takes its share; elsewhere, the dashboard.
+    const share = framed ? 40 : 72
     const step = (now: number): void => {
       const k = ease(Math.min(1, Math.max(0, now - start) / 620))
-      missionGroup.current?.setLayout({ conversation: 100 - 72 * k, work: 72 * k })
+      try {
+        missionGroup.current?.setLayout({ conversation: 100 - share * k, work: share * k })
+      } catch {
+        /* the pane closed meanwhile */
+      }
       if (k < 1) frame = requestAnimationFrame(step)
       else setTimeout(() => setBorn(false), 120)
     }
@@ -165,6 +171,27 @@ export default function Chat({
     return () => cancelAnimationFrame(frame)
   }, [born, missionGroup])
   // A mission's page is its dashboard; its conversation goes beside it, smaller and free (Theo, 2026-10-22).
+
+  // In a desktop window, the pane beside the conversation: one of the mission's activities, remembered per mission;
+  // none, the conversation alone (Messenger's window).
+  const [activity, setActivity] = useState<Activity | null>('tickets')
+  useEffect(() => {
+    if (!mission?.id) return
+    try {
+      const kept = localStorage.getItem(`jarvis.bureau.activity.${mission.id}`)
+      if (kept !== null) setActivity(kept ? (kept as Activity) : null)
+    } catch {
+      /* not remembered */
+    }
+  }, [mission?.id])
+  const chooseActivity = (a: Activity | null): void => {
+    setActivity(a)
+    try {
+      if (mission) localStorage.setItem(`jarvis.bureau.activity.${mission.id}`, a ?? '')
+    } catch {
+      /* not remembered */
+    }
+  }
 
   // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),
   // brought to the front once per visit.
@@ -258,7 +285,8 @@ export default function Chat({
       {/* In a desktop window, a mission's top is Messenger's scene (MissionBand); elsewhere, the object header. */}
       {framed && mission && d && (
         <div className="@container">
-          <MissionBand mission={mission} projectName={project.name} asking={!!pendingAsk} fluxOpen={bottomOpen} onFlux={() => setBottomOpen((o) => !o)} />
+          <MissionBand mission={mission} projectName={project.name} asking={!!pendingAsk} />
+          <MissionActivities mission={mission} value={activity} onChange={chooseActivity} />
         </div>
       )}
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
@@ -334,7 +362,28 @@ export default function Chat({
         />
       )}
       <div className="relative min-h-0 flex-1">
-        {mission && d ? (
+        {framed && mission && d ? (
+          // A desktop window is Messenger's conversation window (Theo, 2026-10-23: « n'hésite pas à partir sur qqch de
+          // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
+          // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
+          <ResizablePanelGroup key={activity ? 'with' : 'alone'} groupRef={missionGroup} orientation="horizontal" className="h-full">
+            <ResizablePanel id="conversation" defaultSize={!activity ? '100' : born ? '100' : '60'} minSize={born ? '0' : '35'} className="min-h-0 overflow-hidden">
+              <div id="mission-conversation" className="relative h-full min-h-0 overflow-hidden bg-surface-travail">
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (chooseActivity('feed'), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
+              </div>
+            </ResizablePanel>
+            {activity && (
+              <>
+                <ResizableHandle />
+                <ResizablePanel id="work" defaultSize={born ? '0' : '40'} minSize={born ? '0' : '22'} className="min-h-0 overflow-hidden">
+                  <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
+                    <MissionMain key={activity} only={activity} area={activity === 'feed' || activity === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), chooseActivity('feed'), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                  </div>
+                </ResizablePanel>
+              </>
+            )}
+          </ResizablePanelGroup>
+        ) : mission && d ? (
           // The conversation down the left, its whole height (Theo, 2026-10-22: « tout à gauche en longueur », then
           // « le rail du chat en full height, le terminal après le rail »); on the right, the dashboard, and under it the
           // feed and the files written — as an IDE's terminal, under the work only. The splits set by hand.
@@ -423,6 +472,7 @@ function MissionMain({
   agentFocus,
   events,
   area = 'centre',
+  only,
 }: {
   mission: MissionView
   chatKey: string
@@ -434,8 +484,9 @@ function MissionMain({
   agentFocus: { id: string; n: number } | null
   events: TrailEvent[]
   area?: 'centre' | 'bottom'
+  only?: Activity
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} events={events} area={area} />
+  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} events={events} area={area} only={only} />
 }

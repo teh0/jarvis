@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { Button } from '@/components/ui/button'
+import { ListChecks, ListTodo, Pencil, Rocket, SquareTerminal } from '@/components/design/icons'
 import { MissionPicture, type Cell, type Statut } from './missionPicture'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
@@ -36,14 +36,10 @@ export function MissionBand({
   mission: m,
   projectName,
   asking,
-  fluxOpen,
-  onFlux,
 }: {
   mission: MissionView
   projectName: string
   asking: boolean
-  fluxOpen: boolean
-  onFlux: () => void
 }): React.JSX.Element {
   const statut = missionStatut(m, asking)
   const kept = m.tickets.filter((x) => x.status !== 'dropped')
@@ -60,15 +56,49 @@ export function MissionBand({
           {personalMessage(m, statut, projectName)}
         </span>
       </span>
-      <span className="flex items-center gap-3">
-        <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[640px]:flex">
-          <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
-          {m.branch && <span className="font-mono">{m.branch}</span>}
-        </span>
-        <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" aria-pressed={fluxOpen} onClick={onFlux}>
-          {fluxOpen ? t('bureau.fluxHide') : t('bureau.fluxShow')}
-        </Button>
+      <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[560px]:flex">
+        <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
+        {m.branch && <span className="font-mono">{m.branch}</span>}
       </span>
+    </div>
+  )
+}
+
+/** What a mission's window can show beside its conversation: Messenger's activities (2009), one at a time. */
+export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
+const ACTIVITIES: { id: Activity; Icon: typeof ListTodo }[] = [
+  { id: 'tickets', Icon: ListTodo },
+  { id: 'releases', Icon: Rocket },
+  { id: 'note', Icon: ListChecks },
+  { id: 'feed', Icon: SquareTerminal },
+  { id: 'files', Icon: Pencil },
+]
+
+/**
+ * The conversation window's toolbar, under its scene (Messenger 2009): the mission's activities — its tickets, its
+ * releases, its note, its feed, the files it writes —, each opened in the pane beside the conversation, clicked again
+ * to close it: the conversation alone. A dot says what moves: an agent at work, a ticket waiting on you.
+ */
+export function MissionActivities({ mission: m, value, onChange }: { mission: MissionView; value: Activity | null; onChange: (a: Activity | null) => void }): React.JSX.Element {
+  const live: Partial<Record<Activity, 'actif' | 'attention'>> = {
+    feed: m.runs.some((r) => !r.ended_at) ? 'actif' : undefined,
+    tickets: m.tickets.some((x) => x.status === 'waiting') ? 'attention' : m.tickets.some((x) => x.status === 'running') ? 'actif' : undefined,
+  }
+  return (
+    <div className="bureau-outils flex h-8 shrink-0 items-center gap-0.5 px-1.5" role="toolbar" aria-label={t('bureau.activities')}>
+      {ACTIVITIES.map(({ id, Icon }) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(value === id ? null : id)}
+          className="bureau-outil relative flex h-6 items-center gap-1.5 px-2 text-[12px]"
+        >
+          <Icon className="size-3.5 text-[var(--bureau-actif)]" />
+          {t(`bureau.activity.${id}`)}
+          {live[id] && <i className={cn('size-1.5 rounded-full', live[id] === 'attention' ? 'bg-[var(--bureau-attention)]' : 'animate-pulse bg-[var(--bureau-disponible)]')} />}
+        </button>
+      ))}
     </div>
   )
 }

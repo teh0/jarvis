@@ -94,6 +94,7 @@ export function MissionDashboard({
   agentFocus = null,
   events = [],
   area = 'centre',
+  only,
 }: {
   mission: MissionView
   working: boolean
@@ -109,6 +110,8 @@ export function MissionDashboard({
   events?: TrailEvent[]
   /** the centre (the board, the note) or the bottom panel (the feed, the files written) */
   area?: 'centre' | 'bottom'
+  /** one view alone, without tabs: the pane beside a desktop window's conversation */
+  only?: View
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const bottom = area === 'bottom'
@@ -118,12 +121,15 @@ export function MissionDashboard({
   // to arrange — any pane splits again, right or below (paneTree.ts).
   const fallback = (): Node => (bottom ? single(['feed']) : { split: { axis: 'horizontal', size: 68, a: single(['tickets']), b: single(['note']) } })
   // The tickets as a board or a list, remembered per mission.
-  const shapeKey = `atelier.missionShape.${m.id}`
+  // Alone beside a conversation, its own choice: the pane is narrow.
+  const shapeKey = only ? `jarvis.bureau.missionShape.${m.id}` : `atelier.missionShape.${m.id}`
   const [shape, setShape] = useState<'board' | 'list'>(() => {
     try {
-      return localStorage.getItem(shapeKey) === 'list' ? 'list' : 'board'
+      const kept = localStorage.getItem(shapeKey)
+      // Alone beside a conversation, the pane is narrow: a list, unless the board was chosen.
+      return kept ? (kept === 'list' ? 'list' : 'board') : only ? 'list' : 'board'
     } catch {
-      return 'board'
+      return only ? 'list' : 'board'
     }
   })
   useEffect(() => {
@@ -182,7 +188,7 @@ export function MissionDashboard({
             <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
               <div className={cn('flex flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
                 {m.tickets.map((x) => (
-                  <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
+                  <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} compact={!!only} />
                 ))}
               </div>
             </div>
@@ -288,6 +294,7 @@ export function MissionDashboard({
       </ResizablePanelGroup>
     )
   }
+  if (only) return <div className="h-full min-h-0">{content(only)}</div>
   // The panes on their own surfaces: the living terrain they once let through is gone (langage.md, « Le bureau »).
   return (
     <div className="h-full min-h-0">
@@ -772,10 +779,33 @@ const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: Stat
 ]
 
 /** A ticket as a line of the list: its id, its title, its steps, where it stands, and what happens now. */
-function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean }): React.JSX.Element {
+function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false, compact = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean; /** narrow, beside a conversation: two lines */ compact?: boolean }): React.JSX.Element {
   const active = runs.filter((r) => !r.ended_at).at(-1)
   const column = COLUMNS.find((c) => c.has(x)) ?? COLUMNS[0]
   const dropped = x.status === 'dropped'
+  const state = <StateLabel state={x.status === 'shipped' ? 'done' : column.state} label={dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`)} />
+  const now_ = active ? (
+    <LiveLine run={active} now={now} ctx={ctx} />
+  ) : x.demo ? (
+    <DemoBadge demo={x.demo} />
+  ) : x.status === 'waiting' && x.wait_text ? (
+    <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>
+  ) : null
+  if (compact)
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className={cn('flex min-w-0 flex-col gap-1 border-b border-border px-3 py-2 text-left last:border-b-0 hover:bg-[var(--bureau-survol,transparent)]', open && 'bg-[var(--bureau-selection,transparent)]', active && 'pouls-interne')}
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="shrink-0"><Ident>{shortId(ctx.projectName, x.number)}</Ident></span>
+          <span className={cn('min-w-0 flex-1 truncate text-ui', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
+          <span className="shrink-0">{state}</span>
+        </span>
+        {now_ && <span className="flex min-w-0 items-center gap-2 text-note">{now_}</span>}
+      </button>
+    )
   return (
     <button
       type="button"
@@ -789,16 +819,8 @@ function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticke
       <span className="w-[64px] shrink-0"><Ident>{shortId(ctx.projectName, x.number)}</Ident></span>
       <span className={cn('min-w-0 flex-1 truncate text-ui', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
       <StepStrip ticket={x} />
-      <span className="w-[110px] shrink-0"><StateLabel state={x.status === 'shipped' ? 'done' : column.state} label={dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`)} /></span>
-      <span className="flex w-[260px] shrink-0 items-center gap-2 text-note">
-        {active ? (
-          <LiveLine run={active} now={now} ctx={ctx} />
-        ) : x.demo ? (
-          <DemoBadge demo={x.demo} />
-        ) : x.status === 'waiting' && x.wait_text ? (
-          <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>
-        ) : null}
-      </span>
+      <span className="w-[110px] shrink-0">{state}</span>
+      <span className="flex w-[260px] shrink-0 items-center gap-2 text-note">{now_}</span>
     </button>
   )
 }
