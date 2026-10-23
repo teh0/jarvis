@@ -17,7 +17,8 @@ export function missionStatut(m: MissionView, asking: boolean): Statut {
 /** Its personal message: what it does now — the question, the step at work, else the first line of its brief. */
 function personalMessage(m: MissionView, statut: Statut, projectName: string): string {
   const waiting = m.tickets.find((x) => x.status === 'waiting')
-  if (waiting) return `${shortId(projectName, waiting.number)} · ${waiting.wait_text || t('missions.now.asks')}`
+  // Its state in a few words: what to do is said once, on the ticket's card (one focal point).
+  if (waiting) return t(`mission.action.title.${waiting.wait_kind || 'question'}` as Parameters<typeof t>[0], { id: shortId(projectName, waiting.number) })
   if (statut === 'attention') return t('missions.now.asks')
   const run = m.runs.filter((r) => !r.ended_at && !r.parent).at(-1)
   if (run) {

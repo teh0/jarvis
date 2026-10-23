@@ -196,6 +196,20 @@ Références libres lues pour ce système : 7.css (MIT, l'habillage Windows 7, l
 des barres de titre et des boutons), XP.css et 98.css (MIT), daedalOS et winXP (bureaux complets,
 pour les idées, pas pour le code).
 
+### La hiérarchie d'une fenêtre
+
+Tirée de la recherche sur les logiciels de l'époque (`docs/design/recherche-hierarchie-mission.md`) :
+
+- **Aucune zone sans nom** : chaque section a son titre ou son onglet écrit, jamais une icône seule ; la
+  barre d'adresse nomme toujours où l'on est (« Mission › Tickets »).
+- **Des groupes titrés par état, avec leur compte**, comme la liste de contacts de Messenger : « T'attend (1) »,
+  « En cours », « À venir », « Livrés » repliés. Le groupe dit l'état ; la carte dit le ticket. Ce qui t'attend
+  en haut et en grand, le reste en une ligne.
+- **Un seul point focal** : la carte qui t'attend quand il y en a une ; ce qu'il faut faire n'est dit qu'une
+  fois, sur elle, avec les boutons pour le faire. Le bandeau dit l'état en quelques mots.
+- **Le secondaire en bas, en petit, en gris** : la ligne « En direct ».
+- **L'attention par le clignotement du bouton de la barre des tâches**, sans son par défaut.
+
 ### Les pièces de la conversation
 
 - **Messenger, lisible d'abord** : « Tu dis : » / « Jarvis dit : » une fois par suite de messages,

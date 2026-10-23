@@ -1376,6 +1376,13 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "home": {
+      "title": "Les tickets de la mission",
+      "count_one": "{{count}} ticket",
+      "count_other": "{{count}} tickets",
+      "short": { "waiting": "{{count}} t'attend", "running": "{{count}} en cours", "upcoming": "{{count}} à venir", "shipped": "{{count}} livré(s)" },
+      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" }
+    },
     "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
       "title": { "test": "{{id}} t'attend : ton test", "question": "{{id}} t'attend : une question", "release": "{{id}} t'attend : la livraison" },
@@ -1512,6 +1519,7 @@
     "toastRelease": "t'a envoyé un wizz : {{detail}}",
     "fluxShow": "Voir le flux",
     "activities": "Activités de la mission",
+    "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
     "missionCount_other": "{{count}} missions en cours",
     "menuKeys": "F3 vue d'ensemble · ⌃Tab fenêtres · ⌃1–4 bureaux · ⌘D bureau · ⌘⇧Échap tâches",

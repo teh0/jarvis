@@ -7,9 +7,10 @@ const KEY = 'jarvis.bureau.muted'
 
 export function isMuted(): boolean {
   try {
-    return localStorage.getItem(KEY) === '1'
+    // Off until you turn them on (Windows: a window that needs attention flashes its button, nothing else).
+    return localStorage.getItem(KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

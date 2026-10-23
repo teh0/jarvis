@@ -59,6 +59,8 @@ export function MissionExplorer({
   const name = m.title || t('mission.untitled')
   // The address, as the Explorer's: each part a link back up.
   const crumbs: { label: string; icon: OgName; to?: Place }[] = [{ label: name, icon: 'balloons', to: place.kind === 'home' ? undefined : { kind: 'home' } }]
+  // Every place has its name in the address, the home too (Windows: « the page title is in the address bar »).
+  if (place.kind !== 'view') crumbs.push({ label: t('bureau.activity.tickets'), icon: 'ticket', to: ticket ? { kind: 'home' } : undefined })
   if (place.kind === 'view') crumbs.push({ label: t(`bureau.activity.${place.view}`), icon: VIEWS.find((v) => v.view === place.view)?.icon ?? 'folder' })
   if (ticket) crumbs.push({ label: `${shortId(ctx.projectName, ticket.number)} ${ticket.title}`, icon: 'ticket' })
   // ⌘[ and ⌘] as the Explorer's back and forward, when the pointer is over it.
@@ -132,26 +134,28 @@ export function MissionExplorer({
             </span>
           ))}
         </nav>
-        {/* The mission's views, as the Explorer's favourites: one click away from anywhere. */}
-        <span className="flex items-center gap-0.5">
-          <button type="button" aria-pressed={place.kind === 'home'} onClick={() => go({ kind: 'home' })} className="bureau-outil grid size-7 place-items-center" title={t('bureau.activity.tickets')} aria-label={t('bureau.activity.tickets')}>
-            <Og name="ticket" />
-          </button>
-          {VIEWS.map((v) => (
+      </div>
+      {/* The mission's sections as written tabs, the ribbon's and the Task Manager's (docs/design/recherche-hierarchie-
+          mission.md: « aucune zone sans nom »): an icon alone said nothing. */}
+      <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist" aria-label={t('mission.address')}>
+        {([{ view: 'tickets' as const, icon: 'ticket' as const }, ...VIEWS]).map((v) => {
+          const on = v.view === 'tickets' ? place.kind !== 'view' : place.kind === 'view' && place.view === v.view
+          return (
             <button
               key={v.view}
               type="button"
-              aria-pressed={place.kind === 'view' && place.view === v.view}
-              onClick={() => go({ kind: 'view', view: v.view })}
-              className="bureau-outil grid size-7 place-items-center"
-              title={t(`bureau.activity.${v.view}`)}
+              role="tab"
+              aria-selected={on}
               aria-label={t(`bureau.activity.${v.view}`)}
+              onClick={() => go(v.view === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v.view })}
+              className="bureau-onglet flex h-7 items-center gap-1.5 px-3 text-[12px]"
             >
-              <Og name={v.icon} />
+              <Og name={v.icon} size={14} />
+              {t(`bureau.tab.${v.view}`)}
             </button>
-          ))}
-        </span>
-      </div>
+          )
+        })}
+      </nav>
 
       {/* The view on top; under it, always, the live pane: every agent at work and every file changed in the session
           (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents et les fichiers
@@ -197,23 +201,56 @@ export function MissionExplorer({
   )
 }
 
-/** In what order the tickets come: what waits on you first, then what runs, what comes, what's shipped. */
-const ORDER: Record<string, number> = { waiting: 0, running: 1, upcoming: 2, shipped: 3, dropped: 4 }
+/** The groups the tickets fall in, in the order they're read: what waits on you first. */
+const GROUPS: { id: 'waiting' | 'running' | 'upcoming' | 'shipped' | 'dropped'; open: boolean }[] = [
+  { id: 'waiting', open: true },
+  { id: 'running', open: true },
+  { id: 'upcoming', open: true },
+  { id: 'shipped', open: false },
+  { id: 'dropped', open: false },
+]
 
 /**
- * The mission's home: its tickets as cards, each one's look its state — no banner beside them (Theo, 2026-10-24:
- * « garder une représentation de ticket qui change visuellement en fonction de son état plutôt que des bandeaux ou
- * alertes »). What waits on you raised and amber, with the buttons to answer it; at work outlined blue, its agent
- * live; to come pale; shipped green and small.
+ * The mission's tickets as Messenger's contact list (docs/design/recherche-hierarchie-mission.md): a title that names
+ * the section, then groups titled by state with their count, foldable — what waits on you first and large, what's
+ * shipped folded and small. The group says the state; the card says the ticket.
  */
 function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void }): React.JSX.Element {
-  const tickets = [...m.tickets].sort((a, b) => (ORDER[a.status ?? ''] ?? 5) - (ORDER[b.status ?? ''] ?? 5) || (a.number ?? 0) - (b.number ?? 0))
-  if (tickets.length === 0) return <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
+  const [folded, setFolded] = useState<Record<string, boolean>>({})
+  const of = (g: string): MissionView['tickets'] => m.tickets.filter((x) => (x.status ?? 'upcoming') === g).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+  const kept = m.tickets.filter((x) => x.status !== 'dropped')
+  const summary = [
+    t('mission.home.count', { count: kept.length }),
+    ...GROUPS.filter((g) => g.id !== 'dropped' && of(g.id).length > 0).map((g) => t(`mission.home.short.${g.id}` as Parameters<typeof t>[0], { count: of(g.id).length })),
+  ].join(' · ')
   return (
-    <div className="grid h-full min-h-0 auto-rows-min grid-cols-[repeat(auto-fill,minmax(400px,1fr))] content-start gap-3 overflow-y-auto p-3">
-      {tickets.map((x) => (
-        <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
-      ))}
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+      <header className="flex shrink-0 items-baseline gap-3 px-4 pt-3.5 pb-2">
+        <h2 className="text-[15px] font-semibold text-[var(--bureau-encre)]">{t('mission.home.title')}</h2>
+        <span className="text-[12px] text-[var(--bureau-encre-douce)]">{summary}</span>
+      </header>
+      {m.tickets.length === 0 && <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>}
+      {GROUPS.map((g) => {
+        const list = of(g.id)
+        if (list.length === 0) return null
+        const open = !(folded[g.id] ?? !g.open)
+        return (
+          <section key={g.id} className="flex flex-col pb-2">
+            <button type="button" onClick={() => setFolded((f) => ({ ...f, [g.id]: open }))} className="flex items-center gap-1.5 px-4 py-1 text-left text-[12.5px] font-semibold text-[#1f4f8f] hover:underline">
+              <span className={cn('inline-block text-[9px] transition-transform', open && 'rotate-90')}>▶</span>
+              {t(`mission.home.group.${g.id}` as Parameters<typeof t>[0])}
+              <span className="font-normal text-[var(--bureau-encre-pale)]">({list.length})</span>
+            </button>
+            {open && (
+              <div className={cn('grid gap-2 px-4 pt-1', g.id === 'waiting' || g.id === 'running' ? 'grid-cols-[repeat(auto-fill,minmax(400px,1fr))]' : 'grid-cols-1')}>
+                {list.map((x) => (
+                  <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
+                ))}
+              </div>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }
@@ -235,16 +272,26 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
         : x.status === 'dropped'
           ? t('mission.ticketStatus.dropped')
           : t(`mission.column.${x.status === 'shipped' ? 'shipped' : 'upcoming'}` as Parameters<typeof t>[0])
+  // To come, shipped or dropped: one line, the contact of a group that asks for nothing.
+  if (tone === 'livre' || tone === 'avenir')
+    return (
+      <button type="button" onClick={() => onOpen()} className="flex min-w-0 items-center gap-2.5 rounded-[3px] px-2 py-1.5 text-left text-[13px] hover:bg-[var(--bureau-survol)]">
+        <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
+        <span className="shrink-0 font-semibold text-[#1f4f8f]">{id}</span>
+        <span className={cn('min-w-0 flex-1 truncate', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
+        {x.status !== 'shipped' && x.status !== 'dropped' && <StepBar ticket={x} />}
+      </button>
+    )
   return (
     <article className="bureau-carte flex min-w-0 flex-col" data-ton={tone}>
       <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3 text-left">
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
           <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{id}</span>
-          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{label}</span>
+          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : x.status === 'waiting' ? label : ''}</span>
         </span>
-        <span className={cn('leading-snug font-semibold text-[var(--bureau-encre)]', tone === 'livre' || tone === 'avenir' ? 'text-[13px]' : 'text-[15px]')}>{x.title}</span>
-        {tone !== 'livre' && <StepBar ticket={x} />}
+        <span className="text-[15px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
+        <StepBar ticket={x} />
         {run && <AgentNow run={run} ctx={ctx} now={now} />}
         {x.status === 'waiting' && x.wait_text && <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{plainText(x.wait_text)}</span>}
         {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
