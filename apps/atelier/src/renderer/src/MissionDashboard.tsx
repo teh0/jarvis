@@ -1187,11 +1187,12 @@ const SECTIONS: { match: RegExp; icon: OgName; open: boolean; checks?: boolean }
 ]
 
 /**
- * A ticket's text as the Explorer's task pane (langage.md, « Le bureau »): each `##` section a group with its icon, its
- * box to fold it — what to build and when it's done open, what was found and decided folded, a click away —; « Fini
- * quand » as a list to tick, ticked whole once the ticket is shipped.
+ * A ticket's text as a plain document (Theo, 2026-10-24: « les sections en fenêtre dépliante alourdissent ») : each
+ * `##` section a heading with its icon and its text under it, no frame; « Fini quand » as boxes to tick, ticked whole
+ * once shipped; what was decided and found, the technical part, folded at the end behind one link.
  */
 function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.Element {
+  const [more, setMore] = useState(false)
   const parts = body.split(/^##\s+/m)
   const intro = parts[0].trim()
   const sections = parts.slice(1).map((p) => {
@@ -1200,45 +1201,49 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
     const md = nl < 0 ? '' : p.slice(nl + 1).trim()
     return { title, md, kind: SECTIONS.find((k) => k.match.test(title)) }
   })
-  const [open, setOpen] = useState<Record<string, boolean>>(() => Object.fromEntries(sections.map((x) => [x.title, x.kind?.open ?? true])))
   if (sections.length === 0) return <Prose text={body} />
+  const shown = sections.filter((x) => x.kind?.open ?? true)
+  const folded = sections.filter((x) => !(x.kind?.open ?? true))
+  const section = (x: (typeof sections)[number]): React.JSX.Element => {
+    const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
+    return (
+      <section key={x.title} className="flex flex-col gap-2">
+        <h3 className="flex items-center gap-2 text-[13.5px] font-semibold text-[#1f4f8f]">
+          <Og name={x.kind?.icon ?? 'document-text'} size={16} />
+          {x.title}
+          {items.length > 0 && <span className="font-normal text-[var(--bureau-encre-pale)]">{done ? items.length : 0}/{items.length}</span>}
+        </h3>
+        {items.length > 0 ? (
+          <ul className="flex flex-col gap-1.5 pl-6">
+            {items.map((it, k) => (
+              <li key={k} className="flex items-start gap-2 text-[13.5px] leading-snug">
+                <span className="bureau-choix mt-[2px] grid size-[14px] shrink-0 place-items-center rounded-[2px]">
+                  {done && <span className="text-[10px] leading-none font-bold text-[#21a121]">✓</span>}
+                </span>
+                <span className={cn(done && 'text-[var(--bureau-encre-douce)]')}>
+                  <Inline text={it} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Prose text={x.md} className="pl-6 text-[13.5px]" />
+        )}
+      </section>
+    )
+  }
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-5">
       {intro && <Prose text={intro} />}
-      {sections.map((x) => {
-        const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
-        const isOpen = open[x.title] ?? true
-        return (
-          <section key={x.title} className="overflow-hidden rounded-[3px] border border-[#c3d8ee]">
-            <button type="button" onClick={() => setOpen((o) => ({ ...o, [x.title]: !isOpen }))} className="bureau-groupe flex h-7 w-full items-center gap-2 px-2 text-left text-[12.5px] font-semibold">
-              <span className="bureau-plus" aria-hidden>{isOpen ? '−' : '+'}</span>
-              <Og name={x.kind?.icon ?? 'document-text'} size={14} />
-              {x.title}
-              {items.length > 0 && <span className="ml-auto font-normal text-[var(--bureau-encre-pale)]">{done ? items.length : 0}/{items.length}</span>}
-            </button>
-            {isOpen && (
-              <div className="bg-white px-3 py-2.5">
-                {items.length > 0 ? (
-                  <ul className="flex flex-col gap-1.5">
-                    {items.map((it, k) => (
-                      <li key={k} className="flex items-start gap-2 text-[13px] leading-snug">
-                        <span className="bureau-choix mt-[2px] grid size-[14px] shrink-0 place-items-center rounded-[2px]">
-                          {done && <span className="text-[10px] leading-none font-bold text-[#21a121]">✓</span>}
-                        </span>
-                        <span className={cn(done && 'text-[var(--bureau-encre-douce)]')}>
-                          <Inline text={it} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <Prose text={x.md} className="text-[13px]" />
-                )}
-              </div>
-            )}
-          </section>
-        )
-      })}
+      {shown.map(section)}
+      {folded.length > 0 && (
+        <div className="flex flex-col gap-5 border-t border-[#e3edf7] pt-3">
+          <button type="button" onClick={() => setMore((m) => !m)} className="self-start text-[12.5px] text-[var(--bureau-lien)] hover:underline">
+            {more ? t('mission.body.less') : t('mission.body.more', { parts: folded.map((x) => x.title).join(', ') })}
+          </button>
+          {more && folded.map(section)}
+        </div>
+      )}
     </div>
   )
 }
