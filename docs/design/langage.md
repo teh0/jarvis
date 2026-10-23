@@ -5,8 +5,120 @@ Octobre 2026. Ce document fixe la forme de Jarvis. Chaque règle renvoie à
 Le code vit dans `apps/atelier/src/renderer/src/index.css` (les tokens),
 `components/design/` (les composants) et `src/shared/format.ts` (les formats).
 
-**En une phrase** : un fond neutre et dense ; la couleur ne sert qu'à dire un état, et toujours
-avec une icône et un mot ; tout ce qui vient de la machine s'écrit en mono.
+**En une phrase** : un vieux bureau de travail où chaque mission est un contact (voir « Le bureau »,
+qui fixe la forme depuis le 2026-10-23) ; la couleur d'état ne sert qu'à dire un état, et toujours
+avec un mot ; tout ce qui vient de la machine s'écrit en mono.
+
+## Le bureau (direction du 2026-10-23)
+
+**En une phrase** : Jarvis est un vieux bureau de travail, façon Windows Live Messenger. Chaque projet
+est une icône sur le bureau ; ses missions sont des contacts, chacune avec son statut et son message
+perso ; une conversation par mission, dans sa fenêtre ; une barre des tâches, un gadget et des
+notifications qui disent ce qui t'attend (Theo, 2026-10-23 : « une DA comme MSN, en repartant sur
+des composants OG », « un projet = un onglet sur le bureau », « il va falloir être bon sur l'UX et
+l'UI, il ne faut pas se perdre »). Maquette de référence : `Bureau Jarvis`
+(https://claude.ai/artifact/BRnb1kNjT1ouEWGvgJ7sRG).
+
+Cette section **remplace**, pour la forme, « Surfaces », « Cases vivantes », les polices de
+« Typographie », les rayons de « Densité », les neutres et le bouton primaire de « Couleur », et
+l'interdit des dégradés dans « Icônes ». Elle **garde** le sens : le vocabulaire fermé des états et
+leurs conditions, l'ambre réservé à « t'attend », jamais la couleur seule, deux endroits au plus par
+écran pour une couleur d'état, la mono pour ce qui vient de la machine, les formats, la rédaction, et
+Jarvis qui parle à la première personne. Les sections plus bas restent vraies pour tout ce qu'elles
+disent du sens ; là où elles parlent de forme, celle-ci l'emporte.
+
+### Les six règles, avant toute forme
+
+1. **La métaphore sert, elle ne décore pas.** Chaque élément d'époque garde sa fonction : le statut
+   dit l'état de la mission, le message perso ce qu'elle fait, la barre des tâches ce qui est ouvert,
+   la notification ce qui t'attend, le wizz ce qui bloque. Rien de factice : pas de bouton qui ne fait
+   rien (le « □ » d'une fenêtre l'agrandit vraiment), pas d'icône du bureau pour faire joli.
+2. **Ce qui t'attend se voit d'où que tu sois** : le gadget, le bouton de la barre des tâches qui
+   clignote, la notification. Jamais besoin de chercher une fenêtre pour le savoir.
+3. **Pas de fouillis de fenêtres.** Jarvis range : la messagerie d'un projet à gauche, la
+   conversation à côté ; une conversation ouverte remplace la précédente, sauf si tu la détaches.
+   Tout se rejoint au clavier : ⌘K partout, un raccourci pour passer d'une conversation à l'autre.
+4. **Une information, un seul endroit, la même partout.** L'état d'une mission vient des mêmes faits
+   dans la liste, le gadget, la barre des tâches et la conversation : déduit de ce que Jarvis
+   constate, jamais d'une étiquette à entretenir.
+5. **Le brillant habille le cadre, le contenu reste net.** Dégradés, reflets et arrondis vont aux
+   barres de titre, aux boutons, aux avatars, au gadget, à la barre des tâches. Le texte d'une
+   conversation, un plan, du code, un diff : fond blanc, texte sombre, contraste AA, rien autour.
+6. **Le travail sérieux prend la place.** Lire un plan, un diff, une démo : la fenêtre s'agrandit à
+   tout le bureau, sans fioritures ; le bureau revient quand on la réduit.
+
+### Composants : shadcn d'abord, l'époque par-dessus
+
+On ne réécrit pas un composant : on prend celui de shadcn pour son comportement (clavier, focus,
+accessibilité) et on lui pose le style du bureau (Theo, 2026-10-23 : « on reste sur les libs de
+composants, on part des composants shadcn pour appliquer le style par-dessus »). Sur-mesure
+seulement quand shadcn n'a pas d'équivalent, et alors construit sur ses primitives (Radix).
+
+| Élément du bureau | Base | Ce qui change |
+|---|---|---|
+| Fenêtre et sa barre de titre | `Card` (sur-mesure : déplacer, réduire, agrandir) | cadre bleu clair, barre de titre en dégradé, boutons réduire, agrandir, fermer |
+| Bouton « gel » | `Button`, variantes `gel` et `gel-vert` | reflet en haut, dégradé coupé à mi-hauteur, bord plus foncé |
+| Avatar d'une mission | `Avatar` | cadre brillant à la couleur du statut ; dedans, la piste de la mission (un carré par ticket) |
+| Groupes de contacts | `Collapsible` | titre gras, triangle, compte entre parenthèses |
+| Message perso, recherche | `Input` | bord bleu clair, italique gris au repos |
+| Menu « jarvis » | `DropdownMenu` | bandeau bleu en tête, ton nom et ton avatar, pied bleu |
+| Notification | `sonner` (`toast.custom`) | petite fenêtre qui monte au-dessus de l'horloge, barre de titre bleue |
+| Gadget du bureau | `Card` | verre sombre arrondi, reflet, barres de progression brillantes |
+| Onglets d'une fenêtre | `Tabs` | onglets à l'ancienne, l'actif blanc et relié au contenu |
+| Zone de saisie | `Textarea` | bord bleu clair, halo bleu au focus |
+| Menus contextuels, infobulles, ⌘K | `ContextMenu`, `Tooltip`, `Command` | fond blanc, bord bleu clair, survol bleu plein texte blanc |
+
+### Les statuts, à la manière de Messenger
+
+Le cadre de l'avatar dit le statut, comme le cadre vert, rouge ou orange de Messenger, mais avec
+**nos** couleurs d'état. Le rouge reste à l'erreur : une mission au travail n'est pas « occupée » en
+rouge.
+
+| Statut | Cadre | Mot | Condition |
+|---|---|---|---|
+| Disponible | vert | « Disponible » | en discussion : le cerveau attend que tu lui parles |
+| Au travail | bleu (`--etat-actif`) | « Au travail » | un agent tourne, ou le cerveau réfléchit |
+| T'attend | ambre (`--etat-attention`) | « T'attend » | une question ouverte, ton test, ton oui |
+| Bloquée | rouge (`--etat-danger`) | « Bloquée » | une étape a échoué trois fois, ou une démo cassée |
+| Terminée | gris | « Terminée » | tous ses tickets livrés |
+
+Toujours le mot avec le cadre, entre parenthèses après le nom : « Des quantités justes (Au travail) ».
+Le wizz est réservé à ce qui bloque un travail en cours : ton oui pour la prod, une démo cassée.
+
+### Couleurs
+
+| Token | Rôle | Valeur |
+|---|---|---|
+| `--bureau-ciel` | le fond du bureau | dégradé bleu, `#8ec4f2` → `#2a64b3`, collines vertes en bas |
+| `--fenetre` | le fond d'une fenêtre, et de tout ce qu'on lit | `#ffffff` |
+| `--fenetre-bord` | le cadre d'une fenêtre | `#8fb3d9` |
+| `--bandeau` | barres de titre, bandeaux, barres d'outils | dégradé `#f4f9ff` → `#cde0f4` |
+| `--encre` | le texte | `#1b2b3a` |
+| `--encre-douce` | messages perso, métadonnées | `#5b6b7c` |
+| `--lien` | liens, « ✉ 2 missions t'attendent » | `#1f5fbf` |
+| `--survol` / `--selection` | survol et sélection d'une ligne | `#e8f2fd` / `#cfe4fb` |
+| `--barre-taches` | la barre des tâches | dégradé `#3d84e8` → `#1d5bc6` ; bouton « jarvis » vert `#5cc25a` → `#2f8a2c` |
+
+Les cinq tons d'état restent ceux du haut de « Couleur », en version claire. Clair d'abord, comme
+l'original ; un thème sombre (« le bureau la nuit ») viendra s'il est voulu, jamais par défaut.
+
+### Typographie
+
+**Selawik** pour l'interface : la police libre (OFL) que Microsoft a dessinée pour remplacer Segoe UI,
+aux mêmes mesures — l'époque sans dépendre d'une police qu'on ne peut pas embarquer. **Cascadia Mono**
+(libre aussi) pour la machine. Les tailles de l'échelle restent ; le corps passe à 12 px dans les
+listes de contacts, comme Messenger, 13 px dans une conversation, 14 px pour ce qu'on lit vraiment.
+Le nom d'un contact en gras, son message perso en italique gris.
+
+### Formes
+
+- **Arrondis** : 8 px en haut des fenêtres, 6 px en bas ; 3 px aux boutons gel, 4 px aux avatars ;
+  10 px au gadget. Les **carrés de la piste** d'une mission restent nets : c'est le logo.
+- **Ombres** : une fenêtre flotte (`0 14px 36px` bleu nuit à 45 %) ; une fenêtre inactive se
+  désature un peu. Rien d'autre n'a d'ombre.
+- **Mouvement** : le wizz (la fenêtre tremble 0,7 s, une fois) ; la notification qui monte ; le
+  bouton de la barre des tâches qui clignote tant qu'une mission t'attend ; le crayon « est en train
+  d'écrire » quand un agent travaille. Rien d'autre ne bouge, et rien sous `prefers-reduced-motion`.
 
 ## Couleur
 
@@ -78,6 +190,8 @@ partout de la même façon, icône Lucide et mot entier — `<TypeTicket>` (`com
 « Feature » (boîte), « Bug » (insecte) —, dans la liste, le tableau, l'en-tête, la création et ⌘K.
 
 ## Surfaces
+
+> Remplacé par « Le bureau » depuis le 2026-10-23 : gardé pour l'histoire de la décision.
 
 **La règle : quatre fonds, un rôle chacun.** Avant, la barre latérale, le contenu, les moitiés
 scindées, les propriétés et les sessions partageaient le même fond ; seuls des filets les
@@ -187,6 +301,8 @@ nombres (`.font-mono`, `kbd`, `time` les ont d'office) [32].
   pour séparer : la structure se sent, elle ne se voit pas — un filet ou une nuance de fond [2].
 
 ## Cases vivantes
+
+> Remplacé par « Le bureau » depuis le 2026-10-23 : gardé pour l'histoire de la décision.
 
 La direction artistique de Jarvis : des **cases carrées**, comme le jeu de la vie (le tissu de la
 mise en place, `LivingField.tsx` ; le petit être ; la grille horaire de l'accueil). L'équilibre
