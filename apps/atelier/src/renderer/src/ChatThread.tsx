@@ -1213,7 +1213,7 @@ function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">
           <b className="font-semibold text-[var(--bureau-encre)]">{name}</b>{' '}
           {running ? t('chatView.msnJoined') : t('chatView.msnLeft')}
-          <span className={cn('italic', failed ? 'text-[var(--bureau-danger)]' : outcome === 'asks' ? 'text-[var(--bureau-attention)]' : '')}> — {said}</span>
+          <span className={cn('italic', running && 'bureau-points', failed ? 'text-[var(--bureau-danger)]' : outcome === 'asks' ? 'text-[var(--bureau-attention)]' : '')}> — {said}</span>
         </span>
         {elapsed > 0 && <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(elapsed)}</span>}
         <span className="shrink-0 text-[12px] text-[var(--bureau-lien)] group-hover:underline">{t('chatView.seeLive')}</span>

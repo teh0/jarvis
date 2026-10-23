@@ -94,7 +94,7 @@ export function StateIcon({
       height={size}
       viewBox="0 0 14 14"
       aria-hidden
-      className={cn('shrink-0', JEWEL_TONE[tone], (state === 'active' || state === 'inProgress') && !still && !muted && 'etat-joyau', className)}
+      className={cn('shrink-0 overflow-visible', JEWEL_TONE[tone], state === 'waitingOnYou' && !still && !muted && 'etat-rebond', className)}
     >
       {hollow ? (
         <circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -104,6 +104,10 @@ export function StateIcon({
           <circle cx="7" cy="7" r="5.5" fill="none" stroke="rgb(0 0 0 / 0.18)" strokeWidth="1" />
           <ellipse cx="7" cy="4.4" rx="4" ry="2.4" fill="#fff" opacity="0.38" />
           {glyph[state]}
+          {/* At work, a white arc goes round the jewel (Theo, 2026-10-24: « des icônes qui bougent pour montrer une activité »). */}
+          {(state === 'active' || state === 'inProgress') && !still && !muted && (
+            <circle className="etat-tourne" cx="7" cy="7" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="10 32" opacity="0.9" />
+          )}
         </>
       )}
     </svg>

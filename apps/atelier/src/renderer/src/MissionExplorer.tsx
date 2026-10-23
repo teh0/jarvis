@@ -301,7 +301,7 @@ function AgentNow({ run, ctx, now }: { run: MissionView['runs'][number]; ctx: Ct
     <span className="flex min-w-0 items-center gap-2 text-[12.5px]">
       <Og name="user" size={14} />
       <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{run.agent}</b>
-      <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{doing.text || run.description}</span>
+      <span className="bureau-points min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{doing.text || run.description}</span>
       <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
     </span>
   )
