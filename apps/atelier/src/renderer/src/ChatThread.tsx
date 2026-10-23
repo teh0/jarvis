@@ -911,18 +911,18 @@ export function ChangeCard({
   const where = dir.startsWith('/') ? `…/${dir.split('/').slice(-2).join('/')}` : dir
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex h-7 min-w-0 items-center gap-2 px-1.5 text-ui">
-        {state === 'running' ? <StateIcon state="active" muted size={13} /> : state === 'error' ? <StateIcon state="error" size={13} /> : <Pencil className="size-3.5 shrink-0 text-muted-foreground" />}
-        <FileMenu path={path || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-mono text-note text-foreground underline decoration-foreground/0 underline-offset-4 outline-none hover:decoration-foreground/40">
+      <div className="flex h-7 min-w-0 items-center gap-2 px-1 text-[12.5px]">
+        {state === 'running' ? <StateIcon state="active" size={14} /> : state === 'error' ? <StateIcon state="error" size={14} /> : <Og name="document--pencil" size={16} />}
+        <FileMenu path={path || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-semibold text-[var(--bureau-lien)] outline-none hover:underline">
           {file.split('/').pop()}
         </FileMenu>
-        <span className="font-mono text-note tabular-nums">
-          <span className="text-diff-ajout-texte">+{plus}</span> {minus > 0 && <span className="text-diff-retrait-texte">−{minus}</span>}
+        <span className="font-semibold tabular-nums">
+          <span className="text-[#2e8a1f]">+{plus}</span> {minus > 0 && <span className="text-[#c4381f]">−{minus}</span>}
         </span>
-        <span className="min-w-0 flex-1 truncate font-mono text-micro text-muted-foreground" title={file}>{where}</span>
+        <span className="min-w-0 flex-1 truncate text-[11.5px] text-[var(--bureau-encre-pale)]" title={file}>{where}</span>
       </div>
       {shown.length > 0 && (
-        <div className="ml-[13px] overflow-x-auto border bg-muted/40 py-1 font-mono text-[12px] leading-5">
+        <div className="ml-[24px] overflow-x-auto rounded-[3px] border border-[#d6e5f5] bg-[#fbfdff] py-1 font-mono text-[12px] leading-5 shadow-[inset_0_1px_2px_rgb(30_70_130/0.06)]">
           {shown.map((l, n) => (
             <div
               key={n}
@@ -945,13 +945,13 @@ export function ChangeCard({
             </div>
           ))}
           {near.length > SHOWN && (
-            <button type="button" onClick={() => setAll((x) => !x)} className="pl-2 font-sans text-note text-muted-foreground hover:text-foreground hover:underline">
+            <button type="button" onClick={() => setAll((x) => !x)} className="pl-2 font-sans text-[12px] text-[var(--bureau-lien)] hover:underline">
               {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
             </button>
           )}
         </div>
       )}
-      {state === 'error' && <div className="ml-[13px] border-l pl-2 font-mono text-note text-danger">{error}</div>}
+      {state === 'error' && <div className="ml-[24px] border-l-2 border-[var(--bureau-danger)] pl-2 text-[12px] text-[var(--bureau-danger)]">{error}</div>}
     </div>
   )
 }

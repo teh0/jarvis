@@ -20,6 +20,7 @@ import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatTh
 import { cardClass, glassClass } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Ident } from '@/components/design/misc'
+import { Og, type OgName } from '@/components/bureau/og'
 import { TicketTypeLabel } from '@/components/design/type'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
@@ -652,12 +653,12 @@ function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void;
  */
 function LiveFiles({ mission: m, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
   const files = useLiveFiles(m.folder || cwd)
-  if (files.length === 0) return <p className="px-4 py-3 text-ui text-muted-foreground">{t('mission.filesEmpty')}</p>
+  if (files.length === 0) return <PaneEmpty icon="documents-stack" text={t('mission.filesEmpty')} />
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
       {files.map((x) => (
         <div key={x.path} className="anim-arrive flex min-w-0 flex-col gap-1">
-          <span className="px-1.5 font-mono text-micro text-muted-foreground/70 tabular-nums">
+          <span className="px-1 text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">
             {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
             {' · '}
             {x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
@@ -665,6 +666,16 @@ function LiveFiles({ mission: m, cwd }: { mission: MissionView; events: TrailEve
           <ChangeCard file={x.path} path={`${m.folder || cwd}/${x.path}`} lines={x.lines} />
         </div>
       ))}
+    </div>
+  )
+}
+
+/** An activity with nothing yet, as an empty folder in the Explorer: its icon, a line of what will come. */
+export function PaneEmpty({ icon, text }: { icon: OgName; text: string }): React.JSX.Element {
+  return (
+    <div className="flex h-full min-h-24 flex-col items-center justify-center gap-2 px-6 text-center">
+      <Og name={icon} size={24} className="opacity-60" />
+      <p className="max-w-[46ch] text-[12.5px] text-[var(--bureau-encre-douce)]">{text}</p>
     </div>
   )
 }
@@ -1026,28 +1037,39 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned]] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
-  const label = 'font-mono text-note text-muted-foreground'
+  const label = 'flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]'
   return (
-    <section className="flex flex-col gap-3 px-5 py-5">
+    <section className="flex flex-col gap-3 px-4 py-4">
       {/* The brief on top, as a ticket's text (Theo, 2026-10-22: « une idée de ce qu'on dit faire finalement »):
           rewritten whole as the scope moves, where the dated lines below say how it got there. */}
       {m.brief?.trim() && (
-        <div className="flex flex-col gap-2 border-b border-white/[0.07] pb-5">
-          <span className={label}>{t('mission.brief')}</span>
-          <Prose text={m.brief} />
+        // Pinned as a sticky note of the time (Windows 7's): what the mission says it does, rewritten as it moves.
+        <div className="bureau-postit flex flex-col gap-1.5 px-4 pt-3 pb-4">
+          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#6b5a00]">
+            <Og name="notebook" size={14} />
+            {t('mission.brief')}
+          </span>
+          <Prose text={m.brief} className="text-[13px]" />
         </div>
       )}
-      {m.brief?.trim() && sorted.length > 0 && <span className={cn(label, 'pt-1')}>{t('mission.history')}</span>}
-      {sorted.length === 0 && !m.brief?.trim() && <span className="text-ui text-muted-foreground/60">{t('mission.nothing')}</span>}
+      {m.brief?.trim() && sorted.length > 0 && (
+        <span className={cn(label, 'pt-2')}>
+          <Og name="clock-history" size={14} />
+          {t('mission.history')}
+        </span>
+      )}
+      {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty icon="notebook" text={t('mission.nothing')} />}
       <ol className="flex flex-col">
         {sorted.map((e, i) => (
-          <li key={`${e.kind}:${e.text}`} className="relative flex flex-col gap-1 border-l border-white/10 pb-4 pl-4 last:pb-0">
-            <span aria-hidden className={cn('absolute top-[5px] -left-[4px] size-[7px]', e.kind === 'decision' ? 'bg-foreground/80' : 'bg-etat-succes')} />
-            <span className="flex items-center gap-2 font-mono text-note text-muted-foreground">
-              <span>{e.kind === 'decision' ? t('mission.noteDecision') : t('mission.noteLearned')}</span>
+          <li key={`${e.kind}:${e.text}`} className="flex gap-2.5 border-b border-[#e3edf7] py-2 last:border-b-0">
+            <Og name={e.kind === 'decision' ? 'flag-green' : 'light-bulb'} size={16} className="mt-[1px]" />
+            <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex items-center gap-2 text-[11.5px] text-[var(--bureau-encre-pale)]">
+              <b className="font-semibold text-[var(--bureau-encre-douce)]">{e.kind === 'decision' ? t('mission.noteDecision') : t('mission.noteLearned')}</b>
               {e.at && <time title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
             </span>
-            <span className="text-ui leading-snug text-foreground/90">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
+            <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
+            </span>
           </li>
         ))}
       </ol>
