@@ -173,7 +173,8 @@ export function MissionDashboard({
     if (v === 'tickets')
       return (
         <div className="flex h-full min-h-0 flex-col">
-          <div className="flex shrink-0 items-center justify-end px-3 pt-2 pb-2">
+          {/* Beside a conversation, a list alone: a board doesn't fit a pane. */}
+          <div className={cn('flex shrink-0 items-center justify-end px-3 pt-2 pb-2', only && 'hidden')}>
             {/* As a board or as a list (Theo, 2026-10-22: « un toggle pour afficher la vue board ou liste »), kept per mission. */}
             <ToggleGroup type="single" value={shape} onValueChange={(v) => v && setShape(v as 'board' | 'list')} variant="outline" size="sm" className="shrink-0 rounded-none">
               <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-white/[0.1] data-[state=on]:text-foreground">
@@ -185,8 +186,8 @@ export function MissionDashboard({
             </ToggleGroup>
           </div>
           {shape === 'list' ? (
-            <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
-              <div className={cn('flex flex-col border border-black/[0.07] dark:border-white/[0.07]', glassClass)}>
+            <div className={cn('min-h-0 flex-1 overflow-auto', !only && 'px-3 pb-3')}>
+              <div className={cn('flex flex-col', !only && cn('border border-black/[0.07] dark:border-white/[0.07]', glassClass))}>
                 {m.tickets.map((x) => (
                   <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} compact={!!only} />
                 ))}
@@ -563,9 +564,9 @@ export function MissionFeed({
       {(
         // One line that scrolls sideways, never wraps (Theo, 2026-10-22: « du scroll plutôt qu'un retour à la ligne »);
         // the files' toggle stays put on the right.
-        <div className="flex shrink-0 items-center gap-2 border-b border-white/[0.07] py-2 pr-3">
+        <div className="bureau-outils flex shrink-0 items-center gap-2 py-1 pr-2">
           <div
-            className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pl-3 [scrollbar-width:none]"
+            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto pl-1.5 [scrollbar-width:none]"
             onWheel={(e) => {
               // A mouse's wheel scrolls it too, not only a trackpad.
               if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
@@ -591,9 +592,18 @@ export function MissionFeed({
         const el = e.currentTarget
         pinned.current = el.scrollTop < 40
       }}
-      className="h-full overflow-y-auto px-3 py-3 font-mono text-note"
+      // A console of the time (langage.md, « Le bureau »): Cascadia Mono on a grey-black, never pure black.
+      className="bureau-console h-full overflow-y-auto px-3 py-2.5 font-mono text-[12px]"
     >
-      {lines.length === 0 && <p className="px-1 font-sans text-ui text-muted-foreground">{t('mission.feedEmpty')}</p>}
+      {lines.length === 0 && (
+        <p className="flex flex-col gap-1.5">
+          <span>
+            <span className="text-[#8fd3ff]">{t('mission.feedPrompt')}</span>
+            <span className="bureau-curseur ml-1 inline-block h-[13px] w-[7px] translate-y-[2px] bg-[#cfd8e3]" />
+          </span>
+          <span className="font-sans text-[12px] text-[#8b97a5]">{t('mission.feedEmpty')}</span>
+        </p>
+      )}
       {newestFirst.map((e, k) => {
         const key = `${e.id ?? e.file}:${lines.length - 1 - k}`
         const state: StateName = e.kind === 'edit' ? 'done' : e.state === 'running' ? 'active' : e.state === 'failed' ? 'error' : 'done'
@@ -602,13 +612,13 @@ export function MissionFeed({
             <button
               type="button"
               onClick={() => setOpen((o) => (o === key ? null : key))}
-              className="-mx-1 flex min-w-0 items-start gap-2 rounded-sm px-1 py-[3px] text-left hover:bg-white/[0.04]"
+              className="-mx-1 flex min-w-0 items-start gap-2 rounded-sm px-1 py-[3px] text-left hover:bg-white/[0.07]"
             >
-              <span className="shrink-0 tabular-nums text-muted-foreground/60">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
-              <span className={cn('w-[84px] shrink-0 truncate', e.call ? 'text-etat-actif-texte' : 'text-foreground/80')}>{who(e)}</span>
+              <span className="shrink-0 text-[#6f7c8a] tabular-nums">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+              <span className={cn('w-[84px] shrink-0 truncate', e.call ? 'text-[#8fd3ff]' : 'text-[#f2d77e]')}>{who(e)}</span>
               <StateIcon state={state} size={10} muted={state === 'done'} className="mt-[3px] shrink-0" />
               {/* One line each (Theo, 2026-10-22: « n'affiche pas une commande en entier ») — the whole of it on a click. */}
-              <span className={cn('min-w-0 flex-1 truncate', e.state === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/85')}>
+              <span className={cn('min-w-0 flex-1 truncate', e.state === 'failed' ? 'text-[#ff9a8a]' : 'text-[#d6dde6]')}>
                 {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || readableCommand(e.command ?? '', cwd)}
               </span>
             </button>
@@ -624,17 +634,8 @@ export function MissionFeed({
 /** An agent's chip at the top of the feed: its state, its name and task; the one followed lit. */
 function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void; label: string; state?: StateName }): React.JSX.Element {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      className={cn(
-        'flex h-6 max-w-[260px] shrink-0 items-center gap-1.5 border px-2 text-note transition-colors',
-        on ? 'border-foreground/40 bg-white/[0.08] text-foreground' : 'border-white/[0.1] text-muted-foreground hover:text-foreground',
-        state === 'active' && 'pouls-interne',
-      )}
-    >
-      {state && <StateIcon state={state} size={10} muted={state === 'done' || state === 'stopped'} />}
+    <button type="button" onClick={onClick} title={label} aria-pressed={on} className="bureau-outil flex h-6 max-w-[260px] shrink-0 items-center gap-1.5 px-2 text-[12px]">
+      {state && <StateIcon state={state} size={11} muted={state === 'done' || state === 'stopped'} />}
       <span className="truncate">{label}</span>
     </button>
   )
@@ -796,14 +797,18 @@ function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false, compact =
       <button
         type="button"
         onClick={onOpen}
-        className={cn('flex min-w-0 flex-col gap-1 border-b border-border px-3 py-2 text-left last:border-b-0 hover:bg-[var(--bureau-survol,transparent)]', open && 'bg-[var(--bureau-selection,transparent)]', active && 'pouls-interne')}
+        className={cn('flex min-w-0 flex-col gap-0.5 border-b border-[#e3edf7] px-3 py-1.5 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]', open && 'bg-[var(--bureau-selection)]')}
       >
         <span className="flex min-w-0 items-center gap-2.5">
-          <span className="shrink-0"><Ident>{shortId(ctx.projectName, x.number)}</Ident></span>
-          <span className={cn('min-w-0 flex-1 truncate text-ui', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
-          <span className="shrink-0">{state}</span>
+          <StateIcon state={x.status === 'shipped' ? 'done' : column.state} size={14} />
+          <span className="shrink-0 text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
+          <span className={cn('min-w-0 flex-1 truncate text-[13px] text-[var(--bureau-encre)]', dropped && 'text-[var(--bureau-encre-pale)] line-through')}>{x.title}</span>
         </span>
-        {now_ && <span className="flex min-w-0 items-center gap-2 text-note">{now_}</span>}
+        {/* Its status as Messenger wrote a contact's, in brackets; then what it does now. */}
+        <span className="flex min-w-0 items-center gap-2 pl-[24px] text-[12px] text-[var(--bureau-encre-douce)]">
+          <span className="shrink-0 italic">({dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`).toLowerCase()})</span>
+          {now_}
+        </span>
       </button>
     )
   return (
