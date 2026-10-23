@@ -23,6 +23,7 @@ import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
 import { JarvisBand, MissionBand, type Activity } from '@/components/bureau/missionBand'
 import { MissionExplorer, type Place } from './MissionExplorer'
+import { Og } from '@/components/bureau/og'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -373,8 +374,11 @@ export default function Chat({
           // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
           <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
             <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '30'} className="min-h-0 overflow-hidden">
-              <div id="mission-conversation" className="relative h-full min-h-0 overflow-hidden bg-surface-travail">
+              <div id="mission-conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface-travail">
+                <ConversationHeader chatKey={d.key} project={project.path} asking={!!pendingAsk} />
+                <div className="relative min-h-0 flex-1">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
+                </div>
               </div>
             </ResizablePanel>
             <ResizableHandle />
@@ -503,4 +507,33 @@ function MissionMain({
   const { s } = useChat(chatKey, project)
   const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
   return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} events={events} area={area} only={only} />
+}
+
+/**
+ * The conversation's head in a mission's window (docs/design/recherche-hierarchie-mission.md: « aucune zone sans nom »):
+ * what it is, what it's for, and how the brain is — writing, waiting on you, free —, as high as the explorer's address
+ * and tabs across, so both columns start on one line.
+ */
+function ConversationHeader({ chatKey, project, asking }: { chatKey: string; project: string; asking: boolean }): React.JSX.Element {
+  const { s } = useChat(chatKey, project)
+  const busy = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
+  const state = asking ? 'asks' : busy ? 'busy' : 'free'
+  return (
+    <header className="bureau-outils flex h-[72px] shrink-0 items-center gap-3 border-b border-[#9fbbd9] px-3">
+      <Og name="balloons" size={24} />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <b className="truncate text-[13.5px] font-semibold text-[var(--bureau-encre)]">{t('mission.talk.title')}</b>
+        <span className="truncate text-[12px] text-[var(--bureau-encre-douce)]">{t('mission.talk.lead')}</span>
+      </span>
+      <span
+        className={cn(
+          'flex shrink-0 items-center gap-1.5 text-[12px]',
+          state === 'asks' ? 'font-semibold text-[var(--bureau-attention)]' : state === 'busy' ? 'text-[var(--bureau-actif)]' : 'text-[var(--bureau-encre-pale)]',
+        )}
+      >
+        <i className={cn('size-2 rounded-full', state === 'asks' ? 'bg-[var(--bureau-attention)]' : state === 'busy' ? 'animate-pulse bg-[var(--bureau-disponible)]' : 'bg-[var(--bureau-termine)]')} />
+        {t(`mission.talk.state.${state}` as Parameters<typeof t>[0])}
+      </span>
+    </header>
+  )
 }

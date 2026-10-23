@@ -1376,6 +1376,11 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "talk": {
+      "title": "Conversation avec Jarvis",
+      "lead": "Le cerveau de la mission : tu lui parles, il délègue aux agents.",
+      "state": { "busy": "écrit…", "asks": "t'attend", "free": "disponible" }
+    },
     "home": {
       "title": "Les tickets de la mission",
       "count_one": "{{count}} ticket",
