@@ -176,6 +176,16 @@
    2026-10-24: « problème de lisibilité »). The console keeps its dark ground and its dark colours. */
 .dark .bureau .tok, .dark .bureau .code-shiki .shiki span, .dark .bureau-tokens .tok, .dark .bureau-tokens .code-shiki .shiki span { color: var(--shiki-light); }
 .dark .bureau .bureau-console .tok, .dark .bureau .bureau-console .shiki span { color: var(--shiki-dark); }
+.bureau-carte { border: 1px solid #c3d8ee; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgb(30 70 130 / 0.08); transition: box-shadow 0.15s; }
+.bureau-carte:hover { box-shadow: 0 2px 6px rgb(30 70 130 / 0.18); }
+.bureau-carte-etat { color: var(--bureau-encre-pale); }
+.bureau-carte[data-ton='attention'] { border: 2px solid #e8b13a; background: linear-gradient(#fffaea, #fff3cf); box-shadow: 0 4px 14px rgb(200 140 0 / 0.25); }
+.bureau-carte[data-ton='attention'] .bureau-carte-etat { color: #8a5a00; }
+.bureau-carte[data-ton='actif'] { border: 2px solid #3d84e8; box-shadow: 0 2px 10px rgb(61 132 232 / 0.22); }
+.bureau-carte[data-ton='actif'] .bureau-carte-etat { color: var(--bureau-actif); }
+.bureau-carte[data-ton='livre'] { border-color: #9fd28f; background: #f3fbef; }
+.bureau-carte[data-ton='livre'] .bureau-carte-etat { color: #2e7a1f; }
+.bureau-carte[data-ton='avenir'] { background: #f8fafc; border-style: dashed; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

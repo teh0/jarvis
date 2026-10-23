@@ -4,7 +4,10 @@ import type { MissionView } from '../../shared/entities'
 import type { TrailEvent } from '../../shared/trail'
 import { plainText, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { LiveFileList, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { DemoBadge, LiveFileList, StepBar, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { StateIcon } from '@/components/design/state'
+import { useAgentNow } from './ChatThread'
+import { formatDuration } from '../../shared/format'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Og, type OgName } from '@/components/bureau/og'
 import { Button } from '@/components/ui/button'
@@ -91,16 +94,10 @@ export function MissionExplorer({
       /* not remembered */
     }
   }
-  // What waits on you comes first, wherever you are in the mission (Theo, 2026-10-24: « je ne sais pas où donner de la
-  // tête, on gère très mal la hiérarchisation »): one card, what to do, the buttons to do it.
-  const waiting = m.tickets.filter((x) => x.status === 'waiting' && !(place.kind === 'ticket' && place.id === x.id))
   const viewBody = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
-      {waiting.map((x) => (
-        <ActionCard key={x.id} ticket={x} ctx={ctx} onOpen={(tab) => go({ kind: 'ticket', id: x.id, tab })} />
-      ))}
       <div className="min-h-0 flex-1 overflow-hidden">
-      {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} onOpen={(id) => go({ kind: 'ticket', id, tab: 'ticket' })} onNote={() => go({ kind: 'view', view: 'note' })} view={view} />}
+      {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} now={now} onOpen={(id, tab) => go({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
       {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
       {place.kind === 'ticket' &&
         (ticket ? (
@@ -200,20 +197,98 @@ export function MissionExplorer({
   )
 }
 
-/** The mission's home: its brief in a line, then its tickets, each opened in place. */
-function MissionHome({ mission: m, onNote, view }: { mission: MissionView; ctx: Ctx; onOpen: (id: string) => void; onNote: () => void; view: (a: Activity) => React.ReactNode }): React.JSX.Element {
-  const lead = (m.brief ?? '').split(/\n\s*\n/).find((p) => p.trim() && !/^\s*(?:[-*+]|\d+[.)]|#)/.test(p))?.trim() || m.goal
+/** In what order the tickets come: what waits on you first, then what runs, what comes, what's shipped. */
+const ORDER: Record<string, number> = { waiting: 0, running: 1, upcoming: 2, shipped: 3, dropped: 4 }
+
+/**
+ * The mission's home: its tickets as cards, each one's look its state — no banner beside them (Theo, 2026-10-24:
+ * « garder une représentation de ticket qui change visuellement en fonction de son état plutôt que des bandeaux ou
+ * alertes »). What waits on you raised and amber, with the buttons to answer it; at work outlined blue, its agent
+ * live; to come pale; shipped green and small.
+ */
+function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void }): React.JSX.Element {
+  const tickets = [...m.tickets].sort((a, b) => (ORDER[a.status ?? ''] ?? 5) - (ORDER[b.status ?? ''] ?? 5) || (a.number ?? 0) - (b.number ?? 0))
+  if (tickets.length === 0) return <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {lead && (
-        <button type="button" onClick={onNote} className="bureau-postit mx-3 mt-3 flex shrink-0 items-start gap-2 px-3 py-2 text-left text-[12.5px] leading-snug hover:brightness-[1.02]">
-          <Og name="notebook" size={14} className="mt-[2px]" />
-          <span className="line-clamp-2 min-w-0 flex-1">{plainText(lead)}</span>
-          <span className="shrink-0 text-[11.5px] text-[#6b5a00] underline">{t('mission.readBrief')}</span>
-        </button>
-      )}
-      <div className="min-h-0 flex-1 overflow-hidden pt-2">{view('tickets')}</div>
+    <div className="grid h-full min-h-0 auto-rows-min grid-cols-[repeat(auto-fill,minmax(400px,1fr))] content-start gap-3 overflow-y-auto p-3">
+      {tickets.map((x) => (
+        <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
+      ))}
     </div>
+  )
+}
+
+function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: MissionView['tickets'][number]; mission: MissionView; ctx: Ctx; now: number; onOpen: (tab?: PeekTab) => void }): React.JSX.Element {
+  const id = shortId(ctx.projectName, x.number)
+  const tone = x.status === 'waiting' ? 'attention' : x.status === 'running' ? 'actif' : x.status === 'shipped' ? 'livre' : 'avenir'
+  const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
+  const kind = x.wait_kind || 'question'
+  const write = (e: React.MouseEvent): void => {
+    e.stopPropagation()
+    ;(e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
+  }
+  const label =
+    x.status === 'waiting'
+      ? t(`mission.wait.${kind}` as Parameters<typeof t>[0])
+      : x.status === 'running' && x.step
+        ? `${t('mission.column.running')} · ${t(`mission.step.${x.step}` as Parameters<typeof t>[0])}`
+        : x.status === 'dropped'
+          ? t('mission.ticketStatus.dropped')
+          : t(`mission.column.${x.status === 'shipped' ? 'shipped' : 'upcoming'}` as Parameters<typeof t>[0])
+  return (
+    <article className="bureau-carte flex min-w-0 flex-col" data-ton={tone}>
+      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3 text-left">
+        <span className="flex items-center gap-2">
+          <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
+          <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{id}</span>
+          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{label}</span>
+        </span>
+        <span className={cn('leading-snug font-semibold text-[var(--bureau-encre)]', tone === 'livre' || tone === 'avenir' ? 'text-[13px]' : 'text-[15px]')}>{x.title}</span>
+        {tone !== 'livre' && <StepBar ticket={x} />}
+        {run && <AgentNow run={run} ctx={ctx} now={now} />}
+        {x.status === 'waiting' && x.wait_text && <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{plainText(x.wait_text)}</span>}
+        {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
+      </button>
+      {x.status === 'waiting' && (
+        <div className="flex flex-wrap items-center gap-2 border-t border-[#ecd896] px-3.5 py-2.5">
+          {kind === 'test' && ctx.say && (
+            <Button variant="gel-vert" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+              <Og name="tick" size={14} />
+              {t('mission.action.okButton')}
+            </Button>
+          )}
+          {kind === 'test' && (
+            <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('demo')}>
+              <Og name="traffic-light" size={14} />
+              {t('mission.action.demo')}
+            </Button>
+          )}
+          {kind === 'release' && (
+            <Button size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('release')}>
+              <Og name="rocket" size={14} />
+              {t('mission.action.release')}
+            </Button>
+          )}
+          <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={write}>
+            <Og name="balloon" size={14} />
+            {kind === 'test' ? t('mission.action.notOk') : t('mission.action.answer')}
+          </Button>
+        </div>
+      )}
+    </article>
+  )
+}
+
+/** The agent at work on a ticket, on its card: who, what it does right now, for how long. */
+function AgentNow({ run, ctx, now }: { run: MissionView['runs'][number]; ctx: Ctx; now: number }): React.JSX.Element {
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
+  return (
+    <span className="flex min-w-0 items-center gap-2 text-[12.5px]">
+      <Og name="user" size={14} />
+      <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{run.agent}</b>
+      <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{doing.text || run.description}</span>
+      <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
+    </span>
   )
 }
 
@@ -244,55 +319,5 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
         <span className="min-w-0 truncate font-normal text-[var(--bureau-encre-pale)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
       )}
     </button>
-  )
-}
-
-/**
- * A ticket waiting on you, as the first thing of the mission's side: its number and title, what it waits for in words,
- * and the buttons to answer — for a test, « C'est bon », its demo, « Ça ne va pas »; for a question, the box to write in;
- * for a release, the release to look at.
- */
-function ActionCard({ ticket: x, ctx, onOpen }: { ticket: MissionView['tickets'][number]; ctx: Ctx; onOpen: (tab: PeekTab) => void }): React.JSX.Element {
-  const id = shortId(ctx.projectName, x.number)
-  const kind = x.wait_kind || 'question'
-  const write = (e: React.MouseEvent): void => {
-    const box = (e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')
-    box?.focus()
-  }
-  return (
-    <section className="bureau-invitation mx-3 mt-3 flex shrink-0 flex-col overflow-hidden">
-      <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12.5px] font-semibold">
-        <Og name={kind === 'test' ? 'traffic-light' : kind === 'release' ? 'rocket' : 'balloon'} />
-        {t(`mission.action.title.${kind}` as Parameters<typeof t>[0], { id })}
-      </span>
-      <div className="flex flex-col gap-3 bg-white px-4 py-3">
-        <p className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</p>
-        {x.wait_text && <p className="text-[13px] leading-snug text-[var(--bureau-encre-douce)]">{plainText(x.wait_text)}</p>}
-        <div className="flex flex-wrap items-center gap-2">
-          {kind === 'test' && ctx.say && (
-            <Button variant="gel-vert" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
-              <Og name="tick" size={14} />
-              {t('mission.action.okButton')}
-            </Button>
-          )}
-          {kind === 'test' && (
-            <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('demo')}>
-              <Og name="traffic-light" size={14} />
-              {t('mission.action.demo')}
-            </Button>
-          )}
-          {kind === 'release' && (
-            <Button size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={() => onOpen('release')}>
-              <Og name="rocket" size={14} />
-              {t('mission.action.release')}
-            </Button>
-          )}
-          <Button variant="gel" size="sm" className="h-8 gap-1.5 px-3 text-[12.5px]" onClick={write}>
-            <Og name="balloon" size={14} />
-            {kind === 'test' ? t('mission.action.notOk') : t('mission.action.answer')}
-          </Button>
-        </div>
-      </div>
-    </section>
   )
 }

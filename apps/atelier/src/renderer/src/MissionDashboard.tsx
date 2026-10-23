@@ -1079,7 +1079,7 @@ function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: Tic
  * Its AI demo, at a glance on its card (Theo, 2026-10-22: « je n'avais pas vu qu'il avait fait la démo, la card
  * affichait encore À tester »): passed, failed or running, and how many steps went through.
  */
-function DemoBadge({ demo }: { demo: NonNullable<TicketRow['demo']> }): React.JSX.Element {
+export function DemoBadge({ demo }: { demo: NonNullable<TicketRow['demo']> }): React.JSX.Element {
   const state: StateName = demo.state === 'running' ? 'active' : demo.state === 'passed' ? 'done' : demo.state === 'toTest' ? 'pending' : 'error'
   return (
     <span className={cn('flex min-w-0 shrink-0 items-center gap-1.5 text-[12px]', state === 'done' ? 'text-[#2e7a1f]' : state === 'error' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-douce)]')}>
@@ -1223,7 +1223,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
 }
 
 /** The six steps in small, for a ticket's line: done green, at work blue, waiting amber, to come grey. */
-function StepBar({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
+export function StepBar({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   return (
     <span className="flex shrink-0 gap-[3px]" title={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>

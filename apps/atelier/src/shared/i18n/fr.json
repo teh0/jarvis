@@ -1376,6 +1376,7 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
       "title": { "test": "{{id}} t'attend : ton test", "question": "{{id}} t'attend : une question", "release": "{{id}} t'attend : la livraison" },
       "ok": "C'est bon pour {{id}}.",
