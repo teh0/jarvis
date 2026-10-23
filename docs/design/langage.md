@@ -110,6 +110,34 @@ aux mêmes mesures — l'époque sans dépendre d'une police qu'on ne peut pas e
 listes de contacts, comme Messenger, 13 px dans une conversation, 14 px pour ce qu'on lit vraiment.
 Le nom d'un contact en gras, son message perso en italique gris.
 
+### Les fenêtres
+
+Le fenêtrage est un pilier (Theo, 2026-10-23 : « il faut vraiment penser tout de suite le système de
+fenêtrage de notre faux OS ») : une fenêtre qu'on ne sait plus remettre en place, c'est le bureau qui
+devient un piège. Code : `components/bureau/windows.ts` (les règles) et `window.tsx` (la fenêtre,
+posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
+
+- **La zone de travail** : entre la **barre du haut** (36 px, les trois boutons du Mac à gauche,
+  « Jarvis » au centre, la recherche ⌘K à droite ; elle déplace la fenêtre de l'app, rien d'autre n'y
+  est cliquable) et la **barre des tâches** (34 px, toujours visible). Une fenêtre n'en sort jamais,
+  ni dessous, ni hors de l'écran.
+- **Quatre états** : à sa place, agrandie à la zone de travail, ancrée à la moitié gauche ou droite.
+  Elle garde toujours sa place à elle pour y revenir.
+- **L'ancrage, comme Windows 7** : glissée contre le haut, elle s'agrandit ; contre un côté, elle
+  prend la moitié. Un aperçu bleu montre où elle se posera. Glisser une fenêtre agrandie ou ancrée
+  la décroche à sa taille, sous le pointeur.
+- **Restaurer** : le bouton (□ / ❐), le double-clic sur la barre de titre, ⌘↑, ou son bouton dans
+  la barre des tâches (qui la réduit si elle est déjà devant).
+- **Redimensionner** par les bords et les coins, à sa place seulement ; jamais sous 280 × 220 px.
+- **Le clavier** : ⌘↑ agrandir ou restaurer, ⌘← ⌘→ une moitié, ⌘↓ réduire, Ctrl+Tab la fenêtre
+  suivante. Jamais quand on écrit dans un champ.
+- **Une fenêtre par chose** : rouvrir un projet ramène sa fenêtre devant, sans en créer une autre.
+- **La mémoire** : les fenêtres ouvertes, leur place et leur état reviennent au redémarrage.
+
+Références libres lues pour ce système : 7.css (MIT, l'habillage Windows 7, la référence de style
+des barres de titre et des boutons), XP.css et 98.css (MIT), daedalOS et winXP (bureaux complets,
+pour les idées, pas pour le code).
+
 ### Formes
 
 - **Arrondis** : 8 px en haut des fenêtres, 6 px en bas ; 3 px aux boutons gel, 4 px aux avatars ;

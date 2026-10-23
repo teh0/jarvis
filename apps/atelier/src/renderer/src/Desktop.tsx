@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
-import { DesktopWindow, TitleMark, type WindowPlace } from '@/components/bureau/window'
+import { DesktopWindow, TitleMark } from '@/components/bureau/window'
+import { BAR, TOP, clamp, frameOf, snapAt, useWindows, type Area, type Mode } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import {
   DropdownMenu,
@@ -18,7 +19,6 @@ import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-type Win = { id: string; project: string; place: WindowPlace; z: number; minimised: boolean; maximised: boolean }
 
 /** A mission's status on the desktop, from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
 export function statutOf(m: HomeMission, waiting: boolean): Statut {
@@ -54,6 +54,7 @@ export default function Desktop({
   onNewProject,
   onSettings,
   onSystem,
+  onSearch,
 }: {
   projects: Project[]
   onOpenMission: (project: string, session: string) => void
@@ -62,6 +63,7 @@ export default function Desktop({
   onNewProject: () => void
   onSettings: () => void
   onSystem: () => void
+  onSearch: () => void
 }): React.JSX.Element {
   const [home, setHome] = useState<HomeData | null>(null)
   useEffect(() => {
@@ -74,22 +76,47 @@ export default function Desktop({
       clearInterval(timer)
     }
   }, [])
-  const [wins, setWins] = useState<Win[]>([])
+  const { wins, active, open: openWindow, patch, raise, close, cycle } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
-  const top = Math.max(10, ...wins.map((w) => w.z))
-  const active = wins.filter((w) => !w.minimised).sort((a, b) => b.z - a.z)[0]?.id ?? null
+  // The work area, measured: where windows live, between the top strip and the taskbar.
+  const work = useRef<HTMLDivElement>(null)
+  const [area, setArea] = useState<Area>({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = work.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setArea({ w: el.clientWidth, h: el.clientHeight }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  // Where a dragged window would snap, drawn before it is dropped.
+  const [preview, setPreview] = useState<Mode | null>(null)
+  // The keyboard (rule 3): ⌘↑ maximise or restore, ⌘← ⌘→ a half, ⌘↓ reduce, Ctrl+Tab the next window.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return
+      if (e.ctrlKey && e.key === 'Tab') {
+        e.preventDefault()
+        cycle()
+        return
+      }
+      if (!e.metaKey || !active) return
+      const w = wins.find((x) => x.id === active)
+      if (!w) return
+      const to: Partial<Record<string, Mode | 'min'>> = { ArrowUp: w.mode === 'normal' ? 'max' : 'normal', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'min' }
+      const m = to[e.key]
+      if (!m) return
+      e.preventDefault()
+      patch(w.id, m === 'min' ? { minimised: true } : { mode: m })
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
 
-  const open = (project: string): void =>
-    setWins((l) => {
-      const here = l.find((w) => w.id === project)
-      if (here) return l.map((w) => (w.id === project ? { ...w, minimised: false, z: top + 1 } : w))
-      const n = l.length
-      return [...l, { id: project, project, place: { x: 140 + n * 32, y: 56 + n * 28, w: 320, h: 540 }, z: top + 1, minimised: false, maximised: false }]
-    })
-  const patch = (id: string, p: Partial<Win>): void => setWins((l) => l.map((w) => (w.id === id ? { ...w, ...p } : w)))
+  // A project's messenger: one window per project, cascaded from the icons.
+  const open = (project: string): void => openWindow(project, { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
 
   const live = (home?.missions ?? [])
     .filter((m) => m.status !== 'done')
@@ -98,8 +125,27 @@ export default function Desktop({
 
   return (
     <div className="bureau light absolute inset-0 z-40 overflow-hidden select-none">
-      {/* The window's drag strip, under the OS buttons: the desktop covers the app's own bar. */}
-      <div className="absolute inset-x-0 top-0 h-9" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
+      {/* The top bar (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
+          trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, the search on its right. It
+          drags the app's window; windows stop under it. */}
+      <header
+        className="bureau-haut absolute inset-x-0 top-0 z-[950] flex items-center justify-center"
+        style={{ height: TOP, WebkitAppRegion: 'drag' } as React.CSSProperties}
+      >
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1f3d63]">
+          <TitleMark />
+          Jarvis
+        </span>
+        <button
+          type="button"
+          onClick={onSearch}
+          className="absolute right-2 flex h-6 items-center gap-2 rounded-[3px] border border-[#9fbbd9] bg-white/80 px-2 text-[11px] text-[var(--bureau-encre-douce)] hover:border-[#6f9fd4] hover:bg-white"
+          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
+        >
+          {t('bureau.search')}
+          <kbd className="text-[10px] text-[var(--bureau-encre-pale)]">⌘K</kbd>
+        </button>
+      </header>
 
       {/* The projects, one icon each. */}
       <nav className="absolute top-12 left-3 grid gap-3.5" aria-label={t('bureau.projects')}>
@@ -160,28 +206,50 @@ export default function Desktop({
         })}
       </aside>
 
-      {/* The open windows: each project's messenger. */}
-      {wins.map((w) => {
-        const p = projects.find((x) => x.path === w.project)
-        if (!p || w.minimised) return null
-        return (
-          <DesktopWindow
-            key={w.id}
-            title={t('bureau.missionsOf', { name: p.name })}
-            place={w.place}
-            z={w.z}
-            active={active === w.id}
-            maximised={w.maximised}
-            onFocus={() => w.z !== top && patch(w.id, { z: top + 1 })}
-            onMove={(x, y) => patch(w.id, { place: { ...w.place, x, y } })}
-            onMinimise={() => patch(w.id, { minimised: true })}
-            onMaximise={() => patch(w.id, { maximised: !w.maximised })}
-            onClose={() => setWins((l) => l.filter((x) => x.id !== w.id))}
-          >
-            <ProjectMessenger project={p} onOpen={(session) => onOpenMission(p.path, session)} onStart={() => onStartMission(p.path)} onFoundation={() => onFoundation(p.path)} />
-          </DesktopWindow>
-        )
-      })}
+      {/* The work area: the open windows live here, between the top strip and the taskbar, bounded to it. */}
+      <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
+        {preview && area.w > 0 && (
+          <div
+            className="absolute rounded-[6px] border-2 border-white/80 bg-[rgb(120_170_240/0.28)] shadow-[0_0_24px_rgb(255_255_255/0.4)]"
+            style={(() => {
+              const f = frameOf({ mode: preview, place: { x: 0, y: 0, w: 0, h: 0 } }, area)
+              return { left: f.x, top: f.y, width: f.w, height: f.h, zIndex: 800 }
+            })()}
+          />
+        )}
+        {area.w > 0 &&
+          wins.map((w) => {
+            const p = projects.find((x) => x.path === w.id)
+            if (!p || w.minimised) return null
+            return (
+              <DesktopWindow
+                  key={w.id}
+                  title={t('bureau.missionsOf', { name: p.name })}
+                  frame={frameOf(w, area)}
+                  mode={w.mode}
+                  z={w.z}
+                  active={active === w.id}
+                  onRaise={() => active !== w.id && raise(w.id)}
+                  onDragStart={(px) => {
+                    // A maximised or snapped window lets go: back to its own size, under the pointer.
+                    if (w.mode !== 'normal') patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: px - w.place.w / 2, y: 0 }, area) })
+                  }}
+                  onDrag={(px, py) => setPreview(snapAt(px, py, area))}
+                  onDragStop={(x, y, px, py) => {
+                    setPreview(null)
+                    const m = snapAt(px, py, area)
+                    patch(w.id, m ? { mode: m } : { mode: 'normal', place: clamp({ ...w.place, x, y }, area) })
+                  }}
+                  onResizeStop={(place) => patch(w.id, { place: clamp(place, area) })}
+                  onMinimise={() => patch(w.id, { minimised: true })}
+                  onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
+                  onClose={() => close(w.id)}
+                >
+                  <ProjectMessenger project={p} onOpen={(session) => onOpenMission(p.path, session)} onStart={() => onStartMission(p.path)} onFoundation={() => onFoundation(p.path)} />
+                </DesktopWindow>
+            )
+          })}
+      </div>
 
       {/* The taskbar. */}
       <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex h-[34px] items-center gap-1">
@@ -210,7 +278,7 @@ export default function Desktop({
         </DropdownMenu>
         <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
           {wins.map((w) => {
-            const p = projects.find((x) => x.path === w.project)
+            const p = projects.find((x) => x.path === w.id)
             if (!p) return null
             const on = active === w.id && !w.minimised
             return (
@@ -220,7 +288,7 @@ export default function Desktop({
                 className="bureau-tache flex h-[26px] max-w-44 min-w-0 items-center gap-1.5 px-2 text-[12px]"
                 data-on={on ? '' : undefined}
                 data-flash={waitingIn(p.path) > 0 && !on ? '' : undefined}
-                onClick={() => (on ? patch(w.id, { minimised: true }) : patch(w.id, { minimised: false, z: top + 1 }))}
+                onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
               >
                 <TitleMark light />
                 <span className="truncate">{p.name}</span>

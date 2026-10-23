@@ -96,6 +96,9 @@
 .bureau-progres > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(#a6e98f, #3fb53b 55%, #2c8f28); }
 .bureau-progres > i[data-attention] { background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
 
+/* ── The top bar, under the Mac's buttons ── */
+.bureau-haut { background: linear-gradient(rgb(255 255 255 / 0.75), rgb(214 230 247 / 0.7)); border-bottom: 1px solid rgb(120 160 210 / 0.6); box-shadow: 0 1px 0 rgb(255 255 255 / 0.5); backdrop-filter: blur(8px); }
+
 /* ── The desktop's icons ── */
 .bureau-icone { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); border: 1px dashed transparent; border-radius: 3px; }
 .bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: rgb(255 255 255 / 0.7); background: rgb(49 106 197 / 0.55); }

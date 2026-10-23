@@ -1,9 +1,10 @@
-import { useRef } from 'react'
+import { Rnd } from 'react-rnd'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { LOGO } from './missionPicture'
+import { MIN_H, MIN_W, type Mode, type WindowPlace } from './windows'
 
-export type WindowPlace = { x: number; y: number; w: number; h: number }
+export type { WindowPlace } from './windows'
 
 /** Jarvis's mark at title-bar size: the glider's five cells, glossy green. */
 export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {
@@ -23,73 +24,102 @@ export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Ele
 }
 
 /**
- * A desktop window (langage.md, « Le bureau »): its frame and title bar, moved by the bar, reduced into the taskbar,
- * maximised to the whole desktop for serious work (rule 6), closed. Its place is the desktop's to keep; the window
- * reports where it is dragged to. Every button does what it says (rule 1).
+ * A desktop window (langage.md, « Les fenêtres »): moved by its title bar, resized by its edges and corners
+ * (react-rnd, MIT, under it), kept whole inside the work area; maximised or snapped to a half, it doesn't resize, and
+ * dragging it lets it go back to its own size under the pointer. Every button does what it says (rule 1).
  */
 export function DesktopWindow({
   title,
-  place,
+  frame,
+  mode,
   z,
   active,
-  maximised,
-  onFocus,
-  onMove,
+  onRaise,
+  onDragStart,
+  onDrag,
+  onDragStop,
+  onResizeStop,
   onMinimise,
-  onMaximise,
+  onToggleMax,
   onClose,
   children,
 }: {
   title: string
-  place: WindowPlace
+  /** where it is drawn now, in the work area */
+  frame: WindowPlace
+  mode: Mode
   z: number
   active: boolean
-  maximised: boolean
-  onFocus: () => void
-  onMove: (x: number, y: number) => void
+  onRaise: () => void
+  /** the pointer's place in the work area when a drag starts: a snapped window lets go there */
+  onDragStart: (px: number, py: number) => void
+  onDrag: (px: number, py: number) => void
+  onDragStop: (x: number, y: number, px: number, py: number) => void
+  onResizeStop: (place: WindowPlace) => void
   onMinimise: () => void
-  onMaximise: () => void
+  onToggleMax: () => void
   onClose: () => void
   children: React.ReactNode
 }): React.JSX.Element {
-  const drag = useRef<{ dx: number; dy: number } | null>(null)
+  const snapped = mode !== 'normal'
+  // The pointer, in the work area (the parent the window is bounded to).
+  const pointer = (e: MouseEvent | TouchEvent, node: HTMLElement): { px: number; py: number } => {
+    const r = (node.parentElement ?? node).getBoundingClientRect()
+    const p = 'touches' in e ? e.touches[0] ?? e.changedTouches[0] : e
+    return { px: (p?.clientX ?? 0) - r.left, py: (p?.clientY ?? 0) - r.top }
+  }
   return (
-    <section
-      className={cn('bureau-fenetre absolute flex flex-col overflow-hidden', maximised && 'rounded-none')}
-      style={maximised ? { inset: 0, zIndex: z } : { left: place.x, top: place.y, width: place.w, height: place.h, zIndex: z }}
+    <Rnd
+      bounds="parent"
+      position={{ x: frame.x, y: frame.y }}
+      size={{ width: frame.w, height: frame.h }}
+      minWidth={MIN_W}
+      minHeight={MIN_H}
+      enableResizing={!snapped}
+      dragHandleClassName="bureau-titre"
+      cancel=".bureau-ctl"
+      style={{ zIndex: z }}
+      className={cn('bureau-fenetre pointer-events-auto flex flex-col overflow-hidden', snapped && 'rounded-none')}
       data-inactive={active ? undefined : ''}
-      onPointerDown={onFocus}
-      aria-label={title}
+      onMouseDown={onRaise}
+      onDragStart={(e, d) => {
+        const { px, py } = pointer(e as MouseEvent, d.node)
+        onDragStart(px, py)
+      }}
+      onDrag={(e, d) => {
+        const { px, py } = pointer(e as MouseEvent, d.node)
+        onDrag(px, py)
+      }}
+      onDragStop={(e, d) => {
+        const { px, py } = pointer(e as MouseEvent, d.node)
+        onDragStop(d.x, d.y, px, py)
+      }}
+      onResizeStop={(_e, _dir, ref, _delta, pos) => onResizeStop({ x: pos.x, y: pos.y, w: ref.offsetWidth, h: ref.offsetHeight })}
     >
-      <div
-        className="bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none"
-        onDoubleClick={onMaximise}
-        onPointerDown={(e) => {
-          if (maximised || (e.target as HTMLElement).closest('button')) return
-          drag.current = { dx: e.clientX - place.x, dy: e.clientY - place.y }
-          ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current
-          if (d) onMove(Math.max(-place.w + 120, e.clientX - d.dx), Math.max(0, e.clientY - d.dy))
-        }}
-        onPointerUp={() => (drag.current = null)}
-      >
-        <TitleMark />
-        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
-        <span className="flex gap-0.5">
-          <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')}>
-            –
-          </button>
-          <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMaximise} aria-label={maximised ? t('bureau.restore') : t('bureau.maximise')}>
-            {maximised ? '❐' : '□'}
-          </button>
-          <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]" onClick={onClose} aria-label={t('bureau.close')}>
-            ×
-          </button>
-        </span>
-      </div>
-      <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
-    </section>
+      <section className="flex h-full min-h-0 flex-col" aria-label={title}>
+        <div className="bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none" onDoubleClick={onToggleMax}>
+          <TitleMark />
+          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
+          <span className="flex gap-0.5">
+            <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
+              –
+            </button>
+            <button
+              type="button"
+              className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]"
+              onClick={onToggleMax}
+              aria-label={snapped ? t('bureau.restore') : t('bureau.maximise')}
+              title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`}
+            >
+              {snapped ? '❐' : '□'}
+            </button>
+            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
+              ×
+            </button>
+          </span>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
+      </section>
+    </Rnd>
   )
 }

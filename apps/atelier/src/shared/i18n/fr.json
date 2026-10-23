@@ -1418,7 +1418,8 @@
     "close": "Fermer",
     "aiTitle": "Consommation de l'IA (forfait Claude)",
     "aiReset": "repart à zéro dans {{reset}}",
-    "aiLeft": "reste {{percent}} %"
+    "aiLeft": "reste {{percent}} %",
+    "search": "Rechercher"
   },
   "messenger": {
     "count_one": "{{count}} mission",

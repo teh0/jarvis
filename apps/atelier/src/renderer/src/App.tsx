@@ -567,6 +567,7 @@ export default function App(): React.JSX.Element {
           onNewProject={() => setCreating(true)}
           onSettings={() => setSettingsOpen(true)}
           onSystem={() => setPage('system')}
+          onSearch={() => setPalette(true)}
         />
       )}
 
