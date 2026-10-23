@@ -525,7 +525,7 @@ function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; r
       {/* Where it went, as declared; then what each release agent handed back. */}
       <MissionReleases mission={mission} ctx={ctx} ticket={x.id} />
       {mine.length > 0 && (
-        <div className="flex flex-col gap-1 px-6 pb-5">
+        <div className="flex flex-col gap-1 px-5 pb-5">
           {mine.map((r) => (
             <DoneStep key={r.id} run={r} ctx={ctx} />
           ))}
@@ -1134,13 +1134,13 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
                 <section className="flex flex-col gap-1">
                   <span className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.stepsDone')}</span>
                   {active.map((r) => (
-                    <div key={r.id} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 px-2 text-ui">
-                      <StateIcon state="active" size={12} className="shrink-0" />
-                      <span className="shrink-0">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
-                      <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
-                      <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
+                    <div key={r.id} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 px-2 text-[13px]">
+                      <StateIcon state="active" size={14} className="shrink-0" />
+                      <span className="shrink-0 font-semibold text-[var(--bureau-encre)]">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
+                      <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
+                      <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
                       {ctx.showAgent && (
-                        <button type="button" onClick={() => ctx.showAgent?.(r.id)} className="shrink-0 text-note text-[var(--texte-lecture)] hover:text-foreground">
+                        <button type="button" onClick={() => ctx.showAgent?.(r.id)} className="shrink-0 text-[12px] text-[var(--bureau-lien)] hover:underline">
                           {t('mission.watchLive')}
                         </button>
                       )}
@@ -1268,8 +1268,8 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
       <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-ui hover:bg-[var(--bureau-survol)]">
         <StateIcon state={state} size={12} muted={state === 'done'} className="shrink-0" />
         <span className="shrink-0">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-note text-muted-foreground">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
-        <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(Math.max(0, ms))}</span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
+        <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </button>
       {open && (
         <div className="anim-arrive mb-3 ml-[22px] flex flex-col gap-3 border-l border-dotted border-[#9fbbd9] pl-3">

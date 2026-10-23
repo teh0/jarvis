@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { StateIcon } from './state'
 
 /** A share of the bar: how many, in which state's colour. */
 export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'danger' }
@@ -103,17 +104,10 @@ function Steps({ steps }: { steps: Step[] }): React.JSX.Element {
 }
 
 /** A panel's body: the same margins and reading text everywhere. */
-export const PANEL_BODY = 'px-4 py-4 text-[14px] leading-[1.6] text-[var(--texte-lecture)]'
+export const PANEL_BODY = 'px-4 py-4 text-[13.5px] leading-[1.6] text-[var(--texte-lecture)]'
 
-/** A row's state, as a list shows it: one small square — green done, blue at work, amber waits, red failed, grey to do. */
+/** A row's state, as a list shows it: the bureau's jewel — ✓ done, ▶ at work, ! waits, × failed, hollow to do. */
 export function RowCell({ state, className }: { state: 'done' | 'active' | 'attention' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
-  return (
-    <span
-      className={cn(
-        'size-[7px] shrink-0',
-        state === 'done' ? 'bg-etat-succes/80' : state === 'danger' ? 'bg-etat-danger/85' : state === 'attention' ? 'bg-etat-attention/80' : state === 'active' ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.16]',
-        className,
-      )}
-    />
-  )
+  const name = state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'attention' ? 'waitingOnYou' : state === 'danger' ? 'error' : 'todo'
+  return <StateIcon state={name} size={14} className={className} />
 }

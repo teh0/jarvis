@@ -76,6 +76,24 @@
   --sidebar-accent: var(--bureau-selection);
   --sidebar-accent-foreground: var(--bureau-encre);
   --sidebar-border: #c3d8ee;
+  /* The states and the diff in their light values: the Mac's dark theme mustn't reach under the bureau, always light. */
+  --voile: rgb(10 30 60 / 0.32);
+  --etat-neutre: #8a99a8;
+  --etat-neutre-texte: #5b6b7c;
+  --etat-actif: #2c6fc4;
+  --etat-actif-texte: #1f5fbf;
+  --etat-attention: #e08a00;
+  --etat-attention-texte: #8a5a00;
+  --etat-attention-fond: #fff6e0;
+  --etat-succes: #3fa62e;
+  --etat-succes-texte: #2e7a1f;
+  --etat-danger: #d4472d;
+  --etat-danger-texte: #c4381f;
+  --diff-ajout-fond: #e9f7ee;
+  --diff-ajout-texte: #1a7f37;
+  --diff-retrait-fond: #fcecec;
+  --diff-retrait-texte: #c11f2a;
+  color-scheme: light;
   font-family: var(--bureau-ui);
 }
 
