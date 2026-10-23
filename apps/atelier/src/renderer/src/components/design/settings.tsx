@@ -1,10 +1,8 @@
 import { cn } from 'cn'
 
 /**
- * Settings, Linear / VS Code style: a section has a 15 px header and no intro
- * sentence; inside, rows — the label and a short description on the left, the
- * control on the right — in a thin frame, separated by a hairline. See
- * docs/design/langage.md, « Réglage ».
+ * Settings as the bureau's group boxes (langage.md, « Le bureau »): a section's name in blue with a rule after it;
+ * inside, rows — the label and a short description on the left, the control on the right — in a white frame.
  */
 export function SettingsSection({
   title,
@@ -20,8 +18,9 @@ export function SettingsSection({
 }): React.JSX.Element {
   return (
     <section className={cn('mb-8 last:mb-0', className)}>
-      <header className="mb-2 flex h-8 items-center gap-2">
-        <h2 className="flex-1 text-page font-semibold">{title}</h2>
+      <header className="mb-2 flex h-7 items-center gap-2">
+        <h2 className="shrink-0 text-[13px] font-semibold text-[#1f4f8f]">{title}</h2>
+        <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,#9fbbd9,transparent)]" />
         {action}
       </header>
       {children}
@@ -31,7 +30,7 @@ export function SettingsSection({
 
 /** The frame grouping settings rows or table rows. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('divide-y overflow-hidden rounded-md border bg-card', className)}>{children}</div>
+  return <div className={cn('divide-y divide-[#e3edf7] overflow-hidden rounded-[3px] border border-[#c3d8ee] bg-white', className)}>{children}</div>
 }
 
 export function SettingsRow({
@@ -50,8 +49,8 @@ export function SettingsRow({
   return (
     <div className="flex min-h-11 items-center gap-4 px-3 py-2">
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-note' : 'text-ui font-medium')}>{label}</div>
-        {description && <div className="text-note text-muted-foreground">{description}</div>}
+        <div className={cn('truncate', mono ? 'font-mono text-[12px]' : 'text-[13px] font-semibold text-[var(--bureau-encre,inherit)]')}>{label}</div>
+        {description && <div className="text-[12px] text-[var(--bureau-encre-douce,inherit)]">{description}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </div>
@@ -69,7 +68,7 @@ export function EmptyRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-2 text-ui text-muted-foreground', className)}>
+    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-2 text-[12.5px] text-[var(--bureau-encre-douce,inherit)]', className)}>
       <span className="min-w-0 flex-1">{children}</span>
       {action}
     </div>
@@ -92,7 +91,7 @@ export function Segments<T extends string>({
   label: string
 }): React.JSX.Element {
   return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5 rounded-md border p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-0.5">
       {options.map((o) => (
         <button
           key={o.id}
@@ -100,10 +99,7 @@ export function Segments<T extends string>({
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChoose(o.id)}
-          className={cn(
-            'inline-flex h-5 items-center gap-1 rounded-none px-2 text-note outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-            value === o.id ? 'bg-accent font-medium text-foreground' : 'text-muted-foreground hover:text-foreground',
-          )}
+          className="bureau-outil inline-flex h-6 items-center gap-1 px-2.5 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           {o.icon}
           {o.name}

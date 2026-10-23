@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Brain, Check, ChevronDown } from '@/components/design/icons'
+import { Brain, Check, ChevronDown } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
@@ -19,6 +19,7 @@ import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/co
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
+import { Og, type OgName } from '@/components/bureau/og'
 
 type SectionId =
   | 'mcp'
@@ -46,8 +47,21 @@ const SECTIONS: { id: SectionId; title: string; group: string }[] = [
 /** Data pages: the wide page container. */
 const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 
+/** Each section's icon in the Control Panel (Fugue, components/bureau/og.tsx). */
+const SECTION_ICON: Record<SectionId, OgName> = {
+  appearance: 'palette',
+  jarvis: 'application-blue',
+  github: 'globe',
+  figma: 'layers',
+  agents: 'user',
+  skills: 'hammer-screwdriver',
+  mcp: 'plug',
+  folders: 'folder',
+  editors: 'pencil',
+}
+
 export default function Settings({
-  onClose,
+  onClose: _onClose,
   gh,
   reloadGh,
   reloadProjects,
@@ -66,41 +80,36 @@ export default function Settings({
 
   return (
     <div className="flex min-h-0 flex-1">
-      {/* Settings navigation, Linear style: compact, groups in gray, one
-          28 px entry per section. */}
-      <nav className="flex w-[200px] shrink-0 flex-col gap-3 border-r bg-sidebar px-2 py-2" aria-label={t('settings.nav')}>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex h-7 items-center gap-2 rounded-md px-2 text-ui text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
-        >
-          <ArrowLeft className="size-3.5" />
-          {t('settings.title')}
-        </button>
+      {/* The settings as XP's Control Panel (langage.md, « Le bureau »): a blue task pane, each group a box with its
+          title, each section a link with its icon; the build it runs at the bottom. */}
+      <nav className="bureau-volet-taches flex w-[210px] shrink-0 flex-col gap-3 overflow-y-auto p-2.5" aria-label={t('settings.nav')}>
         {groups.map((g) => (
-          <div key={g} className="flex flex-col">
-            <span className="flex h-6 items-center px-2 text-note text-muted-foreground">{g}</span>
-            {SECTIONS.filter((x) => x.group === g).map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                aria-current={x.id === section}
-                onClick={() => setSection(x.id)}
-                className={cn(
-                  'flex h-7 items-center rounded-md px-2 text-left text-ui outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring/50',
-                  x.id === section ? 'bg-sidebar-accent font-medium text-foreground' : 'text-sidebar-foreground',
-                )}
-              >
-                {x.title}
-              </button>
-            ))}
+          <div key={g} className="bureau-boite flex flex-col overflow-hidden">
+            <span className="bureau-boite-tete flex h-6 items-center px-2.5 text-[12px]">{g}</span>
+            <div className="flex flex-col py-1">
+              {SECTIONS.filter((x) => x.group === g).map((x) => (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-current={x.id === section}
+                  onClick={() => setSection(x.id)}
+                  className={cn(
+                    'flex h-6 items-center gap-2 px-2.5 text-left text-[12px] outline-none hover:underline focus-visible:underline',
+                    x.id === section ? 'font-bold text-[#0b3b8a]' : 'text-[#215dc6]',
+                  )}
+                >
+                  <Og name={SECTION_ICON[x.id]} size={16} />
+                  {x.title}
+                </button>
+              ))}
+            </div>
           </div>
         ))}
         {/* Which Jarvis runs, and the commit it is built from (it left the footer, Theo 2026-10-18). */}
         {build && (
-          <span className="mt-auto flex flex-col px-2 font-mono text-note text-muted-foreground tabular-nums" title={t('footer.versionTitle')}>
+          <span className="mt-auto flex flex-col px-1 text-[11px] text-white/85 tabular-nums" title={t('footer.versionTitle')}>
             <span className="truncate">Jarvis {build.version}</span>
-            {build.commit && <span className="truncate text-muted-foreground/70">{build.commit.slice(0, 7)}</span>}
+            {build.commit && <span className="truncate text-white/60">{build.commit.slice(0, 7)}</span>}
           </span>
         )}
       </nav>

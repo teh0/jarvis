@@ -124,7 +124,7 @@
 .bureau-outils { background: linear-gradient(#f7fbff, #e6f0fa); border-bottom: 1px solid #c3d8ee; }
 .bureau-outil { border: 1px solid transparent; border-radius: 3px; color: var(--bureau-encre); }
 .bureau-outil:hover { border-color: #a9c6e6; background: linear-gradient(#ffffff, #e3eefa); }
-.bureau-outil[aria-pressed='true'] { border-color: #8fb3d9; background: linear-gradient(#dbe9f8, #c7dcf3); box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.2); }
+.bureau-outil[aria-pressed='true'], .bureau-outil[aria-checked='true'] { border-color: #8fb3d9; background: linear-gradient(#dbe9f8, #c7dcf3); box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.2); }
 .bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid #c3d8ee; }
 .bureau-zone-saisie { container-type: inline-size; background: linear-gradient(#eef5fc, #dfeaf7); border-top: 1px solid #c3d8ee; }
 .bureau-saisie { background: #fff; border: 1px solid #8fb3d9; border-radius: 3px; box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.12); }
@@ -151,6 +151,9 @@
 .bureau-onglet:hover { background: linear-gradient(#ffffff, #eef5fd); color: var(--bureau-encre); }
 .bureau-onglet[aria-selected='true'] { height: 30px; border-color: #9fbbd9; background: #fff; color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 #f0a21b; }
 .bureau-page { background: #fff; }
+.bureau-volet-taches { background: linear-gradient(#7ba2e7, #6375d6); }
+.bureau-volet-taches .bureau-boite { border-radius: 4px 4px 0 0; background: #d6dff7; box-shadow: 0 1px 2px rgb(0 0 40 / 0.25); }
+.bureau-volet-taches .bureau-boite-tete { border-radius: 4px 4px 0 0; color: #215dc6; background: linear-gradient(90deg, #ffffff, #c6d3f7); font-weight: 700; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;
