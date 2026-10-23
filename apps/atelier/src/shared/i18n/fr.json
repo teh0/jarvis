@@ -1375,12 +1375,18 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "agents": {
+      "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
+      "noneTicket": "Aucun agent n'a encore travaillé sur ce ticket.",
+      "brainLast": "ses derniers gestes"
+    },
     "live": {
       "title": "En direct",
       "working_one": "{{count}} agent au travail",
       "working_other": "{{count}} agents au travail",
       "idle": "rien ne tourne",
-      "files": "Fichiers modifiés"
+      "files": "Fichiers modifiés",
+      "agents": "Agents"
     },
     "filesEmptyShort": "Aucun fichier modifié pour l'instant.",
     "readBrief": "Lire le brief",
@@ -1501,7 +1507,7 @@
     "wallpaper": "Fond d'écran",
     "wall": { "colline": "Colline", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
-    "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Flux", "files": "Fichiers" },
+    "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
     "fluxHide": "Masquer le flux",
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur" }
   },

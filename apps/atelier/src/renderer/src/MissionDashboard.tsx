@@ -87,7 +87,7 @@ const BOTTOM_VIEWS = ['feed', 'files']
  */
 export function MissionDashboard({
   mission: m,
-  working,
+  working: _working,
   asking = false,
   ctx,
   opened = null,
@@ -224,14 +224,7 @@ export function MissionDashboard({
       )
     if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
     if (v === 'releases') return <div className="h-full overflow-y-auto"><MissionReleases mission={m} ctx={ctx} asking={asking} /></div>
-    if (v === 'feed') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><MissionFeed
-            mission={m}
-            events={events}
-            cwd={ctx.cwd}
-            focus={agentFocus}
-            working={working}
-            asking={asking}
-          /></div></div>
+    if (v === 'feed') return <AgentsLive mission={m} ctx={ctx} events={events} focus={agentFocus} />
     if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
     return null
   }
@@ -455,7 +448,7 @@ export function TicketSheet({
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
         {tab === 'live' && events && (
           <div className="flex h-full min-h-0 flex-col">
-            <MissionFeed mission={m} events={events} cwd={ctx.cwd} ticket={x.id} />
+            <AgentsLive mission={m} ctx={ctx} events={events} ticket={x.id} />
           </div>
         )}
         {tab === 'plan' &&
@@ -685,6 +678,83 @@ export function MissionFeed({
       })}
     </div>
     </div>
+  )
+}
+
+/**
+ * The mission's agents at work, as the conversation of the current Jarvis shows them (Theo, 2026-10-23: « j'aimais bien
+ * comme tu faisais pour le Jarvis actuel », not a terminal): one block per agent — those at work first and open, its
+ * name, its task, its ticket, how long —, its work inside in the conversation's own rows (what it reads, changes with
+ * the change's card, runs and how it went); the brain's own last gestures in a block of their own, in words.
+ */
+export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { mission: MissionView; ctx: Ctx; events: TrailEvent[]; ticket?: string; focus?: { id: string; n: number } | null }): React.JSX.Element {
+  const now = useNow(m.runs.some((r) => !r.ended_at))
+  const runs = m.runs
+    .filter((r) => !r.parent && (!ticket || r.ticket === ticket))
+    .sort((a, b) => Number(!b.ended_at) - Number(!a.ended_at) || b.started_at.localeCompare(a.started_at))
+  const brain = ticket ? [] : events.filter((e) => !e.call && (!e.session || e.session === m.session) && e.kind !== 'read').slice(-6).reverse()
+  if (runs.length === 0 && brain.length === 0) return <PaneEmpty icon="user" text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto bg-white px-2.5 py-2">
+      {runs.map((r) => (
+        <AgentRun key={r.id} run={r} mission={m} ctx={ctx} now={now} focus={focus} />
+      ))}
+      {brain.length > 0 && (
+        <section className="bureau-invite flex flex-col">
+          <span className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px]">
+            <Og name="brain" size={18} />
+            <b className="font-semibold text-[var(--bureau-encre)]">{t('mission.brain')}</b>
+            <span className="text-[var(--bureau-encre-douce)] italic">{t('mission.agents.brainLast')}</span>
+          </span>
+          <div className="bureau-branche ml-[18px] mb-2 flex flex-col pl-3">
+            {brain.map((e, k) => (
+              <span key={`${e.id ?? e.file}:${k}`} className="flex min-w-0 items-center gap-1.5 py-0.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
+                <Og name={e.kind === 'edit' ? 'document--pencil' : 'terminal'} size={14} />
+                <span className="min-w-0 truncate text-[var(--bureau-encre)]">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
+                {e.kind === 'command' && <span className={cn('shrink-0 text-[11.5px]', e.state === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-pale)]')}>{outcomeOf(e).text}</span>}
+                <span className="ml-auto shrink-0 text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  )
+}
+
+/** One agent's block: open while it works (or asked for), its work as the conversation draws it. */
+function AgentRun({ run: r, mission: m, ctx, now, focus }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null }): React.JSX.Element {
+  const running = !r.ended_at
+  const [open, setOpen] = useState(running)
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (focus?.id !== r.id) return
+    setOpen(true)
+    box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [focus?.n])
+  const x = m.tickets.find((y) => y.id === r.ticket)
+  const state: StateName = running ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'
+  const ms = (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at)
+  return (
+    <section ref={box} className={cn('bureau-invite flex flex-col', running && 'bureau-invite-actif')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-w-0 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px]">
+        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+        <span className="relative shrink-0">
+          <Og name="user" size={18} />
+          <StateIcon state={state} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+        </span>
+        <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{r.agent}</b>
+        {x && <span className="shrink-0 font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>}
+        <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{r.description}</span>
+        <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, ms))}</span>
+      </button>
+      {open && (
+        <div className="border-t border-[#d6e5f5] bg-white px-3 py-2.5">
+          <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} />
+          {!running && r.summary && <p className="mt-2 border-t border-[#e3edf7] pt-2 text-[12.5px] text-[var(--bureau-encre-douce)]"><Inline text={r.summary} /></p>}
+        </div>
+      )}
+    </section>
   )
 }
 

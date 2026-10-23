@@ -15,7 +15,7 @@ import type { Activity } from '@/components/bureau/missionBand'
 export type Place = { kind: 'home' } | { kind: 'view'; view: Exclude<Activity, 'tickets'> } | { kind: 'ticket'; id: string; tab: PeekTab }
 
 const VIEWS: { view: Exclude<Activity, 'tickets'>; icon: OgName }[] = [
-  { view: 'feed', icon: 'terminal' },
+  { view: 'feed', icon: 'user' },
   { view: 'files', icon: 'document--pencil' },
   { view: 'releases', icon: 'rocket' },
   { view: 'note', icon: 'notebook' },
@@ -170,7 +170,13 @@ export function MissionExplorer({
             <section className="flex h-full min-h-0 flex-col" aria-label={t('mission.live.title')}>
               <LiveHeader mission={m} open onToggle={() => setLive(false)} />
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(200px,38%)]">
-                <div className="min-h-0 overflow-hidden">{view('feed')}</div>
+                <div className="flex min-h-0 flex-col overflow-hidden">
+                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[#1f4f8f]">
+                    <Og name="user" size={14} />
+                    {t('mission.live.agents')}
+                  </div>
+                  <div className="min-h-0 flex-1">{view('feed')}</div>
+                </div>
                 <div className="flex min-h-0 flex-col overflow-hidden border-l border-[#c3d8ee] bg-white">
                   <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[#1f4f8f]">
                     <Og name="document--pencil" size={14} />
