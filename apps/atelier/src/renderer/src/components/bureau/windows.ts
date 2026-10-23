@@ -10,7 +10,8 @@ import { useEffect, useState } from 'react'
 
 export type WindowPlace = { x: number; y: number; w: number; h: number }
 export type Mode = 'normal' | 'max' | 'left' | 'right'
-export type Win = { id: string; place: WindowPlace; mode: Mode; z: number; minimised: boolean }
+/** `desk`: the desktop it lives on, from 1 — several desktops, as macOS's Spaces (langage.md, « Les fenêtres »). */
+export type Win = { id: string; place: WindowPlace; mode: Mode; z: number; minimised: boolean; desk: number }
 /** The work area's size: the desktop between the top strip and the taskbar. Places are counted from its corner. */
 export type Area = { w: number; h: number }
 
@@ -60,47 +61,109 @@ function load(): Win[] {
   }
 }
 
-/** The open windows, remembered across restarts; the one on top is the active one. */
+const DESKS = 'jarvis.bureau.desks'
+/** How many desktops at most: four, as the pager shows them. */
+export const MAX_DESKS = 4
+
+function loadDesks(): { count: number; current: number } {
+  try {
+    const d = JSON.parse(localStorage.getItem(DESKS) ?? '{}') as { count?: number; current?: number }
+    const count = Math.min(MAX_DESKS, Math.max(1, d.count ?? 1))
+    return { count, current: Math.min(count, Math.max(1, d.current ?? 1)) }
+  } catch {
+    return { count: 1, current: 1 }
+  }
+}
+
+/**
+ * The open windows and the desktops, remembered across restarts. Each window lives on one desktop; the one on top
+ * of the current desktop is the active one, and the taskbar shows the current desktop's.
+ */
 export function useWindows(): {
+  /** every window, every desktop */
+  all: Win[]
+  /** the current desktop's */
   wins: Win[]
   active: string | null
+  desk: number
+  desks: number
+  goTo: (desk: number) => void
+  addDesk: () => void
+  /** send a window to another desktop */
+  moveTo: (id: string, desk: number) => void
   open: (id: string, place: WindowPlace) => void
   patch: (id: string, p: Partial<Win>) => void
   raise: (id: string) => void
   close: (id: string) => void
+  /** the window under the active one comes up */
   cycle: () => void
   /** a window that becomes another thing (a new mission once its session exists): same place, new identity */
   rename: (from: string, to: string) => void
+  /** « Afficher le bureau »: every window of the desktop reduced, or brought back as they were */
+  toggleDesktop: () => void
 } {
-  const [wins, setWins] = useState<Win[]>(load)
+  const [all, setAll] = useState<Win[]>(() => load().map((w) => ({ ...w, desk: w.desk ?? 1 })))
+  const [{ count, current }, setDesks] = useState(loadDesks)
+  // The windows « Afficher le bureau » reduced, to bring back exactly them.
+  const [hidden, setHidden] = useState<string[]>([])
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(wins))
+      localStorage.setItem(KEY, JSON.stringify(all))
+      localStorage.setItem(DESKS, JSON.stringify({ count, current }))
     } catch {
       /* private window: not remembered */
     }
-  }, [wins])
-  const top = Math.max(10, ...wins.map((w) => w.z))
+  }, [all, count, current])
+  const wins = all.filter((w) => w.desk === current)
+  const top = Math.max(10, ...all.map((w) => w.z))
   const active = wins.filter((w) => !w.minimised).sort((a, b) => b.z - a.z)[0]?.id ?? null
-  const patch = (id: string, p: Partial<Win>): void => setWins((l) => l.map((w) => (w.id === id ? { ...w, ...p } : w)))
-  const raise = (id: string): void => setWins((l) => l.map((w) => (w.id === id ? { ...w, minimised: false, z: Math.max(10, ...l.map((x) => x.z)) + 1 } : w)))
+  const patch = (id: string, p: Partial<Win>): void => setAll((l) => l.map((w) => (w.id === id ? { ...w, ...p } : w)))
+  const raise = (id: string): void =>
+    setAll((l) => {
+      const w = l.find((x) => x.id === id)
+      // Raising a window of another desktop goes there.
+      if (w && w.desk !== current) setDesks((d) => ({ ...d, current: w.desk }))
+      return l.map((x) => (x.id === id ? { ...x, minimised: false, z: Math.max(10, ...l.map((y) => y.z)) + 1 } : x))
+    })
   return {
+    all,
     wins,
     active,
-    // One window per thing: opening it again brings it back to the front.
+    desk: current,
+    desks: count,
+    goTo: (d) => setDesks((x) => ({ ...x, current: Math.min(x.count, Math.max(1, d)) })),
+    addDesk: () => setDesks((x) => (x.count >= MAX_DESKS ? x : { count: x.count + 1, current: x.count + 1 })),
+    moveTo: (id, d) => setAll((l) => l.map((w) => (w.id === id ? { ...w, desk: d, z: Math.max(10, ...l.map((y) => y.z)) + 1 } : w))),
+    // One window per thing: opening it again brings it back to the front, on its own desktop.
     open: (id, place) =>
-      setWins((l) => (l.some((w) => w.id === id) ? l.map((w) => (w.id === id ? { ...w, minimised: false, z: top + 1 } : w)) : [...l, { id, place, mode: 'normal', z: top + 1, minimised: false }])),
+      setAll((l) => {
+        const here = l.find((w) => w.id === id)
+        if (here) {
+          if (here.desk !== current) setDesks((d) => ({ ...d, current: here.desk }))
+          return l.map((w) => (w.id === id ? { ...w, minimised: false, z: top + 1 } : w))
+        }
+        return [...l, { id, place, mode: 'normal', z: top + 1, minimised: false, desk: current }]
+      }),
     patch,
     raise,
-    close: (id) => setWins((l) => l.filter((w) => w.id !== id)),
-    rename: (from, to) => setWins((l) => (l.some((w) => w.id === to) ? l.filter((w) => w.id !== from) : l.map((w) => (w.id === from ? { ...w, id: to } : w)))),
-    // The window under the active one comes up, as Ctrl+Tab does.
+    close: (id) => setAll((l) => l.filter((w) => w.id !== id)),
+    rename: (from, to) => setAll((l) => (l.some((w) => w.id === to) ? l.filter((w) => w.id !== from) : l.map((w) => (w.id === from ? { ...w, id: to } : w)))),
     cycle: () =>
-      setWins((l) => {
-        const order = [...l].sort((a, b) => b.z - a.z)
+      setAll((l) => {
+        const order = l.filter((w) => w.desk === current).sort((a, b) => b.z - a.z)
         const next = order[1] ?? order[0]
         return next ? l.map((w) => (w.id === next.id ? { ...w, minimised: false, z: Math.max(10, ...l.map((x) => x.z)) + 1 } : w)) : l
       }),
+    toggleDesktop: () => {
+      const shown = wins.filter((w) => !w.minimised).map((w) => w.id)
+      if (shown.length) {
+        setHidden(shown)
+        setAll((l) => l.map((w) => (shown.includes(w.id) ? { ...w, minimised: true } : w)))
+      } else {
+        setAll((l) => l.map((w) => (hidden.includes(w.id) ? { ...w, minimised: false } : w)))
+        setHidden([])
+      }
+    },
   }
 }
 

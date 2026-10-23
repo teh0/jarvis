@@ -4,7 +4,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, TOP, appWindow, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import {
   DropdownMenu,
@@ -21,6 +21,7 @@ import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 
 
 /** A mission's status on the desktop, from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
@@ -72,7 +73,7 @@ export default function Desktop({
       clearInterval(timer)
     }
   }, [])
-  const { wins, active, open: openWindow, patch, raise, close, cycle, rename } = useWindows()
+  const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
   // The work area, measured: where windows live, between the top strip and the taskbar.
   const work = useRef<HTMLDivElement>(null)
@@ -95,9 +96,37 @@ export default function Desktop({
         openTasks()
         return
       }
+      // ⌃Tab, as Alt+Tab: held, a panel of the desktop's windows; each Tab moves the choice; letting ⌃ go brings it up.
       if (e.ctrlKey && e.key === 'Tab') {
         e.preventDefault()
-        cycle()
+        const n = wins.length
+        if (n > 1) setSwitching((k) => (k === null ? 1 : (k + (e.shiftKey ? n - 1 : 1)) % n))
+        return
+      }
+      if (e.key === 'F3') {
+        e.preventDefault()
+        setOverview((o) => !o)
+        return
+      }
+      if (e.key === 'Escape' && overview) {
+        setOverview(false)
+        return
+      }
+      // The desktops (rule 3): ⌃1 to ⌃4 one of them, ⌃← ⌃→ the one beside.
+      if (e.ctrlKey && !e.metaKey && /^[1-4]$/.test(e.key)) {
+        e.preventDefault()
+        goTo(Number(e.key))
+        return
+      }
+      if (e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault()
+        goTo(desk + (e.key === 'ArrowLeft' ? -1 : 1))
+        return
+      }
+      // ⌘D: show the desktop, then bring the windows back.
+      if (e.metaKey && !e.shiftKey && e.key.toLowerCase() === 'd') {
+        e.preventDefault()
+        toggleDesktop()
         return
       }
       if (!e.metaKey || !active) return
@@ -109,8 +138,23 @@ export default function Desktop({
       e.preventDefault()
       patch(w.id, m === 'min' ? { minimised: true } : { mode: m })
     }
+    const onUp = (e: KeyboardEvent): void => {
+      if (e.key !== 'Control') return
+      setSwitching((k) => {
+        if (k !== null) {
+          const order = [...wins].sort((a, b) => b.z - a.z)
+          const w = order[k]
+          if (w) raise(w.id)
+        }
+        return null
+      })
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keyup', onUp)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onUp)
+    }
   })
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
@@ -136,8 +180,54 @@ export default function Desktop({
     openWindow(appWindow(app, project), { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) })
   // The task manager: a smaller window, top right of the work area. Also ⌘⇧Échap, as Windows' Ctrl+Shift+Esc.
   const openTasks = (): void => openWindow(appWindow('tasks'), { x: Math.max(0, area.w - 640), y: 12, w: 600, h: 460 })
+  // « Réorganiser en cascade »: every window of the desktop back to its size, stepped from the top left.
+  const cascade = (): void =>
+    wins
+      .filter((w) => !w.minimised)
+      .sort((a, b) => a.z - b.z)
+      .forEach((w, i) => patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: 110 + i * 34, y: 8 + i * 30 }, area) }))
+  // The overview (F3): every window of every desktop at a glance.
+  const [overview, setOverview] = useState(false)
+  // The ⌃Tab switcher: which window of the desktop is picked while ⌃ is held, null when closed.
+  const [switching, setSwitching] = useState<number | null>(null)
   // A mission's title for its window and its taskbar button: as Jarvis lists it.
   const missionOf = (session: string): HomeMission | undefined => (home?.missions ?? []).find((m) => m.session === session)
+
+  /** What a window is, in a few words, for the overview and the ⌃Tab switcher: its name, a line, its mission's picture. */
+  const describe = (w: Win): { title: string; sub: string; m?: HomeMission } => {
+    const c = contentOf(w.id)
+    const p = c ? projects.find((x) => x.path === c.project) : undefined
+    if (!c) return { title: w.id, sub: '' }
+    if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis' }
+    if (c.kind === 'project') return { title: t('bureau.missionsOf', { name: p?.name ?? '' }), sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
+    if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '' }
+    const m = missionOf(c.session)
+    return { title: m?.title || t('bureau.discussion'), sub: `${p?.name ?? ''} · ${m ? t(`messenger.statut.${statutOf(m, isWaiting(m))}`) : ''}`, m }
+  }
+  const cardOf = (w: Win, onPick: () => void, picked = false): React.JSX.Element => {
+    const { title, sub, m } = describe(w)
+    const statut = m ? statutOf(m, isWaiting(m)) : undefined
+    return (
+      <button
+        key={w.id}
+        type="button"
+        onClick={onPick}
+        className={cn(
+          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-transform hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgb(0_20_50/0.5)]',
+          picked && 'outline outline-3 outline-offset-2 outline-white',
+        )}
+      >
+        <span className="bureau-titre flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold">
+          <TitleMark />
+          <span className="truncate">{title}</span>
+        </span>
+        <span className="flex items-center gap-2.5 px-3 py-3">
+          {m && statut ? <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={40} /> : <MissionPicture logo size={40} statut="termine" />}
+          <span className="min-w-0 truncate text-[12px] text-[var(--bureau-encre-douce)]">{sub}</span>
+        </span>
+      </button>
+    )
+  }
 
   /** A window's button in the taskbar: its picture and name; it blinks while what it holds waits on you. */
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
@@ -201,6 +291,34 @@ export default function Desktop({
           <kbd className="text-[10px] text-[var(--bureau-encre-pale)]">⌘K</kbd>
         </button>
       </header>
+
+      {/* The desktop's own right click, on its background (behind the icons, the gadget and the windows). */}
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <div className="absolute inset-x-0" style={{ top: TOP, bottom: BAR }} />
+        </ContextMenuTrigger>
+        <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">
+          {projects.map((p) => (
+            <ContextMenuItem key={p.path} onSelect={() => startMission(p.path)}>
+              {t('bureau.newMissionIn', { name: p.name })}
+            </ContextMenuItem>
+          ))}
+          <ContextMenuItem onSelect={onNewProject}>{t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => setOverview(true)}>
+            {t('bureau.overview')} <span className="ml-auto opacity-60">F3</span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={toggleDesktop}>
+            {t('bureau.showDesktop')} <span className="ml-auto opacity-60">⌘D</span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={cascade}>{t('bureau.cascade')}</ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={openTasks}>
+            {t('bureau.app.tasks')} <span className="ml-auto opacity-60">⌘⇧Échap</span>
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('settings')}>{t('bureau.app.settings')}</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
 
       {/* The projects, one icon each. */}
       <nav className="absolute top-12 left-3 grid gap-3.5" aria-label={t('bureau.projects')}>
@@ -313,6 +431,38 @@ export default function Desktop({
                 onMinimise={() => patch(w.id, { minimised: true })}
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
                 onClose={() => close(w.id)}
+                menu={
+                  <>
+                    <ContextMenuItem onSelect={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}>
+                      {w.mode === 'normal' ? t('bureau.maximise') : t('bureau.restore')} <span className="ml-auto opacity-60">⌘↑</span>
+                    </ContextMenuItem>
+                    <ContextMenuItem onSelect={() => patch(w.id, { mode: 'left' })}>
+                      {t('bureau.snapLeft')} <span className="ml-auto opacity-60">⌘←</span>
+                    </ContextMenuItem>
+                    <ContextMenuItem onSelect={() => patch(w.id, { mode: 'right' })}>
+                      {t('bureau.snapRight')} <span className="ml-auto opacity-60">⌘→</span>
+                    </ContextMenuItem>
+                    <ContextMenuItem onSelect={() => patch(w.id, { minimised: true })}>
+                      {t('bureau.minimise')} <span className="ml-auto opacity-60">⌘↓</span>
+                    </ContextMenuItem>
+                    <ContextMenuSeparator />
+                    {Array.from({ length: Math.min(MAX_DESKS, desks + 1) }, (_, i) => i + 1)
+                      .filter((n) => n !== desk)
+                      .map((n) => (
+                        <ContextMenuItem
+                          key={n}
+                          onSelect={() => {
+                            if (n > desks) addDesk()
+                            moveTo(w.id, n)
+                          }}
+                        >
+                          {n > desks ? t('bureau.sendToNew') : t('bureau.sendTo', { n })}
+                        </ContextMenuItem>
+                      ))}
+                    <ContextMenuSeparator />
+                    <ContextMenuItem onSelect={() => close(w.id)}>{t('bureau.close')}</ContextMenuItem>
+                  </>
+                }
               >
                 {c.kind === 'app' && c.app === 'tasks' ? (
                   <TaskManager onOpen={openMission} />
@@ -338,6 +488,52 @@ export default function Desktop({
             )
           })}
       </div>
+
+      {/* The overview (F3): every desktop's windows as cards, a click brings one up — on its desktop. */}
+      {overview && (
+        <div className="absolute inset-0 z-[960] overflow-y-auto bg-[rgb(10_30_60/0.55)] px-10 pt-16 pb-14 backdrop-blur-[3px]" onClick={() => setOverview(false)}>
+          <div className="mx-auto flex max-w-[1100px] flex-col gap-8" onClick={(e) => e.stopPropagation()}>
+            {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
+              const here = all.filter((w) => w.desk === n)
+              return (
+                <section key={n} className="flex flex-col gap-3">
+                  <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+                    {t('bureau.deskName', { n })}
+                    {n === desk && <span className="text-[11px] font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
+                  </h2>
+                  {here.length === 0 ? (
+                    <p className="text-[12px] text-white/75 italic">{t('bureau.deskEmpty')}</p>
+                  ) : (
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+                      {here.map((w) =>
+                        cardOf(w, () => {
+                          raise(w.id)
+                          setOverview(false)
+                        }),
+                      )}
+                    </div>
+                  )}
+                </section>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* The ⌃Tab switcher: the desktop's windows, the picked one framed in white. */}
+      {switching !== null && (
+        <div className="pointer-events-none absolute inset-0 z-[970] grid place-items-center">
+          <div className="bureau-gadget flex max-w-[90%] gap-3 p-4">
+            {[...wins]
+              .sort((a, b) => b.z - a.z)
+              .map((w, k) => (
+                <div key={w.id} className="w-48">
+                  {cardOf(w, () => undefined, k === switching)}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
 
       {/* The taskbar. */}
       <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex h-[34px] items-center gap-1">
@@ -368,10 +564,40 @@ export default function Desktop({
         <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
           {wins.map((w) => <TaskButton key={w.id} w={w} on={active === w.id && !w.minimised} />)}
         </div>
+        {/* The desktops, as a pager: each one's number and how many windows it holds; ⌃1 to ⌃4. */}
+        <div className="flex h-full items-center gap-0.5 px-1.5" role="tablist" aria-label={t('bureau.desks')}>
+          {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
+            const count = all.filter((w) => w.desk === n).length
+            return (
+              <button
+                key={n}
+                type="button"
+                role="tab"
+                aria-selected={n === desk}
+                title={t('bureau.deskTitle', { n, count })}
+                onClick={() => goTo(n)}
+                className={cn(
+                  'relative grid h-[24px] w-8 place-items-center rounded-[3px] border text-[11px] font-semibold',
+                  n === desk ? 'border-white/80 bg-white/30 text-white' : 'border-white/30 bg-black/10 text-white/80 hover:bg-white/15',
+                )}
+              >
+                {n}
+                {count > 0 && <span className="absolute right-0.5 bottom-0.5 size-1 rounded-full bg-white/80" />}
+              </button>
+            )
+          })}
+          {desks < MAX_DESKS && (
+            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-[24px] w-6 place-items-center rounded-[3px] text-[13px] text-white/80 hover:bg-white/15">
+              +
+            </button>
+          )}
+        </div>
         <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
           <AiGauge />
           <Clock />
         </div>
+        {/* « Afficher le bureau », as Windows 7: the thin strip at the very end of the taskbar; ⌘D. */}
+        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-2.5 border-l border-[#0e3e94] bg-[linear-gradient(#5aa8f4,#2a7ad8)] hover:brightness-125" />
       </footer>
     </div>
   )

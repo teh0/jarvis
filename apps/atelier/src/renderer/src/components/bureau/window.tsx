@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { LOGO } from './missionPicture'
 import { MIN_H, MIN_W, type Mode, type WindowPlace } from './windows'
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 
 export type { WindowPlace } from './windows'
 
@@ -42,8 +43,11 @@ export function DesktopWindow({
   onMinimise,
   onToggleMax,
   onClose,
+  menu,
   children,
 }: {
+  /** its title bar's right click: the window's own menu */
+  menu?: React.ReactNode
   title: string
   /** where it is drawn now, in the work area */
   frame: WindowPlace
@@ -97,6 +101,8 @@ export function DesktopWindow({
       onResizeStop={(_e, _dir, ref, _delta, pos) => onResizeStop({ x: pos.x, y: pos.y, w: ref.offsetWidth, h: ref.offsetHeight })}
     >
       <section className="flex h-full min-h-0 flex-col" aria-label={title}>
+        <ContextMenu>
+        <ContextMenuTrigger asChild>
         <div className="bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none" onDoubleClick={onToggleMax}>
           <TitleMark />
           <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
@@ -118,6 +124,9 @@ export function DesktopWindow({
             </button>
           </span>
         </div>
+        </ContextMenuTrigger>
+        {menu && <ContextMenuContent className="bureau-tokens light w-56 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">{menu}</ContextMenuContent>}
+        </ContextMenu>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
       </section>
     </Rnd>

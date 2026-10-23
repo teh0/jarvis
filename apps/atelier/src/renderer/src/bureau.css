@@ -40,7 +40,8 @@
  * buttons of every screen opened in a window follow without being rewritten one by one. The state tones stay ours.
  */
 .bureau,
-.bureau .light {
+.bureau .light,
+.bureau-tokens {
   --font-sans: var(--bureau-ui);
   --font-mono: var(--bureau-mono);
   --radius: 3px;
@@ -169,3 +170,9 @@
 .bureau-zone { color: #fff; background: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); border-left: 1px solid #0e3e94; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
 
 @media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash] { animation: none; } }
+
+/* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
+.bureau-tokens[data-slot='context-menu-content'],
+.bureau-tokens[data-slot='dropdown-menu-content'] { border-color: #7f9db9; box-shadow: 2px 2px 6px rgb(0 0 0 / 0.3); }
+.bureau-tokens [data-slot='context-menu-item']:focus,
+.bureau-tokens [data-slot='dropdown-menu-item']:focus { background: #316ac5; color: #fff; }
