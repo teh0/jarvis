@@ -157,6 +157,8 @@
 .bureau-nav-rond { border-radius: 999px; color: #fff; border: 1px solid #1d4f99; background: linear-gradient(#8cc0f5, #3d84e8 50%, #1d5bc6 51%, #2a6fd6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 40 / 0.3); }
 .bureau-nav-rond:hover:not(:disabled) { filter: brightness(1.1); }
 .bureau-nav-rond:disabled { filter: grayscale(1) opacity(0.45); }
+.bureau-plus { display: grid; place-items: center; width: 11px; height: 11px; flex-shrink: 0; font-size: 10px; line-height: 1; color: #3a5a8a; border: 1px solid #94a8c3; border-radius: 1px; background: linear-gradient(#ffffff, #dfe6ef); }
+.bureau-branche { border-left: 1px dotted #9fbbd9; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

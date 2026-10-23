@@ -9,20 +9,14 @@ import {
   ArrowDown,
   Play,
   Bot,
-  Brain,
   Check,
   ArrowRight,
   ChevronRight,
   Copy,
   FileText,
   Paperclip,
-  Globe,
   ImagePlus,
-  ListChecks,
-  Pencil,
-  Search,
   SquareTerminal,
-  Wrench,
   X,
   Stop,
 } from '@/components/design/icons'
@@ -687,8 +681,8 @@ function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.El
   const summary = summaryOf(items)
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="-my-1.5">
-      <Fold icon={<ListChecks className="size-3.5 shrink-0" />} label={summary} open={open} />
-      <CollapsibleContent className="ml-[13px] flex flex-col gap-2 border-l py-1 pl-2">
+      <Fold icon={<Og name="hammer-screwdriver" size={14} />} label={summary} open={open} />
+      <CollapsibleContent className="bureau-branche ml-[7px] flex flex-col gap-2 py-1 pl-4">
         {items.map((w) => (
           <Item key={w.id} item={w} ctx={ctx} />
         ))}
@@ -722,14 +716,13 @@ function Fold({
 }): React.JSX.Element {
   // The trigger of the collapsible its caller wraps it in (shadcn's): the caller holds open / closed.
   return (
-    <CollapsibleTrigger
-      className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-    >
-      {state === 'active' ? <StateIcon state="active" muted size={13} /> : state === 'error' ? <StateIcon state="error" size={13} /> : icon}
+    // A node of the Explorer's tree (langage.md, « Le bureau »): its +/− box, its icon, its words; its branch dotted.
+    <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[2px] px-0.5 text-left text-[12.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]">
+      <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+      {state === 'active' ? <StateIcon state="active" size={14} /> : state === 'error' ? <StateIcon state="error" size={14} /> : icon}
       <span className="shrink-0">{label}</span>
-      {detail && <span className="min-w-0 flex-1 truncate font-mono text-note">{detail}</span>}
+      {detail && <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-[var(--bureau-encre-pale)]">{detail}</span>}
       {!detail && <span className="flex-1" />}
-      <ChevronRight className={cn('size-3.5 shrink-0 opacity-0 transition-transform group-hover/fold:opacity-100', open && 'rotate-90 opacity-100')} />
     </CollapsibleTrigger>
   )
 }
@@ -738,8 +731,8 @@ function Thinking({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <Fold icon={<Brain className="size-3.5 shrink-0" />} label={t('chatView.thinking')} open={open} />
-      <CollapsibleContent className="ml-[22px] whitespace-pre-wrap border-l pl-3 text-ui text-muted-foreground italic">{text}</CollapsibleContent>
+      <Fold icon={<Og name="light-bulb" size={14} />} label={t('chatView.thinking')} open={open} />
+      <CollapsibleContent className="bureau-branche ml-[7px] pl-4 text-[12.5px] whitespace-pre-wrap text-[var(--bureau-encre-douce)] italic">{text}</CollapsibleContent>
     </Collapsible>
   )
 }
@@ -762,7 +755,8 @@ export function categoryOf(name: string): Category {
   return 'other'
 }
 
-const ICONS: Record<Category, typeof FileText> = { read: FileText, edit: Pencil, bash: SquareTerminal, search: Search, web: Globe, jarvis: Bot, other: Wrench }
+/** Each kind of call's icon (Fugue, components/bureau/og.tsx). */
+const ICONS: Record<Category, OgName> = { read: 'document-text', edit: 'document--pencil', bash: 'terminal', search: 'magnifier', web: 'globe', jarvis: 'application-blue', other: 'hammer-screwdriver' }
 
 /** A call's verb, in French when we know it. */
 export function verbOf(name: string): string {
@@ -865,8 +859,8 @@ function Quiet({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   const summary = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ')
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="-my-1">
-      <Fold icon={<FileText className="size-3.5 shrink-0" />} label={summary} state={running ? 'active' : null} open={open} />
-      <CollapsibleContent className="ml-[13px] flex flex-col border-l pl-2">
+      <Fold icon={<Og name="documents-stack" size={14} />} label={summary} state={running ? 'active' : null} open={open} />
+      <CollapsibleContent className="bureau-branche ml-[7px] flex flex-col pl-4">
         {calls.map((c) => (
           <CallLine key={c.id} call={c} cwd={ctx.cwd} />
         ))}
@@ -973,18 +967,18 @@ function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
   const why = o.tone === 'ko' ? errorLineOf(call.result) : ''
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger className="group/fold flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-ui hover:bg-accent/60">
-        {o.tone === 'running' ? <StateIcon state="active" muted size={13} /> : <SquareTerminal className="size-3.5 shrink-0 text-muted-foreground" />}
-        <span className="min-w-0 flex-1 truncate text-[var(--texte-lecture)]">{s(call.input.description) || s(call.input.command)}</span>
-        <span className={cn('flex shrink-0 items-center gap-1.5 text-note', o.tone === 'ko' ? 'text-danger' : o.tone === 'ok' ? 'text-etat-succes' : 'text-muted-foreground')}>
-          {o.tone === 'ok' && <Check className="size-3.5" />}
-          {o.tone === 'ko' && <X className="size-3.5" />}
+      <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[2px] px-0.5 text-left text-[12.5px] hover:bg-[var(--bureau-survol)]">
+        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+        {o.tone === 'running' ? <StateIcon state="active" size={14} /> : <Og name="terminal" size={14} />}
+        <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre)]">{s(call.input.description) || s(call.input.command)}</span>
+        <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', o.tone === 'ko' ? 'text-[var(--bureau-danger)]' : o.tone === 'ok' ? 'text-[#2e8a1f]' : 'text-[var(--bureau-encre-pale)]')}>
+          {o.tone === 'ok' && <Og name="tick" size={12} />}
+          {o.tone === 'ko' && <Og name="cross" size={12} />}
           {o.text}
         </span>
-        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground opacity-0 transition-transform group-hover/fold:opacity-100', open && 'rotate-90 opacity-100')} />
       </CollapsibleTrigger>
-      {why && !open && <div className="ml-[13px] truncate border-l pl-2 font-mono text-note text-danger">{why}</div>}
-      <CollapsibleContent className="ml-[13px] border-l pl-2">
+      {why && !open && <div className="bureau-branche ml-[7px] truncate pl-4 font-mono text-[11.5px] text-[var(--bureau-danger)]">{why}</div>}
+      <CollapsibleContent className="bureau-branche ml-[7px] pl-4">
         <Output call={call} />
       </CollapsibleContent>
     </Collapsible>
@@ -993,18 +987,17 @@ function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
 
 function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const Icon = ICONS[categoryOf(call.name)]
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="anim-arrive">
       <Fold
-        icon={<Icon className="size-3.5 shrink-0" />}
+        icon={<Og name={ICONS[categoryOf(call.name)]} size={14} />}
         label={verbOf(call.name)}
         detail={targetOf(call, cwd)}
         state={call.status === 'running' ? 'active' : call.status === 'error' ? 'error' : null}
         open={open}
        
       />
-      <CollapsibleContent className="ml-[13px] border-l pl-2">
+      <CollapsibleContent className="bureau-branche ml-[7px] pl-4">
         <Output call={call} />
       </CollapsibleContent>
     </Collapsible>
@@ -1015,7 +1008,8 @@ function CallLine({ call, cwd }: { call: ToolCall; cwd: string }): React.JSX.Ele
 function Output({ call }: { call: ToolCall }): React.JSX.Element {
   const i = call.input
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
-  const block = 'max-h-[260px] overflow-auto whitespace-pre-wrap break-all rounded-md border bg-muted/50 px-2.5 py-2 font-mono text-note'
+  // A command's words in the console of the time; a file's in a white frame.
+  const block = cn('max-h-[260px] overflow-auto whitespace-pre-wrap break-all rounded-[3px] px-2.5 py-2 font-mono text-[11.5px]', call.name === 'Bash' ? 'bureau-console' : 'border border-[#d6e5f5] bg-[#fbfdff]')
   if (call.name === 'Edit' || call.name === 'MultiEdit') {
     const edits = call.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []
     return (
