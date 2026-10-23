@@ -169,7 +169,14 @@
 @keyframes bureau-flash { 50% { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; } }
 .bureau-zone { color: #fff; background: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); border-left: 1px solid #0e3e94; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
 
-@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash] { animation: none; } }
+/* The wizz: the window shakes once. On `translate`, which adds to the transform react-rnd places it with. */
+@keyframes bureau-wizz {
+  0%, 100% { translate: 0 0; } 10% { translate: -10px 4px; } 20% { translate: 9px -5px; } 30% { translate: -8px -3px; } 40% { translate: 8px 5px; }
+  50% { translate: -6px 3px; } 60% { translate: 6px -4px; } 70% { translate: -3px 2px; } 80% { translate: 3px -1px; }
+}
+.bureau-wizz { animation: bureau-wizz 0.7s linear; }
+
+@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash], .bureau-wizz { animation: none; } }
 
 /* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
 .bureau-tokens[data-slot='context-menu-content'],

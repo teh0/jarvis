@@ -1833,7 +1833,7 @@ app.whenReady().then(() => {
         // Its brain asks you, or one of its tickets waits on you: what for, as the brain said it.
         if (state === 'asks') waiting.push({ ...base, kind: 'question', detail: '' })
         for (const x of tickets)
-          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : 'question', detail: x.wait_text ?? x.title })
+          if (x.status === 'waiting') waiting.push({ ...base, kind: x.wait_kind === 'test' ? 'demo' : x.wait_kind === 'release' ? 'release' : 'question', detail: x.wait_text ?? x.title })
         // A shipment waiting on your yes (release_record), unless the brain's question already carries it: where it
         // goes, as release.md names it (Theo, 2026-10-22: the home said « rien ne t'attend » while a yes was awaited).
         if (state !== 'asks') {

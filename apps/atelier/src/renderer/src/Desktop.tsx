@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { toast } from 'sonner'
 import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -156,6 +157,48 @@ export default function Desktop({
       window.removeEventListener('keyup', onUp)
     }
   })
+
+  // What starts waiting on you, told as Messenger did (rule 2): a notification rises over the clock, a click opens the
+  // mission; a yes for production — work held up — is a wizz too: its window shakes, if open. Not for what already
+  // waited when Jarvis opened: only what changes.
+  const told = useRef<Set<string> | null>(null)
+  const [shaking, setShaking] = useState<string | null>(null)
+  useEffect(() => {
+    if (!home) return
+    const key = (w: HomeData['waiting'][number]): string => `${w.mission}:${w.kind}:${w.detail}`
+    const now = new Set(home.waiting.map(key))
+    if (told.current === null) {
+      told.current = now
+      return
+    }
+    for (const w of home.waiting) {
+      if (told.current.has(key(w))) continue
+      const m = home.missions.find((x) => x.id === w.mission)
+      toast.custom(
+        (id) => (
+          <MsnToast
+            title={w.label}
+            line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
+            m={m}
+            onOpen={() => {
+              toast.dismiss(id)
+              openMission(w.project, w.session)
+            }}
+            onClose={() => toast.dismiss(id)}
+          />
+        ),
+        { duration: 10_000 },
+      )
+      if (w.kind === 'release') {
+        const win = missionWindow(w.project, w.session)
+        if (all.some((x) => x.id === win)) {
+          setShaking(win)
+          setTimeout(() => setShaking((s) => (s === win ? null : s)), 800)
+        }
+      }
+    }
+    told.current = now
+  }, [home])
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
@@ -431,6 +474,7 @@ export default function Desktop({
                 onMinimise={() => patch(w.id, { minimised: true })}
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
                 onClose={() => close(w.id)}
+                shaking={shaking === w.id}
                 menu={
                   <>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}>
@@ -687,4 +731,26 @@ function Clock(): React.JSX.Element {
     return () => clearInterval(timer)
   }, [])
   return <time>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+}
+
+/** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
+function MsnToast({ title, line, m, onOpen, onClose }: { title: string; line: string; m?: HomeMission; onOpen: () => void; onClose: () => void }): React.JSX.Element {
+  return (
+    <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[6px] border border-[#7fa7d3] bg-white font-[var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[0_10px_30px_rgb(0_20_50/0.45)]">
+      <div className="flex h-5 items-center gap-1.5 bg-[linear-gradient(#5d9be0,#2f6fbf)] px-2 text-[11px] text-white">
+        <TitleMark light />
+        Jarvis
+        <button type="button" onClick={onClose} className="ml-auto px-1 text-white/90 hover:text-white" aria-label={t('bureau.close')}>
+          ×
+        </button>
+      </div>
+      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[linear-gradient(#ffffff,#eaf3fd)] p-2.5 text-left">
+        <MissionPicture statut="attention" cells={m ? cellsOf(m, 'attention') : ['attention']} size={36} />
+        <span className="min-w-0">
+          <b className="block truncate font-semibold">{title}</b>
+          <span className="line-clamp-2 text-[var(--bureau-encre-douce)]">{line}</span>
+        </span>
+      </button>
+    </div>
+  )
 }

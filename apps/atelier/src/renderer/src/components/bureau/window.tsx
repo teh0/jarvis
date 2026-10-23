@@ -44,8 +44,11 @@ export function DesktopWindow({
   onToggleMax,
   onClose,
   menu,
+  shaking = false,
   children,
 }: {
+  /** a wizz: the window shakes once */
+  shaking?: boolean
   /** its title bar's right click: the window's own menu */
   menu?: React.ReactNode
   title: string
@@ -83,7 +86,7 @@ export function DesktopWindow({
       dragHandleClassName="bureau-titre"
       cancel=".bureau-ctl"
       style={{ zIndex: z }}
-      className={cn('bureau-fenetre pointer-events-auto flex flex-col overflow-hidden', snapped && 'rounded-none')}
+      className={cn('bureau-fenetre pointer-events-auto flex flex-col overflow-hidden', snapped && 'rounded-none', shaking && 'bureau-wizz')}
       data-inactive={active ? undefined : ''}
       onMouseDown={onRaise}
       onDragStart={(e, d) => {

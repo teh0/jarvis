@@ -1478,6 +1478,9 @@
     "deskName": "Bureau {{n}}",
     "deskCurrent": "· tu es ici",
     "deskEmpty": "Aucune fenêtre sur ce bureau.",
+    "toastQuestion": "t'attend : une question pour toi.",
+    "toastTest": "t'attend : ton test, la démo est passée.",
+    "toastRelease": "t'a envoyé un wizz : {{detail}}",
     "fluxShow": "Voir le flux",
     "fluxHide": "Masquer le flux",
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
