@@ -1396,11 +1396,12 @@
       "ok": "C'est bon pour {{id}}.",
       "okButton": "Valider : fusionner",
       "okHint": "Le test est bon : Jarvis fusionne le ticket dans main, puis te redemande ton accord avant la mise en production.",
-      "demo": "Voir la démo et ses captures",
+      "demo": "Voir la démo",
+      "decide": "La démo te convient ?",
       "release": "Voir la livraison",
       "notOk": "Signaler un problème",
       "notOkHint": "Écris dans la conversation ce qui ne va pas : Jarvis corrige avant de te redemander.",
-      "answer": "Répondre dans la conversation"
+      "answer": "Répondre"
     },
     "agents": {
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",

@@ -269,37 +269,21 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
         {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
       </button>
       {x.status === 'waiting' && (
-        // What to do, in the order of a test: look, then decide — each button says what follows the click
-        // (Theo, 2026-10-24: « je ne capte pas les CTA »).
-        <div className="flex flex-col gap-1.5 border-t border-[#ecd896] px-3 py-2.5">
-          {kind === 'test' && (
-            <>
-              <Button variant="gel" size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={() => onOpen('demo')}>
-                <Og name="traffic-light" size={14} />
-                {t('mission.action.demo')}
-              </Button>
-              <span className="flex flex-wrap gap-1.5">
-                {ctx.say && (
-                  <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 px-2 text-[12px]" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
-                    <Og name="tick" size={14} />
-                    {t('mission.action.okButton')}
-                  </Button>
-                )}
-                <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2 text-[12px]" title={t('mission.action.notOkHint')} onClick={write}>
-                  <Og name="exclamation" size={14} />
-                  {t('mission.action.notOk')}
-                </Button>
-              </span>
-            </>
-          )}
-          {kind === 'release' && (
-            <Button size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={() => onOpen('release')}>
+        // One button, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état ») — the decision itself
+        // is made where you look: the Démo tab carries « Valider » and « Signaler un problème ».
+        <div className="border-t border-[#ecd896] px-3 py-2.5">
+          {kind === 'test' ? (
+            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('demo')}>
+              <Og name="traffic-light" size={14} />
+              {t('mission.action.demo')}
+            </Button>
+          ) : kind === 'release' ? (
+            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('release')}>
               <Og name="rocket" size={14} />
               {t('mission.action.release')}
             </Button>
-          )}
-          {kind !== 'test' && (
-            <Button variant="gel" size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={write}>
+          ) : (
+            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={write}>
               <Og name="balloon" size={14} />
               {t('mission.action.answer')}
             </Button>

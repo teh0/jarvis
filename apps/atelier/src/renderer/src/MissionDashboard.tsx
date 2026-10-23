@@ -21,6 +21,7 @@ import { cardClass, glassClass } from '@/components/ui/card'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Ident } from '@/components/design/misc'
 import { Og, type OgName } from '@/components/bureau/og'
+import { Button } from '@/components/ui/button'
 import { TicketTypeLabel } from '@/components/design/type'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
@@ -490,6 +491,26 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
     <div className="flex h-full min-h-0 flex-col">
       {/* Played again only once a scenario exists (Theo, 2026-10-23: « le bouton s'affiche alors qu'il n'y a pas
           encore la démo générée »): the first one is written and played at the demo step. */}
+      {/* The ticket waits on your test: the decision is made here, after the demo (Theo, 2026-10-24). */}
+      {ctx.say && x.status === 'waiting' && x.wait_kind === 'test' && (
+        <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[#ecd896] bg-[linear-gradient(#fffaea,#fff3cf)] px-4 py-2.5">
+          <span className="min-w-0 flex-1 text-[12.5px] font-semibold text-[#6b4a00]">{t('mission.action.decide')}</span>
+          <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px]" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+            <Og name="tick" size={14} />
+            {t('mission.action.okButton')}
+          </Button>
+          <Button
+            variant="gel"
+            size="sm"
+            className="h-7 gap-1.5 px-2.5 text-[12px]"
+            title={t('mission.action.notOkHint')}
+            onClick={(e) => (e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()}
+          >
+            <Og name="exclamation" size={14} />
+            {t('mission.action.notOk')}
+          </Button>
+        </div>
+      )}
       {ctx.say && state.played && (
         <div className="bureau-outils flex shrink-0 items-center gap-3 px-4 py-2">
           <span className="min-w-0 flex-1 text-[12.5px] text-[var(--bureau-encre-douce)]">
