@@ -11,6 +11,7 @@ import { StateIcon } from '@/components/design/state'
 import Terminal from './Terminal'
 import ChatThread from './ChatThread'
 import { ToolAddInHeader, useToolChanges, useTools } from './Tools'
+import { desktopSurface } from '@/components/bureau/windows'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { useGroupRef } from 'react-resizable-panels'
 import { MissionBar, MissionDashboard, TicketPeek, type Ctx } from './MissionDashboard'
@@ -99,7 +100,7 @@ export default function Chat({
   const tools = useTools()
   // The scene's terrain is the frame's: the page is see-through over it.
   const shaded = useShadeOn()
-  const openInside = (u: string): void => tools.openUrl(u)
+  const openInside = (u: string): void => (desktopSurface.current ? desktopSurface.current.openUrl(u, target?.project) : tools.openUrl(u))
   const cwd = d?.cwd ?? ''
   // The first change it makes to the project opens Modifs beside it, its diff in sight (Theo, 2026-10-21:
   // « si elle commence à faire un changement, ça devrait ouvrir un onglet git diff »). Once per discussion:

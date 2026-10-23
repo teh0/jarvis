@@ -717,7 +717,7 @@ function Slot({ id, attach }: { id: string; attach: (id: string, e: HTMLElement 
  * No device on screen yet: Jarvis starts one itself (serve-sim, serve-emu) and stops it when it quits.
  * A session that runs the app starts its own the same way, with its `device` tool.
  */
-function DeviceStart({ onStarted }: { onStarted: (url: string) => void }): React.JSX.Element {
+export function DeviceStart({ onStarted }: { onStarted: (url: string) => void }): React.JSX.Element {
   const [busy, setBusy] = useState<'ios' | 'android' | null>(null)
   const [failure, setFailure] = useState('')
   const start = (platform: 'ios' | 'android'): void => {

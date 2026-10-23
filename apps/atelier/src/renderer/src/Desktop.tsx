@@ -5,7 +5,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, frameOf, missionWindow, newWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import {
   DropdownMenu,
@@ -18,6 +18,8 @@ import {
 import ProjectMessenger from './ProjectMessenger'
 import Chat from './Chat'
 import TaskManager from './TaskManager'
+import Browser from './Browser'
+import { DeviceStart } from './Tools'
 import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
@@ -221,6 +223,54 @@ export default function Desktop({
   // One of Jarvis's screens as an application window, centred in the work area.
   const openApp = (app: AppId, project = ''): void =>
     openWindow(appWindow(app, project), { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) })
+  // The web pages and the device: each window's address (and a page's title), remembered with the windows.
+  const [pages, setPages] = useState<Record<string, { url: string; title?: string }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('jarvis.bureau.pages') ?? '{}') as Record<string, { url: string; title?: string }>
+    } catch {
+      return {}
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('jarvis.bureau.pages', JSON.stringify(pages))
+    } catch {
+      /* not remembered */
+    }
+  }, [pages])
+  const setPage = (id: string, p: Partial<{ url: string; title: string }>): void => setPages((x) => ({ ...x, [id]: { ...(x[id] ?? { url: '' }), ...p } }))
+  // A web page in its window, as a browser's tab: the same address comes back to its window, another opens a new one,
+  // stepped from the last. Empty, from the menu: a blank page, its address bar ready.
+  const openPage = (url: string, project = ''): void => {
+    const same = url ? all.find((w) => w.id.startsWith('w:') && contentOf(w.id)?.project === project && pages[w.id]?.url === url) : undefined
+    if (same) return raise(same.id)
+    const id = pageWindow(project, Date.now())
+    const k = wins.filter((w) => w.id.startsWith('w:')).length
+    setPage(id, { url })
+    openWindow(id, { x: Math.max(0, area.w / 2 - 460) + k * 28, y: 16 + k * 26, w: Math.min(980, area.w), h: Math.max(420, area.h - 60) })
+  }
+  // The device (serve-sim, serve-emu): one window, a phone's shape on the right of the work area.
+  const showDevice = (url = ''): void => {
+    const id = appWindow('device')
+    if (url) setPage(id, { url })
+    openWindow(id, { x: Math.max(0, area.w - 440), y: 0, w: 420, h: Math.min(area.h, 860) })
+  }
+  const surface = useRef({ openPage, showDevice })
+  surface.current = { openPage, showDevice }
+  useEffect(() => {
+    desktopSurface.current = { openUrl: (u, project) => surface.current.openPage(u, project), showDevice: (u) => surface.current.showDevice(u) }
+    return () => {
+      desktopSurface.current = null
+    }
+  }, [])
+  const hostOf = (u: string): string => {
+    try {
+      return new URL(u).host
+    } catch {
+      return u
+    }
+  }
+  const pageTitle = (id: string): string => pages[id]?.title || (pages[id]?.url ? hostOf(pages[id].url) : t('bureau.app.browser'))
   // The task manager: a smaller window, top right of the work area. Also ⌘⇧Échap, as Windows' Ctrl+Shift+Esc.
   const openTasks = (): void => openWindow(appWindow('tasks'), { x: Math.max(0, area.w - 640), y: 12, w: 600, h: 460 })
   // « Réorganiser en cascade »: every window of the desktop back to its size, stepped from the top left.
@@ -242,6 +292,7 @@ export default function Desktop({
     const p = c ? projects.find((x) => x.path === c.project) : undefined
     if (!c) return { title: w.id, sub: '' }
     if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis' }
+    if (c.kind === 'page') return { title: pageTitle(w.id), sub: pages[w.id]?.url || p?.name || '' }
     if (c.kind === 'project') return { title: t('bureau.missionsOf', { name: p?.name ?? '' }), sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
     if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '' }
     const m = missionOf(c.session)
@@ -276,7 +327,7 @@ export default function Desktop({
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
     const c = contentOf(w.id)
     const p = c ? projects.find((x) => x.path === c.project) : undefined
-    if (c?.kind === 'app')
+    if (c?.kind === 'app' || c?.kind === 'page')
       return (
         <button
           type="button"
@@ -285,7 +336,7 @@ export default function Desktop({
           onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
         >
           <TitleMark light />
-          <span className="truncate">{t(`bureau.app.${c.app}`)}{p ? ` - ${p.name}` : ''}</span>
+          <span className="truncate">{c.kind === 'page' ? pageTitle(w.id) : `${t(`bureau.app.${c.app}`)}${p ? ` - ${p.name}` : ''}`}</span>
         </button>
       )
     if (!c || !p) return null
@@ -347,6 +398,9 @@ export default function Desktop({
             </ContextMenuItem>
           ))}
           <ContextMenuItem onSelect={onNewProject}>{t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuSeparator />
+          <ContextMenuItem onSelect={() => openPage('')}>{t('bureau.app.browser')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => showDevice()}>{t('bureau.app.device')}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => setOverview(true)}>
             {t('bureau.overview')} <span className="ml-auto opacity-60">F3</span>
@@ -438,11 +492,13 @@ export default function Desktop({
             const c = contentOf(w.id)
             const p = c ? projects.find((x) => x.path === c.project) : undefined
             // An app window may belong to no project (the settings, the design system).
-            if (!c || w.minimised || (!p && !(c.kind === 'app' && !c.project))) return null
-            if (!p && c.kind !== 'app') return null
+            if (!c || w.minimised || (!p && !((c.kind === 'app' || c.kind === 'page') && !c.project))) return null
+            if (!p && c.kind !== 'app' && c.kind !== 'page') return null
             const name = p?.name ?? ''
             const title =
-              c.kind === 'app'
+              c.kind === 'page'
+                ? `${pageTitle(w.id)}${name ? ` - ${name}` : ''}`
+                : c.kind === 'app'
                 ? name
                   ? `${t(`bureau.app.${c.app}`)} - ${name}`
                   : t(`bureau.app.${c.app}`)
@@ -473,7 +529,10 @@ export default function Desktop({
                 onResizeStop={(place) => patch(w.id, { place: clamp(place, area) })}
                 onMinimise={() => patch(w.id, { minimised: true })}
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
-                onClose={() => close(w.id)}
+                onClose={() => {
+                  close(w.id)
+                  if (c.kind === 'page') setPages(({ [w.id]: _, ...rest }) => rest)
+                }}
                 shaking={shaking === w.id}
                 menu={
                   <>
@@ -510,6 +569,19 @@ export default function Desktop({
               >
                 {c.kind === 'app' && c.app === 'tasks' ? (
                   <TaskManager onOpen={openMission} />
+                ) : c.kind === 'page' || (c.kind === 'app' && c.app === 'device') ? (
+                  c.kind === 'app' && !pages[w.id]?.url ? (
+                    <div className="flex min-h-0 flex-1">
+                      <DeviceStart onStarted={(u) => setPage(w.id, { url: u })} />
+                    </div>
+                  ) : (
+                    <Browser
+                      url={pages[w.id]?.url ?? ''}
+                      ticket={`discussion:${c.project}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
+                      onNavigate={(u) => setPage(w.id, { url: u })}
+                      onTitle={c.kind === 'page' ? (title) => setPage(w.id, { title }) : undefined}
+                    />
+                  )
                 ) : c.kind === 'app' ? (
                   <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(c.app, p, () => close(w.id))}</div>
                 ) : !p ? null : c.kind === 'project' ? (
@@ -599,6 +671,9 @@ export default function Desktop({
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onNewProject}>＋ {t('bureau.addProject')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openPage('')}>◎ {t('bureau.app.browser')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => showDevice()}>▯ {t('bureau.app.device')}</DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => openTasks()}>▤ {t('bureau.app.tasks')}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openApp('system')}>◧ {t('bureau.app.system')}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openApp('settings')}>⚙ {t('bureau.app.settings')}</DropdownMenuItem>

@@ -1483,7 +1483,7 @@
     "toastRelease": "t'a envoyé un wizz : {{detail}}",
     "fluxShow": "Voir le flux",
     "fluxHide": "Masquer le flux",
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur" }
   },
   "messenger": {
     "count_one": "{{count}} mission",

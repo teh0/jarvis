@@ -7,6 +7,7 @@ import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Footer from './Footer'
 import Desktop from './Desktop'
+import { desktopSurface } from '@/components/bureau/windows'
 import PurgeDialog, { gigabytes } from './PurgeDialog'
 import { PageContainer } from '@/components/design/page'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -565,7 +566,7 @@ export default function App(): React.JSX.Element {
               <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
             ) : app === 'system' ? (
               <System />
-            ) : p && app !== 'tasks' ? (
+            ) : p && app !== 'tasks' && app !== 'device' ? (
               <PageContainer>
                 <ProjectPage
                   key={`${p.path}:${app}`}
@@ -624,6 +625,9 @@ function ScreenPages({ scope }: { scope: string }): null {
         if ((r.what !== 'url' && r.what !== 'device') || !r.url) return
         const { tools: x, scope: here } = ref.current
         const project = r.project ?? ''
+        // On the desktop, it opens in a window of it.
+        const desk = desktopSurface.current
+        if (desk) return r.what === 'device' ? desk.showDevice(r.url, project) : desk.openUrl(r.url, project)
         const to = !project || here.endsWith(`:${project}`) ? here : `discussion:${project}`
         if (r.what === 'device') x.showDevice(r.url, { scope: to, by: 'jarvis' })
         else x.openUrl(r.url, { scope: to, by: 'jarvis' })

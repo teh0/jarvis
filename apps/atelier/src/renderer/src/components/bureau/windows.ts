@@ -169,18 +169,21 @@ export function useWindows(): {
 
 /** What a window holds, from its id: a project's messenger, a mission's conversation, or a mission being started. */
 /** A screen of Jarvis opened as an application window: its settings, its design system, one of a project's pages. */
-export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
+export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device'
 export type Content =
   | { kind: 'project'; project: string }
   | { kind: 'mission'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }
   | { kind: 'app'; app: AppId; project: string }
+  /** a web page, a project's (its dev server, a link a session gave) or none's */
+  | { kind: 'page'; project: string; n: number }
 
 const SEP = '::'
 export const projectWindow = (project: string): string => `p:${project}`
 export const missionWindow = (project: string, session: string): string => `m:${project}${SEP}${session}`
 export const newWindow = (project: string, n: number): string => `n:${project}${SEP}${n}`
 export const appWindow = (app: AppId, project = ''): string => `a:${app}${SEP}${project}`
+export const pageWindow = (project: string, n: number): string => `w:${project}${SEP}${n}`
 
 export function contentOf(id: string): Content | null {
   const kind = id.slice(0, 2)
@@ -193,5 +196,12 @@ export function contentOf(id: string): Content | null {
   if (kind === 'm:') return { kind: 'mission', project, session: tail }
   if (kind === 'n:') return { kind: 'new', project, n: Number(tail) || 0 }
   if (kind === 'a:') return { kind: 'app', app: project as AppId, project: tail }
+  if (kind === 'w:') return { kind: 'page', project, n: Number(tail) || 0 }
   return null
 }
+
+/**
+ * The desktop, while it is on screen: a page or a device a session shows, a link clicked in a conversation, opens in
+ * a window of it — the tool area beside a screen isn't drawn there.
+ */
+export const desktopSurface: { current: null | { openUrl: (url: string, project?: string) => void; showDevice: (url: string, project?: string) => void } } = { current: null }

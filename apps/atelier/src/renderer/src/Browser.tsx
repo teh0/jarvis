@@ -33,16 +33,21 @@ export default function Browser({
   url,
   ticket,
   onNavigate,
+  onTitle,
 }: {
   url: string
   /** To isolate cookies and storage per ticket. */
   ticket: string
   /** where the page went, for whoever keeps its tab (the tool area) */
   onNavigate?: (url: string) => void
+  /** the page's title, for the window that holds it */
+  onTitle?: (title: string) => void
 }): React.JSX.Element {
   // The address last reported: handed back as `url`, it's where the page already is.
   const reported = useRef('')
   const webviewRef = useRef<WebviewElement | null>(null)
+  const titled = useRef(onTitle)
+  titled.current = onTitle
   const [address, setAddress] = useState(url)
   const [input, setInput] = useState(url)
   const [loading, setLoading] = useState(url !== '')
@@ -82,10 +87,13 @@ export default function Browser({
       setLoading(false)
       setLoadError(d.errorDescription || t('browser.noResponse'))
     }
+    const onPageTitle = (e: Event): void => titled.current?.((e as Event & { title?: string }).title ?? '')
+    v.addEventListener('page-title-updated', onPageTitle)
     v.addEventListener('did-start-loading', onStart)
     v.addEventListener('did-stop-loading', onStop)
     v.addEventListener('did-fail-load', onFail)
     return () => {
+      v.removeEventListener('page-title-updated', onPageTitle)
       v.removeEventListener('did-start-loading', onStart)
       v.removeEventListener('did-stop-loading', onStop)
       v.removeEventListener('did-fail-load', onFail)
@@ -93,6 +101,7 @@ export default function Browser({
   }, [mounted])
 
   const navigate = (target: string): void => {
+    if (!target) return
     const normalized = /^https?:\/\//i.test(target) ? target : `https://${target}`
     setInput(normalized)
     if (!mounted) setStartUrl(normalized)
