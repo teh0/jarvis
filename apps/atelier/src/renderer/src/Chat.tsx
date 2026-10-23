@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { ArrowLeft, LayoutGrid, MessageSquare, SquareTerminal } from '@/components/design/icons'
 import type { Ask, MissionView } from '../../shared/entities'
@@ -21,7 +21,7 @@ import { useChat } from './useChat'
 import { useShadeOn } from './Shade'
 import QuestionDialog from './QuestionDialog'
 import { useTrail } from './LiveTrail'
-import { MissionActivities, MissionBand, type Activity } from '@/components/bureau/missionBand'
+import { ACTIVITY_ORDER, ActivityPane, MissionActivities, MissionBand, type Activity } from '@/components/bureau/missionBand'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
 
@@ -174,23 +174,30 @@ export default function Chat({
 
   // In a desktop window, the pane beside the conversation: one of the mission's activities, remembered per mission;
   // none, the conversation alone (Messenger's window).
-  const [activity, setActivity] = useState<Activity | null>('tickets')
+  // Several at once, stacked as the old page showed them together (Theo, 2026-10-23: « on a perdu la vue des agents en
+  // live, des fichiers modifiés en live »): by default the tickets, the feed and the files written.
+  const [activities, setActivities] = useState<Activity[]>(['tickets', 'feed', 'files'])
   useEffect(() => {
     if (!mission?.id) return
     try {
-      const kept = localStorage.getItem(`jarvis.bureau.activity.${mission.id}`)
-      if (kept !== null) setActivity(kept ? (kept as Activity) : null)
+      const kept = localStorage.getItem(`jarvis.bureau.activities.${mission.id}`)
+      if (kept !== null) setActivities(kept ? (kept.split(',') as Activity[]) : [])
     } catch {
       /* not remembered */
     }
   }, [mission?.id])
-  const chooseActivity = (a: Activity | null): void => {
-    setActivity(a)
+  const keepActivities = (l: Activity[]): void => {
+    setActivities(l)
     try {
-      if (mission) localStorage.setItem(`jarvis.bureau.activity.${mission.id}`, a ?? '')
+      if (mission) localStorage.setItem(`jarvis.bureau.activities.${mission.id}`, l.join(','))
     } catch {
       /* not remembered */
     }
+  }
+  const toggleActivity = (a: Activity): void => keepActivities(activities.includes(a) ? activities.filter((x) => x !== a) : ACTIVITY_ORDER.filter((x) => x === a || activities.includes(x)))
+  // An agent asked for from the conversation: the feed comes in, if it wasn't there.
+  const showFeed = (): void => {
+    if (!activities.includes('feed')) toggleActivity('feed')
   }
 
   // Its note in the tool area, beside Modifs (Theo, 2026-10-22: « la note de mission dans le rail de droite »),
@@ -286,7 +293,7 @@ export default function Chat({
       {framed && mission && d && (
         <div className="@container">
           <MissionBand mission={mission} projectName={project.name} asking={!!pendingAsk} />
-          <MissionActivities mission={mission} value={activity} onChange={chooseActivity} />
+          <MissionActivities mission={mission} value={activities} onToggle={toggleActivity} />
         </div>
       )}
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
@@ -366,18 +373,30 @@ export default function Chat({
           // A desktop window is Messenger's conversation window (Theo, 2026-10-23: « n'hésite pas à partir sur qqch de
           // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
           // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
-          <ResizablePanelGroup key={activity ? 'with' : 'alone'} groupRef={missionGroup} orientation="horizontal" className="h-full">
-            <ResizablePanel id="conversation" defaultSize={!activity ? '100' : born ? '100' : '60'} minSize={born ? '0' : '35'} className="min-h-0 overflow-hidden">
+          <ResizablePanelGroup key={activities.length ? 'with' : 'alone'} groupRef={missionGroup} orientation="horizontal" className="h-full">
+            <ResizablePanel id="conversation" defaultSize={!activities.length ? '100' : born ? '100' : '55'} minSize={born ? '0' : '30'} className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="relative h-full min-h-0 overflow-hidden bg-surface-travail">
-                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (chooseActivity('feed'), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
+                <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
               </div>
             </ResizablePanel>
-            {activity && (
+            {activities.length > 0 && (
               <>
                 <ResizableHandle />
-                <ResizablePanel id="work" defaultSize={born ? '0' : '40'} minSize={born ? '0' : '22'} className="min-h-0 overflow-hidden">
+                <ResizablePanel id="work" defaultSize={born ? '0' : '45'} minSize={born ? '0' : '22'} className="min-h-0 overflow-hidden">
                   <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
-                    <MissionMain key={activity} only={activity} area={activity === 'feed' || activity === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), chooseActivity('feed'), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                    {/* The activities on, stacked; each one's height set by hand. */}
+                    <ResizablePanelGroup key={activities.join(',')} orientation="vertical" className="h-full">
+                      {activities.map((a, i) => (
+                        <Fragment key={a}>
+                          {i > 0 && <ResizableHandle />}
+                          <ResizablePanel id={a} defaultSize={String(100 / activities.length)} minSize="10" className="min-h-0 overflow-hidden">
+                            <ActivityPane activity={a} mission={mission} onClose={() => toggleActivity(a)}>
+                              <MissionMain only={a} area={a === 'feed' || a === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                            </ActivityPane>
+                          </ResizablePanel>
+                        </Fragment>
+                      ))}
+                    </ResizablePanelGroup>
                   </div>
                 </ResizablePanel>
               </>

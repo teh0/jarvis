@@ -66,6 +66,7 @@ export function MissionBand({
 
 /** What a mission's window can show beside its conversation: Messenger's activities (2009), one at a time. */
 export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
+export const ACTIVITY_ORDER: Activity[] = ['tickets', 'releases', 'note', 'feed', 'files']
 const ACTIVITIES: { id: Activity; Icon: typeof ListTodo }[] = [
   { id: 'tickets', Icon: ListTodo },
   { id: 'releases', Icon: Rocket },
@@ -74,31 +75,61 @@ const ACTIVITIES: { id: Activity; Icon: typeof ListTodo }[] = [
   { id: 'files', Icon: Pencil },
 ]
 
-/**
- * The conversation window's toolbar, under its scene (Messenger 2009): the mission's activities — its tickets, its
- * releases, its note, its feed, the files it writes —, each opened in the pane beside the conversation, clicked again
- * to close it: the conversation alone. A dot says what moves: an agent at work, a ticket waiting on you.
- */
-export function MissionActivities({ mission: m, value, onChange }: { mission: MissionView; value: Activity | null; onChange: (a: Activity | null) => void }): React.JSX.Element {
-  const live: Partial<Record<Activity, 'actif' | 'attention'>> = {
+/** What moves in each activity: an agent at work (green), a ticket waiting on you (amber). */
+function liveOf(m: MissionView): Partial<Record<Activity, 'actif' | 'attention'>> {
+  return {
     feed: m.runs.some((r) => !r.ended_at) ? 'actif' : undefined,
     tickets: m.tickets.some((x) => x.status === 'waiting') ? 'attention' : m.tickets.some((x) => x.status === 'running') ? 'actif' : undefined,
   }
+}
+
+const Dot = ({ live }: { live?: 'actif' | 'attention' }): React.JSX.Element | null =>
+  live ? <i className={cn('size-1.5 shrink-0 rounded-full', live === 'attention' ? 'bg-[var(--bureau-attention)]' : 'animate-pulse bg-[var(--bureau-disponible)]')} /> : null
+
+/**
+ * The conversation window's toolbar, under its scene (Messenger 2009): the mission's activities — its tickets, its
+ * releases, its note, its feed, the files it writes —, each switched on or off by itself; those on stack beside the
+ * conversation, together, as the mission's page showed them. None: the conversation alone.
+ */
+export function MissionActivities({ mission: m, value, onToggle }: { mission: MissionView; value: Activity[]; onToggle: (a: Activity) => void }): React.JSX.Element {
+  const live = liveOf(m)
   return (
     <div className="bureau-outils flex h-8 shrink-0 items-center gap-0.5 px-1.5" role="toolbar" aria-label={t('bureau.activities')}>
       {ACTIVITIES.map(({ id, Icon }) => (
         <button
           key={id}
           type="button"
-          aria-pressed={value === id}
-          onClick={() => onChange(value === id ? null : id)}
+          aria-pressed={value.includes(id)}
+          onClick={() => onToggle(id)}
           className="bureau-outil relative flex h-6 items-center gap-1.5 px-2 text-[12px]"
         >
           <Icon className="size-3.5 text-[var(--bureau-actif)]" />
           {t(`bureau.activity.${id}`)}
-          {live[id] && <i className={cn('size-1.5 rounded-full', live[id] === 'attention' ? 'bg-[var(--bureau-attention)]' : 'animate-pulse bg-[var(--bureau-disponible)]')} />}
+          <Dot live={live[id]} />
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * One activity in the stack beside the conversation: a group header as the messenger's (its name, what moves, a cross
+ * to put it away), then its content.
+ */
+export function ActivityPane({ activity, mission, onClose, children }: { activity: Activity; mission: MissionView; onClose: () => void; children: React.ReactNode }): React.JSX.Element {
+  const Icon = ACTIVITIES.find((a) => a.id === activity)?.Icon ?? ListTodo
+  return (
+    <section className="flex h-full min-h-0 flex-col" aria-label={t(`bureau.activity.${activity}`)}>
+      <header className="bureau-groupe flex h-7 shrink-0 items-center gap-1.5 pr-1 pl-2.5">
+        <Icon className="size-3.5 text-[var(--bureau-actif)]" />
+        <span className="text-[12px] font-semibold">{t(`bureau.activity.${activity}`)}</span>
+        <Dot live={liveOf(mission)[activity]} />
+        <span className="flex-1" />
+        <button type="button" onClick={onClose} className="bureau-outil grid size-5 place-items-center text-[12px] text-[var(--bureau-encre-douce)]" aria-label={t('bureau.close')} title={t('bureau.close')}>
+          ×
+        </button>
+      </header>
+      <div className="min-h-0 flex-1">{children}</div>
+    </section>
   )
 }
