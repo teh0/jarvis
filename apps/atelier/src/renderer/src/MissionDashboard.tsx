@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Columns2, FileText, Pencil, Play, Rocket, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
+import { Columns2, FileText, Pencil, Rocket, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
 import { TabPane, type MenuEntry, type ViewDef } from './Dock'
 import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -491,23 +491,23 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
       {/* Played again only once a scenario exists (Theo, 2026-10-23: « le bouton s'affiche alors qu'il n'y a pas
           encore la démo générée »): the first one is written and played at the demo step. */}
       {ctx.say && state.played && (
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#d6e5f5] px-6 py-3">
-          <span className="min-w-0 flex-1 text-ui text-muted-foreground">
+        <div className="bureau-outils flex shrink-0 items-center gap-3 px-4 py-2">
+          <span className="min-w-0 flex-1 text-[12.5px] text-[var(--bureau-encre-douce)]">
             {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.demoHint')}
           </span>
           <button
             type="button"
             disabled={state.running || asked}
             onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))}
-            className="flex h-8 shrink-0 items-center gap-2 bg-foreground px-3 text-ui font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="flex h-7 shrink-0 items-center gap-1.5 rounded-[3px] border border-[#1d4f99] bg-[linear-gradient(#8cc0f5,#3d84e8_50%,#2a6fd6_51%,#4a8fe8)] px-3 text-[12px] font-semibold text-white [text-shadow:0_1px_0_rgb(0_0_0/0.25)] hover:brightness-105 disabled:opacity-50"
           >
-            <Play className="size-3" />
+            <Og name="traffic-light" size={14} />
             {t('mission.demoLaunch')}
           </button>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} /> : <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noDemo')}</p>}
+        {state.played ? <Demo ticket={x.id} /> : <PaneEmpty icon="traffic-light" text={t('mission.peek.noDemo')} />}
       </div>
     </div>
   )

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Circle } from '@/components/design/icons'
+import { ChevronDown, Circle } from '@/components/design/icons'
 import { Inline } from './AskView'
 import { cn } from 'cn'
+import { Og } from '@/components/bureau/og'
 import { PanelHead } from '@/components/design/panel'
 import { StateIcon, type StateName } from '@/components/design/state'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -35,15 +36,11 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
  * it's the one at hand, grey to do.
  */
 function StepCell({ status, running = false, className }: { status: DemoStepStatus; running?: boolean; className?: string }): React.JSX.Element {
+  // The bureau's jewel, as every state: ✓ passed, × failed, ! blocked, ▶ at hand, hollow to do.
   return (
-    <span
-      aria-label={DEMO_STEP_STATE[status].label}
-      className={cn(
-        'size-[7px] shrink-0',
-        status === 'ok' ? 'bg-etat-succes/80' : status === 'failed' ? 'bg-etat-danger/85' : status === 'blocked' ? 'bg-etat-attention/80' : running ? 'animate-pulse bg-etat-actif' : 'bg-white/[0.14]',
-        className,
-      )}
-    />
+    <span aria-label={DEMO_STEP_STATE[status].label} className={cn('shrink-0', className)}>
+      <StateIcon state={running && status === 'todo' ? 'active' : DEMO_STEP_STATE[status].state} size={14} />
+    </span>
   )
 }
 
@@ -169,8 +166,8 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0) && (
-          <div className="border-b px-4 py-3 text-ui leading-relaxed text-muted-foreground">
-            {a.summary && <p className="text-foreground/85">{a.summary}</p>}
+          <div className="border-b border-[#d6e5f5] px-4 py-3 text-[13px] leading-relaxed text-[var(--bureau-encre-douce)]">
+            {a.summary && <p className="text-[var(--bureau-encre)]">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
                 {todo.map((line, i) => (
@@ -191,37 +188,37 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
             <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)}>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
-                  <li key={x.id} className="bg-white/[0.03] px-4 py-3.5">
+                  <li key={x.id} className="mx-2 my-1 rounded-[3px] border border-[#c3d8ee] bg-[#f7fbff] px-3 py-3">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
-                      <StepCell status={x.status} running={x.id === running} className="mt-[7px]" />
-                      <span className="w-6 shrink-0 font-mono text-note text-muted-foreground tabular-nums">{numberOf.get(x.id)}</span>
-                      <span className="min-w-0 flex-1 text-[15px] leading-snug font-medium text-[var(--texte-fort)]">
+                      <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
+                      <span className="w-5 shrink-0 text-[12px] font-semibold text-[#1f4f8f] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="min-w-0 flex-1 text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
-                    <div className="flex flex-col gap-3.5 pt-3 pl-[42px] text-[14px] leading-[1.6]">
+                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-[13px] leading-[1.55]">
                       {x.title && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-note text-muted-foreground">{tr('demo.toTest.do')}</span>
+                          <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.toTest.do')}</span>
                           <p className="text-[var(--texte-lecture)]">
                             <Inline text={g.label(x)} />
                           </p>
                         </div>
                       )}
                       <div className="flex flex-col gap-1">
-                        <span className="text-note text-muted-foreground">{tr('demo.toTest.see')}</span>
+                        <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.toTest.see')}</span>
                         <p className="text-[var(--texte-lecture)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
                       {x.note && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-note text-muted-foreground">{tr('demo.seen')}</span>
-                          <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-foreground/80')}>{x.note}</p>
+                          <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.seen')}</span>
+                          <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre)]')}>{x.note}</p>
                         </div>
                       )}
                       {x.screenshot && (
-                        <button type="button" onClick={() => setZoom(true)} className="self-start border bg-muted" title={tr('demo.enlarge')}>
+                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-[3px] border border-[#9fbbd9] bg-white p-1 shadow-[0_1px_3px_rgb(30_70_130/0.2)] hover:border-[#3d84e8]" title={tr('demo.enlarge')}>
                           <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-[300px] w-auto object-contain" />
                         </button>
                       )}
@@ -235,12 +232,12 @@ export default function Demo({ ticket }: DemoProps): React.JSX.Element {
                         setSelected(x.id)
                         setOpened(true)
                       }}
-                      className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent/50"
+                      className="flex w-full items-start gap-3 px-4 py-2 text-left hover:bg-[var(--bureau-survol)]"
                     >
-                      <StepCell status={x.status} running={x.id === running} className="mt-[8px]" />
-                      <span className="w-6 shrink-0 pt-px font-mono text-note text-muted-foreground/60 tabular-nums">{numberOf.get(x.id)}</span>
+                      <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
+                      <span className="w-5 shrink-0 pt-px text-[12px] text-[var(--bureau-encre-pale)] tabular-nums">{numberOf.get(x.id)}.</span>
                       {/* Its name; a step written before names has its gesture, cut to two lines. */}
-                      <span className={cn('min-w-0 flex-1 text-[14px] leading-[1.6]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-muted-foreground' : 'text-[var(--texte-lecture)]')}>
+                      <span className={cn('min-w-0 flex-1 text-[13px] leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre)]')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
@@ -313,15 +310,16 @@ function SurfaceGroup({ name, steps, running, current, children }: { name: strin
     if (current) setOpen(true)
   }, [current])
   return (
-    <section className="border-b">
-      <button type="button" onClick={() => setOpen(!open)} className="flex h-10 w-full items-center gap-2 px-4 text-left text-ui hover:bg-accent/40">
-        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
-        <span className="font-medium text-foreground">{name}</span>
-        <span className={cn('text-note', failed ? 'text-etat-danger-texte' : waiting ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
+    <section className="border-b border-[#d6e5f5]">
+      <button type="button" onClick={() => setOpen(!open)} className="bureau-groupe flex h-8 w-full items-center gap-2 px-3 text-left text-[12.5px]">
+        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+        <Og name="desktop" size={14} />
+        <span className="font-semibold">{name}</span>
+        <span className={cn('text-[12px] font-normal', failed ? 'text-[var(--bureau-danger)]' : waiting ? 'text-[var(--bureau-attention)]' : 'text-[var(--bureau-encre-douce)]')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </button>
-      {open && <ol className="pb-1.5">{children}</ol>}
+      {open && <ol className="bg-white py-1.5">{children}</ol>}
     </section>
   )
 }
