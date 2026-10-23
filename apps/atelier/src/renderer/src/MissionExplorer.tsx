@@ -57,12 +57,6 @@ export function MissionExplorer({
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const ticket = place.kind === 'ticket' ? m.tickets.find((x) => x.id === place.id) : undefined
   const name = m.title || t('mission.untitled')
-  // The address, as the Explorer's: each part a link back up.
-  const crumbs: { label: string; icon: OgName; to?: Place }[] = [{ label: name, icon: 'balloons', to: place.kind === 'home' ? undefined : { kind: 'home' } }]
-  // Every place has its name in the address, the home too (Windows: « the page title is in the address bar »).
-  if (place.kind !== 'view') crumbs.push({ label: t('bureau.activity.tickets'), icon: 'ticket', to: ticket ? { kind: 'home' } : undefined })
-  if (place.kind === 'view') crumbs.push({ label: t(`bureau.activity.${place.view}`), icon: VIEWS.find((v) => v.view === place.view)?.icon ?? 'folder' })
-  if (ticket) crumbs.push({ label: `${shortId(ctx.projectName, ticket.number)} ${ticket.title}`, icon: 'ticket' })
   // ⌘[ and ⌘] as the Explorer's back and forward, when the pointer is over it.
   const [hover, setHover] = useState(false)
   useEffect(() => {
@@ -103,7 +97,13 @@ export function MissionExplorer({
       {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
       {place.kind === 'ticket' &&
         (ticket ? (
-          <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
+          <div className="flex h-full min-h-0 flex-col">
+            {/* The way back to the list, in words: the tabs name the place, no address bar any more. */}
+            <button type="button" onClick={() => go({ kind: 'home' })} className="bureau-bandeau flex shrink-0 items-center gap-1.5 border-b-0 px-4 pt-2.5 text-left text-[12px] text-[var(--bureau-lien)] hover:underline">
+              ← {t('mission.allTickets')}
+            </button>
+            <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
+          </div>
         ) : (
           <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
         ))}
@@ -112,29 +112,6 @@ export function MissionExplorer({
   )
   return (
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
-      <div className="bureau-outils flex shrink-0 items-center gap-1.5 px-2 py-1.5">
-        <button type="button" className="bureau-nav-rond grid size-7 place-items-center text-[13px]" disabled={!canBack} onClick={back} title={`${t('browser.back')} (⌘[)`} aria-label={t('browser.back')}>
-          ←
-        </button>
-        <button type="button" className="bureau-nav-rond grid size-6 place-items-center text-[12px]" disabled={!canForward} onClick={forward} title={`${t('browser.forward')} (⌘])`} aria-label={t('browser.forward')}>
-          →
-        </button>
-        <nav className="bureau-saisie ml-1 flex h-7 min-w-0 flex-1 items-center gap-1 overflow-hidden px-2 text-[12.5px]" aria-label={t('mission.address')}>
-          {crumbs.map((c, i) => (
-            <span key={i} className="flex min-w-0 items-center gap-1">
-              {i > 0 && <span className="shrink-0 text-[var(--bureau-encre-pale)]">›</span>}
-              {i === 0 && <Og name={c.icon} size={14} />}
-              {c.to ? (
-                <button type="button" onClick={() => go(c.to!)} className="truncate text-[var(--bureau-lien)] hover:underline">
-                  {c.label}
-                </button>
-              ) : (
-                <span className={cn('truncate', i === crumbs.length - 1 && 'text-[var(--bureau-encre)]')}>{c.label}</span>
-              )}
-            </span>
-          ))}
-        </nav>
-      </div>
       {/* The mission's sections as written tabs, the ribbon's and the Task Manager's (docs/design/recherche-hierarchie-
           mission.md: « aucune zone sans nom »): an icon alone said nothing. */}
       <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist" aria-label={t('mission.address')}>
