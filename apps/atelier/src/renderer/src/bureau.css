@@ -1,0 +1,120 @@
+/*
+ * Le bureau (docs/design/langage.md, « Le bureau », 2026-10-23): Jarvis as an old work desktop, after Windows Live
+ * Messenger. Its fonts, its tokens and the few surfaces shadcn has no equivalent for — the sky, a window's frame and
+ * title bar, the gadget, the taskbar. The glossy goes to the frame; what is read stays plain.
+ */
+@import '@fontsource/cascadia-mono/400.css';
+
+/* Selawik: Microsoft's open replacement for Segoe UI, same metrics (OFL, assets/fonts/selawik/LICENSE.txt). */
+@font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawk.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawksb.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Selawik'; src: url('./assets/fonts/selawik/selawkb.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+
+:root {
+  --bureau-ui: 'Selawik', 'Segoe UI', Tahoma, sans-serif;
+  --bureau-mono: 'Cascadia Mono', ui-monospace, monospace;
+  --bureau-fenetre: #ffffff;
+  --bureau-fenetre-bord: #8fb3d9;
+  --bureau-bandeau-a: #f4f9ff;
+  --bureau-bandeau-b: #cde0f4;
+  --bureau-encre: #1b2b3a;
+  --bureau-encre-douce: #5b6b7c;
+  --bureau-encre-pale: #8a99a8;
+  --bureau-lien: #1f5fbf;
+  --bureau-survol: #e8f2fd;
+  --bureau-selection: #cfe4fb;
+  --bureau-disponible: #3db53d;
+  --bureau-actif: #2c6fc4;
+  --bureau-attention: #e08a00;
+  --bureau-danger: #d4472d;
+  --bureau-termine: #9aa5b1;
+}
+
+/* ── The desktop's ground: a sky, two green hills ── */
+.bureau {
+  font-family: var(--bureau-ui);
+  color: var(--bureau-encre);
+  color-scheme: light;
+  background:
+    radial-gradient(140% 70% at 30% 118%, #6cbf4f 0%, #3c8c2e 45%, transparent 46%),
+    radial-gradient(120% 60% at 92% 122%, #79c95c 0%, #4a9a36 40%, transparent 41%),
+    linear-gradient(#8ec4f2 0%, #5b9be0 40%, #2a64b3 100%);
+}
+.bureau .font-mono, .bureau code, .bureau kbd { font-family: var(--bureau-mono); }
+
+/* ── A window ── */
+.bureau-fenetre {
+  background: var(--bureau-fenetre);
+  border: 1px solid var(--bureau-fenetre-bord);
+  border-radius: 8px 8px 6px 6px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 14px 36px rgb(0 20 50 / 0.45);
+}
+.bureau-fenetre[data-inactive] .bureau-titre { filter: saturate(0.4) brightness(1.04); }
+.bureau-titre {
+  background: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
+  border-bottom: 1px solid #a9c6e6;
+  color: #2a4a6e;
+}
+.bureau-bandeau { background: linear-gradient(var(--bureau-bandeau-a), #d6e6f7); border-bottom: 1px solid #c3d8ee; }
+.bureau-ctl {
+  border: 1px solid #a7bfd9;
+  border-radius: 3px;
+  background: linear-gradient(#ffffff, #dde9f6);
+  color: #4a6788;
+}
+.bureau-ctl:hover { border-color: #6f9fd4; }
+.bureau-ctl-fermer { border-color: #b5402a; background: linear-gradient(#f2a28f, #d4472d); color: #fff; }
+
+/* ── The display picture: the mission's track in a glossy status frame ── */
+.bureau-dp {
+  position: relative;
+  border-radius: 4px;
+  padding: 3px;
+  background: linear-gradient(#bfe9b3, var(--bureau-disponible) 55%, #2a8f2a);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+.bureau-dp[data-statut='actif'] { background: linear-gradient(#a9cff6, var(--bureau-actif) 55%, #1d4f99); }
+.bureau-dp[data-statut='attention'] { background: linear-gradient(#ffe0a6, var(--bureau-attention) 55%, #b06a00); }
+.bureau-dp[data-statut='danger'] { background: linear-gradient(#f6b7ae, var(--bureau-danger) 55%, #a8251c); }
+.bureau-dp[data-statut='termine'] { background: linear-gradient(#e4e9ee, var(--bureau-termine) 55%, #7c8894); }
+.bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)); pointer-events: none; }
+
+/* ── The gadget ── */
+.bureau-gadget {
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.04) 42%, rgb(0 0 0 / 0.18) 43%, rgb(0 0 0 / 0.32)), rgb(20 40 70 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.45);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  backdrop-filter: blur(6px);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+.bureau-progres { height: 6px; border-radius: 3px; overflow: hidden; background: rgb(0 0 0 / 0.35); box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4); }
+.bureau-progres > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(#a6e98f, #3fb53b 55%, #2c8f28); }
+.bureau-progres > i[data-attention] { background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
+
+/* ── The desktop's icons ── */
+.bureau-icone { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); border: 1px dashed transparent; border-radius: 3px; }
+.bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: rgb(255 255 255 / 0.7); background: rgb(49 106 197 / 0.55); }
+.bureau-dossier { position: relative; width: 48px; height: 40px; }
+.bureau-dossier::before { content: ''; position: absolute; left: 2px; top: 0; width: 20px; height: 8px; border-radius: 3px 3px 0 0; background: linear-gradient(#ffe08a, #f2bf3c); }
+.bureau-dossier::after { content: ''; position: absolute; inset: 5px 0 0 0; border-radius: 3px; background: linear-gradient(#ffe9a8, #f5c443 60%, #e2a721); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 3px rgb(0 0 0 / 0.35); }
+.bureau-pastille { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); text-shadow: none; }
+
+/* ── The taskbar ── */
+.bureau-taches { background: linear-gradient(#5a9df0 0%, #3d84e8 10%, #1d5bc6 90%, #174ea8); border-top: 1px solid #0e3e94; }
+.bureau-demarrer {
+  border-radius: 0 12px 12px 0;
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
+  background: linear-gradient(#7ad672, #5cc25a 40%, #2f8a2c);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 2px 0 4px rgb(0 0 0 / 0.3);
+}
+.bureau-demarrer:hover { filter: brightness(1.08); }
+.bureau-tache { border: 1px solid #1a4fa8; border-radius: 3px; color: #fff; background: linear-gradient(#5f9ef2, #3a7de0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
+.bureau-tache[data-on] { background: linear-gradient(#1c4fae, #2a62c9); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4); }
+.bureau-tache[data-flash] { animation: bureau-flash 1s steps(1) infinite; }
+@keyframes bureau-flash { 50% { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; } }
+.bureau-zone { color: #fff; background: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); border-left: 1px solid #0e3e94; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
+
+@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash] { animation: none; } }

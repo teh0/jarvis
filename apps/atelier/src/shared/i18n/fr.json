@@ -1398,6 +1398,25 @@
     "feedAll": "Tous",
     "back": "Retour aux missions"
   },
+  "bureau": {
+    "projects": "Projets",
+    "addProject": "Ajouter un projet",
+    "gadget": "Missions en cours",
+    "gadgetEmpty": "Rien ne tourne pour l'instant.",
+    "waits": "t'attend",
+    "working": "au travail",
+    "available": "disponible",
+    "missionsOf": "{{name}} - Missions",
+    "menuTitle": "Jarvis",
+    "waitingCount_one": "{{count}} t'attend",
+    "waitingCount_other": "{{count}} t'attendent",
+    "system": "Système",
+    "settings": "Réglages",
+    "minimise": "Réduire",
+    "maximise": "Agrandir",
+    "restore": "Restaurer",
+    "close": "Fermer"
+  },
   "missions": {
     "title": "Missions",
     "start": "Nouvelle mission",

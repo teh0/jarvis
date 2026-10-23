@@ -21,6 +21,11 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
+        // Le bureau (langage.md, 2026-10-23): a glossy « gel » button, its gradient cut at mid-height.
+        gel:
+          "rounded-[3px] border border-[#9fbbd9] bg-[linear-gradient(#ffffff,#e2edf9_50%,#d2e3f5_51%,#e4eefa)] font-normal text-[#234] hover:border-[#6f9fd4] hover:bg-[linear-gradient(#ffffff,#d9eafc_50%,#c3dcf6_51%,#d8e8fb)]",
+        "gel-vert":
+          "rounded-[3px] border border-[#4f9a3c] bg-[linear-gradient(#8fd579,#4fae3a_50%,#3d9a2a_51%,#59b544)] font-semibold text-white [text-shadow:0_1px_0_rgb(0_0_0/0.25)] hover:brightness-105",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

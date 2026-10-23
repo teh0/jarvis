@@ -5,8 +5,8 @@ import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import LinkChooser from './LinkChooser'
 import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
-import Home from './Home'
 import Footer from './Footer'
+import Desktop from './Desktop'
 import PurgeDialog, { gigabytes } from './PurgeDialog'
 import { PageContainer } from '@/components/design/page'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -503,14 +503,6 @@ export default function App(): React.JSX.Element {
             </PageContainer>
           )}
 
-          {page === 'home' && (
-            <Home
-              onNewDiscussion={() => {
-                if (project) showDiscussion(project.path, null, true)
-              }}
-              onOpenDiscussion={(project, session) => showDiscussion(project, session)}
-            />
-          )}
 
           {page === 'chat' && (
             <Chat
@@ -560,6 +552,19 @@ export default function App(): React.JSX.Element {
           </SidebarProvider>
         )}
       </div>
+
+      {/* The desktop is the home (langage.md, « Le bureau », 2026-10-23): over the whole window, the app's own bars
+          included; a project's setup or creation shows above it as before. */}
+      {page === 'home' && !settingsOpen && !creating && !settingUp && (
+        <Desktop
+          projects={projects ?? []}
+          onOpenMission={(p, session) => showDiscussion(p, session)}
+          onStartMission={(p) => showDiscussion(p, null, true)}
+          onNewProject={() => setCreating(true)}
+          onSettings={() => setSettingsOpen(true)}
+          onSystem={() => setPage('system')}
+        />
+      )}
 
       <Footer
         onOpenSession={(s) => {
