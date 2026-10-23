@@ -8,6 +8,7 @@ import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import { Og, type OgName } from '@/components/bureau/og'
+import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,7 @@ import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 
 
@@ -188,8 +190,10 @@ export default function Desktop({
       told.current = now
       return
     }
-    for (const w of home.waiting) {
-      if (told.current.has(key(w))) continue
+    const fresh = home.waiting.filter((w) => !told.current?.has(key(w)))
+    // One sound for what arrived together: the wizz when work is held up, else the chime.
+    if (fresh.length) play(fresh.some((w) => w.kind === 'release') ? 'wizz' : 'message')
+    for (const w of fresh) {
       const m = home.missions.find((x) => x.id === w.mission)
       toast.custom(
         (id) => (
@@ -799,11 +803,19 @@ export default function Desktop({
         <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
           {wins.map((w) => (
             <ContextMenu key={w.id}>
-              <ContextMenuTrigger asChild>
-                <span className="flex min-w-0">
-                  <TaskButton w={w} on={active === w.id && !w.minimised} />
-                </span>
-              </ContextMenuTrigger>
+              {/* Its preview over it, as Windows 7's Aero Peek: the window in a card, a click brings it up. */}
+              <HoverCard openDelay={450} closeDelay={80}>
+                <ContextMenuTrigger asChild>
+                  <HoverCardTrigger asChild>
+                    <span className="flex min-w-0">
+                      <TaskButton w={w} on={active === w.id && !w.minimised} />
+                    </span>
+                  </HoverCardTrigger>
+                </ContextMenuTrigger>
+                <HoverCardContent side="top" sideOffset={8} className="bureau-tokens light w-60 rounded-[6px] border-[#7fa7d3] bg-[rgb(225_236_250/0.92)] p-2 backdrop-blur-md">
+                  {cardOf(w, () => raise(w.id))}
+                </HoverCardContent>
+              </HoverCard>
               <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">{jumpList(w)}</ContextMenuContent>
             </ContextMenu>
           ))}
@@ -837,6 +849,7 @@ export default function Desktop({
           )}
         </div>
         <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
+          <SoundToggle />
           <AiGauge />
           <Clock />
         </div>
@@ -896,6 +909,27 @@ type Plan = Awaited<ReturnType<Window['atelier']['footer']>>['plan']
  * consommation IA »): what is left of the week's Claude plan, amber then red as it runs low; a click details every window —
  * the five hours, the week, Fable — with what is used and when it starts over.
  */
+/** The tray's speaker: the bureau's sounds on or off, remembered; turned on, it plays the chime to say so. */
+function SoundToggle(): React.JSX.Element {
+  const [muted, setMutedState] = useState(isMuted)
+  return (
+    <button
+      type="button"
+      className="grid size-5 place-items-center rounded-[2px] hover:bg-white/15"
+      title={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
+      aria-label={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
+      aria-pressed={!muted}
+      onClick={() => {
+        setMuted(!muted)
+        setMutedState(!muted)
+        if (muted) play('message')
+      }}
+    >
+      <Og name={muted ? 'speaker-volume-control-mute' : 'speaker-volume-control'} size={16} />
+    </button>
+  )
+}
+
 function AiGauge(): React.JSX.Element | null {
   const [plan, setPlan] = useState<Plan | null>(null)
   useEffect(() => {

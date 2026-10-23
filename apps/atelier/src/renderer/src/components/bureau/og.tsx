@@ -17,6 +17,7 @@ export type OgName =
   | 'image' | 'documents-stack' | 'document-text' | 'lightning' | 'hourglass' | 'mail-send' | 'flag-green'
   | 'traffic-light' | 'chart' | 'dashboard' | 'light-bulb' | 'hammer-screwdriver' | 'arrow-circle-double'
   | 'application-blue' | 'counter' | 'script-text' | 'application-export' | 'home'
+  | 'speaker-volume-control' | 'speaker-volume-control-mute' | 'sticky-note' | 'sticky-note--plus'
 
 export function Og({ name, size = 16, className, title }: { name: OgName; size?: number; className?: string; title?: string }): React.JSX.Element {
   return <img src={byName[name]} width={size} height={size} alt={title ?? ''} title={title} draggable={false} className={cn('inline-block shrink-0 select-none', className)} />
