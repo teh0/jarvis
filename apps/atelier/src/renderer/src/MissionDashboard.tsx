@@ -299,7 +299,7 @@ export function MissionDashboard({
   )
 }
 
-export type PeekTab = 'ticket' | 'live' | 'plan' | 'demo' | 'release'
+export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
 
 /**
  * A ticket opened from the board, in a window that slides in from the right over the page — Notion's
@@ -392,7 +392,7 @@ export function TicketSheet({
   tab,
   onTab,
   tools,
-  events,
+  events: _events,
   band = true,
 }: {
   /** the trail: given, an « En direct » tab shows this ticket's work as it happens */
@@ -410,7 +410,6 @@ export function TicketSheet({
 }): React.JSX.Element {
   const tabs: { id: PeekTab; name: string; icon: OgName }[] = [
     { id: 'ticket', name: t('mission.peek.ticket'), icon: 'ticket' },
-    ...(events ? [{ id: 'live' as const, name: t('mission.peek.live'), icon: 'terminal' as const }] : []),
     { id: 'plan', name: t('mission.peek.plan'), icon: 'script-text' },
     { id: 'demo', name: t('mission.peek.demo'), icon: 'traffic-light' },
     { id: 'release', name: t('mission.peek.release'), icon: 'rocket' },
@@ -447,11 +446,6 @@ export function TicketSheet({
       </nav>
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
-        {tab === 'live' && events && (
-          <div className="flex h-full min-h-0 flex-col">
-            <AgentsLive mission={m} ctx={ctx} events={events} ticket={x.id} />
-          </div>
-        )}
         {tab === 'plan' &&
           (x.plan?.trim() ? (
             <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
