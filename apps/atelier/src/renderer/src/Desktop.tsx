@@ -5,7 +5,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import { Og, type OgName } from '@/components/bureau/og'
 import {
@@ -19,6 +19,7 @@ import {
 import ProjectMessenger from './ProjectMessenger'
 import Chat from './Chat'
 import TaskManager from './TaskManager'
+import TicketWindow from './TicketWindow'
 import Browser from './Browser'
 import { DeviceStart } from './Tools'
 import { MessengerStyle } from './ChatThread'
@@ -269,10 +270,21 @@ export default function Desktop({
     if (url) setPage(id, { url })
     openWindow(id, { x: Math.max(0, area.w - 440), y: 0, w: 420, h: Math.min(area.h, 860) })
   }
-  const surface = useRef({ openPage, showDevice })
-  surface.current = { openPage, showDevice }
+  // A ticket's property sheet: beside its mission's window, a little lower each time, its name kept for its title.
+  const openTicket = (project: string, session: string, ticket: string, label: string): void => {
+    const id = ticketWindow(project, session, ticket)
+    setPage(id, { url: '', title: label })
+    const k = wins.filter((w) => w.id.startsWith('t:')).length
+    openWindow(id, { x: Math.max(0, area.w - 700) - k * 26, y: 24 + k * 26, w: 660, h: Math.max(420, area.h - 80) })
+  }
+  const surface = useRef({ openPage, showDevice, openTicket })
+  surface.current = { openPage, showDevice, openTicket }
   useEffect(() => {
-    desktopSurface.current = { openUrl: (u, project) => surface.current.openPage(u, project), showDevice: (u) => surface.current.showDevice(u) }
+    desktopSurface.current = {
+      openUrl: (u, project) => surface.current.openPage(u, project),
+      showDevice: (u) => surface.current.showDevice(u),
+      openTicket: (project, session, ticket, label) => surface.current.openTicket(project, session, ticket, label),
+    }
     return () => {
       desktopSurface.current = null
     }
@@ -307,6 +319,7 @@ export default function Desktop({
     if (!c) return { title: w.id, sub: '' }
     if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis' }
     if (c.kind === 'page') return { title: pageTitle(w.id), sub: pages[w.id]?.url || p?.name || '' }
+    if (c.kind === 'ticket') return { title: pages[w.id]?.title || t('bureau.ticket'), sub: p?.name ?? '' }
     if (c.kind === 'project') return { title: t('bureau.missionsOf', { name: p?.name ?? '' }), sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
     if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '' }
     const m = missionOf(c.session)
@@ -326,7 +339,7 @@ export default function Desktop({
       m && statut ? (
         <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={size + 2} />
       ) : (
-        <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
+        <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'ticket' ? 'ticket' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
       )
     if (!p || c?.kind === 'project') return base
     return (
@@ -365,7 +378,7 @@ export default function Desktop({
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
     const c = contentOf(w.id)
     const p = c ? projects.find((x) => x.path === c.project) : undefined
-    if (c?.kind === 'app' || c?.kind === 'page')
+    if (c?.kind === 'app' || c?.kind === 'page' || c?.kind === 'ticket')
       return (
         <button
           type="button"
@@ -374,7 +387,7 @@ export default function Desktop({
           onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
         >
           {iconOf(w)}
-          <span className="truncate">{c.kind === 'page' ? pageTitle(w.id) : `${t(`bureau.app.${c.app}`)}${p ? ` - ${p.name}` : ''}`}</span>
+          <span className="truncate">{c.kind === 'page' ? pageTitle(w.id) : c.kind === 'ticket' ? pages[w.id]?.title || t('bureau.ticket') : `${t(`bureau.app.${c.app}`)}${p ? ` - ${p.name}` : ''}`}</span>
         </button>
       )
     if (!c || !p) return null
@@ -594,7 +607,9 @@ export default function Desktop({
             if (!p && c.kind !== 'app' && c.kind !== 'page') return null
             const name = p?.name ?? ''
             const title =
-              c.kind === 'page'
+              c.kind === 'ticket'
+                ? `${pages[w.id]?.title || t('bureau.ticket')} - ${name}`
+                : c.kind === 'page'
                 ? `${pageTitle(w.id)}${name ? ` - ${name}` : ''}`
                 : c.kind === 'app'
                 ? name
@@ -630,7 +645,7 @@ export default function Desktop({
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
                 onClose={() => {
                   close(w.id)
-                  if (c.kind === 'page') setPages(({ [w.id]: _, ...rest }) => rest)
+                  if (c.kind === 'page' || c.kind === 'ticket') setPages(({ [w.id]: _, ...rest }) => rest)
                 }}
                 shaking={shaking === w.id}
                 menu={
@@ -666,7 +681,9 @@ export default function Desktop({
                   </>
                 }
               >
-                {c.kind === 'app' && c.app === 'tasks' ? (
+                {c.kind === 'ticket' && p ? (
+                  <TicketWindow project={p} session={c.session} ticket={c.ticket} />
+                ) : c.kind === 'app' && c.app === 'tasks' ? (
                   <TaskManager onOpen={openMission} />
                 ) : c.kind === 'page' || (c.kind === 'app' && c.app === 'device') ? (
                   c.kind === 'app' && !pages[w.id]?.url ? (
@@ -683,7 +700,7 @@ export default function Desktop({
                   )
                 ) : c.kind === 'app' ? (
                   <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(c.app, p, () => close(w.id))}</div>
-                ) : !p ? null : c.kind === 'project' ? (
+                ) : !p || c.kind === 'ticket' ? null : c.kind === 'project' ? (
                   <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
                 ) : (
                   <MessengerStyle.Provider value>

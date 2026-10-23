@@ -305,7 +305,7 @@ export function MissionDashboard({
   )
 }
 
-type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
+export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
 
 /**
  * A ticket opened from the board, in a window that slides in from the right over the page — Notion's
@@ -356,12 +356,6 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
     }
   }, [open, onClose])
   if (!x) return null
-  const tabs: { id: PeekTab; name: string }[] = [
-    { id: 'ticket', name: t('mission.peek.ticket') },
-    { id: 'plan', name: t('mission.peek.plan') },
-    { id: 'demo', name: t('mission.peek.demo') },
-    { id: 'release', name: t('mission.peek.release') },
-  ]
   return (
     <div
       ref={box}
@@ -377,41 +371,84 @@ export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: Mi
         wide ? 'w-[min(1100px,calc(100vw-80px))]' : 'w-[min(720px,calc(100vw-80px))]',
       )}
     >
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-white/[0.07] px-3">
-        <Ident>{shortId(ctx.projectName, x.number)}</Ident>
-        <TicketTypeLabel type={x.type} />
-        <span className="flex-1" />
-        <button type="button" onClick={() => setWide((w) => !w)} title={wide ? t('toolArea.narrow') : t('toolArea.widen')} className="grid size-7 place-items-center text-muted-foreground hover:bg-accent hover:text-foreground">
-          <Maximize2 className="size-3.5" />
-        </button>
-        <button type="button" onClick={onClose} title={t('toolArea.close')} className="grid size-7 place-items-center text-muted-foreground hover:bg-accent hover:text-foreground">
-          <X className="size-3.5" />
-        </button>
-      </div>
-      <div className="flex shrink-0 flex-col gap-3 px-6 pt-5">
-        <h2 className="text-[20px] leading-tight font-medium">{x.title}</h2>
+      <TicketSheet mission={m} ticket={x} ctx={ctx} now={now} tab={tab} onTab={setTab} tools={
+        <>
+          <button type="button" onClick={() => setWide((w) => !w)} title={wide ? t('toolArea.narrow') : t('toolArea.widen')} className="bureau-outil grid size-6 place-items-center">
+            <Maximize2 className="size-3.5" />
+          </button>
+          <button type="button" onClick={onClose} title={t('toolArea.close')} className="bureau-outil grid size-6 place-items-center">
+            <X className="size-3.5" />
+          </button>
+        </>
+      } />
+    </div>
+  )
+}
+
+/**
+ * A ticket as a property sheet of the time (langage.md, « Le bureau »): on top its number, its kind, its title and
+ * its steps as a wizard's progress; under it raised tabs — the ticket, its plan, its test, its release —, each a page.
+ * In its own desktop window (TicketWindow), or slid over a screen outside the desktop (TicketPeek).
+ */
+export function TicketSheet({
+  mission: m,
+  ticket: x,
+  ctx,
+  now,
+  tab,
+  onTab,
+  tools,
+}: {
+  mission: MissionView
+  ticket: TicketRow
+  ctx: Ctx
+  now: number
+  tab: PeekTab
+  onTab: (t: PeekTab) => void
+  /** buttons of its own, top right */
+  tools?: React.ReactNode
+}): React.JSX.Element {
+  const tabs: { id: PeekTab; name: string; icon: OgName }[] = [
+    { id: 'ticket', name: t('mission.peek.ticket'), icon: 'ticket' },
+    { id: 'plan', name: t('mission.peek.plan'), icon: 'script-text' },
+    { id: 'demo', name: t('mission.peek.demo'), icon: 'traffic-light' },
+    { id: 'release', name: t('mission.peek.release'), icon: 'rocket' },
+  ]
+  return (
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre,#fff)]">
+      <div className="bureau-bandeau flex shrink-0 flex-col gap-2.5 px-4 pt-3 pb-3">
+        <span className="flex items-center gap-2">
+          <Og name="ticket" size={16} />
+          <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
+          <TicketTypeLabel type={x.type} />
+          <span className="flex-1" />
+          {tools}
+        </span>
+        <h2 className="text-[17px] leading-tight font-semibold text-[var(--bureau-encre)]">{x.title}</h2>
         <Steps ticket={x} />
+        {x.status === 'waiting' && (
+          <span className="flex items-start gap-2 rounded-[3px] border border-[#e8d38a] bg-[linear-gradient(#fff9e3,#ffefc2)] px-2 py-1 text-[12px]">
+            <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
+            {x.wait_text && <span className="text-[var(--bureau-encre-douce)]">{x.wait_text}</span>}
+          </span>
+        )}
       </div>
-      <nav className="mt-4 flex h-9 shrink-0 items-stretch gap-0.5 px-4 shadow-[inset_0_-1px_0_var(--border)]">
+      {/* Raised tabs, the selected one joined to its page. */}
+      <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-3" role="tablist">
         {tabs.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => setTab(p.id)}
-            className={cn('relative px-3 text-ui', tab === p.id ? 'font-medium text-foreground' : 'text-muted-foreground hover:text-foreground')}
-          >
+          <button key={p.id} type="button" role="tab" aria-selected={tab === p.id} onClick={() => onTab(p.id)} className="bureau-onglet flex h-7 items-center gap-1.5 px-3 text-[12px]">
+            <Og name={p.icon} size={14} />
             {p.name}
-            {tab === p.id && <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-foreground" />}
           </button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} bare />}
         {tab === 'plan' &&
           (x.plan?.trim() ? (
             <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
           ) : (
-            <p className="px-6 py-5 text-ui text-muted-foreground">{t('mission.peek.noPlan')}</p>
+            <PaneEmpty icon="script-text" text={t('mission.peek.noPlan')} />
           ))}
         {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
@@ -942,13 +979,13 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
                 </span>
               )}
             </header>
-            <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-6 py-6">
+            <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-4">
               {/* The ticket first (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »):
                   its text, then its steps one line each — an agent's work is watched in the Flux, not here. */}
               {x.body?.trim() && <Prose text={x.body} />}
               {(active.length > 0 || done.length > 0) && (
                 <section className="flex flex-col gap-1">
-                  <span className="mb-1 text-note text-muted-foreground">{t('mission.stepsDone')}</span>
+                  <span className="mb-1 flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.stepsDone')}</span>
                   {active.map((r) => (
                     <div key={r.id} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 px-2 text-ui">
                       <StateIcon state="active" size={12} className="shrink-0" />
@@ -972,7 +1009,10 @@ function TicketDetail({ ticket: x, runs, now, ctx, bare = false }: { ticket: Tic
   )
 }
 
-/** The six steps, named under their cells: where the ticket is in its way. */
+/**
+ * The six steps as a wizard's progress of the time (langage.md, « Le bureau »): one glossy block each — green behind,
+ * blue for the one at work, amber when it waits on you, grey to come —, named under it.
+ */
 function Steps({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   return (
@@ -981,9 +1021,9 @@ function Steps({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
         const passed = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
         const current = i === at && (x.status === 'running' || x.status === 'waiting')
         return (
-          <span key={s} className="flex flex-col gap-1.5">
-            <span className={cn('h-[5px]', current ? (x.status === 'waiting' ? 'bg-etat-attention' : 'bg-etat-actif') : passed ? 'bg-foreground/70' : 'bg-white/[0.1]')} />
-            <span className={cn('text-note', current ? 'text-foreground' : passed ? 'text-muted-foreground' : 'text-muted-foreground/50')}>{t(`mission.step.${s}`)}</span>
+          <span key={s} className="flex flex-col gap-1">
+            <span className="bureau-etape h-[9px]" data-etat={current ? (x.status === 'waiting' ? 'attention' : 'actif') : passed ? 'fait' : undefined} />
+            <span className={cn('text-[11.5px]', current ? 'font-semibold text-[var(--bureau-encre)]' : passed ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')}>{t(`mission.step.${s}`)}</span>
           </span>
         )
       })}

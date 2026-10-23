@@ -11,6 +11,8 @@ import { Box, Database, LayoutDashboard, Server, Smartphone, Zap } from '@/compo
 import { Ident } from '@/components/design/misc'
 import { StateLabel, type StateName } from '@/components/design/state'
 import type { Ctx } from './MissionDashboard'
+import { Og } from '@/components/bureau/og'
+import { PaneEmpty } from './MissionDashboard'
 
 /**
  * A mission's releases, as the old release drawing showed its way to production (Theo, 2026-10-22: « en graph comme
@@ -54,7 +56,7 @@ export default function MissionReleases({
   const cells = (r?.cells ?? []).filter((c) => !ticket || c.ticket === ticket)
   const shipments = (r?.shipments ?? []).filter((s) => !ticket || s.tickets.includes(ticket)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
   if (!r || cells.length === 0)
-    return <p className="px-6 py-5 text-ui text-muted-foreground">{t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')}</p>
+    return <PaneEmpty icon="rocket" text={t(ticket ? 'mission.releases.noneTicket' : 'mission.releases.none')} />
   const labelOf = (part: string, key: string): string => r.stages.find((x) => x.part === part && x.key === key)?.label ?? key
   const parts = [...new Set(r.stages.map((s) => s.part))]
     .filter((p) => cells.some((c) => c.part === p))
@@ -93,14 +95,14 @@ export default function MissionReleases({
         open={ticket ? undefined : (id) => window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))}
       />
       <section className="flex flex-col gap-2 px-4 pt-2 pb-5">
-        <span className="text-note font-medium text-muted-foreground">{t('mission.releases.history')}</span>
-        <div className="flex flex-col border bg-surface-panneau">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
+        <div className="flex flex-col overflow-hidden rounded-[3px] border border-[#c3d8ee] bg-white">
           {shown.map((x) => (
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
         </div>
         {shipments.length > 5 && (
-          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground underline decoration-border underline-offset-2 hover:text-foreground">
+          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground text-[var(--bureau-lien)] hover:underline">
             {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
           </button>
         )}
@@ -300,20 +302,20 @@ function Path({
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 flex-1 truncate text-ui font-medium">{st.label}</span>
-                        {st.irreversible === 1 && <span className="shrink-0 font-mono text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
+                        {st.irreversible === 1 && <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)]">{t('mission.releases.irreversible')}</span>}
                         {st.gate !== 'auto' && (
-                          <span className="shrink-0 font-mono text-micro text-muted-foreground">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>
+                          <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>
                         )}
                       </span>
                       <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
                         <StateLabel state={state} label={rollout != null ? `${word} · ${rollout} %` : word} muted={s === 'todo'} />
                         {here.map(({ x, standing }) => (
-                          <span key={x.id} className={cn('font-mono text-note', standing ? 'text-foreground' : 'text-muted-foreground/60')}>
+                          <span key={x.id} className={cn('text-[12px] font-semibold', standing ? 'text-foreground' : 'text-muted-foreground/60')}>
                             {x.label}
                           </span>
                         ))}
                       </span>
-                      <span className="truncate font-mono text-micro text-muted-foreground">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                      <span className="truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
                       {s === 'running' && (
                         <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-etat-actif/15">
                           <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
@@ -344,19 +346,19 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
   const { state, word } = stateOf(s.state)
   return (
     <div className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-baseline gap-3 border-t px-3 py-2 first:border-t-0">
-      <span className="font-mono text-micro text-muted-foreground tabular-nums">{time(s.updated_at)}</span>
+      <span className="text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">{time(s.updated_at)}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-ui">
           {s.part} · {stage?.label ?? s.stage}
-          <span className="font-mono text-note text-muted-foreground"> {s.tickets.map(idOf).join(', ')}</span>
+          <span className="text-[12px] text-[var(--bureau-encre-douce)]"> {s.tickets.map(idOf).join(', ')}</span>
           {s.rollout != null && <span className="text-muted-foreground"> · {s.rollout} %</span>}
         </span>
-        <span className="font-mono text-micro break-words text-muted-foreground">
+        <span className="text-[11px] break-words text-[var(--bureau-encre-pale)]">
           {[s.ref, s.proof].filter(Boolean).join(' · ')}
           {s.link && (
             <>
               {(s.ref || s.proof) && ' · '}
-              <button type="button" onClick={() => ctx.openInside(s.link)} className="underline decoration-border underline-offset-2 hover:text-foreground">
+              <button type="button" onClick={() => ctx.openInside(s.link)} className="text-[var(--bureau-lien)] hover:underline">
                 {s.link.replace(/^https?:\/\//, '')}
               </button>
             </>

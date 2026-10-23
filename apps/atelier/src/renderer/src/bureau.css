@@ -142,6 +142,15 @@
 .bureau-curseur { animation: bureau-clignote 1.05s steps(1) infinite; }
 @keyframes bureau-clignote { 50% { opacity: 0; } }
 .bureau-postit { background: linear-gradient(#fffbd1, #fff3a3); border: 1px solid #e6d47a; border-radius: 2px; box-shadow: 0 2px 4px rgb(120 100 0 / 0.18); color: #3d3500; }
+.bureau-etape { border-radius: 2px; border: 1px solid #c3d3e6; background: linear-gradient(#f7f9fc, #e2e8ef); }
+.bureau-etape[data-etat='fait'] { border-color: #3f9a2e; background: linear-gradient(#b6ec9d, #4cb83a 55%, #2f8d22); }
+.bureau-etape[data-etat='actif'] { border-color: #1d5bc6; background: linear-gradient(#a9cff6, #3d84e8 55%, #1d5bc6); }
+.bureau-etape[data-etat='attention'] { border-color: #b06a00; background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
+.bureau-onglets { background: linear-gradient(#eef5fc, #e4eef9); border-bottom: 1px solid #9fbbd9; }
+.bureau-onglet { position: relative; top: 1px; border: 1px solid #b7cde6; border-bottom: none; border-radius: 4px 4px 0 0; background: linear-gradient(#fbfdff, #e3edf8); color: var(--bureau-encre-douce); }
+.bureau-onglet:hover { background: linear-gradient(#ffffff, #eef5fd); color: var(--bureau-encre); }
+.bureau-onglet[aria-selected='true'] { height: 30px; border-color: #9fbbd9; background: #fff; color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 #f0a21b; }
+.bureau-page { background: #fff; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

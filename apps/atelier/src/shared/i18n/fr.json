@@ -1,5 +1,6 @@
 {
   "common": {
+    "loading": "Lecture…",
     "cancel": "Annuler",
     "close": "Fermer"
   },
@@ -1407,6 +1408,7 @@
     "feed": "Flux",
     "feedEmpty": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, s'affichera ici en direct.",
     "feedPrompt": "C:\\Jarvis\\mission>",
+    "ticketGone": "Ce ticket n'est plus dans la mission.",
     "feedEdit": "modifie",
     "feedRunning": "En cours…",
     "feedNoOutput": "Aucune sortie.",
@@ -1491,6 +1493,7 @@
     "toastRelease": "t'a envoyé un wizz : {{detail}}",
     "fluxShow": "Voir le flux",
     "activities": "Activités de la mission",
+    "ticket": "Ticket",
     "wallpaper": "Fond d'écran",
     "wall": { "colline": "Colline", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },

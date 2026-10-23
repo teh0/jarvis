@@ -177,6 +177,8 @@ export type Content =
   | { kind: 'app'; app: AppId; project: string }
   /** a web page, a project's (its dev server, a link a session gave) or none's */
   | { kind: 'page'; project: string; n: number }
+  /** a mission's ticket, its property sheet */
+  | { kind: 'ticket'; project: string; session: string; ticket: string }
 
 const SEP = '::'
 export const projectWindow = (project: string): string => `p:${project}`
@@ -184,6 +186,7 @@ export const missionWindow = (project: string, session: string): string => `m:${
 export const newWindow = (project: string, n: number): string => `n:${project}${SEP}${n}`
 export const appWindow = (app: AppId, project = ''): string => `a:${app}${SEP}${project}`
 export const pageWindow = (project: string, n: number): string => `w:${project}${SEP}${n}`
+export const ticketWindow = (project: string, session: string, ticket: string): string => `t:${project}${SEP}${session}~${ticket}`
 
 export function contentOf(id: string): Content | null {
   const kind = id.slice(0, 2)
@@ -197,6 +200,10 @@ export function contentOf(id: string): Content | null {
   if (kind === 'n:') return { kind: 'new', project, n: Number(tail) || 0 }
   if (kind === 'a:') return { kind: 'app', app: project as AppId, project: tail }
   if (kind === 'w:') return { kind: 'page', project, n: Number(tail) || 0 }
+  if (kind === 't:') {
+    const [session, ticket] = tail.split('~')
+    return { kind: 'ticket', project, session: session ?? '', ticket: ticket ?? '' }
+  }
   return null
 }
 
@@ -204,4 +211,11 @@ export function contentOf(id: string): Content | null {
  * The desktop, while it is on screen: a page or a device a session shows, a link clicked in a conversation, opens in
  * a window of it — the tool area beside a screen isn't drawn there.
  */
-export const desktopSurface: { current: null | { openUrl: (url: string, project?: string) => void; showDevice: (url: string, project?: string) => void } } = { current: null }
+export const desktopSurface: {
+  current: null | {
+    openUrl: (url: string, project?: string) => void
+    showDevice: (url: string, project?: string) => void
+    /** a mission's ticket, in a window of its own */
+    openTicket: (project: string, session: string, ticket: string, label: string) => void
+  }
+} = { current: null }

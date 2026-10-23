@@ -5,6 +5,7 @@ import type { Ask, MissionView } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
+import { shortId } from '../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Banner } from '@/components/design/banner'
 import { StateIcon } from '@/components/design/state'
@@ -193,6 +194,12 @@ export default function Chat({
     } catch {
       /* not remembered */
     }
+  }
+  // On the desktop, a ticket opens in a window of its own; elsewhere, slid over the page.
+  const openTicketHere = (id: string): void => {
+    const x = mission?.tickets.find((y) => y.id === id)
+    if (framed && desktopSurface.current && mission && project && x) desktopSurface.current.openTicket(project.path, mission.session, id, `${shortId(project.name, x.number)} ${x.title}`)
+    else setOpenTicket(id)
   }
   const toggleActivity = (a: Activity): void => keepActivities(activities.includes(a) ? activities.filter((x) => x !== a) : ACTIVITY_ORDER.filter((x) => x === a || activities.includes(x)))
   // An agent asked for from the conversation: the feed comes in, if it wasn't there.
@@ -391,7 +398,7 @@ export default function Chat({
                           {i > 0 && <ResizableHandle />}
                           <ResizablePanel id={a} defaultSize={String(100 / activities.length)} minSize="10" className="min-h-0 overflow-hidden">
                             <ActivityPane activity={a} mission={mission} onClose={() => toggleActivity(a)}>
-                              <MissionMain only={a} area={a === 'feed' || a === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={setOpenTicket} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                              <MissionMain only={a} area={a === 'feed' || a === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={openTicket} onOpenTicket={openTicketHere} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
                             </ActivityPane>
                           </ResizablePanel>
                         </Fragment>
