@@ -4,7 +4,8 @@ import type { MissionView } from '../../shared/entities'
 import type { TrailEvent } from '../../shared/trail'
 import { plainText, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { LiveFileList, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Og, type OgName } from '@/components/bureau/og'
 import { StateIcon } from '@/components/design/state'
 import { useNow } from './useSessionThread'
@@ -69,6 +70,48 @@ export function MissionExplorer({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [hover, canBack, canForward, back, forward])
+  // The live pane: open or folded, and its share of the height, remembered.
+  const [liveOpen, setLiveOpen] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.bureau.liveOpen') !== '0'
+    } catch {
+      return true
+    }
+  })
+  const setLive = (o: boolean): void => {
+    setLiveOpen(o)
+    try {
+      localStorage.setItem('jarvis.bureau.liveOpen', o ? '1' : '0')
+    } catch {
+      /* not remembered */
+    }
+  }
+  const [liveSize] = useState(() => {
+    try {
+      return Number(localStorage.getItem('jarvis.bureau.liveSize')) || 40
+    } catch {
+      return 40
+    }
+  })
+  const keepLiveSize = (n: number): void => {
+    try {
+      localStorage.setItem('jarvis.bureau.liveSize', String(Math.round(n)))
+    } catch {
+      /* not remembered */
+    }
+  }
+  const viewBody = (
+    <div className="h-full min-h-0 overflow-hidden bg-white">
+      {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} onOpen={(id) => go({ kind: 'ticket', id, tab: 'ticket' })} onNote={() => go({ kind: 'view', view: 'note' })} view={view} />}
+      {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
+      {place.kind === 'ticket' &&
+        (ticket ? (
+          <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
+        ) : (
+          <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
+        ))}
+    </div>
+  )
   return (
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
       <div className="bureau-outils flex shrink-0 items-center gap-1.5 px-2 py-1.5">
@@ -114,18 +157,40 @@ export function MissionExplorer({
         </span>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-hidden bg-white">
-        {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} onOpen={(id) => go({ kind: 'ticket', id, tab: 'ticket' })} onNote={() => go({ kind: 'view', view: 'note' })} view={view} />}
-        {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
-        {place.kind === 'ticket' &&
-          (ticket ? (
-            <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
-          ) : (
-            <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
-          ))}
-      </div>
-
-      <DetailsPane mission={m} projectName={ctx.projectName} events={events} now={now} onFeed={() => go({ kind: 'view', view: 'feed' })} onTicket={(id) => go({ kind: 'ticket', id, tab: 'live' })} />
+      {/* The view on top; under it, always, the live pane: every agent at work and every file changed in the session
+          (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents et les fichiers
+          modifiés »). Its height set by hand, folded to one line when the room is wanted. */}
+      {liveOpen ? (
+        <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1" onLayoutChanged={(l) => typeof l.live === 'number' && keepLiveSize(l.live)}>
+          <ResizablePanel id="view" defaultSize={String(100 - liveSize)} minSize="25" className="min-h-0 overflow-hidden">
+            {viewBody}
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel id="live" defaultSize={String(liveSize)} minSize="18" className="min-h-0 overflow-hidden">
+            <section className="flex h-full min-h-0 flex-col" aria-label={t('mission.live.title')}>
+              <LiveHeader mission={m} open onToggle={() => setLive(false)} />
+              <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(200px,38%)]">
+                <div className="min-h-0 overflow-hidden">{view('feed')}</div>
+                <div className="flex min-h-0 flex-col overflow-hidden border-l border-[#c3d8ee] bg-white">
+                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[#1f4f8f]">
+                    <Og name="document--pencil" size={14} />
+                    {t('mission.live.files')}
+                  </div>
+                  <div className="min-h-0 flex-1">
+                    <LiveFileList mission={m} cwd={ctx.cwd} onOpen={() => go({ kind: 'view', view: 'files' })} />
+                  </div>
+                </div>
+              </div>
+            </section>
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      ) : (
+        <>
+          <div className="min-h-0 flex-1 overflow-hidden">{viewBody}</div>
+          <LiveHeader mission={m} open={false} onToggle={() => setLive(true)} />
+          <DetailsPane mission={m} projectName={ctx.projectName} events={events} now={now} onFeed={() => setLive(true)} onTicket={(id) => go({ kind: 'ticket', id, tab: 'live' })} />
+        </>
+      )}
     </section>
   )
 }
@@ -188,5 +253,19 @@ function DetailsPane({ mission: m, projectName, events, now, onFeed, onTicket }:
         </span>
       )}
     </footer>
+  )
+}
+
+/** The live pane's head: « En direct », how many agents work, its box to fold or open it. */
+function LiveHeader({ mission: m, open, onToggle }: { mission: MissionView; open: boolean; onToggle: () => void }): React.JSX.Element {
+  const working = m.runs.filter((r) => !r.ended_at && !r.parent).length
+  return (
+    <button type="button" onClick={onToggle} className="bureau-groupe flex h-7 w-full shrink-0 items-center gap-2 border-t border-[#c3d8ee] px-2 text-left text-[12.5px] font-semibold">
+      <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+      <Og name="terminal" size={14} />
+      {t('mission.live.title')}
+      <span className="font-normal text-[var(--bureau-encre-douce)]">· {working > 0 ? t('mission.live.working', { count: working }) : t('mission.live.idle')}</span>
+      {working > 0 && <i className="size-1.5 animate-pulse rounded-full bg-[var(--bureau-disponible)]" />}
+    </button>
   )
 }

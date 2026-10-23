@@ -736,6 +736,37 @@ export function PaneEmpty({ icon, text }: { icon: OgName; text: string }): React
   )
 }
 
+/**
+ * The files the mission changed, one line each — its name, its folder, its count, when —, the newest on top: the live
+ * pane's right side, every change in sight; a click opens it whole in « Fichiers ».
+ */
+export function LiveFileList({ mission: m, cwd, onOpen }: { mission: MissionView; cwd: string; onOpen: () => void }): React.JSX.Element {
+  const files = useLiveFiles(m.folder || cwd)
+  if (files.length === 0) return <PaneEmpty icon="documents-stack" text={t('mission.filesEmptyShort')} />
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
+      {files.map((x) => {
+        const plus = x.lines.filter((l) => l.sign === '+').length
+        const minus = x.lines.filter((l) => l.sign === '-').length
+        const dir = x.path.includes('/') ? x.path.slice(0, x.path.lastIndexOf('/')) : ''
+        return (
+          <button key={x.path} type="button" onClick={onOpen} title={x.path} className="anim-arrive flex min-w-0 items-center gap-2 px-2.5 py-1 text-left text-[12px] hover:bg-[var(--bureau-survol)]">
+            <Og name="document--pencil" size={14} />
+            <span className="flex min-w-0 flex-1 flex-col leading-tight">
+              <span className="truncate font-semibold text-[var(--bureau-lien)]">{x.path.split('/').pop()}</span>
+              {dir && <span className="truncate text-[11px] text-[var(--bureau-encre-pale)]">{dir}</span>}
+            </span>
+            <span className="shrink-0 font-semibold tabular-nums">
+              <span className="text-[#2e8a1f]">+{plus}</span> {minus > 0 && <span className="text-[#c4381f]">−{minus}</span>}
+            </span>
+            {x.at > 0 && <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">{new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '+' | '-' | ' '; text: string }[] }
 
 /**

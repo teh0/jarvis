@@ -1375,6 +1375,14 @@
     "join": "Tout regrouper",
     "conversation": "Conversation",
     "address": "Adresse dans la mission",
+    "live": {
+      "title": "En direct",
+      "working_one": "{{count}} agent au travail",
+      "working_other": "{{count}} agents au travail",
+      "idle": "rien ne tourne",
+      "files": "Fichiers modifiés"
+    },
+    "filesEmptyShort": "Aucun fichier modifié pour l'instant.",
     "readBrief": "Lire le brief",
     "details": {
       "quiet": "Rien ne tourne · dernier mouvement à {{at}}",
