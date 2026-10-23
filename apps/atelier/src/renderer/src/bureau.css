@@ -172,6 +172,10 @@
 .bureau-etiquette[data-ton='actif'] { color: #fff; border-color: #1d5bc6; background: linear-gradient(#6aa7ef, #2a6fd6); }
 .bureau-etiquette[data-ton='livre'] { color: #fff; border-color: #2f8d22; background: linear-gradient(#7fd067, #3fa62e); }
 .bureau-etiquette[data-ton='avenir'] { color: var(--bureau-encre-douce); border-color: #c3d3e6; background: linear-gradient(#ffffff, #eaf0f7); }
+/* The bureau is light whatever the Mac's theme: code takes its light colours there, never the dark ones (Theo,
+   2026-10-24: « problème de lisibilité »). The console keeps its dark ground and its dark colours. */
+.dark .bureau .tok, .dark .bureau .code-shiki .shiki span, .dark .bureau-tokens .tok, .dark .bureau-tokens .code-shiki .shiki span { color: var(--shiki-light); }
+.dark .bureau .bureau-console .tok, .dark .bureau .bureau-console .shiki span { color: var(--shiki-dark); }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;
