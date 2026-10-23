@@ -315,9 +315,7 @@ export default function ChatThread({
                   </div>
                 ) : (
                   <div key={turn.id} className="mt-2 first:mt-0">
-                    <MsnGroup who="jarvis">
-                      <Turn items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} />
-                    </MsnGroup>
+                    <Turn items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} msn />
                   </div>
                 )
               ) : turn.you ? (
@@ -474,15 +472,15 @@ function turnsOf(items: readonly ChatItem[]): { id: string; you?: ChatItem; item
  * what it said, its agents and its questions, evenly spaced; its reading, thinking and small commands left out —
  * they are the Flux's.
  */
-function Turn({ items, ctx, fresh }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element | null {
+function Turn({ items, ctx, fresh, msn = false }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean; /** Messenger's: each message apart, its events set in under it */ msn?: boolean }): React.JSX.Element | null {
   const shown = items.filter((x) => x.kind !== 'tools' && x.kind !== 'thinking')
   if (shown.length === 0) return null
   return (
     // No mark of its own (Theo, 2026-10-22: « trop de duplication d'affichage », « pareil pour l'icône d'activité »):
     // an agent at work says so on its line, a question waiting on its card, my own work under the conversation.
-    <div className="relative mt-3 flex min-w-0 flex-col gap-3 first:mt-0">
+    <div className={cn('relative mt-3 flex min-w-0 flex-col first:mt-0', msn ? 'gap-5' : 'gap-3')}>
       {shown.map((x) => (
-        <div key={x.id} className={cn('flex min-w-0 flex-col', fresh(x.id) && 'anim-arrive')}>
+        <div key={x.id} className={cn('flex min-w-0 flex-col', msn && x.kind !== 'ai' && 'max-w-[68ch] pl-5', fresh(x.id) && 'anim-arrive')}>
           <Item item={x} ctx={ctx} />
         </div>
       ))}
@@ -618,6 +616,26 @@ const Prose = memo(function Prose({ text, links, refs = null }: { text: string; 
 
 /** What Jarvis said: its text, and « Copier » on hover. */
 function Said({ text, at, links, refs }: { text: string; at?: string; links: Components; refs?: Refs }): React.JSX.Element {
+  // In a desktop window, each message of mine its own block, as Messenger wrote messages said apart (Theo, 2026-10-24:
+  // « rendre plus clair pour dissocier les messages dans le chat »): who and when on top, a blue rule down its side.
+  if (useContext(MessengerStyle))
+    return (
+      <div className="group/msg flex min-w-0 flex-col gap-1">
+        <span className="flex items-center gap-1.5 text-[12px] text-[var(--bureau-encre-pale)]">
+          <TitleMark />
+          <span>
+            <b className="font-semibold text-[#2a4a6e]">Jarvis</b> {t('chatView.msnSaysBare')}
+            {at && <span> ({saidAt(at)})</span>} :
+          </span>
+          <span className="ml-auto opacity-0 transition-opacity group-hover/msg:opacity-100">
+            <MessageActions text={text} at={undefined} />
+          </span>
+        </span>
+        <div className="max-w-[68ch] border-l-2 border-[#bcd4ee] pl-3">
+          <Prose text={text} links={links} refs={refs} />
+        </div>
+      </div>
+    )
   return (
     <div className="group/msg flex min-w-0 flex-col">
       <Prose text={text} links={links} refs={refs} />
