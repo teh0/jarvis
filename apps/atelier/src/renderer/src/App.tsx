@@ -7,6 +7,7 @@ import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Home from './Home'
 import Footer from './Footer'
+import PurgeDialog, { gigabytes } from './PurgeDialog'
 import { PageContainer } from '@/components/design/page'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -45,6 +46,18 @@ function PurgeCard({ id, count, bytes }: { id: string | number; count: number; b
             }}
           >
             {freeing ? t('app.purging') : t('app.purgeRun')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-ui"
+            disabled={freeing}
+            onClick={() => {
+              toast.dismiss(id)
+              window.dispatchEvent(new Event('jarvis:purge-detail'))
+            }}
+          >
+            {t('app.purgeDetail')}
           </Button>
           <Button variant="ghost" size="sm" className="h-7 text-ui text-muted-foreground" onClick={() => toast.dismiss(id)}>
             {t('app.purgeLater')}
@@ -111,11 +124,6 @@ function VersionCard({ id, name, onAnalyse, onLater }: { id: string | number; na
   )
 }
 
-/** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
-const gigabytes = (bytes: number): string =>
-  bytes >= 1024 ** 3
-    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
-    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
 import { AlertTriangle, PanelLeft } from '@/components/design/icons'
 import ProjectPage from './ProjectPage'
 import Budget from './Budget'
@@ -261,6 +269,13 @@ export default function App(): React.JSX.Element {
       ),
     [],
   )
+  // The folders that can go, one by one (Theo, 2026-10-23: « voir le détail de la suppression »).
+  const [purgeDetail, setPurgeDetail] = useState(false)
+  useEffect(() => {
+    const show = (): void => setPurgeDetail(true)
+    window.addEventListener('jarvis:purge-detail', show)
+    return () => window.removeEventListener('jarvis:purge-detail', show)
+  }, [])
   // A session kept a remark in a project's memory: said wherever you are, quietly (Theo, 2026-10-14).
   useEffect(
     () =>
@@ -556,6 +571,7 @@ export default function App(): React.JSX.Element {
 
       {/* Above the footer (32 px), not over it. */}
       <Toaster offset={{ bottom: 44, right: 16 }} />
+      <PurgeDialog open={purgeDetail} onOpenChange={setPurgeDetail} />
 
       <Palette
         open={palette}

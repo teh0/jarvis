@@ -686,6 +686,27 @@
     "conversation": "La conversation",
     "cacheAside": "Sans compter {{cache}} relus du cache."
   },
+  "purge": {
+    "title": "Dossiers de travail à libérer",
+    "description": "Chaque dossier est une copie du dépôt avec ses installations. Son code est dans main, sa branche reste : rien n'est perdu. Décoche ceux que tu veux garder.",
+    "reading": "Je mesure chaque dossier…",
+    "none": "Aucun dossier à libérer.",
+    "reason": { "shipped": "ticket livré", "merged": "PR mergée", "setupDone": "mise en place finie", "missionDone": "mission terminée" },
+    "finder": "Ouvrir dans le Finder",
+    "uncommitted_one": "{{count}} fichier non commité : git refusera de le supprimer, il est décoché.",
+    "uncommitted_other": "{{count}} fichiers non commités : git refusera de le supprimer, il est décoché.",
+    "localCommits_one": "{{count}} commit n'existe que sur sa branche locale : la branche reste, il n'est pas perdu.",
+    "localCommits_other": "{{count}} commits n'existent que sur sa branche locale : la branche reste, ils ne sont pas perdus.",
+    "picked_one": "{{count}} dossier choisi · {{size}}",
+    "picked_other": "{{count}} dossiers choisis · {{size}}",
+    "run": "Libérer {{size}}",
+    "later": "Plus tard",
+    "close": "Fermer",
+    "done": "{{size}} libérés.",
+    "removed": "Supprimé",
+    "kept": "Gardé",
+    "untouched": "Pas choisi"
+  },
   "app": {
     "appName": "Jarvis",
     "collapseMenu": "Replier le menu",
@@ -708,6 +729,7 @@
     "purgeLine_other": "{{count}} tickets livrés · rien n'est perdu",
     "purging": "Libération…",
     "purgeLater": "Plus tard",
+    "purgeDetail": "Voir le détail",
     "versionTitle": "La fondation de {{name}} date d'une ancienne version",
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
     "versionRun": "Lancer l'analyse"
@@ -886,6 +908,7 @@
     }
   },
   "main": {
+    "purge": { "mission": "Mission {{number}}" },
     "unknownProject": "Projet inconnu.",
     "applyDirty": "La session n’a pas fini : des changements ne sont pas encore commités. Attends qu’elle ait fini, ou demande-lui de commiter.",
     "setupPrTitle": "Mise en place de Jarvis",

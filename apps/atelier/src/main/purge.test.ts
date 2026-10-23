@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { purgeableTickets } from './purge.js'
+import { purgeableMissions, purgeableTickets } from './purge.js'
 import type { PrState, TicketPr } from '../shared/pr.js'
 
 const pr = (state: PrState, repo = 'o/r'): TicketPr => ({ repo, number: 1, url: `https://github.com/${repo}/pull/1`, state, ci: '', own: repo === 'o/r' })
@@ -21,6 +21,21 @@ describe('the ticket folders that can go', () => {
     expect(purgeableTickets(tickets, ctx)).toEqual([
       { id: 'shipped', project: '/p', path: '/w/shipped', reason: 'shipped' },
       { id: 'merged', project: '/p', path: '/w/merged', reason: 'merged' },
+    ])
+  })
+})
+
+describe('the mission folders that can go', () => {
+  const missions = [
+    { id: 'done', project: '/p', folder: '/w/done', status: 'done', session: 's1' },
+    { id: 'running', project: '/p', folder: '/w/running', status: 'running', session: 's2' },
+    { id: 'talking', project: '/p', folder: '/w/talking', status: 'done', session: 'busy' },
+    { id: 'gone', project: '/p', folder: '/w/gone', status: 'done', session: 's3' },
+    { id: 'none', project: '/p', folder: '', status: 'done', session: 's4' },
+  ]
+  it('done, its brain not at work, still on disk', () => {
+    expect(purgeableMissions(missions, { busy: new Set(['busy']), exists: (p) => p !== '/w/gone' })).toEqual([
+      { id: 'done', project: '/p', path: '/w/done', reason: 'missionDone' },
     ])
   })
 })

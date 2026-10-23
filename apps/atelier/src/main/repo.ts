@@ -386,6 +386,16 @@ export async function worktree(cwd: string, path: string, branch: string): Promi
  * explicit order. The branch always survives — what was committed is never lost
  * by this.
  */
+/**
+ * What a working folder holds that exists nowhere else, before it goes: files changed and not committed (git
+ * refuses to remove it), and commits on no remote (its branch stays, they aren't lost, but they live only here).
+ */
+export async function folderRisk(path: string): Promise<{ uncommitted: number; localCommits: number }> {
+  const status = await git(path, ['status', '--porcelain']).catch(() => '')
+  const local = await git(path, ['rev-list', '--count', 'HEAD', '--not', '--remotes']).catch(() => '0')
+  return { uncommitted: status.split('\n').filter(Boolean).length, localCommits: Number(local.trim()) || 0 }
+}
+
 export async function removeWorktree(
   cwd: string,
   path: string,

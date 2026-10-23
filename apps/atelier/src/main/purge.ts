@@ -8,14 +8,8 @@ import { prsState, type TicketPr } from '../shared/pr.js'
  * its plan and demo in Jarvis; opening it again rebuilds the folder from its branch.
  */
 
-export type Purgeable = {
-  /** the ticket, or « setup » for a project's set-up folder */
-  id: string
-  project: string
-  path: string
-  /** why it can go, for the screen */
-  reason: 'shipped' | 'merged' | 'setupDone'
-}
+export type { Purgeable, PurgeItem, PurgeResult } from '../shared/types.js'
+import type { Purgeable } from '../shared/types.js'
 
 type TicketLike = { id: string; project: string; worktree: string; prs: readonly TicketPr[] }
 
@@ -43,4 +37,19 @@ export function sizeOf(path: string): Promise<number> {
   return new Promise((resolve) =>
     execFile('du', ['-sk', path], { encoding: 'utf8' }, (e, out) => resolve(e ? 0 : Number(out.split('\t')[0]) * 1024 || 0)),
   )
+}
+
+type MissionLike = { id: string; project: string; folder?: string; status: string; session: string }
+
+/**
+ * Which mission folders can go: the mission is done — its tickets in main —, its brain not at work, the folder
+ * still on disk. One folder per mission since 2026-10-22, where every step of every ticket worked.
+ */
+export function purgeableMissions(
+  missions: readonly MissionLike[],
+  ctx: { busy: ReadonlySet<string>; exists: (path: string) => boolean },
+): Purgeable[] {
+  return missions
+    .filter((m) => m.status === 'done' && m.folder && !ctx.busy.has(m.session) && ctx.exists(m.folder))
+    .map((m) => ({ id: m.id, project: m.project, path: m.folder!, reason: 'missionDone' }))
 }

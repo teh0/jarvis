@@ -9,6 +9,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import { survey, trackedByGit } from './inventory.js'
 import type { McpContext } from '../shared/mcp.js'
 import { t as tr } from '../shared/i18n/index.js'
+import { shortId } from '../shared/format.js'
 import {
   record, declaredProjects, projectSketch, clearProjectSketch, projectRepos, setProjectRepos, declareProject, forgetProject, setting, setSetting, openRunOfTicketMission,
   localTickets,
@@ -135,7 +136,7 @@ import * as repo from './repo.js'
 import * as transcript from './transcript.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
-import { purgeableTickets, sizeOf, type Purgeable } from './purge.js'
+import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeResult } from './purge.js'
 import { activityOfFiles } from './home.js'
 import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
@@ -1403,30 +1404,65 @@ app.whenReady().then(() => {
 
   // ── The working folders that can go (main/purge.ts) ──────────────────────
 
-  /** The ticket folders in main, with no session on them, still on disk. */
-  const purgeableNow = (): Purgeable[] =>
-    purgeableTickets(localTickets(), {
-      shipped: new Set(shippedTickets()),
-      busy: new Set(sessions.alive().map(termTicket)),
-      exists: existsSync,
-    })
+  /** The ticket folders in main, with no session on them, and the folders of missions done; still on disk. */
+  const purgeableNow = (): Purgeable[] => {
+    const live = new Set(sessions.alive())
+    const missions = declaredProjects().flatMap((p) => missionsOf(p.path).map((m) => ({ ...m, busy: discussionState(p.slug, m.session, live) !== '' })))
+    return [
+      ...purgeableTickets(localTickets(), {
+        shipped: new Set(shippedTickets()),
+        busy: new Set(sessions.alive().map(termTicket)),
+        exists: existsSync,
+      }),
+      ...purgeableMissions(missions, { busy: new Set(missions.filter((m) => m.busy).map((m) => m.session)), exists: existsSync }),
+    ]
+  }
+
+  /**
+   * Each folder that can go, told before anything is removed (Theo, 2026-10-23: « voir le détail de la
+   * suppression, consulter les worktrees à supprimer »): what it belongs to, its room, and what it holds that
+   * exists nowhere else.
+   */
+  const purgeDetail = async (): Promise<PurgeItem[]> => {
+    const projects = declaredProjects()
+    const tickets = localTickets()
+    const out: PurgeItem[] = []
+    for (const x of purgeableNow()) {
+      const projectName = projects.find((p) => p.path === x.project)?.name ?? x.project.split('/').pop() ?? ''
+      const ticket = x.reason === 'missionDone' ? undefined : tickets.find((y) => y.id === x.id)
+      const mission = x.reason === 'missionDone' ? missionsOf(x.project).find((m) => m.id === x.id) : undefined
+      const [bytes, risk] = await Promise.all([sizeOf(x.path), repo.folderRisk(x.path)])
+      out.push({
+        ...x,
+        label: mission ? tr('main.purge.mission', { number: mission.number }) : shortId(projectName, ticket?.number) || x.id,
+        title: mission?.title ?? ticket?.title ?? '',
+        projectName,
+        bytes,
+        ...risk,
+      })
+    }
+    return out.sort((a, b) => b.bytes - a.bytes)
+  }
 
   /**
    * Remove folders, and say what was freed. Git refuses a folder holding uncommitted work: it stays,
    * counted as not freed — a folder too many beats lost work.
    */
-  const purgeFolders = async (list: Purgeable[]): Promise<{ count: number; bytes: number; kept: number }> => {
+  const purgeFolders = async (list: Purgeable[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => {
     let count = 0
     let bytes = 0
+    const results: PurgeResult[] = []
     for (const x of list) {
       const size = await sizeOf(x.path)
       const r = await repo.removeWorktree(x.project, x.path)
-      if (r.ok && !existsSync(x.path)) {
+      const ok = r.ok && !existsSync(x.path)
+      if (ok) {
         count++
         bytes += size
       }
+      results.push({ path: x.path, ok, bytes: ok ? size : 0, reason: ok ? '' : r.reason.split('\n').find((l) => l.trim())?.replace(/^fatal:\s*/, '') ?? '' })
     }
-    return { count, bytes, kept: list.length - count }
+    return { count, bytes, kept: list.length - count, results }
   }
 
   /**
@@ -1444,7 +1480,9 @@ app.whenReady().then(() => {
   }
   setTimeout(() => void offerPurge(), 60_000)
   setInterval(() => void offerPurge(), 6 * 3600_000)
-  ipcMain.handle('purge:run', () => purgeFolders(purgeableNow()))
+  ipcMain.handle('purge:list', () => purgeDetail())
+  // Only what can still go: a path the screen sends that no longer qualifies (its mission reopened) is left alone.
+  ipcMain.handle('purge:run', (_e, paths?: string[]) => purgeFolders(purgeableNow().filter((x) => !paths || paths.includes(x.path))))
   // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.
   ipcMain.handle('device:start', (_e, platform: 'ios' | 'android') => startDevice(platform === 'android' ? 'android' : 'ios'))
 

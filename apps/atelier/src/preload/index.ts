@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest, PurgeItem, PurgeResult } from '../shared/types.js'
 import type { TicketType } from '../shared/templates.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
@@ -259,7 +259,10 @@ const atelier = {
     return () => ipcRenderer.off('purge:offer', h)
   },
   /** Remove them: what was freed, and how many stayed (uncommitted work). */
-  purge: (): Promise<{ count: number; bytes: number; kept: number }> => ipcRenderer.invoke('purge:run'),
+  /** Free working folders: those listed, or every one that can go. */
+  purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
+  /** Each folder that can go, with its room and what it holds that exists nowhere else. */
+  purgeList: (): Promise<PurgeItem[]> => ipcRenderer.invoke('purge:list'),
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
   footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),

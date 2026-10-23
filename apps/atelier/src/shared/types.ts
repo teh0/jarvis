@@ -211,3 +211,30 @@ export type SpotifyState = {
   position: number
   duration: number
 } | null
+
+// ── Working folders that can go (main/purge.ts) ──────────────────────────────
+
+export type Purgeable = {
+  /** the ticket or the mission it belongs to, or « setup » for a project's set-up folder */
+  id: string
+  project: string
+  path: string
+  /** why it can go, for the screen */
+  reason: 'shipped' | 'merged' | 'setupDone' | 'missionDone'
+}
+
+/** A folder that can go, as the detail shows it before anything is removed (purge:list). */
+export type PurgeItem = Purgeable & {
+  /** « BAS-12 » or « Mission 3 », and its title */
+  label: string
+  title: string
+  projectName: string
+  bytes: number
+  /** files changed and not committed: git refuses to remove the folder, it stays */
+  uncommitted: number
+  /** commits nowhere else than this folder's branch: the branch stays, they aren't lost */
+  localCommits: number
+}
+
+/** What became of a folder once freeing was asked. */
+export type PurgeResult = { path: string; ok: boolean; bytes: number; reason: string }
