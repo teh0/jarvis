@@ -9,7 +9,7 @@ import { Card as GlassCard, CardContent, CardDescription, CardHeader, CardTitle 
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { dollars } from './SessionUsage'
-import Shade, { useMotif } from './Shade'
+import Shade, { TERRAIN, useMotif } from './Shade'
 
 /**
  * The home page (Theo, 2026-10-14): what waits on you and what moves without you, every project at
@@ -51,13 +51,15 @@ export default function Home({
       {/* Jarvis behind the whole page (Theo, 2026-10-16: « le nouveau Jarvis sur la home »): the same
           living terrain as the setup and the discussion, beating while something works; the glass
           cards let it show through. */}
-      <Shade
-        activity={Object.values(d.activity).reduce((n, x) => n + x, 0)}
-        busy={working.length > 0}
-        waiting={d.waiting.length > 0}
-        motif={motif}
-        clearCentre={false}
-      />
+      {TERRAIN && (
+        <Shade
+          activity={Object.values(d.activity).reduce((n, x) => n + x, 0)}
+          busy={working.length > 0}
+          waiting={d.waiting.length > 0}
+          motif={motif}
+          clearCentre={false}
+        />
+      )}
       <div className="relative h-full overflow-y-auto">
       <div className="@container mx-auto flex max-w-[1280px] flex-col gap-6 px-8 pt-10 pb-16">
         <Hero

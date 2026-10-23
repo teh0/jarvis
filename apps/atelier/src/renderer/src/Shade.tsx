@@ -881,6 +881,12 @@ type Frame = {
 }
 const FrameCtx = createContext<Frame | null>(null)
 let layers = 0
+/**
+ * The living terrain behind the screens, off (Theo, 2026-10-23: « retirer les cellules vivantes en fond, repartir
+ * sur une base neutre »): the screens keep their plain surfaces while Jarvis's look is redefined. Kept here, not
+ * deleted, until the new direction says what of it stays.
+ */
+export const TERRAIN = false
 
 /** What the frame holds: the screens' signals, the layers. Wraps the screens and the tool area. */
 export function ShadeFrameProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -902,7 +908,7 @@ export function ShadeFrameProvider({ children }: { children: React.ReactNode }):
       }),
     stack: (layer, on) => setStacked((x) => (on ? [...x, layer] : x.filter((l) => l !== layer))),
     top,
-    on: here.length > 0,
+    on: TERRAIN && here.length > 0,
     signals: here.length
       ? {
           activity: here.reduce((n, x) => n + x.activity, 0),
@@ -988,7 +994,7 @@ export function ShadeBackdrop({ aside, className, children }: { aside: number; c
   const s = frame?.signals ?? null
   return (
     <div className={cn('relative', s?.dark && 'dark text-foreground', className)}>
-      {s && (
+      {s && TERRAIN && (
         <div className="pointer-events-none absolute inset-0 bg-white dark:bg-[var(--surface-scene)]">
           <Shade activity={s.activity} busy={s.busy} waiting={s.waiting} motif={motif} clearCentre={false} figure={s.figure} depth={s.depth} aside={aside} ripples={s.ripples} strength={s.strength} strain={s.strain} />
         </div>

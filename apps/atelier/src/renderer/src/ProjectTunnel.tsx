@@ -9,7 +9,7 @@ import { Shortcut, RelativeTime } from '@/components/design/misc'
 import { EmptyRow } from '@/components/design/settings'
 import StackLogo from './StackLogo'
 import { Input } from '@/components/ui/input'
-import Shade, { useMotif } from './Shade'
+import Shade, { TERRAIN, useMotif } from './Shade'
 
 type Repo = { path: string; name: string; touchedAt: number; inJarvis: string | null }
 type Chosen = { path: string; name: string; stacks: string[] }
@@ -89,7 +89,7 @@ export default function ProjectTunnel({ onClose, onDone }: { onClose: () => void
     <div className="dark absolute inset-0 z-30 bg-[#050505] text-foreground">
       {/* The living shape from the start of the tunnel (Theo: « on n'a pas cet effet de pattern cellule »):
           the same as the discussion's, stirring at each folder chosen. */}
-      <Shade activity={chosen.length} busy={making} waiting={false} motif={motif} />
+      {TERRAIN && <Shade activity={chosen.length} busy={making} waiting={false} motif={motif} />}
       <div className="relative h-full overflow-y-auto">
         <Button variant="ghost" size="icon" className="absolute top-3 left-3 z-10 size-7 text-muted-foreground" onClick={onClose} aria-label={t('common.close')}>
           <X className="size-4" />
