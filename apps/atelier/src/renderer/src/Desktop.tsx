@@ -9,6 +9,7 @@ import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frame
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
 import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
+import { StickyNote, useStickies } from '@/components/bureau/stickies'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -95,6 +96,7 @@ export default function Desktop({
   }, [])
   const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
+  const stickies = useStickies()
   // The work area, measured: where windows live, between the top strip and the taskbar.
   const work = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState<Area>({ w: 0, h: 0 })
@@ -505,6 +507,9 @@ export default function Desktop({
             </ContextMenuItem>
           ))}
           <ContextMenuItem onSelect={onNewProject}><Og name="folder--plus" /> {t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => stickies.add(desk, Math.max(0, area.w / 2 - 105 + stickies.list.length * 18), 40 + stickies.list.length * 18)}>
+            <Og name="sticky-note--plus" /> {t('bureau.stickyNew')}
+          </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => openPage('')}><Og name="globe" /> {t('bureau.app.browser')}</ContextMenuItem>
           <ContextMenuItem onSelect={() => showDevice()}><Og name="mobile-phone" /> {t('bureau.app.device')}</ContextMenuItem>
@@ -593,6 +598,11 @@ export default function Desktop({
 
       {/* The work area: the open windows live here, between the top strip and the taskbar, bounded to it. */}
       <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
+        {stickies.list
+          .filter((n) => n.desk === desk)
+          .map((n) => (
+            <StickyNote key={n.id} note={n} onPatch={(p) => stickies.patch(n.id, p)} onRemove={() => stickies.remove(n.id)} />
+          ))}
         {preview && area.w > 0 && (
           <div
             className="absolute rounded-[6px] border-2 border-white/80 bg-[rgb(120_170_240/0.28)] shadow-[0_0_24px_rgb(255_255_255/0.4)]"
