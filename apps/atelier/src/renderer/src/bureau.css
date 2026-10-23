@@ -159,6 +159,14 @@
 .bureau-nav-rond:disabled { filter: grayscale(1) opacity(0.45); }
 .bureau-plus { display: grid; place-items: center; width: 11px; height: 11px; flex-shrink: 0; font-size: 10px; line-height: 1; color: #3a5a8a; border: 1px solid #94a8c3; border-radius: 1px; background: linear-gradient(#ffffff, #dfe6ef); }
 .bureau-branche { border-left: 1px dotted #9fbbd9; }
+/* A dialog is a small window: its title strip is its top border (whatever padding the dialog sets), the close
+   button sits in it; the window's border and shadow. `sans-tete`: a dialog drawing its own title bar. */
+.bureau-dialogue { border-radius: 8px 8px 6px 6px; box-shadow: 0 14px 36px rgb(10 30 70 / 0.45); overflow: hidden; background: #fff; border: 1px solid var(--bureau-fenetre-bord); }
+.bureau-dialogue:not(.sans-tete) {
+  border-top: 28px solid transparent;
+  background: linear-gradient(#fdfeff, #dbe9f8 55%, #cde0f4) border-box top / 100% 28px no-repeat, linear-gradient(#fff, #fff) padding-box;
+  box-shadow: inset 0 1px 0 #a9c6e6, 0 0 0 1px var(--bureau-fenetre-bord), 0 14px 36px rgb(10 30 70 / 0.45);
+}
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

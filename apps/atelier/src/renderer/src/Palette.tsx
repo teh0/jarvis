@@ -55,7 +55,7 @@ export default function Palette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="bureau-tokens light bureau-fenetre top-[16%] translate-y-0 gap-0 overflow-hidden rounded-[8px] p-0 font-[var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="sans-tete top-[16%] translate-y-0 gap-0 overflow-hidden rounded-[8px] p-0 font-[var(--bureau-ui)] sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <div className="bureau-titre flex h-7 items-center gap-2 px-2.5 text-[12px] font-semibold">

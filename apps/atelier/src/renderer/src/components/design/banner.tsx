@@ -19,11 +19,11 @@ export function Banner({
   return (
     <div
       role="status"
-      className="flex h-10 shrink-0 items-center gap-2.5 border-b border-etat-attention/30 bg-etat-attention-fond px-4"
+      className="flex h-9 shrink-0 items-center gap-2.5 border-b border-[#e8d38a] bg-[linear-gradient(#fff9e3,#ffefc2)] px-3"
     >
       <StateIcon state="waitingOnYou" />
-      <span className="shrink-0 text-ui font-medium text-etat-attention-texte">{title}</span>
-      {detail && <span className="min-w-0 flex-1 truncate text-ui text-muted-foreground">{detail}</span>}
+      <span className="shrink-0 text-[12.5px] font-semibold text-[#6b4a00]">{title}</span>
+      {detail && <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">{detail}</span>}
       {!detail && <span className="flex-1" />}
       {action}
     </div>
