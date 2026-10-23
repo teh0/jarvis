@@ -1400,7 +1400,16 @@
   },
   "missions": {
     "title": "Missions",
-    "start": "Nouvelle mission"
+    "start": "Nouvelle mission",
+    "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux : il en fait une mission, la découpe en tickets et la mène jusqu'à la prod.",
+    "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "done": "Terminées" },
+    "now": {
+      "asks": "Une question t'attend dans la conversation.",
+      "thinking": "Le cerveau réfléchit.",
+      "between": "Entre deux étapes.",
+      "done_one": "{{count}} ticket livré.",
+      "done_other": "{{count}} tickets livrés."
+    }
   },
   "round": {
     "send": "Répondre",
