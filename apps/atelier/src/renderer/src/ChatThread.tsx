@@ -8,7 +8,6 @@ import {
   ArrowUp,
   ArrowDown,
   Play,
-  Bot,
   Check,
   ArrowRight,
   ChevronRight,
@@ -1235,31 +1234,34 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : '', p.tokens > 0 ? t('chatView.agentTokens', { count: formatTokens(p.tokens) }) : ''] : []
   return (
-    <div ref={box} className={cn('scroll-mt-16 border transition-[border-color,box-shadow] duration-500', running ? 'border-etat-actif/30 bg-etat-actif/[0.03]' : 'border-white/[0.08] bg-white/[0.02]', lit && 'border-foreground/50 shadow-[0_0_0_3px_color-mix(in_oklab,var(--foreground)_12%,transparent)]')}>
+    <div ref={box} className={cn('bureau-invite scroll-mt-16 transition-[border-color,box-shadow] duration-500', running && 'bureau-invite-actif', lit && 'shadow-[0_0_0_3px_rgb(61_132_232/0.3)]')}>
       <button type="button" onClick={() => setChosen(!open)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left">
-        {running ? <StateIcon state="active" size={14} /> : c.status === 'error' ? <StateIcon state="error" size={14} /> : <Bot className="size-3.5 shrink-0 text-muted-foreground" />}
+        <span className="relative shrink-0">
+          <Og name="user" size={20} />
+          <StateIcon state={running ? 'active' : c.status === 'error' ? 'error' : 'done'} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
-            <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{s(c.input.description) || 'Agent'}</span>
-            <span className="shrink-0 font-mono text-micro text-muted-foreground">{s(c.input.subagent_type)}</span>
+            <span className="truncate text-[13px] font-semibold text-[var(--bureau-encre)]">{s(c.input.description) || 'Agent'}</span>
+            <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)]">{s(c.input.subagent_type)}</span>
           </span>
-          <span className="block truncate text-note text-muted-foreground">
+          <span className="block truncate text-[12px] text-[var(--bureau-encre-douce)] italic">
             {running ? [now || t('chatView.agentStarting'), ...figures].filter(Boolean).join(' · ') : first}
           </span>
         </span>
-        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
+        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
       </button>
       {open && (
-        <div className="flex flex-col gap-2.5 border-t border-white/[0.06] px-3.5 py-3">
+        <div className="flex flex-col gap-2.5 border-t border-[#d6e5f5] px-3.5 py-3">
           {briefed && (
-            <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-note text-muted-foreground hover:text-foreground">
+            <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-[12px] text-[var(--bureau-encre-douce)] hover:text-foreground">
               <ChevronRight className={cn('size-3 transition-transform', brief && 'rotate-90')} />
               {t('chatView.agentBrief')}
             </button>
           )}
           {briefed && brief && <Prose text={head.text} links={ctx.links} />}
           {hidden > 0 && (
-            <button type="button" onClick={() => setAll(true)} className="self-start text-note text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+            <button type="button" onClick={() => setAll(true)} className="self-start text-[12px] text-[var(--bureau-encre-douce)] underline-offset-4 hover:text-foreground hover:underline">
               {t('chatView.agentEarlier', { count: hidden })}
             </button>
           )}
@@ -1268,11 +1270,11 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
               <Item item={x} ctx={ctx} />
             </div>
           ))}
-          {running && work.length === 0 && <span className="text-note text-muted-foreground">{t('chatView.agentStarting')}</span>}
+          {running && work.length === 0 && <span className="text-[12px] text-[var(--bureau-encre-douce)]">{t('chatView.agentStarting')}</span>}
           {running && <Working since={null} />}
           {c.result && !running && (
-            <div className="flex flex-col gap-1 border-t border-white/[0.06] pt-2.5">
-              <span className="text-note text-muted-foreground">{t('chatView.agentResult')}</span>
+            <div className="flex flex-col gap-1 border-t border-[#d6e5f5] pt-2.5">
+              <span className="text-[12px] text-[var(--bureau-encre-douce)]">{t('chatView.agentResult')}</span>
               <Prose text={c.result} links={ctx.links} />
             </div>
           )}
@@ -1312,9 +1314,9 @@ function AgentStrip({ agents, ctx, big, column }: { agents: Extract<ChatItem, { 
   if (agents.length === 0) return null
   return (
     <div className="px-6">
-      <div className={cn('mx-auto mb-2 flex w-full flex-col border border-etat-actif/25 bg-[color-mix(in_oklab,var(--etat-actif)_6%,var(--background))]', big ? 'max-w-[880px]' : column)}>
+      <div className={cn('bureau-invite bureau-invite-actif mx-auto mb-2 flex w-full flex-col', big ? 'max-w-[880px]' : column)}>
         {open && agents.some((a) => a.id === open) && (
-          <div className="max-h-[38vh] overflow-y-auto border-b border-white/[0.06] px-3.5 py-3">
+          <div className="max-h-[38vh] overflow-y-auto border-b border-[#cfe8c4] px-3.5 py-3">
             <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={ctx.openInside ?? (() => {})} />
           </div>
         )}
@@ -1332,16 +1334,16 @@ function AgentStripRow({ a, ctx, open, onToggle }: { a: Extract<ChatItem, { kind
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   const elapsed = a.startedAt ? tick - a.startedAt : (a.progress?.durationMs ?? 0)
   return (
-    <div className="flex h-9 items-center gap-2.5 px-3.5 text-ui">
+    <div className="flex h-8 items-center gap-2.5 px-3 text-[12.5px]">
       <button type="button" onClick={onToggle} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
         <StateIcon state="active" size={11} />
-        <span className="shrink-0 font-medium text-[var(--texte-fort)]">{s(a.call.input.description) || 'Agent'}</span>
-        <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{now.text || t('chatView.agentStarting')}</span>
-        {elapsed > 0 && <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
-        <ChevronRight className={cn('size-3.5 shrink-0 text-muted-foreground transition-transform', open ? 'rotate-90' : '-rotate-90')} />
+        <span className="shrink-0 font-semibold text-[var(--bureau-encre)]">{s(a.call.input.description) || 'Agent'}</span>
+        <span className="min-w-0 flex-1 truncate text-[12px] text-[var(--bureau-encre-douce)] italic">{now.text || t('chatView.agentStarting')}</span>
+        {elapsed > 0 && <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(elapsed)}</span>}
+        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
       </button>
       {a.taskId && (
-        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, a.taskId ?? '')} className="shrink-0 rounded px-1.5 py-0.5 text-note text-muted-foreground hover:bg-accent hover:text-foreground">
+        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, a.taskId ?? '')} className="bureau-outil shrink-0 px-1.5 py-0.5 text-[11.5px]">
           {t('chatView.agentStop')}
         </button>
       )}
