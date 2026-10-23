@@ -165,3 +165,61 @@ Ceux que le bureau reprend (Messenger 2009, Windows XP à 7, Office 2007, et leu
   Fichiers modifiés, Livraisons, Note.
 - **Une barre d'état qui compte** : « 6 tickets · 1 t'attend · 3 livrés ».
 - **Le détail à part**, comme aujourd'hui : la page du ticket à sa place, la ligne « En direct » en bas.
+
+## La hiérarchie des fenêtres et dans une fenêtre (Windows 7)
+
+### Entre les fenêtres
+
+Les règles de Microsoft ([Window Management](https://learn.microsoft.com/en-us/windows/win32/uxguide/win-window-mgt)) :
+
+- **Deux rangs de fenêtres.** Une fenêtre de premier rang (l'application, un document) a son bouton dans
+  la barre des tâches. Une fenêtre possédée (une boîte de dialogue) n'en a pas : elle s'ouvre centrée
+  sur sa propriétaire, toujours au-dessus d'elle, jamais dessous.
+- **Une fenêtre contextuelle s'ouvre près de ce qui l'a lancée**, sans le cacher : en bas à droite du
+  pointeur, ou près de la zone de notification si elle vient d'une icône de là.
+- **Les documents s'ouvrent en cascade depuis le coin haut gauche ; les utilitaires au centre**, un peu
+  au-dessus du milieu (45 % au-dessus, 55 % en dessous), parce que l'œil va vers le haut.
+- **Une taille par défaut utile, jamais plein écran** : l'utilisateur agrandira s'il le veut. Plus la
+  fenêtre est grande, plus elle montre de choses ; sous une taille, elle change de présentation.
+- **Une fenêtre qui demande l'attention fait clignoter son bouton trois fois puis reste en surbrillance,
+  et rien d'autre** : elle ne se met pas devant, ne prend pas le clavier, ne fait pas de son.
+- **Une fenêtre qui n'est pas ouverte par toi ne prend pas le clavier** ; elle s'affiche sans le voler.
+- **Restaurer une fenêtre principale ramène ses fenêtres secondaires**, au-dessus d'elle.
+- **Elle revient comme on l'a laissée** : sa place, sa taille, agrandie ou non.
+
+Pour les notifications ([Notification Area](https://learn.microsoft.com/en-us/windows/win32/uxguide/winenv-notification)) :
+ce qui a déjà une fenêtre dit son état dans sa barre d'état ou sur son bouton de barre des tâches, pas
+par une icône de plus ; ce qui est critique et demande d'agir tout de suite passe par une boîte de
+dialogue ; une icône ne clignote pas, ne s'anime pas en continu, change d'état discrètement — l'œil voit
+tout ce qui bouge en périphérie.
+
+### Dans une fenêtre
+
+Les règles de mise en page ([Layout](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-layout)) :
+
+- **On lit de haut à gauche vers bas à droite, et on ignore le coin bas gauche.**
+- **On balaie, on ne lit pas** : on regarde les contrôles du centre, puis les boutons de validation, puis
+  les autres contrôles, puis la consigne principale, les explications, le texte à icône d'alerte, le titre
+  de la fenêtre, le reste du texte, les notes. On saute les gros blocs de texte et les volets de
+  navigation. **Dès qu'on a compris quoi faire, on arrête de lire.**
+- **Un seul point focal**, le plus important, le plus mis en avant, en haut à gauche ou en haut au centre.
+  Sans lui, l'œil erre ; mettre en avant ce qui ne le mérite pas crée un faux point focal.
+- **Ce qui lance une tâche en haut à gauche, ce qui la termine en bas à droite.** Le texte crucial sur les
+  contrôles, pas en texte statique ; jamais en bas à gauche ni au fond d'une longue liste.
+- **Mettre en avant** : dans le chemin du regard, en contrôles qui attirent (boutons, liens de commande,
+  icônes), en texte gras ou grand, foncé sur clair, avec de l'espace autour, sans survol pour le voir.
+- **Mettre en retrait** : hors du chemin du regard, en bas, en liens plutôt qu'en boutons, en gris, avec
+  peu d'espace, ou caché derrière une ouverture progressive.
+- **Le flux suit les étapes de la tâche** : l'ordre des éléments est l'ordre où l'on s'en sert.
+
+### Ce que ça change pour Jarvis
+
+| Règle | Où nous en sommes | Correction |
+|---|---|---|
+| Un seul point focal | La conversation, le bandeau et les cartes se disputent l'œil | Quand un ticket t'attend, sa carte est le point focal ; sinon, la boîte où l'on écrit |
+| Ce qui lance en haut à gauche | Le bandeau de la mission y est : son nom et son état | Le garder court : nom, état en mots, rien d'autre |
+| Le texte crucial sur les contrôles | « C'est bon », « Voir la démo » : oui | Garder ; retirer les consignes répétées en texte statique |
+| Le secondaire en bas, en gris | La ligne « En direct » est en bas | Juste ; elle reste petite et grise au calme |
+| Une fenêtre qui attend : son bouton clignote, rien d'autre | Le bouton clignote et une notification monte | Juste ; mais nos sons vont contre la règle « pas de son » : à garder coupés par défaut |
+| Fenêtre possédée sur sa propriétaire | La page d'un ticket s'ouvre dans la fenêtre de sa mission | Juste ; une boîte de dialogue reste centrée sur sa fenêtre |
+| Taille par défaut utile, pas plein écran | Une mission s'ouvre sur toute la hauteur à côté de son projet | Juste |
