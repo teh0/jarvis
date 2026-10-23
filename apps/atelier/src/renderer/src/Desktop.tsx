@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
+import { Og, type OgName } from '@/components/bureau/og'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +45,19 @@ export function cellsOf(m: HomeMission, statut: Statut): Cell[] {
     if (i === m.shipped && statut === 'actif') return 'actif'
     return 'avenir'
   })
+}
+
+/** Each application's icon, in its title bar, its taskbar button, its menu line (Fugue, components/bureau/og.tsx). */
+const APP_ICON: Record<AppId, OgName> = {
+  settings: 'gear',
+  system: 'palette',
+  tasks: 'system-monitor',
+  foundation: 'building',
+  memory: 'brain',
+  figma: 'layers',
+  secrets: 'key',
+  mcp: 'plug',
+  device: 'mobile-phone',
 }
 
 /**
@@ -298,6 +312,30 @@ export default function Desktop({
     const m = missionOf(c.session)
     return { title: m?.title || t('bureau.discussion'), sub: `${p?.name ?? ''} · ${m ? t(`messenger.statut.${statutOf(m, isWaiting(m))}`) : ''}`, m }
   }
+  /**
+   * A window's icon: a mission's picture, else its application's; whatever belongs to a project wears the project's
+   * logo in its corner, the landmark among many windows (Theo, 2026-10-23: « par-dessus une icône de mission le logo du
+   * projet, pour qu'on ait un bon repère visuel »).
+   */
+  const iconOf = (w: Win, size = 16): React.ReactNode => {
+    const c = contentOf(w.id)
+    const m = c?.kind === 'mission' ? missionOf(c.session) : undefined
+    const p = c ? projects.find((x) => x.path === c.project) : undefined
+    const statut = m ? statutOf(m, isWaiting(m)) : undefined
+    const base =
+      m && statut ? (
+        <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={size + 2} />
+      ) : (
+        <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
+      )
+    if (!p || c?.kind === 'project') return base
+    return (
+      <span className="relative inline-flex shrink-0 pr-1 pb-1">
+        {base}
+        <ProjectBadge project={p.path} name={p.name} size={Math.round(size * 0.62)} />
+      </span>
+    )
+  }
   const cardOf = (w: Win, onPick: () => void, picked = false): React.JSX.Element => {
     const { title, sub, m } = describe(w)
     const statut = m ? statutOf(m, isWaiting(m)) : undefined
@@ -312,7 +350,7 @@ export default function Desktop({
         )}
       >
         <span className="bureau-titre flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold">
-          <TitleMark />
+          {iconOf(w, 14)}
           <span className="truncate">{title}</span>
         </span>
         <span className="flex items-center gap-2.5 px-3 py-3">
@@ -335,14 +373,13 @@ export default function Desktop({
           data-on={on ? '' : undefined}
           onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
         >
-          <TitleMark light />
+          {iconOf(w)}
           <span className="truncate">{c.kind === 'page' ? pageTitle(w.id) : `${t(`bureau.app.${c.app}`)}${p ? ` - ${p.name}` : ''}`}</span>
         </button>
       )
     if (!c || !p) return null
     const m = c.kind === 'mission' ? missionOf(c.session) : undefined
     const waiting = c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false
-    const statut = m ? statutOf(m, isWaiting(m)) : undefined
     return (
       <button
         type="button"
@@ -351,7 +388,7 @@ export default function Desktop({
         data-flash={waiting && !on ? '' : undefined}
         onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
       >
-        {m && statut ? <MissionPicture statut={statut} cells={cellsOf(m, statut)} size={18} /> : <TitleMark light />}
+        {c.kind === 'project' ? <ProjectBadge project={p.path} name={p.name} size={16} inline /> : iconOf(w)}
         <span className="truncate">{c.kind === 'project' ? p.name : c.kind === 'mission' ? m?.title || t('bureau.discussion') : t('bureau.newMissionShort')}</span>
       </button>
     )
@@ -394,13 +431,13 @@ export default function Desktop({
               </ContextMenuItem>
             ))}
             {missions.length > 0 && <ContextMenuSeparator />}
-            <ContextMenuItem onSelect={() => startMission(p.path)}>{t('bureau.jump.newMission')}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => startMission(p.path)}><Og name="balloon--plus" /> {t('bureau.jump.newMission')}</ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
         {(c?.kind === 'mission' || c?.kind === 'new') && p && (
           <>
-            <ContextMenuItem onSelect={() => open(p.path)}>{t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => open(p.path)}><Og name="balloons" /> {t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
@@ -447,26 +484,26 @@ export default function Desktop({
         <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">
           {projects.map((p) => (
             <ContextMenuItem key={p.path} onSelect={() => startMission(p.path)}>
-              {t('bureau.newMissionIn', { name: p.name })}
+              <Og name="balloon--plus" /> {t('bureau.newMissionIn', { name: p.name })}
             </ContextMenuItem>
           ))}
-          <ContextMenuItem onSelect={onNewProject}>{t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuItem onSelect={onNewProject}><Og name="folder--plus" /> {t('bureau.addProject')}</ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => openPage('')}>{t('bureau.app.browser')}</ContextMenuItem>
-          <ContextMenuItem onSelect={() => showDevice()}>{t('bureau.app.device')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openPage('')}><Og name="globe" /> {t('bureau.app.browser')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => showDevice()}><Og name="mobile-phone" /> {t('bureau.app.device')}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => setOverview(true)}>
-            {t('bureau.overview')} <span className="ml-auto opacity-60">F3</span>
+            <Og name="applications-stack" /> {t('bureau.overview')} <span className="ml-auto opacity-60">F3</span>
           </ContextMenuItem>
           <ContextMenuItem onSelect={toggleDesktop}>
-            {t('bureau.showDesktop')} <span className="ml-auto opacity-60">⌘D</span>
+            <Og name="desktop" /> {t('bureau.showDesktop')} <span className="ml-auto opacity-60">⌘D</span>
           </ContextMenuItem>
-          <ContextMenuItem onSelect={cascade}>{t('bureau.cascade')}</ContextMenuItem>
+          <ContextMenuItem onSelect={cascade}><Og name="application-tile-horizontal" /> {t('bureau.cascade')}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={openTasks}>
-            {t('bureau.app.tasks')} <span className="ml-auto opacity-60">⌘⇧Échap</span>
+            <Og name="system-monitor" /> {t('bureau.app.tasks')} <span className="ml-auto opacity-60">⌘⇧Échap</span>
           </ContextMenuItem>
-          <ContextMenuItem onSelect={() => openApp('settings')}>{t('bureau.app.settings')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('settings')}><Og name="gear" /> {t('bureau.app.settings')}</ContextMenuItem>
           <ContextMenuSeparator />
           <div className="px-2 py-1 text-[11px] text-[var(--bureau-encre-pale)]">{t('bureau.wallpaper')}</div>
           {WALLS.map((x) => (
@@ -572,6 +609,7 @@ export default function Desktop({
               <DesktopWindow
                 key={w.id}
                 title={title}
+                icon={iconOf(w)}
                 frame={frameOf(w, area)}
                 mode={w.mode}
                 z={w.z}
@@ -726,18 +764,18 @@ export default function Desktop({
             <div className="p-1">
               {projects.map((p) => (
                 <DropdownMenuItem key={p.path} onSelect={() => open(p.path)}>
-                  📁 {p.name}
+                  <Og name="folder" /> {p.name}
                   {waitingIn(p.path) > 0 && <span className="ml-auto text-[11px] text-[var(--bureau-attention)]">{t('bureau.waitingCount', { count: waitingIn(p.path) })}</span>}
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={onNewProject}>＋ {t('bureau.addProject')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openPage('')}>◎ {t('bureau.app.browser')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => showDevice()}>▯ {t('bureau.app.device')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={onNewProject}><Og name="folder--plus" /> {t('bureau.addProject')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openPage('')}><Og name="globe" /> {t('bureau.app.browser')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => showDevice()}><Og name="mobile-phone" /> {t('bureau.app.device')}</DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => openTasks()}>▤ {t('bureau.app.tasks')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openApp('system')}>◧ {t('bureau.app.system')}</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => openApp('settings')}>⚙ {t('bureau.app.settings')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openTasks()}><Og name="system-monitor" /> {t('bureau.app.tasks')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openApp('system')}><Og name="palette" /> {t('bureau.app.system')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openApp('settings')}><Og name="gear" /> {t('bureau.app.settings')}</DropdownMenuItem>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -797,6 +835,23 @@ export default function Desktop({
  * icon — the image chosen, else the app icon found in its repo — as an application's, rounded and lifted; a folder
  * with its initial when it has none.
  */
+/** A project's logo, small, on a window's icon (or alone, `inline`): its image, else its initial on a folder's yellow. */
+function ProjectBadge({ project, name, size, inline = false }: { project: string; name: string; size: number; inline?: boolean }): React.JSX.Element {
+  const icon = useProjectIcon(project)
+  return (
+    <span
+      className={cn(
+        'grid shrink-0 place-items-center overflow-hidden rounded-[3px] bg-[linear-gradient(#ffe9a8,#f2bf3c)] font-bold text-[#7a4f00] shadow-[0_0_0_1px_#fff,0_1px_2px_rgb(0_0_0/0.45)]',
+        !inline && 'absolute right-0 bottom-0',
+      )}
+      style={{ width: size, height: size, fontSize: Math.max(7, size * 0.62) }}
+      aria-hidden
+    >
+      {icon ? <img src={icon.url} alt="" draggable={false} className="size-full object-cover" /> : name.slice(0, 1).toUpperCase()}
+    </span>
+  )
+}
+
 function DesktopIcon({ project, name }: { project: string; name: string }): React.JSX.Element {
   const icon = useProjectIcon(project)
   if (icon)

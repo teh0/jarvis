@@ -45,8 +45,11 @@ export function DesktopWindow({
   onClose,
   menu,
   shaking = false,
+  icon,
   children,
 }: {
+  /** its application's icon, left of its title; Jarvis's mark when none */
+  icon?: React.ReactNode
   /** a wizz: the window shakes once */
   shaking?: boolean
   /** its title bar's right click: the window's own menu */
@@ -107,7 +110,7 @@ export function DesktopWindow({
         <ContextMenu>
         <ContextMenuTrigger asChild>
         <div className="bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none" onDoubleClick={onToggleMax}>
-          <TitleMark />
+          {icon ?? <TitleMark />}
           <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
           <span className="flex gap-0.5">
             <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>

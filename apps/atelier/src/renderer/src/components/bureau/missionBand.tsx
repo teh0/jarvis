@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { ListChecks, ListTodo, Pencil, Rocket, SquareTerminal } from '@/components/design/icons'
+import { Og, type OgName } from './og'
 import { MissionPicture, type Cell, type Statut } from './missionPicture'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
@@ -67,12 +67,12 @@ export function MissionBand({
 /** What a mission's window can show beside its conversation: Messenger's activities (2009), one at a time. */
 export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
 export const ACTIVITY_ORDER: Activity[] = ['tickets', 'releases', 'note', 'feed', 'files']
-const ACTIVITIES: { id: Activity; Icon: typeof ListTodo }[] = [
-  { id: 'tickets', Icon: ListTodo },
-  { id: 'releases', Icon: Rocket },
-  { id: 'note', Icon: ListChecks },
-  { id: 'feed', Icon: SquareTerminal },
-  { id: 'files', Icon: Pencil },
+const ACTIVITIES: { id: Activity; icon: OgName }[] = [
+  { id: 'tickets', icon: 'ticket' },
+  { id: 'releases', icon: 'rocket' },
+  { id: 'note', icon: 'notebook' },
+  { id: 'feed', icon: 'terminal' },
+  { id: 'files', icon: 'document--pencil' },
 ]
 
 /** What moves in each activity: an agent at work (green), a ticket waiting on you (amber). */
@@ -95,7 +95,7 @@ export function MissionActivities({ mission: m, value, onToggle }: { mission: Mi
   const live = liveOf(m)
   return (
     <div className="bureau-outils flex h-8 shrink-0 items-center gap-0.5 px-1.5" role="toolbar" aria-label={t('bureau.activities')}>
-      {ACTIVITIES.map(({ id, Icon }) => (
+      {ACTIVITIES.map(({ id, icon }) => (
         <button
           key={id}
           type="button"
@@ -103,7 +103,7 @@ export function MissionActivities({ mission: m, value, onToggle }: { mission: Mi
           onClick={() => onToggle(id)}
           className="bureau-outil relative flex h-6 items-center gap-1.5 px-2 text-[12px]"
         >
-          <Icon className="size-3.5 text-[var(--bureau-actif)]" />
+          <Og name={icon} />
           {t(`bureau.activity.${id}`)}
           <Dot live={live[id]} />
         </button>
@@ -117,11 +117,11 @@ export function MissionActivities({ mission: m, value, onToggle }: { mission: Mi
  * to put it away), then its content.
  */
 export function ActivityPane({ activity, mission, onClose, children }: { activity: Activity; mission: MissionView; onClose: () => void; children: React.ReactNode }): React.JSX.Element {
-  const Icon = ACTIVITIES.find((a) => a.id === activity)?.Icon ?? ListTodo
+  const icon = ACTIVITIES.find((a) => a.id === activity)?.icon ?? 'ticket'
   return (
     <section className="flex h-full min-h-0 flex-col" aria-label={t(`bureau.activity.${activity}`)}>
       <header className="bureau-groupe flex h-7 shrink-0 items-center gap-1.5 pr-1 pl-2.5">
-        <Icon className="size-3.5 text-[var(--bureau-actif)]" />
+        <Og name={icon} />
         <span className="text-[12px] font-semibold">{t(`bureau.activity.${activity}`)}</span>
         <Dot live={liveOf(mission)[activity]} />
         <span className="flex-1" />
