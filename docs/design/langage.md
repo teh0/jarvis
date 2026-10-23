@@ -133,6 +133,40 @@ posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
   suivante. Jamais quand on écrit dans un champ.
 - **Une fenêtre par chose** : rouvrir un projet ramène sa fenêtre devant, sans en créer une autre.
 - **La mémoire** : les fenêtres ouvertes, leur place et leur état reviennent au redémarrage.
+- **Plusieurs bureaux**, comme les Spaces du Mac : quatre au plus, un pager dans la barre des
+  tâches (chaque numéro, ses fenêtres), ⌃1 à ⌃4 ou ⌃← ⌃→ pour passer de l'un à l'autre. Une fenêtre
+  vit sur un bureau ; « Envoyer sur le bureau n » dans son menu. Ouvrir une fenêtre d'un autre
+  bureau y emmène.
+- **La vue d'ensemble** (F3) : toutes les fenêtres de tous les bureaux, en cartes ; un clic y va,
+  Échap la ferme. **Ctrl+Tab maintenu**, comme Alt+Tab : le panneau des fenêtres du bureau, Tab
+  avance, lâcher Ctrl la ramène devant.
+- **⌘D, Afficher le bureau** : toutes les fenêtres réduites, puis ramenées telles quelles. La
+  bande tout à droite de la barre des tâches fait de même.
+- **Les clics droits** : sur le bureau, une mission dans un projet, ajouter un projet, la vue
+  d'ensemble, afficher le bureau, cascade, le gestionnaire des tâches, les réglages et le **fond
+  d'écran** (Colline, Ciel, Aurore, Bleu uni, dessinés, sans image) ; sur une barre de titre, les
+  gestes de la fenêtre ; sur un bouton de la barre des tâches, sa **jump list** (Windows 7) : les
+  missions en cours d'un projet et « Nouvelle mission », le projet d'une mission, réduire, fermer.
+- **Le menu « jarvis »** (le bouton Démarrer) : les projets, le navigateur, le simulateur, le
+  gestionnaire des tâches, le système, les réglages.
+- **Les notifications**, comme Messenger : ce qui se met à t'attendre monte au-dessus de l'horloge,
+  un clic ouvre la mission ; une livraison qui attend ton oui est aussi un **wizz** (sa fenêtre
+  tremble, une fois). Seulement ce qui change, jamais ce qui attendait déjà à l'ouverture.
+
+Les applications du bureau, chacune une fenêtre :
+
+- **La fenêtre d'un projet** : Messenger, ses missions comme des contacts, groupées (t'attend, au
+  travail, en discussion, finies).
+- **La fenêtre d'une mission** : une fenêtre de conversation Messenger 2009. En haut la scène (son
+  image, son nom, son état en mots, son message perso : ce qu'elle fait) ; dessous une **barre
+  d'activités** (Tickets, Livraisons, Note, Flux, Fichiers) : chacune s'ouvre à côté de la
+  conversation, recliquée elle se referme, et la conversation est seule. Un point dit ce qui bouge.
+  La conversation d'abord : « Tu dis : », « Jarvis dit : », lisible avant d'être d'époque.
+- **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
+  graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
+- **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une
+  session montre ou un lien cliqué dans une conversation s'y ouvre ; la même adresse revient à sa
+  fenêtre. **Le simulateur** : une fenêtre en forme de téléphone, à droite, sur serve-sim.
 
 Références libres lues pour ce système : 7.css (MIT, l'habillage Windows 7, la référence de style
 des barres de titre et des boutons), XP.css et 98.css (MIT), daedalOS et winXP (bureaux complets,
