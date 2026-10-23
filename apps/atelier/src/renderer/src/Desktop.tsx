@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import ProjectMessenger from './ProjectMessenger'
 import Chat from './Chat'
+import TaskManager from './TaskManager'
 import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './Footer'
 import { useProjectIcon } from '@/components/design/projectIcon'
@@ -89,6 +90,11 @@ export default function Desktop({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return
+      if (e.metaKey && e.shiftKey && e.key === 'Escape') {
+        e.preventDefault()
+        openTasks()
+        return
+      }
       if (e.ctrlKey && e.key === 'Tab') {
         e.preventDefault()
         cycle()
@@ -128,6 +134,8 @@ export default function Desktop({
   // One of Jarvis's screens as an application window, centred in the work area.
   const openApp = (app: AppId, project = ''): void =>
     openWindow(appWindow(app, project), { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) })
+  // The task manager: a smaller window, top right of the work area. Also ⌘⇧Échap, as Windows' Ctrl+Shift+Esc.
+  const openTasks = (): void => openWindow(appWindow('tasks'), { x: Math.max(0, area.w - 640), y: 12, w: 600, h: 460 })
   // A mission's title for its window and its taskbar button: as Jarvis lists it.
   const missionOf = (session: string): HomeMission | undefined => (home?.missions ?? []).find((m) => m.session === session)
 
@@ -306,7 +314,9 @@ export default function Desktop({
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
                 onClose={() => close(w.id)}
               >
-                {c.kind === 'app' ? (
+                {c.kind === 'app' && c.app === 'tasks' ? (
+                  <TaskManager onOpen={openMission} />
+                ) : c.kind === 'app' ? (
                   <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(c.app, p, () => close(w.id))}</div>
                 ) : !p ? null : c.kind === 'project' ? (
                   <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
@@ -349,6 +359,7 @@ export default function Desktop({
               ))}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={onNewProject}>＋ {t('bureau.addProject')}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openTasks()}>▤ {t('bureau.app.tasks')}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openApp('system')}>◧ {t('bureau.app.system')}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => openApp('settings')}>⚙ {t('bureau.app.settings')}</DropdownMenuItem>
             </div>

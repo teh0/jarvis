@@ -565,7 +565,7 @@ export default function App(): React.JSX.Element {
               <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
             ) : app === 'system' ? (
               <System />
-            ) : p ? (
+            ) : p && app !== 'tasks' ? (
               <PageContainer>
                 <ProjectPage
                   key={`${p.path}:${app}`}

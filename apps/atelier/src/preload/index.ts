@@ -269,6 +269,27 @@ const atelier = {
   purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
   /** Each folder that can go, with its room and what it holds that exists nowhere else. */
   purgeList: (): Promise<PurgeItem[]> => ipcRenderer.invoke('purge:list'),
+  /** The task manager: each open conversation's memory, tokens and agents, and what Jarvis holds besides. */
+  tasks: (): Promise<{
+    sessions: {
+      key: string
+      session: string
+      project: string
+      projectName: string
+      title: string
+      mission: string
+      busy: boolean
+      state: '' | 'working' | 'asks'
+      bytes: number
+      tokens: number
+      cost: number
+      agents: { id: string; agent: string; description: string; step: string; ticket: string; startedAt: string; parent: string }[]
+    }[]
+    jarvisBytes: number
+    totalBytes: number
+  }> => ipcRenderer.invoke('tasks:read'),
+  /** End a conversation's task: its session stops; reopened, it resumes. */
+  endTask: (key: string): Promise<void> => ipcRenderer.invoke('tasks:end', key),
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
   footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),

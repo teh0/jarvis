@@ -1405,6 +1405,38 @@
     "feedAll": "Tous",
     "back": "Retour aux missions"
   },
+  "taskManager": {
+    "missions": "Missions",
+    "agents": "Agents",
+    "performance": "Performances",
+    "colTask": "Tâche",
+    "colState": "État",
+    "colMemory": "Mémoire",
+    "colTokens": "Tokens",
+    "colCost": "Coût API",
+    "colAgent": "Agent",
+    "colWork": "Ce qu'il fait",
+    "colMission": "Mission",
+    "colTime": "Depuis",
+    "system": "Système",
+    "waits": "T'attend",
+    "working": "Au travail",
+    "idle": "Disponible",
+    "none": "Aucune conversation ouverte.",
+    "noAgent": "Aucun agent au travail.",
+    "switchTo": "Basculer vers",
+    "end": "Fin de tâche",
+    "endTitle": "Arrête la session : sa conversation reste, elle reprend quand tu la rouvres",
+    "memoryHistory": "Mémoire, sur deux minutes",
+    "plan": "Forfait de l'IA",
+    "statusMissions_one": "Conversations : {{count}}",
+    "statusMissions_other": "Conversations : {{count}}",
+    "statusAgents_one": "Agents : {{count}}",
+    "statusAgents_other": "Agents : {{count}}",
+    "statusMemory": "Mémoire : {{size}}",
+    "asleep": "en veille",
+    "asleepTitle": "Son processus démarre à son prochain message"
+  },
   "bureau": {
     "projects": "Projets",
     "addProject": "Ajouter un projet",
@@ -1433,7 +1465,7 @@
     "shipped": "{{shipped}}/{{total}} tickets livrés",
     "fluxShow": "Voir le flux",
     "fluxHide": "Masquer le flux",
-    "app": { "settings": "Réglages", "system": "Système", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP" }
   },
   "messenger": {
     "count_one": "{{count}} mission",

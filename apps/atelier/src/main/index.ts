@@ -1687,6 +1687,67 @@ app.whenReady().then(() => {
   ipcMain.handle('spotify:installed', () => spotifyInstalled())
   ipcMain.handle('spotify:open', () => spotifyOpen())
 
+  /**
+   * The task manager (Theo, 2026-10-23: « un gestionnaire de tâches à l'ancienne pour voir la consommation de RAM et
+   * un détail par mission »): every open conversation with the memory of its own Claude process (found by its session
+   * id on its command line, its children included), its tokens and cost, its agents at work; and what Jarvis itself
+   * holds besides.
+   */
+  ipcMain.handle('tasks:read', () => {
+    const rows: { pid: number; ppid: number; kb: number; cmd: string }[] = []
+    try {
+      for (const l of execFileSync('ps', ['-A', '-o', 'pid=,ppid=,rss=,command='], { encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).split('\n')) {
+        const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/.exec(l)
+        if (m) rows.push({ pid: Number(m[1]), ppid: Number(m[2]), kb: Number(m[3]), cmd: m[4] })
+      }
+    } catch {
+      /* no ps: no figures */
+    }
+    const kids = new Map<number, number[]>()
+    for (const r of rows) kids.set(r.ppid, [...(kids.get(r.ppid) ?? []), r.pid])
+    const byPid = new Map(rows.map((r) => [r.pid, r]))
+    const tree = (pid: number, seen = new Set<number>()): number[] => {
+      if (seen.has(pid)) return []
+      seen.add(pid)
+      return [pid, ...(kids.get(pid) ?? []).flatMap((k) => tree(k, seen))]
+    }
+    const mine = tree(process.pid)
+    const counted = new Set<number>()
+    const live = new Set(sessions.alive())
+    const projects = declaredProjects()
+    const out = openSessions()
+      .filter((s) => s.kind === 'discussion' && s.target)
+      .map((s) => {
+        // Its own process: the one of Jarvis's tree whose command names its session, with its children.
+        const root = mine.find((pid) => (byPid.get(pid)?.cmd ?? '').includes(s.target))
+        const pids = root ? tree(root) : []
+        for (const pid of pids) counted.add(pid)
+        const bytes = pids.reduce((n, pid) => n + (byPid.get(pid)?.kb ?? 0) * 1024, 0)
+        const m = missionOfSession(s.target)
+        const p = projects.find((x) => x.path === s.project)
+        return {
+          key: s.key,
+          session: s.target,
+          project: s.project,
+          projectName: p?.name ?? '',
+          title: m?.title ?? '',
+          mission: m?.id ?? '',
+          busy: s.busy,
+          state: p ? discussionState(p.slug, s.target, live) : '',
+          bytes,
+          tokens: transcript.consumption(s.target)?.total ?? 0,
+          cost: transcript.contextUsage(s.target)?.cost ?? 0,
+          agents: m ? runsOfMission(m.id).filter((r) => !r.ended_at).map((r) => ({ id: r.id, agent: r.agent, description: r.description, step: r.step, ticket: r.ticket, startedAt: r.started_at, parent: r.parent })) : [],
+        }
+      })
+    const jarvisBytes = mine.filter((pid) => !counted.has(pid)).reduce((n, pid) => n + (byPid.get(pid)?.kb ?? 0) * 1024, 0)
+    return { sessions: out, jarvisBytes, totalBytes: mine.reduce((n, pid) => n + (byPid.get(pid)?.kb ?? 0) * 1024, 0) }
+  })
+  /** End a conversation's task: its session stops (its transcript stays; it resumes when reopened). */
+  ipcMain.handle('tasks:end', (_e, key: string) => {
+    if (key && sessions.alive().includes(key)) sessions.close(key)
+  })
+
   ipcMain.handle('footer:read', async () => {
     const open = openSessions()
     const working = open.filter((s) => s.busy).length
