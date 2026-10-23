@@ -157,7 +157,7 @@ export default function Chat({
     const start = performance.now()
     const ease = (x: number): number => 1 - Math.pow(1 - x, 3)
     // In a desktop window, the pane beside the conversation takes its share; elsewhere, the dashboard.
-    const share = framed ? 40 : 72
+    const share = framed ? 70 : 72
     const step = (now: number): void => {
       const k = ease(Math.min(1, Math.max(0, now - start) / 620))
       try {
@@ -372,13 +372,13 @@ export default function Chat({
           // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
           // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
           <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
-            <ResizablePanel id="conversation" defaultSize={born ? '100' : '52'} minSize={born ? '0' : '30'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '30'} className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="relative h-full min-h-0 overflow-hidden bg-surface-travail">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
               </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel id="work" defaultSize={born ? '0' : '48'} minSize={born ? '0' : '28'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="work" defaultSize={born ? '0' : '70'} minSize={born ? '0' : '28'} className="min-h-0 overflow-hidden">
               <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
                 <MissionExplorer
                   mission={mission}
