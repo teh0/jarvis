@@ -130,6 +130,14 @@
 .bureau-saisie { background: #fff; border: 1px solid #8fb3d9; border-radius: 3px; box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.12); }
 .bureau-saisie:focus-within { border-color: #3d84e8; box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.12), 0 0 0 2px rgb(61 132 232 / 0.18); }
 .bureau-statut { background: linear-gradient(#f4f8fc, #e3ebf5); border-top: 1px solid #c3d3e6; }
+.bureau-invitation { border: 1px solid #e0c870; border-radius: 4px; background: #fff; box-shadow: 0 1px 3px rgb(120 90 0 / 0.15); }
+.bureau-invitation-tete { color: #6b4a00; background: linear-gradient(#fff9e3, #ffe9a6); border-bottom: 1px solid #e8d38a; }
+.bureau-choix { border: 1px solid #7f9db9; background: linear-gradient(#e9eef3, #ffffff); box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08); }
+.bureau-choix[data-on], button:hover > span > .bureau-choix { border-color: #3d84e8; }
+.bureau-invite { border: 1px solid #d6e5f5; border-radius: 3px; background: linear-gradient(#fbfdff, #f0f6fc); }
+.bureau-invite:hover { border-color: #a9c6e6; }
+.bureau-invite-actif { border-color: #9fd28f; background: linear-gradient(#fbfff8, #eef9e8); }
+.bureau-invitation-close { box-shadow: none; border-color: #e8dcb0; }
 .bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
 .bureau-ctl {
   border: 1px solid #a7bfd9;

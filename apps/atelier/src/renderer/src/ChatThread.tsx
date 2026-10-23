@@ -8,14 +8,12 @@ import {
   ArrowUp,
   ArrowDown,
   Play,
-  BookmarkCheck,
   Bot,
   Brain,
   Check,
   ArrowRight,
   ChevronRight,
   Copy,
-  CornerDownRight,
   FileText,
   Paperclip,
   Globe,
@@ -47,7 +45,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
 import { TitleMark } from '@/components/bureau/window'
-import { Og } from '@/components/bureau/og'
+import { Og, type OgName } from '@/components/bureau/og'
 
 /**
  * Jarvis in a chat (decision 024), the way Claude Desktop shows a conversation: what you said,
@@ -562,17 +560,13 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
       return <AgentDone item={item} />
     case 'memory':
       return (
-        <div className="flex items-start gap-2 text-note text-muted-foreground">
-          <BookmarkCheck className="mt-[2px] size-3.5 shrink-0" />
-          <span>
-            <span className="font-medium text-foreground/80">{t('chatView.remembered')}</span> {item.text}
-          </span>
-        </div>
+        <MsnEvent icon="brain">
+          <b className="font-semibold text-[var(--bureau-encre)]">{t('chatView.remembered')}</b> {item.text}
+        </MsnEvent>
       )
     case 'note':
       return (
-        <div className={cn('flex items-center gap-2 text-note', item.tone === 'error' ? 'text-danger' : 'text-muted-foreground')}>
-          {item.tone === 'error' && <StateIcon state="error" size={12} />}
+        <MsnEvent icon={item.tone === 'error' ? 'exclamation' : 'information'} danger={item.tone === 'error'}>
           {item.text === 'interrupted' ? (
             t('chatView.interrupted')
           ) : item.text === 'compacted' ? (
@@ -583,9 +577,22 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
           ) : (
             item.text
           )}
-        </div>
+        </MsnEvent>
       )
   }
+}
+
+/**
+ * Something that happened in the conversation, as Messenger wrote « X a rejoint la conversation »: a small line on
+ * the window's ground, its icon first — no bubble, nobody speaking.
+ */
+function MsnEvent({ icon, danger = false, children }: { icon: OgName; danger?: boolean; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <div className={cn('flex min-w-0 items-start gap-2 text-[12.5px] leading-[1.5]', danger ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-douce)]')}>
+      <Og name={icon} size={14} className="mt-[2px]" />
+      <span className="min-w-0">{children}</span>
+    </div>
+  )
 }
 
 const PR_URL = /^https:\/\/github\.com\/[^/]+\/[^/]+\/pull\/\d+\/?$/
@@ -1155,19 +1162,29 @@ function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent
   const failed = c.status === 'error' || outcome === 'failed'
   const elapsed = running ? (item.startedAt ? tick - item.startedAt : 0) : (item.progress?.durationMs ?? 0)
   const said = running ? doing.text || t('chatView.agentStarting') : t(failed ? 'chatView.agentLineFailed' : outcome === 'asks' ? 'chatView.agentLineAsks' : 'chatView.agentLineDone')
+  const name = s(c.input.description) || 'Agent'
+  const state = running ? 'active' : failed ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'
+  // A group conversation's guest, as Messenger told it (langage.md, « Le bureau »): an agent « joins the conversation »
+  // while it works — what it does now, for how long —, and « leaves » with its outcome. A click opens its work.
   return (
-    <div className={cn(cardClass, 'group flex w-full min-w-0 items-center gap-2.5 px-3 py-2 transition-colors hover:border-white/20', running && 'pouls-interne border-etat-actif/30 dark:border-etat-actif/30')}>
+    <div className={cn('bureau-invite group flex w-full min-w-0 items-center gap-2.5 px-2.5 py-1.5', running && 'bureau-invite-actif')}>
       <button type="button" onClick={() => show(c.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
-        <StateIcon state={running ? 'active' : failed ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'} size={12} muted={!running && !failed && outcome !== 'asks'} />
-        <span className="shrink-0 truncate text-ui font-medium">{s(c.input.description) || 'Agent'}</span>
-        <span className={cn('min-w-0 flex-1 truncate text-note', failed ? 'text-etat-danger-texte' : 'text-muted-foreground')}>{said}</span>
-        {elapsed > 0 && <span className="shrink-0 font-mono text-note text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
-        <span className="shrink-0 text-note text-muted-foreground group-hover:text-foreground">{t('chatView.seeLive')} →</span>
+        <span className="relative shrink-0">
+          <Og name="user" size={20} />
+          <StateIcon state={state} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+        </span>
+        <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">
+          <b className="font-semibold text-[var(--bureau-encre)]">{name}</b>{' '}
+          {running ? t('chatView.msnJoined') : t('chatView.msnLeft')}
+          <span className={cn('italic', failed ? 'text-[var(--bureau-danger)]' : outcome === 'asks' ? 'text-[var(--bureau-attention)]' : '')}> — {said}</span>
+        </span>
+        {elapsed > 0 && <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(elapsed)}</span>}
+        <span className="shrink-0 text-[12px] text-[var(--bureau-lien)] group-hover:underline">{t('chatView.seeLive')}</span>
       </button>
       {running && item.taskId && (
-        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="shrink-0 text-note text-muted-foreground hover:text-foreground">
+        <Button variant="gel" size="xs" className="h-[20px] px-1.5 text-[11px]" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')}>
           {t('chatView.agentStop')}
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -1332,21 +1349,27 @@ function AgentStripRow({ a, ctx, open, onToggle }: { a: Extract<ChatItem, { kind
 /** A question asked earlier, and the answer it got. The one that waits is a card at the bottom. */
 function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element | null {
   if (item.call.status === 'running') return null
+  // A question gone unanswered — the session closed under it — says so in words, not the connection's error.
+  const lost = /connection closed|aborted|interrupted/i.test(item.call.result)
+  const reply = lost ? '' : replyInOneLine(item.call.result)
   return (
-    // The conversation's glass, as every block of it (Theo, 2026-10-22: « des borders presque imperceptibles »).
-    <div className={cn(cardClass, 'px-4 py-3')}>
+    // Messenger's invitation once settled: the question, then what became of it (langage.md, « Le bureau »).
+    <div className="bureau-invitation bureau-invitation-close flex flex-col text-[13px]">
       {item.questions.map((q, k) => (
-        <div key={k} className={cn(k > 0 && 'mt-2')}>
-          {q.header && <div className="text-note text-muted-foreground">{q.header}</div>}
-          <div className="text-ui">{q.question}</div>
+        <div key={k} className={cn('flex items-start gap-2 px-3 py-2', k > 0 && 'border-t border-[#efe6cc]')}>
+          <Og name="balloon" size={14} className="mt-[2px] opacity-70" />
+          <span className="min-w-0">
+            {q.header && <span className="mr-1.5 text-[var(--bureau-encre-pale)]">{q.header} ·</span>}
+            <span className="text-[var(--bureau-encre)]">{q.question}</span>
+          </span>
         </div>
       ))}
-      {item.call.result && (
-        <div className="mt-2 flex items-start gap-1.5 text-note text-muted-foreground">
-          <CornerDownRight className="mt-0.5 size-3 shrink-0" />
-          <span className="whitespace-pre-wrap">{replyInOneLine(item.call.result)}</span>
-        </div>
-      )}
+      <div className="flex items-start gap-2 border-t border-[#efe6cc] bg-[#fbf8ef] px-3 py-1.5 text-[12px]">
+        <Og name={reply ? 'tick' : 'clock-history'} size={14} className="mt-[1px]" />
+        <span className={cn('min-w-0 whitespace-pre-wrap', reply ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)] italic')}>
+          {reply ? t('chatView.msnAnswered', { reply }) : t('chatView.msnUnanswered')}
+        </span>
+      </div>
     </div>
   )
 }
@@ -1390,27 +1413,32 @@ function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question'
 }
 
 
+/** Its list of tasks, as a small window of its own: each line its icon — done, under way, to do —, a bar of how far. */
 function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
-    <div className="rounded-lg border px-3 py-2">
-      <div className="mb-1 flex items-center gap-2 text-note text-muted-foreground">
-        <ListChecks className="size-3.5" />
+    <div className="max-w-[560px] overflow-hidden rounded-[4px] border border-[#c3d8ee] bg-white shadow-[0_1px_2px_rgb(30_70_130/0.1)]">
+      <div className="bureau-groupe flex h-7 items-center gap-2 px-2.5 text-[12px] font-semibold">
+        <Og name="document-text" size={14} />
         {t('chatView.todos')}
-        <span className="font-mono">
+        <span className="flex-1" />
+        <span className="font-normal text-[var(--bureau-encre-douce)] tabular-nums">
           {done}/{item.todos.length}
         </span>
+        <span className="bureau-progres w-16">
+          <i style={{ width: `${(100 * done) / Math.max(1, item.todos.length)}%` }} />
+        </span>
       </div>
-      {item.todos.map((x, k) => (
-        <div key={k} className="flex items-start gap-2 py-0.5 text-ui">
-          <span className="mt-[3px]">
-            <StateIcon state={x.status === 'completed' ? 'done' : x.status === 'in_progress' ? 'inProgress' : 'todo'} size={12} muted={x.status !== 'in_progress'} />
-          </span>
-          <span className={cn(x.status === 'completed' && 'text-muted-foreground line-through')}>
-            {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
-          </span>
-        </div>
-      ))}
+      <div className="px-2.5 py-1.5">
+        {item.todos.map((x, k) => (
+          <div key={k} className="flex items-start gap-2 py-0.5 text-[13px]">
+            <Og name={x.status === 'completed' ? 'tick' : x.status === 'in_progress' ? 'hourglass' : 'document-text'} size={14} className={cn('mt-[2px]', x.status === 'pending' && 'opacity-40')} />
+            <span className={cn(x.status === 'completed' ? 'text-[var(--bureau-encre-pale)] line-through' : x.status === 'in_progress' ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
+              {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

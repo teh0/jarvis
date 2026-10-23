@@ -4,13 +4,15 @@ import type { Ask } from '../../shared/entities'
 import { formatReply } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { Inline, optionLabel, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
-import { StateLabel } from '@/components/design/state'
 import { Prose } from '@/components/design/prose'
-import { ArrowRight } from '@/components/design/icons'
-import { cardClass } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Og } from '@/components/bureau/og'
 
 /**
- * A round of questions in one frame (Theo, 2026-10-22: « éviter les imbrications, un truc plus simple à
+ * A round of questions as Messenger's invitation (langage.md, « Le bureau »): an amber head — Jarvis asks you —, the
+ * questions in the window's white, round buttons to choose, one green button for the whole round.
+ *
+ * Before the bureau: a round of questions in one frame (Theo, 2026-10-22: « éviter les imbrications, un truc plus simple à
  * la ChatGPT, avec notre DA très angulaire »): the questions numbered one under the other, a square per
  * choice — no box per option, no box inside a box —, the recommended one picked from the start, what a
  * choice costs under it once picked, and one button for the whole round.
@@ -31,8 +33,7 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
   }
   return (
     <div
-      // The home's glass (Theo, 2026-10-22): a block over the terrain, see-through and blurred.
-      className={cn(cardClass, 'flex flex-col')}
+      className="bureau-invitation flex flex-col overflow-hidden"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
           e.preventDefault()
@@ -40,9 +41,10 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
         }
       }}
     >
-      <span className="flex items-center gap-2 px-4 pt-3.5 text-note">
-        <StateLabel state="waitingOnYou" />
-        {ask.questions.length > 1 && <span className="font-mono text-muted-foreground tabular-nums">{ask.questions.length}</span>}
+      <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12px] font-semibold">
+        <Og name="balloon" />
+        {t('round.asks')}
+        {ask.questions.length > 1 && <span className="font-normal opacity-75">{t('round.count', { count: ask.questions.length })}</span>}
       </span>
       {qs.map((q, i) => (
         <Question
@@ -58,20 +60,17 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
           first={i === 0}
         />
       ))}
-      <div className="flex flex-wrap items-center gap-2 border-t border-white/[0.07] p-3">
-        <button type="button" onClick={onDecide} className="h-8 px-2 text-ui text-muted-foreground hover:text-foreground">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[#e6dcc0] bg-[#fbf8ef] px-3 py-2">
+        <button type="button" onClick={onDecide} className="flex items-center gap-1.5 px-1 text-[12px] text-[var(--bureau-lien)] hover:underline">
+          <Og name="light-bulb" size={14} />
           {t('creation.question.decide')}
         </button>
         <span className="flex-1" />
-        <button
-          type="button"
-          disabled={!ready}
-          onClick={send}
-          className="flex h-8 min-w-[180px] items-center justify-center gap-2 bg-foreground px-4 text-ui font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-40"
-        >
+        <span className="hidden text-[11px] text-[var(--bureau-encre-pale)] sm:inline">⌘↵</span>
+        <Button variant="gel-vert" size="sm" disabled={!ready} onClick={send} className="h-7 min-w-[120px] gap-1.5 text-[12px] font-semibold">
+          <Og name="tick" size={14} />
           {t('round.send')}
-          <ArrowRight className="size-3.5" />
-        </button>
+        </Button>
       </div>
     </div>
   )
@@ -100,16 +99,16 @@ function Question({
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
   return (
-    <div className={cn('flex flex-col gap-2 px-4 py-3.5', !first && 'border-t border-white/[0.07]')}>
-      <span className="text-[15px] leading-snug font-medium">
-        {n > 0 && <span className="mr-1.5 font-mono text-muted-foreground tabular-nums">{n}.</span>}
+    <div className={cn('flex flex-col gap-1.5 bg-white px-4 py-3', !first && 'border-t border-[#efe6cc]')}>
+      <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
+        {n > 0 && <span className="mr-1.5 text-[var(--bureau-encre-pale)] tabular-nums">{n}.</span>}
         <Inline text={question} />
       </span>
       {lead && (
-        <span className="text-ui text-muted-foreground">
+        <span className="text-[12.5px] text-[var(--bureau-encre-douce)]">
           <Inline text={lead} />
           {rest && (
-            <button type="button" onClick={() => setDetail((d) => !d)} className="ml-1.5 text-foreground/70 underline decoration-white/20 underline-offset-2 hover:text-foreground">
+            <button type="button" onClick={() => setDetail((d) => !d)} className="ml-1.5 text-[var(--bureau-lien)] hover:underline">
               {detail ? t('round.lessDetail') : t('round.moreDetail')}
             </button>
           )}
@@ -122,18 +121,25 @@ function Question({
           const on = !own.trim() && picked.includes(name)
           const { why, cost } = splitCost(o.why ?? o.description ?? '')
           return (
-            <button key={name} type="button" onClick={() => (onOwn(''), onPick(name))} className="group flex min-w-0 flex-col gap-0.5 py-1.5 text-left">
-              <span className="flex items-center gap-3">
-                <span className={cn('grid size-[14px] shrink-0 place-items-center border', on ? 'border-foreground' : 'border-white/30 group-hover:border-white/60')}>
-                  {on && <span className="size-[6px] bg-foreground" />}
+            <button
+              key={name}
+              type="button"
+              role={q.multiSelect ? 'checkbox' : 'radio'}
+              aria-checked={on}
+              onClick={() => (onOwn(''), onPick(name))}
+              className={cn('group -mx-2 flex min-w-0 flex-col gap-0.5 rounded-[3px] border px-2 py-1.5 text-left', on ? 'border-[#a9c6e6] bg-[var(--bureau-selection)]' : 'border-transparent hover:bg-[var(--bureau-survol)]')}
+            >
+              <span className="flex items-center gap-2.5">
+                <span className={cn('bureau-choix grid size-[14px] shrink-0 place-items-center', q.multiSelect ? 'rounded-[2px]' : 'rounded-full')} data-on={on ? '' : undefined}>
+                  {on && (q.multiSelect ? <span className="text-[10px] leading-none font-bold text-[#1d5bc6]">✓</span> : <span className="size-[6px] rounded-full bg-[linear-gradient(#5aa0f0,#1d5bc6)]" />)}
                 </span>
-                <span className={cn('text-ui', on ? 'text-foreground' : 'text-foreground/80')}>
+                <span className={cn('text-[13px]', on ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
                   <Inline text={name} />
                 </span>
-                {o.recommended && <span className="font-mono text-note text-etat-succes-texte">{t('questionDialog.recommended')}</span>}
+                {o.recommended && <span className="rounded-[2px] border border-[#9fd28f] bg-[linear-gradient(#f1fbe9,#d9f2cc)] px-1.5 text-[10.5px] text-[#2e7a1f]">{t('questionDialog.recommended')}</span>}
               </span>
               {on && (why || o.cost || cost) && (
-                <span className="pl-[26px] text-note text-muted-foreground">
+                <span className="pl-[24px] text-[12px] text-[var(--bureau-encre-douce)]">
                   {why && <Inline text={why} />}
                   {(o.cost || cost) && (
                     <>
@@ -154,7 +160,7 @@ function Question({
             value={own}
             onChange={(e) => onOwn(e.target.value)}
             placeholder={q.input?.placeholder ?? t('round.own')}
-            className="mt-1 h-8 border-b border-white/15 bg-transparent text-ui outline-none placeholder:text-muted-foreground/60 focus:border-foreground/50"
+            className="bureau-saisie mt-1 h-7 px-2 text-[13px] outline-none placeholder:text-[var(--bureau-encre-pale)]"
           />
         )}
       </div>

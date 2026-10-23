@@ -357,7 +357,7 @@ export default function Chat({
       )}
       {/* The conversation, and beside it what I do (Theo, 2026-10-20: « sur chaque conversation, voir le
           terminal de la discussion et les fichiers modifiés en live »): nothing else. */}
-      {mission && d && pendingAsk && d.mode === 'chat' && (
+      {mission && d && pendingAsk && d.mode === 'chat' && !framed && (
         <Banner
           title={t('discussion.waitingBanner')}
           detail={pendingAsk.questions[0]?.question}

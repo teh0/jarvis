@@ -999,6 +999,10 @@
     "msnWizzTitle": "Secouer Jarvis : il fait le point tout de suite",
     "msnWizzMessage": "Wizz ! Fais le point en deux lignes : ce que tu fais en ce moment, et ce que tu attends.",
     "msnAttach": "Joindre",
+    "msnJoined": "a rejoint la conversation",
+    "msnLeft": "a quitté la conversation",
+    "msnAnswered": "Tu as répondu : {{reply}}",
+    "msnUnanswered": "Restée sans réponse : la conversation s'est coupée avant.",
     "msnKeys": "Entrée : envoyer · Maj+Entrée : à la ligne",
     "msnLast": "Dernier message reçu à {{at}}.",
     "placeholder": "Écris à Jarvis…",
@@ -1518,6 +1522,8 @@
     }
   },
   "round": {
+    "asks": "Jarvis te demande",
+    "count": "{{count}} questions",
     "send": "Répondre",
     "moreDetail": "Lire le détail",
     "lessDetail": "Moins",
