@@ -682,16 +682,14 @@ export function MissionFeed({
 }
 
 /**
- * The mission's agents at work, as the conversation of the current Jarvis shows them (Theo, 2026-10-23: « j'aimais bien
- * comme tu faisais pour le Jarvis actuel », not a terminal): one block per agent — those at work first and open, its
- * name, its task, its ticket, how long —, its work inside in the conversation's own rows (what it reads, changes with
- * the change's card, runs and how it went); the brain's own last gestures in a block of their own, in words.
+ * The mission's journal of agents (Theo, 2026-10-24: « qu'on comprenne qu'on a affaire à un journal qui recense le
+ * travail des agents », « pas de cadre pour chaque agent », as the current Jarvis shows them): one line each, the
+ * newest on top — when it started, its state, its role, its ticket, its task, how long, how it ended —; a click opens
+ * its work just under it, in the conversation's rows. The brain's own last gestures, lines too.
  */
 export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { mission: MissionView; ctx: Ctx; events: TrailEvent[]; ticket?: string; focus?: { id: string; n: number } | null }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const runs = m.runs
-    .filter((r) => !r.parent && (!ticket || r.ticket === ticket))
-    .sort((a, b) => Number(!b.ended_at) - Number(!a.ended_at) || b.started_at.localeCompare(a.started_at))
+  const runs = m.runs.filter((r) => !r.parent && (!ticket || r.ticket === ticket)).sort((a, b) => b.started_at.localeCompare(a.started_at))
   // A command arrives at its start and at its end: its line is its last word.
   const brainAll: TrailEvent[] = []
   const seen = new Map<string, number>()
@@ -704,75 +702,75 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
       brainAll.push(e)
     }
   }
-  const brain = brainAll.slice(-6).reverse()
+  const brain = brainAll.slice(-4).reverse()
   if (runs.length === 0 && brain.length === 0) return <PaneEmpty icon="user" text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
+  const hour = (iso: string | number): string => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 overflow-y-auto bg-white px-2.5 py-2">
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-white py-1.5">
+      <p className="px-3 pb-1.5 text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.agents.journal', { count: runs.length })}</p>
       {runs.map((r) => (
-        <AgentRun key={r.id} run={r} mission={m} ctx={ctx} now={now} focus={focus} />
+        <AgentRun key={r.id} run={r} mission={m} ctx={ctx} now={now} focus={focus} hour={hour(r.started_at)} />
       ))}
       {brain.length > 0 && (
-        <section className="bureau-invite flex flex-col">
-          <span className="flex items-center gap-2 px-2.5 py-1.5 text-[12.5px]">
-            <Og name="brain" size={18} />
-            <b className="font-semibold text-[var(--bureau-encre)]">{t('mission.brain')}</b>
-            <span className="text-[var(--bureau-encre-douce)] italic">{t('mission.agents.brainLast')}</span>
-          </span>
-          <div className="bureau-branche ml-[18px] mb-2 flex flex-col pl-3">
-            {brain.map((e, k) => (
-              <span key={`${e.id ?? e.file}:${k}`} className="flex min-w-0 items-center gap-1.5 py-0.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
-                <Og name={e.kind === 'edit' ? 'document--pencil' : 'terminal'} size={14} />
-                <span className="min-w-0 truncate text-[var(--bureau-encre)]">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
-                {e.kind === 'command' && <span className={cn('shrink-0 text-[11.5px]', e.state === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-pale)]')}>{outcomeOf(e).text}</span>}
-                <span className="ml-auto shrink-0 text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
-              </span>
-            ))}
-          </div>
-        </section>
+        <>
+          <p className="mt-2 border-t border-[#e3edf7] px-3 pt-2 pb-1 text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.agents.brainLast')}</p>
+          {brain.map((e, k) => (
+            <span key={`${e.id ?? e.file}:${k}`} className="grid grid-cols-[42px_16px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1 text-[12.5px]">
+              <span className="text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{hour(e.at)}</span>
+              <Og name="brain" size={14} />
+              <span className="min-w-0 truncate text-[var(--bureau-encre)]">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
+              {e.kind === 'command' && <span className={cn('text-[11.5px]', e.state === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-pale)]')}>{outcomeOf(e).text}</span>}
+            </span>
+          ))}
+        </>
       )}
     </div>
   )
 }
 
-/** One agent's block: open while it works (or asked for), its work as the conversation draws it. */
-function AgentRun({ run: r, mission: m, ctx, now, focus }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null }): React.JSX.Element {
+/** One agent's line in the journal; its work under it once opened, set in along a dotted branch. */
+function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: string }): React.JSX.Element {
   const running = !r.ended_at
-  // Folded by default, at work or not — its line says enough (Theo, 2026-10-24: « par défaut, je ne veux pas le détail
-  // d'un agent dans l'historique »); a click, or « Voir en direct » from the conversation, opens it.
-  const [chosen, setChosen] = useState<boolean | null>(null)
-  const open = chosen ?? false
-  const setOpen = (f: (o: boolean) => boolean): void => setChosen(f(open))
-  const box = useRef<HTMLElement>(null)
+  // Folded by default, at work or not (Theo, 2026-10-24); a click, or « Voir en direct » from the conversation, opens it.
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (focus?.id !== r.id) return
-    setChosen(true)
+    setOpen(true)
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [focus?.n])
   const x = m.tickets.find((y) => y.id === r.ticket)
   const state: StateName = running ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'
   const ms = (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at)
+  const ended = running ? t('mission.agents.working') : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
   return (
-    <section ref={box} className={cn('bureau-invite flex flex-col', running && 'bureau-invite-actif')}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="flex min-w-0 items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px]">
-        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
-        <span className="relative shrink-0">
-          <Og name="user" size={18} />
-          <StateIcon state={state} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+    <div ref={box} className="flex min-w-0 flex-col">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className={cn('grid grid-cols-[42px_16px_minmax(0,1fr)_auto] items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-[var(--bureau-survol)]', open && 'bg-[var(--bureau-selection)]')}
+      >
+        <span className="text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{hour}</span>
+        <StateIcon state={state} size={14} />
+        <span className="flex min-w-0 items-baseline gap-2">
+          <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{r.agent}</b>
+          {x && <span className="shrink-0 font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>}
+          <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{r.description}</span>
         </span>
-        <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{r.agent}</b>
-        {x && <span className="shrink-0 font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>}
-        <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{r.description}</span>
-        <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, ms))}</span>
+        <span className="flex shrink-0 items-center gap-2 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">
+          <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', state === 'waitingOnYou' && 'text-[var(--bureau-attention)]', running && 'text-[var(--bureau-actif)]')}>{ended}</span>
+          {formatDuration(Math.max(0, ms))}
+        </span>
       </button>
       {open && (
-        <div className="border-t border-[#d6e5f5] bg-white px-3 py-2.5">
+        <div className="bureau-branche mb-1.5 ml-[71px] pr-3 pl-3">
           {/* Its own words, not Jarvis's: outside Messenger's style; its hand-back is its last message, once. */}
           <MessengerStyle.Provider value={false}>
             <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
           </MessengerStyle.Provider>
         </div>
       )}
-    </section>
+    </div>
   )
 }
 
