@@ -269,29 +269,41 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
         {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
       </button>
       {x.status === 'waiting' && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-[#ecd896] px-3 py-2">
-          {kind === 'test' && ctx.say && (
-            <Button variant="gel-vert" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
-              <Og name="tick" size={14} />
-              {t('mission.action.okButton')}
-            </Button>
-          )}
+        // What to do, in the order of a test: look, then decide — each button says what follows the click
+        // (Theo, 2026-10-24: « je ne capte pas les CTA »).
+        <div className="flex flex-col gap-1.5 border-t border-[#ecd896] px-3 py-2.5">
           {kind === 'test' && (
-            <Button variant="gel" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => onOpen('demo')}>
-              <Og name="traffic-light" size={14} />
-              {t('mission.action.demo')}
-            </Button>
+            <>
+              <Button variant="gel" size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={() => onOpen('demo')}>
+                <Og name="traffic-light" size={14} />
+                {t('mission.action.demo')}
+              </Button>
+              <span className="flex flex-wrap gap-1.5">
+                {ctx.say && (
+                  <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 px-2 text-[12px]" title={t('mission.action.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>
+                    <Og name="tick" size={14} />
+                    {t('mission.action.okButton')}
+                  </Button>
+                )}
+                <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2 text-[12px]" title={t('mission.action.notOkHint')} onClick={write}>
+                  <Og name="exclamation" size={14} />
+                  {t('mission.action.notOk')}
+                </Button>
+              </span>
+            </>
           )}
           {kind === 'release' && (
-            <Button size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={() => onOpen('release')}>
+            <Button size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={() => onOpen('release')}>
               <Og name="rocket" size={14} />
               {t('mission.action.release')}
             </Button>
           )}
-          <Button variant="gel" size="sm" className="h-7 gap-1 px-2 text-[12px]" onClick={write}>
-            <Og name="balloon" size={14} />
-            {kind === 'test' ? t('mission.action.notOk') : t('mission.action.answer')}
-          </Button>
+          {kind !== 'test' && (
+            <Button variant="gel" size="sm" className="h-7 justify-start gap-1.5 px-2 text-[12px]" onClick={write}>
+              <Og name="balloon" size={14} />
+              {t('mission.action.answer')}
+            </Button>
+          )}
         </div>
       )}
     </article>

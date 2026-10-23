@@ -1394,11 +1394,13 @@
     "action": {
       "title": { "test": "{{id}} t'attend : ton test", "question": "{{id}} t'attend : une question", "release": "{{id}} t'attend : la livraison" },
       "ok": "C'est bon pour {{id}}.",
-      "okButton": "C'est bon",
-      "demo": "Voir la démo",
+      "okButton": "Valider : fusionner",
+      "okHint": "Le test est bon : Jarvis fusionne le ticket dans main, puis te redemande ton accord avant la mise en production.",
+      "demo": "Voir la démo et ses captures",
       "release": "Voir la livraison",
-      "notOk": "Ça ne va pas…",
-      "answer": "Répondre"
+      "notOk": "Signaler un problème",
+      "notOkHint": "Écris dans la conversation ce qui ne va pas : Jarvis corrige avant de te redemander.",
+      "answer": "Répondre dans la conversation"
     },
     "agents": {
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
