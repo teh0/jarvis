@@ -310,7 +310,7 @@ export default function ChatThread({
             exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
               <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[#dbe6f2] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
                 {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
-                  <div className={cn('sticky top-0 z-10 -mx-6 bg-white/95 px-6 py-2 shadow-[0_1px_0_#dbe6f2]', !known.has(x.you.id) && 'anim-arrive')}>
+                  <div className={cn('sticky top-0 z-10 -mx-6 bg-[linear-gradient(#ffffff,#f4f8fc)] px-6 py-2 shadow-[0_1px_0_#dbe6f2,0_3px_6px_-3px_rgb(30_70_130/0.18)]', !known.has(x.you.id) && 'anim-arrive')}>
                     <MsnGroup who="you" at={x.you.item.at}>
                       <p
                         title={x.you.item.text}
