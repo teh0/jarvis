@@ -340,3 +340,11 @@
 .bureau-demarrage > i::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 8px, transparent 8px 11px); clip-path: inset(0 0 55% 0); }
 @keyframes bureau-demarre { from { transform: translateX(-32px); } to { transform: translateX(98px); } }
 @media (prefers-reduced-motion: reduce) { .bureau-demarrage > i { animation: none; transform: translateX(33px); } }
+
+/* The words of a message card (ChatThread's Step): titles in XP's blue, air between paragraphs, round blue bullets. */
+.bureau-lettre .prose :where(h1, h2, h3, h4) { color: #1e3287; }
+.bureau-lettre .prose :where(p) { margin-block: 0.7em; }
+.bureau-lettre .prose > :first-child { margin-top: 0; }
+.bureau-lettre .prose > :last-child { margin-bottom: 0; }
+.bureau-lettre .prose :where(ul > li)::marker { color: #3d6fc4; }
+.bureau-lettre .prose :where(strong) { color: #13202d; }

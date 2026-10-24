@@ -218,7 +218,7 @@ export default function ChatThread({
           {exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
               <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[#dbe6f2] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
                 {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
-                  <div className={cn('sticky top-0 z-10 -mx-6 bg-[linear-gradient(#ffffff,#f4f8fc)] px-6 py-2 shadow-[0_1px_0_#dbe6f2,0_3px_6px_-3px_rgb(30_70_130/0.18)]', !known.has(x.you.id) && 'anim-arrive')}>
+                  <div className={cn('sticky top-0 z-10 rounded-[4px] border border-[#c9dcef] bg-[linear-gradient(#f5f9fe,#e8f1fb)] px-3 py-2 shadow-[0_3px_6px_-3px_rgb(30_70_130/0.25)]', !known.has(x.you.id) && 'anim-arrive')}>
                     <MsnGroup who="you" at={x.you.item.at}>
                       <p
                         title={x.you.item.text}
@@ -357,22 +357,49 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
   // every line shows.
   const folded = block.work.filter((w) => FOLDABLE.includes(w.kind))
   const fold = state !== 'active' && folded.some((w) => w.kind === 'tools')
+  const voice = useContext(AgentVoice)
+  const work = (
+    <>
+      {fold && <WorkFold items={folded} ctx={ctx} />}
+      {block.work
+        .filter((w) => !fold || !FOLDABLE.includes(w.kind))
+        .map((w) => (
+          <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
+            <Item item={w} ctx={ctx} />
+          </div>
+        ))}
+    </>
+  )
+  // What I said, as a message card of the era — Outlook Express's, the one XP read long messages in (Theo, 2026-10-24:
+  // « plus lisible »): who and when in its band, the words on white in their frame, what I did for them at its foot.
+  // A long answer keeps its frame while it scrolls by, and the next one starts in a frame of its own.
+  if (block.text && !voice)
+    return (
+      <article className={cn('group/msg min-w-0 overflow-hidden rounded-[4px] border border-[#c9dcef] bg-white shadow-[0_1px_2px_rgb(30_70_130/0.08)]', fresh(block.id) && 'anim-arrive')}>
+        <header className="bureau-bandeau flex h-7 items-center gap-2 px-3 text-[12px] text-[var(--bureau-encre-pale)]">
+          <StateIcon state={state} size={11} />
+          <TitleMark />
+          <span>
+            <b className="font-semibold text-[#1e3287]">Jarvis</b> {t('chatView.msnSaysBare')}
+            {block.text.at && <span> ({saidAt(block.text.at)})</span>} :
+          </span>
+          <span className="ml-auto opacity-0 transition-opacity group-hover/msg:opacity-100">
+            <MessageActions text={block.text.text} at={undefined} />
+          </span>
+        </header>
+        <div className="bureau-lettre max-w-[74ch] px-4 py-3">
+          <Prose text={block.text.text} links={ctx.links} refs={ctx.refs} />
+        </div>
+        {block.work.length > 0 && <footer className="flex min-w-0 flex-col gap-2 border-t border-[#e3edf7] bg-[#f7fafd] px-3 py-1.5">{work}</footer>}
+      </article>
+    )
   return (
-    <div className={cn('relative min-w-0 pl-5', block.text && 'border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', fresh(block.id) && 'anim-arrive')}>
+    <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
       {/* Its state, centred on its first line: a message's, or a tool line's. */}
-      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[22px] [:first-child>&]:top-[6px]' : 'top-[-2px]')} />
+      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
       {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} refs={ctx.refs} />}
       {/* Its work, set in under what it said: it belongs to it. */}
-      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && block.work.length > 0 && 'mt-2')}>
-        {fold && <WorkFold items={folded} ctx={ctx} />}
-        {block.work
-          .filter((w) => !fold || !FOLDABLE.includes(w.kind))
-          .map((w) => (
-            <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
-              <Item item={w} ctx={ctx} />
-            </div>
-          ))}
-      </div>
+      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && block.work.length > 0 && 'mt-2')}>{work}</div>
     </div>
   )
 }

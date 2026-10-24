@@ -160,6 +160,11 @@ posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
   repère parmi beaucoup de fenêtres.
 - **Les sons** : un carillon quand quelque chose se met à t'attendre, un bourdonnement pour un wizz,
   synthétisés (rien d'enregistré de personne) ; le haut-parleur de la zone de notification les coupe.
+- **La conversation** (2026-10-24, d'après MSN Messenger 7.5 et Outlook Express) : tes mots dans un encadré bleu pâle,
+  « Tu dis : », collé en haut tant qu'on lit sa réponse ; chaque réponse de Jarvis en carte de message : un bandeau
+  (son état, son logo, « Jarvis dit (12:14) : », copier au survol), ses mots sur blanc avec des titres bleu XP et de
+  l'air entre les paragraphes, ce qu'il a fait pour elle replié en pied de carte (« 2 commandes ») ; quand il réfléchit,
+  la barre de démarrage de XP sous le dernier message.
 - **Les pense-bêtes** : clic droit sur le bureau ; jaunes, écrits à la main, chacun sur son bureau.
 - **Le fond** (2026-10-24) : « Colline » par défaut, une colline verte sous un ciel bleu profond et ses nuages en
   traînées, dessinée pour Jarvis dans l'esprit de *Bliss* (la photo de XP appartient à Microsoft : elle n'est pas
