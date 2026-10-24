@@ -931,7 +931,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a, ...(later ? { later: true } : {}) }),
         'utf8',
       )
-      if (later) return textResult('Asked: the card waits for the person; their answer will wake you.')
+      // Its card's id in the words: the answer comes back under it, and the chat shows it on this card (shared/keptAsk.ts).
+      if (later) return textResult(`Asked (card ${qid}): the card waits for the person; their answer will wake you.`)
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??

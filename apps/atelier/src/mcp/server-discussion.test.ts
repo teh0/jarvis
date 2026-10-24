@@ -1,11 +1,12 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
+import { keptCardOf } from '../shared/keptAsk.js'
 
 /** The MCP server as a free discussion sees it: it asks, and creates tickets on the board. */
 const folder = mkdtempSync(join(tmpdir(), 'mcp-discussion-'))
@@ -144,5 +145,16 @@ describe('acting on its environment, from a discussion', () => {
     clearInterval(jarvis)
     expect(r.isError).toBe(false)
     expect(r.text).toContain('ABC-123')
+  })
+})
+
+describe('ask without waiting', () => {
+  it('returns at once, its card id in its words: the answer comes back under it', async () => {
+    const r = await callTool('ask', { wait: false, questions: [{ header: 'Go', question: 'On livre ?' }] })
+    expect(r.isError).toBe(false)
+    const qid = keptCardOf(r.text)
+    expect(qid).toBeTruthy()
+    const card = JSON.parse(readFileSync(join(folder, `ask-${qid}.json`), 'utf8'))
+    expect(card).toMatchObject({ session_id: 's1', later: true })
   })
 })

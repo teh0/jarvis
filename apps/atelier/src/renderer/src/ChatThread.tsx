@@ -17,6 +17,7 @@ import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, messagesOf, stepState, stepsOf, workSummary, type Block, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
 import { replyInOneLine, wroteInstead } from '../../shared/reply'
+import { keptCardOf } from '../../shared/keptAsk'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { errorLineOf, outcomeOf } from './LiveTrail'
@@ -1255,9 +1256,11 @@ function AgentStripRow({ a, ctx, open, onToggle }: { a: Extract<ChatItem, { kind
 /** A question asked earlier, and the answer it got. The one that waits is a card at the bottom. */
 function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element | null {
   if (item.call.status === 'running') return null
+  // A kept question (`ask` with `wait: false`): its result only says the card waits; the answer comes back later.
+  const kept = keptCardOf(item.call.result) !== null
   // A question gone unanswered — the session closed under it — says so in words, not the connection's error.
   const lost = /connection closed|aborted|interrupted/i.test(item.call.result)
-  const reply = lost ? '' : replyInOneLine(item.call.result)
+  const reply = kept ? replyInOneLine(item.call.answer ?? '') : lost ? '' : replyInOneLine(item.call.result)
   return (
     // Messenger's invitation once settled: the question, then what became of it (langage.md, « Le bureau »).
     <div className="bureau-invitation bureau-invitation-close flex flex-col text-[13px]">
@@ -1273,7 +1276,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
       <div className="flex items-start gap-2 border-t border-[var(--bureau-ronde-filet)] bg-[var(--bureau-ronde)] px-3 py-1.5 text-[12px]">
         <Og name={reply ? 'tick' : 'clock-history'} size={14} className="mt-[1px]" />
         <span className={cn('min-w-0 whitespace-pre-wrap', reply ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)] italic')}>
-          {reply ? t('chatView.msnAnswered', { reply }) : t('chatView.msnUnanswered')}
+          {reply ? t('chatView.msnAnswered', { reply }) : t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')}
         </span>
       </div>
     </div>

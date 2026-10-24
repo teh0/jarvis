@@ -1,4 +1,5 @@
 import { t, type MessageKey } from './i18n/index.js'
+import { keptAnswersIn, keptCardOf } from './keptAsk.js'
 
 /**
  * A Jarvis conversation as the chat shows it (decision 024): what you said, what Jarvis said,
@@ -21,6 +22,8 @@ export type ToolCall = {
   status: 'running' | 'done' | 'error'
   /** what the tool answered, as text */
   result: string
+  /** a kept question's (`ask` with `wait: false`): the person's answer, come back later as a message (shared/keptAsk.ts) */
+  answer?: string
 }
 
 /** Where a subagent stands while it works (the SDK's task_progress). */
@@ -220,6 +223,22 @@ export function memoryWrite(call: { name: string; input: Json }): string | null 
   return description || m[1].replace(/\.md$/, '').replace(/[-_]/g, ' ')
 }
 
+/**
+ * A kept question's answer on its card: the one with its id, else — asked before the id was in the tool's words —
+ * the oldest kept card still unanswered whose question the answer quotes.
+ */
+function answerKept(s: ChatState, qid: string, answer: string): void {
+  const kept = [...s.calls.values()].filter((c) => isAsk(c.name) && c.answer === undefined && keptCardOf(c.result) !== null)
+  const call =
+    kept.find((c) => keptCardOf(c.result) === qid) ??
+    kept.find((c) => {
+      if (keptCardOf(c.result) !== '') return false
+      const first = Array.isArray(c.input.questions) ? String((c.input.questions as Json[])[0]?.question ?? '') : ''
+      return first !== '' && answer.includes(first)
+    })
+  if (call) call.answer = answer
+}
+
 /** One record into the conversation. Mutates and returns `s`. */
 export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
   const uuid = typeof r.uuid === 'string' ? r.uuid : ''
@@ -296,7 +315,11 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
         agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')))
         return s
       }
-      if (said.trimStart().startsWith(FROM_JARVIS.trim())) s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+      if (said.trimStart().startsWith(FROM_JARVIS.trim())) {
+        // The answers to kept questions it carries land on their cards.
+        for (const a of keptAnswersIn(said)) answerKept(s, a.qid, a.answer)
+        s.items.push({ kind: 'note', id: nextId(s), text: `jarvis:${said.trim().slice(FROM_JARVIS.trim().length).trim()}`, tone: 'info' })
+      }
       else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
         // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
         // its turn's end — said so, not shown as read (Theo, 2026-10-19).

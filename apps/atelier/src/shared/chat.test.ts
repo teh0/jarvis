@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { memoryWrite, chatOf, fromJarvis, newChat, reduceChat, stepsOf, type ChatItem } from './chat.js'
+import { keptWake } from './keptAsk.js'
 
 const you = (text: string, uuid = Math.random().toString()) => ({ type: 'user', uuid, message: { role: 'user', content: text } })
 const ai = (content: unknown[], parent: string | null = null) => ({ type: 'assistant', uuid: Math.random().toString(), parent_tool_use_id: parent, message: { content } })
@@ -81,6 +82,24 @@ describe('the chat, from transcript or live records', () => {
       ai([{ type: 'tool_use', id: 't', name: 'TodoWrite', input: { todos: [{ content: 'Lire', status: 'completed' }] } }]),
     ])
     expect(s.items.map((i) => i.kind)).toEqual(['question', 'todos'])
+  })
+
+  it("shows a kept question's answer on its card when it comes back, never the tool's words (Theo, 2026-10-24: « bizarre qu'il n'ait pas pris ma réponse en compte ? »)", () => {
+    const asked = (id: string, question: string) => ai([{ type: 'tool_use', id, name: 'mcp__atelier__ask', input: { wait: false, questions: [{ header: 'Q', question }] } }])
+    const s = chatOf([
+      asked('q1', 'On livre ?'),
+      result('q1', 'Asked (card k1): the card waits for the person; their answer will wake you.'),
+      // Asked before the card's id was in the tool's words: found by its question.
+      asked('q2', 'Quel nom ?'),
+      result('q2', 'Asked: the card waits for the person; their answer will wake you.'),
+      asked('q3', 'Quelle couleur ?'),
+      result('q3', 'Asked (card k3): the card waits for the person; their answer will wake you.'),
+    ])
+    const calls = () => s.items.flatMap((i) => (i.kind === 'question' ? [i.call] : []))
+    expect(calls().map((c) => c.answer)).toEqual([undefined, undefined, undefined])
+    reduceChat(s, you(fromJarvis(keptWake([{ qid: 'k1', answer: 'Q — On livre ?\nRéponse : Oui' }, { qid: 'old', answer: 'Q — Quel nom ?\nRéponse : Ritmo' }]))))
+    expect(calls().map((c) => c.answer)).toEqual(['Q — On livre ?\nRéponse : Oui', 'Q — Quel nom ?\nRéponse : Ritmo', undefined])
+    expect(s.items.at(-1)).toEqual(expect.objectContaining({ kind: 'note' }))
   })
 
   it('streams the text being written, until its message lands', () => {
