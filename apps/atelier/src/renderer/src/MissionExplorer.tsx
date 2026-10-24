@@ -209,7 +209,9 @@ function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; c
       {m.tickets.length === 0 ? (
         <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[repeat(4,minmax(0,1fr))] gap-2 px-4 pb-4">
+        // Each column wide enough to read a card (Theo, 2026-10-24: « fixe la width des tickets et la taille des colonnes »):
+        // the board scrolls sideways when the window is narrower, as a kanban does, rather than crushing the titles.
+        <div className="grid min-h-0 flex-1 auto-cols-[minmax(260px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
           {COLUMNS.map((c) => {
             const list = of(c.id)
             return (
