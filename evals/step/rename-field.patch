@@ -1,0 +1,16 @@
+diff --git a/TICKET-2.md b/TICKET-2.md
+new file mode 100644
+index 0000000..f75c9e0
+--- /dev/null
++++ b/TICKET-2.md
+@@ -0,0 +1,10 @@
++# La quantité s'appelle `quantity`
++
++## Le besoin
++La nouvelle version de l'app mobile, qui sort la semaine prochaine, lit la quantité de chaque ligne de la liste de courses sous le nom `quantity`. Aujourd'hui la liste la donne sous `qty`.
++
++## Trouvé
++- `buildShoppingList` (src/shoppingList.js) recopie les ingrédients tels quels : `qty` vient de `RECIPES` (src/recipes.js).
++
++## Fini quand
++- Chaque ligne de la liste de courses donne sa quantité sous `quantity`.

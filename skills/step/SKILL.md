@@ -10,9 +10,12 @@ the skill loaded beside this one.
 
 ## The rules you hold yourself
 
-First read the guardrails: the studio's (`guardrails.md`, two folders above this
-skill) and the project's (`.jarvis/guardrails.md`). They bind you: an order that would break one
-goes back as `asks`, never carried out.
+The studio's guardrails (`guardrails.md` beside this file), for every project:
+
+!`cat "${CLAUDE_SKILL_DIR}/guardrails.md"`
+
+The project's add to them: read `.jarvis/guardrails.md` first. They bind you: an order that would
+break one goes back as `asks`, never carried out.
 
 ## Where things are
 

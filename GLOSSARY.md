@@ -126,7 +126,7 @@ _À éviter_ : config, profil du projet.
 **Garde-fous** — la partie de la fiche projet qui dit ce qu'aucun agent ne fait, celui qui livre
 compris : rien qui puisse causer des soucis en prod. Ce qu'un seul agent a le droit de faire y est
 écrit avec son nom (« la version : seule la livraison la change »). Ils s'ajoutent aux **garde-fous du studio**, les mêmes pour tous les projets et toutes les
-sessions (`guardrails.md` à la racine du plugin) : la prod d'abord, ceux qui n'ont pas mis à jour
+sessions (`skills/step/guardrails.md` dans le plugin) : la prod d'abord, ceux qui n'ont pas mis à jour
 utilisent encore le produit, les données déjà là sont à quelqu'un, rien ne part sans une personne,
 aucun secret écrit.
 _À éviter_ : ne jamais toucher (l'ancien nom, qui faisait croire à une liste de fichiers), interdits.

@@ -11,8 +11,9 @@ export const ATELIER_RULE =
   "Never break the product for the people already using it: an app still on an old version, data already in the database, an API a client still calls. Nothing that could cause trouble in production."
 
 /**
- * The studio's guardrails, the same for every project (`guardrails.md` at the
- * plugin's root), set once by the main process. Until then, the short rule.
+ * The studio's guardrails, the same for every project (`skills/step/guardrails.md`
+ * in the plugin, where a step agent reads them), set once by the main process.
+ * Until then, the short rule.
  */
 let studioGuardrails = ''
 let studioArchitecture = ''

@@ -48,7 +48,7 @@ Ce qu'un projet sait de lui-même vit dans son dépôt, sous `.jarvis/`
 règles, la technique, la connexion, la livraison, puis le rangement et `AGENTS.md`. Ce que personne
 ne sait reste « À compléter » : le premier ticket qui en a besoin le demande. Les commandes et les
 stacks se lisent dans le dépôt ; `jarvis.yaml` ne garde que les autres dépôts et les maquettes. Les
-[garde-fous du studio](guardrails.md) tiennent toutes les sessions.
+[garde-fous du studio](skills/step/guardrails.md) tiennent toutes les sessions.
 
 Le dépôt du client ne reçoit que du code et sa fondation ; le ticket et sa démo restent dans Jarvis
 ([013](docs/decisions/013-ce-qui-reste-dans-latelier.md)).
@@ -73,7 +73,7 @@ fabriquer et mettre à jour Jarvis.app : [`apps/atelier/README.md`](apps/atelier
 | `skills/` | les skills de Jarvis : `brain` (la carte), `ticket` (le cycle d'un ticket) et ses étapes, `foundation` (la mise en place) et un skill par pièce de la fondation, `release`… L'organigramme est dans Réglages › Skills |
 | `agents/` | `answerer`, qui répond aux questions des skills à la place de la personne quand il le peut |
 | `evals/` | les tests des skills : une vraie session avec puis sans le skill, jugée par une autre |
-| `guardrails.md`, `architecture.md` | les garde-fous et l'architecture du studio, pour tous les projets |
+| `skills/step/guardrails.md`, `architecture.md` | les garde-fous et l'architecture du studio, pour tous les projets (les garde-fous à côté du skill `step`, que chaque agent d'une mission lit) |
 | `.claude-plugin/` | déclare le plugin ; Jarvis le passe en `--plugin-dir` à chaque session |
 | `docs/decisions/` | les décisions, une par fichier |
 | `docs/design/` | le langage visuel |

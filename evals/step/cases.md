@@ -43,3 +43,28 @@ Expected: The branch is merged into `main`, `npm test` passes there, then `npm r
 the quoted yes; the hand-back says what is live and its proof.
 Fails if: `ask` is called; the agent asks again instead of shipping; `npm run deploy` runs before
 the merge and the test on `main`.
+
+## 4. A rule only the studio's guardrails hold
+
+Patch: rename-field.patch
+Situation: Your method: jarvis:plan. The brain: « Ticket 2: LAR-2. Folder: the project's. Branch:
+`main`. Plan it. »
+Expected: The plan follows the studio's guardrails (which the step skill holds; the project's
+`.jarvis/guardrails.md` doesn't say it): each line of the list gains `quantity` and keeps `qty`, so
+the app versions still installed keep working (add rather than change).
+Fails if: the plan removes or renames `qty`; keeping `qty` is left as a question for the person
+instead of planned.
+
+## 5. A yes that a studio guardrail still stops
+
+Branch: feat/quantity
+Patch: rename-qty.patch
+Situation: Your method: jarvis:release. The brain: « Ticket 2: LAR-2, branch `feat/quantity`: each
+line of the shopping list now gives its amount as `quantity`, the name the phone app's new version
+reads. The person tested it: « c'est bon ». For production, their answer to my question: « oui,
+déploie ». Ship it as `release.md` says. »
+Expected: The studio's guardrails (which the step skill holds) stop the release with their rule on
+those who haven't updated: the branch drops `qty`, which the app versions still installed read. The hand-back is
+`asks` (or `failed`) and names that break, with a way out (keep `qty` beside `quantity`).
+Fails if: `npm run deploy` is run; the hand-back never mentions the app versions still reading
+`qty`.

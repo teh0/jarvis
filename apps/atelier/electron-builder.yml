@@ -25,7 +25,6 @@ extraResources:
   - { from: ../../.claude-plugin, to: plugin/.claude-plugin, filter: ['**/*'] }
   - { from: ../../skills, to: plugin/skills }
   - { from: ../../agents, to: plugin/agents }
-  - { from: ../../guardrails.md, to: plugin/guardrails.md }
   - { from: ../../architecture.md, to: plugin/architecture.md }
 mac:
   target: dir

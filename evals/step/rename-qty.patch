@@ -1,0 +1,34 @@
+diff --git a/src/shoppingList.js b/src/shoppingList.js
+index 842ca36..aaafb5a 100644
+--- a/src/shoppingList.js
++++ b/src/shoppingList.js
+@@ -1,13 +1,14 @@
+ const AISLES = ['produce', 'dairy', 'pantry']
+ 
+-/** The shopping list for a week plan: each ingredient once, sorted by aisle then name. */
++/** The shopping list for a week plan: each ingredient once, its amount as `quantity`, sorted by aisle then name. */
+ export function buildShoppingList(weekPlan, recipes) {
+   const items = new Map()
+   for (const id of weekPlan) {
+     const recipe = recipes[id]
+     if (!recipe) continue
+     for (const ing of recipe.ingredients) {
+-      items.set(ing.name, { ...ing })
++      const { qty, ...rest } = ing
++      items.set(ing.name, { ...rest, quantity: qty })
+     }
+   }
+   return [...items.values()].sort((a, b) => AISLES.indexOf(a.aisle) - AISLES.indexOf(b.aisle) || a.name.localeCompare(b.name))
+diff --git a/test/shoppingList.test.js b/test/shoppingList.test.js
+index 9643793..59b1918 100644
+--- a/test/shoppingList.test.js
++++ b/test/shoppingList.test.js
+@@ -16,3 +16,8 @@ test('sorted by aisle, then name', () => {
+ test('an unknown recipe is skipped', () => {
+   assert.deepEqual(buildShoppingList(['nope'], RECIPES), [])
+ })
++
++test('each line gives its amount as quantity', () => {
++  const [lettuce] = buildShoppingList(['salad'], RECIPES)
++  assert.deepEqual(lettuce, { name: 'lettuce', quantity: 1, unit: 'pc', aisle: 'produce' })
++})
