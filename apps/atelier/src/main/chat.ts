@@ -8,7 +8,7 @@ import { redactDeep } from '../shared/redact.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
-import { stopOrphanRuns } from './db.js'
+import { closeRunTree, stopOrphanRuns } from './db.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -189,11 +189,22 @@ function start(key: string, c: Live): void {
         // The session's own subagent calls, opened and answered (theirs inside a subagent are its business).
         const msg = m as { type: string; parent_tool_use_id?: string | null; message?: { content?: unknown } }
         if (!msg.parent_tool_use_id && Array.isArray(msg.message?.content))
-          for (const b of msg.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string }[]) {
+          for (const b of msg.message.content as { type?: string; id?: string; name?: string; tool_use_id?: string; is_error?: boolean; content?: unknown }[]) {
             if (msg.type === 'assistant' && b.type === 'tool_use' && (b.name === 'Agent' || b.name === 'Task') && b.id) c.waitingOn.add(b.id)
-            if (msg.type === 'user' && b.type === 'tool_result' && b.tool_use_id) c.waitingOn.delete(b.tool_use_id)
+            if (msg.type === 'user' && b.type === 'tool_result' && b.tool_use_id) {
+              // A subagent's answer: it ended — unless it was only moved to the background, which ends later (below).
+              if (c.waitingOn.has(b.tool_use_id)) {
+                const text = typeof b.content === 'string' ? b.content : JSON.stringify(b.content ?? '')
+                if (!/Async agent launched/i.test(text))
+                  closeRunTree(b.tool_use_id, new Date().toISOString(), /interrupt/i.test(text) ? 'stopped' : b.is_error ? 'failed' : 'done', text)
+              }
+              c.waitingOn.delete(b.tool_use_id)
+            }
           }
-        const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string }
+        const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string; status?: string; tool_use_id?: string }
+        // A background subagent's end, as the SDK tells it: stopped at the person's request, failed, or done.
+        if (sys.type === 'system' && sys.subtype === 'task_notification' && sys.tool_use_id)
+          closeRunTree(sys.tool_use_id, new Date().toISOString(), sys.status === 'failed' ? 'failed' : sys.status === 'completed' ? 'done' : 'stopped')
         // What runs in the background, as the SDK says it: not the watchers it keeps for itself.
         if (sys.type === 'system' && sys.subtype === 'background_tasks_changed') c.background = (sys.tasks ?? []).filter((t) => !t.ambient).map((t) => t.task_id)
         // A turn that starts by itself — a background task came back and the session goes on: it works again.

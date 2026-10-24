@@ -1406,6 +1406,18 @@ export function endRun(id: string, at: string, last: string, failed = false): vo
   open(dbPath()).prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, status, last.slice(0, 4000), id)
 }
 
+/**
+ * An agent the session saw end — its answer came back, or the SDK told its background task stopped, failed or ended —:
+ * closed with that outcome unless its own end was already recorded, and the agents it had sent with it, which can't
+ * outlive it (Theo, 2026-10-24: an agent stopped at the person's request still shown « au travail »).
+ */
+export function closeRunTree(id: string, at: string, outcome: 'done' | 'failed' | 'stopped', last = ''): void {
+  const d = open(dbPath())
+  d.prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, outcome, last.slice(0, 4000), id)
+  const kids = d.prepare('select id from run where parent = ? and ended_at is null').all(id) as { id: string }[]
+  for (const k of kids) closeRunTree(k.id, at, outcome === 'done' ? 'stopped' : outcome)
+}
+
 /** Its brain's session no longer runs (Jarvis restarted, the conversation stopped): what it still had running stopped with it. */
 export function stopOrphanRuns(session: string, at: string): void {
   open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where session = ? and ended_at is null").run(at, session)
