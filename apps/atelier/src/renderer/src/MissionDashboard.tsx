@@ -12,7 +12,7 @@ import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
 import MissionReleases from './MissionReleases'
-import { ChangeCard, readableCommand, SubagentWork } from './ChatThread'
+import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { Ident } from '@/components/design/misc'
 import { Og, type OgName } from '@/components/bureau/og'
 import { Button } from '@/components/ui/button'
@@ -321,6 +321,9 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   // At work but writing nothing for a quarter of an hour or more: said in amber, the sentinel having told the brain.
   const silent = running && r.silent_for ? Math.round(r.silent_for / 60_000) : 0
   const ended = silent ? t('mission.agents.silent', { min: silent }) : running ? t('mission.agents.working') : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
+  // What it does right now, as on its ticket's card: under its line while it works (Theo : « on ne peut pas voir une
+  // phrase qui dit ce que fait l'agent ? »).
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   return (
     <div ref={box} className="flex min-w-0 flex-col">
       <button
@@ -339,6 +342,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
           <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', running && !silent && 'text-[var(--bureau-actif)]', silent && 'text-[var(--bureau-ambre-encre)]')}>{ended}</span>
           {formatDuration(Math.max(0, ms))}
         </span>
+        {running && doing.text && <span className="bureau-points col-span-2 col-start-3 min-w-0 truncate text-[12px] text-[var(--bureau-encre-douce)] italic">{doing.text}</span>}
       </button>
       {open && (
         <div className="bureau-branche mb-1.5 ml-[71px] pr-3 pl-3">
