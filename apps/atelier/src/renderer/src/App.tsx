@@ -90,6 +90,23 @@ const rememberLater = (path: string): void => {
   }
 }
 
+/** The version whose update balloon was clicked or closed: it isn't told again. */
+const UPDATE_SEEN = 'jarvis.update.balloon'
+const updateSeen = (): string | null => {
+  try {
+    return localStorage.getItem(UPDATE_SEEN)
+  } catch {
+    return null
+  }
+}
+const rememberUpdate = (version: string): void => {
+  try {
+    localStorage.setItem(UPDATE_SEEN, version)
+  } catch {
+    /* told again next time */
+  }
+}
+
 /** A project's foundation is older than what Jarvis expects now: analyse it again. */
 function VersionCard({ id, name, onAnalyse, onLater }: { id: string | number; name: string; onAnalyse: () => void; onLater: () => void }): React.JSX.Element {
   return (
@@ -137,7 +154,7 @@ import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import SetupView from './SetupView'
 import { SetupAssistant, SetupStart } from './SetupWizard'
 import SecretRequests from './SecretRequests'
-import Settings, { useUpdateState } from './Settings'
+import Settings, { openSettings, useUpdateState } from './Settings'
 import { newer } from '../../shared/update'
 import Chat, { type DiscussionTarget } from './Chat'
 import Discussions from './Discussions'
@@ -153,6 +170,36 @@ export default function App(): React.JSX.Element {
     updateState?.phase === 'ready' || (updateState?.latest && !updateState.dev && newer(updateState.latest, updateState.current.version))
       ? t('settings.jarvis.sidebar', { version: `v${updateState.latest}` })
       : undefined
+  // On the desktop, Windows Update's balloon over the notification area (docs/design/references-xp.md): once per
+  // version — its ✕ or a click is remembered for that version; a click opens the settings on Jarvis's update.
+  const updateTold = useRef<string | null>(null)
+  useEffect(() => {
+    const u = updateState
+    if (!u?.latest || !updateHint || !desktopSurface.current) return
+    const version = `v${u.latest}`
+    if (updateTold.current === version || updateSeen() === version) return
+    updateTold.current = version
+    const seen = (id: string | number): void => {
+      rememberUpdate(version)
+      toast.dismiss(id)
+    }
+    toast.custom(
+      (id) => (
+        <Balloon
+          icon={<Og name="shield--exclamation" size={16} />}
+          title={t('app.updateTitle')}
+          onOpen={() => {
+            seen(id)
+            openSettings('jarvis')
+          }}
+          onClose={() => seen(id)}
+        >
+          {u.phase === 'ready' ? t('app.updateReadyLine', { version }) : t('app.updateLine', { version })} {t('app.updateBalloon')}
+        </Balloon>
+      ),
+      { duration: 30_000, unstyled: true },
+    )
+  }, [updateHint])
 
   // The first page is the discussion (« Lancer une discussion »): which one, and the one on screen.
   // Jarvis opens on its home: what waits on you, what moves without you (Theo, 2026-10-14).

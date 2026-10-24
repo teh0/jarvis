@@ -304,22 +304,35 @@ export default function ChatThread({
             // In a desktop window, one conversation for a mission and a discussion alike (Theo, 2026-10-24: « le chat
             // n'est pas le même entre une discussion et le chat d'une mission »): your words under « Tu dis : », each
             // word of Jarvis a message with what it did folded under it, a rule between two.
-            messagesOf(stepsOf(s.items)).map((b) =>
-              b.kind === 'step' ? (
-                <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
-              ) : b.item.kind === 'you' ? (
-                <div key={b.id} className={cn('border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', !known.has(b.id) && 'anim-arrive')}>
-                  <MsnGroup who="you" at={b.item.at}>
-                    <p className={cn('whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', b.item.pending && 'text-foreground/50 italic')}>{b.item.text}</p>
-                    {b.item.images.length > 0 && <Thumbnails images={b.item.images} />}
-                  </MsnGroup>
-                </div>
-              ) : (
-                <div key={b.id} className={cn('flex min-w-0 max-w-[68ch] flex-col pl-5', !known.has(b.id) && 'anim-arrive')}>
-                  <Item item={b.item} ctx={ctx} />
-                </div>
-              ),
-            )
+            // Each exchange apart — your words, then what Jarvis answered —, your words staying at the top while its
+            // answer scrolls by, until your next ones take their place (Theo, 2026-10-24: « afficher le dernier message
+            // du user en haut, sticky, dans le chat »).
+            exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
+              <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[#dbe6f2] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
+                {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
+                  <div className={cn('sticky top-0 z-10 -mx-6 bg-white/95 px-6 py-2 shadow-[0_1px_0_#dbe6f2]', !known.has(x.you.id) && 'anim-arrive')}>
+                    <MsnGroup who="you" at={x.you.item.at}>
+                      <p
+                        title={x.you.item.text}
+                        className={cn('line-clamp-4 whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', x.you.item.pending && 'text-foreground/50 italic')}
+                      >
+                        {x.you.item.text}
+                      </p>
+                      {x.you.item.images.length > 0 && <Thumbnails images={x.you.item.images} />}
+                    </MsnGroup>
+                  </div>
+                )}
+                {x.rest.map((b) =>
+                  b.kind === 'step' ? (
+                    <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
+                  ) : (
+                    <div key={b.id} className={cn('flex min-w-0 max-w-[68ch] flex-col pl-5', !known.has(b.id) && 'anim-arrive')}>
+                      <Item item={b.item} ctx={ctx} />
+                    </div>
+                  ),
+                )}
+              </section>
+            ))
           ) : onShowAgent ? (
             // A mission's conversation, as an exchange: your words, then Jarvis's turn — what it says, its agents
             // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse
@@ -377,6 +390,17 @@ const AgentRegistry = createContext(new Map<string, () => void>())
  * cette section, plutôt que d'encombrer la discussion »). Null: everything shows here, as in a discussion.
  */
 const ShowAgent = createContext<((callId: string) => void) | null>(null)
+
+/** The thread in exchanges: each of your messages with what follows it, until the next one. */
+function exchangesOf(blocks: Block[]): { you: Block | null; rest: Block[] }[] {
+  const out: { you: Block | null; rest: Block[] }[] = []
+  for (const b of blocks) {
+    if (b.kind === 'item' && b.item.kind === 'you') out.push({ you: b, rest: [] })
+    else if (out.length) out[out.length - 1].rest.push(b)
+    else out.push({ you: null, rest: [b] })
+  }
+  return out
+}
 
 /**
  * The conversation as Messenger drew it, in a desktop window (langage.md, « Le bureau »; Theo, 2026-10-23: « reprendre

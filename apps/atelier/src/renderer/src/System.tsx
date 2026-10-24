@@ -156,6 +156,10 @@ export default function System(): React.JSX.Element {
             <Balloon icon={<Og name="bin-full" size={16} />} title={t('bureau.trashBalloon')} onOpen={() => undefined} onClose={() => undefined}>
               {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
             </Balloon>
+            {/* Windows Update's: a new Jarvis is ready (App.tsx). */}
+            <Balloon icon={<Og name="shield--exclamation" size={16} />} title={t('app.updateTitle')} onOpen={() => undefined} onClose={() => undefined}>
+              {t('app.updateLine', { version: 'v0.2.0' })} {t('app.updateBalloon')}
+            </Balloon>
             {/* Windows Media Player's mini mode, docked in the taskbar (TaskbarPlayer.tsx). */}
             <span className="bureau-taches flex h-[34px] w-[360px] items-center justify-end">
               <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />

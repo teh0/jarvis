@@ -860,7 +860,13 @@
     "versionTitle": "La fondation de {{name}} date d'une ancienne version",
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
     "versionBalloon": "Clique sur cette bulle pour l’analyser de nouveau.",
-    "versionRun": "Lancer l'analyse"
+    "versionRun": "Lancer l'analyse",
+    "updateTitle": "Une nouvelle version de Jarvis est prête",
+    "updateLine": "Jarvis {{version}} est sorti : je peux le construire sur ce Mac pendant que tu travailles.",
+    "updateReadyLine": "J'ai construit Jarvis {{version}} : il ne reste qu'à redémarrer.",
+    "updateBalloon": "Clique sur cette bulle pour ouvrir la mise à jour.",
+    "readFailedLine": "Je n'ai pas pu lire tes projets. Voici ce que la machine m'a répondu :",
+    "retry": "Réessayer"
   },
   "peek": {
     "openOnGithub": "Ouvrir sur GitHub",
