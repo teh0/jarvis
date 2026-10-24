@@ -5,24 +5,18 @@ import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import {
-  ArrowUp,
   ArrowDown,
-  Play,
   Check,
   ArrowRight,
   ChevronRight,
   Copy,
   FileText,
-  Paperclip,
-  ImagePlus,
-  SquareTerminal,
   X,
-  Stop,
 } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { chatOf, messagesOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
-import { readReply, replyInOneLine } from '../../shared/reply'
+import { replyInOneLine } from '../../shared/reply'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { errorLineOf, outcomeOf } from './LiveTrail'
@@ -53,14 +47,6 @@ export default function ChatThread({
   folder,
   ask,
   onOpenInside,
-  onToTerminal,
-  closed = '',
-  footer,
-  status,
-  kept = [],
-  onSend,
-  scene = false,
-  wide = false,
   onShowAgent,
 }: {
   chatKey: string
@@ -73,44 +59,24 @@ export default function ChatThread({
   ask: Ask | null
   /** a web link: in Jarvis's browser, beside the conversation */
   onOpenInside: (url: string) => void
-  /** move the session to the terminal; without it, the chat offers no way there */
-  onToTerminal?: () => void
-  /** the session to read when it is closed (a finished release): its conversation is still there */
-  closed?: string
-  /** in place of the composer, when the session can't be written to */
-  footer?: React.ReactNode
-  /** one line above the composer: where the session stands (asleep, say) */
-  status?: React.ReactNode
-  /** one line under the composer: what the session has spent (a discussion's tokens) */
-  /** questions it asked without waiting (ask wait: false): cards at the end; the composer still talks to it */
-  kept?: Ask[]
-  /** where a message goes instead of the live chat: a session asleep is woken with it */
-  onSend?: (text: string) => void
-  /** the discussion as a scene (Scene, below): the words very large, the work in a panel on the right */
-  scene?: boolean
-  /** the whole width of its place (under a mission's dashboard), not a reading column */
-  wide?: boolean
   /** a mission's: its agents shown elsewhere (« En direct »), each one a line here that opens it there */
   onShowAgent?: (callId: string) => void
 }): React.JSX.Element {
-  // A reading column alone on screen; the whole width under a mission's dashboard, as an IDE's terminal
-  // (Theo, 2026-10-22: « on peut étendre la width de la discussion »).
-  const column = wide ? 'max-w-none' : 'max-w-[760px]'
-  const { s, known, loads } = useChat(chatKey, project, closed)
+  const { s, known, loads } = useChat(chatKey, project)
   // Its Claude session, for what it consumed under the box — every chat, not the discussion's alone
   // (Theo, 2026-10-19: « partout où il y en a »). None before the first message: asked again until there is.
   const [session, setSession] = useState('')
   useEffect(() => {
     setSession('')
     let alive = true
-    const read = (): void => void window.atelier.chat.session?.(chatKey, closed).then((x) => alive && setSession(x))
+    const read = (): void => void window.atelier.chat.session?.(chatKey).then((x) => alive && setSession(x))
     read()
     const timer = setInterval(read, 5000)
     return () => {
       alive = false
       clearInterval(timer)
     }
-  }, [chatKey, closed])
+  }, [chatKey])
   const [busySince, setBusySince] = useState<number | null>(null)
   useEffect(() => setBusySince(s.busy ? (busySince ?? Date.now()) : null), [s.busy])
 
@@ -175,68 +141,40 @@ export default function ChatThread({
       )
       return
     }
-    if (onSend) return onSend(text)
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
   }
-  const composer = (big: boolean): React.ReactNode => (
-    <>
-      {footer ?? (
-      <>
-        {away && (
-          <div className="pointer-events-none relative z-30 flex justify-center">
-            <button
-              type="button"
-              onClick={toEnd}
-              title={t('chatView.toLast')}
-              className={cn(
-                'anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 px-3.5',
-                msn
-                  ? 'rounded-[3px] border border-[#8fb3d9] bg-[linear-gradient(#ffffff,#dde9f6)] text-[12px] text-[var(--bureau-encre)] shadow-[0_3px_10px_rgb(30_70_130/0.3)] hover:border-[#6f9fd4]'
-                  : 'rounded-none border border-white/[0.1] bg-[var(--surface-panneau)] text-note text-[var(--texte-lecture)] shadow-[0_6px_24px_rgba(0,0,0,0.4)] hover:border-white/[0.25] hover:text-foreground',
-              )}
-            >
-              <ArrowDown className="size-3.5" />
-              {t('chatView.toLast')}
-            </button>
-          </div>
-        )}
-        {/* In a mission each agent is one line of the conversation, already at work there: no strip as well. */}
-        {!onShowAgent && <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} big={big} column={column} />}
-        {shownStatus && (
-          <div className="px-6">
-            <div className={cn('mx-auto w-full pb-2 text-ui text-muted-foreground', big ? 'max-w-[880px]' : column)}>{shownStatus}</div>
-          </div>
-        )}
-        <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} onToTerminal={onToTerminal} asking={ask !== null} scene={big} column={column} extra={msn ? <MsnWizz chatKey={chatKey} /> : undefined} />
-      </>
-      )}
-      {msn ? (
-        // The window's status bar, as Messenger's: when it last spoke, and what the conversation consumed.
-        <div className="bureau-statut flex h-[22px] shrink-0 items-center gap-3 px-3 text-[11px] text-[var(--bureau-encre-douce)]">
-          {s.busy && !ask ? <MsnTyping since={busySince} /> : <span className="truncate">{lastSaid ? t('chatView.msnLast', { at: saidAt(lastSaid) }) : ''}</span>}
-          <span className="flex-1" />
-          {session && <DiscussionUsage session={session} plain />}
-        </div>
-      ) : (
-        session && (
-          <div className={'px-6'}>
-            <div className={cn('mx-auto w-full', big ? 'max-w-[880px]' : column)}>
-              <DiscussionUsage session={session} />
-            </div>
-          </div>
-        )
-      )}
-    </>
-  )
-
-  const msn = useContext(MessengerStyle)
   // When it last spoke to you, for the window's status bar.
   const lastSaid = [...s.items].reverse().find((x): x is Extract<ChatItem, { kind: 'ai' }> => x.kind === 'ai' && !!x.at)?.at
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
-  const aroundStatus = useContext(ComposerStatus)
-  const shownStatus = status ?? aroundStatus
   const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside, refs }
+  const composer = (
+    <>
+      {away && (
+        <div className="pointer-events-none relative z-30 flex justify-center">
+          <button
+            type="button"
+            onClick={toEnd}
+            title={t('chatView.toLast')}
+            className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-[3px] border border-[#8fb3d9] bg-[linear-gradient(#ffffff,#dde9f6)] px-3.5 text-[12px] text-[var(--bureau-encre)] shadow-[0_3px_10px_rgb(30_70_130/0.3)] hover:border-[#6f9fd4]"
+          >
+            <ArrowDown className="size-3.5" />
+            {t('chatView.toLast')}
+          </button>
+        </div>
+      )}
+      {/* In a mission each agent is one line of the conversation, already at work there: no strip as well. */}
+      {!onShowAgent && <AgentStrip agents={[...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true)} ctx={ctx} />}
+      <Composer draftKey={`${chatKey}:${session}`} busy={s.busy} onSend={send} onStop={() => void window.atelier.chat.stop(chatKey)} asking={ask !== null} extra={<MsnWizz chatKey={chatKey} />} />
+      {/* The window's status bar, as Messenger's: when it last spoke, and what the conversation consumed. */}
+      <div className="bureau-statut flex h-[22px] shrink-0 items-center gap-3 px-3 text-[11px] text-[var(--bureau-encre-douce)]">
+        {s.busy && !ask ? <MsnTyping since={busySince} /> : <span className="truncate">{lastSaid ? t('chatView.msnLast', { at: saidAt(lastSaid) }) : ''}</span>}
+        <span className="flex-1" />
+        {session && <DiscussionUsage session={session} />}
+      </div>
+    </>
+  )
+
   // Its own subagent blocks (AgentRegistry): one map per conversation.
   const [agents] = useState(() => new Map<string, () => void>())
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
@@ -254,27 +192,6 @@ export default function ChatThread({
     }
   }
 
-  // Nothing shown before its first reading, then it fades in whole: no empty thread replaced at a stroke.
-  const shown = loads > 0
-  if (scene)
-    return (
-      <AgentRegistry.Provider value={agents}>
-      <div className={cn('h-full min-h-0 transition-opacity duration-300 ease-out', shown ? 'opacity-100' : 'opacity-0')}>
-      <Scene
-        s={s}
-        known={known}
-        ask={ask}
-        folder={folder}
-        ctx={ctx}
-        busySince={busySince}
-        scroll={{ ref: scroller, onScroll, onWheel }}
-        kept={kept}
-        composer={composer(true)}
-      />
-      </div>
-      </AgentRegistry.Provider>
-    )
-
   return (
     <ShowAgent.Provider value={onShowAgent ?? null}>
     <AgentRegistry.Provider value={agents}>
@@ -285,25 +202,20 @@ export default function ChatThread({
         onWheel={onWheel}
         className="min-h-0 flex-1 overflow-y-auto"
       >
-        <div className={cn('mx-auto flex w-full flex-col gap-4 px-6 pt-6 pb-4', column)}>
-          {s.items.length === 0 && !s.streaming && !ask &&
-            (msn ? (
-              // Messenger opened a conversation with a line of its own, grey, before anyone spoke.
-              <p className="flex items-start gap-2 text-[12px] text-[var(--bureau-encre-pale)]">
-                <Og name="information" size={14} className="mt-[1px] opacity-80" />
-                {t('chatView.msnIntro')}
-              </p>
-            ) : (
-              <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>
-            ))}
-          {msn ? (
-            // In a desktop window, one conversation for a mission and a discussion alike (Theo, 2026-10-24: « le chat
-            // n'est pas le même entre une discussion et le chat d'une mission »): your words under « Tu dis : », each
-            // word of Jarvis a message with what it did folded under it, a rule between two.
-            // Each exchange apart — your words, then what Jarvis answered —, your words staying at the top while its
-            // answer scrolls by, until your next ones take their place (Theo, 2026-10-24: « afficher le dernier message
-            // du user en haut, sticky, dans le chat »).
-            exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-6 pb-4">
+          {/* Messenger opened a conversation with a line of its own, grey, before anyone spoke. */}
+          {s.items.length === 0 && !s.streaming && !ask && (
+            <p className="flex items-start gap-2 text-[12px] text-[var(--bureau-encre-pale)]">
+              <Og name="information" size={14} className="mt-[1px] opacity-80" />
+              {t('chatView.msnIntro')}
+            </p>
+          )}
+          {/* One conversation for a mission and a discussion alike (Theo, 2026-10-24: « le chat n'est pas le même entre une
+              discussion et le chat d'une mission »): your words under « Tu dis : », each word of Jarvis a message with what
+              it did folded under it, a rule between two. Each exchange apart — your words, then what Jarvis answered —, your
+              words staying at the top while its answer scrolls by, until your next ones take their place (Theo, 2026-10-24:
+              « afficher le dernier message du user en haut, sticky, dans le chat »). */}
+          {exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
               <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[#dbe6f2] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
                 {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
                   <div className={cn('sticky top-0 z-10 -mx-6 bg-[linear-gradient(#ffffff,#f4f8fc)] px-6 py-2 shadow-[0_1px_0_#dbe6f2,0_3px_6px_-3px_rgb(30_70_130/0.18)]', !known.has(x.you.id) && 'anim-arrive')}>
@@ -328,38 +240,13 @@ export default function ChatThread({
                   ),
                 )}
               </section>
-            ))
-          ) : onShowAgent ? (
-            // A mission's conversation, as an exchange: your words, then Jarvis's turn — what it says, its agents
-            // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse
-            // sur l'UX de la conversation »).
-            turnsOf(s.items).map((turn) =>
-              turn.you ? (
-                <div key={turn.id} className={cn('mt-3 flex min-w-0 flex-col first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
-                  <Item item={turn.you} ctx={ctx} />
-                </div>
-              ) : (
-                <Turn key={turn.id} items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} />
-              ),
-            )
-          ) : (msn ? messagesOf(stepsOf(s.items)) : stepsOf(s.items)).map((b) =>
-            b.kind === 'step' ? (
-              <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
-            ) : (
-              <div key={b.id} className={cn('flex min-w-0 flex-col', !known.has(b.id) && 'anim-arrive')}>
-                <Item item={b.item} ctx={ctx} />
-              </div>
-            ),
-          )}
+            ))}
           {s.streaming && <Prose text={s.streaming} links={links} refs={refs} />}
           {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
-          {kept.map((a) => (
-            <QuestionCard key={a.qid} ask={a} folderId={folder} />
-          ))}
-          {s.busy && !ask && (msn ? <XpThinking /> : <Working since={busySince} />)}
+          {s.busy && !ask && <XpThinking />}
         </div>
       </div>
-      {composer(false)}
+      {composer}
     </div>
     </AgentRegistry.Provider>
     </ShowAgent.Provider>
@@ -399,12 +286,12 @@ function exchangesOf(blocks: Block[]): { you: Block | null; rest: Block[] }[] {
 }
 
 /**
- * The conversation as Messenger drew it, in a desktop window (langage.md, « Le bureau »; Theo, 2026-10-23: « reprendre
- * les codes du tchat à la MSN, avec un bon équilibre de la lisibilité »): everything left-aligned, no bubbles — « Tu dis : »,
- * « Jarvis dit : » once per run of messages, the words on a reading measure; « Jarvis est en train d'écrire… »; the
- * toolbar over the box, its Wizz asking the brain where it stands.
+ * The conversation as Messenger drew it (langage.md, « Le bureau »; Theo, 2026-10-23: « reprendre les codes du tchat à
+ * la MSN, avec un bon équilibre de la lisibilité »): everything left-aligned, no bubbles — « Tu dis : », « Jarvis dit : »
+ * once per message, the words on a reading measure; « Jarvis est en train d'écrire… »; the toolbar over the box, its
+ * Wizz asking the brain where it stands. Inside a subagent's own work, its words are its, not Jarvis's: said plainly.
  */
-export const MessengerStyle = createContext(false)
+const AgentVoice = createContext(false)
 
 /** One run of messages by one side, as Messenger grouped them: who speaks, once, then what they said. */
 function MsnGroup({ who, at, children }: { who: 'you' | 'jarvis'; at?: string; children: React.ReactNode }): React.JSX.Element {
@@ -425,22 +312,6 @@ function MsnGroup({ who, at, children }: { who: 'you' | 'jarvis'; at?: string; c
     </div>
   )
 }
-
-/** What the screen around says over the box, when its conversation is built elsewhere (a ticket's « À toi »). */
-export const ComposerStatus = createContext<React.ReactNode>(null)
-/**
- * The session was cut (Jarvis restarted while it worked): not a banner (Theo, 2026-10-21: « représenter autrement
- * l'état coupé ») but the conversation itself — a line where it stopped, and the box where you write picks it up:
- * Enter empty resumes where it was, a message resumes with it.
- */
-export const SessionCut = createContext<{
-  resume: () => void
-  /** a message written: resumes with it (a closed session has nothing to send it to otherwise) */
-  send?: (text: string) => void
-  /** its own words, a release's « session close » rather than a cut */
-  line?: string
-  placeholder?: string
-} | null>(null)
 
 /**
  * The links of what Jarvis writes: a ticket opens in Jarvis, a web page in its browser (⌘: outside). The
@@ -475,70 +346,27 @@ function useLinks(onOpenInside: (url: string) => void): Components {
 }
 
 /**
- * A step (shared/chat.ts `stepsOf`): a dot in the margin — at work while one of its tools runs, at
- * rest once done — what Jarvis said, and the work it did for it set in under it. No line: the dot
- * and the indent say it (Theo, 2026-10-14, after Factory).
+ * A step (shared/chat.ts `stepsOf`): a dot in the margin — at work while one of its tools runs, at rest once done —
+ * what Jarvis said, and the work it did for it set in under it (Theo, 2026-10-14, after Factory).
  */
-/** Send (or stop): a 40 px square, Jarvis's shape — its metal rim removed (Theo, 2026-10-19, Jarvis at 42 GB). */
-const SEND_BUTTON =
-  'flex size-10 cursor-pointer items-center justify-center rounded-[2px] border border-border bg-white p-0 text-[#121212] disabled:cursor-not-allowed dark:bg-[#1d1d1d] dark:text-[#f8f8f8]'
-
-/** A conversation as turns: each of your messages, and between them, everything Jarvis did and said. */
-function turnsOf(items: readonly ChatItem[]): { id: string; you?: ChatItem; items: ChatItem[] }[] {
-  const out: { id: string; you?: ChatItem; items: ChatItem[] }[] = []
-  for (const item of items) {
-    if (item.kind === 'you') out.push({ id: item.id, you: item, items: [] })
-    else if (out.length && !out.at(-1)!.you) out.at(-1)!.items.push(item)
-    else out.push({ id: item.id, items: [item] })
-  }
-  return out
-}
-
-/**
- * One turn of Jarvis in a mission's conversation: one state at its side (at work, waiting on you, done), then
- * what it said, its agents and its questions, evenly spaced; its reading, thinking and small commands left out —
- * they are the Flux's.
- */
-function Turn({ items, ctx, fresh, msn = false }: { items: ChatItem[]; ctx: Ctx; fresh: (id: string) => boolean; /** Messenger's: each message apart, its events set in under it */ msn?: boolean }): React.JSX.Element | null {
-  const shown = items.filter((x) => x.kind !== 'tools' && x.kind !== 'thinking')
-  if (shown.length === 0) return null
-  return (
-    // No mark of its own (Theo, 2026-10-22: « trop de duplication d'affichage », « pareil pour l'icône d'activité »):
-    // an agent at work says so on its line, a question waiting on its card, my own work under the conversation.
-    <div className={cn('relative mt-3 flex min-w-0 flex-col first:mt-0', msn ? 'gap-5' : 'gap-3')}>
-      {shown.map((x) => (
-        <div key={x.id} className={cn('flex min-w-0 flex-col', msn && x.kind !== 'ai' && 'max-w-[68ch] pl-5', fresh(x.id) && 'anim-arrive')}>
-          <Item item={x} ctx={ctx} />
-        </div>
-      ))}
-    </div>
-  )
-}
-
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
   const state = stepState(block)
-  // In a desktop window, a message reads as one block (Theo, 2026-10-24: « j'ai encore beaucoup de mal à comprendre la
-  // séparation des messages dans le chat »): a rule above it, and once it's done, its commands fold too into the one
-  // line under its words — they were set in at the same height as the next message, and read as its.
-  const msn = useContext(MessengerStyle)
-  const foldable: ChatItem['kind'][] = msn ? ['thinking', 'tools'] : FOLDABLE
-  // Once the step stops working, what it did folds into one line: what's left is what it said and
-  // what it asks (Theo, 2026-10-14). While it works, every line shows.
-  // What it changed and ran stays in sight once it's done (Theo, 2026-10-20: « rendre plus clair la fenêtre
-  // de conversation directement »): only its thinking folds, and what it merely read groups itself.
-  const folded = block.work.filter((w) => foldable.includes(w.kind))
-  const fold = state !== 'active' && (msn ? folded.some((w) => w.kind === 'tools') : folded.length >= 2)
+  // A message reads as one block (Theo, 2026-10-24: « j'ai encore beaucoup de mal à comprendre la séparation des
+  // messages dans le chat »): a rule above it, and once it's done, its thinking and commands fold into the one line
+  // under its words — they were set in at the same height as the next message, and read as its. While it works,
+  // every line shows.
+  const folded = block.work.filter((w) => FOLDABLE.includes(w.kind))
+  const fold = state !== 'active' && folded.some((w) => w.kind === 'tools')
   return (
-    <div className={cn('relative min-w-0 pl-5', msn && block.text && 'border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', fresh(block.id) && 'anim-arrive')}>
-      {/* Centred on its first line: a message's, or a tool line's. */}
-      {/* Its state in cells, as everywhere: the glider while it works, no glow (2026-10-16). */}
-      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? (msn ? 'top-[22px] [:first-child>&]:top-[6px]' : 'top-[6px]') : 'top-[-2px]')} />
+    <div className={cn('relative min-w-0 pl-5', block.text && 'border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', fresh(block.id) && 'anim-arrive')}>
+      {/* Its state, centred on its first line: a message's, or a tool line's. */}
+      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[22px] [:first-child>&]:top-[6px]' : 'top-[-2px]')} />
       {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} refs={ctx.refs} />}
       {/* Its work, set in under what it said: it belongs to it. */}
-      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && msn && block.work.length > 0 && 'mt-2')}>
+      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && block.work.length > 0 && 'mt-2')}>
         {fold && <WorkFold items={folded} ctx={ctx} />}
         {block.work
-          .filter((w) => !fold || !foldable.includes(w.kind))
+          .filter((w) => !fold || !FOLDABLE.includes(w.kind))
           .map((w) => (
             <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
               <Item item={w} ctx={ctx} />
@@ -648,9 +476,9 @@ const Prose = memo(function Prose({ text, links, refs = null }: { text: string; 
 
 /** What Jarvis said: its text, and « Copier » on hover. */
 function Said({ text, at, links, refs }: { text: string; at?: string; links: Components; refs?: Refs }): React.JSX.Element {
-  // In a desktop window, each message of mine its own block, as Messenger wrote messages said apart (Theo, 2026-10-24:
-  // « rendre plus clair pour dissocier les messages dans le chat »): who and when on top, a blue rule down its side.
-  if (useContext(MessengerStyle))
+  // Each message of mine its own block, as Messenger wrote messages said apart (Theo, 2026-10-24: « rendre plus clair
+  // pour dissocier les messages dans le chat »): who and when on top, a blue rule down its side.
+  if (!useContext(AgentVoice))
     return (
       <div className="group/msg flex min-w-0 flex-col gap-1">
         <span className="flex items-center gap-1.5 text-[12px] text-[var(--bureau-encre-pale)]">
@@ -721,8 +549,8 @@ const MessageActions = memo(function MessageActions({ text, at, end = false }: {
   )
 })
 
-/** A line you open: its icon, its words, a chevron. */
-const FOLDABLE: ChatItem['kind'][] = ['thinking']
+/** What a finished step folds into one line under its words. */
+const FOLDABLE: ChatItem['kind'][] = ['thinking', 'tools']
 
 /** A finished step's work in one line — « 4 fichiers lus · 3 commandes · 1 agent » —, unfolded on a click. */
 function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.Element {
@@ -1191,6 +1019,7 @@ export function SubagentWork({
     else shown.push(x)
   }
   return (
+    <AgentVoice.Provider value>
     <CompactWork.Provider value={compact}>
     <div className="flex min-w-0 flex-col gap-3">
       {briefed && (
@@ -1205,6 +1034,7 @@ export function SubagentWork({
       ))}
     </div>
     </CompactWork.Provider>
+    </AgentVoice.Provider>
   )
 }
 
@@ -1379,12 +1209,12 @@ function AgentDone({ item }: { item: Extract<ChatItem, { kind: 'agentDone' }> })
  * each — what it does right now, for how long, « Arrêter » —, always in sight while you talk with me; a click
  * unfolds its work there, in the conversation.
  */
-function AgentStrip({ agents, ctx, big, column }: { agents: Extract<ChatItem, { kind: 'agent' }>[]; ctx: Ctx; big: boolean; column: string }): React.JSX.Element | null {
+function AgentStrip({ agents, ctx }: { agents: Extract<ChatItem, { kind: 'agent' }>[]; ctx: Ctx }): React.JSX.Element | null {
   const [open, setOpen] = useState<string | null>(null)
   if (agents.length === 0) return null
   return (
     <div className="px-6">
-      <div className={cn('bureau-invite bureau-invite-actif mx-auto mb-2 flex w-full flex-col', big ? 'max-w-[880px]' : column)}>
+      <div className="bureau-invite bureau-invite-actif mx-auto mb-2 flex w-full max-w-[760px] flex-col">
         {open && agents.some((a) => a.id === open) && (
           <div className="max-h-[38vh] overflow-y-auto border-b border-[#cfe8c4] px-3.5 py-3">
             <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={ctx.openInside ?? (() => {})} />
@@ -1449,44 +1279,6 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
   )
 }
 
-/**
- * A question I asked and what you answered, together in one quiet block (Theo, 2026-10-21: « l'affichage des
- * réponses quand Jarvis pose une question est assez illisible »): who asked and on what, each question in
- * reading text, your answer under it, marked as yours. The reply is the one Jarvis writes back (« … Réponse :
- * … », QuestionCard), read in order: one answer per question.
- */
-function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element {
-  const answers = item.call.result ? readReply(item.call.result) : []
-  return (
-    <div className={cn(cardClass, 'flex min-w-0 flex-col gap-3', 'px-4 py-3.5')}>
-      <span className="flex items-center gap-2 text-note text-muted-foreground">
-        <StateIcon state={answers.length ? 'done' : 'waitingOnYou'} size={10} />
-        {t('chatView.asked')}
-        {item.questions[0]?.header && <span>· {item.questions[0].header}</span>}
-      </span>
-      {item.questions.map((q, k) => (
-        <div key={k} className="flex flex-col gap-1.5">
-          {k > 0 && q.header && <span className="text-note text-muted-foreground">{q.header}</span>}
-          <p className={cn('leading-[1.6] text-[var(--texte-lecture)]', 'text-[length:var(--texte-conversation)]')}>{q.question}</p>
-          {answers[k] !== undefined && (
-            <p className={cn('flex items-baseline gap-2 leading-[1.6]', 'text-[length:var(--texte-conversation)]')}>
-              <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
-              <span className="min-w-0 font-medium text-[var(--texte-fort)]">{answers[k]}</span>
-            </p>
-          )}
-        </div>
-      ))}
-      {/* Answered in your own words, not question by question. */}
-      {item.call.result && answers.length === 0 && (
-        <p className="flex items-baseline gap-2 text-[length:var(--texte-conversation)] leading-[1.6]">
-          <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAnswered')}</span>
-          <span className="min-w-0 whitespace-pre-wrap text-[var(--texte-fort)]">{item.call.result.trim()}</span>
-        </p>
-      )}
-    </div>
-  )
-}
-
 
 /** Its list of tasks, as a small window of its own: each line its icon — done, under way, to do —, a bar of how far. */
 function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
@@ -1534,7 +1326,6 @@ function Working({ since }: { since: number | null }): React.JSX.Element {
   )
 }
 
-/** « Jarvis est en train d'écrire… », in the window's status bar as Messenger's, while it works: a pencil, how long. */
 /**
  * Jarvis at work, in the thread (Theo, 2026-10-24: « une icône animée qui montre une réflexion, comme les trois petits
  * points des chats modernes, avec un équivalent dans l'univers Windows XP »): XP's boot bar — three blue blocks gliding
@@ -1552,6 +1343,7 @@ export function XpThinking(): React.JSX.Element {
   )
 }
 
+/** « Jarvis est en train d'écrire… », in the window's status bar as Messenger's, while it works: a pencil, how long. */
 function MsnTyping({ since }: { since: number | null }): React.JSX.Element {
   const now = useNow(true)
   return (
@@ -1634,28 +1426,19 @@ function Composer({
   busy,
   onSend,
   onStop,
-  onToTerminal,
-  scene = false,
   asking = false,
-  column = 'max-w-[760px]',
   extra,
 }: {
   /** Messenger's box: buttons of its own on its toolbar (the Wizz) */
   extra?: React.ReactNode
-  /** the conversation's column width (ChatThread) */
-  column?: string
   /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
   draftKey: string
   busy: boolean
   onSend: (text: string, images: Pasted[]) => void
   onStop: () => void
-  onToTerminal?: () => void
-  /** the discussion's scene: a line to write on rather than a box */
-  scene?: boolean
   /** a question waits: what you write answers it */
   asking?: boolean
 }): React.JSX.Element {
-  const cut = useContext(SessionCut)
   const [text, setText] = useState(() => draftOf(draftKey)?.text ?? '')
   const [images, setImages] = useState<Pasted[]>(() => draftOf(draftKey)?.images ?? [])
   // The other files joined (a PDF, a CSV, some code): their path goes with the message, the AI reads them.
@@ -1733,14 +1516,7 @@ function Composer({
 
   const ready = text.trim() !== '' || images.length > 0 || files.length > 0
   const go = (): void => {
-    // Cut, and nothing written: it picks up where it was.
-    if (!ready && cut) return cut.resume()
     if (!ready) return
-    if (cut?.send) {
-      cut.send(text.trim())
-      setText('')
-      return
-    }
     const joined = files.length > 0 ? `\n\n${t('chatView.filesJoined')}\n${files.map((f) => `- ${f.path}`).join('\n')}` : ''
     onSend(`${text.trim()}${joined}`.trim(), images)
     setText('')
@@ -1763,11 +1539,10 @@ function Composer({
     }
   }
 
-  const msn = useContext(MessengerStyle)
   // What's joined, on one row: the files as labels, the images as thumbnails; and the field itself — the same in every box.
   const attached = (
     (images.length > 0 || files.length > 0) && (
-  <div className={cn('flex flex-wrap items-center gap-2', scene ? 'pb-3' : 'px-3 pt-3')}>
+  <div className="flex flex-wrap items-center gap-2 px-3 pt-3">
     {files.map((f) => (
       <span key={f.path} title={f.path} className="flex h-7 max-w-[260px] items-center gap-1.5 rounded-md border bg-background/40 pr-1 pl-2 text-ui">
         <FileText className="size-3.5 shrink-0 text-muted-foreground" />
@@ -1827,115 +1602,42 @@ function Composer({
               }
               if (e.key === 'Escape' && busy) onStop()
             }}
-            placeholder={asking ? t('chatView.placeholderAsk') : cut ? (cut.placeholder ?? t('chatView.placeholderCut')) : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-            className={cn('block max-h-[240px]', scene ? cn('w-full leading-relaxed placeholder:text-muted-foreground/60', 'min-h-[44px] text-[length:var(--texte-conversation)]') : msn ? 'min-h-[60px] px-2.5 py-2 text-[length:var(--texte-conversation)] leading-[1.5]' : 'px-3.5 pt-3 pb-1 text-lecture')}
+            placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
+            className="block max-h-[240px] min-h-[60px] px-2.5 py-2 text-[length:var(--texte-conversation)] leading-[1.5]"
           />
   )
-  // In a desktop window, Messenger's typing area (2009): its toolbar over the box, the box, a big « Envoyer » beside it.
-  if (msn)
-    return (
-      <div className="bureau-zone-saisie shrink-0 px-3 pt-1 pb-2.5">
-        {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
-        {offer && (
-          <div className="anim-apparait mb-1.5 flex items-center gap-2 rounded-[3px] border border-[#e6c34a] bg-[linear-gradient(#fffbe6,#fff1b8)] px-2 py-1.5 text-[12px]">
-            <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
-              <img src={offer.url} alt="" className="h-9 w-14 border border-[#c9b25a] object-cover" />
-            </button>
-            <span className="min-w-0 flex-1">
-              <b className="font-semibold">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
-              <span className="block text-[11px] text-[var(--bureau-encre-douce)]">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
-            </span>
-            <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={takeOffer}>
-              {t('chatView.screenshotAdd')}
-            </Button>
-            <button type="button" className="bureau-outil grid size-5 place-items-center" onClick={() => setOffer(null)} aria-label={t('common.close')}>
-              ×
-            </button>
-          </div>
-        )}
-        <div className="mb-1 flex h-7 items-center gap-0.5">
-          {extra}
-          <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" title={t('chatView.attach')} onClick={() => picker.current?.click()}>
-            <Og name="paper-clip" />
-            {t('chatView.msnAttach')}
-          </button>
-          {onToTerminal && (
-            <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" onClick={onToTerminal}>
-              <Og name="terminal" />
-              {t('chatView.toTerminal')}
-            </button>
-          )}
-          <span className="flex-1" />
-          <span className="hidden text-[11px] text-[var(--bureau-encre-pale)] @[520px]:inline">{t('chatView.msnKeys')}</span>
-        </div>
-        <div
-          className="flex items-stretch gap-2"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault()
-            addFiles(e.dataTransfer.files)
-          }}
-        >
-          <input
-            ref={picker}
-            type="file"
-            multiple
-            hidden
-            onChange={(e) => {
-              addFiles(e.target.files ?? [])
-              e.target.value = ''
-              box.current?.focus()
-            }}
-          />
-          <div className="bureau-saisie flex min-w-0 flex-1 flex-col">
-            {attached}
-            {field}
-          </div>
-          {busy && !ready ? (
-            <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px]" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-              <Og name="cross" />
-              {t('chatView.stop')}
-            </Button>
-          ) : (
-            <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px] font-semibold" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
-              <Og name="mail-send" />
-              {t('chatView.send')}
-            </Button>
-          )}
-        </div>
-      </div>
-    )
+  // Messenger's typing area (2009): its toolbar over the box, the box, a big « Envoyer » beside it.
   return (
-    <div className={cn('shrink-0', 'px-6 pb-4')}>
+    <div className="bureau-zone-saisie shrink-0 px-3 pt-1 pb-2.5">
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
-        <div className={cn('anim-apparait mx-auto mb-2 flex w-full items-center gap-3 rounded-lg border bg-surface-elevee px-2 py-2 shadow-sm', column)}>
+        <div className="anim-apparait mb-1.5 flex items-center gap-2 rounded-[3px] border border-[#e6c34a] bg-[linear-gradient(#fffbe6,#fff1b8)] px-2 py-1.5 text-[12px]">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
-            <img src={offer.url} alt="" className="h-12 w-20 rounded-none border object-cover" />
+            <img src={offer.url} alt="" className="h-9 w-14 border border-[#c9b25a] object-cover" />
           </button>
-          <span className="min-w-0 flex-1 text-ui">
-            <span className="font-medium">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</span>
-            <span className="block text-note text-muted-foreground">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+          <span className="min-w-0 flex-1">
+            <b className="font-semibold">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
+            <span className="block text-[11px] text-[var(--bureau-encre-douce)]">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
-          <Button size="sm" className="h-7 gap-1.5 text-ui" onClick={takeOffer}>
-            <ImagePlus className="size-3.5" />
+          <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
           </Button>
-          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" onClick={() => setOffer(null)} aria-label={t('common.close')}>
-            <X className="size-3.5" />
-          </Button>
+          <button type="button" className="bureau-outil grid size-5 place-items-center" onClick={() => setOffer(null)} aria-label={t('common.close')}>
+            ×
+          </button>
         </div>
       )}
-      {/* In the scene, no box (Theo, 2026-10-16: « le bloc pour écrire un message à l'IA » wasn't of
-          Jarvis's world): a line to write on, as large as your messages; a cell for a caret, breathing
-          while Jarvis works; words rather than icons to send or stop. Elsewhere, the box. */}
+      <div className="mb-1 flex h-7 items-center gap-0.5">
+        {extra}
+        <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]" title={t('chatView.attach')} onClick={() => picker.current?.click()}>
+          <Og name="paper-clip" />
+          {t('chatView.msnAttach')}
+        </button>
+        <span className="flex-1" />
+        <span className="hidden text-[11px] text-[var(--bureau-encre-pale)] @[520px]:inline">{t('chatView.msnKeys')}</span>
+      </div>
       <div
-        className={cn(
-          'mx-auto w-full',
-          scene
-            ? cn('max-w-[880px] border border-white/[0.12] bg-white/[0.035] backdrop-blur-md transition-colors focus-within:border-white/[0.28] dark:bg-white/[0.035]', 'rounded-lg px-4 pt-3 pb-2.5')
-            : cn(column, 'rounded-xl border bg-surface-elevee shadow-sm focus-within:border-foreground/30'),
-        )}
+        className="flex items-stretch gap-2"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -1953,324 +1655,22 @@ function Composer({
             box.current?.focus()
           }}
         />
-        {attached}
-        <div>
+        <div className="bureau-saisie flex min-w-0 flex-1 flex-col">
+          {attached}
           {field}
         </div>
-        {scene ? (
-          // Under the words: the keys on the left, small; send (or stop) on the right, a real button.
-          <div className="mt-1.5 flex items-center gap-3">
-            <Button variant="ghost" size="icon-sm" className="-ml-1.5 size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
-              <Paperclip className="size-3.5" />
-            </Button>
-            {<span className="font-display text-micro tracking-tight text-muted-foreground/70">{t('chatView.keys')}</span>}
-            <span className="flex-1" />
-            {cut && !ready ? (
-              <button type="button" onClick={go} className="flex h-8 items-center gap-1.5 bg-foreground px-3 text-ui font-medium text-background hover:opacity-90">
-                <Play className="size-3" />
-                {t('ticketStory.v2.resume')}
-                <span className="font-mono text-micro opacity-60">↵</span>
-              </button>
-            ) : busy && !ready ? (
-              <button type="button" className={cn(SEND_BUTTON)} title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-                <Stop className="size-3" />
-              </button>
-            ) : (
-              <button type="button" className={cn(SEND_BUTTON, 'disabled:opacity-60')} title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
-                <ArrowUp className="size-4" />
-              </button>
-            )}
-          </div>
+        {busy && !ready ? (
+          <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px]" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
+            <Og name="cross" />
+            {t('chatView.stop')}
+          </Button>
         ) : (
-          <div className="flex items-center gap-1 px-2 pb-2">
-            <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
-              <Paperclip className="size-3.5" />
-            </Button>
-            {onToTerminal && (
-              <Button variant="ghost" size="sm" className="h-7 gap-1.5 px-2 text-note text-muted-foreground" onClick={onToTerminal}>
-                <SquareTerminal className="size-3.5" />
-                {t('chatView.toTerminal')}
-              </Button>
-            )}
-            <span className="flex-1" />
-            {busy && !ready ? (
-              <Button size="icon" variant="outline" className="size-7" title={`${t('chatView.stop')} (Esc)`} onClick={onStop}>
-                <Stop className="size-3" />
-              </Button>
-            ) : (
-              <Button size="icon" className="size-7" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
-                <ArrowUp className="size-3.5" />
-              </Button>
-            )}
-          </div>
+          <Button variant="gel" className="h-auto w-[88px] shrink-0 flex-col gap-0.5 text-[12px] font-semibold" title={`${t('chatView.send')} (↵)`} disabled={!ready} onClick={go}>
+            <Og name="mail-send" />
+            {t('chatView.send')}
+          </Button>
         )}
       </div>
-    </div>
-  )
-}
-
-// ── The scene ──────────────────────────────────────────────────────────────
-
-/**
- * A discussion as a scene (Theo, 2026-10-16: « le chat qui s'affiche en très gros comme si on avait
- * une discussion »), on black (« un fond noir avec du texte qui défile et une forme organique en fond,
- * dans la pénombre »), on white in the light theme: behind, a shape in the half-dark that stirs while Jarvis
- * works (Shade.tsx); the words scroll up and fade into the dark at the top. In front, what is said:
- * Jarvis's words in this turn large, word by word as they come — a fade and a slight rise, their size
- * never changing; yours smaller, on the right; what was said before, just the same — a message never
- * changes once said. What Jarvis does
- * folds into one line under what it said, opened in place (a panel for it was tried: removed). When
- * Jarvis asks you something, the words slide left and a window opens on the right to answer in — the
- * one moment you act (Theo, 2026-10-16) —; answered, it closes and the words come back to the centre.
- */
-function Scene({
-  s,
-  known,
-  ask,
-  folder,
-  ctx,
-  busySince,
-  scroll,
-  composer,
-  kept,
-}: {
-  s: ChatState
-  known: Set<string>
-  ask: Ask | null
-  folder: string
-  ctx: Ctx
-  busySince: number | null
-  scroll: { ref: React.RefObject<HTMLDivElement | null>; onScroll: (e: React.UIEvent<HTMLDivElement>) => void; onWheel: (e: React.WheelEvent) => void }
-  composer: React.ReactNode
-  kept: Ask[]
-}): React.JSX.Element {
-  const cut = useContext(SessionCut)
-  // 15 px, not 16 (Theo, 2026-10-21: « les textes sont trop gros »): with air between the lines and a short measure,
-  // a reading text's size.
-  const size = 15
-  // The turn being lived: from your last message on. Before it, what was said.
-  const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
-  const before = lastYou > 0 ? s.items.slice(0, lastYou) : []
-  const you = lastYou >= 0 ? (s.items[lastYou] as Extract<ChatItem, { kind: 'you' }>) : null
-  // Your last message, kept in sight at the top once the feed has scrolled past it (Theo, 2026-10-20: « fixe en
-  // haut l'aperçu de mon dernier message quand il n'est plus visible »): what I'm answering stays in mind.
-  const youRef = useRef<HTMLDivElement>(null)
-  const [youAbove, setYouAbove] = useState(false)
-  useEffect(() => {
-    const el = youRef.current
-    const root = scroll.ref.current
-    if (!el || !root) return setYouAbove(false)
-    const seen = new IntersectionObserver(([e]) => setYouAbove(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), { root })
-    seen.observe(el)
-    return () => seen.disconnect()
-  }, [you?.id])
-  const turn = s.items.slice(lastYou + 1)
-  // The question stays in its window while the window closes.
-
-  // Jarvis's messages in this turn, by rank: the one being written and the message it becomes share
-  // the rank, so the same words stay on screen. Written before your eyes, a message keeps arriving
-  // word by word to its end — even once it has landed; one that lands whole comes word after word.
-  const rankOf = new Map(turn.filter((x) => x.kind === 'ai').map((x, k) => [x.id, k]))
-  const keyOf = (rank: number): string => `said:${you?.id ?? ''}:${rank}`
-  const streamed = useRef(new Set<string>())
-  const writing = s.streaming ? keyOf(rankOf.size) : null
-  if (writing) streamed.current.add(writing)
-  // One column (Theo, 2026-10-17): Jarvis's words on its whole width after their mark, yours in their
-  // block at its right.
-  // Each of Jarvis's messages starts with a small square in the margin: a mark to find where one
-  // begins (Theo, 2026-10-17: « des points de repère »).
-  const mark = <span aria-hidden className={cn('absolute size-[6px] bg-foreground/55', 'top-[9px] -left-5')} />
-  // Each of my messages can be copied, on hover, under it (Theo, 2026-10-21: « copier le message de l'IA »).
-  const big = (text: string, key: string, fresh: boolean, at?: string): React.JSX.Element => (
-    <div key={key} className="group/msg relative min-w-0">
-      {mark}
-      <Words text={text} size={size} reveal={streamed.current.has(key) ? 'stream' : fresh ? 'stagger' : 'none'} ctx={ctx} />
-      <MessageActions text={text} at={at} />
-    </div>
-  )
-  const said = (item: Extract<ChatItem, { kind: 'ai' }>, size: number): React.JSX.Element => {
-    const rank = rankOf.get(item.id)
-    return rank === undefined ? (
-      <div key={item.id} className="group/msg relative min-w-0">
-        {mark}
-        <Words text={item.text} size={size} reveal="none" ctx={ctx} />
-        <MessageActions text={item.text} at={item.at} />
-      </div>
-    ) : (
-      big(item.text, keyOf(rank), !known.has(item.id), item.at)
-    )
-  }
-  // A step's work under what it said: its tools and agents in one line opened in place, the rest as is.
-  const work = (b: Extract<Block, { kind: 'step' }>): React.JSX.Element[] => {
-    const folded = b.work.filter((w) => FOLDABLE.includes(w.kind))
-    return [
-      ...(folded.length > 0 ? [<WorkFold key={`work:${b.id}`} items={folded} ctx={ctx} />] : []),
-      ...b.work
-        .filter((w) => !FOLDABLE.includes(w.kind))
-        .flatMap((w) => (w.kind === 'question' ? asked(w) : [<Item key={w.id} item={w} ctx={ctx} />])),
-    ]
-  }
-  // A question answered: an exchange like the others — Jarvis's question on the left, your answer on
-  // the right — rather than a framed card. While it waits, it's at the end of the conversation.
-  const asked = (w: Extract<ChatItem, { kind: 'question' }>): React.JSX.Element[] =>
-    w.call.status === 'running'
-      ? []
-      : [
-          <AnsweredQuestion key={w.id} item={w} />,
-        ]
-  const blocks = (items: ChatItem[], size: number): React.JSX.Element[] =>
-    stepsOf(items).flatMap((b) =>
-      b.kind === 'step'
-        ? // A step holds together — what I said, then what I did, close under it —; the air goes between steps
-          // (Theo, 2026-10-20: « aère un peu les messages »). One with nothing to show takes no room: an empty
-          // child would double the air.
-          ((w) =>
-            !b.text && w.length === 0
-              ? []
-              : [
-                  <div key={`step:${b.id}`} className="flex min-w-0 flex-col gap-3">
-                    {b.text && said(b.text, size)}
-                    {w.length > 0 && <div className="flex min-w-0 flex-col gap-2">{w}</div>}
-                  </div>,
-                ])(work(b))
-        : b.item.kind === 'you'
-          ? [<You key={b.id} text={b.item.text} at={b.item.at} images={b.item.images} pending={b.item.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} />]
-          : b.item.kind === 'ai'
-            ? [said(b.item, size)]
-            : b.item.kind === 'question'
-              ? asked(b.item)
-              : [<Item key={b.id} item={b.item} ctx={ctx} />],
-    )
-
-  return (
-    <div className="relative flex h-full min-h-0 overflow-hidden text-foreground">
-      {/* Behind the words the terrain is a quarter of itself: it lives on their two sides. */}
-      <div
-        aria-hidden
-        className={cn('pointer-events-none absolute inset-y-0 left-1/2 w-full max-w-[1040px] -translate-x-1/2 bg-white/75 dark:bg-[color-mix(in_oklab,var(--surface-scene)_75%,transparent)]')}
-        style={{ maskImage: 'linear-gradient(to right, transparent, black 18%, black 82%, transparent)' }}
-      />
-      <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        {/* No fade at the top any more (Theo, 2026-10-16): the words scroll up plainly. */}
-        <div ref={scroll.ref} onScroll={scroll.onScroll} onWheel={scroll.onWheel} className="@container/feed min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]">
-          {you && youAbove && (
-            // Pinned to the top of the conversation, part of its frame — not a bubble that reads as one more message
-            // (Theo, 2026-10-21: « on a l'impression que c'est un message dans le feed »): the whole width, the panel's
-            // ground, a line and a fade under it; what you asked, and ↑ back to it.
-            <div className="sticky top-0 z-20 h-0">
-              <button
-                type="button"
-                onClick={() => youRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                title={t('chatView.toYourMessage')}
-                className="anim-arrive group/pin relative flex h-10 w-full items-center gap-3 border-b border-white/[0.06] bg-[var(--surface-panneau)] px-5 text-left after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-6 after:bg-gradient-to-b after:from-[var(--surface-panneau)] after:to-transparent"
-              >
-                <span className="shrink-0 text-note text-muted-foreground">{t('chatView.youAsked')}</span>
-                <span className="min-w-0 flex-1 truncate text-ui text-[var(--texte-lecture)]">{you.text || t('chatView.anImage')}</span>
-                <ArrowUp className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover/pin:text-foreground" />
-              </button>
-            </div>
-          )}
-          <div
-            className={cn(
-              'mx-auto flex min-h-full w-full max-w-[880px] flex-col',
-              'gap-10 px-10 pb-8',
-              s.items.length === 0 && !s.streaming ? 'justify-center' : 'justify-end pt-[30vh]',
-            )}
-          >
-            {/* Empty: Jarvis speaks first, to you, in the middle of the page (Theo: « c'est Jarvis qui
-                s'adresse au user, pas une consigne »). */}
-            {s.items.length === 0 && !s.streaming && (
-              <p className="font-display text-[26px] leading-tight tracking-tight text-muted-foreground">
-                {t('chatView.scene.greeting', { project: ctx.project.split('/').filter(Boolean).pop() ?? '' })}
-              </p>
-            )}
-            {/* What was said before keeps its look: a message never changes once said (Theo); only the
-                fade into the dark at the top gives depth. */}
-            {blocks(before, size)}
-            {you && (
-              <div ref={youRef} className="flex min-w-0 flex-col items-end">
-                <You key={you.id} text={you.text} at={you.at} images={you.images} pending={you.pending} onInterrupt={() => void window.atelier.chat.stop(ctx.chatKey)} fresh={!known.has(you.id)} />
-              </div>
-            )}
-            {[...blocks(turn, size), ...(writing ? [big(s.streaming, writing, true)] : [])]}
-            {cut && (
-              <div className="flex items-center gap-3 py-1 text-note text-muted-foreground">
-                <span className="h-px flex-1 bg-white/[0.08]" />
-                <span className="flex items-center gap-2">
-                  <StateIcon state="stopped" size={9} />
-                  {cut.line ?? t('chatView.cut')}
-                </span>
-                <span className="h-px flex-1 bg-white/[0.08]" />
-              </div>
-            )}
-            {/* A question that waits, right in the conversation, as in the setup (Theo, 2026-10-17:
-                « uniformiser les demandes dans le chat plutôt que d'ouvrir une section à droite »). */}
-            {[...(ask ? [ask] : []), ...kept].map((a) => (
-              // Framed and lit in the colour of what waits on you: it stands apart from what was said.
-              <div key={a.qid} className="anim-arrive mt-2 flex flex-col gap-4 border border-etat-attention/30 bg-etat-attention-fond/40 px-5 py-4">
-                {/* I ask it myself (Theo, 2026-10-20: « qu'on ait l'impression que Jarvis nous pose des questions »): my
-                    words on its first line, its subject beside them. */}
-                <QuestionCard ask={a} folderId={folder} bare ownElsewhere voice={t('chatView.scene.asks')} />
-              </div>
-            ))}
-            {s.busy && !ask && !s.streaming && <Working since={busySince} />}
-          </div>
-        </div>
-        <div className="relative">{composer}</div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Your words in the scene: a square block of glass at the right of the same column (Theo, 2026-10-17,
- * after ChatGPT: « un décalage interne entre mon message et le sien, mais toujours sur la même
- * colonne ») — told apart from Jarvis's, which take the whole width, at a glance; no rounded bubble.
- */
-function You({
-  text,
-  at,
-  images = [],
-  fresh = false,
-  pending = false,
-  onInterrupt,
-}: {
-  text: string
-  /** when it was said (ISO) */
-  at?: string
-  images?: string[]
-  fresh?: boolean
-  /** sent while Jarvis works: not read yet */
-  pending?: boolean
-  onInterrupt?: () => void
-}): React.JSX.Element {
-  return (
-    <div className="group/msg flex max-w-[80%] flex-col items-end gap-1 self-end">
-      <div
-        className={cn(
-          // Your words as readable as mine (Theo, 2026-10-21): the same size and air; on its lighter ground the
-          // brighter text, so it keeps its contrast; a reading measure.
-          'flex max-w-[60ch] flex-col gap-2 border border-white/[0.06] bg-white/[0.07] whitespace-pre-wrap leading-[1.6] text-[var(--texte-fort)]',
-          'px-4 py-3 text-[length:var(--texte-conversation)]',
-          fresh && 'anim-arrive',
-          pending && 'border border-dashed border-border bg-transparent text-foreground/60',
-        )}
-      >
-        <Thumbnails images={images} />
-        {text && <p>{text}</p>}
-      </div>
-      {!pending && text && <MessageActions text={text} at={at} end />}
-      {/* The truth about it (Theo, 2026-10-19: « il ne semble pas être lu »): it waits, and how to say it now. */}
-      {pending && (
-        <span className="flex items-center gap-2 text-note text-muted-foreground">
-          {t('chatView.pending')}
-          {onInterrupt && (
-            <button type="button" onClick={onInterrupt} className="text-foreground/80 underline-offset-2 hover:text-foreground hover:underline">
-              {t('chatView.interruptToSay')}
-            </button>
-          )}
-        </span>
-      )}
     </div>
   )
 }
@@ -2286,112 +1686,3 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
     </div>
   )
 }
-
-/** A hast node, loosely: what the words plugin walks. */
-type Hast = { type: string; tagName?: string; value?: string; children?: Hast[]; properties?: Record<string, unknown> }
-
-/**
- * When each word of a text being written starts to appear, kept from its first render on: a chunk
- * streamed at once still arrives word by word, each one after the last, and a word already waiting
- * never has its turn moved by the next chunk. The text comes in uneven bursts: like a video player,
- * the words start a quarter second late, then flow at the pace the text actually arrives — a little
- * faster when they fall behind, slower when they catch up — so the flow doesn't stop and start.
- */
-type Plan = { delays: number[]; last: number; first: number }
-
-/** The buffer before the first word, and the pace's bounds, in ms per word. */
-const LEAD_MS = 250
-const PACE = { fastest: 10, slowest: 70 }
-/**
- * The most the words may lag behind the text that came: a long message that lands at once arrives in under a
- * second, never seconds of blank where only its code shows (Theo, 2026-10-21: « tu attends que le texte soit chargé »).
- */
-const MAX_BEHIND_MS = 700
-
-/**
- * Each word in its own span, numbered (`--i`), with its delay from the plan (`--d`, in ms): they can
- * then arrive one after another. Code is left whole.
- */
-const wordsPlugin = ({ plan }: { plan?: Plan } = {}) => (tree: Hast) => {
-  const now = performance.now()
-  let i = 0
-  // How many words came in, and since when: the pace they arrive at.
-  let total = 0
-  const count = (node: Hast): void => {
-    if (node.type === 'text') total += ((node.value ?? '').match(/\S+/g) ?? []).length
-    if (node.tagName !== 'pre' && node.tagName !== 'code') node.children?.forEach(count)
-  }
-  if (plan) {
-    count(tree)
-    if (!plan.first) plan.first = now
-  }
-  const shown = plan?.delays.length ?? 0
-  // Too early to tell (the first third of a second): a calm 30 ms per word.
-  const arriving = plan && total > 1 && now - plan.first > 300 ? (now - plan.first) / total : 30
-  // Behind by many words: a little faster, to stay a quarter second behind the text.
-  const behind = Math.max(0, plan ? plan.last - now : 0)
-  const pace = Math.min(PACE.slowest, Math.max(PACE.fastest, arriving * (behind > 2 * LEAD_MS ? 0.6 : 1)))
-  const delayOf = (k: number): number => {
-    if (!plan) return 0
-    if (plan.delays[k] === undefined) {
-      const start = Math.min(Math.max(now + (shown === 0 && k === 0 ? LEAD_MS : 0), plan.last + pace), now + MAX_BEHIND_MS)
-      plan.delays[k] = start - now
-      plan.last = start
-    }
-    return plan.delays[k]
-  }
-  const walk = (node: Hast): void => {
-    if (!node.children || node.tagName === 'pre' || node.tagName === 'code') return
-    node.children = node.children.flatMap((child): Hast[] => {
-      // Code in a sentence arrives with its words, as one of them — not before them, alone on a blank line.
-      if (child.type === 'element' && child.tagName === 'code') {
-        const classes = ([] as string[]).concat((child.properties?.className as string[] | undefined) ?? [])
-        child.properties = { ...child.properties, className: [...classes, 'mot'], style: `--i:${i};--d:${delayOf(i++)}ms` }
-        return [child]
-      }
-      if (child.type !== 'text') {
-        walk(child)
-        return [child]
-      }
-      return (child.value ?? '')
-        .split(/(\s+)/)
-        .filter(Boolean)
-        .map((part) =>
-          /^\s+$/.test(part) ? { type: 'text', value: part } : { type: 'element', tagName: 'span', properties: { className: ['mot'], style: `--i:${i};--d:${delayOf(i++)}ms` }, children: [{ type: 'text', value: part }] },
-        )
-    })
-  }
-  walk(tree)
-}
-
-/**
- * Jarvis's words in the scene, at a size: Markdown, each word fading in with a slight rise — one after
- * another for a message that lands whole (`stagger`), as they come for one being written (`stream`).
- */
-// Memoised: while I write, the thread redraws on every frame — every message already said was parsed again each
-// time, its Markdown and its words, and the longer the conversation, the more my writing jerked (Theo, 2026-10-21:
-// « l'anim du texte qui s'écrit commence à saccader »). Only the message whose words change is drawn again.
-export const Words = memo(function Words({ text, size, reveal, ctx }: { text: string; size: number; reveal: 'stagger' | 'stream' | 'none'; ctx: Ctx }): React.JSX.Element {
-  const plan = useRef<Plan>({ delays: [], last: 0, first: 0 })
-  return (
-    <div
-      className={cn(
-        // A reading text (Theo, 2026-10-21): about 68 characters a line — past 75 the eye loses the next line —,
-        // 1.65 between the lines, air between paragraphs; a grey under the interface's white, the bold brighter.
-        'prose min-w-0 max-w-[68ch] leading-[1.65] text-[var(--texte-lecture)] dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-p:my-[0.8em] prose-li:my-[0.25em] prose-ul:my-[0.8em] prose-ol:my-[0.8em] prose-headings:mt-[1.2em] prose-headings:mb-[0.4em] prose-headings:text-[1em] prose-headings:font-semibold prose-headings:text-[var(--texte-fort)] prose-strong:text-[var(--texte-fort)] prose-li:marker:text-muted-foreground prose-a:text-[var(--texte-fort)] prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-code:rounded-none prose-code:bg-white/[0.06] prose-code:px-1 prose-code:py-px prose-code:font-mono prose-code:text-[0.85em] prose-code:font-normal prose-code:text-[var(--texte-fort)] prose-code:before:content-none prose-code:after:content-none prose-strong:font-semibold',
-        reveal === 'stagger' && 'scene-stagger',
-        reveal === 'stream' && 'scene-stream',
-      )}
-      style={{ fontSize: size }}
-    >
-      <Markdown
-        remarkPlugins={[remarkGfm, [refsPlugin, { refs: ctx.refs ?? null }]]}
-        rehypePlugins={[[wordsPlugin, { plan: reveal === 'stream' ? plan.current : undefined }]]}
-        components={{ ...ctx.links, ...codeComponents }}
-        urlTransform={keepJarvisLinks}
-      >
-        {text}
-      </Markdown>
-    </div>
-  )
-}, (a, b) => a.text === b.text && a.size === b.size && a.reveal === b.reveal && a.ctx.links === b.ctx.links && a.ctx.refs === b.ctx.refs)

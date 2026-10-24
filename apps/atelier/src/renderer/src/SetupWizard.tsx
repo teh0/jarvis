@@ -17,7 +17,7 @@ import { Prose } from '@/components/design/prose'
 import { Og } from '@/components/bureau/og'
 import { MissionPicture } from '@/components/bureau/missionPicture'
 import { desktopSurface } from '@/components/bureau/windows'
-import ChatThread, { MessengerStyle, targetOf, verbOf } from './ChatThread'
+import ChatThread, { targetOf, verbOf } from './ChatThread'
 import { Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import StackLogo, { hasLogo } from './StackLogo'
 import { readable } from './LinkField'
@@ -471,8 +471,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     </button>
   )
   return (
-    <MessengerStyle.Provider value>
-      {session ? (
+    session ? (
         <Journey
           project={project}
           chatKey={session.key}
@@ -510,8 +509,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
             </div>
           )}
         </Installer>
-      )}
-    </MessengerStyle.Provider>
+      )
   )
 }
 

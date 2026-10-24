@@ -1,13 +1,4 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { Check, Monitor, Moon, Sun } from '@/components/design/icons'
-import { t } from '../../../shared/i18n'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -44,37 +35,3 @@ export function Theme({ children }: { children: React.ReactNode }): React.JSX.El
 }
 
 export const useTheme = (): { theme: Theme; persist: (t: Theme) => void } => useContext(ThemeContext)
-
-const ICONS: Record<Theme, React.JSX.Element> = {
-  light: <Sun />,
-  dark: <Moon />,
-  system: <Monitor />,
-}
-
-const LABELS: Record<Theme, string> = {
-  light: t('theme.light'),
-  dark: t('theme.dark'),
-  system: t('theme.system'),
-}
-
-export function ThemeToggle(): React.JSX.Element {
-  const { theme, persist } = useTheme()
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="size-7" aria-label={t('theme.change')}>
-          {ICONS[theme]}
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {(Object.keys(LABELS) as Theme[]).map((x) => (
-          <DropdownMenuItem key={x} onSelect={() => persist(x)}>
-            {ICONS[x]}
-            {LABELS[x]}
-            {theme === x && <Check className="ml-auto size-3.5 text-muted-foreground" aria-label={t('theme.chosen')} />}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}

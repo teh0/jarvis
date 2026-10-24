@@ -52,7 +52,7 @@ export function MissionExplorer({
   canBack: boolean
   canForward: boolean
   /** one of the mission's views, drawn by its host (the dashboard's) */
-  view: (a: Activity) => React.ReactNode
+  view: (a: Exclude<Activity, 'tickets'>) => React.ReactNode
 }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
   const ticket = place.kind === 'ticket' ? m.tickets.find((x) => x.id === place.id) : undefined

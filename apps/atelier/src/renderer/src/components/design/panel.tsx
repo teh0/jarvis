@@ -103,9 +103,6 @@ function Steps({ steps }: { steps: Step[] }): React.JSX.Element {
   )
 }
 
-/** A panel's body: the same margins and reading text everywhere. */
-export const PANEL_BODY = 'px-4 py-4 text-[13.5px] leading-[1.6] text-[var(--texte-lecture)]'
-
 /** A row's state, as a list shows it: the bureau's jewel — ✓ done, ▶ at work, ! waits, × failed, hollow to do. */
 export function RowCell({ state, className }: { state: 'done' | 'active' | 'attention' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
   const name = state === 'done' ? 'done' : state === 'active' ? 'active' : state === 'attention' ? 'waitingOnYou' : state === 'danger' ? 'error' : 'todo'

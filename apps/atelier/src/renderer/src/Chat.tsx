@@ -8,12 +8,11 @@ import ChatThread from './ChatThread'
 import { desktopSurface } from '@/components/bureau/windows'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { useGroupRef } from 'react-resizable-panels'
-import { MissionDashboard, type Ctx } from './MissionDashboard'
-import type { TrailEvent } from '../../shared/trail'
+import { MissionDashboard } from './MissionDashboard'
 import { claimTickets } from './ticketClaims'
 import { useChat } from './useChat'
 import { useTrail } from './LiveTrail'
-import { JarvisBand, MissionBand, type Activity } from '@/components/bureau/missionBand'
+import { JarvisBand, MissionBand } from '@/components/bureau/missionBand'
 import { MissionExplorer, type Place } from './MissionExplorer'
 import { Og } from '@/components/bureau/og'
 
@@ -244,7 +243,7 @@ export default function Chat({
                   canBack={history.i > 0}
                   canForward={history.i < history.stack.length - 1}
                   view={(a) => (
-                    <MissionMain only={a} area={a === 'feed' || a === 'files' ? 'bottom' : 'centre'} mission={mission} chatKey={d.key} project={project.path} asking={!!pendingAsk} opened={place.kind === 'ticket' ? place.id : null} onOpenTicket={openTicketHere} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                    <MissionDashboard view={a} mission={mission} asking={!!pendingAsk} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
                   )}
                 />
               </div>
@@ -259,37 +258,6 @@ export default function Chat({
   )
 }
 
-
-/** The mission's dashboard, with whether its brain's turn runs right now (its conversation's state). */
-function MissionMain({
-  mission,
-  chatKey,
-  project,
-  ctx,
-  asking,
-  opened,
-  onOpenTicket,
-  agentFocus,
-  events,
-  area = 'centre',
-  only,
-}: {
-  mission: MissionView
-  chatKey: string
-  project: string
-  ctx: Ctx
-  asking: boolean
-  opened: string | null
-  onOpenTicket: (id: string) => void
-  agentFocus: { id: string; n: number } | null
-  events: TrailEvent[]
-  area?: 'centre' | 'bottom'
-  only?: Activity
-}): React.JSX.Element {
-  const { s } = useChat(chatKey, project)
-  const working = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
-  return <MissionDashboard mission={mission} working={working} asking={asking} ctx={ctx} opened={opened} onOpenTicket={onOpenTicket} agentFocus={agentFocus} events={events} area={area} only={only} />
-}
 
 /**
  * The conversation's head in a mission's window (docs/design/recherche-hierarchie-mission.md: « aucune zone sans nom »):

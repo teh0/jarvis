@@ -30,19 +30,6 @@ export async function loadFigmaAccounts(): Promise<FigmaAccount[]> {
   }
 }
 
-/** A project's Figma files, read again when `reloadKey` changes. */
-export function useFigmaFiles(project: string, reloadKey = 0): FigmaFile[] {
-  const [l, setL] = useState<FigmaFile[]>([])
-  useEffect(() => {
-    let alive = true
-    void loadFigmaFiles(project).then((r) => alive && setL(r))
-    return () => {
-      alive = false
-    }
-  }, [project, reloadKey])
-  return l
-}
-
 /** The Figma accounts, read once per mount. */
 export function useFigmaAccounts(): FigmaAccount[] {
   const [l, setL] = useState<FigmaAccount[]>([])

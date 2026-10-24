@@ -1,5 +1,4 @@
 import * as icons from 'simple-icons'
-import { CATALOGUE } from '../../shared/mcp'
 
 /**
  * An MCP service's logo.
@@ -45,10 +44,4 @@ export default function ServiceMark({
       <path d={b.path} />
     </svg>
   )
-}
-
-/** The brand of an MCP server named by its key in `.mcp.json`. */
-export function brandOf(server: string): { icon?: string; tint?: string; name: string } {
-  const c = CATALOGUE.find((x) => x.id === server.toLowerCase())
-  return c ? { icon: c.icon, tint: c.tint, name: c.name } : { name: server }
 }

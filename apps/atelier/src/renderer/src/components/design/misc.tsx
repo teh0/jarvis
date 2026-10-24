@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy } from '@/components/design/icons'
 import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
-import { t } from '../../../../shared/i18n'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -96,47 +94,5 @@ export function Shortcut({
         </kbd>
       ))}
     </span>
-  )
-}
-
-/**
- * An identifier copied in one click — a branch, a hash, a path. The text stays
- * in mono; the copy icon only shows on hover, and « Copié » replaces the text
- * for a second to say it's done.
- */
-export function Copyable({
-  text,
-  children,
-  className,
-  title,
-}: {
-  text: string
-  children?: React.ReactNode
-  className?: string
-  title?: string
-}): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  return (
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation()
-        window.atelier.copyToClipboard(text)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1000)
-      }}
-      title={title ?? t('design.misc.copy', { text })}
-      className={cn(
-        'group/copie inline-flex min-w-0 items-center gap-1 rounded-none px-1 font-mono text-note text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50',
-        className,
-      )}
-    >
-      <span className="min-w-0 truncate">{copied ? t('design.misc.copied') : (children ?? text)}</span>
-      {copied ? (
-        <Check className="size-3 shrink-0" aria-hidden />
-      ) : (
-        <Copy className="size-3 shrink-0 opacity-0 group-hover/copie:opacity-100" aria-hidden />
-      )}
-    </button>
   )
 }

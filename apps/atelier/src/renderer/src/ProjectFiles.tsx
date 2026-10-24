@@ -151,46 +151,6 @@ export function Explorer({
   )
 }
 
-/**
- * The Fichiers tool (Theo, 2026-10-19: « un aperçu des fichiers dans mon projet »): the folder the
- * screen in front works in, as an IDE's project view — folded at first, a file read in place, back to
- * the tree by the arrow.
- */
-export function FilesTool({ cwd }: { cwd: string }): React.JSX.Element {
-  const [files, setFiles] = useState<FolderFile[]>([])
-  const [open, setOpen] = useState<string | null>(null)
-  useEffect(() => {
-    setOpen(null)
-    const read = (): void => void window.atelier.repoFiles(cwd).then(setFiles).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 4000)
-    return () => clearInterval(timer)
-  }, [cwd])
-  if (open)
-    return (
-      <div className="flex h-full min-h-0 flex-col">
-        <FileReader cwd={cwd} path={open} mark={files.find((f) => f.path === open)?.mark ?? ''} onBack={() => setOpen(null)} />
-      </div>
-    )
-  const changed = files.filter((f) => f.mark).length
-  return (
-    <Explorer
-      files={files}
-      title={cwd.split('/').pop() ?? cwd}
-      summary={
-        <>
-          <span className="font-mono text-muted-foreground tabular-nums">{t('setupView.filesCount', { count: files.length })}</span>
-          {changed > 0 && <span className="font-mono text-etat-attention-texte/80">{t('files.changed', { count: changed })}</span>}
-        </>
-      }
-      empty={t('setupView.emptyFolder')}
-      closed
-      open={open}
-      onOpen={setOpen}
-    />
-  )
-}
-
 const MARK_OF = { A: 'U', '?': 'U', M: 'M', D: 'D' } as const
 
 /**

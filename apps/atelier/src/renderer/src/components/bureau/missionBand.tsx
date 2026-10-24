@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { Og, type OgName } from './og'
+import { Og } from './og'
 import { Button } from '@/components/ui/button'
 import { MissionPicture, type Statut } from './missionPicture'
 import { MissionIcon } from './missionIcon'
@@ -70,73 +70,6 @@ export function MissionBand({
 
 /** What a mission's window can show beside its conversation: Messenger's activities (2009), one at a time. */
 export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
-export const ACTIVITY_ORDER: Activity[] = ['tickets', 'releases', 'note', 'feed', 'files']
-const ACTIVITIES: { id: Activity; icon: OgName }[] = [
-  { id: 'tickets', icon: 'ticket' },
-  { id: 'releases', icon: 'rocket' },
-  { id: 'note', icon: 'notebook' },
-  { id: 'feed', icon: 'terminal' },
-  { id: 'files', icon: 'document--pencil' },
-]
-
-/** What moves in each activity: an agent at work (green), a ticket waiting on you (amber). */
-function liveOf(m: MissionView): Partial<Record<Activity, 'actif' | 'attention'>> {
-  return {
-    feed: m.runs.some((r) => !r.ended_at) ? 'actif' : undefined,
-    tickets: m.tickets.some((x) => x.status === 'waiting') ? 'attention' : m.tickets.some((x) => x.status === 'running') ? 'actif' : undefined,
-  }
-}
-
-const Dot = ({ live }: { live?: 'actif' | 'attention' }): React.JSX.Element | null =>
-  live ? <i className={cn('size-1.5 shrink-0 rounded-full', live === 'attention' ? 'bg-[var(--bureau-attention)]' : 'animate-pulse bg-[var(--bureau-disponible)]')} /> : null
-
-/**
- * The conversation window's toolbar, under its scene (Messenger 2009): the mission's activities — its tickets, its
- * releases, its note, its feed, the files it writes —, each switched on or off by itself; those on stack beside the
- * conversation, together, as the mission's page showed them. None: the conversation alone.
- */
-export function MissionActivities({ mission: m, value, onToggle }: { mission: MissionView; value: Activity[]; onToggle: (a: Activity) => void }): React.JSX.Element {
-  const live = liveOf(m)
-  return (
-    <div className="bureau-outils flex h-8 shrink-0 items-center gap-0.5 px-1.5" role="toolbar" aria-label={t('bureau.activities')}>
-      {ACTIVITIES.map(({ id, icon }) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={value.includes(id)}
-          onClick={() => onToggle(id)}
-          className="bureau-outil relative flex h-6 items-center gap-1.5 px-2 text-[12px]"
-        >
-          <Og name={icon} />
-          {t(`bureau.activity.${id}`)}
-          <Dot live={live[id]} />
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/**
- * One activity in the stack beside the conversation: a group header as the messenger's (its name, what moves, a cross
- * to put it away), then its content.
- */
-export function ActivityPane({ activity, mission, onClose, children }: { activity: Activity; mission: MissionView; onClose: () => void; children: React.ReactNode }): React.JSX.Element {
-  const icon = ACTIVITIES.find((a) => a.id === activity)?.icon ?? 'ticket'
-  return (
-    <section className="flex h-full min-h-0 flex-col" aria-label={t(`bureau.activity.${activity}`)}>
-      <header className="bureau-groupe flex h-7 shrink-0 items-center gap-1.5 pr-1 pl-2.5">
-        <Og name={icon} />
-        <span className="text-[12px] font-semibold">{t(`bureau.activity.${activity}`)}</span>
-        <Dot live={liveOf(mission)[activity]} />
-        <span className="flex-1" />
-        <button type="button" onClick={onClose} className="bureau-outil grid size-5 place-items-center text-[12px] text-[var(--bureau-encre-douce)]" aria-label={t('bureau.close')} title={t('bureau.close')}>
-          ×
-        </button>
-      </header>
-      <div className="min-h-0 flex-1">{children}</div>
-    </section>
-  )
-}
 
 /**
  * A discussion's window top, as Messenger's scene for a contact (langage.md, « Le bureau »): Jarvis's picture, « Jarvis »

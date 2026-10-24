@@ -3,22 +3,16 @@ import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
-import { Columns2, FileText, Pencil, Rocket, GitBranch, ListChecks, ListTodo, Maximize2, Rows3, SquareTerminal, X } from '@/components/design/icons'
-import { TabPane, type MenuEntry, type ViewDef } from './Dock'
-import { activate, close as treeClose, join, open as treeOpen, openTabs, paneOf, panes, place, readTree, resize, single, split, type Node, type Pane, type View } from '../../shared/paneTree'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
+import type { Activity } from '@/components/bureau/missionBand'
 import { formatDuration, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
 import { StateIcon, StateLabel, type StateName } from '@/components/design/state'
-import { StepStrip } from './MissionMap'
 import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
 import MissionReleases from './MissionReleases'
-import { ChangeCard, MessengerStyle, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
-import { cardClass, glassClass } from '@/components/ui/card'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { ChangeCard, readableCommand, SubagentWork } from './ChatThread'
 import { Ident } from '@/components/design/misc'
 import { Og, type OgName } from '@/components/bureau/og'
 import { Button } from '@/components/ui/button'
@@ -28,273 +22,41 @@ import { TicketTypeLabel } from '@/components/design/type'
 export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void; /** an agent's work, live in the Flux */ showAgent?: (run: string) => void; /** words sent to the brain, as if typed */ say?: (text: string) => void }
 
 /**
- * A mission's page (Theo, 2026-10-22: « un vrai dashboard de mission »): where it stands, at a glance —
- * its tickets in columns as a board, each with its steps and the agent at work on it; its internal note
- * (the decisions and what the tickets taught), written out as its brain updates it. The conversation
- * is beside, in the tool area: smaller, and free.
- */
-/**
- * The mission in the page's top bar (Theo, 2026-10-22: « tu n'exploites plus le header du haut »): its
- * number and status, its tickets shipped as a gauge, and where it works — the folder and its branch,
- * with what waits uncommitted.
- */
-export function MissionBar({ mission: m, cwd }: { mission: MissionView; cwd: string }): React.JSX.Element {
-  const [where, setWhere] = useState<{ branch: string; uncommitted: number; ahead: number } | null>(null)
-  useEffect(() => {
-    if (!cwd) return
-    const read = (): void => void window.atelier.mission.where(cwd).then(setWhere).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 4000)
-    return () => clearInterval(timer)
-  }, [cwd])
-  const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  const shipped = kept.filter((x) => x.status === 'shipped').length
-  return (
-    <span className="flex min-w-0 items-center gap-4 pl-2 font-mono text-note text-muted-foreground">
-      <span className="shrink-0">{t(`mission.status.${m.status}`)}</span>
-      {kept.length > 0 && (
-        <span className="flex shrink-0 items-center gap-2">
-          <span className="flex gap-[2px]">
-            {kept.map((x) => (
-              <span key={x.id} className={cn('h-[6px] w-4', x.status === 'shipped' ? 'bg-foreground/70' : x.status === 'waiting' ? 'bg-etat-attention' : x.status === 'running' ? 'bg-etat-actif' : 'bg-white/[0.12]')} />
-            ))}
-          </span>
-          <span className="tabular-nums">{t('mission.shipped', { n: shipped, total: kept.length })}</span>
-        </span>
-      )}
-      {where && (
-        <span className="flex min-w-0 items-center gap-1.5" title={cwd}>
-          <GitBranch className="size-3 shrink-0" />
-          <span className="truncate">{where.branch}</span>
-          <span className="shrink-0 text-muted-foreground/70">· {cwd.split('/').filter(Boolean).at(-1)}</span>
-          {where.uncommitted > 0 && <span className="shrink-0 text-muted-foreground/70">· {t('mission.uncommitted', { n: where.uncommitted })}</span>}
-        </span>
-      )}
-    </span>
-  )
-}
-
-/** The mission's centre views: every one can be arranged, none closed for good. */
-/** The centre's views, and the bottom panel's — the feed and the files written, as an IDE's terminal under everything. */
-const CENTRE_VIEWS = ['tickets', 'note', 'releases']
-const BOTTOM_VIEWS = ['feed', 'files']
-
-/**
- * The mission's centre as an editor's tabs (Theo, 2026-10-22: « des onglets au centre, comme WebStorm »,
- * « composer l'affichage en splitant en haut, en bas, à droite, à gauche »): « Tickets » and « En direct »
- * always there, each ticket opened in a tab of its own; one pane, or two side by side or one above the
- * other — a tab dragged to an edge, or its menu. The ticket page's own tab panes (Dock.tsx, layout.ts).
- * Each view opens on one line that says what it is for, for whoever discovers it.
+ * One of a mission's views, beside its conversation in its window (MissionExplorer): its releases, its internal note
+ * (the decisions and what the tickets taught), the feed of its agents at work, the files they write.
  */
 export function MissionDashboard({
   mission: m,
-  working: _working,
+  view,
   asking = false,
   ctx,
-  opened = null,
-  onOpenTicket,
   agentFocus = null,
   events = [],
-  area = 'centre',
-  only,
 }: {
   mission: MissionView
-  working: boolean
+  view: Exclude<Activity, 'tickets'>
   asking?: boolean
   ctx: Ctx
-  /** the ticket shown in the side panel */
-  opened?: string | null
-  /** a ticket opens beside, in the side panel (Theo, 2026-10-22: « comme sur Notion ») */
-  onOpenTicket: (id: string) => void
   /** an agent asked for from the conversation: « En direct » comes forward on it */
   agentFocus?: { id: string; n: number } | null
   /** the hooks' trail of the mission's conversation: its live feed */
   events?: TrailEvent[]
-  /** the centre (the board, the note) or the bottom panel (the feed, the files written) */
-  area?: 'centre' | 'bottom'
-  /** one view alone, without tabs: the pane beside a desktop window's conversation */
-  only?: View
 }): React.JSX.Element {
-  const now = useNow(m.runs.some((r) => !r.ended_at))
-  const bottom = area === 'bottom'
-  const VIEWS = bottom ? BOTTOM_VIEWS : CENTRE_VIEWS
-  const key = bottom ? `atelier.missionBottom.${m.id}` : `atelier.missionTree.${m.id}`
-  // By default the board on the left, the note on the right; under them the feed alone: the rest is the person's
-  // to arrange — any pane splits again, right or below (paneTree.ts).
-  const fallback = (): Node => (bottom ? single(['feed']) : { split: { axis: 'horizontal', size: 68, a: single(['tickets']), b: single(['note']) } })
-  // The tickets as a board or a list, remembered per mission.
-  // Alone beside a conversation, its own choice: the pane is narrow.
-  const shapeKey = only ? `jarvis.bureau.missionShape.${m.id}` : `atelier.missionShape.${m.id}`
-  const [shape, setShape] = useState<'board' | 'list'>(() => {
-    try {
-      const kept = localStorage.getItem(shapeKey)
-      // Alone beside a conversation, the pane is narrow: a list, unless the board was chosen.
-      return kept ? (kept === 'list' ? 'list' : 'board') : only ? 'list' : 'board'
-    } catch {
-      return only ? 'list' : 'board'
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem(shapeKey, shape)
-    } catch {
-      /* not remembered */
-    }
-  }, [shape, shapeKey])
-  const [d, setD] = useState<Node>(() => {
-    try {
-      return readTree(localStorage.getItem(key), VIEWS, fallback, bottom ? ['files'] : [])
-    } catch {
-      return fallback()
-    }
-  })
-  useEffect(() => {
-    try {
-      localStorage.setItem(key, JSON.stringify(d))
-    } catch {
-      /* not remembered */
-    }
-  }, [d, key])
-  const [focus, setFocus] = useState<string>(() => panes(d)[0].id)
-  const [dragging, setDragging] = useState(false)
-  useEffect(() => {
-    if (agentFocus && bottom) setD((x) => treeOpen(x, 'feed'))
-  }, [agentFocus?.n])
-  const ticketOf = (v: View): TicketRow | undefined => (v.startsWith('ticket:') ? m.tickets.find((x) => x.id === v.slice(7)) : undefined)
-  const def = (v: View): ViewDef => {
-    const x = ticketOf(v)
-    if (x) return { id: v, name: `${shortId(ctx.projectName, x.number)} ${x.title}`, Icon: FileText, category: 'document' }
-    if (v === 'note') return { id: v, name: t('mission.note'), Icon: ListChecks, category: 'document' }
-    if (v === 'feed') return { id: v, name: t('mission.feed'), Icon: SquareTerminal, category: 'tool', notice: m.runs.some((r) => !r.ended_at) ? 'active' : undefined }
-    if (v === 'files') return { id: v, name: t('mission.files'), Icon: Pencil, category: 'tool' }
-    if (v === 'releases') return { id: v, name: t('mission.releasesTab'), Icon: Rocket, category: 'tool' }
-    return { id: v, name: t('mission.tab.tickets'), Icon: ListTodo, category: 'tool' }
-  }
-  const all: ViewDef[] = VIEWS.map(def)
-  const content = (v: View): React.ReactNode => {
-    if (v === 'tickets')
-      return (
-        <div className="flex h-full min-h-0 flex-col">
-          {/* Beside a conversation, a list alone: a board doesn't fit a pane. */}
-          <div className={cn('flex shrink-0 items-center justify-end px-3 pt-2 pb-2', only && 'hidden')}>
-            {/* As a board or as a list (Theo, 2026-10-22: « un toggle pour afficher la vue board ou liste »), kept per mission. */}
-            <ToggleGroup type="single" value={shape} onValueChange={(v) => v && setShape(v as 'board' | 'list')} variant="outline" size="sm" className="shrink-0 rounded-none">
-              <ToggleGroupItem value="board" aria-label={t('mission.shapeBoard')} title={t('mission.shapeBoard')} className="rounded-none text-muted-foreground data-[state=on]:bg-[var(--bureau-selection)] data-[state=on]:text-foreground">
-                <Columns2 className="size-3.5" />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="list" aria-label={t('mission.shapeList')} title={t('mission.shapeList')} className="rounded-none text-muted-foreground data-[state=on]:bg-[var(--bureau-selection)] data-[state=on]:text-foreground">
-                <Rows3 className="size-3.5" />
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          {shape === 'list' ? (
-            <div className={cn('min-h-0 flex-1 overflow-auto', !only && 'px-3 pb-3')}>
-              <div className={cn('flex flex-col', !only && cn('border border-[#c3d8ee]', glassClass))}>
-                {m.tickets.map((x) => (
-                  <TicketLine key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} compact={!!only} />
-                ))}
-              </div>
-            </div>
-          ) : (
-          <>
-          {/* The board's own columns (Tickets.tsx): full height, each on its glass, its state and its count on
-              top — the columns read as columns (Theo, 2026-10-22: « reprends ce composant de board »). */}
-          <div className="min-h-0 flex-1 overflow-auto px-3 pb-3">
-            <div className="flex min-h-full w-max gap-2">
-              {COLUMNS.map((c) => {
-                const cards = m.tickets.filter(c.has)
-                return (
-                  <section key={c.id} className={cn('flex w-[280px] shrink-0 flex-col border border-[#c3d8ee]', glassClass)}>
-                    <div className="flex h-8 shrink-0 items-center gap-2 px-2.5">
-                      <StateLabel state={c.state} label={t(`mission.column.${c.id}`)} large ink />
-                      <span className="font-mono text-note text-muted-foreground">{cards.length}</span>
-                    </div>
-                    <div className="flex flex-col gap-1.5 px-1.5 pb-1.5">
-                      {cards.map((x) => (
-                        <Card key={x.id} ticket={x} runs={m.runs.filter((r) => r.ticket === x.id)} now={now} ctx={ctx} onOpen={() => onOpenTicket(x.id)} open={opened === x.id} />
-                      ))}
-                    </div>
-                  </section>
-                )
-              })}
-            </div>
-          </div>
-          </>
-          )}
-        </div>
-      )
-    if (v === 'note') return <div className="h-full overflow-y-auto"><NoteTimeline mission={m} /></div>
-    if (v === 'releases') return <div className="h-full overflow-y-auto"><MissionReleases mission={m} ctx={ctx} asking={asking} /></div>
-    if (v === 'feed') return <AgentsLive mission={m} ctx={ctx} events={events} focus={agentFocus} />
-    if (v === 'files') return <div className="flex h-full min-h-0 flex-col"><div className="min-h-0 flex-1"><LiveFiles mission={m} events={events} cwd={ctx.cwd} /></div></div>
-    return null
-  }
-  const menu = (v: View): MenuEntry[][] => {
-    const here = paneOf(d, v)
-    return [
-      [
-        { key: 'right', name: t('mission.splitRight'), Icon: Columns2, run: () => here && setD((x) => split(x, v, here.id, 'right')) },
-        { key: 'bottom', name: t('mission.splitBottom'), Icon: Rows3, run: () => here && setD((x) => split(x, v, here.id, 'bottom')) },
-      ],
-      ...(panes(d).length > 1 ? [[{ key: 'join', name: t('mission.join'), Icon: ListTodo, run: () => setD((x) => join(x, v)) }]] : []),
-    ]
-  }
-  const many = panes(d).length > 1
-  const pane = (p: Pane): React.JSX.Element => (
-    <TabPane
-      pane={p}
-      focus={focus === p.id}
-      isSplit={many}
-      defs={def}
-      allViews={all}
-      openViews={new Set(openTabs(d))}
-      closable={(v) => v.startsWith('ticket:')}
-      dragging={dragging}
-      setDragging={setDragging}
-      activate={(v) => {
-        setFocus(p.id)
-        setD((x) => activate(x, p.id, v))
-      }}
-      open={(v) => setD((x) => treeOpen(x, v, p.id))}
-      close={(v) => setD((x) => treeClose(x, v))}
-      place={(v, k) => setD((x) => place(x, v, p.id, k))}
-      split={(v, side) => setD((x) => split(x, v, p.id, side))}
-      toggleSplit={() => setD((x) => (panes(x).length > 1 ? join(x) : split(x, p.active, p.id, 'right')))}
-      reset={() => setD(fallback())}
-      menu={menu}
-      content={content}
-      splitsVertically
-    />
-  )
-  // A split, drawn as two resizable halves; each half a pane or a split again.
-  const draw = (n: Node): React.JSX.Element => {
-    if ('pane' in n) return pane(n.pane)
-    const first = panes(n.split.a)[0].id
-    return (
-      <ResizablePanelGroup
-        key={`${n.split.axis}:${first}`}
-        orientation={n.split.axis}
-        className="h-full"
-        onLayoutChanged={(l) => {
-          const size = Object.values(l)[0]
-          if (typeof size === 'number' && Math.abs(size - n.split.size) > 0.5) setD((x) => resize(x, first, size))
-        }}
-      >
-        <ResizablePanel defaultSize={String(n.split.size)} minSize="15" className="min-h-0 min-w-0 overflow-hidden">
-          {draw(n.split.a)}
-        </ResizablePanel>
-        <ResizableHandle />
-        <ResizablePanel defaultSize={String(100 - n.split.size)} minSize="15" className="min-h-0 min-w-0 overflow-hidden">
-          {draw(n.split.b)}
-        </ResizablePanel>
-      </ResizablePanelGroup>
-    )
-  }
-  if (only) return <div className="h-full min-h-0">{content(only)}</div>
-  // The panes on their own surfaces: the living terrain they once let through is gone (langage.md, « Le bureau »).
   return (
     <div className="h-full min-h-0">
-      {draw(d)}
+      {view === 'note' ? (
+        <div className="h-full overflow-y-auto">
+          <NoteTimeline mission={m} />
+        </div>
+      ) : view === 'releases' ? (
+        <div className="h-full overflow-y-auto">
+          <MissionReleases mission={m} ctx={ctx} asking={asking} />
+        </div>
+      ) : view === 'feed' ? (
+        <AgentsLive mission={m} ctx={ctx} events={events} focus={agentFocus} />
+      ) : (
+        <LiveFiles mission={m} events={events} cwd={ctx.cwd} />
+      )}
     </div>
   )
 }
@@ -302,87 +64,9 @@ export function MissionDashboard({
 export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
 
 /**
- * A ticket opened from the board, in a window that slides in from the right over the page — Notion's
- * peek (Theo, 2026-10-22: « vraiment une fenêtre qui arrive de la droite comme Notion ») —, its own tabs
- * inside: the ticket (where it stands, the agent at work live, its steps, its text), its plan, its test
- * scenario, its release. Esc or the cross close it; the arrows widen it.
- */
-export function TicketPeek({ mission: m, ticketId, ctx, onClose }: { mission: MissionView; ticketId: string | null; ctx: Ctx; onClose: () => void }): React.JSX.Element | null {
-  const now = useNow(m.runs.some((r) => !r.ended_at))
-  const [tab, setTab] = useState<PeekTab>('ticket')
-  const [wide, setWide] = useState(false)
-  // The last ticket shown stays while the window slides away: it leaves as smoothly as it came.
-  const [shownId, setShownId] = useState<string | null>(ticketId)
-  useEffect(() => {
-    if (ticketId) setShownId(ticketId)
-  }, [ticketId])
-  const open = ticketId !== null
-  const x = shownId ? m.tickets.find((y) => y.id === shownId) : undefined
-  // Mounted off-screen first, then slid in on the next frame: the way in is animated too.
-  const [entered, setEntered] = useState(false)
-  useEffect(() => {
-    if (!open || !x) return setEntered(false)
-    let second = 0
-    const first = requestAnimationFrame(() => (second = requestAnimationFrame(() => setEntered(true))))
-    return () => {
-      cancelAnimationFrame(first)
-      cancelAnimationFrame(second)
-    }
-  }, [open, !!x])
-  useEffect(() => setTab('ticket'), [ticketId])
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose()
-    }
-    // A click outside closes it, as in Notion — but a click on another ticket's card opens that one instead.
-    const onDown = (e: PointerEvent): void => {
-      const target = e.target as Element | null
-      if (!target || box.current?.contains(target) || target.closest('[data-ticket-card],[role=menu],[role=dialog]:not([data-peek])')) return
-      onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    window.addEventListener('pointerdown', onDown, true)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      window.removeEventListener('pointerdown', onDown, true)
-    }
-  }, [open, onClose])
-  if (!x) return null
-  return (
-    <div
-      ref={box}
-      role="dialog"
-      data-peek
-      aria-label={x.title}
-      aria-hidden={!open}
-      onTransitionEnd={() => !open && setShownId(null)}
-      className={cn(
-        // One transform that slides, on the compositor: no layout redone while it moves, nothing that jerks.
-        'fixed top-11 right-0 bottom-0 z-40 flex flex-col border-l border-[#9fbbd9] bg-surface-panneau shadow-[-8px_0_24px_rgb(30_70_130/0.25)] will-change-transform motion-safe:transition-transform motion-safe:duration-[220ms] motion-safe:ease-out',
-        open && entered ? 'translate-x-0' : 'pointer-events-none translate-x-full',
-        wide ? 'w-[min(1100px,calc(100vw-80px))]' : 'w-[min(720px,calc(100vw-80px))]',
-      )}
-    >
-      <TicketSheet mission={m} ticket={x} ctx={ctx} now={now} tab={tab} onTab={setTab} tools={
-        <>
-          <button type="button" onClick={() => setWide((w) => !w)} title={wide ? t('toolArea.narrow') : t('toolArea.widen')} className="bureau-outil grid size-6 place-items-center">
-            <Maximize2 className="size-3.5" />
-          </button>
-          <button type="button" onClick={onClose} title={t('toolArea.close')} className="bureau-outil grid size-6 place-items-center">
-            <X className="size-3.5" />
-          </button>
-        </>
-      } />
-    </div>
-  )
-}
-
-/**
  * A ticket as a property sheet of the time (langage.md, « Le bureau »): on top its number, its kind, its title and
  * its steps as a wizard's progress; under it raised tabs — the ticket, its plan, its test, its release —, each a page.
- * In its own desktop window (TicketWindow), or slid over a screen outside the desktop (TicketPeek).
+ * In its own desktop window (TicketWindow), or in its mission's explorer (MissionExplorer).
  */
 export function TicketSheet({
   mission: m,
@@ -551,152 +235,6 @@ function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; r
 }
 
 /**
- * « Flux » (Theo, 2026-10-22: « voir en live l'historique de toutes les commandes faites par Jarvis et ses
- * sous-agents, un peu comme un live Twitch »): every command and every file changed, by the brain or an agent,
- * one line each as it lands, the newest at the bottom; the view follows unless you scrolled up to read.
- * From the hooks (main/trail.ts): facts, never what anyone says.
- */
-export function MissionFeed({
-  mission: m,
-  events,
-  cwd,
-  focus = null,
-  working = false,
-  asking = false,
-  ticket,
-}: {
-  /** one ticket's work only: its agents and theirs */
-  ticket?: string
-  mission: MissionView
-  events: TrailEvent[]
-  cwd: string
-  focus?: { id: string; n: number } | null
-  /** the brain's turn runs */
-  working?: boolean
-  /** a question of the mission waits on you */
-  asking?: boolean
-}): React.JSX.Element {
-  // Which agent the feed follows ('' for all): picked on its chips, or asked for from the conversation.
-  const [only, setOnly] = useState<string>(focus?.id ?? '')
-  useEffect(() => {
-    if (focus) setOnly(focus.id)
-  }, [focus?.n])
-  // An agent and the agents it started (an implementer and its builders).
-  const family = (id: string): Set<string> => {
-    const out = new Set([id])
-    for (let grew = true; grew; ) {
-      grew = false
-      for (const r of m.runs) if (r.parent && out.has(r.parent) && !out.has(r.id)) (out.add(r.id), (grew = true))
-    }
-    return out
-  }
-  const kept = only && only !== 'brain' ? family(only) : null
-  const ofTicket = ticket ? new Set(m.runs.filter((r) => !r.parent && r.ticket === ticket).flatMap((r) => [...family(r.id)])) : null
-  // A command arrives twice, at its start and at its end: its line is its last word.
-  const lines: TrailEvent[] = []
-  const byId = new Map<string, number>()
-  for (const e of events) {
-    if (e.session && e.session !== m.session) continue
-    if (e.kind === 'read') continue
-    if (only === 'brain' ? !!e.call : kept && !kept.has(e.call)) continue
-    if (ofTicket && !ofTicket.has(e.call)) continue
-    if (e.kind === 'command' && e.id) {
-      const k = byId.get(e.id)
-      if (k !== undefined) {
-        lines[k] = { ...lines[k], ...e, at: lines[k].at }
-        continue
-      }
-      byId.set(e.id, lines.length)
-    }
-    lines.push(e)
-  }
-  const who = (e: TrailEvent): string => (e.call ? m.runs.find((r) => r.id === e.call)?.agent || 'agent' : t('mission.brain'))
-  const box = useRef<HTMLDivElement>(null)
-  const pinned = useRef(true)
-  // The newest on top (Theo, 2026-10-22: « du plus récent au plus ancien »): it stays in view while you are at
-  // the top; scrolled down to read, what arrives doesn't move you.
-  useEffect(() => {
-    const el = box.current
-    if (el && pinned.current) el.scrollTop = 0
-  }, [lines.length, lines.at(-1)?.state])
-  const newestFirst = [...lines].reverse()
-  const [open, setOpen] = useState<string | null>(null)
-  const rel = (f: string): string => (cwd && f.startsWith(`${cwd}/`) ? f.slice(cwd.length + 1) : f.split('/').slice(-2).join('/'))
-  const top = m.runs.filter((r) => !r.parent && (!ticket || r.ticket === ticket))
-  return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* The agents, one chip each — those at work pulse —: a click follows one (« En direct » folded in here). */}
-      {(
-        // One line that scrolls sideways, never wraps (Theo, 2026-10-22: « du scroll plutôt qu'un retour à la ligne »);
-        // the files' toggle stays put on the right.
-        <div className="bureau-outils flex shrink-0 items-center gap-2 py-1 pr-2">
-          <div
-            className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto pl-1.5 [scrollbar-width:none]"
-            onWheel={(e) => {
-              // A mouse's wheel scrolls it too, not only a trackpad.
-              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY
-            }}
-          >
-          <Chip on={!only} onClick={() => setOnly('')} label={t('mission.feedAll')} />
-          {!ticket && <Chip on={only === 'brain'} onClick={() => setOnly('brain')} label={`${t('mission.brain')} · ${asking ? t('mission.brainAsks') : working ? t('mission.brainWorking') : t('mission.brainFree')}`} state={asking ? 'waitingOnYou' : working ? 'active' : 'pending'} />}
-          {top.map((r) => (
-            <Chip
-              key={r.id}
-              on={only === r.id}
-              onClick={() => setOnly(r.id)}
-              label={`${r.agent}${r.description ? ` · ${r.description}` : ''}`}
-              state={!r.ended_at ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'}
-            />
-          ))}
-          </div>
-        </div>
-      )}
-    <div
-      ref={box}
-      onScroll={(e) => {
-        const el = e.currentTarget
-        pinned.current = el.scrollTop < 40
-      }}
-      // A console of the time (langage.md, « Le bureau »): Cascadia Mono on a grey-black, never pure black.
-      className="bureau-console h-full overflow-y-auto px-3 py-2.5 font-mono text-[12px]"
-    >
-      {lines.length === 0 && (
-        <p className="flex flex-col gap-1.5">
-          <span>
-            <span className="text-[#8fd3ff]">{t('mission.feedPrompt')}</span>
-            <span className="bureau-curseur ml-1 inline-block h-[13px] w-[7px] translate-y-[2px] bg-[#cfd8e3]" />
-          </span>
-          <span className="font-sans text-[12px] text-[#8b97a5]">{t('mission.feedEmpty')}</span>
-        </p>
-      )}
-      {newestFirst.map((e, k) => {
-        const key = `${e.id ?? e.file}:${lines.length - 1 - k}`
-        const state: StateName = e.kind === 'edit' ? 'done' : e.state === 'running' ? 'active' : e.state === 'failed' ? 'error' : 'done'
-        return (
-          <div key={key} className="anim-arrive flex flex-col">
-            <button
-              type="button"
-              onClick={() => setOpen((o) => (o === key ? null : key))}
-              className="-mx-1 flex min-w-0 items-start gap-2 rounded-sm px-1 py-[3px] text-left hover:bg-white/[0.07]"
-            >
-              <span className="shrink-0 text-[#6f7c8a] tabular-nums">{new Date(e.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
-              <span className={cn('w-[84px] shrink-0 truncate', e.call ? 'text-[#8fd3ff]' : 'text-[#f2d77e]')}>{who(e)}</span>
-              <StateIcon state={state} size={10} muted={state === 'done'} className="mt-[3px] shrink-0" />
-              {/* One line each (Theo, 2026-10-22: « n'affiche pas une commande en entier ») — the whole of it on a click. */}
-              <span className={cn('min-w-0 flex-1 truncate', e.state === 'failed' ? 'text-[#ff9a8a]' : 'text-[#d6dde6]')}>
-                {e.kind === 'edit' ? `${t('mission.feedEdit')} ${rel(e.file)}` : e.description || readableCommand(e.command ?? '', cwd)}
-              </span>
-            </button>
-            {open === key && <FeedDetail event={e} cwd={cwd} />}
-          </div>
-        )
-      })}
-    </div>
-    </div>
-  )
-}
-
-/**
  * The mission's journal of agents (Theo, 2026-10-24: « qu'on comprenne qu'on a affaire à un journal qui recense le
  * travail des agents », « pas de cadre pour chaque agent », as the current Jarvis shows them): one line each, the
  * newest on top — when it started, its state, its role, its ticket, its task, how long, how it ended —; a click opens
@@ -779,23 +317,10 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
       </button>
       {open && (
         <div className="bureau-branche mb-1.5 ml-[71px] pr-3 pl-3">
-          {/* Its own words, not Jarvis's: outside Messenger's style; its hand-back is its last message, once. */}
-          <MessengerStyle.Provider value={false}>
-            <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
-          </MessengerStyle.Provider>
+          <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
         </div>
       )}
     </div>
-  )
-}
-
-/** An agent's chip at the top of the feed: its state, its name and task; the one followed lit. */
-function Chip({ on, onClick, label, state }: { on: boolean; onClick: () => void; label: string; state?: StateName }): React.JSX.Element {
-  return (
-    <button type="button" onClick={onClick} title={label} aria-pressed={on} className="bureau-outil flex h-6 max-w-[260px] shrink-0 items-center gap-1.5 px-2 text-[12px]">
-      {state && <StateIcon state={state} size={11} muted={state === 'done' || state === 'stopped'} />}
-      <span className="truncate">{label}</span>
-    </button>
   )
 }
 
@@ -923,173 +448,6 @@ function useLiveFiles(cwd: string): LiveFile[] {
   return files
 }
 
-function FeedDetail({ event: e, cwd }: { event: TrailEvent; cwd: string }): React.JSX.Element {
-  const short = (text: string): string => (cwd ? text.split(cwd).join('.') : text).replace(/\/(?:private\/)?tmp\/[^\s'"]+\/scratchpad\//g, '…/')
-  if (e.kind === 'edit') {
-    const lines = (e.hunks ?? []).flatMap((h) => h.lines)
-    const added = lines.filter((l) => l.startsWith('+')).length
-    const removed = lines.filter((l) => l.startsWith('-')).length
-    return (
-      <div className="mt-0.5 mb-2 overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
-        <div className="flex items-center gap-2 border-b border-white/[0.07] px-3 py-1.5 text-note">
-          <span className="min-w-0 flex-1 truncate text-foreground/85">{short(e.file)}</span>
-          <span className="text-[var(--diff-ajout-texte)]">+{added}</span>
-          <span className="text-[var(--diff-retrait-texte)]">−{removed}</span>
-        </div>
-        <div className="max-h-64 overflow-auto py-1 text-[11px] leading-[18px]">
-          {lines.slice(0, 200).map((l, i) => (
-            <div
-              key={i}
-              className={cn(
-                'px-3 whitespace-pre',
-                l.startsWith('+') ? 'bg-[var(--diff-ajout-fond)] text-[var(--diff-ajout-texte)]' : l.startsWith('-') ? 'bg-[var(--diff-retrait-fond)] text-[var(--diff-retrait-texte)]' : 'text-muted-foreground',
-              )}
-            >
-              {l || ' '}
-            </div>
-          ))}
-        </div>
-      </div>
-    )
-  }
-  const result = outcomeOf(e)
-  return (
-    <div className="mt-0.5 mb-2 overflow-hidden border border-white/[0.1] bg-black/45 font-mono">
-      <div className="flex items-start gap-3 border-b border-white/[0.07] px-3 py-1.5 text-note">
-        <span className="min-w-0 flex-1 break-all text-foreground/85">
-          <span className="text-muted-foreground/70">$ </span>
-          {short(e.command ?? '')}
-        </span>
-        <span className={cn('shrink-0 font-sans', result.tone === 'ko' ? 'text-etat-danger-texte' : result.tone === 'running' ? 'text-etat-actif-texte' : 'text-etat-succes-texte')}>{result.text}</span>
-      </div>
-      {e.output?.trim() ? (
-        <pre className="max-h-64 overflow-auto px-3 py-2 text-[11px] leading-[18px] whitespace-pre-wrap text-muted-foreground">{short(e.output.trim())}</pre>
-      ) : (
-        <p className="px-3 py-2 font-sans text-note text-muted-foreground/70">{e.state === 'running' ? t('mission.feedRunning') : t('mission.feedNoOutput')}</p>
-      )}
-    </div>
-  )
-}
-
-const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; state: StateName; has: (x: TicketRow) => boolean }[] = [
-  { id: 'upcoming', state: 'todo', has: (x) => !x.status || x.status === 'upcoming' },
-  { id: 'running', state: 'inProgress', has: (x) => x.status === 'running' },
-  { id: 'waiting', state: 'waitingOnYou', has: (x) => x.status === 'waiting' },
-  { id: 'shipped', state: 'done', has: (x) => x.status === 'shipped' || x.status === 'dropped' },
-]
-
-/** A ticket as a line of the list: its id, its title, its steps, where it stands, and what happens now. */
-function TicketLine({ ticket: x, runs, now, ctx, onOpen, open = false, compact = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean; /** narrow, beside a conversation: two lines */ compact?: boolean }): React.JSX.Element {
-  const active = runs.filter((r) => !r.ended_at).at(-1)
-  const column = COLUMNS.find((c) => c.has(x)) ?? COLUMNS[0]
-  const dropped = x.status === 'dropped'
-  const state = <StateLabel state={x.status === 'shipped' ? 'done' : column.state} label={dropped ? t('mission.ticketStatus.dropped') : t(`mission.column.${column.id}`)} />
-  const now_ = active ? (
-    <LiveLine run={active} now={now} ctx={ctx} />
-  ) : x.demo ? (
-    <DemoBadge demo={x.demo} />
-  ) : x.status === 'waiting' && x.wait_text ? (
-    <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>
-  ) : null
-  if (compact) {
-    // Its state in words, as a label of its tone: where it is and who it waits on (Theo, 2026-10-24: « on ne voit
-    // pas bien l'état des tickets »).
-    const label = dropped
-      ? t('mission.ticketStatus.dropped')
-      : x.status === 'waiting'
-        ? t(`mission.wait.${x.wait_kind || 'question'}`)
-        : x.status === 'running' && x.step
-          ? `${t(`mission.column.${column.id}`)} · ${t(`mission.step.${x.step}` as Parameters<typeof t>[0])}`
-          : t(`mission.column.${column.id}`)
-    const tone = dropped || x.status === 'upcoming' ? 'avenir' : x.status === 'waiting' ? 'attention' : x.status === 'shipped' ? 'livre' : 'actif'
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className={cn('flex min-w-0 flex-col gap-1.5 border-b border-[#e3edf7] px-3 py-2.5 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]', open && 'bg-[var(--bureau-selection)]')}
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
-          <StateIcon state={x.status === 'shipped' ? 'done' : column.state} size={16} />
-          <span className="shrink-0 text-[12.5px] font-semibold text-[#1f4f8f]">{shortId(ctx.projectName, x.number)}</span>
-          <span className={cn('min-w-0 flex-1 truncate text-[13px] text-[var(--bureau-encre)]', dropped && 'text-[var(--bureau-encre-pale)] line-through')}>{x.title}</span>
-          <span className="bureau-etiquette shrink-0 px-2 py-0.5 text-[11.5px] font-semibold" data-ton={tone}>{label}</span>
-        </span>
-        <span className="flex min-w-0 items-center gap-3 pl-[26px]">
-          <StepBar ticket={x} />
-          {now_ && <span className="flex min-w-0 flex-1 items-center gap-2 text-[12px] text-[var(--bureau-encre-douce)]">{now_}</span>}
-        </span>
-      </button>
-    )
-  }
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={cn(
-        'flex h-11 min-w-0 items-center gap-3 border-b border-[#e3edf7] px-3 text-left last:border-b-0 hover:bg-[var(--bureau-survol)]',
-        open && 'bg-[var(--bureau-selection)]',
-        active && 'pouls-interne',
-      )}
-    >
-      <span className="w-[64px] shrink-0"><Ident>{shortId(ctx.projectName, x.number)}</Ident></span>
-      <span className={cn('min-w-0 flex-1 truncate text-ui', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
-      <StepStrip ticket={x} />
-      <span className="w-[110px] shrink-0">{state}</span>
-      <span className="flex w-[260px] shrink-0 items-center gap-2 text-note">{now_}</span>
-    </button>
-  )
-}
-
-/** A ticket's card (the board's glass): its id, its title, its steps; while an agent works on it, what it does right now; what it waits on you for. */
-function Card({ ticket: x, runs, now, ctx, onOpen, open = false }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx; onOpen: () => void; open?: boolean }): React.JSX.Element {
-  const active = runs.filter((r) => !r.ended_at).at(-1)
-  const dropped = x.status === 'dropped'
-  // Every card the same height, the same three lines (Theo, 2026-10-22: « elles doivent avoir la même hauteur
-  // toujours ») — what it is, its title on two lines kept, and where it stands, a line always there.
-  const where = x.status === 'shipped' ? t('mission.ticketStatus.shipped') : dropped ? t('mission.ticketStatus.dropped') : x.detail === 'rough' && x.status === 'upcoming' ? t('mission.rough') : x.step ? t(`mission.step.${x.step}`) : t('mission.ticketStatus.upcoming')
-  return (
-    <button
-      type="button"
-      data-ticket-card
-      onClick={onOpen}
-      className={cn(
-        cardClass,
-        'flex h-[118px] min-w-0 flex-col px-3 pt-2.5 text-left outline-none hover:border-[#a9c6e6] focus-visible:ring-2 focus-visible:ring-ring/50',
-        active && 'pouls-interne',
-        x.status === 'waiting' && 'border-etat-attention/45 dark:border-etat-attention/45',
-        open && 'border-foreground/40 dark:border-foreground/40',
-      )}
-    >
-      <span className="flex h-5 shrink-0 items-center gap-2">
-        <Ident>{shortId(ctx.projectName, x.number)}</Ident>
-        <TicketTypeLabel type={x.type} />
-        <span className="flex-1" />
-        {/* The step at work, read at a glance (Theo, 2026-10-23: « savoir d'un coup d'œil quelle étape du ticket est
-            en train d'être faite »): its word and its place among the steps, in the active tone. */}
-        {x.status === 'running' && x.step ? (
-          <StateLabel state="active" label={`${where.charAt(0).toUpperCase()}${where.slice(1)} · ${TICKET_STEPS.indexOf(x.step) + 1}/${TICKET_STEPS.length}`} />
-        ) : (
-          <span className="font-mono text-note text-muted-foreground">{where}</span>
-        )}
-      </span>
-      <span className={cn('mt-1.5 line-clamp-2 h-9 shrink-0 text-ui leading-[18px]', dropped && 'text-muted-foreground line-through')}>{x.title}</span>
-      <span className="mt-auto flex h-9 shrink-0 items-center gap-2.5 border-t border-[#d6e5f5]">
-        <StepStrip ticket={x} />
-        {active ? (
-          <LiveLine run={active} now={now} ctx={ctx} />
-        ) : x.status === 'waiting' ? (
-          <span className="flex min-w-0 flex-1 items-center gap-2 text-note">
-            <StateLabel state="waitingOnYou" label={t(`mission.wait.${x.wait_kind || 'question'}`)} />
-            {x.demo ? <DemoBadge demo={x.demo} /> : x.wait_text && <span className="min-w-0 truncate text-muted-foreground">{x.wait_text}</span>}
-          </span>
-        ) : x.demo ? (
-          <DemoBadge demo={x.demo} />
-        ) : null}
-      </span>
-    </button>
-  )
-}
-
 /**
  * Its AI demo, at a glance on its card (Theo, 2026-10-22: « je n'avais pas vu qu'il avait fait la démo, la card
  * affichait encore À tester »): passed, failed or running, and how many steps went through.
@@ -1100,17 +458,6 @@ export function DemoBadge({ demo }: { demo: NonNullable<TicketRow['demo']> }): R
     <span className={cn('flex min-w-0 shrink-0 items-center gap-1.5 text-[12px]', state === 'done' ? 'text-[#2e7a1f]' : state === 'error' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre-douce)]')}>
       <Og name="traffic-light" size={14} />
       <span className="tabular-nums">{t('mission.demoBadge', { ok: demo.ok, total: demo.total })}</span>
-    </span>
-  )
-}
-
-/** What the agent at work does right now (« Modifie shoppingList.js »), read from its own log, and since when. */
-function LiveLine({ run, now, ctx }: { run: RunRow; now: number; ctx: Ctx }): React.JSX.Element {
-  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
-  return (
-    <span className="flex min-w-0 flex-1 items-center gap-2 text-note">
-      <span className="min-w-0 flex-1 truncate text-foreground/80">{doing.text || run.description || run.agent}</span>
-      <span className="shrink-0 font-mono text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
     </span>
   )
 }

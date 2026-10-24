@@ -6,7 +6,7 @@ import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
-import { MissionPicture, type Cell, type Statut } from '@/components/bureau/missionPicture'
+import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
 import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
@@ -26,7 +26,6 @@ import TicketWindow from './TicketWindow'
 import Browser from './Browser'
 import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
-import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './lib/plan'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -40,17 +39,6 @@ export function statutOf(m: HomeMission, waiting: boolean): Statut {
   if (m.status === 'done') return 'termine'
   if (m.state === 'working' || m.status === 'running') return 'actif'
   return 'disponible'
-}
-
-/** Its track for the picture: shipped tickets full, the one at work or waiting in its tone, the rest to come. */
-export function cellsOf(m: HomeMission, statut: Statut): Cell[] {
-  const total = Math.max(1, m.total)
-  return Array.from({ length: Math.min(9, total) }, (_, i): Cell => {
-    if (i < m.shipped) return 'livre'
-    if (i === m.shipped && statut === 'attention') return 'attention'
-    if (i === m.shipped && statut === 'actif') return 'actif'
-    return 'avenir'
-  })
 }
 
 /** Each application's icon, in its title bar, its taskbar button, its menu line (Fugue, components/bureau/og.tsx). */
@@ -821,7 +809,6 @@ export default function Desktop({
                 ) : !p || c.kind === 'ticket' ? null : c.kind === 'project' ? (
                   <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
                 ) : (
-                  <MessengerStyle.Provider value>
                   <Chat
                     projects={projects}
                     target={c.kind === 'mission' ? { project: p.path, session: c.session, fresh: false, n: 0 } : { project: p.path, session: null, fresh: c.n === fresh, n: c.n }}
@@ -830,7 +817,6 @@ export default function Desktop({
                       if (c.kind === 'new' && session) rename(w.id, missionWindow(p.path, session))
                     }}
                   />
-                  </MessengerStyle.Provider>
                 )}
               </DesktopWindow>
             )
