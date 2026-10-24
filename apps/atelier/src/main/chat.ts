@@ -9,6 +9,7 @@ import type { ChatRecord } from '../shared/chat.js'
 import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 import { closeRunTree, stopOrphanRuns } from './db.js'
+import { runEndOf } from './runEnds.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -52,6 +53,8 @@ type Live = {
   background: string[]
   /** The subagents the session itself waits on right now: their Agent calls, not yet answered. */
   waitingOn: Set<string>
+  /** Each task of its process, by id: the Agent call that started it (main/runEnds.ts). */
+  taskCalls: Map<string, string>
   onRecord: (r: ChatRecord) => void
   onExit: () => void
 }
@@ -146,7 +149,7 @@ export function availableModels(): Promise<ModelChoice[]> {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), onRecord, onExit })
 }
 
 function start(key: string, c: Live): void {
@@ -201,10 +204,10 @@ function start(key: string, c: Live): void {
               c.waitingOn.delete(b.tool_use_id)
             }
           }
-        const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string; status?: string; tool_use_id?: string }
-        // A background subagent's end, as the SDK tells it: stopped at the person's request, failed, or done.
-        if (sys.type === 'system' && sys.subtype === 'task_notification' && sys.tool_use_id)
-          closeRunTree(sys.tool_use_id, new Date().toISOString(), sys.status === 'failed' ? 'failed' : sys.status === 'completed' ? 'done' : 'stopped')
+        const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string }
+        // A background subagent's end, as the SDK tells it: stopped (by the person or its brain), failed, or done.
+        const ended = runEndOf(m, c.taskCalls)
+        if (ended) closeRunTree(ended.call, new Date().toISOString(), ended.outcome)
         // What runs in the background, as the SDK says it: not the watchers it keeps for itself.
         if (sys.type === 'system' && sys.subtype === 'background_tasks_changed') c.background = (sys.tasks ?? []).filter((t) => !t.ambient).map((t) => t.task_id)
         // A turn that starts by itself — a background task came back and the session goes on: it works again.
@@ -219,13 +222,17 @@ function start(key: string, c: Live): void {
     } catch (e) {
       c.onRecord({ type: 'jarvis', event: 'error', text: e instanceof Error ? e.message : String(e) })
     } finally {
-      // The process ended (closed, or crashed): the next message starts another, on the same conversation.
-      if (live.get(key) === c) {
+      // The process ended (closed, or crashed): what it had running ended with it — unless another process
+      // already carries the conversation on.
+      if (![...live.values()].some((o) => o.q && o.q !== q && o.spec.session === s.session)) stopOrphanRuns(s.session, new Date().toISOString())
+      // The next message starts another, on the same conversation — unless one already did.
+      if (live.get(key) === c && c.q === q) {
         c.q = null
         c.push = null
         c.busy = false
         c.background = []
         c.waitingOn.clear()
+        c.taskCalls.clear()
         c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     }
@@ -270,12 +277,19 @@ export async function interrupt(key: string): Promise<void> {
   if (c?.q) await c.q.interrupt().catch(() => undefined)
 }
 
-/** Close the chat: its process stops, its conversation stays on disk. */
+/**
+ * Close the chat: its process stops, and with it everything it had started — its subagents run inside it, its
+ * background commands are its children, closed with it (seen: a `sleep` in the background and a subagent's own
+ * command gone with the process). Its agents still marked running stop on the mission. Its conversation stays on
+ * disk.
+ */
 export function close(key: string): void {
   const c = live.get(key)
   if (!c) return
   live.delete(key)
+  const running = c.q != null
   c.q?.close()
+  if (running) stopOrphanRuns(c.spec.session, new Date().toISOString())
   c.onExit()
 }
 
