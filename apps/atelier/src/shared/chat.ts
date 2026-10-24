@@ -386,6 +386,36 @@ export function stepsOf(items: readonly ChatItem[]): Block[] {
 }
 
 /**
+ * The thread as messages, for the desktop's conversation (Theo, 2026-10-24: « j'ai encore beaucoup de mal à comprendre
+ * la séparation des messages »): every word of Jarvis a message of its own, and the work done before it — read, run,
+ * thought — set in that message rather than left alone above it, between your words and its answer. Work no word
+ * follows yet (Jarvis at it) stays as it is.
+ */
+export function messagesOf(blocks: readonly Block[]): Block[] {
+  const out: Block[] = []
+  let before: ChatItem[] = []
+  let beforeId = ''
+  for (const b of blocks) {
+    if (b.kind === 'step' && !b.text) {
+      if (!before.length) beforeId = b.id
+      before = [...before, ...b.work]
+      continue
+    }
+    const text = b.kind === 'step' ? b.text : b.item.kind === 'ai' ? b.item : null
+    if (text) {
+      out.push({ kind: 'step', id: before.length ? beforeId : b.id, text, work: [...before, ...(b.kind === 'step' ? b.work : [])] })
+      before = []
+      continue
+    }
+    if (before.length) out.push({ kind: 'step', id: beforeId, text: null, work: before })
+    before = []
+    out.push(b)
+  }
+  if (before.length) out.push({ kind: 'step', id: beforeId, text: null, work: before })
+  return out
+}
+
+/**
  * Where a step stands, in Jarvis's state words: waiting on you while its question has no answer, at
  * work while one of its tools or subagents runs, done otherwise.
  */

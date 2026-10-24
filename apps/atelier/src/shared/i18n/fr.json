@@ -1167,6 +1167,8 @@
       "edit_other": "{{count}} modifications",
       "bash_one": "{{count}} commande",
       "bash_other": "{{count}} commandes",
+      "failed_one": "{{count}} en échec",
+      "failed_other": "{{count}} en échec",
       "search_one": "{{count}} recherche",
       "search_other": "{{count}} recherches",
       "web_one": "{{count}} page web",

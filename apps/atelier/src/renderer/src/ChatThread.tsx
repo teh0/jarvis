@@ -20,7 +20,7 @@ import {
   Stop,
 } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
-import { chatOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { chatOf, messagesOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
 import { readReply, replyInOneLine } from '../../shared/reply'
 import { formatDuration, formatTokens } from '../../shared/format'
@@ -300,25 +300,32 @@ export default function ChatThread({
             ) : (
               <p className="py-10 text-center text-ui text-muted-foreground">{t('chatView.empty')}</p>
             ))}
-          {onShowAgent ? (
+          {msn ? (
+            // In a desktop window, one conversation for a mission and a discussion alike (Theo, 2026-10-24: « le chat
+            // n'est pas le même entre une discussion et le chat d'une mission »): your words under « Tu dis : », each
+            // word of Jarvis a message with what it did folded under it, a rule between two.
+            messagesOf(stepsOf(s.items)).map((b) =>
+              b.kind === 'step' ? (
+                <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
+              ) : b.item.kind === 'you' ? (
+                <div key={b.id} className={cn('border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', !known.has(b.id) && 'anim-arrive')}>
+                  <MsnGroup who="you" at={b.item.at}>
+                    <p className={cn('whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', b.item.pending && 'text-foreground/50 italic')}>{b.item.text}</p>
+                    {b.item.images.length > 0 && <Thumbnails images={b.item.images} />}
+                  </MsnGroup>
+                </div>
+              ) : (
+                <div key={b.id} className={cn('flex min-w-0 max-w-[68ch] flex-col pl-5', !known.has(b.id) && 'anim-arrive')}>
+                  <Item item={b.item} ctx={ctx} />
+                </div>
+              ),
+            )
+          ) : onShowAgent ? (
             // A mission's conversation, as an exchange: your words, then Jarvis's turn — what it says, its agents
             // as lines, its questions —, its small steps left to the Flux (Theo, 2026-10-22: « une passe sérieuse
             // sur l'UX de la conversation »).
             turnsOf(s.items).map((turn) =>
-              msn ? (
-                turn.you && turn.you.kind === 'you' ? (
-                  <div key={turn.id} className={cn('mt-2 first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
-                    <MsnGroup who="you" at={turn.you.at}>
-                      <p className={cn('whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', turn.you.pending && 'text-foreground/50 italic')}>{turn.you.text}</p>
-                      {turn.you.images.length > 0 && <Thumbnails images={turn.you.images} />}
-                    </MsnGroup>
-                  </div>
-                ) : (
-                  <div key={turn.id} className="mt-2 first:mt-0">
-                    <Turn items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} msn />
-                  </div>
-                )
-              ) : turn.you ? (
+              turn.you ? (
                 <div key={turn.id} className={cn('mt-3 flex min-w-0 flex-col first:mt-0', !known.has(turn.id) && 'anim-arrive')}>
                   <Item item={turn.you} ctx={ctx} />
                 </div>
@@ -326,7 +333,7 @@ export default function ChatThread({
                 <Turn key={turn.id} items={turn.items} ctx={ctx} fresh={(id) => !known.has(id)} />
               ),
             )
-          ) : stepsOf(s.items).map((b) =>
+          ) : (msn ? messagesOf(stepsOf(s.items)) : stepsOf(s.items)).map((b) =>
             b.kind === 'step' ? (
               <Step key={b.id} block={b} ctx={ctx} fresh={(id) => !known.has(id)} />
             ) : (
@@ -490,23 +497,28 @@ function Turn({ items, ctx, fresh, msn = false }: { items: ChatItem[]; ctx: Ctx;
 
 function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; ctx: Ctx; fresh: (id: string) => boolean }): React.JSX.Element {
   const state = stepState(block)
+  // In a desktop window, a message reads as one block (Theo, 2026-10-24: « j'ai encore beaucoup de mal à comprendre la
+  // séparation des messages dans le chat »): a rule above it, and once it's done, its commands fold too into the one
+  // line under its words — they were set in at the same height as the next message, and read as its.
+  const msn = useContext(MessengerStyle)
+  const foldable: ChatItem['kind'][] = msn ? ['thinking', 'tools'] : FOLDABLE
   // Once the step stops working, what it did folds into one line: what's left is what it said and
   // what it asks (Theo, 2026-10-14). While it works, every line shows.
   // What it changed and ran stays in sight once it's done (Theo, 2026-10-20: « rendre plus clair la fenêtre
   // de conversation directement »): only its thinking folds, and what it merely read groups itself.
-  const folded = block.work.filter((w) => FOLDABLE.includes(w.kind))
-  const fold = state !== 'active' && folded.length >= 2
+  const folded = block.work.filter((w) => foldable.includes(w.kind))
+  const fold = state !== 'active' && (msn ? folded.some((w) => w.kind === 'tools') : folded.length >= 2)
   return (
-    <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
+    <div className={cn('relative min-w-0 pl-5', msn && block.text && 'border-t border-[#dbe6f2] pt-4 first:border-t-0 first:pt-0', fresh(block.id) && 'anim-arrive')}>
       {/* Centred on its first line: a message's, or a tool line's. */}
       {/* Its state in cells, as everywhere: the glider while it works, no glow (2026-10-16). */}
-      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
+      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? (msn ? 'top-[22px] [:first-child>&]:top-[6px]' : 'top-[6px]') : 'top-[-2px]')} />
       {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} refs={ctx.refs} />}
       {/* Its work, set in under what it said: it belongs to it. */}
-      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5')}>
+      <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && msn && block.work.length > 0 && 'mt-2')}>
         {fold && <WorkFold items={folded} ctx={ctx} />}
         {block.work
-          .filter((w) => !fold || !FOLDABLE.includes(w.kind))
+          .filter((w) => !fold || !foldable.includes(w.kind))
           .map((w) => (
             <div key={w.id} className={cn('flex min-w-0 flex-col', fresh(w.id) && 'anim-arrive')}>
               <Item item={w} ctx={ctx} />
@@ -715,7 +727,10 @@ function summaryOf(items: ChatItem[]): string {
     if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
     if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
   }
-  return [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n })).join(' · ') || t('chatView.thinking')
+  const failed = items.reduce((n, w) => n + (w.kind === 'tools' ? w.calls.filter((c) => c.status === 'error').length : 0), 0)
+  const said = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n }))
+  if (failed) said.push(t('chatView.summary.failed', { count: failed }))
+  return said.join(' · ') || t('chatView.thinking')
 }
 
 function Fold({
