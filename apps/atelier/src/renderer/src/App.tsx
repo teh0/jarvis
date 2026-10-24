@@ -9,6 +9,7 @@ import Footer from './Footer'
 import Desktop from './Desktop'
 import { Balloon } from '@/components/bureau/balloon'
 import { Og } from '@/components/bureau/og'
+import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { desktopSurface } from '@/components/bureau/windows'
 import PurgeDialog from './PurgeDialog'
 import { gigabytes } from '../../shared/format'
@@ -726,6 +727,9 @@ export default function App(): React.JSX.Element {
           ) : null
         }
       />
+
+      {/* Projects that couldn't be read: XP's error box over the desktop, the machine's words in it, « Réessayer ». */}
+      <ErrorDialog open={error !== null} title={t('app.readFailed')} line={t('app.readFailedLine')} detail={error ?? undefined} onRetry={reload} onClose={() => setError(null)} />
 
       {/* A session asked for a secret: its card, wherever you are. */}
       <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />

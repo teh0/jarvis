@@ -8,6 +8,7 @@ import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { Og, OG_NAMES } from '@/components/bureau/og'
 import { TitleMark } from '@/components/bureau/window'
 import { Balloon } from '@/components/bureau/balloon'
+import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
@@ -22,6 +23,7 @@ import { UsageBreakdown } from './SessionUsage'
 export default function System(): React.JSX.Element {
   const [tab, setTab] = useState('a')
   const [seg, setSeg] = useState<'a' | 'b' | 'c'>('b')
+  const [error, setError] = useState(false)
   const statuts: Statut[] = ['disponible', 'actif', 'attention', 'danger', 'termine']
   return (
     <div className="flex flex-col">
@@ -160,6 +162,12 @@ export default function System(): React.JSX.Element {
             <Balloon icon={<Og name="shield--exclamation" size={16} />} title={t('app.updateTitle')} onOpen={() => undefined} onClose={() => undefined}>
               {t('app.updateLine', { version: 'v0.2.0' })} {t('app.updateBalloon')}
             </Balloon>
+            {/* XP's error box (components/bureau/errorDialog.tsx), opened on demand: it is modal. */}
+            <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" onClick={() => setError(true)}>
+              <Og name="cross-circle" size={14} />
+              {t('system.showError')}
+            </Button>
+            <ErrorDialog open={error} title={t('app.readFailed')} line={t('app.readFailedLine')} detail="ENOENT: no such file or directory, scandir '~/Sites/projets'" onRetry={() => undefined} onClose={() => setError(false)} />
             {/* Windows Media Player's mini mode, docked in the taskbar (TaskbarPlayer.tsx). */}
             <span className="bureau-taches flex h-[34px] w-[360px] items-center justify-end">
               <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
