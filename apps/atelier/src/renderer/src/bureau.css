@@ -102,12 +102,11 @@
   font-family: var(--bureau-ui);
   color: var(--bureau-encre);
   color-scheme: light;
-  background:
-    radial-gradient(140% 70% at 30% 118%, #6cbf4f 0%, #3c8c2e 45%, transparent 46%),
-    radial-gradient(120% 60% at 92% 122%, #79c95c 0%, #4a9a36 40%, transparent 41%),
-    linear-gradient(#8ec4f2 0%, #5b9be0 40%, #2a64b3 100%);
+  /* Colline, the default: a green hill under a deep blue sky, drawn for Jarvis (assets/walls/colline.svg) — in the
+     spirit of XP's Bliss, which is Microsoft's and isn't shipped; « Choisir une image… » takes one's own. */
+  background: #2f74e0 url('./assets/walls/colline.svg') center / cover no-repeat;
 }
-/* The wallpapers (right click on the desktop): drawn, no image. Colline is the default. */
+/* The wallpapers (right click on the desktop): drawn, or an image of one's own. Colline is the default. */
 .bureau[data-wall='ciel'] {
   background:
     radial-gradient(28% 10% at 22% 24%, rgb(255 255 255 / 0.85), transparent 70%),
@@ -250,6 +249,12 @@
 .bureau-dp[data-statut='termine'] { background: linear-gradient(#e4e9ee, var(--bureau-termine) 55%, #7c8894); }
 .bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)); pointer-events: none; }
 
+/* ── A box of XP's task pane, alone on the desktop: its head white to pale blue, its title in bold blue, the round
+   chevron that folds it; its body pale blue (docs/design/references-xp.md) ── */
+.bureau-boite-xp { border-radius: 5px 5px 0 0; background: #d6dff7; box-shadow: 0 2px 6px rgb(0 0 40 / 0.35); font-family: var(--bureau-ui); }
+.bureau-boite-xp-tete { border-radius: 5px 5px 0 0; color: #215dc6; font-weight: 700; background: linear-gradient(90deg, #ffffff, #c6d3f7); }
+.bureau-boite-xp-tete:hover { color: #428eff; }
+.bureau-chevron { color: #215dc6; border: 1px solid #b4c4ec; background: radial-gradient(circle at 35% 30%, #ffffff, #dce5fb 70%, #c2d1f3); box-shadow: 0 1px 1px rgb(0 0 60 / 0.2); }
 /* ── The gadget ── */
 .bureau-gadget {
   border-radius: 10px;

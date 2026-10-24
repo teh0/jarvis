@@ -1677,6 +1677,8 @@
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",
+    "wallImage": "Choisir une image…",
+    "shippedOf": "{{n}}/{{total}} livrés",
     "searchHint": "Rechercher dans Jarvis",
     "trashBalloon": "La Corbeille est pleine",
     "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille.",

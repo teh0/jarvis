@@ -161,6 +161,13 @@ posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
 - **Les sons** : un carillon quand quelque chose se met à t'attendre, un bourdonnement pour un wizz,
   synthétisés (rien d'enregistré de personne) ; le haut-parleur de la zone de notification les coupe.
 - **Les pense-bêtes** : clic droit sur le bureau ; jaunes, écrits à la main, chacun sur son bureau.
+- **Le fond** (2026-10-24) : « Colline » par défaut, une colline verte sous un ciel bleu profond et ses nuages en
+  traînées, dessinée pour Jarvis dans l'esprit de *Bliss* (la photo de XP appartient à Microsoft : elle n'est pas
+  embarquée) ; « Choisir une image… » prend une image du Mac, ramenée à la taille de l'écran, gardée sur ce Mac.
+- **Les missions en cours** (2026-10-24) : une boîte du volet de tâches de XP posée en haut à droite du bureau (tête
+  blanche à bleu pâle, titre bleu gras avec le compte, chevron rond qui la replie, retenu ; corps bleu pâle), une
+  ligne par mission comme un lien du volet : son icône, son titre, son projet, son état en mots et ses tickets livrés.
+  Elle remplace le gadget de verre sombre, qui était de Vista.
 
 Les applications du bureau, chacune une fenêtre :
 

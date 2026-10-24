@@ -98,6 +98,22 @@ export default function Desktop({
   }, [])
   const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
+  // The missions' box folded or not, as XP's task pane remembered it.
+  const [folded, setFoldedState] = useState(() => {
+    try {
+      return localStorage.getItem('jarvis.bureau.gadgetFolded') === '1'
+    } catch {
+      return false
+    }
+  })
+  const setFolded = (v: boolean): void => {
+    setFoldedState(v)
+    try {
+      localStorage.setItem('jarvis.bureau.gadgetFolded', v ? '1' : '0')
+    } catch {
+      /* not remembered */
+    }
+  }
   // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
   const [trash, setTrash] = useState(0)
   useEffect(() => {
@@ -460,6 +476,36 @@ export default function Desktop({
       /* not remembered */
     }
   }
+  // An image chosen on the Mac, brought to the screen's size and kept in this browser's storage (a few hundred kB).
+  const wallInput = useRef<HTMLInputElement>(null)
+  const [wallImage, setWallImage] = useState<string>(() => {
+    try {
+      return localStorage.getItem('jarvis.bureau.wallImage') ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const takeWallImage = (file: File): void => {
+    const url = URL.createObjectURL(file)
+    const img = new Image()
+    img.onload = () => {
+      const scale = Math.min(1, (window.screen.width * window.devicePixelRatio) / img.width)
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * scale)
+      c.height = Math.round(img.height * scale)
+      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height)
+      const data = c.toDataURL('image/jpeg', 0.86)
+      URL.revokeObjectURL(url)
+      setWallImage(data)
+      try {
+        localStorage.setItem('jarvis.bureau.wallImage', data)
+      } catch {
+        /* too big to remember: shown until Jarvis restarts */
+      }
+      chooseWall('image')
+    }
+    img.src = url
+  }
 
   /**
    * A taskbar button's right click, as Windows 7's jump lists: what it holds at hand — a project's missions under
@@ -502,7 +548,22 @@ export default function Desktop({
     .sort((a, b) => Number(b.waiting || b.m.state === 'asks') - Number(a.waiting || a.m.state === 'asks'))
 
   return (
-    <div className="bureau light absolute inset-0 z-40 overflow-hidden select-none" data-wall={wall}>
+    <div
+      className="bureau light absolute inset-0 z-40 overflow-hidden select-none"
+      data-wall={wall === 'image' && !wallImage ? 'colline' : wall}
+      style={wall === 'image' && wallImage ? { background: `#3a6ea5 url(${wallImage}) center / cover no-repeat` } : undefined}
+    >
+      <input
+        ref={wallInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) takeWallImage(f)
+          e.target.value = ''
+        }}
+      />
       {/* The top bar (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
           trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, nothing else (the search lives in the
           « jarvis » menu, as Vista's lived in its Start menu: Theo, 2026-10-24). It
@@ -556,6 +617,11 @@ export default function Desktop({
               {t(`bureau.wall.${x}`)}
             </ContextMenuItem>
           ))}
+          {/* An image of one's own (the real Bliss, a photo): it stays on this Mac, Jarvis never ships it. */}
+          <ContextMenuItem onSelect={() => wallInput.current?.click()}>
+            <span className="w-3 text-center">{wall === 'image' ? '●' : ''}</span>
+            {t('bureau.wallImage')}
+          </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
 
@@ -599,37 +665,36 @@ export default function Desktop({
         <span className="text-[12px] leading-tight">{t('trash.name')}</span>
       </button>
 
-      {/* The gadget: every mission under way, every project, what waits on you first. */}
-      <aside className="bureau-gadget absolute top-12 right-4 z-[5] w-64 p-2.5" aria-label={t('bureau.gadget')}>
-        <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
-          <TitleMark light />
-          {t('bureau.gadget')}
-          <span className="ml-auto text-[11px] font-normal opacity-80">{live.length}</span>
-        </h2>
-        {live.length === 0 && <p className="px-1 text-[11.5px] opacity-85">{t('bureau.gadgetEmpty')}</p>}
-        {live.map(({ m, waiting }) => {
-          const statut = statutOf(m, waiting)
-          const pct = Math.round((100 * (m.shipped + (statut === 'disponible' ? 0 : 0.5))) / Math.max(1, m.total))
-          return (
-            <button
-              key={m.id}
-              type="button"
-              className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-center gap-2 rounded-md border border-transparent px-1.5 py-1 text-left hover:border-white/25 hover:bg-white/10"
-              onClick={() => openMission(m.project, m.session)}
-            >
-              <MissionIcon project={m.project} name={m.projectName} statut={statut} size={28} />
-              <span className="min-w-0">
-                <b className="block truncate text-[11.5px] font-semibold">{m.title || t('mission.untitled')}</b>
-                <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'text-[#ffd98a]' : 'opacity-85')}>
-                  {m.projectName} · {statut === 'attention' ? t('bureau.waits') : statut === 'actif' ? (m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')) : t('bureau.available')}
-                </span>
-                <span className="bureau-progres mt-1 block">
-                  <i style={{ width: `${pct}%` }} data-attention={statut === 'attention' ? '' : undefined} />
-                </span>
-              </span>
-            </button>
-          )
-        })}
+      {/* Every mission under way, what waits on you first: a box of XP's task pane (docs/design/references-xp.md; Theo,
+          2026-10-24: « uniformiser cette modale »), its head to fold it, a line per mission as the pane's links. */}
+      <aside className="bureau-boite-xp absolute top-12 right-4 z-[5] w-[248px]" aria-label={t('bureau.gadget')}>
+        <button type="button" className="bureau-boite-xp-tete flex h-[25px] w-full items-center gap-2 pr-1 pl-2.5 text-left text-[12px]" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
+          <span className="min-w-0 flex-1 truncate">
+            {t('bureau.gadget')} ({live.length})
+          </span>
+          <span className="bureau-chevron grid size-[18px] place-items-center rounded-full text-[9px] leading-none" aria-hidden>
+            {folded ? '︾' : '︽'}
+          </span>
+        </button>
+        {!folded && (
+          <div className="flex flex-col gap-1.5 px-2.5 pt-2 pb-2.5 text-[11.5px]">
+            {live.length === 0 && <p className="text-[#215dc6]/80">{t('bureau.gadgetEmpty')}</p>}
+            {live.map(({ m, waiting }) => {
+              const statut = statutOf(m, waiting)
+              return (
+                <button key={m.id} type="button" className="group grid w-full grid-cols-[20px_minmax(0,1fr)] items-start gap-2 text-left" onClick={() => openMission(m.project, m.session)}>
+                  <MissionIcon project={m.project} name={m.projectName} statut={statut} size={20} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[#215dc6] group-hover:text-[#428eff] group-hover:underline">{m.title || t('mission.untitled')}</span>
+                    <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'font-semibold text-[#b06a00]' : 'text-[#4b5f88]')}>
+                      {m.projectName} · {statut === 'attention' ? t('bureau.waits') : statut === 'actif' ? (m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')) : t('bureau.available')} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
       </aside>
 
       {/* The work area: the open windows live here, between the top strip and the taskbar, bounded to it. */}
