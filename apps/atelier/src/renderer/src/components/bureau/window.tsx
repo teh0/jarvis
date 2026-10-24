@@ -7,7 +7,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 
 export type { WindowPlace } from './windows'
 
-/** Jarvis's mark at title-bar size: the glider's five cells, glossy green. */
+/** Jarvis's mark at title-bar size: the glider's five cells, in the skin's colour (glossy green for XP). */
 export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {
   return (
     <span className="grid shrink-0 grid-cols-3 gap-px" aria-hidden>
@@ -16,7 +16,7 @@ export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Ele
           key={i}
           className={cn(
             'size-1 rounded-[1px]',
-            LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-white' : 'bg-[linear-gradient(#5fbf4a,#2d8a1f)]') : 'bg-transparent',
+            LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-[var(--bureau-logo-clair)]' : 'bg-[image:var(--bureau-logo)]') : 'bg-transparent',
           )}
         />
       ))}

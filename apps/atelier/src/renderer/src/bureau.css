@@ -24,6 +24,7 @@
   --bureau-ui: 'Bureau Ellipsis', 'Selawik', 'Segoe UI', Tahoma, sans-serif;
   --bureau-mono: 'Cascadia Mono', ui-monospace, monospace;
   --bureau-manuscrit: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', var(--bureau-ui); /* a post-it */
+  --bureau-schema: light;                /* the native controls' and scrollbars' scheme */
 
   /* ── Radii ── */
   --bureau-r-fenetre: 8px 8px 6px 6px;   /* a window, a dialog */
@@ -41,6 +42,7 @@
   --bureau-r-icone: 10px;                /* a project's own picture on the desktop */
   --bureau-r-icone-projet: 18%;          /* a project's picture or letter */
   --bureau-r-demarrer: 0 12px 12px 0;    /* the start button */
+  --bureau-r-dossier: 3px;               /* a project's folder on the desktop */
 
   /* ── Ink ── */
   --bureau-encre: #1b2b3a;               /* text */
@@ -102,6 +104,8 @@
   --bureau-voile: rgb(10 30 60 / 0.32);  /* behind a dialog */
   --bureau-voile-fort: rgb(10 30 60 / 0.55); /* behind the desktops' overview */
   --bureau-visionneuse: #000000;         /* behind an enlarged picture, at 75 % */
+  --bureau-verre: var(--bureau-fenetre); /* a window's own ground, under its title bar */
+  --bureau-flou: none;                   /* the backdrop of what floats: title bars, taskbar, menus, balloons */
   --bureau-trait: #7e98b6;               /* icons and outlines, never text */
 
   /* ── Borders ── */
@@ -157,6 +161,7 @@
   --bureau-bandeau-b: #cde0f4;
   --bureau-titre: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
   --bureau-titre-inactif: saturate(0.4) brightness(1.04);   /* the filter on an inactive window's title bar */
+  --bureau-titre-dialogue: var(--bureau-titre);             /* a dialog's title strip: never see-through */
   --bureau-bandeau: linear-gradient(var(--bureau-bandeau-a), #d6e6f7);
   --bureau-outils: linear-gradient(#f7fbff, #e6f0fa);
   --bureau-outils-messenger: linear-gradient(#f7fbff, #e7f0fa);
@@ -380,6 +385,13 @@
   --bureau-lecteur-ecran-encre: #eaf4ff;
   --bureau-lecteur-ecran-ombre: inset 1px 1px 0 rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.2);
   --bureau-reflet-haut: inset 0 1px 0 rgb(255 255 255 / 0.5); /* the light edge on a glossy button */
+  --bureau-logo: linear-gradient(#5fbf4a, #2d8a1f);          /* Jarvis's mark in a title bar */
+  --bureau-logo-clair: #ffffff;                              /* the same mark on a coloured fill */
+  /* A project without a picture: a folder and its initial. */
+  --bureau-dossier-onglet: linear-gradient(#ffe08a, #f2bf3c);
+  --bureau-dossier: linear-gradient(#ffe9a8, #f5c443 60%, #e2a721);
+  --bureau-dossier-ombre: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 3px rgb(0 0 0 / 0.35);
+  --bureau-dossier-encre: var(--bureau-attention-texte);
 }
 
 /*
@@ -437,7 +449,7 @@
   --diff-ajout-texte: var(--bureau-diff-ajout-texte);
   --diff-retrait-fond: var(--bureau-diff-retrait-fond);
   --diff-retrait-texte: var(--bureau-diff-retrait-texte);
-  color-scheme: light;
+  color-scheme: var(--bureau-schema);
   font-family: var(--bureau-ui);
 }
 
@@ -445,13 +457,23 @@
 .bureau {
   font-family: var(--bureau-ui);
   color: var(--bureau-encre);
-  color-scheme: light;
+  color-scheme: var(--bureau-schema);
   /* Colline, the default: a green hill under a deep blue sky, drawn for Jarvis (assets/walls/colline.svg) — in the
      spirit of XP's Bliss, which is Microsoft's and isn't shipped; « Choisir une image… » takes one's own. Drawn in
      colline.svg, shown as colline.jpg, computed once: its blurs redrawn under every repaint cost the whole desktop. */
   background: var(--bureau-fond-ecran);
 }
 /* The other wallpapers (right click on the desktop): pictures one picks, not the skin's. */
+/* Colline named, whatever the skin's own default. */
+.bureau[data-wall='colline'] { background: #2f74e0 url('./assets/walls/colline.jpg') center / cover no-repeat; }
+/* Cases vivantes, the Jarvis skin's own: the grey-black scene under two soft glows; the cells are a canvas over it
+   (components/bureau/wallCells.tsx). */
+.bureau[data-wall='cases'] {
+  background:
+    radial-gradient(45% 55% at 12% 8%, oklch(0.42 0.09 255 / 0.45), transparent 70%),
+    radial-gradient(45% 55% at 92% 100%, oklch(0.36 0.05 200 / 0.4), transparent 70%),
+    oklch(0.185 0.004 260);
+}
 .bureau[data-wall='ciel'] {
   background:
     radial-gradient(28% 10% at 22% 24%, rgb(255 255 255 / 0.85), transparent 70%),
@@ -471,7 +493,7 @@
 
 /* ── A window ── */
 .bureau-fenetre {
-  background: var(--bureau-fenetre);
+  background: var(--bureau-verre);
   border: 1px solid var(--bureau-fenetre-bord);
   border-radius: var(--bureau-r-fenetre);
   box-shadow: var(--bureau-ombre-fenetre);
@@ -479,6 +501,7 @@
 .bureau-fenetre[data-inactive] .bureau-titre { filter: var(--bureau-titre-inactif); }
 .bureau-titre {
   background: var(--bureau-titre);
+  backdrop-filter: var(--bureau-flou);
   border-bottom: 1px solid var(--bureau-bord-clair);
   color: var(--bureau-encre-bandeau);
 }
@@ -524,7 +547,7 @@
 .bureau-dialogue { border-radius: var(--bureau-r-fenetre); box-shadow: var(--bureau-ombre-dialogue); overflow: hidden; background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); }
 .bureau-dialogue:not(.sans-tete) {
   border-top: 28px solid transparent;
-  background: var(--bureau-titre) border-box top / 100% 28px no-repeat, linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre)) padding-box;
+  background: var(--bureau-titre-dialogue) border-box top / 100% 28px no-repeat, linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre)) padding-box;
   box-shadow: inset 0 1px 0 var(--bureau-bord-clair), 0 0 0 1px var(--bureau-fenetre-bord), var(--bureau-ombre-dialogue);
 }
 /* The bureau is light whatever the Mac's theme: code takes its light colours there, never the dark ones (Theo,
@@ -619,14 +642,14 @@
 /* ── The desktop's icons ── */
 .bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-controle); }
 .bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: var(--bureau-icone-selection-bord); background: var(--bureau-icone-selection); }
-/* The folder: drawn art, not chrome. */
+/* The folder: drawn art, in the skin's colours. */
 .bureau-dossier { position: relative; width: 48px; height: 40px; }
-.bureau-dossier::before { content: ''; position: absolute; left: 2px; top: 0; width: 20px; height: 8px; border-radius: 3px 3px 0 0; background: linear-gradient(#ffe08a, #f2bf3c); }
-.bureau-dossier::after { content: ''; position: absolute; inset: 5px 0 0 0; border-radius: 3px; background: linear-gradient(#ffe9a8, #f5c443 60%, #e2a721); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 3px rgb(0 0 0 / 0.35); }
+.bureau-dossier::before { content: ''; position: absolute; left: 2px; top: 0; width: 20px; height: 8px; border-radius: 3px 3px 0 0; background: var(--bureau-dossier-onglet); }
+.bureau-dossier::after { content: ''; position: absolute; inset: 5px 0 0 0; border-radius: var(--bureau-r-dossier); background: var(--bureau-dossier); box-shadow: var(--bureau-dossier-ombre); }
 .bureau-pastille { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */
-.bureau-taches { background: var(--bureau-taches); border-top: 1px solid var(--bureau-taches-bord); }
+.bureau-taches { background: var(--bureau-taches); border-top: 1px solid var(--bureau-taches-bord); backdrop-filter: var(--bureau-flou); }
 .bureau-demarrer {
   border-radius: var(--bureau-r-demarrer);
   color: var(--bureau-sur-couleur);
@@ -698,3 +721,19 @@
 .bureau-lettre .prose > :last-child { margin-bottom: 0; }
 .bureau-lettre .prose :where(ul > li)::marker { color: var(--bureau-puce); }
 .bureau-lettre .prose :where(strong) { color: var(--bureau-encre-forte); }
+
+/* Réglages › Apparence: a small picture of each skin's desktop — art, in each skin's own colours whatever the skin. */
+.bureau-vignette-os { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; }
+.bureau-vignette-os::before, .bureau-vignette-os::after { content: ''; position: absolute; }
+.bureau-vignette-os[data-os-vignette='xp'] { background: linear-gradient(#5b9ce8, #2a64b3 55%, #4f9a3a 56%, #2f7a24); }
+.bureau-vignette-os[data-os-vignette='xp']::before { left: 14%; top: 18%; width: 52%; height: 44%; background: #ece9d8; border: 2px solid #0a5ee0; border-top-width: 7px; border-radius: 5px 5px 0 0; }
+.bureau-vignette-os[data-os-vignette='xp']::after { left: 0; right: 0; bottom: 0; height: 9%; background: linear-gradient(#3d84e8, #1d5bc6); box-shadow: inset 18px 0 #45a83f; }
+.bureau-vignette-os[data-os-vignette='jarvis'] {
+  background:
+    radial-gradient(rgb(255 255 255 / 0.14) 1.1px, transparent 1.3px) 0 0 / 6px 6px,
+    radial-gradient(circle at 15% 10%, oklch(0.42 0.09 255), transparent 55%),
+    radial-gradient(circle at 90% 100%, oklch(0.36 0.05 200), transparent 55%),
+    oklch(0.185 0.004 260);
+}
+.bureau-vignette-os[data-os-vignette='jarvis']::before { left: 14%; top: 16%; width: 54%; height: 48%; background: oklch(0.16 0 0 / 0.85); border: 1px solid rgb(255 255 255 / 0.14); border-radius: 6px; }
+.bureau-vignette-os[data-os-vignette='jarvis']::after { left: 0; right: 0; bottom: 0; height: 9%; background: oklch(0.2 0 0 / 0.85); border-top: 1px solid rgb(255 255 255 / 0.14); }
