@@ -9,6 +9,7 @@ import { Og, OG_NAMES } from '@/components/bureau/og'
 import { TitleMark } from '@/components/bureau/window'
 import { Balloon } from '@/components/bureau/balloon'
 import { TrashIcon } from './Trash'
+import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
 
@@ -155,6 +156,11 @@ export default function System(): React.JSX.Element {
             <Balloon icon={<Og name="bin-full" size={16} />} title={t('bureau.trashBalloon')} onOpen={() => undefined} onClose={() => undefined}>
               {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
             </Balloon>
+            {/* Windows Media Player's mini mode, docked in the taskbar (TaskbarPlayer.tsx). */}
+            <span className="bureau-taches flex h-[34px] w-[360px] items-center justify-end">
+              <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
+              <span className="bureau-zone flex h-full items-center px-3 text-[12px]">12:48</span>
+            </span>
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />

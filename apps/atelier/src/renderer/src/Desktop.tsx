@@ -24,6 +24,7 @@ import TaskManager from './TaskManager'
 import Trash, { TrashIcon } from './Trash'
 import TicketWindow from './TicketWindow'
 import Browser from './Browser'
+import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
 import { MessengerStyle } from './ChatThread'
 import { nameOf, resetIn } from './lib/plan'
@@ -1011,6 +1012,8 @@ export default function Desktop({
             </button>
           )}
         </div>
+        {/* What plays, docked left of the tray as Windows Media Player's mini mode was. */}
+        <TaskbarPlayer />
         <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
           <SoundToggle />
           <AiGauge />

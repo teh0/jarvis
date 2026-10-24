@@ -886,6 +886,8 @@
   },
 "system": {
     "xp": "Les pièces de Windows XP",
+    "sampleTrack": "Bliss",
+    "sampleArtist": "La colline",
     "title": "Système",
     "lead": "Le langage du bureau, pièce par pièce — les règles sont écrites dans docs/design/langage.md.",
     "window": "La fenêtre",

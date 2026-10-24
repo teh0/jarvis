@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@/components/design/icons'
 import { Progress } from '@/components/ui/progress'
 import { t } from '../../shared/i18n'
@@ -6,6 +6,7 @@ import type { SpotifyState } from '../../shared/types'
 import { siSpotify } from 'simple-icons'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Scrolling } from './TaskbarPlayer'
 
 /**
  * The Spotify app of the Mac, as a small icon in the footer (Theo, 2026-10-15; there since 2026-10-18): the track's cover,
@@ -135,32 +136,3 @@ export default function MiniPlayer({ side = 'bottom' }: { /** where its card ope
 
 /** « 2:07 »: a track's time. */
 const clockOf = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
-
-/**
- * A narrow strip whose text scrolls in a loop, like a car radio: two copies side by side, gaps
- * between them, moved at a reading pace. Short enough to fit, it stays still; on pause, it stops where
- * it is, as the record does.
- */
-function Scrolling({ playing, children }: { playing: boolean; children: React.ReactNode }): React.JSX.Element {
-  const box = useRef<HTMLSpanElement>(null)
-  const text = useRef<HTMLSpanElement>(null)
-  const [width, setWidth] = useState(0)
-  useEffect(() => {
-    // The copy carries its gap (32 px): it fits if its words alone do.
-    const fits = (box.current?.clientWidth ?? 0) >= (text.current?.scrollWidth ?? 0) - 32
-    setWidth(fits ? 0 : (text.current?.scrollWidth ?? 0))
-  })
-  return (
-    <span ref={box} className="relative w-[150px] overflow-hidden whitespace-nowrap">
-      <span
-        className="inline-flex"
-        style={width ? { animation: `defile ${Math.max(8, width / 25)}s linear infinite`, animationPlayState: playing ? 'running' : 'paused', willChange: 'transform' } : undefined}
-      >
-        <span ref={text} className="pr-8">
-          {children}
-        </span>
-        {width > 0 && <span className="pr-8" aria-hidden>{children}</span>}
-      </span>
-    </span>
-  )
-}
