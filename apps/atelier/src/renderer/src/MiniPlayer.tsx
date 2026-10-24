@@ -151,10 +151,10 @@ function Scrolling({ playing, children }: { playing: boolean; children: React.Re
     setWidth(fits ? 0 : (text.current?.scrollWidth ?? 0))
   })
   return (
-    <span ref={box} className="relative w-[150px] overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_8px,black_calc(100%-8px),transparent)]">
+    <span ref={box} className="relative w-[150px] overflow-hidden whitespace-nowrap">
       <span
         className="inline-flex"
-        style={width ? { animation: `defile ${Math.max(8, width / 25)}s linear infinite`, animationPlayState: playing ? 'running' : 'paused' } : undefined}
+        style={width ? { animation: `defile ${Math.max(8, width / 25)}s linear infinite`, animationPlayState: playing ? 'running' : 'paused', willChange: 'transform' } : undefined}
       >
         <span ref={text} className="pr-8">
           {children}
