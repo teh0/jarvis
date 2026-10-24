@@ -3,6 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
+import { parse } from 'dotenv'
 import { leaksIn } from '../shared/redact.js'
 
 /**
@@ -154,38 +155,30 @@ function readdirSafe(d: string): string[] {
     return []
   }
 }
-function parseEnv(text: string): Record<string, string> {
-  const out: Record<string, string> = {}
-  for (const line of text.split('\n')) {
-    const m = /^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*(.*)\s*$/.exec(line)
-    if (!m) continue
-    out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
+/** A `.env` file read as dotenv reads it (quotes, inline comments, `export`, multi-line values): one parser, the app's. */
+function readEnv(file: string): Record<string, string> {
+  try {
+    return parse(readFileSync(file, 'utf8'))
+  } catch {
+    return {}
   }
-  return out
 }
 
 /**
- * The project's own `.env` file that holds `name` with a value, as a path from the project (« .env », « api/.env.local »),
- * or null. The value stays in the main process: the screen only learns where it is.
+ * The project's own `.env` files that hold `name` with a value, as paths from the project (« .env », « api/.env.local »).
+ * Several may: the person picks one, Jarvis never guesses which environment is meant. The values stay in the main
+ * process: the screen only learns where they are.
  */
-export function envFileHolding(project: string, name: string): string | null {
-  for (const f of envFiles(project)) {
-    try {
-      if (parseEnv(readFileSync(f, 'utf8'))[name]) return relative(project, f)
-    } catch {
-      /* unreadable: not there */
-    }
-  }
-  return null
+export function envFilesHolding(project: string, name: string): string[] {
+  return envFiles(project).filter((f) => readEnv(f)[name]).map((f) => relative(project, f))
 }
 
-/** Answer a request with the value the project's `.env` already holds, read here and nowhere else. */
-export function answerFromEnv(cipher: Cipher, id: number): { ok: boolean; reason: string } {
+/** Answer a request with the value one of the project's `.env` files holds (one `envFilesHolding` named), read here only. */
+export function answerFromEnv(cipher: Cipher, id: number, file: string): { ok: boolean; reason: string } {
   const r = pendingRequests().find((x) => x.id === id)
   if (!r) return { ok: false, reason: 'gone' }
-  const file = envFileHolding(r.project, r.name)
-  if (!file) return { ok: false, reason: 'not-in-env' }
-  return answerRequest(cipher, id, parseEnv(readFileSync(join(r.project, file), 'utf8'))[r.name])
+  if (!envFilesHolding(r.project, r.name).includes(file)) return { ok: false, reason: 'not-in-env' }
+  return answerRequest(cipher, id, readEnv(join(r.project, file))[r.name])
 }
 
 /**
@@ -197,7 +190,7 @@ export function envFileValues(project: string): string[] {
   const out: string[] = []
   for (const f of envFiles(project)) {
     try {
-      out.push(...Object.values(parseEnv(readFileSync(f, 'utf8'))).filter(Boolean))
+      out.push(...Object.values(readEnv(f)).filter(Boolean))
     } catch {
       /* unreadable: nothing to mask */
     }

@@ -31,6 +31,33 @@ describe("a project's .env files", () => {
   })
 })
 
+describe('a secret asked for that the project\'s .env files already hold', () => {
+  it('lists every file that holds it, so the person picks — never a guess between environments', () => {
+    const p = mkdtempSync(join(tmpdir(), 'envs-'))
+    writeFileSync(join(p, '.env.local'), 'DB_PASS=local-pw # the local base\n')
+    writeFileSync(join(p, '.env.production'), 'DB_PASS="prod pw"\nOTHER=1\n')
+    writeFileSync(join(p, '.env.example'), 'DB_PASS=example\n')
+    expect(s.envFilesHolding(p, 'DB_PASS').sort()).toEqual(['.env.local', '.env.production'])
+    expect(s.envFilesHolding(p, 'MISSING')).toEqual([])
+  })
+  it('stores the value of the file picked, read as dotenv reads it (comment and quotes out)', () => {
+    const p = mkdtempSync(join(tmpdir(), 'envs-'))
+    writeFileSync(join(p, '.env.local'), 'DB_PASS=local-pw # the local base\n')
+    writeFileSync(join(p, '.env.production'), 'DB_PASS="prod pw"\n')
+    const ask = (): number => {
+      db.open(process.env['ATELIER_BASE']!).prepare('insert into secret_request (project, name, created_at) values (?, ?, ?)').run(p, 'DB_PASS', new Date().toISOString())
+      return s.pendingRequests().at(-1)!.id
+    }
+    const wrong = ask()
+    expect(s.answerFromEnv(cipher, wrong, '.env.example').ok).toBe(false)
+    s.answerRequest(cipher, wrong, null)
+    expect(s.answerFromEnv(cipher, ask(), '.env.local').ok).toBe(true)
+    expect(s.envFor(cipher, p).DB_PASS).toBe('local-pw')
+    expect(s.answerFromEnv(cipher, ask(), '.env.production').ok).toBe(true)
+    expect(s.envFor(cipher, p).DB_PASS).toBe('prod pw')
+  })
+})
+
 describe('a leak', () => {
   it('is noted against the secret, and forgotten once its value changes', () => {
     s.setSecret(cipher, 'project', '/p/leaky', 'API_TOKEN', 'tok-abcdef-123')

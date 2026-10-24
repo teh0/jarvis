@@ -1287,7 +1287,7 @@ app.whenReady().then(() => {
   ipcMain.handle('secrets:remove', (_e, scope: secrets.SecretScope, project: string, name: string) => secrets.removeSecret(scope, project, name))
   ipcMain.handle('secrets:link', (_e, project: string, name: string, on: boolean) => secrets.linkStudioSecret(project, name, on))
   // Each request says whether the project's own `.env` already holds the name (where, not what).
-  ipcMain.handle('secrets:requests', () => secrets.pendingRequests().map((r) => ({ ...r, inEnv: secrets.envFileHolding(r.project, r.name) })))
+  ipcMain.handle('secrets:requests', () => secrets.pendingRequests().map((r) => ({ ...r, inEnv: secrets.envFilesHolding(r.project, r.name) })))
   /**
    * Answer a session's request. Stored: the value goes to the project's store,
    * and to `secrets.env` in the session's own folder (see writeSecretsFile).
@@ -1298,9 +1298,9 @@ app.whenReady().then(() => {
     if (out.ok && r && value !== null) writeSecretsFile(r.folder, r.project, r.name)
     return out
   })
-  ipcMain.handle('secrets:answerFromEnv', (_e, id: number) => {
+  ipcMain.handle('secrets:answerFromEnv', (_e, id: number, file: string) => {
     const r = secrets.pendingRequests().find((x) => x.id === id)
-    const out = secrets.answerFromEnv(electronCipher, id)
+    const out = secrets.answerFromEnv(electronCipher, id, file)
     if (out.ok && r) writeSecretsFile(r.folder, r.project, r.name)
     return out
   })

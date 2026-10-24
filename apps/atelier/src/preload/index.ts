@@ -177,11 +177,11 @@ const atelier = {
       ipcRenderer.invoke('secrets:set', scope, project, name, value),
     remove: (scope: 'project' | 'studio', project: string, name: string): Promise<void> => ipcRenderer.invoke('secrets:remove', scope, project, name),
     link: (project: string, name: string, on: boolean): Promise<void> => ipcRenderer.invoke('secrets:link', project, name, on),
-    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string; inEnv: string | null }[]> =>
+    requests: (): Promise<{ id: number; project: string; folder: string; session: string; name: string; why: string; created_at: string; inEnv: string[] }[]> =>
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
-    /** Answer with the value the project's `.env` holds: read in the main process, never sent to the screen. */
-    answerFromEnv: (id: number): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answerFromEnv', id),
+    /** Answer with the value one of the project's `.env` files holds: read in the main process, never sent to the screen. */
+    answerFromEnv: (id: number, file: string): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answerFromEnv', id, file),
   },
   /** A project's memory: what its sessions learnt, as Claude Code keeps it. */
   memories: (project: string): Promise<Memory[]> => ipcRenderer.invoke('memory:list', project),

@@ -314,7 +314,8 @@
     "value": "Valeur :",
     "inEnvTitle": "Déjà dans le projet",
     "inEnv": "{{name}} est déjà dans ton fichier {{file}}. Je peux la prendre là, sans que tu la colles.",
-    "fromEnv": "Prendre celle de {{file}}"
+    "fromEnv": "Prendre celle de {{file}}",
+    "inEnvMany": "{{name}} est dans plusieurs fichiers du projet. Choisis celui dont je prends la valeur :"
   },
   "projectDocs": {
     "decisionsTab": "Décisions",

@@ -12,8 +12,8 @@ type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[numbe
  * A session asked for a secret (`secret_request`): a dialog over everything, wherever you are in Jarvis, drawn as XP's
  * « Connexion à » (docs/design/references-xp.md): the keys in a band on top, the name and the field in rows, OK and
  * Cancel at the foot. The value pasted here goes straight to the project's store; the session only learns that it's
- * stored. When the project's own `.env` already holds the name, one click takes it from there: read by the main
- * process, never shown.
+ * stored. When the project's own `.env` files already hold the name, one click takes it from the one you pick (never
+ * guessed when there are several): read by the main process, never shown.
  */
 export default function SecretRequests({ projectName }: { projectName: (path: string) => string }): React.JSX.Element | null {
   const [list, setList] = useState<Request[]>([])
@@ -32,7 +32,7 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
     setList((l) => l.filter((x) => x.id !== r.id))
   }
   const answer = (v: string | null): void => void window.atelier.secrets.answer(r.id, v).then(done)
-  const fromEnv = (): void => void window.atelier.secrets.answerFromEnv(r.id).then((out) => out.ok && done())
+  const fromEnv = (file: string): void => void window.atelier.secrets.answerFromEnv(r.id, file).then((out) => out.ok && done())
   const project = projectName(r.project)
   return (
     // shadcn's dialog: the keyboard and the focus come with it; Escape refuses, as « Ne pas donner ».
@@ -59,12 +59,18 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
               className="h-7 text-[12px]"
             />
           </div>
-          {r.inEnv && (
+          {r.inEnv.length > 0 && (
             <GroupBox title={t('secretRequest.inEnvTitle')}>
-              <p className="leading-snug">{t('secretRequest.inEnv', { name: r.name, file: r.inEnv })}</p>
-              <Button variant="gel" size="xs" className="self-start" onClick={fromEnv}>
-                {t('secretRequest.fromEnv', { file: r.inEnv })}
-              </Button>
+              <p className="leading-snug">
+                {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {r.inEnv.map((file) => (
+                  <Button key={file} variant="gel" size="xs" onClick={() => fromEnv(file)}>
+                    {t('secretRequest.fromEnv', { file })}
+                  </Button>
+                ))}
+              </div>
             </GroupBox>
           )}
           <p className="text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t('secretRequest.never')}</p>
