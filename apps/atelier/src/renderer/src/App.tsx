@@ -280,7 +280,8 @@ export default function App(): React.JSX.Element {
   // The folders that can go, one by one (Theo, 2026-10-23: « voir le détail de la suppression »).
   const [purgeDetail, setPurgeDetail] = useState(false)
   useEffect(() => {
-    const show = (): void => setPurgeDetail(true)
+    // On the desktop, the detail is the trash's window (Theo, 2026-10-24).
+    const show = (): void => (desktopSurface.current ? desktopSurface.current.openApp('trash') : setPurgeDetail(true))
     window.addEventListener('jarvis:purge-detail', show)
     return () => window.removeEventListener('jarvis:purge-detail', show)
   }, [])
@@ -584,7 +585,7 @@ export default function App(): React.JSX.Element {
               />
             ) : (app === 'setup' || app === 'revise') && p ? (
               <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
-            ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' ? (
+            ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' && app !== 'trash' ? (
               // In its window, the page's band runs edge to edge: no page margins.
               <>
                 <ProjectPage

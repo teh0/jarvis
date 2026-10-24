@@ -21,6 +21,7 @@ import {
 import ProjectMessenger from './ProjectMessenger'
 import Chat from './Chat'
 import TaskManager from './TaskManager'
+import Trash, { TrashIcon } from './Trash'
 import TicketWindow from './TicketWindow'
 import Browser from './Browser'
 import { DeviceStart } from './Tools'
@@ -64,6 +65,7 @@ const APP_ICON: Record<AppId, OgName> = {
   device: 'mobile-phone',
   setup: 'wand-magic',
   revise: 'wand-magic',
+  trash: 'bin',
 }
 
 /**
@@ -96,6 +98,18 @@ export default function Desktop({
   }, [])
   const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
+  // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
+  const [trash, setTrash] = useState(0)
+  useEffect(() => {
+    const read = (): void => void window.atelier.purgeCount?.().then(setTrash).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 30_000)
+    window.addEventListener('jarvis:trash-changed', read)
+    return () => {
+      clearInterval(timer)
+      window.removeEventListener('jarvis:trash-changed', read)
+    }
+  }, [])
   const stickies = useStickies()
   // The work area, measured: where windows live, between the top strip and the taskbar.
   const work = useRef<HTMLDivElement>(null)
@@ -252,7 +266,9 @@ export default function Desktop({
     openWindow(
       appWindow(app, project),
       // The setup assistant at a setup's size: one page at a time needs no more.
-      app === 'setup' || app === 'revise'
+      app === 'trash'
+        ? { x: Math.max(0, area.w - 760), y: Math.max(0, area.h - 480), w: 700, h: 420 }
+        : app === 'setup' || app === 'revise'
         ? { x: Math.max(0, area.w / 2 - 460), y: Math.max(0, area.h / 2 - 320), w: 920, h: Math.min(640, area.h) }
         : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
     )
@@ -577,6 +593,20 @@ export default function Desktop({
         </button>
       </nav>
 
+      {/* The trash, bottom right as people put it: the folders of finished work that can go. */}
+      <button
+        type="button"
+        className="bureau-icone absolute right-4 bottom-[46px] z-[4] grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center"
+        data-selected={selected === 'trash' ? '' : undefined}
+        onClick={() => setSelected('trash')}
+        onDoubleClick={() => openApp('trash')}
+        onKeyDown={(e) => e.key === 'Enter' && openApp('trash')}
+        title={trash > 0 ? t('bureau.trashFull', { count: trash }) : t('bureau.trashEmpty')}
+      >
+        <TrashIcon full={trash > 0} />
+        <span className="text-[12px] leading-tight">{t('trash.name')}</span>
+      </button>
+
       {/* The gadget: every mission under way, every project, what waits on you first. */}
       <aside className="bureau-gadget absolute top-12 right-4 z-[5] w-64 p-2.5" aria-label={t('bureau.gadget')}>
         <h2 className="mb-2 flex items-center gap-1.5 text-[13px] font-semibold">
@@ -711,6 +741,8 @@ export default function Desktop({
               >
                 {c.kind === 'ticket' && p ? (
                   <TicketWindow project={p} session={c.session} ticket={c.ticket} />
+                ) : c.kind === 'app' && c.app === 'trash' ? (
+                  <Trash />
                 ) : c.kind === 'app' && c.app === 'tasks' ? (
                   <TaskManager onOpen={openMission} />
                 ) : c.kind === 'page' || (c.kind === 'app' && c.app === 'device') ? (

@@ -205,6 +205,12 @@ Les applications du bureau, chacune une fenêtre :
   point de cette question en gras, ce qui reste. Entre deux questions, « J'écris le chapitre … » avec sa barre et
   son journal. « Parler à Jarvis » ouvre à droite la conversation et les fichiers modifiés. Hors du bureau, l'écran
   plein cadre d'avant reste (« Entretien de mise en place »).
+- **La corbeille** (Theo, 2026-10-24) : en bas à droite du bureau, la corbeille de verre de Vista, des papiers dedans
+  quand un dossier de travail fini peut partir (mission terminée, ticket livré, mise en place finie : `purge.ts`).
+  Sa fenêtre est l'Explorateur : « Vider la corbeille », « Supprimer », « Ouvrir dans le Finder » ; les dossiers en
+  colonnes (ce qu'il était, son projet, sa taille, ce qu'il garde d'unique) ; une barre d'état. Supprimer demande
+  d'abord, comme Windows ; un dossier qui tient du travail non commité ne se coche pas. La notification « des
+  dossiers peuvent être libérés » y mène par « Voir le détail ».
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une

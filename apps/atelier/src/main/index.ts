@@ -1517,6 +1517,8 @@ app.whenReady().then(() => {
   setTimeout(() => void offerPurge(), 60_000)
   setInterval(() => void offerPurge(), 6 * 3600_000)
   ipcMain.handle('purge:list', () => purgeDetail())
+  // How many folders can go, without measuring them: the desktop's trash, full or empty.
+  ipcMain.handle('purge:count', () => purgeableNow().length)
   // Only what can still go: a path the screen sends that no longer qualifies (its mission reopened) is left alone.
   ipcMain.handle('purge:run', (_e, paths?: string[]) => purgeFolders(purgeableNow().filter((x) => !paths || paths.includes(x.path))))
   // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.

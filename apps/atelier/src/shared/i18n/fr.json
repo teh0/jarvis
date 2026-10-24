@@ -1,4 +1,32 @@
 {
+  "trash": {
+    "name": "Corbeille",
+    "empty": "Vider la corbeille",
+    "remove": "Supprimer",
+    "finder": "Ouvrir dans le Finder",
+    "col": {
+      "name": "Nom",
+      "project": "Projet",
+      "size": "Taille",
+      "holds": "État"
+    },
+    "reading": "Je mesure chaque dossier…",
+    "nothing": "La corbeille est vide : aucun dossier de mission finie à libérer.",
+    "uncommitted_one": "{{count}} fichier non commité : il reste",
+    "uncommitted_other": "{{count}} fichiers non commités : il reste",
+    "localCommits_one": "{{count}} commit local, gardé sur sa branche",
+    "localCommits_other": "{{count}} commits locaux, gardés sur leur branche",
+    "status_one": "{{count}} élément · {{size}}",
+    "status_other": "{{count}} éléments · {{size}}",
+    "removing": "Suppression en cours…",
+    "removed_one": "{{count}} dossier supprimé · {{size}} libérés",
+    "removed_other": "{{count}} dossiers supprimés · {{size}} libérés",
+    "confirmTitle": "Supprimer ces dossiers ?",
+    "confirmEmptyTitle": "Vider la corbeille ?",
+    "confirmLine_one": "{{count}} dossier de travail sera supprimé définitivement ({{size}}). Son code est dans main et sa branche reste : rien n’est perdu.",
+    "confirmLine_other": "{{count}} dossiers de travail seront supprimés définitivement ({{size}}). Leur code est dans main et leurs branches restent : rien n’est perdu.",
+    "confirmYes": "Supprimer"
+  },
   "assistant": {
     "name": "Assistant d’ajout de projet",
     "steps": "Les étapes",
@@ -1644,7 +1672,10 @@
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
     "fluxHide": "Masquer le flux",
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation" }
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille" },
+    "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
+    "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
+    "trashEmpty": "La corbeille est vide"
   },
   "messenger": {
     "count_one": "{{count}} mission",

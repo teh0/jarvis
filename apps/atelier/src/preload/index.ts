@@ -269,6 +269,8 @@ const atelier = {
   purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
   /** Each folder that can go, with its room and what it holds that exists nowhere else. */
   purgeList: (): Promise<PurgeItem[]> => ipcRenderer.invoke('purge:list'),
+  /** how many folders can go, unmeasured: the trash full or empty */
+  purgeCount: (): Promise<number> => ipcRenderer.invoke('purge:count'),
   /** The task manager: each open conversation's memory, tokens and agents, and what Jarvis holds besides. */
   tasks: (): Promise<{
     sessions: {
