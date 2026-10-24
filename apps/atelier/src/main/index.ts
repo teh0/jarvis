@@ -139,6 +139,7 @@ import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import * as draft from './draft.js'
+import { startKeptDelivery } from './keptAnswers.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
@@ -1294,6 +1295,35 @@ app.whenReady().then(() => {
     void phone.tick()
   })
   ipcMain.handle('telegram:unlink', () => phone.unlink())
+
+  // ── A kept question's answer, back to its session (main/keptAnswers.ts) ──
+
+  /**
+   * The person answered a question a session asked without waiting: it goes to that session as a message — a
+   * discussion or a mission's brain resumed if it stopped, as a typed message would; a setup only while it runs,
+   * since it isn't resumed.
+   */
+  const deliverKept = async (folder: string, session: string, text: string): Promise<boolean> => {
+    for (const p of declaredProjects()) {
+      // Its own folder, or the project's shared one where discussions asked before they had their own.
+      if (folder === DISCUSSION_FOLDER_ID(p.slug, session) || folder === PROJECT_SESSION_FOLDER_ID('discussion', p.slug))
+        return (await startProjectSession(p.path, 'discussion', false, text, session)).ok
+      if (folder === PROJECT_SESSION_FOLDER_ID('setup', p.slug)) {
+        const key = PROJECT_SESSION_KEY('setup', p.slug)
+        if (chat.isOpen(key) && chat.sessionOf(key) === session) return chat.send(key, text)
+        console.log(`[atelier] réponse gardée d'une mise en place finie, abandonnée : ${folder}`)
+        return true
+      }
+    }
+    return false
+  }
+  startKeptDelivery({
+    folders: draft.folders,
+    answered: draft.answeredKeptAsks,
+    drop: draft.dropAsk,
+    deliver: deliverKept,
+    log: (line) => console.log(line),
+  })
 
   // ── Updating Jarvis.app (« version locale ») ────────────────────────────
 

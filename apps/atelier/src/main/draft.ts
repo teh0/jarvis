@@ -369,8 +369,8 @@ export function replyAsk(id: string, qid: string, answer: string): void {
   )
 }
 
-/** A kept question the person answered: its questions, and the answer as the screen wrote it. */
-export type KeptAnswer = { qid: string; questions: string[]; answer: string }
+/** A kept question the person answered: the session that asked it, its questions, and the answer as the screen wrote it. */
+export type KeptAnswer = { qid: string; session: string; questions: string[]; answer: string }
 
 /**
  * The kept questions (`later`) answered, oldest first: nobody waits on them, Jarvis brings each
@@ -393,12 +393,23 @@ export function answeredKeptAsks(id: string): KeptAnswer[] {
         if (d?.later !== true) return []
         const reason = String(JSON.parse(readFileSync(replyPath(id, qid), 'utf8'))?.hookSpecificOutput?.permissionDecisionReason ?? '')
         const questions = Array.isArray(d?.tool_input?.questions) ? d.tool_input.questions.map((q: { question?: unknown }) => String(q?.question ?? '')) : []
-        return [{ qid, questions, answer: reason.startsWith(REPLY_LEAD) ? reason.slice(REPLY_LEAD.length) : reason }]
+        return [{ qid, session: String(d?.session_id ?? ''), questions, answer: reason.startsWith(REPLY_LEAD) ? reason.slice(REPLY_LEAD.length) : reason }]
       } catch {
         // Half written, or its question gone: the next tick reads it whole.
         return []
       }
     })
+}
+
+/** Every session folder there is: where kept questions may wait for their answer to go back. */
+export function folders(): string[] {
+  try {
+    return readdirSync(root, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+  } catch {
+    return []
+  }
 }
 
 /** A question done with: its file and its answer go. */

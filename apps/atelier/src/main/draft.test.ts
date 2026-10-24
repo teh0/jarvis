@@ -143,7 +143,7 @@ describe('a kept question (`ask` with `wait: false`)', () => {
     replyAsk('t5', 'a', 'Ritmo')
     sweepAsks()
     expect(pendingAsks('t5')).toEqual([])
-    expect(answeredKeptAsks('t5')).toEqual([{ qid: 'a', questions: ['Quel nom ?'], answer: 'Ritmo' }])
+    expect(answeredKeptAsks('t5')).toEqual([{ qid: 'a', session: 'partie', questions: ['Quel nom ?'], answer: 'Ritmo' }])
     dropAsk('t5', 'a')
     expect(answeredKeptAsks('t5')).toEqual([])
     expect(existsSync(join(folderOf('t5'), 'ask-a.json'))).toBe(false)
