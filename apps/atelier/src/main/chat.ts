@@ -8,6 +8,7 @@ import { redactDeep } from '../shared/redact.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
+import { stopOrphanRuns } from './db.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -177,6 +178,8 @@ function start(key: string, c: Live): void {
   })
   c.q = q
   c.push = box.push
+  // A session resumed in a new process: the agents its old process had running died with it.
+  if (s.resuming) stopOrphanRuns(s.session, new Date().toISOString())
   // From now on the conversation is on disk: a restart of the process resumes it.
   s.resuming = true
   void (async () => {

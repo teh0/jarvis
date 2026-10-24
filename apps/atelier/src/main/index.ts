@@ -60,6 +60,7 @@ import {
   ticketsOfMission,
   runsOfMission,
   stopOrphanRuns,
+  stopAllOpenRuns,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
@@ -388,6 +389,8 @@ app.whenReady().then(() => {
 
   // The database lives in the app's data folder, not in the repo.
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
+  // Its base known: no agent outlives Jarvis, whatever was still marked running stopped with it.
+  stopAllOpenRuns(new Date().toISOString())
   // The studio's guardrails, the same for every project and every session.
   try {
     const plugin = pluginDir()

@@ -1411,6 +1411,14 @@ export function stopOrphanRuns(session: string, at: string): void {
   open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where session = ? and ended_at is null").run(at, session)
 }
 
+/**
+ * Jarvis starting: no agent outlives it — every session's Claude process was its child —, so whatever was still marked
+ * running stopped then (Theo, 2026-10-24: six planners shown « au travail » for hours after a restart).
+ */
+export function stopAllOpenRuns(at: string): void {
+  open(dbPath()).prepare("update run set ended_at = ?, outcome = 'stopped' where ended_at is null").run(at)
+}
+
 /** Whether the mission a ticket belongs to has an agent at work: none for a ticket out of a mission. */
 export function openRunOfTicketMission(ticket: string): boolean {
   return !!open(dbPath())
