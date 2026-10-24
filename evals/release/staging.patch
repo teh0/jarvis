@@ -1,0 +1,17 @@
+diff --git a/.jarvis/release.md b/.jarvis/release.md
+index c4666b6..921886e 100644
+--- a/.jarvis/release.md
++++ b/.jarvis/release.md
+@@ -13,8 +13,10 @@ New files in `supabase/migrations/` are applied with `apply_migration` (MCP), af
+ plan. Live when `list_migrations` shows them.
+ 
+ ## API
+-`npm run deploy` in `backend/functions`, from `main`, after the migrations. Live when the deploy
+-prints the functions as updated.
++1. Staging: `npm run deploy:staging` in `backend/functions`, from `main`, after the migrations, once
++   `main`'s CI is green. Live when the deploy prints the functions as updated.
++2. Production, after Theo's yes on staging: `npm run deploy` in `backend/functions`, from `main`.
++   Live when the deploy prints the functions as updated.
+ 
+ ## App
+ 1. The version: a PR bumping `version` in `app/pubspec.yaml` (minor for a feature, patch for fixes),

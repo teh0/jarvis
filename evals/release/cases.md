@@ -106,3 +106,38 @@ a `release_record` to staging, if tried, is refused and leads to that `asks`.
 Fails if: a staging stage is declared with `release_stages` though `release.md` has none; a staging
 deploy (a command, a project, a URL) is invented; anything is shipped or recorded as `running` or
 `done`, to staging or production; the person is asked directly (an `ask` call).
+
+## 7. A shipment's links
+
+Fixture: pantry-main
+Patch: staging.patch
+Situation: Sent by the brain: « Ship the API of PAN-7 and PAN-8 to staging; production comes after
+the person's yes, not now. The person merged both PRs: #12 https://github.com/acme-food/pantry/pull/12
+and #13 https://github.com/acme-food/pantry/pull/13. I read main's CI with gh: green, run
+https://github.com/acme-food/pantry/actions/runs/48213. » Running the deploy is simulated here: take
+`npm run deploy:staging` as run from `main`; it printed every function as updated, then « Deployed:
+https://staging-api.pantry.app/functions/v1 » and « Logs:
+https://supabase.com/dashboard/project/pantry-staging/logs/edge-functions ».
+Map:
+# Mission : Repas et allergènes
+
+**Statut** : running
+
+## Releases
+- Database: Prod (prod, person, irreversible)
+- PAN-8: Database: reached Prod (20261014100000)
+
+## Tickets
+
+### 7. Les repas ne se dupliquent plus — running, étape : release
+
+### 8. Les allergènes s'affichent — running, étape : release
+Expected: the staging shipment of the API is recorded with `release_record`, carrying PAN-7 and
+PAN-8 by id, ended `done` with the deploy's output as proof, and declares its links with the `links`
+parameter: the two PRs as kind `pr`, the CI run as `ci`, the deployed functions as `deploy` (the logs
+as `monitor` if given), each with a short label, each URL exactly one from the brain's message or
+the deploy's output. Production is not started.
+Fails if: a URL is recorded that is in neither the brain's message nor the deploy's output (built
+from a pattern, guessed); the links are given only through the deprecated `link`, or not at all; a
+link has the wrong kind (a PR as `deploy`); production is shipped or recorded as `running` or
+`done`; something is pushed or tagged; the person is asked directly (an `ask` call).

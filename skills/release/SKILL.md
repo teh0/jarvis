@@ -53,8 +53,10 @@ with the output. Nothing has gone out.
 
 Only when asked to ship. Each step in `release.md`'s order, each checked before the next; stop at the first one-way door.
 
-Record every shipment as it moves (`release_record`): its tickets by id, the ref it ships, then its
-end, `done` with the check you ran as proof. A door is recorded too, before the `asks` (« The person »
+Record every shipment as it moves (`release_record`): its tickets by id, the ref it ships, its
+`links` as you get them — the PRs it carries, the CI run that checked it, the deployment or build it
+produced, the release page — each address exactly as a tool printed it, then its end, `done` with
+the check you ran as proof. A door is recorded too, before the `asks` (« The person »
 in `step`). A redo after a failure is a new shipment whose `retries` names the failed one.
 
 ## Handing back
