@@ -1311,6 +1311,7 @@
       "filesBefore": "avant",
       "filesCommitted": "commité",
       "filesUncommitted": "en cours",
+      "filesElsewhere": "hors du dossier de la mission",
     "releases": {
       "none": "Aucune livraison déclarée pour l'instant : l'agent de livraison décrit les étapes du projet à son premier envoi.",
       "noneTicket": "Ce ticket n'a encore été envoyé nulle part.",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
@@ -242,7 +242,12 @@ function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; r
  */
 export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { mission: MissionView; ctx: Ctx; events: TrailEvent[]; ticket?: string; focus?: { id: string; n: number } | null }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  const runs = m.runs.filter((r) => !r.parent && (!ticket || r.ticket === ticket)).sort((a, b) => b.started_at.localeCompare(a.started_at))
+  // Each agent, and under it the agents it sent — a builder per task, a reviewer, a researcher (Theo, 2026-10-24: « les
+  // agents ne s'affichent pas tous dans le direct ») —; one whose sender isn't known stands on its own.
+  const mine = m.runs.filter((r) => !ticket || r.ticket === ticket)
+  const ids = new Set(mine.map((r) => r.id))
+  const runs = mine.filter((r) => !r.parent || !ids.has(r.parent)).sort((a, b) => b.started_at.localeCompare(a.started_at))
+  const childrenOf = (id: string): RunRow[] => mine.filter((r) => r.parent === id).sort((a, b) => a.started_at.localeCompare(b.started_at))
   // A command arrives at its start and at its end: its line is its last word.
   const brainAll: TrailEvent[] = []
   const seen = new Map<string, number>()
@@ -260,9 +265,9 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
   const hour = (iso: string | number): string => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-white py-1.5">
-      <p className="px-3 pb-1.5 text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.agents.journal', { count: runs.length })}</p>
+      <p className="px-3 pb-1.5 text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.agents.journal', { count: mine.length })}</p>
       {runs.map((r) => (
-        <AgentRun key={r.id} run={r} mission={m} ctx={ctx} now={now} focus={focus} hour={hour(r.started_at)} />
+        <AgentTree key={r.id} run={r} depth={0} childrenOf={childrenOf} mission={m} ctx={ctx} now={now} focus={focus} hour={hour} />
       ))}
       {brain.length > 0 && (
         <>
@@ -278,6 +283,23 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
         </>
       )}
     </div>
+  )
+}
+
+/** An agent and, set in under it along a dotted branch, the agents it sent, theirs under them. */
+function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }: { run: RunRow; depth: number; childrenOf: (id: string) => RunRow[]; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: (iso: string) => string }): React.JSX.Element {
+  const kids = childrenOf(r.id)
+  return (
+    <>
+      <AgentRun run={r} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour(r.started_at)} />
+      {kids.length > 0 && (
+        <div className={cn('bureau-branche', depth === 0 ? 'ml-[71px]' : 'ml-[24px]')}>
+          {kids.map((k) => (
+            <AgentTree key={k.id} run={k} depth={depth + 1} childrenOf={childrenOf} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour} />
+          ))}
+        </div>
+      )}
+    </>
   )
 }
 
@@ -333,8 +355,11 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
  * inutile d'afficher tout »): each change as the conversation shows one — the file, its count, its first lines
  * coloured —, the newest on top, with who wrote it and when.
  */
-function LiveFiles({ mission: m, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
-  const files = useLiveFiles(m.folder || cwd)
+/** A path outside the mission's folder, as one reads it: its repository's folder and on, the home and worktrees folders cut. */
+const shortPath = (p: string): string => p.replace(/^\/Users\/[^/]+\//, '~/').replace(/^~\/\.jarvis[^/]*\/worktrees\//, '').replace(/^~\/Sites\/(?:[^/]+\/)*?(?=[^/]+\/(?:src|apps|packages|terraform|k8s|docs|\.jarvis)\b)/, '')
+
+function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: TrailEvent[]; cwd: string }): React.JSX.Element {
+  const files = useLiveFiles(m.folder || cwd, events, m.session)
   if (files.length === 0) return <PaneEmpty icon="documents-stack" text={t('mission.filesEmpty')} />
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-3 py-3">
@@ -343,9 +368,9 @@ function LiveFiles({ mission: m, cwd }: { mission: MissionView; events: TrailEve
           <span className="px-1 text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">
             {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
             {' · '}
-            {x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
+            {x.outside ? t('mission.filesElsewhere') : x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
           </span>
-          <ChangeCard file={x.path} path={`${m.folder || cwd}/${x.path}`} lines={x.lines} />
+          <ChangeCard file={x.outside ? shortPath(x.path) : x.path} path={x.outside ? x.path : `${m.folder || cwd}/${x.path}`} lines={x.lines} />
         </div>
       ))}
     </div>
@@ -366,15 +391,16 @@ export function PaneEmpty({ icon, text }: { icon: OgName; text: string }): React
  * The files the mission changed, one line each — its name, its folder, its count, when —, the newest on top: the live
  * pane's right side, every change in sight; a click opens it whole in « Fichiers ».
  */
-export function LiveFileList({ mission: m, cwd, onOpen }: { mission: MissionView; cwd: string; onOpen: () => void }): React.JSX.Element {
-  const files = useLiveFiles(m.folder || cwd)
+export function LiveFileList({ mission: m, cwd, events, onOpen }: { mission: MissionView; cwd: string; events?: TrailEvent[]; onOpen: () => void }): React.JSX.Element {
+  const files = useLiveFiles(m.folder || cwd, events, m.session)
   if (files.length === 0) return <PaneEmpty icon="documents-stack" text={t('mission.filesEmptyShort')} />
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => {
         const plus = x.lines.filter((l) => l.sign === '+').length
         const minus = x.lines.filter((l) => l.sign === '-').length
-        const dir = x.path.includes('/') ? x.path.slice(0, x.path.lastIndexOf('/')) : ''
+        const shown = x.outside ? shortPath(x.path) : x.path
+        const dir = shown.includes('/') ? shown.slice(0, shown.lastIndexOf('/')) : ''
         return (
           <button key={x.path} type="button" onClick={onOpen} title={x.path} className="anim-arrive flex min-w-0 items-center gap-2 px-2.5 py-1 text-left text-[12px] hover:bg-[var(--bureau-survol)]">
             <Og name="document--pencil" size={14} />
@@ -393,7 +419,7 @@ export function LiveFileList({ mission: m, cwd, onOpen }: { mission: MissionView
   )
 }
 
-type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '+' | '-' | ' '; text: string }[] }
+type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '+' | '-' | ' '; text: string }[]; /** written outside the mission's folder (another repository): `path` is absolute */ outside?: boolean }
 
 /**
  * The files the mission changed, read from its folder and git, not from the agents' tools (Theo, 2026-10-23: « je ne
@@ -402,7 +428,25 @@ type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '
  * a file whose count of lines changed is seen anew goes on top with the time it was seen. Its lines: what is
  * uncommitted when there is some — the work as it happens —, else what the branch brings.
  */
-function useLiveFiles(cwd: string): LiveFile[] {
+function useLiveFiles(cwd: string, events: TrailEvent[] = [], session = ''): LiveFile[] {
+  const fromGit = useGitFiles(cwd)
+  // What the agents wrote outside the mission's folder — another repository of the project, a worktree of it —, which
+  // its git can't see (Theo, 2026-10-24: « les fichiers en live »): told by the hooks, each file its last change.
+  const outside = useMemo(() => {
+    const byFile = new Map<string, LiveFile>()
+    for (const e of events) {
+      if (e.kind !== 'edit' || !e.file || (cwd && e.file.startsWith(`${cwd}/`)) || (session && e.session && e.session !== session)) continue
+      const lines = (e.hunks ?? []).flatMap((h) => h.lines.map((l) => ({ sign: (l[0] === '+' || l[0] === '-' ? l[0] : ' ') as '+' | '-' | ' ', text: l.slice(1) })))
+      const was = byFile.get(e.file)
+      byFile.set(e.file, { path: e.file, at: e.at, committed: false, outside: true, lines: was ? [...was.lines, ...lines].slice(-400) : lines })
+    }
+    return [...byFile.values()]
+  }, [events, cwd, session])
+  return useMemo(() => [...fromGit, ...outside].sort((a, b) => b.at - a.at || a.path.localeCompare(b.path)), [fromGit, outside])
+}
+
+/** The mission's folder against its base, every 2 s: see useLiveFiles. */
+function useGitFiles(cwd: string): LiveFile[] {
   const [files, setFiles] = useState<LiveFile[]>([])
   useEffect(() => {
     if (!cwd) return

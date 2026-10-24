@@ -160,7 +160,7 @@ export function MissionExplorer({
                     {t('mission.live.files')}
                   </div>
                   <div className="min-h-0 flex-1">
-                    <LiveFileList mission={m} cwd={ctx.cwd} onOpen={() => go({ kind: 'view', view: 'files' })} />
+                    <LiveFileList mission={m} cwd={ctx.cwd} events={events} onOpen={() => go({ kind: 'view', view: 'files' })} />
                   </div>
                 </div>
               </div>
@@ -314,7 +314,8 @@ function AgentNow({ run, ctx, now }: { run: MissionView['runs'][number]; ctx: Ct
  * work and what it does —, or when the mission last moved; its box folds or opens the pane.
  */
 function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionView; events: TrailEvent[]; open: boolean; onToggle: () => void }): React.JSX.Element {
-  const running = m.runs.filter((r) => !r.ended_at && !r.parent)
+  // Every agent at work, an agent's own agents included, the latest first: it is the one actually doing something.
+  const running = m.runs.filter((r) => !r.ended_at).sort((a, b) => b.started_at.localeCompare(a.started_at))
   const mine = events.filter((e) => !e.session || e.session === m.session)
   const last = mine.at(-1)
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
