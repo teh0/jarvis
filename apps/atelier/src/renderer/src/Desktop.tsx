@@ -584,7 +584,7 @@ export default function Desktop({
         <ContextMenuTrigger asChild>
           <div className="absolute inset-x-0" style={{ top: TOP, bottom: BAR }} />
         </ContextMenuTrigger>
-        <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">
+        <ContextMenuContent className="w-60 text-[12px]">
           {projects.map((p) => (
             <ContextMenuItem key={p.path} onSelect={() => startMission(p.path)}>
               <Og name="balloon--plus" /> {t('bureau.newMissionIn', { name: p.name })}
@@ -976,11 +976,11 @@ export default function Desktop({
                     </span>
                   </HoverCardTrigger>
                 </ContextMenuTrigger>
-                <HoverCardContent side="top" sideOffset={8} className="bureau-tokens light w-60 rounded-[6px] border-[#7fa7d3] bg-[rgb(225_236_250/0.92)] p-2 backdrop-blur-md">
+                <HoverCardContent side="top" sideOffset={8} className="w-60 rounded-[6px] border-[#7fa7d3] bg-[rgb(225_236_250)] p-2">
                   {cardOf(w, () => raise(w.id))}
                 </HoverCardContent>
               </HoverCard>
-              <ContextMenuContent className="bureau-tokens light w-60 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">{jumpList(w)}</ContextMenuContent>
+              <ContextMenuContent className="w-60 text-[12px]">{jumpList(w)}</ContextMenuContent>
             </ContextMenu>
           ))}
         </div>

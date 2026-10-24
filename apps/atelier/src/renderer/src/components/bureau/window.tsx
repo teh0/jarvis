@@ -131,7 +131,7 @@ export function DesktopWindow({
           </span>
         </div>
         </ContextMenuTrigger>
-        {menu && <ContextMenuContent className="bureau-tokens light w-56 rounded-[3px] font-[var(--bureau-ui)] text-[12px]">{menu}</ContextMenuContent>}
+        {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}
         </ContextMenu>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
       </section>

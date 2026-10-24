@@ -95,7 +95,7 @@ export function DiscussionUsage({ session, plain = false }: { session: string; /
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
         </HoverCardTrigger>
-        <HoverCardContent align="end" className="bureau-tokens light w-[400px] overflow-hidden rounded-[4px] border-[#7f9db9] bg-[#f6f9fd] p-0 font-[var(--bureau-ui)] shadow-[2px_3px_8px_rgb(0_0_0/0.3)]">
+        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-[#f6f9fd] p-0">
           <UsageBreakdown usage={usage} main={fresh(usage.main)} />
         </HoverCardContent>
       </HoverCard>
