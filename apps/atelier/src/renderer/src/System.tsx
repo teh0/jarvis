@@ -9,6 +9,7 @@ import { Og, OG_NAMES } from '@/components/bureau/og'
 import { TitleMark } from '@/components/bureau/window'
 import { Balloon } from '@/components/bureau/balloon'
 import { TrashIcon } from './Trash'
+import { Progress } from '@/components/ui/progress'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
@@ -154,12 +155,8 @@ export default function System(): React.JSX.Element {
               {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
             </Balloon>
             <span className="flex w-[260px] flex-col gap-2">
-              <span className="bureau-barre" role="progressbar">
-                <i style={{ width: '62%' }} />
-              </span>
-              <span className="bureau-barre" data-defile="" role="progressbar">
-                <i />
-              </span>
+              <Progress variant="xp" value={62} />
+              <Progress variant="xp" value={null} />
             </span>
           </div>
         </SettingsSection>

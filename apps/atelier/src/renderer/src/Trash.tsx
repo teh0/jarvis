@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import type { PurgeItem, PurgeResult } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Og } from '@/components/bureau/og'
 import { gigabytes } from './PurgeDialog'
@@ -127,7 +128,7 @@ export default function Trash(): React.JSX.Element {
                 title={x.path}
                 className={cn('bureau-liste-ligne mx-1 grid h-[26px] grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 px-1', locked ? 'opacity-60' : 'cursor-pointer', picked.has(x.path) && 'border-[#7da2ce] bg-[linear-gradient(#e6f1fd,#cfe4fb)]')}
               >
-                <input type="checkbox" disabled={locked} checked={picked.has(x.path)} onChange={() => toggle(x.path)} />
+                <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="flex min-w-0 items-center gap-2">
                   <Og name="folder" size={14} />
                   <span className="truncate">

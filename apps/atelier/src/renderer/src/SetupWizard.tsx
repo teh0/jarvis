@@ -7,6 +7,11 @@ import { SETUP_CHAPTERS } from '../../shared/setupChapters'
 import { formatReply } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
+import { GroupBox } from '@/components/bureau/groupBox'
 import { RelativeTime } from '@/components/design/misc'
 import { Prose } from '@/components/design/prose'
 import { Og } from '@/components/bureau/og'
@@ -151,24 +156,10 @@ function SetupButton({ main = false, className, ...props }: React.ComponentProps
   return <Button variant={main ? 'gel' : 'outline'} size="sm" className={cn('h-[23px] min-w-[80px] px-3 text-[12px]', main && 'font-semibold', className)} {...props} />
 }
 
-/** Vista's progress bar: `of` known, it fills; unknown, a light runs through it. */
+/** The setup's bar: shadcn's progress in XP's look; with no value, its blocks run through it. */
 function Bar({ value, of }: { value?: number; of?: number }): React.JSX.Element {
   const known = value !== undefined && of !== undefined && of > 0
-  return (
-    <div className="bureau-barre w-full" data-defile={known ? undefined : ''} role="progressbar" aria-valuenow={known ? value : undefined} aria-valuemax={known ? of : undefined}>
-      <i style={known ? { width: `${Math.round((value / of) * 100)}%` } : undefined} />
-    </div>
-  )
-}
-
-/** A group box of the era: its name on its frame. */
-function Group({ title, children, className }: { title: React.ReactNode; children: React.ReactNode; className?: string }): React.JSX.Element {
-  return (
-    <fieldset className={cn('flex min-w-0 flex-col gap-2 rounded-[3px] border border-[#d5dfe5] px-3 pt-1 pb-3', className)}>
-      <legend className="px-1 text-[12px] text-[#1e3287]">{title}</legend>
-      {children}
-    </fieldset>
-  )
+  return <Progress variant="xp" value={known ? Math.round((value / of) * 100) : null} />
 }
 
 /** What a setup copies, line after line: what Jarvis read and wrote, the last one at the bottom. */
@@ -301,7 +292,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       >
         <div className="flex flex-col gap-4 text-[12px]">
           {chosen.length > 0 && (
-            <Group title={t('assistant.chosen')}>
+            <GroupBox title={t('assistant.chosen')}>
               <div className="flex flex-col">
                 {chosen.map((c, i) => (
                   <div key={c.path} className="group/row flex min-h-8 items-center gap-2.5 border-b border-[#eef2f6] py-1 last:border-b-0">
@@ -331,7 +322,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                 ))}
               </div>
               {chosen.length > 1 && <p className="text-[11.5px] text-[var(--bureau-encre-douce)]">{t('tunnel.code.roles')}</p>}
-            </Group>
+            </GroupBox>
           )}
 
           <section className="flex flex-col gap-1.5">
@@ -340,7 +331,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               <span className="flex-1" />
               <span className="bureau-saisie flex h-[22px] w-[200px] items-center gap-1.5 px-1.5">
                 <Og name="magnifier" size={12} />
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('tunnel.code.search')} className="min-w-0 flex-1 bg-transparent text-[12px] outline-none placeholder:text-[var(--bureau-encre-pale)]" />
+                <Input variant="bare" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('tunnel.code.search')} className="h-auto min-w-0 flex-1 p-0 text-[12px]" />
               </span>
             </span>
             <div className="bureau-liste flex flex-col">
@@ -386,7 +377,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               </SetupButton>
               {naming ? (
                 <span className="flex items-center gap-2">
-                  <input
+                  <Input
                     autoFocus
                     value={name}
                     onChange={(e) => setName(e.target.value)}
@@ -395,7 +386,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                       if (e.key === 'Escape') setNaming(false)
                     }}
                     placeholder={t('tunnel.code.newName')}
-                    className="bureau-saisie h-[23px] w-[200px] px-2 text-[12px] outline-none placeholder:text-[var(--bureau-encre-pale)]"
+                    className="h-[23px] w-[200px] px-2 text-[12px]"
                   />
                   <SetupButton className="min-w-0" disabled={!name.trim()} onClick={() => void createFolder()}>
                     {t('tunnel.code.create')}
@@ -693,7 +684,7 @@ function Journey({
             ))}
         </ul>
         {sketch.todo.length > 0 && (
-          <Group title={t('assistant.understood.todo')}>
+          <GroupBox title={t('assistant.understood.todo')}>
             <ul className="flex list-disc flex-col gap-0.5 pl-4">
               {sketch.todo.map((x) => (
                 <li key={x}>
@@ -701,11 +692,11 @@ function Journey({
                 </li>
               ))}
             </ul>
-          </Group>
+          </GroupBox>
         )}
         {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
         <label className="mt-auto flex items-center gap-2">
-          <input type="checkbox" checked={openProject} onChange={(e) => setOpenProject(e.target.checked)} />
+          <Checkbox checked={openProject} onCheckedChange={(v) => setOpenProject(v === true)} />
           {t('assistant.end.open', { name: project.name })}
         </label>
       </Cover>
@@ -752,7 +743,7 @@ function Journey({
       <Installer steps={steps} title={t('assistant.step.understood')} sub={t('assistant.understood.sub')} aside={aside} left={left} buttons={buttons}>
         <div className="flex flex-col gap-4 text-[12px]">
           {(sketch.product.name || sketch.product.pitch) && (
-            <Group title={t('assistant.understood.product')}>
+            <GroupBox title={t('assistant.understood.product')}>
               <span className="text-[13px] font-semibold">{sketch.product.name || project.name}</span>
               {sketch.product.pitch && <Inline text={sketch.product.pitch} />}
               {sketch.product.audience && (
@@ -760,10 +751,10 @@ function Journey({
                   {t('assistant.understood.for')} <Inline text={sketch.product.audience} />
                 </span>
               )}
-            </Group>
+            </GroupBox>
           )}
           {sketch.parts.length > 0 && (
-            <Group title={t('assistant.understood.parts')}>
+            <GroupBox title={t('assistant.understood.parts')}>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
                 {sketch.parts.map((p) => (
                   <div key={p.name} className="flex flex-col gap-1 rounded-[3px] border border-[#d5dfe5] bg-[linear-gradient(#fff,#f5f8fb)] px-2.5 py-2">
@@ -778,15 +769,15 @@ function Journey({
                   </div>
                 ))}
               </div>
-            </Group>
+            </GroupBox>
           )}
-          <Group title={t('assistant.understood.read', { count: readBoxes.length })}>
+          <GroupBox title={t('assistant.understood.read', { count: readBoxes.length })}>
             {readBoxes.length === 0 ? (
               <span className="text-[var(--bureau-encre-douce)] italic">{t('assistant.understood.nothingRead')}</span>
             ) : (
               readBoxes.map((b) => <Point key={`${b.chapter}:${b.label}`} b={b} />)
             )}
-          </Group>
+          </GroupBox>
           {unknown.length > 0 && (
             <p className="flex items-start gap-2">
               <Og name="information" size={14} className="mt-[1px]" />
@@ -823,13 +814,13 @@ function Journey({
             <span className="text-[13px] font-semibold">
               <Inline text={looked.question} />
             </span>
-            <Group title={t('assistant.yourAnswer')}>
+            <GroupBox title={t('assistant.yourAnswer')}>
               {(readable(looked.answer) || '—').split(' · ').map((part, k) => (
                 <span key={k}>
                   <Inline text={part} />
                 </span>
               ))}
-            </Group>
+            </GroupBox>
             <p className="text-[var(--bureau-encre-douce)]">{t('assistant.sentHow')}</p>
           </>
         ) : q && parts ? (
@@ -854,24 +845,34 @@ function Journey({
             {/* A piece of information asked (a link): its field first, the way in; the options after, the ways out. */}
             {q.input && <OwnField label={q.input.placeholder ?? t('round.own')} value={own} onChange={setOwn} autoFocus />}
             {q.options.length > 0 && (
-              <div className="flex flex-col gap-2 pl-1">
+              // One answer: shadcn's radio group (its arrows move through it); several: its checkboxes.
+              <RadioGroup
+                value={multi || own.trim() ? '' : (picked[0] ?? '')}
+                onValueChange={(name) => {
+                  setOwn('')
+                  setPicked([name])
+                }}
+                className="flex flex-col gap-2 pl-1"
+              >
                 {q.options.map((o, k) => {
                   const name = optionLabel(o.label)
                   const on = !own.trim() && picked.includes(name)
                   const { why, cost } = o.cost ? { why: o.why ?? o.description ?? '', cost: o.cost } : splitCost(o.why ?? o.description ?? '')
                   return (
                     <label key={o.label} className="flex cursor-pointer items-start gap-2">
-                      <input
-                        type={multi ? 'checkbox' : 'radio'}
-                        name={`q-${ask?.qid}-${i}`}
-                        className="mt-[2px]"
-                        checked={on}
-                        autoFocus={!q.input && k === 0}
-                        onChange={() => {
-                          setOwn('')
-                          setPicked((l) => (multi ? (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]) : [name]))
-                        }}
-                      />
+                      {multi ? (
+                        <Checkbox
+                          className="mt-[2px]"
+                          checked={on}
+                          autoFocus={!q.input && k === 0}
+                          onCheckedChange={() => {
+                            setOwn('')
+                            setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
+                          }}
+                        />
+                      ) : (
+                        <RadioGroupItem value={name} className="mt-[2px]" autoFocus={!q.input && k === 0} />
+                      )}
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span className={cn('flex flex-wrap items-center gap-x-1.5', on && 'font-semibold')}>
                           {(o.stacks ?? []).filter(hasLogo).map((st) => (
@@ -894,7 +895,7 @@ function Journey({
                     </label>
                   )
                 })}
-              </div>
+              </RadioGroup>
             )}
             {!q.input && <OwnField label={q.options.length ? t('assistant.own') : t('round.own')} value={own} onChange={setOwn} autoFocus={q.options.length === 0} />}
             <button type="button" onClick={() => answer(skippedAnswer(q))} className="flex items-center gap-1.5 self-start text-[var(--bureau-lien)] hover:underline">
@@ -948,11 +949,11 @@ function Journey({
 
         {/* The chapter's points: what the question fills among what is known, as a setup lists its components. */}
         {!looked && !creating && points.length > 0 && (
-          <Group title={t('assistant.points', { name: chapter, count: points.filter((b) => b.state === 'read' || b.state === 'answered').length, total: points.length })}>
+          <GroupBox title={t('assistant.points', { name: chapter, count: points.filter((b) => b.state === 'read' || b.state === 'answered').length, total: points.length })}>
             {points.map((b) => (
               <Point key={b.label} b={b} current={q !== null && (q as AskQuestion & { box?: string }).box === b.label} />
             ))}
-          </Group>
+          </GroupBox>
         )}
       </div>
     </Installer>
@@ -992,7 +993,7 @@ function OwnField({ label, value, onChange, autoFocus }: { label: string; value:
   return (
     <label className="flex flex-col gap-1">
       <span className="text-[var(--bureau-encre-douce)]">{label}</span>
-      <input value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className="bureau-saisie h-[23px] max-w-[460px] px-2 text-[12px] outline-none" />
+      <Input value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className="h-[23px] max-w-[460px] px-2 text-[12px]" />
     </label>
   )
 }
@@ -1023,26 +1024,26 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
       </p>
     )
   return (
-    <Group title={t('assistant.applyTitle')}>
+    <GroupBox title={t('assistant.applyTitle')}>
       {a.step === 'confirm' && a.preview && !a.preview.remote && a.owners.length > 0 ? (
         <>
           <span>{t('setupView.publishTitle')}</span>
-          <span className="flex flex-wrap items-center gap-3">
+          <RadioGroup value={a.owner} onValueChange={a.setOwner} className="flex flex-wrap items-center gap-3">
             <span className="text-[var(--bureau-encre-douce)]">{t('setupView.publishOwner')}</span>
             {a.owners.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
-                <input type="radio" checked={o === a.owner} onChange={() => a.setOwner(o)} />
+                <RadioGroupItem value={o} />
                 <span className="font-mono text-[12px]">{o}</span>
               </label>
             ))}
-          </span>
+          </RadioGroup>
           <span className="font-mono text-[12px] text-[var(--bureau-encre-douce)]">
             github.com/{a.owner}/{a.name}
           </span>
-          <span className="flex flex-wrap items-center gap-3">
+          <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">
             {(['private', 'public'] as const).map((v) => (
               <label key={v} className="flex items-center gap-1.5">
-                <input type="radio" checked={v === a.visibility} onChange={() => a.setVisibility(v)} />
+                <RadioGroupItem value={v} />
                 {v === 'private' ? t('setupView.publishPrivate') : t('setupView.publishPublic')}
               </label>
             ))}
@@ -1053,7 +1054,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
             <SetupButton main className="min-w-0" disabled={!a.owner} onClick={a.publish}>
               {t('setupView.publish')}
             </SetupButton>
-          </span>
+          </RadioGroup>
         </>
       ) : a.step === 'confirm' && a.preview ? (
         <>
@@ -1083,6 +1084,6 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
           )}
         </>
       )}
-    </Group>
+    </GroupBox>
   )
 }
