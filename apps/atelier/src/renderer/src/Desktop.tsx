@@ -504,7 +504,8 @@ export default function Desktop({
   return (
     <div className="bureau light absolute inset-0 z-40 overflow-hidden select-none" data-wall={wall}>
       {/* The top bar (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
-          trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, the search on its right. It
+          trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, nothing else (the search lives in the
+          « jarvis » menu, as Vista's lived in its Start menu: Theo, 2026-10-24). It
           drags the app's window; windows stop under it. */}
       <header
         className="bureau-haut absolute inset-x-0 top-0 z-[950] flex items-center justify-center"
@@ -514,16 +515,6 @@ export default function Desktop({
           <TitleMark />
           Jarvis
         </span>
-        <button
-          type="button"
-          onClick={onSearch}
-          className="bureau-recherche absolute right-2 flex h-[22px] w-[220px] items-center gap-2 pr-1.5 pl-2 text-[12px]"
-          style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-        >
-          <span className="flex-1 text-left text-[var(--bureau-encre-pale)] italic">{t('bureau.searchHint')}</span>
-          <kbd className="text-[10px] text-[var(--bureau-encre-pale)] not-italic">⌘K</kbd>
-          <Og name="magnifier" size={14} />
-        </button>
       </header>
 
       {/* The desktop's own right click, on its background (behind the icons, the gadget and the windows). */}
@@ -897,7 +888,12 @@ export default function Desktop({
               </div>
             </div>
             <div className="flex items-center gap-3 bg-[linear-gradient(#3d84e8,#1f5fc8)] px-3 py-1.5 text-[11px] text-white/90">
-              <span>{t('bureau.menuKeys')}</span>
+              {/* Vista's Start menu search, at its bottom left: it opens the search (⌘K). */}
+              <DropdownMenuItem onSelect={onSearch} className="bureau-recherche flex h-[22px] w-[230px] items-center gap-2 px-2 text-[12px] focus:bg-white focus:text-[var(--bureau-encre)]">
+                <span className="flex-1 text-[var(--bureau-encre-pale)] italic">{t('bureau.searchHint')}</span>
+                <Og name="magnifier" size={14} />
+              </DropdownMenuItem>
+              <span className="ml-auto">{t('bureau.menuKeys')}</span>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
