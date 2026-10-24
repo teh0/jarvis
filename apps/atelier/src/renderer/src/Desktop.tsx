@@ -829,8 +829,6 @@ export default function Desktop({
                     onSession={(session) => {
                       if (c.kind === 'new' && session) rename(w.id, missionWindow(p.path, session))
                     }}
-                    onMissions={() => open(p.path)}
-                    framed
                   />
                   </MessengerStyle.Provider>
                 )}

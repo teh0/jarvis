@@ -30,8 +30,7 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
-import { useFrameShade } from './Shade'
-import { DiscussionUsage, useContextWindow } from './SessionUsage'
+import { DiscussionUsage } from './SessionUsage'
 import { cardClass } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -101,9 +100,6 @@ export default function ChatThread({
   // Its Claude session, for what it consumed under the box — every chat, not the discussion's alone
   // (Theo, 2026-10-19: « partout où il y en a »). None before the first message: asked again until there is.
   const [session, setSession] = useState('')
-  // How full its context is, in the terrain's colour: past half, the cells warm (Shade's `strain`).
-  const context = useContextWindow(session)
-  useFrameShade({ activity: 0, busy: false, waiting: false, strain: context && context.windowSize > 0 ? (context.baseline + context.conversation) / context.windowSize : 0 })
   useEffect(() => {
     setSession('')
     let alive = true
@@ -2048,12 +2044,10 @@ function Scene({
   composer: React.ReactNode
   kept: Ask[]
 }): React.JSX.Element {
-  // The frame draws the terrain, behind the whole screen and the tool area: the scene feeds it.
   const cut = useContext(SessionCut)
   // 15 px, not 16 (Theo, 2026-10-21: « les textes sont trop gros »): with air between the lines and a short measure,
   // a reading text's size.
   const size = 15
-  useFrameShade({ activity: s.calls.size + s.items.length, busy: s.busy, waiting: ask !== null })
   // The turn being lived: from your last message on. Before it, what was said.
   const lastYou = s.items.map((x) => x.kind).lastIndexOf('you')
   const before = lastYou > 0 ? s.items.slice(0, lastYou) : []

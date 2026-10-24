@@ -17,14 +17,12 @@ export default function Palette({
   open,
   onClose,
   onNewProject,
-  onSettings,
   projects,
 }: {
   open: boolean
   onClose: () => void
   /** create a project from scratch with the AI */
   onNewProject: () => void
-  onSettings: () => void
   projects: Project[]
 }): React.JSX.Element {
   const [search, setSearch] = useState('')
@@ -40,7 +38,7 @@ export default function Palette({
     f()
   }
   const desk = desktopSurface.current
-  const app = (a: AppId): void => (desk ? desk.openApp(a) : a === 'settings' ? onSettings() : undefined)
+  const app = (a: AppId): void => desk?.openApp(a)
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
   const item = 'h-8 gap-2.5 rounded-[2px] py-0 text-[12.5px] data-[selected=true]:bg-[#316ac5] data-[selected=true]:text-white'
   const heading = '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[#1f4f8f]'

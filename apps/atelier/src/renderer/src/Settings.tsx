@@ -79,13 +79,11 @@ export function openSettings(section: SectionId): void {
 }
 
 export default function Settings({
-  onClose: _onClose,
   gh,
   reloadGh,
   reloadProjects,
   survey,
 }: {
-  onClose: () => void
   gh: GhState | null
   reloadGh: () => void
   reloadProjects: () => void
