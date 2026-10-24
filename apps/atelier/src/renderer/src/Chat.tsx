@@ -199,7 +199,7 @@ export default function Chat({
       {/* A mission's top is Messenger's scene (MissionBand); a discussion's, Jarvis's. */}
       {mission && d && (
         <div className="@container">
-          <MissionBand mission={mission} projectName={project.name} project={project.path} asking={!!pendingAsk} />
+          <MissionBand mission={mission} projectName={project.name} project={project.path} asking={!!pendingAsk} onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined} />
         </div>
       )}
       {!mission && (

@@ -207,7 +207,10 @@ function start(key: string, c: Live): void {
         const sys = m as { type: string; subtype?: string; tasks?: { task_id: string; ambient?: boolean }[]; state?: string }
         // A background subagent's end, as the SDK tells it: stopped (by the person or its brain), failed, or done.
         const ended = runEndOf(m, c.taskCalls)
-        if (ended) closeRunTree(ended.call, new Date().toISOString(), ended.outcome)
+        if (ended) {
+          closeRunTree(ended.call, new Date().toISOString(), ended.outcome)
+          for (const [task, call] of c.taskCalls) if (call === ended.call) c.taskCalls.delete(task)
+        }
         // What runs in the background, as the SDK says it: not the watchers it keeps for itself.
         if (sys.type === 'system' && sys.subtype === 'background_tasks_changed') c.background = (sys.tasks ?? []).filter((t) => !t.ambient).map((t) => t.task_id)
         // A turn that starts by itself — a background task came back and the session goes on: it works again.
@@ -227,6 +230,7 @@ function start(key: string, c: Live): void {
       if (![...live.values()].some((o) => o.q && o.q !== q && o.spec.session === s.session)) stopOrphanRuns(s.session, new Date().toISOString())
       // The next message starts another, on the same conversation — unless one already did.
       if (live.get(key) === c && c.q === q) {
+        stoppedOnScreen(c)
         c.q = null
         c.push = null
         c.busy = false
@@ -275,6 +279,38 @@ export async function stopTask(key: string, taskId: string): Promise<void> {
 export async function interrupt(key: string): Promise<void> {
   const c = live.get(key)
   if (c?.q) await c.q.interrupt().catch(() => undefined)
+}
+
+/**
+ * The tasks its process still had, told stopped to the screen as the SDK would have: a process that ends sends no
+ * notification, and a subagent's card would show it working forever.
+ */
+function stoppedOnScreen(c: Live): void {
+  for (const call of new Set(c.taskCalls.values()))
+    c.onRecord({ type: 'system', subtype: 'task_notification', tool_use_id: call, status: 'stopped', timestamp: new Date().toISOString() })
+  c.taskCalls.clear()
+}
+
+/**
+ * Stop everything (Theo, 2026-10-24: « on est d'accord qu'il n'y a aucun moyen de stopper la conversation totale ? »):
+ * its process ends — its turn, its subagents, their commands and its own in the background with it (see `close`) —,
+ * its agents still marked running stop on the mission, and the chat stays open: the next message resumes the
+ * conversation in a new process.
+ */
+export function halt(key: string): void {
+  const c = live.get(key)
+  if (!c?.q) return
+  const q = c.q
+  // Ready for the next message at once: the old process's loop, ending later, leaves a new one alone.
+  c.q = null
+  c.push = null
+  c.busy = false
+  c.background = []
+  c.waitingOn.clear()
+  stoppedOnScreen(c)
+  q.close()
+  stopOrphanRuns(c.spec.session, new Date().toISOString())
+  c.onRecord({ type: 'jarvis', event: 'idle' })
 }
 
 /**

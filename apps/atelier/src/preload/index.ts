@@ -110,6 +110,8 @@ const atelier = {
     stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
+    /** « Tout arrêter »: the session and all it runs stop; the next message resumes it. */
+    halt: (key: string): Promise<void> => ipcRenderer.invoke('chat:halt', key),
     /** The Claude session behind a chat: what it consumed is read from it. */
     session: (key: string, closed = ''): Promise<string> => ipcRenderer.invoke('chat:session', key, closed),
     /** What a subagent did, from its own transcript. */

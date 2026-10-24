@@ -936,6 +936,7 @@ app.whenReady().then(() => {
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
+  ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))
   /** The Claude session behind a chat, for what it consumed (empty before its first message). */
   ipcMain.handle('chat:session', (_e, key: string, closed = '') => chat.sessionOf(key) || String(closed))
   /** What a subagent of this chat did, from its own transcript: shown in its card as it goes. */

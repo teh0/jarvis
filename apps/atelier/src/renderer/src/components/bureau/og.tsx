@@ -19,7 +19,7 @@ export type OgName =
   | 'application-blue' | 'counter' | 'script-text' | 'application-export' | 'home'
   | 'speaker-volume-control' | 'speaker-volume-control-mute' | 'sticky-note' | 'sticky-note--plus'
   | 'wand-magic' | 'tick-circle' | 'bin' | 'bin-full' | 'users' | 'cross-circle' | 'shield--exclamation'
-  | 'control' | 'control-pause' | 'control-skip' | 'control-skip-180' | 'music'
+  | 'control' | 'control-pause' | 'control-skip' | 'control-skip-180' | 'control-stop-square' | 'music'
 
 /** Every icon the bureau carries, for the design system's page. */
 export const OG_NAMES = Object.keys(byName).sort() as OgName[]

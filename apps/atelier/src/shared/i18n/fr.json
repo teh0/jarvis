@@ -1393,6 +1393,14 @@
       "lead": "Le cerveau de la mission : tu lui parles, il délègue aux agents.",
       "state": { "busy": "écrit…", "asks": "t'attend", "free": "disponible" }
     },
+    "stopAll": {
+      "button": "Tout arrêter",
+      "why": "M'arrêter, moi et tous mes agents, maintenant",
+      "bar": "Tout arrêter",
+      "title": "Tout arrêter ?",
+      "body": "Je m'arrête maintenant, avec tous mes agents et les commandes qu'ils font tourner. Notre conversation est gardée : je reprends dès que tu m'écris.",
+      "confirm": "Tout arrêter"
+    },
     "home": {
       "title": "Les tickets de la mission",
       "count_one": "{{count}} ticket",

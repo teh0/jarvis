@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView } from '../../../../shared/entities'
 import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Og } from './og'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { MissionPicture, type Statut } from './missionPicture'
 import { MissionIcon } from './missionIcon'
 
@@ -40,12 +42,15 @@ export function MissionBand({
   projectName,
   project,
   asking,
+  onStopAll,
 }: {
   mission: MissionView
   projectName: string
   /** the project's folder: its logo is the mission's picture (Theo, 2026-10-24: « le carré, c'est assez abstrait ») */
   project: string
   asking: boolean
+  /** « Tout arrêter »: its brain and all its agents stop, once confirmed */
+  onStopAll?: () => void
 }): React.JSX.Element {
   const statut = missionStatut(m, asking)
   const kept = m.tickets.filter((x) => x.status !== 'dropped')
@@ -61,10 +66,54 @@ export function MissionBand({
           {personalMessage(m, statut, projectName)}
         </span>
       </span>
-      <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[560px]:flex">
-        <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
+      <span className="flex items-center gap-3">
+        <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[560px]:flex">
+          <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
+        </span>
+        {onStopAll && <StopAll onStop={onStopAll} />}
       </span>
     </div>
+  )
+}
+
+/**
+ * The full stop (Theo, 2026-10-24: « on est d'accord qu'il n'y a aucun moyen de stopper la conversation totale ? »):
+ * the brain, its agents and their commands, all at once — asked once more, as XP asks before ending a program.
+ */
+function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
+        <Og name="control-stop-square" size={14} />
+        {t('mission.stopAll.button')}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent bar={t('mission.stopAll.bar')} barIcon={<Og name="control-stop-square" size={16} />} className="w-[400px]" bodyClassName="gap-3 p-4">
+          <div className="flex items-start gap-3">
+            <Og name="exclamation" size={32} />
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <DialogTitle className="text-[13px] font-semibold">{t('mission.stopAll.title')}</DialogTitle>
+              <DialogDescription className="text-[12px] leading-snug text-[var(--bureau-encre)]">{t('mission.stopAll.body')}</DialogDescription>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button
+              className="h-6 min-w-[75px] text-[12px]"
+              onClick={() => {
+                setOpen(false)
+                onStop()
+              }}
+            >
+              {t('mission.stopAll.confirm')}
+            </Button>
+            <Button variant="gel" autoFocus className="h-6 min-w-[75px] text-[12px]" onClick={() => setOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
