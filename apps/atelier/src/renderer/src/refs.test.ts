@@ -3,7 +3,7 @@ import { buildRefs, refsPlugin } from './refs'
 import type { TicketRow } from '../../shared/entities'
 
 const ticket = (id: string, number: number, prs: TicketRow['prs'] = []): TicketRow => ({ id, number, prs, project: '/p/appwin' }) as unknown as TicketRow
-const pr = (repo: string, number: number, own: boolean): TicketRow['prs'][number] => ({ repo, number, url: `https://github.com/${repo}/pull/${number}`, state: 'OPEN', ci: '', own })
+const pr = (repo: string, number: number, own: boolean): TicketRow['prs'][number] => ({ repo, number, url: `https://github.com/${repo}/pull/${number}`, state: 'OPEN', ci: '', checks: [], own })
 
 describe('what a conversation names of the board', () => {
   const refs = buildRefs([ticket('k14', 14, [pr('o/appwin-v2', 165, true), pr('o/appwin-infra', 46, false)]), ticket('k17', 17)], 'appwin-v2')

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { purgeableMissions, purgeableTickets } from './purge.js'
 import type { PrState, TicketPr } from '../shared/pr.js'
 
-const pr = (state: PrState, repo = 'o/r'): TicketPr => ({ repo, number: 1, url: `https://github.com/${repo}/pull/1`, state, ci: '', own: repo === 'o/r' })
+const pr = (state: PrState, repo = 'o/r'): TicketPr => ({ repo, number: 1, url: `https://github.com/${repo}/pull/1`, state, ci: '', checks: [], own: repo === 'o/r' })
 
 describe('the ticket folders that can go', () => {
   const tickets = [

@@ -11,7 +11,8 @@ import { Box, Database, LayoutDashboard, Server, Smartphone, Zap } from '@/compo
 import { Ident } from '@/components/design/misc'
 import { StateLabel, type StateName } from '@/components/design/state'
 import type { Ctx } from './MissionDashboard'
-import { Og } from '@/components/bureau/og'
+import { Og, type OgName } from '@/components/bureau/og'
+import { checkToSee, type TicketPr } from '../../shared/pr'
 import { PaneEmpty } from './MissionDashboard'
 
 /**
@@ -67,7 +68,7 @@ export default function MissionReleases({
     })
   const tickets = [...new Set(cells.map((c) => c.ticket))]
     .sort((a, b) => (m.tickets.find((x) => x.id === a)?.position ?? 0) - (m.tickets.find((x) => x.id === b)?.position ?? 0))
-    .map((id) => ({ id, label: idOf(id), title: m.tickets.find((y) => y.id === id)?.title ?? '' }))
+    .map((id) => ({ id, label: idOf(id), title: m.tickets.find((y) => y.id === id)?.title ?? '', prs: m.tickets.find((y) => y.id === id)?.prs ?? [] }))
   const yours = shipments.filter((x) => x.state === 'waiting_person')
   const shown = all ? shipments : shipments.slice(0, 5)
   return (
@@ -93,6 +94,7 @@ export default function MissionReleases({
         cells={cells}
         shipment={(id) => r.shipments.find((x) => x.id === id)}
         open={ticket ? undefined : (id) => window.dispatchEvent(new CustomEvent('jarvis:open-ticket', { detail: id }))}
+        openUrl={ctx.openInside}
       />
       <section className="flex flex-col gap-2 px-4 pt-2 pb-5">
         <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
@@ -140,9 +142,9 @@ const GAP = 14
 const COL_GAP = 40
 const STEP = 36
 const FORK = 56
-const H_TICKET = 78
+const H_TICKET = 96
 const H_PART = 22
-const H_STAGE = 74
+const H_STAGE = 78
 
 /** A curve down from one card's bottom to another's top. */
 const down = (x1: number, y1: number, x2: number, y2: number): string => {
@@ -165,13 +167,16 @@ function Path({
   cells,
   shipment,
   open,
+  openUrl,
 }: {
-  tickets: { id: string; label: string; title: string }[]
+  tickets: { id: string; label: string; title: string; prs: TicketPr[] }[]
   parts: { part: string; stages: ReleaseStage[] }[]
   cells: TicketRelease[]
   shipment: (id: string) => ShipmentWithTickets | undefined
   /** a ticket card clicked: its window */
   open?: (id: string) => void
+  /** a link of the drawing — a PR, its checks, a deploy —, in Jarvis's browser */
+  openUrl: (url: string) => void
 }): React.JSX.Element {
   const cellOf = (ticket: string, part: string, stage: string): ReleaseCell | undefined =>
     cells.find((c) => c.ticket === ticket && c.part === part)?.cells.find((y) => y.stage === stage)
@@ -244,24 +249,41 @@ function Path({
             )}
           </svg>
 
-          {tickets.map((x, i) => {
-            const Tag = open ? 'button' : 'div'
-            return (
-              <Tag
-                key={x.id}
-                type={open ? 'button' : undefined}
-                onClick={open && (() => open(x.id))}
-                className={cn(
-                  'absolute flex flex-col justify-center gap-1 overflow-hidden border bg-surface-panneau px-3 py-2 text-left shadow-sm',
-                  open && 'cursor-pointer hover:border-foreground/40',
-                )}
-                style={{ left: ticketAt[i].x, top: ticketAt[i].y, width: CARD_W, height: H_TICKET }}
-              >
+          {tickets.map((x, i) => (
+            // Its PRs at its foot, each with where its checks stand, a click away (Theo, 2026-10-24: « un bouton pour
+            // pouvoir consulter le lien des CI ou des PR »): the PR, and its checks page beside it.
+            <div
+              key={x.id}
+              className="absolute flex flex-col gap-1 overflow-hidden border bg-surface-panneau px-3 py-2 text-left shadow-sm"
+              style={{ left: ticketAt[i].x, top: ticketAt[i].y, width: CARD_W, height: H_TICKET }}
+            >
+              <button type="button" disabled={!open} onClick={open && (() => open(x.id))} className={cn('flex min-w-0 flex-col gap-1 text-left', open && 'cursor-pointer hover:underline')}>
                 <Ident>{x.label}</Ident>
                 <span className="line-clamp-2 text-ui leading-[18px]">{x.title.trim() || t('tickets.untitled')}</span>
-              </Tag>
-            )
-          })}
+              </button>
+              {x.prs.length > 0 && (
+                <span className="mt-auto flex min-w-0 flex-wrap items-center gap-1">
+                  {x.prs.slice(0, 2).map((pr) => (
+                    <span key={pr.url} className="flex items-center gap-0.5">
+                      <LinkButton icon="application-export" label={`${pr.repo.split('/').pop()}#${pr.number}`} title={t('mission.releases.openPr')} onClick={() => openUrl(pr.url)} />
+                      {(() => {
+                        // The run GitHub gave for its checks, the failing one first: never an address made up.
+                        const run = checkToSee(pr.checks)
+                        return run ? (
+                          <LinkButton
+                            icon={pr.ci === 'green' ? 'tick' : pr.ci === 'red' ? 'cross' : 'hourglass'}
+                            label={t('mission.releases.ci')}
+                            title={`${t(`mission.releases.ciState.${pr.ci || 'none'}` as Parameters<typeof t>[0])} — ${pr.checks.map((c) => `${c.state === 'green' ? '✓' : c.state === 'red' ? '✗' : '…'} ${c.name}`).join(', ')}`}
+                            onClick={() => openUrl(run.url)}
+                          />
+                        ) : null
+                      })()}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </div>
+          ))}
 
           {parts.map(({ part, stages }, j) => {
             const Icon = partIcon(part)
@@ -315,7 +337,11 @@ function Path({
                           </span>
                         ))}
                       </span>
-                      <span className="truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                        {/* What the release agent linked to (the deploy, the build, the release page): one click away. */}
+                        {last?.link && <LinkButton icon="globe" label={t('mission.releases.see')} title={last.link} onClick={() => openUrl(last.link)} />}
+                      </span>
                       {s === 'running' && (
                         <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-etat-actif/15">
                           <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
@@ -330,6 +356,16 @@ function Path({
         </div>
       </Canvas>
     </div>
+  )
+}
+
+/** A small toolbar button of the era, for a link of the drawing. */
+function LinkButton({ icon, label, title, onClick }: { icon: OgName; label: string; title: string; onClick: () => void }): React.JSX.Element {
+  return (
+    <button type="button" title={title} onClick={onClick} className="bureau-outil flex h-5 shrink-0 items-center gap-1 px-1.5 text-[11px] text-[var(--bureau-lien)]">
+      <Og name={icon} size={12} />
+      {label}
+    </button>
   )
 }
 

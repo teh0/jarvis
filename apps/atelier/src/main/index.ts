@@ -1434,12 +1434,13 @@ app.whenReady().then(() => {
   }
   const refreshPrState = (t: TicketRow): void => {
     for (const p of t.prs) {
-      if (p.state === 'MERGED') continue
+      // A merged PR doesn't move any more: read once a launch while its checks aren't known yet, then left alone.
+      if (p.state === 'MERGED' && (p.checks.length > 0 || prStateReadAt.has(p.url))) continue
       const lastRead = prStateReadAt.get(p.url) ?? 0
       if (Date.now() - lastRead < 60_000) continue
       prStateReadAt.set(p.url, Date.now())
       void readPr(t.worktree || t.project, p.url).then((r) => {
-        if (r && (r.state !== p.state || r.ci !== p.ci)) setPrState(p.url, r.state, r.ci)
+        if (r && (r.state !== p.state || r.ci !== p.ci || JSON.stringify(r.checks) !== JSON.stringify(p.checks))) setPrState(p.url, r.state, r.ci, r.checks)
       })
     }
   }

@@ -8,7 +8,10 @@ export type PrState = 'OPEN' | 'MERGED' | 'CLOSED'
 /** A PR's CI state: empty when it has no checks. */
 export type PrCi = 'green' | 'red' | 'running' | ''
 
-type CiCheck = { __typename?: string; status?: string; conclusion?: string | null; state?: string }
+type CiCheck = { __typename?: string; status?: string; conclusion?: string | null; state?: string; name?: string; context?: string; detailsUrl?: string; targetUrl?: string }
+
+/** One of a PR's checks as GitHub reports it: its name, where it stands, the page of its run. */
+export type PrCheck = { name: string; state: 'green' | 'red' | 'running'; url: string }
 
 /**
  * A PR's CI, from the checks GitHub returns (`statusCheckRollup`): a failure
@@ -27,6 +30,17 @@ export function ciOf(checks: CiCheck[] | undefined): PrCi {
   return l.includes('red') ? 'red' : l.includes('running') ? 'running' : 'green'
 }
 
+/** Each check of a PR as GitHub returns it (`statusCheckRollup`): its name, its outcome, its run's page — none guessed. */
+export function checksOf(checks: CiCheck[] | undefined): PrCheck[] {
+  return (checks ?? []).map((c) => ({ name: c.name ?? c.context ?? '', state: ciOf([c]) as PrCheck['state'], url: c.detailsUrl ?? c.targetUrl ?? '' }))
+}
+
+/** The check to look at first: one failing, else one running, else the first; only one GitHub gave a page for. */
+export function checkToSee(checks: readonly PrCheck[]): PrCheck | null {
+  const l = checks.filter((c) => c.url)
+  return l.find((c) => c.state === 'red') ?? l.find((c) => c.state === 'running') ?? l[0] ?? null
+}
+
 /**
  * One of a ticket's PRs. A ticket that touches two repos has one in each — the code in the project's, its
  * dashboards in the infra's (Theo, 2026-10-21) —: a ticket holds as many as it needs, never one in place of another.
@@ -39,6 +53,8 @@ export type TicketPr = {
   /** the last state read back from GitHub; empty before the first reading */
   state: PrState | ''
   ci: PrCi
+  /** its checks, as GitHub last reported them */
+  checks: PrCheck[]
   /** in the project's own repo: the one « Valider et ouvrir la PR » opens; the others, the session opened with gh */
   own: boolean
 }

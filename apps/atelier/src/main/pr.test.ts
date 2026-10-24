@@ -23,7 +23,7 @@ case "$1 $2" in
   "pr view")
     case "$*" in
       *number*) echo '{"number":3,"url":"https://github.com/o/r/pull/3","state":"OPEN"}' ;;
-      *statusCheckRollup*) echo '{"state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","status":"COMPLETED","conclusion":"FAILURE"}]}' ;;
+      *statusCheckRollup*) echo '{"state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","name":"test","status":"COMPLETED","conclusion":"FAILURE","detailsUrl":"https://github.com/o/r/actions/runs/9"}]}' ;;
       *) echo '{"state":"MERGED"}' ;;
     esac ;;
 esac
@@ -67,6 +67,6 @@ afterEach(() => {
 
 describe('readPr', () => {
   it('rereads the state of the PR and its CI on GitHub', async () => {
-    expect(await readPr(wt, 'https://github.com/o/r/pull/7')).toEqual({ state: 'OPEN', ci: 'red' })
+    expect(await readPr(wt, 'https://github.com/o/r/pull/7')).toEqual({ state: 'OPEN', ci: 'red', checks: [{ name: 'test', state: 'red', url: 'https://github.com/o/r/actions/runs/9' }] })
   })
 })

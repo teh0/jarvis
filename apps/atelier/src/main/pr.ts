@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { type PrState, type PrCi, ciOf } from '../shared/pr.js'
+import { type PrState, type PrCi, type PrCheck, checksOf, ciOf } from '../shared/pr.js'
 
 /** A command's outcome: never an exception, a failure is data. */
 type CommandResult = { ok: boolean; out: string; err: string }
@@ -15,7 +15,7 @@ function runCommand(cmd: string, args: string[], cwd: string, ms = 60_000): Prom
 }
 
 /** A PR's state and its CI on GitHub, reread through `gh`; null if we can't tell. */
-export async function readPr(cwd: string, url: string): Promise<{ state: PrState; ci: PrCi } | null> {
+export async function readPr(cwd: string, url: string): Promise<{ state: PrState; ci: PrCi; checks: PrCheck[] } | null> {
   const r = await runCommand(
     'gh',
     ['pr', 'view', url, '--json', 'state,statusCheckRollup'],
@@ -27,7 +27,7 @@ export async function readPr(cwd: string, url: string): Promise<{ state: PrState
     const j = JSON.parse(r.out) as { state: string; statusCheckRollup?: Parameters<typeof ciOf>[0] }
     const state = j.state
     if (state !== 'OPEN' && state !== 'MERGED' && state !== 'CLOSED') return null
-    return { state, ci: ciOf(j.statusCheckRollup) }
+    return { state, ci: ciOf(j.statusCheckRollup), checks: checksOf(j.statusCheckRollup) }
   } catch {
     return null
   }

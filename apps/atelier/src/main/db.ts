@@ -10,7 +10,7 @@ import type {
   RunRow,
 } from '../shared/entities.js'
 import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
-import { prRepoFromUrl, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
+import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
 /**
@@ -1200,6 +1200,12 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         create index if not exists idx_release_shipment_ticket on release_shipment_ticket(ticket);
       `),
   },
+  {
+    // A PR's checks as GitHub reports them (2026-10-24): each one's name, outcome and the page of its run, so the
+    // screen opens the run itself — never an address made up from the PR's.
+    name: 'a PR keeps its checks',
+    run: (d) => addColumn(d, 'pull_request', 'checks', "text not null default '[]'"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1606,7 +1612,7 @@ export function markVerdictHandled(id: number): void {
   open(dbPath()).prepare('update verdict set handled = 1 where id = ?').run(id)
 }
 
-type PrRow = { ticket: string; repo: string; number: number; url: string; state: string; ci: string; own: number }
+type PrRow = { ticket: string; repo: string; number: number; url: string; state: string; ci: string; checks?: string; own: number }
 
 const prOfRow = (r: PrRow): TicketPr => ({
   repo: r.repo,
@@ -1614,6 +1620,13 @@ const prOfRow = (r: PrRow): TicketPr => ({
   url: r.url,
   state: r.state as PrState | '',
   ci: r.ci as PrCi,
+  checks: (() => {
+    try {
+      return JSON.parse(r.checks || '[]') as PrCheck[]
+    } catch {
+      return []
+    }
+  })(),
   own: r.own === 1,
 })
 
@@ -1788,8 +1801,8 @@ export function takePendingSecrets(): { scope: 'project' | 'studio'; project: st
 }
 
 /** A PR's state read from GitHub — open, merged, closed — and its CI's. */
-export function setPrState(url: string, state: string, ci: string): void {
-  open(dbPath()).prepare('update pull_request set state = ?, ci = ? where url = ?').run(state, ci, url)
+export function setPrState(url: string, state: string, ci: string, checks: PrCheck[]): void {
+  open(dbPath()).prepare('update pull_request set state = ?, ci = ?, checks = ? where url = ?').run(state, ci, JSON.stringify(checks), url)
 }
 
 // ── A ticket's content ──────────────────────────────────────────────────────
