@@ -1214,6 +1214,22 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a shipment has typed links',
     run: (d) => addColumn(d, 'release_shipment', 'links', "text not null default '[]'"),
   },
+  {
+    // Jarvis on the phone (2026-10-24): each mission or discussion its topic in the person's Telegram group — the
+    // chat's key, its session, and the topic's id there. Closed once its mission is done.
+    name: 'a conversation has its topic in the Telegram group',
+    run: (d) =>
+      d.exec(`
+        create table if not exists telegram_topic (
+          key        text primary key,
+          session    text not null,
+          thread     integer not null,
+          name       text not null,
+          closed     integer not null default 0,
+          created_at text not null
+        );
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1822,3 +1838,41 @@ export function setPrState(url: string, state: string, ci: string, checks: PrChe
 // The ticket lives in the database, not in a file. The agent reaches it through
 // the atelier's MCP server, which makes its shape ENFORCEABLE. The `amendment`
 // table, where the old phases added to the ticket, is no longer read.
+
+// ── Jarvis on the phone (main/telegram.ts) ──────────────────────────────────
+
+export type TelegramTopicRow = { key: string; session: string; thread: number; name: string; closed: boolean }
+
+export function telegramTopics(): TelegramTopicRow[] {
+  return (open(dbPath()).prepare('select key, session, thread, name, closed from telegram_topic order by created_at').all() as (Omit<TelegramTopicRow, 'closed'> & { closed: number })[]).map(
+    (r) => ({ ...r, closed: r.closed === 1 }),
+  )
+}
+
+export function saveTelegramTopic(t: TelegramTopicRow): void {
+  open(dbPath())
+    .prepare(
+      `insert into telegram_topic (key, session, thread, name, closed, created_at) values (?, ?, ?, ?, ?, ?)
+       on conflict(key) do update set session = excluded.session, thread = excluded.thread, name = excluded.name, closed = excluded.closed`,
+    )
+    .run(t.key, t.session, t.thread, t.name, t.closed ? 1 : 0, new Date().toISOString())
+}
+
+export function dropTelegramTopic(key: string): void {
+  open(dbPath()).prepare('delete from telegram_topic where key = ?').run(key)
+}
+
+export function clearTelegramTopics(): void {
+  open(dbPath()).exec('delete from telegram_topic')
+}
+
+/** The shipments waiting for the person's yes (a stage with a `person` gate): each with its session and its stage's name. */
+export function shipmentsWaitingPerson(): { id: string; session: string; project: string; part: string; label: string }[] {
+  return open(dbPath())
+    .prepare(
+      `select s.id, s.session, s.project, s.part, coalesce(st.label, s.stage) as label from release_shipment s
+       left join release_stage st on st.project = s.project and st.part = s.part and st.key = s.stage
+       where s.state = 'waiting_person' and s.session != '' order by s.started_at`,
+    )
+    .all() as { id: string; session: string; project: string; part: string; label: string }[]
+}

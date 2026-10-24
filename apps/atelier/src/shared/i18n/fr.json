@@ -370,6 +370,7 @@
       "editors": "Éditeurs",
       "mcp": "MCP",
       "jarvis": "Jarvis",
+      "phone": "Téléphone",
       "agents": "Agents"
     },
     "jarvis": {
@@ -394,6 +395,41 @@
       "sidebar": "{{version}} disponible",
       "language": "Langue",
       "languageHelp": "Celle que Jarvis parle avec toi, dans le chat, les questions et les tickets. Les sessions suivantes la prennent."
+    },
+    "phone": {
+      "intro": "Parle-moi depuis ton téléphone, par Telegram : un sujet par mission, dans un groupe privé où il n’y a que toi et ton bot. Rien n’est ouvert sur ce Mac : c’est moi qui vais chercher tes messages.",
+      "token": "Jeton du bot",
+      "tokenHelp": "Celui que @BotFather t’a donné. Je le range chiffré dans le trousseau du Mac, sans jamais le réafficher.",
+      "tokenStored": "Bot @{{bot}} · jeton rangé",
+      "tokenPlaceholder": "123456789:AAH…",
+      "saveToken": "Ranger",
+      "changeToken": "Changer de bot",
+      "tokenError": {
+        "format": "Ce n’est pas un jeton de bot : il ressemble à 123456789:AAH…",
+        "refused": "Telegram refuse ce jeton.",
+        "network": "Telegram ne répond pas. Vérifie la connexion, puis réessaie.",
+        "encryption": "Le trousseau de macOS n’est pas disponible : le jeton ne peut pas être rangé chiffré."
+      },
+      "on": "Relier au téléphone",
+      "onHelp": "Éteint, je n’écoute plus Telegram et je n’y envoie rien.",
+      "group": "Groupe",
+      "pairedTo": "Relié à « {{group}} »",
+      "pairedHelp": "Je n’écoute que ce groupe, et que toi dedans.",
+      "waiting": "Pas encore relié",
+      "codeHelp": "Envoie ce message dans le groupe :",
+      "unlink": "Délier",
+      "copy": "Copier",
+      "error": {
+        "forum": "Les Sujets ne sont pas activés dans le groupe.",
+        "rights": "Le bot n’a pas le droit de gérer les sujets : rends-le administrateur avec « Gérer les sujets ».",
+        "network": "Telegram ne répond pas : je réessaie tout seul.",
+        "token": "Telegram refuse le jeton : range celui d’un autre bot."
+      },
+      "steps": "Pour le relier",
+      "step1": "Dans Telegram, écris à @BotFather : /newbot, puis choisis un nom. Il te donne un jeton : colle-le ci-dessus.",
+      "step2": "Crée un groupe avec ce bot seul, puis active « Sujets » dans les réglages du groupe.",
+      "step3": "Fais du bot un administrateur, avec le droit « Gérer les sujets ».",
+      "step4": "Dans le groupe, envoie /start suivi du code. Le premier message qui arrive relie ce groupe et toi : tout autre est ignoré."
     },
     "reading": "Lecture…",
     "save": "Enregistrer",
@@ -1540,5 +1576,31 @@
     "moreDetail": "Lire le détail",
     "lessDetail": "Moins",
     "own": "Ta réponse…"
+  },
+  "telegram": {
+    "untitled": "Discussion",
+    "images_one": "(+ {{count}} image)",
+    "images_other": "(+ {{count}} images)",
+    "fromMac": "Toi (sur le Mac) :",
+    "onMac": "À faire sur le Mac :",
+    "turnStopped": "Je me suis arrêté avant la fin de mon tour.",
+    "needGroup": "Ajoute-moi dans un groupe avec les Sujets activés, puis envoie le code là-bas.",
+    "paired": "C’est relié. J’ouvre un sujet par mission : écris dans le sien pour lui parler.",
+    "pairedNoForum": "C’est relié, mais les Sujets ne sont pas activés dans ce groupe : active-les pour que j’ouvre un sujet par mission.",
+    "textOnly": "Je ne lis que le texte pour l’instant.",
+    "notDelivered": "Je n’ai pas pu transmettre ton message. Réessaie, ou regarde sur le Mac.",
+    "help": "Je suis Jarvis. Écris dans le sujet d’une mission pour lui parler : je te réponds là.",
+    "missions": "Missions",
+    "noMission": "Aucune mission en cours.",
+    "state": {
+      "discussion": "en discussion",
+      "running": "en cours",
+      "done": "terminée"
+    },
+    "mac": {
+      "secret": "me donner le secret {{name}} — {{why}}",
+      "release": "dire oui à la mise en ligne « {{label}} » ({{part}})",
+      "page": "regarder la page {{url}}"
+    }
   }
 }
