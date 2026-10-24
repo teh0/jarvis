@@ -10,6 +10,7 @@ import type { ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
+import type { TelegramStatus } from '../shared/telegram.js'
 
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
@@ -379,6 +380,20 @@ const atelier = {
   defaultEditor: (): Promise<string> => ipcRenderer.invoke('open:defaultEditor'),
   setDefaultEditor: (id: string): Promise<void> => ipcRenderer.invoke('open:setDefaultEditor', id),
   copyToClipboard: (text: string): void => ipcRenderer.send('open:copyToClipboard', text),
+
+  /** Jarvis on the phone (main/telegram.ts): the bot's token (stored encrypted, never read back), on/off, the group. */
+  telegram: {
+    status: (): Promise<TelegramStatus> => ipcRenderer.invoke('telegram:status'),
+    setToken: (token: string): Promise<{ ok: boolean; reason: '' | 'format' | 'refused' | 'network' | 'encryption' }> =>
+      ipcRenderer.invoke('telegram:setToken', token),
+    setOn: (on: boolean): Promise<void> => ipcRenderer.invoke('telegram:setOn', on),
+    unlink: (): Promise<void> => ipcRenderer.invoke('telegram:unlink'),
+    onStatus: (cb: (s: TelegramStatus) => void): (() => void) => {
+      const h = (_e: unknown, s: TelegramStatus): void => cb(s)
+      ipcRenderer.on('telegram:status', h)
+      return () => ipcRenderer.off('telegram:status', h)
+    },
+  },
 }
 
 contextBridge.exposeInMainWorld('atelier', atelier)

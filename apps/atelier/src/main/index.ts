@@ -61,8 +61,15 @@ import {
   runsOfMission,
   stopOrphanRuns,
   stopAllOpenRuns,
+  telegramTopics,
+  saveTelegramTopic,
+  dropTelegramTopic,
+  clearTelegramTopics,
+  shipmentsWaitingPerson,
 } from './db.js'
 import { addToken, checkToken, removeToken, sessionFigma, figmaNote } from './figmaAccounts.js'
+import * as telegram from './telegram.js'
+import { wroteInstead } from '../shared/reply.js'
 import { electronCipher, nodeFetch, figmaPopups, displayState, signIn, signOut } from './figmaDisplay.js'
 import { figmaChoices } from '../shared/figma.js'
 import { releaseCells, type MissionReleases } from '../shared/releases.js'
@@ -177,6 +184,10 @@ const savedConversation = (folderId: string): string => {
     return ''
   }
 }
+
+/** A discussion's title from its transcript — Claude Code's own, or its first words —, kept while the file stays the same. */
+const discussionTitleOf = (path: string): string =>
+  transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
 
 /** What must never come back to the screen from a project's sessions: its secrets' values, and its `.env` values. */
 const secretMask = (project: string): string[] =>
@@ -403,7 +414,7 @@ app.whenReady().then(() => {
         return ''
       }
     }
-    if (plugin) setStudioGuardrails(read('guardrails.md'), read('architecture.md'))
+    if (plugin) setStudioGuardrails(read('skills/step/guardrails.md'), read('architecture.md'))
   } catch {
     /* without the file, sessions keep the short rule */
   }
@@ -668,7 +679,16 @@ app.whenReady().then(() => {
    * screen. Its first message, if any, goes at once.
    */
   const chatJarvis = (key: string, d: JarvisLaunch & { onExit: () => void }): void => {
-    chat.open(key, jarvisSpec(d), (r) => toAllWindows('chat:record', key, r), d.onExit)
+    chat.open(
+      key,
+      jarvisSpec(d),
+      (r) => {
+        toAllWindows('chat:record', key, r)
+        // A discussion or a mission's brain: its topic on the phone too (main/telegram.ts).
+        if (key.endsWith(':discussion')) phone.onRecord(key, r)
+      },
+      d.onExit,
+    )
     if (d.prompt) chat.send(key, d.prompt)
   }
 
@@ -698,12 +718,14 @@ app.whenReady().then(() => {
     revision = false,
     /** the discussion's message, from the chat: its first words, or the next ones */
     message = '',
+    /** a discussion named by its session (the phone writing to it), not the one on screen */
+    own = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     if (revision) revisions.add(project)
     const p = declaredProjects().find((x) => x.path === project)
     if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
     // A discussion: the one on screen for this project, its own key; the setup: one per project.
-    const onScreen = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    const onScreen = kind === 'discussion' ? own || onScreenDiscussion(p.slug) : ''
     const key = kind === 'discussion' ? (onScreen ? DISCUSSION_KEY(p.slug, onScreen) : '') : PROJECT_SESSION_KEY(kind, p.slug)
     if (key && sessions.alive().includes(key)) {
       if (message.trim()) sessions.send(key, message)
@@ -711,10 +733,10 @@ app.whenReady().then(() => {
     }
     // A second call while the first is still preparing (the screen mounts twice
     // in development) waits for it instead of creating the worktree again.
-    const starting = `${kind}:${p.slug}`
+    const starting = `${kind}:${p.slug}${own ? `:${own}` : ''}`
     const pending = startingSessions.get(starting)
     if (pending) return pending
-    const start = openProjectSession(p, project, kind, message)
+    const start = openProjectSession(p, project, kind, message, own)
     startingSessions.set(starting, start)
     return start.finally(() => startingSessions.delete(starting))
   }
@@ -726,12 +748,13 @@ app.whenReady().then(() => {
     project: string,
     kind: ProjectSessionKind,
     message = '',
+    own = '',
   ): Promise<{ ok: boolean; reason: string; key: string }> => {
     // A discussion is a conversation that outlives Jarvis: the one on screen resumes where it was until
-    // « Nouvelle discussion ». The setup starts fresh each time.
-    const saved = kind === 'discussion' ? onScreenDiscussion(p.slug) : ''
+    // « Nouvelle discussion » — or the one named (`own`). The setup starts fresh each time.
+    const saved = kind === 'discussion' ? own || onScreenDiscussion(p.slug) : ''
     const resuming = saved !== '' && transcript.transcriptExists(saved)
-    const session = resuming ? saved : randomUUID()
+    const session = own || (resuming ? saved : randomUUID())
     // Each discussion its own folder and key, so the others go on; the setup, the project's.
     const folderId = kind === 'discussion' ? DISCUSSION_FOLDER_ID(p.slug, session) : PROJECT_SESSION_FOLDER_ID(kind, p.slug)
     const key = kind === 'discussion' ? DISCUSSION_KEY(p.slug, session) : PROJECT_SESSION_KEY(kind, p.slug)
@@ -751,7 +774,8 @@ app.whenReady().then(() => {
     }
     projectSessions.set(key, session)
     if (kind === 'discussion') {
-      showDiscussion(p.slug, session)
+      // Named from elsewhere, it doesn't take the screen's place.
+      if (!own) showDiscussion(p.slug, session)
       // A resumed one may predate the history: recorded too (once).
       recordDiscussion(session, project)
     }
@@ -821,7 +845,7 @@ app.whenReady().then(() => {
       let updated = r.created_at
       try {
         // Kept while its transcript stays the same: the home asks every four seconds.
-        title = transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
+        title = discussionTitleOf(path)
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* being written: next read */
@@ -1153,7 +1177,10 @@ app.whenReady().then(() => {
     for (const r of pendingScreenRequests('open-screen')) {
       markVerdictHandled(r.id)
       try {
-        toAllWindows('screen:open', JSON.parse(r.note))
+        const q = JSON.parse(r.note) as { what?: string; url?: string; session?: string }
+        toAllWindows('screen:open', q)
+        // Away from the Mac, the phone says there's a page to look at there.
+        if (q.what === 'url' && q.url && q.session) phone.toMac(q.session, tr('telegram.mac.page', { url: q.url }))
       } catch {
         /* a malformed request opens nothing */
       }
@@ -1182,6 +1209,91 @@ app.whenReady().then(() => {
       }
     }
   }, 1000)
+
+  // ── Jarvis on the phone (main/telegram.ts) ──────────────────────────────
+
+  /** The missions, and the discussions open in a chat: what gets a topic in the person's Telegram group. */
+  const phoneConversations = (): telegram.Conversation[] => {
+    const projects = declaredProjects()
+    const out = new Map<string, telegram.Conversation>()
+    for (const p of projects)
+      for (const m of missionsOf(p.path)) {
+        const key = DISCUSSION_KEY(p.slug, m.session)
+        out.set(key, { key, session: m.session, project: p.path, projectName: p.name, title: m.title, mission: { number: m.number, status: m.status }, live: chat.isOpen(key) })
+      }
+    const recorded = new Map(discussionsAll().map((r) => [r.session, r.project]))
+    for (const key of chat.keys()) {
+      if (out.has(key) || !key.endsWith(':discussion')) continue
+      const session = chat.sessionOf(key)
+      const p = projects.find((x) => x.path === recorded.get(session))
+      if (!p || DISCUSSION_KEY(p.slug, session) !== key) continue
+      const path = transcript.transcriptPath(session)
+      let title = ''
+      try {
+        title = path ? discussionTitleOf(path) : ''
+      } catch {
+        /* not written yet */
+      }
+      out.set(key, { key, session, project: p.path, projectName: p.name, title, mission: null, live: true })
+    }
+    return [...out.values()]
+  }
+
+  /**
+   * The person's words from the phone to a session, as the chat sends them: an answer in place of the question that
+   * waits (shared/reply.ts), else a message — the session resumed first if it no longer runs.
+   */
+  const phoneSend = async (key: string, text: string): Promise<boolean> => {
+    const c = phoneConversations().find((x) => x.key === key)
+    const p = c && declaredProjects().find((x) => x.path === c.project)
+    if (!c || !p) return false
+    const folder = DISCUSSION_FOLDER_ID(p.slug, c.session)
+    const ask = chat.isOpen(key) ? pendingAsksOf(folder)[0] : undefined
+    if (ask) {
+      draft.replyAsk(folder, ask.qid, wroteInstead(ask.questions, text))
+      return true
+    }
+    if (chat.isOpen(key)) return chat.send(key, text)
+    return (await startProjectSession(c.project, 'discussion', false, text, c.session)).ok
+  }
+
+  /** What waits for the person on the Mac: a secret a session asked for, a release behind their yes. */
+  const macTodos = (): telegram.MacTodo[] => [
+    ...secrets
+      .pendingRequests()
+      .filter((r) => r.session)
+      .map((r) => ({ id: `secret:${r.id}`, session: r.session, text: tr('telegram.mac.secret', { name: r.name, why: r.why }) })),
+    ...shipmentsWaitingPerson().map((x) => ({ id: `release:${x.id}`, session: x.session, text: tr('telegram.mac.release', { label: x.label, part: x.part }) })),
+  ]
+
+  const phone = telegram.createBridge({
+    api: (token) => telegram.httpBotApi(token),
+    store: {
+      get: (k) => setting(k, ''),
+      set: (k, v) => setSetting(k, v),
+      topics: () => telegramTopics(),
+      saveTopic: (x) => saveTelegramTopic(x),
+      dropTopic: (k) => dropTelegramTopic(k),
+      clearTopics: () => clearTelegramTopics(),
+    },
+    cipher: electronCipher,
+    conversations: phoneConversations,
+    send: phoneSend,
+    mask: secretMask,
+    macTodos,
+    onStatus: (x) => toAllWindows('telegram:status', x),
+    log: (line) => console.log(line),
+  })
+  phone.start()
+  setInterval(() => void phone.tick(), 15_000)
+  stopPhone = () => phone.stop()
+  ipcMain.handle('telegram:status', () => phone.status())
+  ipcMain.handle('telegram:setToken', (_e, token: string) => phone.setToken(String(token ?? '')))
+  ipcMain.handle('telegram:setOn', (_e, on: boolean) => {
+    phone.setOn(on === true)
+    void phone.tick()
+  })
+  ipcMain.handle('telegram:unlink', () => phone.unlink())
 
   // ── Updating Jarvis.app (« version locale ») ────────────────────────────
 
@@ -1716,7 +1828,7 @@ app.whenReady().then(() => {
       let updated = r.created_at
       try {
         // Kept while its transcript stays the same: the home asks every four seconds.
-        title = transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
+        title = discussionTitleOf(path)
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* unreadable: its first date */
@@ -1794,10 +1906,13 @@ app.whenReady().then(() => {
 
 /** Stops following the captures (its Spotlight query, the clipboard's script): on quit. */
 let stopScreenshots = (): void => {}
+/** Stops listening to Telegram: on quit. */
+let stopPhone = (): void => {}
 
 // A session left behind would keep consuming the quota.
 app.on('before-quit', () => {
   stopScreenshots()
+  stopPhone()
   stopDevices()
   // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
   for (const key of chat.keys()) chat.close(key)
