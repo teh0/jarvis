@@ -41,7 +41,7 @@ function recentCaptures(): Promise<string[]> {
 /**
  * Follow the captures: each new one goes to `onCapture` once. Spotlight says when (`mdfind -live`,
  * pushed as soon as it indexes a capture), then is asked for those of the last half-minute. The
- * live query runs under a pseudo-terminal (node-pty, as the terminals do): piped, it holds its
+ * live query runs under a pseudo-terminal (node-pty): piped, it holds its
  * output back and says nothing. A slow look every ten seconds covers a missed signal. Spotlight indexes a file a moment
  * after it is written — and, with the floating thumbnail on, macOS writes it once the thumbnail goes.
  */

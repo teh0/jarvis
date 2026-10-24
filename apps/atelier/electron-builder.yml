@@ -10,7 +10,7 @@ files:
   - "!out/mcp/**"
   - "!out/build-info.json"
   - package.json
-# Le terminal natif ne se charge pas depuis l'archive asar.
+# node-pty, module natif (la requête Spotlight des captures), ne se charge pas depuis l'archive asar.
 asarUnpack:
   - "**/node_modules/node-pty/**"
 extraResources:
