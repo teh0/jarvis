@@ -1163,7 +1163,8 @@ app.whenReady().then(() => {
       markVerdictHandled(r.id)
       try {
         const n = JSON.parse(r.note) as { title: string; body: string; project: string; session?: string }
-        if (!Notification.isSupported()) continue
+        // The test instance never speaks through the Mac's notifications: one clicked would bring it in front.
+        if (!Notification.isSupported() || process.env.ATELIER_BACKGROUND) continue
         const note = new Notification({ title: n.title, body: n.body })
         note.on('click', () => {
           const w = BrowserWindow.getAllWindows()[0]
