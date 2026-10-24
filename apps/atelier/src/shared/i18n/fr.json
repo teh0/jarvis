@@ -1675,7 +1675,10 @@
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille" },
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
-    "trashEmpty": "La corbeille est vide"
+    "trashEmpty": "La corbeille est vide",
+    "trashToast": "La corbeille est pleine : {{size}} à libérer",
+    "trashToastLine_one": "{{count}} dossier de travail fini, rien n’y est perdu. Clique pour le voir.",
+    "trashToastLine_other": "{{count}} dossiers de travail finis, rien n’y est perdu. Clique pour les voir."
   },
   "messenger": {
     "count_one": "{{count}} mission",

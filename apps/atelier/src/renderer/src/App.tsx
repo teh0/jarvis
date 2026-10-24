@@ -6,7 +6,8 @@ import LinkChooser from './LinkChooser'
 import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Footer from './Footer'
-import Desktop from './Desktop'
+import Desktop, { MsnToast } from './Desktop'
+import { TrashIcon } from './Trash'
 import { desktopSurface } from '@/components/bureau/windows'
 import PurgeDialog, { gigabytes } from './PurgeDialog'
 import { PageContainer } from '@/components/design/page'
@@ -273,7 +274,25 @@ export default function App(): React.JSX.Element {
   useEffect(
     () =>
       window.atelier.onPurgeOffer?.((o) =>
-        toast.custom((id) => <PurgeCard id={id} count={o.count} bytes={o.bytes} />, { duration: Infinity }),
+        // On the desktop, Messenger's notification over the clock, as every other one (Theo, 2026-10-24: « ça ne fait
+        // pas très raccord avec notre DA »): a click opens the trash, where what goes is seen before it goes.
+        desktopSurface.current
+          ? toast.custom(
+              (id) => (
+                <MsnToast
+                  title={t('bureau.trashToast', { size: gigabytes(o.bytes) })}
+                  line={t('bureau.trashToastLine', { count: o.count })}
+                  picture={<TrashIcon full size={36} />}
+                  onOpen={() => {
+                    toast.dismiss(id)
+                    desktopSurface.current?.openApp('trash')
+                  }}
+                  onClose={() => toast.dismiss(id)}
+                />
+              ),
+              { duration: 15_000 },
+            )
+          : toast.custom((id) => <PurgeCard id={id} count={o.count} bytes={o.bytes} />, { duration: Infinity }),
       ),
     [],
   )

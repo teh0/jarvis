@@ -1085,7 +1085,7 @@ function Clock(): React.JSX.Element {
 }
 
 /** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
-function MsnToast({ title, line, m, onOpen, onClose }: { title: string; line: string; m?: HomeMission; onOpen: () => void; onClose: () => void }): React.JSX.Element {
+export function MsnToast({ title, line, m, picture, onOpen, onClose }: { title: string; line: string; m?: HomeMission; /** another picture than a mission's: the trash */ picture?: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
     <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[6px] border border-[#7fa7d3] bg-white font-[var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[0_10px_30px_rgb(0_20_50/0.45)]">
       <div className="flex h-5 items-center gap-1.5 bg-[linear-gradient(#5d9be0,#2f6fbf)] px-2 text-[11px] text-white">
@@ -1096,7 +1096,7 @@ function MsnToast({ title, line, m, onOpen, onClose }: { title: string; line: st
         </button>
       </div>
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[linear-gradient(#ffffff,#eaf3fd)] p-2.5 text-left">
-        {m ? <MissionIcon project={m.project} name={m.projectName} statut="attention" size={36} /> : <MissionPicture statut="attention" cells={['attention']} size={36} />}
+        {picture ?? (m ? <MissionIcon project={m.project} name={m.projectName} statut="attention" size={36} /> : <MissionPicture statut="attention" cells={['attention']} size={36} />)}
         <span className="min-w-0">
           <b className="block truncate font-semibold">{title}</b>
           <span className="line-clamp-2 text-[var(--bureau-encre-douce)]">{line}</span>
