@@ -2,16 +2,15 @@ import { useEffect, useState } from 'react'
 import { ExternalLink, Globe } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { t } from '../../shared/i18n'
-import { useTools } from './Tools'
+import { desktopSurface } from '@/components/bureau/windows'
 
 /**
  * A web link clicked anywhere in Jarvis (Theo, 2026-10-19: « ça aurait dû me proposer de l'ouvrir dans le
- * nav interne ou à l'extérieur, comme Orca »): a small menu where it was clicked — Jarvis's browser, or
- * the Mac's. ⌘-click goes straight outside. One place for every link; a link the screen missed and that
+ * nav interne ou à l'extérieur, comme Orca »): a small menu where it was clicked — Jarvis's browser (a window of the
+ * desktop), or the Mac's. ⌘-click goes straight outside. One place for every link; a link the screen missed and that
  * would take the window away comes here too, sent by the main process (`link:navigate`).
  */
 export default function LinkChooser(): React.JSX.Element {
-  const tools = useTools()
   const [link, setLink] = useState<{ url: string; x: number; y: number } | null>(null)
 
   useEffect(() => {
@@ -43,7 +42,7 @@ export default function LinkChooser(): React.JSX.Element {
         <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground" title={link?.url}>
           {link?.url}
         </DropdownMenuLabel>
-        <DropdownMenuItem onSelect={() => link && tools.openUrl(link.url)}>
+        <DropdownMenuItem onSelect={() => link && desktopSurface.current?.openUrl(link.url)}>
           <Globe />
           {t('links.inJarvis')}
         </DropdownMenuItem>

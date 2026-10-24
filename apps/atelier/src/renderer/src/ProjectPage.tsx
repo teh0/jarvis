@@ -17,7 +17,6 @@ import StackLogo from './StackLogo'
 import McpSection from './McpSection'
 import ProjectPiece from './ProjectPiece'
 import ProjectSecrets from './ProjectSecrets'
-import SetupView from './SetupView'
 import { Banner } from '@/components/design/banner'
 import { PIECES } from '../../shared/setupPieces'
 import { Box } from '@/components/design/icons'
@@ -25,6 +24,7 @@ import { ProjectDecisions, ProjectGlossary, ProjectMemory } from './ProjectDocs'
 import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
+import { desktopSurface } from '@/components/bureau/windows'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -72,7 +72,8 @@ export default function ProjectPage({
   )
   // The foundation's pieces are the tabs; a banner says when there's none yet, or a setup under way.
   const [f, setF] = useState<Awaited<ReturnType<typeof window.atelier.foundation>> | null>(null)
-  const [setupOpen, setSetupOpen] = useState<{ revision: boolean } | null>(null)
+  // The setup, or its revision: the assistant's window on the desktop, beside this one.
+  const setUp = (revision: boolean): void => desktopSurface.current?.openApp(revision ? 'revise' : 'setup', project.path)
   useEffect(() => {
     const read = (): void => {
       void window.atelier.foundation(project.path).then(setF)
@@ -157,7 +158,7 @@ export default function ProjectPage({
           </span>
         </span>
         {inRepo && section === 'foundation' && (
-          <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('projectBanner.reviseHint')} onClick={() => setSetupOpen({ revision: true })}>
+          <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
             <Box className="size-3.5" />
             {t('projectBanner.revise')}
           </Button>
@@ -212,7 +213,7 @@ export default function ProjectPage({
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
             action={
-              <Button size="sm" className="h-7 gap-1.5" onClick={() => setSetupOpen({ revision: false })}>
+              <Button size="sm" className="h-7 gap-1.5" onClick={() => setUp(false)}>
                 <Box className="size-3.5" />
                 {underway ? t('projectBanner.resume') : t('projectBanner.start')}
               </Button>
@@ -282,8 +283,6 @@ export default function ProjectPage({
       {PIECES.filter((p) => p.id === tab && p.id !== 'glossary').map((p) => (
         <ProjectPiece key={p.id} project={project} piece={p} settled={inRepo} />
       ))}
-
-      {setupOpen && <SetupView project={project} revision={setupOpen.revision} onClose={() => setSetupOpen(null)} />}
 
       {tab === 'decisions' && <ProjectDecisions project={project} />}
       {tab === 'memory' && <ProjectMemory project={project} onCount={setMemories} />}
