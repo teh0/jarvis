@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { open, dbPath } from './db.js'
 import type { Cipher } from './figmaAccounts.js'
 import { leaksIn } from '../shared/redact.js'
@@ -162,6 +162,30 @@ function parseEnv(text: string): Record<string, string> {
     out[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2')
   }
   return out
+}
+
+/**
+ * The project's own `.env` file that holds `name` with a value, as a path from the project (« .env », « api/.env.local »),
+ * or null. The value stays in the main process: the screen only learns where it is.
+ */
+export function envFileHolding(project: string, name: string): string | null {
+  for (const f of envFiles(project)) {
+    try {
+      if (parseEnv(readFileSync(f, 'utf8'))[name]) return relative(project, f)
+    } catch {
+      /* unreadable: not there */
+    }
+  }
+  return null
+}
+
+/** Answer a request with the value the project's `.env` already holds, read here and nowhere else. */
+export function answerFromEnv(cipher: Cipher, id: number): { ok: boolean; reason: string } {
+  const r = pendingRequests().find((x) => x.id === id)
+  if (!r) return { ok: false, reason: 'gone' }
+  const file = envFileHolding(r.project, r.name)
+  if (!file) return { ok: false, reason: 'not-in-env' }
+  return answerRequest(cipher, id, parseEnv(readFileSync(join(r.project, file), 'utf8'))[r.name])
 }
 
 /**

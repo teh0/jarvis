@@ -308,7 +308,13 @@
     "paste": "Colle la valeur",
     "never": "Elle va dans la réserve chiffrée du projet. La session ne la voit pas : elle apprend seulement qu’elle est rangée.",
     "refuse": "Ne pas donner",
-    "store": "Ranger"
+    "store": "Ranger",
+    "bar": "Un secret pour {{project}}",
+    "name": "Nom :",
+    "value": "Valeur :",
+    "inEnvTitle": "Déjà dans le projet",
+    "inEnv": "{{name}} est déjà dans ton fichier {{file}}. Je peux la prendre là, sans que tu la colles.",
+    "fromEnv": "Prendre celle de {{file}}"
   },
   "projectDocs": {
     "decisionsTab": "Décisions",

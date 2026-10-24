@@ -3,6 +3,7 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { TitleBar, TitleMark } from "@/components/bureau/window"
 
 function Dialog({
   ...props
@@ -44,14 +45,47 @@ function DialogOverlay({
   )
 }
 
+/**
+ * `bar`: the dialog's title bar, as a window's (its icon, its title, the × that closes); the content then sits in a body
+ * whose classes are `bodyClassName`. Without it, the old blank strip on top.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  bar,
+  barIcon,
+  bodyClassName,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  bar?: React.ReactNode
+  barIcon?: React.ReactNode
+  bodyClassName?: string
 }) {
+  if (bar)
+    return (
+      <DialogPortal data-slot="dialog-portal">
+        <DialogOverlay />
+        <DialogPrimitive.Content
+          data-slot="dialog-content"
+          className={cn(
+            "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+            className
+          )}
+          {...props}
+        >
+          <TitleBar icon={barIcon ?? <TitleMark />} title={bar}>
+            {showCloseButton && (
+              <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
+                ×
+              </DialogPrimitive.Close>
+            )}
+          </TitleBar>
+          <div className={cn("grid gap-4 p-4", bodyClassName)}>{children}</div>
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    )
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />

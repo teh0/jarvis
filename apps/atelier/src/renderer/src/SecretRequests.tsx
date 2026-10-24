@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react'
-import { KeyRound } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { Og } from '@/components/bureau/og'
+import { GroupBox } from '@/components/bureau/groupBox'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 
 /**
- * A session asked for a secret (`secret_request`): a card over everything,
- * wherever you are in Jarvis. The value pasted here goes straight to the
- * project's store; the session only learns that it's stored.
+ * A session asked for a secret (`secret_request`): a dialog over everything, wherever you are in Jarvis, drawn as XP's
+ * « Connexion à » (docs/design/references-xp.md): the keys in a band on top, the name and the field in rows, OK and
+ * Cancel at the foot. The value pasted here goes straight to the project's store; the session only learns that it's
+ * stored. When the project's own `.env` already holds the name, one click takes it from there: read by the main
+ * process, never shown.
  */
 export default function SecretRequests({ projectName }: { projectName: (path: string) => string }): React.JSX.Element | null {
   const [list, setList] = useState<Request[]>([])
@@ -24,39 +27,55 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
   }, [])
   const r = list[0]
   if (!r) return null
-  const answer = (v: string | null): void => {
-    void window.atelier.secrets.answer(r.id, v).then(() => {
-      setValue('')
-      setList((l) => l.filter((x) => x.id !== r.id))
-    })
+  const done = (): void => {
+    setValue('')
+    setList((l) => l.filter((x) => x.id !== r.id))
   }
+  const answer = (v: string | null): void => void window.atelier.secrets.answer(r.id, v).then(done)
+  const fromEnv = (): void => void window.atelier.secrets.answerFromEnv(r.id).then((out) => out.ok && done())
+  const project = projectName(r.project)
   return (
-    // shadcn's dialog: the keyboard and the focus come with it; Escape refuses, as « Refuser ».
+    // shadcn's dialog: the keyboard and the focus come with it; Escape refuses, as « Ne pas donner ».
     <Dialog open onOpenChange={(open) => !open && answer(null)}>
-      <DialogContent showCloseButton={false} className="w-[460px] gap-0 p-5">
-        <div className="mb-1 flex items-center gap-2 text-note text-muted-foreground">
-          <KeyRound className="size-3.5" />
-          {t('secretRequest.from', { project: projectName(r.project) })}
+      <DialogContent bar={t('secretRequest.bar', { project })} barIcon={<Og name="key" size={16} />} className="w-[440px]" bodyClassName="gap-0 p-0">
+        <div className="bureau-bandeau flex items-center gap-3 px-4 py-3">
+          <Og name="key" size={32} />
+          <DialogTitle className="text-[12.5px] font-normal">{t('secretRequest.from', { project })}</DialogTitle>
         </div>
-        <DialogTitle className="text-ui font-medium">{t('secretRequest.asks', { name: r.name })}</DialogTitle>
-        <DialogDescription className={r.why ? 'mt-1 text-ui text-muted-foreground' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
-        <Input
-          autoFocus
-          type="password"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
-          placeholder={t('secretRequest.paste')}
-          className="mt-3"
-        />
-        <p className="mt-2 text-note text-muted-foreground">{t('secretRequest.never')}</p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button size="sm" variant="ghost" className="h-7" onClick={() => answer(null)}>
-            {t('secretRequest.refuse')}
-          </Button>
-          <Button size="sm" className="h-7" disabled={!value} onClick={() => answer(value)}>
-            {t('secretRequest.store')}
-          </Button>
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 text-[12px]">
+          <DialogDescription className={r.why ? 'text-[12px] leading-snug text-[var(--bureau-encre)]' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+            <span>{t('secretRequest.name')}</span>
+            <code className="truncate font-[family-name:var(--bureau-mono)] text-[12px]">{r.name}</code>
+            <label htmlFor="secret-value">{t('secretRequest.value')}</label>
+            <Input
+              id="secret-value"
+              autoFocus
+              type="password"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
+              placeholder={t('secretRequest.paste')}
+              className="h-7 text-[12px]"
+            />
+          </div>
+          {r.inEnv && (
+            <GroupBox title={t('secretRequest.inEnvTitle')}>
+              <p className="leading-snug">{t('secretRequest.inEnv', { name: r.name, file: r.inEnv })}</p>
+              <Button variant="gel" size="xs" className="self-start" onClick={fromEnv}>
+                {t('secretRequest.fromEnv', { file: r.inEnv })}
+              </Button>
+            </GroupBox>
+          )}
+          <p className="text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t('secretRequest.never')}</p>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button className="h-6 min-w-[75px] text-[12px]" disabled={!value} onClick={() => answer(value)}>
+              {t('secretRequest.store')}
+            </Button>
+            <Button variant="gel" className="h-6 min-w-[75px] text-[12px]" onClick={() => answer(null)}>
+              {t('secretRequest.refuse')}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -7,6 +7,20 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 
 export type { WindowPlace } from './windows'
 
+/**
+ * A title bar, the same for a window and a dialog: its icon, its title, then its buttons (`children`). Props go to the
+ * bar itself, so a context menu can take it as its trigger.
+ */
+export function TitleBar({ icon, title, children, className, ...props }: { icon: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
+  return (
+    <div className={cn('bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none', className)} {...props}>
+      {icon}
+      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
+      <span className="flex gap-0.5">{children}</span>
+    </div>
+  )
+}
+
 /** Jarvis's mark at title-bar size: the glider's five cells, in the skin's colour (glossy green for XP). */
 export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {
   return (
@@ -109,10 +123,7 @@ export function DesktopWindow({
       <section className="flex h-full min-h-0 flex-col" aria-label={title}>
         <ContextMenu>
         <ContextMenuTrigger asChild>
-        <div className="bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none" onDoubleClick={onToggleMax}>
-          {icon ?? <TitleMark />}
-          <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
-          <span className="flex gap-0.5">
+        <TitleBar icon={icon ?? <TitleMark />} title={title} onDoubleClick={onToggleMax}>
             <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
               –
             </button>
@@ -128,8 +139,7 @@ export function DesktopWindow({
             <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
               ×
             </button>
-          </span>
-        </div>
+        </TitleBar>
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}
         </ContextMenu>
