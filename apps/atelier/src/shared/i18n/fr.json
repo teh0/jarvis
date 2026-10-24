@@ -141,11 +141,6 @@
     "ciRunning": "Vérifs en cours",
     "ciRed": "Vérifs en échec"
   },
-  "discussion": {
-    "stop": "Arrêter",
-    "waitingBanner": "La discussion t’attend",
-    "answer": "Répondre"
-  },
   "setupSession": {
     "title": "Mise en place"
   },
@@ -261,15 +256,7 @@
   },
   "chat": {
     "noProject": "Ajoute un projet pour commencer une discussion.",
-    "starting": "La discussion démarre…",
-    "switchProject": "Changer de projet",
-    "untitled": "Nouvelle discussion",
-    "side": {
-      "open": "Ouvrir le panneau",
-      "close": "Fermer le panneau",
-      "add": "Nouvel onglet",
-      "newTab": "Nouvel onglet"
-    }
+    "starting": "La discussion démarre…"
   },
   "toolArea": {
     "browser": "Navigateur",
@@ -291,22 +278,7 @@
     "new": "Ajouter un onglet"
   },
   "files": {
-    "back": "Revenir aux fichiers",
-    "changed_one": "{{count}} modifié",
-    "changed_other": "{{count}} modifiés"
-  },
-  "discussions": {
-    "delete": "Supprimer la discussion",
-    "deleteTitle": "Supprimer cette discussion ?",
-    "deleteDescription": "« {{title}} » disparaît de Jarvis. Si elle tourne, elle s'arrête.",
-    "title": "Discussions",
-    "filter": "Filtrer par projet",
-    "all": "Tous les projets",
-    "new": "Nouvelle discussion",
-    "working": "Jarvis travaille",
-    "asks": "Jarvis te pose une question",
-    "unread": "Jarvis a répondu",
-    "none": "Aucune discussion encore."
+    "back": "Revenir aux fichiers"
   },
   "projectSecrets": {
     "tab": "Secrets",
@@ -358,8 +330,6 @@
     "confirmRemove": "Supprimer pour de bon"
   },
   "questionDialog": {
-    "numbered": "Question {{position}}",
-    "description": "Une question posée par l'agent.",
     "recommended": "recommandé",
     "cost": "Coût :",
     "linkName": "Nom (ex. Dashboard)",
@@ -369,7 +339,6 @@
     "search": "Chercher…",
     "otherGroup": "Autres",
     "freeText": "…ou réponds dans tes mots.",
-    "later": "Plus tard",
     "keep": "Retenir cette réponse",
     "moreDetail": "Lire le détail",
     "lessDetail": "Replier le détail",
@@ -669,21 +638,6 @@
     "change": "Changer de thème",
     "chosen": "choisi"
   },
-  "dock": {
-    "ticketViews": "Vues du ticket",
-    "close": "Fermer",
-    "closeView": "Fermer {{name}}",
-    "openView": "Ouvrir une vue",
-    "open": "ouverte",
-    "mergeTabs": "Rassembler les onglets",
-    "splitRight": "Scinder à droite",
-    "resetLayout": "Réinitialiser la disposition",
-    "category": {
-      "documents": "Documents",
-      "tools": "Outils",
-      "previews": "Pages ouvertes par une session"
-    }
-  },
   "changes": {
     "reading": "Lecture du dépôt…",
     "noRepo": "Pas de dépôt git dans ce dossier.",
@@ -698,23 +652,11 @@
       "M": "modifié",
       "D": "supprimé"
     },
-    "copyHash": "Copier le hash complet",
     "count_one": "{{count}} fichier modifié",
     "count_other": "{{count}} fichiers modifiés",
     "changedFiles": "Fichiers modifiés",
-    "uncommitted": "Non commité",
-    "status": {
-      "added": "ajouté",
-      "modified": "modifié",
-      "deleted": "supprimé",
-      "untracked": "non suivi"
-    },
     "openIn": "Ouvrir dans {{editor}}",
-    "openInAtFirstChange": "Ouvrir dans {{editor}} au premier changement",
-    "openInAtLine": "Ouvrir dans {{editor}} à la ligne {{line}}",
-    "readingDiff": "Lecture…",
-    "noTextDiff": "Pas de diff texte.",
-    "truncated": "Diff coupé à 1 500 lignes."
+    "noTextDiff": "Pas de diff texte."
   },
   "planView": {
     "progress": "{{done}} tâches sur {{total}} faites",
@@ -836,32 +778,12 @@
     "untouched": "Pas choisi"
   },
   "app": {
-    "appName": "Jarvis",
-    "collapseMenu": "Replier le menu",
-    "expandMenu": "Déplier le menu",
-    "toggleMenu": "Replier ou déplier le menu",
-    "searchHint": "Aller à un ticket, une commande…",
-    "reload": "Relire le disque",
-    "collapsePanel": "Replier le panneau",
-    "expandPanel": "Déplier le panneau",
-    "togglePanel": "Replier ou déplier le panneau",
     "readFailed": "La lecture a échoué",
     "loadingMcp": "Relevé des serveurs MCP…",
     "remembered": "Mémorisé · {{project}}",
-    "purgeRun": "Libérer",
-    "purged": "{{size}} libérés",
-    "purgeKept_one": "{{count}} dossier gardé : il contient du travail non commité.",
-    "purgeKept_other": "{{count}} dossiers gardés : ils contiennent du travail non commité.",
-    "purgeTitle": "{{size}} libérables",
-    "purgeLine_one": "{{count}} ticket livré · rien n'est perdu",
-    "purgeLine_other": "{{count}} tickets livrés · rien n'est perdu",
-    "purging": "Libération…",
-    "purgeLater": "Plus tard",
-    "purgeDetail": "Voir le détail",
     "versionTitle": "La fondation de {{name}} date d'une ancienne version",
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
     "versionBalloon": "Clique sur cette bulle pour l’analyser de nouveau.",
-    "versionRun": "Lancer l'analyse",
     "updateTitle": "Une nouvelle version de Jarvis est prête",
     "updateLine": "Jarvis {{version}} est sorti : je peux le construire sur ce Mac pendant que tu travailles.",
     "updateReadyLine": "J'ai construit Jarvis {{version}} : il ne reste qu'à redémarrer.",
@@ -942,7 +864,6 @@
   },
   "design": {
     "misc": {
-      "copy": "Copier {{text}}",
       "copied": "Copié"
     },
     "openWith": {
@@ -1074,17 +995,11 @@
   "creation": {
     "open": "Ajouter un projet…",
     "question": {
-      "recommended": "recommandé",
-      "freeText": "Ta réponse…",
       "skip": "Passer",
       "decide": "Décide pour moi",
       "decided": "Décide pour moi : prends ta recommandation, et dis-moi en une ligne ce que tu as choisi.",
-      "answer": "Répondre",
       "skipped": "Question passée, sans réponse : ne tranche pas à ma place, garde-la ouverte."
     }
-  },
-  "budget": {
-    "soon": "Bientôt : ce que coûtent les agents, projet par projet."
   },
   "fileReader": {
     "new": "Nouveau fichier",
@@ -1133,17 +1048,10 @@
     "send": "Envoyer",
     "stop": "Arrêter",
     "working": "Jarvis travaille",
-    "empty": "Dis à Jarvis ce que tu veux faire sur ce projet.",
-    "keys": "↵ envoyer · ⇧↵ nouvelle ligne",
     "scene": {
-      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui ?",
-      "asks": "J'ai une question pour toi",
-      "reply": "Répondre",
-      "position": "{{position}} sur {{total}}"
+      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui ?"
     },
     "thinking": "Réflexion",
-    "toTerminal": "Ouvrir dans le terminal",
-    "toChat": "Revenir au chat",
     "copy": "Copier",
     "copied": "Copié",
     "images_one": "{{count}} image",
@@ -1157,20 +1065,13 @@
     "todos": "Tâches",
     "agentResult": "Son compte rendu",
     "noOutput": "Rien en sortie.",
-    "asked": "Je t'ai demandé",
-    "youAnswered": "Toi :",
     "agentEarlier_one": "Voir l'étape précédente",
     "agentEarlier_other": "Voir les {{count}} étapes précédentes",
     "agentBack": "{{name}} : terminé",
     "agentFailed": "{{name}} : en échec",
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
-    "youAsked": "Ta demande",
-    "cut": "Ma session a été coupée : j'ai redémarré pendant que je travaillais",
-    "placeholderCut": "Je reprends où j'en étais, ou dis-moi autre chose…",
     "toLast": "Dernier message",
-    "toYourMessage": "Revenir à ton message",
-    "anImage": "une image",
     "moreLines_one": "{{count}} ligne de plus",
     "moreLines_other": "{{count}} lignes de plus",
     "lessLines": "Réduire",
@@ -1324,22 +1225,8 @@
     },
     "today": "auj."
   },
-  "creature": {
-    "title": "Ton petit être",
-    "stage": "stade {{stage}}",
-    "born": "Né le",
-    "together": "Ensemble",
-    "alive": "Cellules",
-    "generation": "génération {{n}}",
-    "next": "Prochain stade dans {{time}} passées ensemble",
-    "preview": "Voir son évolution",
-    "stopPreview": "Revenir à aujourd’hui",
-    "previewStage": "stade {{stage}} · après {{time}}"
-  },
   "miniPlayer": {
     "title": "Ce que joue Spotify",
-    "nothing": "Rien ne joue sur Spotify.",
-    "open": "Ouvrir Spotify",
     "inSpotify": "Ouvrir dans Spotify",
     "previous": "Morceau précédent",
     "next": "Morceau suivant",
@@ -1347,33 +1234,15 @@
     "pause": "Pause"
   },
   "footer": {
-    "planTitle": "Ton forfait Claude : ce qui est utilisé de chaque fenêtre, et quand elle repart à zéro",
-    "planUnavailable": "forfait indisponible",
     "used": "{{percent}} % utilisé",
-    "windowTitle": "{{name}} : {{percent}} % utilisé, repart à zéro dans {{reset}}",
     "session": "Session",
     "week": "Semaine",
-    "sessions_one": "session",
-    "sessions_other": "sessions",
-    "sessionsTitle": "Les sessions de Jarvis au travail en ce moment ; un clic pour toutes les voir",
     "setupOf": "{{name}}",
     "discussionOf": "{{name}}",
-    "kinds": {
-      "discussion": "Discussion",
-      "ticket": "Ticket",
-      "setup": "Fondation"
-    },
-    "openSessions": "Sessions ouvertes",
-    "noSession": "Aucune session ouverte.",
-    "working": "au travail",
-    "idle": "en attente",
-    "memoryTitle": "La mémoire vive de Jarvis et de ses sessions Claude",
     "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite",
     "accounts": {
-      "title": "Comptes Claude",
       "unknown": "Compte de ce Mac",
       "loggedOut": "déconnecté",
-      "remove": "Oublier ce compte",
       "add": "Ajouter un compte",
       "waiting": "Connecte-toi au compte dans ton navigateur…",
       "openLink": "Le navigateur ne s’est pas ouvert ? Ouvrir la page de connexion",
@@ -1416,22 +1285,8 @@
     "outside": "Ouvrir dans le navigateur"
   },
   "mission": {
-    "tab": {
-      "tickets": "Tickets",
-      "live": "En direct"
-    },
-    "number": "Mission {{n}}",
-    "status": {
-      "discussion": "en discussion",
-      "running": "en cours",
-      "done": "terminée"
-    },
-    "decisions": "Décisions",
-    "learned": "Appris",
     "nothing": "Rien encore.",
     "untitled": "Sans titre",
-    "tickets": "Tickets",
-    "rough": "en gros",
     "step": {
       "plan": "plan",
       "code": "code",
@@ -1443,9 +1298,6 @@
     },
     "ticketStatus": {
       "upcoming": "à venir",
-      "running": "en cours",
-      "waiting": "t'attend",
-      "shipped": "livré",
       "dropped": "abandonné"
     },
     "wait": {
@@ -1453,30 +1305,15 @@
       "question": "Une question",
       "release": "Livraison à valider"
     },
-    "brain": "Cerveau",
-    "brainWorking": "travaille",
-    "brainFree": "libre",
-    "shipped": "{{n}}/{{total}} livrés",
-    "column": {
-      "upcoming": "À venir",
-      "running": "En cours",
-      "waiting": "T'attend",
-      "shipped": "Livré"
-    },
     "stepsDone": "Ses étapes",
     "watchLive": "Voir en direct →",
-    "bottomToggle": "Afficher ou masquer le Flux et les fichiers en direct, sous la page",
-    "files": "Fichiers en direct",
     "filesEmpty": "Aucun fichier modifié pour l'instant : chaque fichier que la mission change arrive ici, quelle que soit la façon dont il a été écrit.",
       "filesBefore": "avant",
       "filesCommitted": "commité",
       "filesUncommitted": "en cours",
-    "demoLaunch": "Lancer la démo IA",
-    "releasesTab": "Livraisons",
     "releases": {
       "none": "Aucune livraison déclarée pour l'instant : l'agent de livraison décrit les étapes du projet à son premier envoi.",
       "noneTicket": "Ce ticket n'a encore été envoyé nulle part.",
-      "thisTicket": "Ce ticket",
       "history": "Historique des envois",
       "yours": "{{stage}} de {{part}} pour {{tickets}}",
       "all": "Tout voir ({{count}})",
@@ -1489,40 +1326,18 @@
       "gate": { "person": "ton oui", "external": "extérieur" },
       "waitingPerson_one": "{{count}} envoi t'attend",
       "waitingPerson_other": "{{count}} envois t'attendent",
-      "waitingExternal_one": "{{count}} attend l'extérieur",
-      "waitingExternal_other": "{{count}} attendent l'extérieur",
-      "running_one": "{{count}} en cours",
-      "running_other": "{{count}} en cours",
-      "failed_one": "{{count}} en échec",
-      "failed_other": "{{count}} en échec",
-      "shipped": "{{count}} tickets au bout sur {{total}}",
-      "cell": { "waitingPerson": "ton oui", "waitingExternal": "attend l'extérieur", "failed": "échec", "rolledBack": "retiré", "running": "en cours" },
       "state": { "running": "en cours", "done": "réussi", "failed": "échec", "waiting_person": "t'attend", "waiting_external": "attend l'extérieur", "rolled_back": "retour arrière" }
     },
-    "shapeBoard": "En tableau",
-    "shapeList": "En liste",
     "demoBadge": "Démo IA {{ok}}/{{total}}",
-    "demoHint": "L'IA joue le scénario dans l'app, étape par étape, et te rend ses captures.",
     "demoAsked": "Demandé au cerveau : il envoie l'agent démo.",
     "demoRunning": "La démo IA tourne.",
     "demoAsk": "Lance la démo IA de {{id}} : que l'agent démo joue son scénario dans l'app et rende chaque étape, avec sa capture.",
-    "theTicket": "Le ticket",
     "live": "En direct",
-    "brainAsks": "attend ta réponse",
-    "idle": "Rien ne tourne. Le cerveau est libre : écris-lui dans la conversation.",
-    "idleAsks": "Une question t'attend dans la conversation.",
-    "idleThinking": "Le cerveau réfléchit.",
-    "note": "Note de mission",
     "brief": "Brief",
     "history": "En route",
     "noteDecision": "Décision",
     "noteLearned": "Appris",
     "yesterday": "hier",
-    "uncommitted": "{{n}} non commités",
-    "splitRight": "Scinder à droite",
-    "splitBottom": "Scinder en bas",
-    "join": "Tout regrouper",
-    "conversation": "Conversation",
     "address": "Adresse dans la mission",
     "body": { "more": "Voir la partie technique ({{parts}})", "less": "Masquer la partie technique" },
     "allTickets": "Tous les tickets",
@@ -1546,7 +1361,6 @@
       "okButton": "Valider : fusionner",
       "okHint": "Le test est bon : Jarvis fusionne le ticket dans main, puis te redemande ton accord avant la mise en production.",
       "demo": "Voir la démo",
-      "decide": "La démo te convient ?",
       "played": "L'IA a joué ton scénario : {{ok}} étapes sur {{total}} réussies.",
       "lead": "Regarde-les, puis dis en bas si c'est bon.",
       "replay": "Rejouer la démo",
@@ -1566,8 +1380,6 @@
     },
     "live": {
       "title": "En direct",
-      "working_one": "{{count}} agent au travail",
-      "working_other": "{{count}} agents au travail",
       "idle": "rien ne tourne",
       "files": "Fichiers modifiés",
       "more_one": "{{count}} autre",
@@ -1575,11 +1387,8 @@
       "agents": "Agents"
     },
     "filesEmptyShort": "Aucun fichier modifié pour l'instant.",
-    "readBrief": "Lire le brief",
     "details": {
-      "quiet": "Rien ne tourne · dernier mouvement à {{at}}",
-      "nothing": "Rien ne tourne pour l'instant : le travail des agents s'affichera ici.",
-      "lastFile": "Dernier fichier modifié : {{file}} à {{at}}"
+      "quiet": "Rien ne tourne · dernier mouvement à {{at}}"
     },
     "peek": {
       "ticket": "Ticket",
@@ -1587,21 +1396,12 @@
       "demo": "Démo",
       "release": "Livraison",
       "noPlan": "Pas encore de plan : il s'écrit à l'étape plan.",
-      "live": "En direct",
-      "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo.",
-      "noRelease": "Pas encore livré."
+      "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo."
     },
     "makeItButton": "En faire une mission",
     "makeIt": "On en fait une mission : découpe-moi ça.",
-    "feed": "Flux",
-    "feedEmpty": "Chaque commande et chaque fichier modifié, par le cerveau ou ses agents, s'affichera ici en direct.",
-    "feedPrompt": "C:\\Jarvis\\mission>",
     "ticketGone": "Ce ticket n'est plus dans la mission.",
-    "feedEdit": "modifie",
-    "feedRunning": "En cours…",
-    "feedNoOutput": "Aucune sortie.",
-    "feedAll": "Tous",
-    "back": "Retour aux missions"
+    "feedEdit": "modifie"
   },
   "taskManager": {
     "missions": "Missions",
@@ -1647,8 +1447,6 @@
     "menuTitle": "Tes projets, tes missions, tes outils",
     "waitingCount_one": "{{count}} t'attend",
     "waitingCount_other": "{{count}} t'attendent",
-    "system": "Système",
-    "settings": "Réglages",
     "minimise": "Réduire",
     "maximise": "Agrandir",
     "restore": "Restaurer",
@@ -1679,8 +1477,6 @@
     "toastQuestion": "t'attend : une question pour toi.",
     "toastTest": "t'attend : ton test, la démo est passée.",
     "toastRelease": "t'a envoyé un wizz : {{detail}}",
-    "fluxShow": "Voir le flux",
-    "activities": "Activités de la mission",
     "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
     "missionCount_other": "{{count}} missions en cours",
@@ -1695,14 +1491,12 @@
     "wall": { "colline": "Colline", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
-    "fluxHide": "Masquer le flux",
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille" },
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",
     "wallImage": "Choisir une image…",
     "shippedOf": "{{n}}/{{total}} livrés",
-    "searchHint": "Rechercher dans Jarvis",
     "trashBalloon": "La Corbeille est pleine",
     "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille.",
     "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille."
@@ -1719,9 +1513,7 @@
     "statut": { "disponible": "Disponible", "actif": "Au travail", "attention": "T'attend", "danger": "Bloquée", "termine": "Terminée" }
   },
   "missions": {
-    "title": "Missions",
     "start": "Nouvelle mission",
-    "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux : il en fait une mission, la découpe en tickets et la mène jusqu'à la prod.",
     "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "done": "Terminées" },
     "now": {
       "asks": "Une question t'attend dans la conversation.",

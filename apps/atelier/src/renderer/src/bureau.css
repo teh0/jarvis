@@ -71,11 +71,6 @@
   --input: #a9c6e6;
   --ring: #3d84e8;
   --trait: #7e98b6;
-  --sidebar: #dce8f5;
-  --sidebar-foreground: #2a4a6e;
-  --sidebar-accent: var(--bureau-selection);
-  --sidebar-accent-foreground: var(--bureau-encre);
-  --sidebar-border: #c3d8ee;
   /* The states and the diff in their light values: the Mac's dark theme mustn't reach under the bureau, always light. */
   --voile: rgb(10 30 60 / 0.32);
   --etat-neutre: #8a99a8;
@@ -157,8 +152,6 @@
 .bureau-invite-actif { border-color: #9fd28f; background: linear-gradient(#fbfff8, #eef9e8); }
 .bureau-invitation-close { box-shadow: none; border-color: #e8dcb0; }
 .bureau-console { background: #1b1e24; color: #cfd8e3; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35); }
-.bureau-curseur { animation: bureau-clignote 1.05s steps(1) infinite; }
-@keyframes bureau-clignote { 50% { opacity: 0; } }
 .bureau-postit { background: linear-gradient(#fffbd1, #fff3a3); border: 1px solid #e6d47a; border-radius: 2px; box-shadow: 0 2px 4px rgb(120 100 0 / 0.18); color: #3d3500; }
 .bureau-etape { border-radius: 2px; border: 1px solid #c3d3e6; background: linear-gradient(#f7f9fc, #e2e8ef); }
 .bureau-etape[data-etat='fait'] { border-color: #3f9a2e; background: linear-gradient(#b6ec9d, #4cb83a 55%, #2f8d22); }
@@ -185,11 +178,6 @@
   background: linear-gradient(#fdfeff, #dbe9f8 55%, #cde0f4) border-box top / 100% 28px no-repeat, linear-gradient(#fff, #fff) padding-box;
   box-shadow: inset 0 1px 0 #a9c6e6, 0 0 0 1px var(--bureau-fenetre-bord), 0 14px 36px rgb(10 30 70 / 0.45);
 }
-.bureau-etiquette { border-radius: 3px; border: 1px solid; }
-.bureau-etiquette[data-ton='attention'] { color: #6b4a00; border-color: #e0c060; background: linear-gradient(#fff6d6, #ffe7a3); }
-.bureau-etiquette[data-ton='actif'] { color: #fff; border-color: #1d5bc6; background: linear-gradient(#6aa7ef, #2a6fd6); }
-.bureau-etiquette[data-ton='livre'] { color: #fff; border-color: #2f8d22; background: linear-gradient(#7fd067, #3fa62e); }
-.bureau-etiquette[data-ton='avenir'] { color: var(--bureau-encre-douce); border-color: #c3d3e6; background: linear-gradient(#ffffff, #eaf0f7); }
 /* The bureau is light whatever the Mac's theme: code takes its light colours there, never the dark ones (Theo,
    2026-10-24: « problème de lisibilité »). The console keeps its dark ground and its dark colours. */
 .dark .bureau .tok, .dark .bureau .code-shiki .shiki span, .dark .bureau-tokens .tok, .dark .bureau-tokens .code-shiki .shiki span { color: var(--shiki-light); }
@@ -316,7 +304,7 @@
 }
 .bureau-wizz { animation: bureau-wizz 0.7s linear; }
 
-@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash], .bureau-wizz, .bureau-curseur { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash], .bureau-wizz { animation: none; } }
 
 /* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
 .bureau-tokens[data-slot='context-menu-content'],

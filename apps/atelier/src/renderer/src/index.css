@@ -98,16 +98,6 @@
   --alerte: var(--etat-attention);
   --alerte-fond: var(--etat-attention-fond);
   --alerte-texte: var(--etat-attention-texte);
-
-  /* La barre latérale est le cadre : un cran en retrait du contenu (Linear 2025). */
-  --sidebar: var(--surface-cadre);
-  --sidebar-foreground: #3a3a40;
-  --sidebar-primary: #1a1a1d;
-  --sidebar-primary-foreground: #fafafa;
-  --sidebar-accent: oklch(0.92 0 0);
-  --sidebar-accent-foreground: #1a1a1d;
-  --sidebar-border: var(--border);
-  --sidebar-ring: #0969da;
 }
 
 .dark {
@@ -179,14 +169,6 @@
 
   --succes-fond: #12261a;
 
-  --sidebar: var(--surface-cadre);
-  --sidebar-foreground: #c4c4cb;
-  --sidebar-primary: #ececef;
-  --sidebar-primary-foreground: #18181b;
-  --sidebar-accent: oklch(0.225 0 0);
-  --sidebar-accent-foreground: #ececef;
-  --sidebar-border: var(--border);
-  --sidebar-ring: #4493f8;
 }
 
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
@@ -217,14 +199,6 @@
   --color-surface-travail: var(--surface-travail);
   --color-surface-elevee: var(--surface-elevee);
   --color-surface-scene: var(--surface-scene);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
 
   /* Les noms d'AppWin, gardés : les écrans déjà écrits continuent de marcher,
      et ils suivent maintenant le mode sombre sans être retouchés. */
@@ -322,10 +296,6 @@
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  /* La largeur de lecture. Une ligne de 120 signes fait perdre le début de la
-     suivante à chaque retour — c'est le défaut le plus coûteux d'un écran
-     large, et le seul qu'on ne voit pas en le regardant. */
-  .mesure { max-width: 72ch; }
   html, body, #root { height: 100%; }
   /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
@@ -370,9 +340,7 @@
   [data-slot='dropdown-menu-content'],
   [data-slot='popover-content'],
   [data-slot='select-content'],
-  [data-slot='command'],
-  [data-slot='tooltip-content'],
-  [data-slot='sheet-content'] {
+  [data-slot='command'] {
     -webkit-app-region: no-drag;
   }
 }
@@ -386,7 +354,7 @@
 @layer components {
   /* The same reading text as the conversation and the panels (Theo, 2026-10-21: « ramener une cohérence visuelle »). */
   .doc { font-size: 14px; line-height: 1.65; color: var(--texte-lecture); overflow-wrap: anywhere; }
-  .doc > :first-child, .doc .ProseMirror > :first-child { margin-top: 0; }
+  .doc > :first-child { margin-top: 0; }
   .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--texte-fort); }
   .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
   /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
@@ -416,17 +384,8 @@
   .doc ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 8px; }
   .doc ul[data-type="taskList"] li > label { margin-top: 3px; }
   .doc ul[data-type="taskList"] li > div > p { margin: 0; }
-  .doc .ProseMirror { outline: none; min-height: 12rem; }
-  .doc .ProseMirror p.is-editor-empty:first-child::before {
-    content: attr(data-placeholder); float: left; height: 0; pointer-events: none;
-    color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
-  }
 }
 
-/* ───────────────────────────────────────────────────────────────────────────
-   Ce que l'agent vient d'écrire. Seules les lignes neuves s'animent : une page
-   qui bouge entièrement à chaque frappe est illisible.
-   ─────────────────────────────────────────────────────────────────────────── */
 /* La phase au travail, dans la frise de la session du ticket : un bloc parcourt
    sa barre. C'est le seul mouvement de la frise, et il dit « en cours ». */
 @keyframes phase-en-cours {
@@ -441,105 +400,11 @@
   to   { opacity: 1; transform: none; }
 }
 
-/* Un balayage clair passe sur le texte neuf, de gauche à droite. Ça donne la
-   sensation d'une frappe sans retaper le texte caractère par caractère —
-   ce qui saccaderait à chaque rendu. */
-@keyframes balayage {
-  from { background-position: -140% 0; }
-  to   { background-position: 240% 0; }
-}
-
-.ecrit-maintenant {
-  background-image: linear-gradient(
-    100deg,
-    transparent 20%,
-    color-mix(in oklab, var(--primary) 22%, transparent) 38%,
-    color-mix(in oklab, var(--primary) 22%, transparent) 50%,
-    transparent 68%
-  );
-  background-size: 260% 100%;
-  background-repeat: no-repeat;
-  border-radius: 0;
-  /* « backwards » garde la ligne invisible jusqu'à son tour : c'est ce qui fait
-     le déroulé plutôt qu'une apparition groupée. L'agent écrit le fichier d'un
-     seul coup, donc le décalage est posé ligne par ligne, en style, depuis le
-     rang de la ligne dans l'écriture. */
-  animation:
-    apparait 0.32s cubic-bezier(0.2, 0, 0, 1) backwards,
-    balayage 0.95s cubic-bezier(0.3, 0, 0.2, 1) backwards;
-}
-
-/* Le curseur qui suit la dernière ligne écrite : c'est lui qui dit « ça tape ». */
-.curseur-agent::after {
-  content: "";
-  display: inline-block;
-  width: 0.5em;
-  height: 1.05em;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  background: var(--primary);
-  border-radius: 1px;
-  animation: clignote 0.9s steps(2, start) infinite;
-}
-
-@keyframes clignote {
-  to { opacity: 0; }
-}
-
-/* Le volet respire quand l'agent écrit. Discret : une lueur, pas un clignotant. */
-@keyframes respire {
-  0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-  50%      { box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary) 45%, transparent); }
-}
-
-.volet-ecrit { animation: respire 1.6s ease-in-out; }
-
-/* ── Le ticket en train de s'écrire ────────────────────────────────────────
- *
- * Des lignes grises qui respirent, à la place du ticket qui n'existe pas
- * encore. Pas un tourniquet : un tourniquet dit « attends », ces lignes-là
- * disent « ça s'écrit », et c'est bien ce qui se passe. Leurs largeurs sont
- * inégales, parce qu'un paragraphe régulier n'a l'air de rien.
- */
-@keyframes vague {
-  0%, 100% { opacity: 0.22; }
-  50%      { opacity: 0.5; }
-}
-/* Un halo qui bat autour de ce qu'il reste à faire. Le bouton garde son dessin :
-   c'est l'anneau derrière lui qui respire, pour attirer l'œil sans bouger la
-   cible qu'on vise. */
-@keyframes halo {
-  0%   { box-shadow: 0 0 0 0 var(--color-primary); opacity: 1; }
-  70%  { box-shadow: 0 0 0 7px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-}
-.halo-attente { animation: halo 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .halo-attente { animation: none; }
-}
-
-.ligne-fantome {
-  height: 0.7rem;
-  border-radius: 999px;
-  background: currentColor;
-  animation: vague 1.8s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .ligne-fantome { animation: none; opacity: 0.3; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ecrit-maintenant,
-  .volet-ecrit { animation: none; }
-  .curseur-agent::after { animation: none; }
-}
-
 /* Ce qui arrive une fois lu (la démo d'un ticket) : un fondu court, pas un remplacement sec. */
 .anim-fondu { animation: fondu-entre .25s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .anim-fondu { animation: none; } }
 
-/* La page d'un ticket apparaît et disparaît d'un simple fondu, comme avant (Theo, 2026-10-21 : « une apparition
-   classique, un petit fondu simple ») ; la sortie un peu plus rapide que l'entrée. */
+/* Un simple fondu (Theo, 2026-10-21 : « une apparition classique, un petit fondu simple »). */
 @keyframes fondu-entre {
   from {
     opacity: 0;
@@ -548,70 +413,6 @@
     opacity: 1;
   }
 }
-
-@keyframes fondu-sort {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* Le calque s'approche au lieu de glisser : un souffle d'échelle et une opacité.
-   Un glissement raconte un tiroir, une approche raconte un calque posé sur le
-   travail — et c'est bien ce que c'est. La sortie recule un peu plus qu'elle
-   n'était venue, pour qu'on la voie partir sans l'attendre. */
-@keyframes approche {
-  from {
-    opacity: 0;
-    transform: scale(1.03);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes recule {
-  from {
-    opacity: 1;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(0.985);
-  }
-}
-
-/* Le voile derrière la popup. Il ne glisse pas : seule la popup bouge, le voile
-   se contente d'apparaître — deux mouvements pour une seule action, ça s'agite. */
-@keyframes voile {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes part {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* ── La mise en place, pièce par pièce (docs/design/maquettes/mise-en-place-fondation.html) ──
-   Les animations disent ce que fait l'IA : elle lit, elle écrit, elle vérifie. Jamais pour décorer. */
-.mep-enter { animation: mep-enter .55s cubic-bezier(.22,1,.36,1) both; }
-@keyframes mep-enter { from { opacity: 0; transform: translateX(28px); filter: blur(6px); } }
-@media (prefers-reduced-motion: reduce) {
-  [class*="mep-"], [class*="mep-"]::before, [class*="mep-"]::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
-}
-/* L'IA au travail : des lignes qui se dessinent, et ses dernières actions qui glissent. */
 
 /* Le plan : une case qui se coche saute un peu, une tâche finie s'allume en vert une fois. */
 @keyframes coche {
@@ -628,45 +429,6 @@
 }
 .anim-coche { animation: coche 0.32s ease-out; }
 .anim-tache-faite { animation: tache-faite 0.9s ease-out; }
-
-/* L'icône « Actif » : un planeur du jeu de la vie qui vit sur place, ses quatre phases tour à tour.
- * Immobile (sa première phase) pour qui a coupé le mouvement. */
-@keyframes planeur {
-  0%, 24.99% { opacity: 1; }
-  25%, 100%  { opacity: 0; }
-}
-.etat-planeur { animation: planeur 0.72s steps(1, end) infinite; opacity: 0; }
-.etat-planeur:first-child { opacity: 1; }
-@media (prefers-reduced-motion: reduce) {
-  .etat-planeur { animation: none; }
-}
-
-/* L'heure en cours, dans la grille de l'accueil, tant que quelque chose tourne : une case qui vit, lentement. */
-@keyframes case-vit {
-  0%, 100% { opacity: 1; }
-  50%      { opacity: 0.35; }
-}
-.anim-case-vit { animation: case-vit 2.4s ease-in-out infinite; }
-
-/* La discussion en scène : chaque mot de Jarvis apparaît en fondu, avec une petite montée — l'un
- * après l'autre pour un message qui arrive entier, au fil de l'écriture pour un message qui s'écrit ;
- * un morceau arrivé d'un coup s'égrène quand même (--d). Sa taille ne change jamais. */
-.mot { display: inline-block; }
-/* Dans un lien, les mots restent en ligne : le soulignement ne se casse pas entre eux. */
-a .mot { display: inline; }
-@keyframes mot {
-  from { opacity: 0; transform: translateY(4px); }
-}
-.scene-stagger .mot { animation: mot 0.5s ease-out both; animation-delay: min(calc(var(--i) * 22ms), 700ms); }
-/* Code in a sentence keeps its line breaks: it fades in, without the rise an inline-block would need. */
-code.mot { display: inline; }
-.scene-stream .mot { animation: mot 0.5s ease-out both; animation-delay: var(--d); }
-@media (prefers-reduced-motion: reduce) {
-  .scene-stagger .mot, .scene-stream .mot { animation: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .anim-case-vit { animation: none; }
-}
 
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; border: 1px solid var(--border); background: var(--muted); }
@@ -687,14 +449,8 @@ code.mot { display: inline; }
 .trajet-trace { stroke-dasharray: 1; animation: trajet-trace 1.2s ease-out both; }
 @keyframes trajet-flux { to { stroke-dashoffset: -20; } }
 .trajet-flux { stroke-dasharray: 6 4; animation: trajet-flux 0.9s linear infinite; }
-@keyframes anim-pop {
-  0%   { transform: scale(0.6); opacity: 0; }
-  60%  { transform: scale(1.12); opacity: 1; }
-  100% { transform: scale(1); }
-}
-.anim-pop { animation: anim-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
 @media (prefers-reduced-motion: reduce) {
-  .trajet-trace, .trajet-flux, .anim-pop { animation: none; }
+  .trajet-trace, .trajet-flux { animation: none; }
 }
 
 /* Ce qui arrive se pose en douceur : une proposition au-dessus du champ de saisie. */
@@ -711,18 +467,6 @@ code.mot { display: inline; }
 @keyframes mission-arrive { from { opacity: 0; transform: translateX(48px); } to { opacity: 1; transform: none; } }
 .mission-arrive { animation: mission-arrive 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both; }
 @media (prefers-reduced-motion: reduce) { .anim-arrive, .mission-arrive { animation: none; } }
-
-/* Jarvis au centre de la scène d'un ticket : une onde part de lui à chaque action d'un agent (sa couleur
-   dit l'outil), et chaque agent au travail tourne autour de lui. */
-@keyframes onde { from { transform: scale(0.55); opacity: 0.75; } to { transform: scale(2.1); opacity: 0; } }
-.onde { animation: onde 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
-@keyframes orbite { from { transform: rotate(0deg) translateX(78px) rotate(0deg); } to { transform: rotate(360deg) translateX(78px) rotate(-360deg); } }
-.orbite { animation: orbite 9s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .onde, .orbite { animation: none; } }
-
-/* La discussion d'un ticket, à côté de sa montée : serrée comme la maquette (Theo, 2026-10-20 : « la différence
-   de lisibilité est folle avec la maquette ») — le texte lu un cran plus petit. */
-.discussion-serree { --text-lecture: 13px; --text-lecture--line-height: 20px; font-size: 13px; }
 
 /* Le code dans une phrase (`calc.js`, `divide`) : une pastille mono, fine et douce — repérable d'un
    coup d'œil sans peser plus que le texte autour. Une seule règle pour le chat et les documents ;
@@ -745,7 +489,7 @@ code.mot { display: inline; }
 .prose code:not(pre code)::after { content: none; }
 .prose a code:not(pre code) { color: inherit; }
 
-/* The track in the title bar, scrolling when it doesn't fit (MiniPlayer): two copies side by side,
+/* The track in the taskbar's player, scrolling when it doesn't fit (TaskbarPlayer): two copies side by side,
    moved by one copy's width, so the loop never jumps. */
 @keyframes defile {
   from {
@@ -754,20 +498,6 @@ code.mot { display: inline; }
   to {
     transform: translateX(-50%);
   }
-}
-
-/* A new chapter of the setup says itself, then steps aside (SetupView). */
-@keyframes etape {
-  0% { opacity: 0; transform: translateY(10px); }
-  18% { opacity: 1; transform: none; }
-  78% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: translateY(-6px); }
-}
-.etape {
-  animation: etape 2.8s ease-out forwards;
-}
-@media (prefers-reduced-motion: reduce) {
-  .etape { animation: none; }
 }
 
 /* While Jarvis thinks, a card breathes from within, on the terrain's beat (2.4 s): a faint blue
@@ -790,52 +520,4 @@ code.mot { display: inline; }
   border: 0;
   padding: 0;
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
-}
-
-/* Le métal liquide (metal-fx) en clair : les réglages de sa propre page de démo (demo/styles.css),
-   posés sur le clair de Jarvis — la racine sans `.dark`. */
-:root:not(.dark) .metal-fx { background: #ffffff; color: #121212; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06); }
-:root:not(.dark) .metal-fx-inner { background: #ffffff; }
-:root:not(.dark) .metal-fx::before,
-:root:not(.dark) .metal-fx::after { box-shadow: none; }
-:root:not(.dark) .metal-fx-label,
-:root:not(.dark) .metal-fx-icon { color: #121212; }
-:root:not(.dark) .metal-fx .metal-fx-glow-svg {
-  inset: -1px;
-  width: calc(100% + 2px);
-  height: calc(100% + 2px);
-  opacity: 0.2746;
-  mix-blend-mode: multiply;
-  filter: saturate(5.355) brightness(0.78);
-}
-
-/* Le code qui s'écrit, ligne à ligne (LiveTrail.tsx) : ce qui part rougit puis se replie, ce qui vient se tape
-   de gauche à droite puis garde un vert qui s'éteint. Les lignes passent l'une après l'autre (animation-delay). */
-@keyframes ligne-part {
-  0%, 45% { height: 20px; opacity: 1; }
-  100% { height: 0; opacity: 0; }
-}
-.ligne-part { animation: ligne-part 0.9s cubic-bezier(0.4, 0, 0.2, 1) both; }
-@keyframes ligne-vient {
-  0% { height: 0; clip-path: inset(0 100% 0 0); }
-  30% { height: 20px; clip-path: inset(0 100% 0 0); }
-  100% { height: 20px; clip-path: inset(0 0 0 0); }
-}
-.ligne-vient { animation: ligne-vient 0.7s steps(24, end) both; }
-@keyframes curseur-terminal { 50% { opacity: 0; } }
-.curseur-terminal { animation: curseur-terminal 1s steps(1) infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .ligne-part, .ligne-vient, .curseur-terminal { animation: none; }
-}
-
-/* A mission's square while its brain works (Missions.tsx): its cells breathe, the pulse Theo liked (2.4 s). */
-@keyframes mission-breath {
-  0%, 100% { opacity: 0.07; }
-  50% { opacity: 0.2; }
-}
-
-/* The brain's cell while its turn runs (MissionMap.tsx). */
-@keyframes mission-breath-cell {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
 }
