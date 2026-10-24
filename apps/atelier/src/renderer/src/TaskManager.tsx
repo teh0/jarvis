@@ -4,7 +4,7 @@ import { t } from '../../shared/i18n'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { nameOf, resetIn } from './Footer'
+import { nameOf, resetIn } from './lib/plan'
 
 type Tasks = Awaited<ReturnType<Window['atelier']['tasks']>>
 type Plan = Awaited<ReturnType<Window['atelier']['footer']>>['plan']

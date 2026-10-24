@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
-import { FolderTree, GitCompare, Globe, Loader2, Maximize2, Check, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
+import { FolderTree, GitCompare, Globe, Maximize2, Check, Minus, Plus, Smartphone, X, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { glassClass } from '@/components/ui/card'
 import { Tab } from '@/components/design/tabs'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import Browser from './Browser'
+import { DeviceStart } from './DeviceStart'
 import { ChangesTool, FilesTool } from './ProjectFiles'
 import type { DiffRange } from '../../shared/types'
 import { useShadeHidden, useShadeOn } from './Shade'
@@ -711,40 +712,6 @@ function Slot({ id, attach }: { id: string; attach: (id: string, e: HTMLElement 
   keep.current = attach
   const ref = useCallback((e: HTMLElement | null) => keep.current(id, e), [id])
   return <div ref={ref} className="contents" />
-}
-
-/**
- * No device on screen yet: Jarvis starts one itself (serve-sim, serve-emu) and stops it when it quits.
- * A session that runs the app starts its own the same way, with its `device` tool.
- */
-export function DeviceStart({ onStarted }: { onStarted: (url: string) => void }): React.JSX.Element {
-  const [busy, setBusy] = useState<'ios' | 'android' | null>(null)
-  const [failure, setFailure] = useState('')
-  const start = (platform: 'ios' | 'android'): void => {
-    setBusy(platform)
-    setFailure('')
-    void window.atelier.startDevice(platform).then((r) => {
-      setBusy(null)
-      if (r.ok) onStarted(r.url)
-      else setFailure(r.reason || t('toolArea.deviceFailed'))
-    })
-  }
-  return (
-    <div className="m-auto flex max-w-[44ch] flex-col items-center gap-3 px-6 text-center">
-      <p className="text-ui text-muted-foreground">{busy ? t('toolArea.deviceStarting') : t('toolArea.noDevice')}</p>
-      {failure && <p className="font-mono text-note text-etat-danger-texte">{failure}</p>}
-      <div className="flex gap-2">
-        <Button size="sm" className="h-7 gap-1.5 text-ui" disabled={busy !== null} onClick={() => start('ios')}>
-          {busy === 'ios' ? <Loader2 className="size-3.5 animate-spin" /> : <Smartphone className="size-3.5" />}
-          {t('toolArea.startIos')}
-        </Button>
-        <Button size="sm" variant="outline" className="h-7 text-ui" disabled={busy !== null} onClick={() => start('android')}>
-          {busy === 'android' && <Loader2 className="size-3.5 animate-spin" />}
-          {t('toolArea.startAndroid')}
-        </Button>
-      </div>
-    </div>
-  )
 }
 
 /**

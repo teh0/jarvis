@@ -22,7 +22,8 @@ import { Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuest
 import StackLogo, { hasLogo } from './StackLogo'
 import { readable } from './LinkField'
 import { ChangesTool, FileReader } from './ProjectFiles'
-import { SetupExplorer, answersOf, nowOf, useApply, usePhases, useSetup } from './SetupView'
+import { answersOf, nowOf, useApply, usePhases, useSetup } from './useSetup'
+import { SetupExplorer } from './SetupExplorer'
 import { useChat } from './useChat'
 
 /**

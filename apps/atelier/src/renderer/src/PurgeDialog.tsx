@@ -8,12 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FolderOpen } from '@/components/design/icons'
 import { Ident } from '@/components/design/misc'
 import { StateLabel } from '@/components/design/state'
-
-/** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
-export const gigabytes = (bytes: number): string =>
-  bytes >= 1024 ** 3
-    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
-    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
+import { gigabytes } from '../../shared/format'
 
 /**
  * The folders that can go, one by one, before anything is removed (Theo, 2026-10-23: « voir le détail de la

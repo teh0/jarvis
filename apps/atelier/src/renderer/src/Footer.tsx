@@ -8,6 +8,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { StateIcon } from '@/components/design/state'
 import { Input } from '@/components/ui/input'
 import MiniPlayer from './MiniPlayer'
+import { nameOf, resetIn } from './lib/plan'
+import { gigabytes } from '../../shared/format'
 
 type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
 
@@ -108,26 +110,6 @@ export default function Footer({ onOpenSession }: { onOpenSession: (s: FooterSes
 
 /** Each kind of session with the icon of its page in the sidebar; the setup with its « Réviser la fondation » one. */
 const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: MessagesSquare, setup: Box }
-
-/** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
-export function nameOf(w: FooterData['plan'][number]): string {
-  if (w.kind === 'session') return t('footer.session')
-  if (w.kind === 'weekly_all') return t('footer.week')
-  return w.label
-}
-
-/** « 16 min », « 2 j 3 h »: what's left before a window resets. */
-export function resetIn(iso: string | null): string {
-  if (!iso) return ''
-  const min = Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60_000))
-  if (min < 60) return `${min} min`
-  const h = Math.floor(min / 60)
-  if (h < 24) return `${h} h ${String(min % 60).padStart(2, '0')}`
-  return `${Math.floor(h / 24)} j ${h % 24} h`
-}
-
-const gigabytes = (bytes: number): string =>
-  bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go` : `${Math.round(bytes / 1024 ** 2)} Mo`
 
 /**
  * « Claude », and a click lists the accounts (main/claudeAccounts.ts): each with its plan and its

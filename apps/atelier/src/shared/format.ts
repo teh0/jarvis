@@ -108,3 +108,9 @@ export function plainText(md: string): string {
     .replace(/\s+/g, ' ')
     .trim()
 }
+
+/** « 8,2 Go », « 340 Mo »: a folder's room, as people say it. */
+export const gigabytes = (bytes: number): string =>
+  bytes >= 1024 ** 3
+    ? `${(bytes / 1024 ** 3).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} Go`
+    : `${Math.max(1, Math.round(bytes / 1024 ** 2))} Mo`
