@@ -106,12 +106,12 @@ export default function Chat({
   const cwd = d?.cwd ?? ''
   // The first change it makes to the project opens Modifs beside it, its diff in sight (Theo, 2026-10-21:
   // « si elle commence à faire un changement, ça devrait ouvrir un onglet git diff »). Once per discussion:
-  // closed afterwards, it stays closed.
+  // closed afterwards, it stays closed. In a desktop window, the changes are the mission explorer's: no tool area.
   const { events: trail, since } = useTrail(d?.folder ?? '')
   const opened = useRef(new Set<string>())
   useEffect(() => {
     const session = d?.session
-    if (!session || !cwd || opened.current.has(session)) return
+    if (framed || !session || !cwd || opened.current.has(session)) return
     if (trail.some((e) => e.kind === 'edit' && e.session === session && e.at >= since && e.file.startsWith(`${cwd}/`))) {
       opened.current.add(session)
       tools.reveal('changes')
@@ -199,14 +199,15 @@ export default function Chat({
   // « un pane à droite comme sur Notion »).
   const [openTicket, setOpenTicket] = useState<string | null>(null)
   // A ticket of this mission named anywhere — a « LAR-4 » in the conversation, its preview, the terminal — opens
-  // here, in its window, not on the old ticket page (Theo, 2026-10-22): the page claims it (ticketClaims.ts).
+  // here, in its window, not on the old ticket page (Theo, 2026-10-22): the page claims it (ticketClaims.ts). In a
+  // desktop window, in its explorer.
   const missionTickets = useRef<Set<string>>(new Set())
   missionTickets.current = new Set(mission?.tickets.map((x) => x.id) ?? [])
   useEffect(
     () =>
       claimTickets((id) => {
         if (!missionTickets.current.has(id)) return false
-        setOpenTicket(id)
+        openTicketHere(id)
         return true
       }),
     [],
@@ -259,7 +260,8 @@ export default function Chat({
 
   const conversation = (
     <div className={cn('h-full min-h-0', !shaded && 'bg-surface-panneau')}>
-      {d?.alive && d.mode === 'chat' ? (
+      {/* A desktop window always shows the conversation: the terminal's switch belongs to the old header. */}
+      {d?.alive && (d.mode === 'chat' || framed) ? (
         <ChatThread
           key={`${d.key}:${d.session}`}
           chatKey={d.key}
@@ -292,7 +294,7 @@ export default function Chat({
         <JarvisBand
           message={title || t('chatView.scene.greeting', { project: project.name })}
           busy={false}
-          onMakeMission={title && d?.alive && d.mode === 'chat' ? () => void window.atelier.chat.send(d.key, t('mission.makeIt')) : undefined}
+          onMakeMission={title && d?.alive ? () => void window.atelier.chat.send(d.key, t('mission.makeIt')) : undefined}
         />
       )}
       {/* The object header (langage.md): what this is on the left, the gesture of the moment on the right. */}
@@ -337,7 +339,7 @@ export default function Chat({
         )}
         <ToolAddInHeader />
       </div>
-      {pendingAsk && d?.mode === 'terminal' && (
+      {pendingAsk && d?.mode === 'terminal' && !framed && (
         <Banner
           title={t('discussion.waitingBanner')}
           detail={pendingAsk.questions[0]?.question}
@@ -443,7 +445,7 @@ export default function Chat({
         )}
       </div>
 
-      {mission && d && (
+      {mission && d && !framed && (
         <TicketPeek mission={mission} ticketId={openedTicket?.id ?? null} onClose={() => setOpenTicket(null)} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (setOpenTicket(null), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
       )}
 
