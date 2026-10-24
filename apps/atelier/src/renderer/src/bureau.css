@@ -305,11 +305,16 @@
 .bureau-tokens [data-slot='context-menu-item']:focus,
 .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: #316ac5; color: #fff; }
 
-/* ── The setup assistant: Vista's Aero Wizard — the round back arrow at the top, the main instruction in blue, the
-   content on white, the command area in grey at the bottom ── */
-.bureau-assistant-tete { background: #fff; }
-.bureau-assistant-consigne { color: #1e3287; }
-.bureau-assistant-pied { background: #f0f0f0; border-top: 1px solid #dfdfdf; }
+/* ── The setup assistant, as a program's setup of the era: the steps down a pale pane on the left, the page under a white
+   band with its etched line, the buttons on the grey with an etched line above; the welcome and finish pages' picture ── */
+.bureau-installeur-volet { background: linear-gradient(#f7fafd, #e4edf7); border-right: 1px solid #c5d2de; }
+.bureau-installeur-volet [data-etat='avenir'] { color: var(--bureau-encre-douce); }
+.bureau-installeur-volet [data-etat='actif'] { font-weight: 700; color: var(--bureau-encre); }
+.bureau-installeur-volet .fleche { display: inline-grid; width: 12px; place-items: center; font-size: 9px; color: #1e3287; }
+.bureau-installeur-volet .puce { width: 5px; height: 5px; margin: 0 3.5px; border-radius: 999px; background: #a9b8c6; }
+.bureau-installeur-tete { background: #fff; border-bottom: 1px solid #a0a0a0; box-shadow: 0 1px 0 #fff; }
+.bureau-installeur-pied { background: #f0f0f0; border-top: 1px solid #a0a0a0; box-shadow: inset 0 1px 0 #fff; }
+.bureau-installeur-image { background: radial-gradient(120% 60% at 30% 20%, rgb(255 255 255 / 0.35), transparent 60%), linear-gradient(165deg, #6fb0f0, #2a64b3 55%, #1b3f86); box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.2); }
 .bureau-liste { background: #fff; border: 1px solid #abadb3; box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.04); }
 .bureau-liste-ligne { border: 1px solid transparent; border-radius: 3px; }
 .bureau-liste-ligne:hover:not(:disabled) { border-color: #b8d6fb; background: linear-gradient(#fafbfd, #ebf3fd); }

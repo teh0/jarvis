@@ -186,19 +186,25 @@ Les applications du bureau, chacune une fenêtre :
   sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe.
 - **La page d'un projet** (Fondation, mémoire, Figma, secrets, MCP) : un bandeau bord à bord (son
   icône à cliquer pour la changer, son nom, ses faits), des onglets en relief.
-- **L'assistant Ajout d'un projet** : l'Aero Wizard de Vista (Theo, 2026-10-24 : « la DA OS Windows Vista »),
-  une fenêtre à la taille d'un assistant, ouverte par l'icône « Ajouter un projet » du bureau, son clic droit, le
-  menu jarvis ou ⌘K. En haut, la flèche ronde de retour et l'étape où l'on est ; puis **la consigne principale** en
-  bleu, la seule chose que la page demande (« Où est le code du projet ? », puis chaque question de l'entretien), sa
-  phrase dessous ; le contenu sur blanc ; en bas, la barre grise des commandes : à gauche où en est la mise en place
-  (une barre verte des chapitres faits, « Étape 3 sur 8 : Règles (2/4 points) ») et « Afficher les détails », à
-  droite « Suivant » et « Fermer ». Un choix est un **lien de commande** : sa flèche verte, son nom en bleu, son
-  pourquoi et son coût dessous, « (recommandé) » en mots ; un clic répond. Plusieurs réponses : des cases, puis
-  « Suivant ». Tes mots : un champ nommé sous les choix. Pendant que Jarvis travaille, une lueur parcourt la barre
-  verte et une ligne dit ce qu'il fait. « Afficher les détails » ouvre sous la page, comme le journal d'un
-  installeur, la conversation et les fichiers modifiés. Le projet fait, la même fenêtre passe à l'entretien ; la
-  dernière page résume les chapitres et propose d'appliquer les changements, puis « Terminer ». Hors du bureau,
-  l'écran plein cadre d'avant reste (« Entretien de mise en place »).
+- **L'assistant d'ajout de projet** : le programme d'installation de l'époque (Theo, 2026-10-24 : « reprendre le
+  visuel d'installation d'un programme de l'époque, j'adore », « il faut envisager plus d'étapes »). Une fenêtre à la
+  taille d'un installeur, ouverte par l'icône « Ajouter un projet », son clic droit, le menu jarvis ; l'icône d'un
+  projet dont la mise en place n'est pas finie la rouvre là où elle en était. **Bienvenue** et **Terminé** : l'image
+  bleue de Jarvis à gauche, les mots sur le blanc (ce que l'assistant va faire, ce qu'il écrit, que rien ne part sans
+  ton accord ; à la fin, ce qui est posé, ce qui reste à compléter, « Appliquer les changements », « ☑ Ouvrir le
+  projet »). Entre les deux, **toutes les étapes listées à gauche** (✓ faite, ▶ en cours en gras, • à venir) : le
+  code, l'analyse du dossier, ce que j'ai compris, chaque chapitre de la session (son compte de points sous lui),
+  Terminé. La page sous **sa bande blanche** (le nom de l'étape, à quoi elle sert, la baguette) ; en bas, sur le
+  gris, « Parler à Jarvis » à gauche, « < Précédent », « Suivant > », « Fermer » à droite. **L'analyse du dossier** :
+  la barre verte qui défile, ce qu'il lit à l'instant, le journal de ce qu'il a lu (comme les fichiers copiés d'une
+  installation). **Ce que j'ai compris** : le produit, les parties en cartes avec leurs logos, ce qu'il a lu dans le
+  code et où, combien de points il lui reste à demander — à vérifier avant les questions. **Un chapitre, une question
+  par page** : la question, son pourquoi, ses choix en boutons radio comme les options d'une installation (le
+  recommandé coché d'office, « (recommandé) » en mots, son coût dessous), un champ pour tes mots, « Je ne sais pas »,
+  et dessous le cadre des **points du chapitre** : ce qui est su (lu dans le code ou répondu, avec sa source), le
+  point de cette question en gras, ce qui reste. Entre deux questions, « J'écris le chapitre … » avec sa barre et
+  son journal. « Parler à Jarvis » ouvre à droite la conversation et les fichiers modifiés. Hors du bureau, l'écran
+  plein cadre d'avant reste (« Entretien de mise en place »).
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une

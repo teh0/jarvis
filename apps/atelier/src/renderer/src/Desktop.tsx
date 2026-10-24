@@ -227,7 +227,13 @@ export default function Desktop({
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
 
   // A project's messenger: one window per project, cascaded from the icons.
-  const open = (project: string): void => openWindow(projectWindow(project), { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
+  const openMessenger = (project: string): void => openWindow(projectWindow(project), { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
+  // A project whose setup isn't over has no missions yet: it opens on its setup assistant, where it was left.
+  const open = (project: string): void =>
+    void window.atelier
+      .foundation(project)
+      .then((r) => (r.source === 'repo' && r.foundation ? openMessenger(project) : openApp('setup', project)))
+      .catch(() => openMessenger(project))
   // A mission's conversation, beside its project's messenger (rule 3: Jarvis places it, the rest of the work area).
   const besideMessenger = (project: string): { x: number; y: number; w: number; h: number } => {
     const m = wins.find((w) => w.id === projectWindow(project) && !w.minimised)
@@ -245,9 +251,9 @@ export default function Desktop({
   const openApp = (app: AppId, project = ''): void =>
     openWindow(
       appWindow(app, project),
-      // The setup assistant at a wizard's size, as Vista's: one page at a time needs no more.
+      // The setup assistant at a setup's size: one page at a time needs no more.
       app === 'setup' || app === 'revise'
-        ? { x: Math.max(0, area.w / 2 - 400), y: Math.max(0, area.h / 2 - 330), w: 800, h: Math.min(660, area.h) }
+        ? { x: Math.max(0, area.w / 2 - 460), y: Math.max(0, area.h / 2 - 320), w: 920, h: Math.min(640, area.h) }
         : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
     )
   // The web pages and the device: each window's address (and a page's title), remembered with the windows.
