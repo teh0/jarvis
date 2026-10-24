@@ -14,9 +14,9 @@ import {
   X,
 } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
-import { chatOf, messagesOf, stepState, stepsOf, type Block, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
+import { categoryOf, chatOf, isJarvis, messagesOf, stepState, stepsOf, workSummary, type Block, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
-import { replyInOneLine } from '../../shared/reply'
+import { replyInOneLine, wroteInstead } from '../../shared/reply'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { errorLineOf, outcomeOf } from './LiveTrail'
@@ -133,12 +133,7 @@ export default function ChatThread({
     // question pour apporter des précisions »): an answer, a precision or a question of yours — never
     // taken for every answer (Theo, 2026-10-19: « je suis obligé de skip toutes les questions »).
     if (ask && text && images.length === 0) {
-      const asked = ask.questions.map((x) => `${x.header ? `${x.header} — ` : ''}${x.question}`).join('\n')
-      void window.atelier.replyAsk(
-        folder,
-        ask.qid,
-        `The person didn't pick answers to:\n${asked}\n\nThey wrote instead: « ${text} »\n\nIf it answers some questions, take it for those only. If it's a question or a precision, answer it first. Then ask again what is still open; never settle a question they didn't answer.`,
-      )
+      void window.atelier.replyAsk(folder, ask.qid, wroteInstead(ask.questions, text))
       return
     }
     void window.atelier.chat.send(chatKey, text, images.map((i) => ({ mediaType: i.mediaType, data: i.data })))
@@ -597,15 +592,7 @@ function WorkFold({ items, ctx }: { items: ChatItem[]; ctx: Ctx }): React.JSX.El
 
 /** « 4 fichiers lus · 3 commandes · 1 agent »: a step's work in a few words. */
 function summaryOf(items: ChatItem[]): string {
-  const counts = new Map<string, number>()
-  for (const w of items) {
-    if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
-    if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
-  }
-  const failed = items.reduce((n, w) => n + (w.kind === 'tools' ? w.calls.filter((c) => c.status === 'error').length : 0), 0)
-  const said = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n }))
-  if (failed) said.push(t('chatView.summary.failed', { count: failed }))
-  return said.join(' · ') || t('chatView.thinking')
+  return workSummary(items) || t('chatView.thinking')
 }
 
 function Fold({
@@ -647,20 +634,7 @@ function Thinking({ text }: { text: string }): React.JSX.Element {
 // ── Tool calls ─────────────────────────────────────────────────────────────
 
 
-export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
-
 const shortName = (name: string): string => name.split('__').pop() ?? name
-const isJarvis = (name: string): boolean => name.startsWith('mcp__atelier__')
-
-export function categoryOf(name: string): Category {
-  if (name === 'Read') return 'read'
-  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return 'edit'
-  if (['Bash', 'BashOutput', 'KillShell'].includes(name)) return 'bash'
-  if (['Grep', 'Glob', 'WebSearch', 'ToolSearch'].includes(name)) return 'search'
-  if (name === 'WebFetch') return 'web'
-  if (isJarvis(name)) return 'jarvis'
-  return 'other'
-}
 
 /** Each kind of call's icon (Fugue, components/bureau/og.tsx). */
 const ICONS: Record<Category, OgName> = { read: 'document-text', edit: 'document--pencil', bash: 'terminal', search: 'magnifier', web: 'globe', jarvis: 'application-blue', other: 'hammer-screwdriver' }

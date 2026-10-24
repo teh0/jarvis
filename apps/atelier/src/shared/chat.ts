@@ -1,3 +1,5 @@
+import { t, type MessageKey } from './i18n/index.js'
+
 /**
  * A Jarvis conversation as the chat shows it (decision 024): what you said, what Jarvis said,
  * what it did — tool calls gathered in one line, a subagent as its own card, its questions, its
@@ -446,4 +448,38 @@ function agentBack(s: ChatState, callId: string, failed: boolean, report: string
     return
   }
   s.items.push({ kind: 'agentDone', id: nextId(s), callId, name: String(agent.call.input.description ?? ''), summary, failed })
+}
+
+// ── A step's work, counted ─────────────────────────────────────────────────
+
+/** Each kind of tool call, as the conversation sums them up. */
+export type Category = 'read' | 'edit' | 'bash' | 'search' | 'web' | 'jarvis' | 'other'
+
+/** One of Jarvis's own tools (its MCP server). */
+export const isJarvis = (name: string): boolean => name.startsWith('mcp__atelier__')
+
+export function categoryOf(name: string): Category {
+  if (name === 'Read') return 'read'
+  if (['Write', 'Edit', 'MultiEdit', 'NotebookEdit'].includes(name)) return 'edit'
+  if (['Bash', 'BashOutput', 'KillShell'].includes(name)) return 'bash'
+  if (['Grep', 'Glob', 'WebSearch', 'ToolSearch'].includes(name)) return 'search'
+  if (name === 'WebFetch') return 'web'
+  if (isJarvis(name)) return 'jarvis'
+  return 'other'
+}
+
+/**
+ * « 4 fichiers lus · 3 commandes · 1 agent »: work in a few words — a finished step on screen, a turn on the phone.
+ * '' when there was none.
+ */
+export function workSummary(items: readonly ChatItem[]): string {
+  const counts = new Map<Category | 'agent', number>()
+  for (const w of items) {
+    if (w.kind === 'tools') for (const c of w.calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)
+    if (w.kind === 'agent') counts.set('agent', (counts.get('agent') ?? 0) + 1)
+  }
+  const failed = items.reduce((n, w) => n + (w.kind === 'tools' ? w.calls.filter((c) => c.status === 'error').length : 0), 0)
+  const said = [...counts.entries()].map(([k, n]) => t(`chatView.summary.${k}` as MessageKey, { count: n }))
+  if (failed) said.push(t('chatView.summary.failed', { count: failed }))
+  return said.join(' · ')
 }

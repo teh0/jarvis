@@ -31,3 +31,13 @@ export function replyInOneLine(reply: string): string {
   const said = readReply(reply)
   return said.length ? said.map((x) => x.replace(/\s*\n\s*/g, ' ')).join(' · ') : reply.trim()
 }
+
+/**
+ * Words written while a round of questions waits, instead of picking answers (Theo, 2026-10-17: « couper la phase de
+ * question pour apporter des précisions »): what the session gets — an answer to some, a precision, or a question of
+ * theirs, never taken for every answer. The chat and the phone send the same.
+ */
+export function wroteInstead(questions: AskedQuestion[], text: string): string {
+  const asked = questions.map((x) => `${x.header ? `${x.header} — ` : ''}${x.question}`).join('\n')
+  return `The person didn't pick answers to:\n${asked}\n\nThey wrote instead: « ${text} »\n\nIf it answers some questions, take it for those only. If it's a question or a precision, answer it first. Then ask again what is still open; never settle a question they didn't answer.`
+}
