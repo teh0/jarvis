@@ -29,12 +29,15 @@ carte, te demander un compte de test…). Elle ne t'attend que pour un geste que
 
 ## Ce que tu vois
 
-- **Le tableau** : quatre colonnes qui ne changent jamais — à faire, en cours, t'attend, à vérifier
-  ([010](docs/decisions/010-deux-etats-par-ticket.md)). L'état d'un ticket est celui que sa session
-  déclare.
-- **La page d'un ticket** : le ticket, son plan, ses modifs, ses fichiers, sa démo, et sa session.
-- **La session**, en terminal brut ou en vue lisible : les phases, le journal de ce qui compte
-  (verdicts, commits, tests, choix, questions), l'équipe de sous-agents et la jauge de tokens.
+Un vieux bureau façon Windows XP et Messenger ([le langage visuel](docs/design/langage.md)) :
+
+- **Un projet, une icône** sur le bureau ; ses missions sont des contacts, chacune avec son état en
+  mots (disponible, au travail, t'attend, bloquée, terminée).
+- **La fenêtre d'une mission** : la conversation avec Jarvis à gauche ; à droite ses tickets en
+  colonnes — à faire, en cours, t'attend, livrés ([010](docs/decisions/010-deux-etats-par-ticket.md)) —,
+  le journal des agents, les fichiers modifiés, les livraisons et la note de la mission.
+- **Ce qui t'attend se voit d'où que tu sois** : les missions en cours, le bouton de la barre des
+  tâches qui clignote, une bulle au-dessus de la zone de notification.
 
 ## Un projet, sa fondation
 

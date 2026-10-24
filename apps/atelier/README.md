@@ -28,7 +28,7 @@ Le dossier de données est fixé dans `src/main/dataFolder.ts`, avant toute lect
 
 | Dossier | Contenu |
 |---|---|
-| `src/main/` | le processus principal : base, projets, dossiers de travail, sessions dans un terminal |
+| `src/main/` | le processus principal : base, projets, dossiers de travail, sessions de Jarvis (Agent SDK, `chat.ts`) |
 | `src/mcp/server.mjs` | les outils donnés aux sessions : le ticket (`ticket_read`, `ticket_write`, `plan_write`, `ticket_state`), les questions (`ask`), les secrets, la démo (`demo_plan`, `demo_step`), un simulateur ou une page (`device`, `preview`)… |
 | `src/renderer/` | l'interface |
 | `src/shared/` | les types partagés entre les deux |
@@ -42,8 +42,8 @@ a ses fichiers sous `~/.jarvis` (`data/`, `worktrees/`, `build/`), le Jarvis de 
 `~/.jarvis-dev` : les deux tournent en même temps sans se toucher.
 
 **Une version** est un tag `jarvis-v<version>` poussé sur le dépôt. Jarvis.app regarde au
-lancement puis toutes les six heures ; une version plus récente se voit à côté de « Réglages » et
-dans Réglages › Jarvis. « Mettre à jour » la fabrique dans `~/.jarvis/build` (un clone à
+lancement puis toutes les six heures ; une version plus récente s'annonce en bulle au-dessus de la zone de
+notification et dans Réglages › Jarvis. « Mettre à jour » la fabrique dans `~/.jarvis/build` (un clone à
 part, jamais le dépôt où l'on travaille), puis « Redémarrer pour installer » remplace l'appli et la
 rouvre.
 

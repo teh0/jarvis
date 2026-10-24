@@ -31,18 +31,10 @@ _À éviter_ : phase.
 ([017](docs/decisions/017-le-parcours-une-session-par-etape.md)).
 _À éviter_ : phase, qui désigne les étapes que Jarvis imposait avant [011](docs/decisions/011-les-workflows-se-branchent-par-une-fiche.md).
 
-**Vue** — ce qu'un onglet du ticket montre. Les **documents** : Ticket, Plan, Journal, Modifs,
-Fichiers, Démo (⌥1 à ⌥6). Les **outils** : Simulateur, Navigateur, Figma, seulement s'ils ont un
-sens pour le projet. Et les **aperçus** qu'une session pose (outils `preview` et `device`).
-
-**Onglets** — les vues ouvertes d'un ticket, dans une ou deux **moitiés** côte à côte. On les
-ferme, rouvre, réordonne et scinde ; fermer un onglet ne supprime rien, et il en reste toujours
-un. Chaque ticket retient sa **disposition**.
-_À éviter_ : panneau, fenêtre.
-
-**Dock** — la pastille d'icônes en bas de la zone de travail d'un ticket : les documents, puis
-les outils. Un clic ouvre la vue ou la montre. La barre latérale, elle, ne change jamais.
-_À éviter_ : barre d'outils, rail, barre contextuelle.
+**Vue** — ce que l'Explorateur d'une mission montre, une à la fois : Tickets, Journal des agents,
+Fichiers modifiés, Livraisons, Note de mission. Et les **aperçus** qu'une session pose (outils
+`preview` et `device`), qui s'ouvrent dans le navigateur ou le simulateur du bureau.
+_À éviter_ : panneau, onglet scindé.
 
 **Journal** — ce que le parcours a fait et les décisions qu'il a prises sans toi : les cases
 cochées du plan et les lignes `Choice:`, dans le ticket.
@@ -60,7 +52,7 @@ _À éviter_ : workflow (la notion a disparu avec 017), flux, pipeline.
 une info », « Accepté », « À corriger », « À trancher »… La session du ticket la lit pour choisir
 la suite.
 
-**Discussion libre** — un terminal Claude ouvert sur un projet (« Discuter » sur le board), hors de tout parcours.
+**Discussion libre** — une conversation avec Jarvis sur un projet, hors de toute mission.
 Elle lit le code et le board, propose des tickets, commente ; elle n'écrit pas dans le dépôt.
 Quand tu lui dis « transforme ça en ticket » (« et lance-le »), elle écrit le ticket avec ce que
 vous avez décidé, déjà accepté, et peut lancer son parcours.
@@ -84,15 +76,8 @@ _À éviter_ : répondeur (l'ancien, retiré le 10 octobre), mandataire.
 **Fil** — ce qui se passe dans une session, une ligne par événement : skills, sous-agents lancés
 et finis, commandes, fichiers écrits, commits, questions. Il est lu dans les transcriptions de
 Claude Code, donc il marche avec n'importe quel workflow ; la fiche peut l'enrichir de **repères**
-(« Ruling: » → une décision). On ne le lit plus à plat : il nourrit la vue lisible.
+(« Ruling: » → une décision). On ne le lit plus à plat : il nourrit la conversation et le journal des agents.
 _À éviter_ : arbre des agents, l'idée qu'il remplace.
-
-**Vue lisible** — une session en clair, l'autre mode de son onglet à côté du terminal brut : la
-même session, deux lectures. Un **chapitre** par skill invoquée (titré par les `etapes` de la
-fiche s'il y en a), une **carte** par sous-agent dans le chapitre qui l'a lancé, le **détail**
-(commandes, lectures) replié. Questions, décisions, commits et documents de la fiche remontent
-toujours. Elle est le mode par défaut des sessions de Jarvis ; un shell n'a que son terminal.
-_À éviter_ : fil en direct, onglet « En direct » (l'ancienne liste plate).
 
 ## Les projets
 
@@ -126,7 +111,7 @@ _À éviter_ : onboarding, setup, assistant.
 **Serveur MCP** — un accès que l'agent reçoit à un service (Supabase, Figma, PostHog), déclaré dans
 le `.mcp.json` du dépôt, seule source. Le jeton n'y est jamais écrit : le fichier dit `${VAR}`, la
 valeur vit dans l'environnement. On dit « MCP » : l'onglet d'un projet, l'étape « Les serveurs MCP »
-du tunnel, la page de la barre latérale. **Comptes** est le groupe des réglages où Jarvis se
+du tunnel, Réglages › Agents › MCP. **Comptes** est le groupe des réglages où Jarvis se
 connecte lui-même (GitHub, Figma).
 _À éviter_ : connexion, intégration.
 

@@ -473,7 +473,7 @@ const TOOLS = [
   {
     name: 'preview',
     description:
-      "Show the user a web page INSIDE Jarvis, as a tab beside the ticket and the plan. Use it as soon as you start something that opens in a browser: a dev server, a Flutter app built for web, a documentation page you'll read together, a coverage report. Writing \"it's on http://localhost:8080\" in the terminal makes the user go open a browser on the side; this tool puts it in front of them. Calling it again with the same URL creates no duplicate.",
+      "Show the user a web page INSIDE Jarvis, in a browser window of its own. Use it as soon as you start something that opens in a browser: a dev server, a Flutter app built for web, a documentation page you'll read together, a coverage report. Writing \"it's on http://localhost:8080\" in the conversation makes the user go open a browser on the side; this tool puts it in front of them. Calling it again with the same URL creates no duplicate.",
     inputSchema: {
       type: 'object',
       properties: {
