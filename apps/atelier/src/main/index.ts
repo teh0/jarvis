@@ -245,7 +245,9 @@ function createWindow(): void {
     },
   })
 
-  mainWindow.on('ready-to-show', () => mainWindow.show())
+  // A test instance started behind the owner's back (ATELIER_BACKGROUND) shows without taking the focus: each restart
+  // of its dev build would otherwise pull it in front of whatever the owner is doing.
+  mainWindow.on('ready-to-show', () => (process.env.ATELIER_BACKGROUND ? mainWindow.showInactive() : mainWindow.show()))
   // The whole screen's size, as a browser's (Theo, 2026-10-22: « la police un peu petite de manière générale »):
   // ⌘+ / ⌘− a step, ⌘0 back to 100 %, kept for the next launch. By the key's character, so an AZERTY's + and − work.
   const zoomSteps = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5]
