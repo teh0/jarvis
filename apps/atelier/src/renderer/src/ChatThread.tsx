@@ -391,8 +391,8 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
     )
   return (
     <div className={cn('relative min-w-0 pl-5', fresh(block.id) && 'anim-arrive')}>
-      {/* Its state, centred on its first line: a message's, or a tool line's. */}
-      <StateIcon state={state} size={11} className={cn('absolute left-0', block.text ? 'top-[6px]' : 'top-[-2px]')} />
+      {/* Its state, centred on its first line. Tool lines alone say theirs themselves (« En cours… », « Terminé »). */}
+      {block.text && <StateIcon state={state} size={11} className="absolute top-[6px] left-0" />}
       {block.text && <Said text={block.text.text} at={block.text.at} links={ctx.links} refs={ctx.refs} />}
       {/* Its work, set in under what it said: it belongs to it. */}
       <div className={cn('flex min-w-0 flex-col gap-2', block.text && 'pl-5', block.text && block.work.length > 0 && 'mt-2')}>{work}</div>
@@ -855,7 +855,8 @@ function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[var(--bureau-r-item)] px-0.5 text-left text-[12.5px] hover:bg-[var(--bureau-survol)]">
         <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
-        {o.tone === 'running' ? <StateIcon state="active" size={14} /> : <Og name="terminal" size={14} />}
+        {/* Its kind, always: whether it runs is said in words at the end of the line. */}
+        <Og name="terminal" size={14} />
         <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre)]">{s(call.input.description) || s(call.input.command)}</span>
         <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', o.tone === 'ko' ? 'text-[var(--bureau-danger)]' : o.tone === 'ok' ? 'text-[var(--bureau-diff-plus)]' : 'text-[var(--bureau-encre-pale)]')}>
           {o.tone === 'ok' && <Og name="tick" size={12} />}
