@@ -18,7 +18,8 @@ export type OgName =
   | 'traffic-light' | 'chart' | 'dashboard' | 'light-bulb' | 'hammer-screwdriver' | 'arrow-circle-double'
   | 'application-blue' | 'counter' | 'script-text' | 'application-export' | 'home'
   | 'speaker-volume-control' | 'speaker-volume-control-mute' | 'sticky-note' | 'sticky-note--plus'
-  | 'wand-magic' | 'tick-circle' | 'bin' | 'bin-full'
+  | 'wand-magic' | 'tick-circle' | 'bin' | 'bin-full' | 'users' | 'cross-circle' | 'shield--exclamation'
+  | 'control' | 'control-pause' | 'control-skip' | 'control-skip-180' | 'music'
 
 /** Every icon the bureau carries, for the design system's page. */
 export const OG_NAMES = Object.keys(byName).sort() as OgName[]

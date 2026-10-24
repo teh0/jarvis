@@ -385,6 +385,7 @@
     },
     "sections": {
       "appearance": "Apparence",
+      "claude": "Claude",
       "github": "GitHub",
       "figma": "Figma",
       "skills": "Skills",
@@ -1371,6 +1372,13 @@
       "failed": "La connexion n’a pas abouti.",
       "note": "Les sessions lancées ou reprises ensuite partent sur le compte coché ; celles en cours gardent le leur."
     }
+  },
+  "claudeAccounts": {
+    "none": "Aucun compte Claude sur ce Mac.",
+    "inUse": "Utilisé",
+    "use": "Utiliser",
+    "forget": "Oublier",
+    "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court."
   },
   "tunnel": {
     "next": "Continuer",

@@ -3,12 +3,13 @@ import { Box, Check, Cpu, MessagesSquare, Plus, SquareTerminal, X } from '@/comp
 import { siClaude } from 'simple-icons'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
-import type { ClaudeAccountView, FooterSession } from '../../shared/types'
+import type { FooterSession } from '../../shared/types'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { StateIcon } from '@/components/design/state'
 import { Input } from '@/components/ui/input'
 import MiniPlayer from './MiniPlayer'
 import { nameOf, resetIn } from './lib/plan'
+import { useClaudeAccounts } from './ClaudeAccounts'
 import { gigabytes } from '../../shared/format'
 
 type FooterData = Awaited<ReturnType<Window['atelier']['footer']>>
@@ -118,34 +119,8 @@ const KIND_ICON: Record<FooterSession['kind'], typeof Cpu> = { discussion: Messa
  */
 function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
-  const [list, setList] = useState<ClaudeAccountView[]>([])
-  const [login, setLogin] = useState<{
-    link: string
-    ended: boolean | null
-  } | null>(null)
-  const [adding, setAdding] = useState(false)
-  const [code, setCode] = useState('')
-  const load = useCallback((): void => {
-    if (!window.atelier.claude) return
-    void window.atelier.claude.accounts().then((r) => {
-      setList(r.accounts)
-      setLogin(r.login)
-    })
-  }, [])
-  useEffect(() => {
-    if (!open && !adding) return
-    load()
-    // While a login waits on the browser, it is watched.
-    const timer = setInterval(load, adding ? 1500 : 30_000)
-    return () => clearInterval(timer)
-  }, [open, adding, load])
-  useEffect(() => {
-    if (adding && login?.ended !== null && login?.ended !== undefined) {
-      setAdding(false)
-      setCode('')
-      onChanged()
-    }
-  }, [adding, login, onChanged])
+  const { list: accounts, login, adding, code, setCode, use, remove, add, send, cancel } = useClaudeAccounts(open, onChanged)
+  const list = accounts ?? []
   const active = list.find((a) => a.active)
   const several = list.length > 1
 
@@ -172,12 +147,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               type="button"
               disabled={!a.loggedIn}
               title={t('footer.accounts.note')}
-              onClick={() => {
-                void window.atelier.claude.use(a.slug).then(() => {
-                  load()
-                  onChanged()
-                })
-              }}
+              onClick={() => use(a.slug)}
               className="flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-left text-ui disabled:opacity-50"
             >
               <Check className={cn('size-3.5 shrink-0', a.active ? 'text-foreground' : 'invisible')} />
@@ -202,7 +172,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               <button
                 type="button"
                 title={t('footer.accounts.remove')}
-                onClick={() => void window.atelier.claude.remove(a.slug).then(() => (load(), onChanged()))}
+                onClick={() => remove(a.slug)}
                 className="mr-1 hidden rounded-none p-1 text-muted-foreground hover:bg-background hover:text-foreground group-hover:block"
               >
                 <X className="size-3.5" />
@@ -229,17 +199,14 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
               <button
                 type="button"
                 disabled={!code.trim()}
-                onClick={() => void window.atelier.claude.code(code)}
+                onClick={send}
                 className="rounded-none border px-2 text-note hover:bg-accent disabled:opacity-50"
               >
                 {t('footer.accounts.send')}
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  void window.atelier.claude.cancel()
-                  setAdding(false)
-                }}
+                onClick={cancel}
                 className="rounded-none px-2 text-note text-muted-foreground hover:bg-accent"
               >
                 {t('footer.accounts.cancel')}
@@ -249,10 +216,7 @@ function Accounts({ onChanged }: { onChanged: () => void }): React.JSX.Element {
         ) : (
           <button
             type="button"
-            onClick={() => {
-              setAdding(true)
-              void window.atelier.claude.add()
-            }}
+            onClick={add}
             className="flex h-8 w-full items-center gap-2 rounded-none px-2 text-left text-ui text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <Plus className="size-3.5" />

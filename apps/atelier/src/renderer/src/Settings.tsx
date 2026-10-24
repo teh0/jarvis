@@ -7,6 +7,7 @@ import type { SkillNode } from '../../shared/skillMap'
 import { t } from '../../shared/i18n'
 import GitHubAccount from './GitHubAccount'
 import FigmaAccounts from './FigmaAccounts'
+import ClaudeAccounts from './ClaudeAccounts'
 import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
@@ -20,9 +21,11 @@ import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
 import { Og, type OgName } from '@/components/bureau/og'
+import { desktopSurface } from '@/components/bureau/windows'
 
-type SectionId =
+export type SectionId =
   | 'mcp'
+  | 'claude'
   | 'appearance'
   | 'github'
   | 'figma'
@@ -35,6 +38,7 @@ type SectionId =
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
+  { id: 'claude', title: t('settings.sections.claude'), group: t('settings.groups.accounts') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
   { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents') },
@@ -51,6 +55,7 @@ const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 const SECTION_ICON: Record<SectionId, OgName> = {
   appearance: 'palette',
   jarvis: 'application-blue',
+  claude: 'users',
   github: 'globe',
   figma: 'layers',
   agents: 'user',
@@ -58,6 +63,19 @@ const SECTION_ICON: Record<SectionId, OgName> = {
   mcp: 'plug',
   folders: 'folder',
   editors: 'pencil',
+}
+
+/** The section the next settings window opens on, until it reads it. */
+let asked: SectionId | null = null
+
+/**
+ * The settings' window, on one of its sections (a balloon's « Clique sur cette bulle… »): opened, or brought to the
+ * front if it is, and turned to that section either way.
+ */
+export function openSettings(section: SectionId): void {
+  asked = section
+  window.dispatchEvent(new CustomEvent('jarvis:settings-section', { detail: section }))
+  desktopSurface.current?.openApp('settings')
 }
 
 export default function Settings({
@@ -74,7 +92,20 @@ export default function Settings({
   /** the MCP servers of every project, read from their .mcp.json */
   survey: Survey | null
 }): React.JSX.Element {
-  const [section, setSection] = useState<SectionId>('appearance')
+  // The section asked for by whoever opened the window (`openSettings`), else the first.
+  const [section, setSection] = useState<SectionId>(() => {
+    const s = asked ?? 'appearance'
+    asked = null
+    return s
+  })
+  useEffect(() => {
+    const go = (e: Event): void => {
+      setSection((e as CustomEvent<SectionId>).detail)
+      asked = null
+    }
+    window.addEventListener('jarvis:settings-section', go)
+    return () => window.removeEventListener('jarvis:settings-section', go)
+  }, [])
   const build = useUpdateState()?.current
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
 
@@ -126,6 +157,11 @@ export default function Settings({
           {section === 'mcp' &&
             (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
           {section === 'appearance' && <AppearanceSection />}
+          {section === 'claude' && (
+            <SettingsSection title={t('settings.sections.claude')}>
+              <ClaudeAccounts />
+            </SettingsSection>
+          )}
           {section === 'github' && (
             <SettingsSection title={t('settings.sections.github')}>
               <GitHubAccount gh={gh} reload={reloadGh} />
