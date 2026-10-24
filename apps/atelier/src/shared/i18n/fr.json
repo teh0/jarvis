@@ -857,6 +857,7 @@
     "purgeDetail": "Voir le détail",
     "versionTitle": "La fondation de {{name}} date d'une ancienne version",
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
+    "versionBalloon": "Clique sur cette bulle pour l’analyser de nouveau.",
     "versionRun": "Lancer l'analyse"
   },
   "peek": {

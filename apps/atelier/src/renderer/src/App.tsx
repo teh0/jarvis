@@ -220,6 +220,27 @@ export default function App(): React.JSX.Element {
         const v = r.foundation?.version ?? 0
         if (r.source !== 'repo' || !r.foundation || v >= FOUNDATION_VERSION) return
         if (laterFor(p.path) >= FOUNDATION_VERSION) return
+        // On the desktop, XP's balloon: a click analyses the project again, its ✕ is « plus tard ».
+        if (desktopSurface.current)
+          return void toast.custom(
+            (id) => (
+              <Balloon
+                icon={<Og name="exclamation" size={16} />}
+                title={t('app.versionTitle', { name: p.name })}
+                onOpen={() => {
+                  toast.dismiss(id)
+                  setUp(p, true)
+                }}
+                onClose={() => {
+                  rememberLater(p.path)
+                  toast.dismiss(id)
+                }}
+              >
+                {t('app.versionLine')} {t('app.versionBalloon')}
+              </Balloon>
+            ),
+            { duration: Infinity, unstyled: true },
+          )
         toast.custom(
           (id) => (
             <VersionCard
@@ -310,7 +331,25 @@ export default function App(): React.JSX.Element {
   useEffect(
     () =>
       window.atelier.onMemoryWritten?.((m) =>
-        toast(t('app.remembered', { project: m.projectName }), { description: m.text, duration: 6000 }),
+        // On the desktop, XP's balloon (docs/design/references-xp.md): a click opens the project's memory.
+        desktopSurface.current
+          ? toast.custom(
+              (id) => (
+                <Balloon
+                  icon={<Og name="brain" size={16} />}
+                  title={t('app.remembered', { project: m.projectName })}
+                  onOpen={() => {
+                    toast.dismiss(id)
+                    desktopSurface.current?.openApp('memory', m.project)
+                  }}
+                  onClose={() => toast.dismiss(id)}
+                >
+                  {m.text}
+                </Balloon>
+              ),
+              { duration: 6000, unstyled: true },
+            )
+          : toast(t('app.remembered', { project: m.projectName }), { description: m.text, duration: 6000 }),
       ),
     [],
   )
