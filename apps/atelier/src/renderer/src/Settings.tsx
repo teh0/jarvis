@@ -11,7 +11,8 @@ import ClaudeAccounts from './ClaudeAccounts'
 import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
-import { useTheme, type Theme } from '@/components/theme'
+import { useSkin, type Skin } from '@/components/theme'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
@@ -186,24 +187,41 @@ export default function Settings({
   )
 }
 
+/**
+ * The desktop's skin: Windows XP (2001) or Jarvis, each shown by a small picture of its desktop. The same windows and
+ * the same shortcuts in both; the change shows at once.
+ */
 function AppearanceSection(): React.JSX.Element {
-  const { theme, persist } = useTheme()
+  const { skin, persist } = useSkin()
+  const skins: { id: Skin; thumb: React.ReactNode }[] = [
+    { id: 'xp', thumb: <span className="bureau-vignette-os" data-os-vignette="xp" /> },
+    { id: 'jarvis', thumb: <span className="bureau-vignette-os" data-os-vignette="jarvis" /> },
+  ]
   return (
     <SettingsSection title={t('settings.sections.appearance')}>
-      <RowGroup>
-        <SettingsRow label={t('settings.appearance.theme')} description={t('settings.appearance.themeHelp')}>
-          <Segments
-            label={t('settings.appearance.theme')}
-            value={theme}
-            options={[
-              { id: 'light', name: t('theme.light') },
-              { id: 'dark', name: t('theme.dark') },
-              { id: 'system', name: t('settings.appearance.system') },
-            ]}
-            onChoose={(v: Theme) => persist(v)}
-          />
-        </SettingsRow>
-      </RowGroup>
+      <div className="rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-3">
+        <div className="mb-2 text-[13px] font-semibold text-[var(--bureau-encre)]">{t('settings.appearance.os')}</div>
+        <RadioGroup value={skin} onValueChange={(v) => persist(v as Skin)} aria-label={t('settings.appearance.os')} className="grid max-w-[460px] grid-cols-2 gap-4">
+          {skins.map(({ id, thumb }) => (
+            <label key={id} className="grid cursor-pointer gap-1.5">
+              <span
+                className={cn(
+                  'block overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] outline-offset-2',
+                  skin === id && 'outline-2 outline-[var(--bureau-focus)]',
+                )}
+              >
+                {thumb}
+              </span>
+              <span className="flex items-center gap-2 text-[12.5px] font-semibold">
+                <RadioGroupItem value={id} />
+                {t(`settings.appearance.skin.${id}`)}
+              </span>
+              <span className="pl-[22px] text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t(`settings.appearance.skin.${id}Help`)}</span>
+            </label>
+          ))}
+        </RadioGroup>
+        <p className="mt-3 border-t border-[var(--bureau-filet-pale)] pt-2.5 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.appearance.osHelp')}</p>
+      </div>
     </SettingsSection>
   )
 }

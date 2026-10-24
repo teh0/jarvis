@@ -393,9 +393,14 @@
     "add": "Ajouter",
     "absent": "Absent",
     "appearance": {
-      "theme": "Thème",
-      "themeHelp": "« Système » suit le réglage du Mac.",
-      "system": "Système"
+      "os": "Le bureau",
+      "osHelp": "Les mêmes fenêtres, les mêmes raccourcis : seul l’habit change, sans redémarrer.",
+      "skin": {
+        "xp": "Windows XP (2001)",
+        "xpHelp": "Le bureau de 2001, Luna et la colline.",
+        "jarvis": "Jarvis",
+        "jarvisHelp": "Moderne, sombre, sur les cases vivantes."
+      }
     },
     "skills": {
       "mapTitle": "Les skills de Jarvis",
@@ -630,13 +635,6 @@
     "account": "Compte Figma",
     "accountOf": "Compte Figma de {{name}}",
     "pickAccount": "Compte…"
-  },
-  "theme": {
-    "light": "Clair",
-    "dark": "Sombre",
-    "system": "Celui du système",
-    "change": "Changer de thème",
-    "chosen": "choisi"
   },
   "changes": {
     "reading": "Lecture du dépôt…",
@@ -1493,7 +1491,7 @@
     "soundOff": "Sons coupés : cliquer pour les remettre",
     "ticket": "Ticket",
     "wallpaper": "Fond d'écran",
-    "wall": { "colline": "Colline", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
+    "wall": { "colline": "Colline", "cases": "Cases vivantes", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille" },
