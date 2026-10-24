@@ -221,7 +221,7 @@ export default function Chat({
           // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
           // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
           <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
-            <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '30'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '380px'} className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden bg-surface-travail">
                 <ConversationHeader chatKey={d.key} project={project.path} asking={!!pendingAsk} />
                 <div className="relative min-h-0 flex-1">
@@ -230,7 +230,7 @@ export default function Chat({
               </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel id="work" defaultSize={born ? '0' : '70'} minSize={born ? '0' : '28'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="work" defaultSize={born ? '0' : '70'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
               <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
                 <MissionExplorer
                   mission={mission}
