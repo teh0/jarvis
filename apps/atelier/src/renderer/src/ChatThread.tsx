@@ -360,7 +360,7 @@ export default function ChatThread({
           {kept.map((a) => (
             <QuestionCard key={a.qid} ask={a} folderId={folder} />
           ))}
-          {s.busy && !ask && (msn ? null : <Working since={busySince} />)}
+          {s.busy && !ask && (msn ? <XpThinking /> : <Working since={busySince} />)}
         </div>
       </div>
       {composer(false)}
@@ -1539,6 +1539,23 @@ function Working({ since }: { since: number | null }): React.JSX.Element {
 }
 
 /** « Jarvis est en train d'écrire… », in the window's status bar as Messenger's, while it works: a pencil, how long. */
+/**
+ * Jarvis at work, in the thread (Theo, 2026-10-24: « une icône animée qui montre une réflexion, comme les trois petits
+ * points des chats modernes, avec un équivalent dans l'univers Windows XP »): XP's boot bar — three blue blocks gliding
+ * through a rounded groove, under the logo —, the era's « patiente, ça travaille ».
+ */
+export function XpThinking(): React.JSX.Element {
+  return (
+    <div className="flex items-center gap-2.5 pl-5 text-[12px] text-[var(--bureau-encre-pale)]" role="status">
+      <TitleMark />
+      <span className="italic">{t('chatView.thinkingXp')}</span>
+      <span className="bureau-demarrage" aria-hidden>
+        <i />
+      </span>
+    </div>
+  )
+}
+
 function MsnTyping({ since }: { since: number | null }): React.JSX.Element {
   const now = useNow(true)
   return (

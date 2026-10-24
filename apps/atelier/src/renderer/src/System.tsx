@@ -13,6 +13,7 @@ import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
+import { XpThinking } from './ChatThread'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
@@ -176,6 +177,7 @@ export default function System(): React.JSX.Element {
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />
+              <XpThinking />
             </span>
             <span className="w-[400px] overflow-hidden rounded-[4px] border border-[#7f9db9] bg-[#f6f9fd]">
               <UsageBreakdown
