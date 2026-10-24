@@ -882,6 +882,7 @@
     "missions": "Missions"
   },
 "system": {
+    "xp": "Les pièces de Windows XP",
     "title": "Système",
     "lead": "Le langage du bureau, pièce par pièce — les règles sont écrites dans docs/design/langage.md.",
     "window": "La fenêtre",
@@ -1677,9 +1678,9 @@
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",
     "searchHint": "Rechercher dans Jarvis",
-    "trashToast": "La corbeille est pleine : {{size}} à libérer",
-    "trashToastLine_one": "{{count}} dossier de travail fini, rien n’y est perdu. Clique pour le voir.",
-    "trashToastLine_other": "{{count}} dossiers de travail finis, rien n’y est perdu. Clique pour les voir."
+    "trashBalloon": "La Corbeille est pleine",
+    "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille.",
+    "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille."
   },
   "messenger": {
     "count_one": "{{count}} mission",

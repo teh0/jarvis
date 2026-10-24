@@ -6,8 +6,9 @@ import LinkChooser from './LinkChooser'
 import AppSidebar, { type Page } from './AppSidebar'
 import Missions from './Missions'
 import Footer from './Footer'
-import Desktop, { MsnToast } from './Desktop'
-import { TrashIcon } from './Trash'
+import Desktop from './Desktop'
+import { Balloon } from '@/components/bureau/balloon'
+import { Og } from '@/components/bureau/og'
 import { desktopSurface } from '@/components/bureau/windows'
 import PurgeDialog, { gigabytes } from './PurgeDialog'
 import { PageContainer } from '@/components/design/page'
@@ -274,23 +275,24 @@ export default function App(): React.JSX.Element {
   useEffect(
     () =>
       window.atelier.onPurgeOffer?.((o) =>
-        // On the desktop, Messenger's notification over the clock, as every other one (Theo, 2026-10-24: « ça ne fait
-        // pas très raccord avec notre DA »): a click opens the trash, where what goes is seen before it goes.
+        // On the desktop, XP's balloon over the notification area (docs/design/references-xp.md; Theo, 2026-10-24: « ça
+        // ne fait pas très raccord avec notre DA »): a click opens the trash, where what goes is seen before it goes.
         desktopSurface.current
           ? toast.custom(
               (id) => (
-                <MsnToast
-                  title={t('bureau.trashToast', { size: gigabytes(o.bytes) })}
-                  line={t('bureau.trashToastLine', { count: o.count })}
-                  picture={<TrashIcon full size={36} />}
+                <Balloon
+                  icon={<Og name="bin-full" size={16} />}
+                  title={t('bureau.trashBalloon')}
                   onOpen={() => {
                     toast.dismiss(id)
                     desktopSurface.current?.openApp('trash')
                   }}
                   onClose={() => toast.dismiss(id)}
-                />
+                >
+                  {t('bureau.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
+                </Balloon>
               ),
-              { duration: 15_000 },
+              { duration: 20_000, unstyled: true },
             )
           : toast.custom((id) => <PurgeCard id={id} count={o.count} bytes={o.bytes} />, { duration: Infinity }),
       ),

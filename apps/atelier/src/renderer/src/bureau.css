@@ -265,9 +265,6 @@
 .bureau-progres > i[data-attention] { background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
 
 /* ── The top bar, under the Mac's buttons ── */
-/* Windows 7's search box: a white field, its hint in grey italics, the magnifier at its end. */
-.bureau-recherche { border: 1px solid #abadb3; border-top-color: #8e9ba8; border-radius: 2px; background: #fff; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.06); }
-.bureau-recherche:hover { border-color: #5794bf; border-top-color: #3d7bad; }
 .bureau-haut { background: linear-gradient(rgb(255 255 255 / 0.75), rgb(214 230 247 / 0.7)); border-bottom: 1px solid rgb(120 160 210 / 0.6); box-shadow: 0 1px 0 rgb(255 255 255 / 0.5); backdrop-filter: blur(8px); }
 
 /* ── The desktop's icons ── */
@@ -322,10 +319,10 @@
 .bureau-liste { background: #fff; border: 1px solid #abadb3; box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.04); }
 .bureau-liste-ligne { border: 1px solid transparent; border-radius: 3px; }
 .bureau-liste-ligne:hover:not(:disabled) { border-color: #b8d6fb; background: linear-gradient(#fafbfd, #ebf3fd); }
-/* Vista's progress bar: a glossy green fill in a grey well; `data-defile`, a light runs through it while no one can say how long. */
-.bureau-barre { position: relative; height: 15px; overflow: hidden; border: 1px solid #8e8f8f; border-radius: 3px; background: linear-gradient(#f3f3f3, #e2e2e2 50%, #d4d4d4 51%, #e8e8e8); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6); }
-.bureau-barre > i { position: relative; display: block; height: 100%; background: linear-gradient(#d4f7c8, #7be35f 45%, #3cc31d 50%, #5fe03c); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35); transition: width 0.4s; }
-.bureau-barre[data-defile] > i { width: 100%; }
-.bureau-barre[data-defile] > i::after { content: ''; position: absolute; inset: 0; width: 30%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent); animation: bureau-defile 1.8s ease-in-out infinite; }
-@keyframes bureau-defile { from { transform: translateX(-120%); } to { transform: translateX(380%); } }
-@media (prefers-reduced-motion: reduce) { .bureau-barre[data-defile] > i::after { animation: none; display: none; } }
+/* XP's progress bar (docs/design/references-xp.md): green blocks in a white well; `data-defile`, three blocks run
+   through it while no one can say how long. */
+.bureau-barre { position: relative; height: 15px; overflow: hidden; border: 1px solid #686868; border-radius: 3px; background: #fff; padding: 2px; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08); }
+.bureau-barre > i { display: block; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 7px, #fff 7px 9px), linear-gradient(#cdf6b4, #2fb52f 45%, #1f9a1f 55%, #5bd34a); transition: width 0.4s; }
+.bureau-barre[data-defile] > i { position: relative; width: 27px; animation: bureau-defile 2.4s linear infinite; }
+@keyframes bureau-defile { from { left: -30px; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bureau-barre[data-defile] > i { animation: none; } }

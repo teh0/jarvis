@@ -881,6 +881,12 @@ export default function Desktop({
                   </DropdownMenuItem>
                 ))}
                 <DropdownMenuSeparator className="bg-[#95bdee]" />
+                {/* XP's « Rechercher »: a line of the right column with its magnifier, not a box (docs/design/references-xp.md). */}
+                <DropdownMenuItem onSelect={onSearch} className="gap-2 py-1.5">
+                  <Og name="magnifier" size={20} />
+                  <span className="text-[12px]">{t('bureau.search')}</span>
+                  <span className="ml-auto text-[10.5px] opacity-60">⌘K</span>
+                </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2 py-1.5">
                   <Og name="folder--plus" size={20} />
                   <span className="text-[12px]">{t('bureau.addProject')}</span>
@@ -888,12 +894,7 @@ export default function Desktop({
               </div>
             </div>
             <div className="flex items-center gap-3 bg-[linear-gradient(#3d84e8,#1f5fc8)] px-3 py-1.5 text-[11px] text-white/90">
-              {/* Vista's Start menu search, at its bottom left: it opens the search (⌘K). */}
-              <DropdownMenuItem onSelect={onSearch} className="bureau-recherche flex h-[22px] w-[230px] items-center gap-2 px-2 text-[12px] focus:bg-white focus:text-[var(--bureau-encre)]">
-                <span className="flex-1 text-[var(--bureau-encre-pale)] italic">{t('bureau.searchHint')}</span>
-                <Og name="magnifier" size={14} />
-              </DropdownMenuItem>
-              <span className="ml-auto">{t('bureau.menuKeys')}</span>
+              <span>{t('bureau.menuKeys')}</span>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>

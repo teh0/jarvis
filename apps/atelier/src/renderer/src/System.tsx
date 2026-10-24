@@ -7,6 +7,8 @@ import { SettingsRow, SettingsSection, RowGroup, Segments } from '@/components/d
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { Og, OG_NAMES } from '@/components/bureau/og'
 import { TitleMark } from '@/components/bureau/window'
+import { Balloon } from '@/components/bureau/balloon'
+import { TrashIcon } from './Trash'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
@@ -133,6 +135,32 @@ export default function System(): React.JSX.Element {
             <div className="bureau-postit w-[210px] px-3 pt-3 pb-4 text-[13px]" style={{ fontFamily: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', var(--bureau-ui)" }}>
               {t('system.stickyText')}
             </div>
+          </div>
+        </SettingsSection>
+
+        {/* XP's pieces (docs/design/references-xp.md): the trash empty and full, the balloon over the notification area,
+            the progress bar in green blocks, known and running. */}
+        <SettingsSection title={t('system.xp')}>
+          <div className="flex flex-wrap items-end gap-8">
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[3px] bg-[#3a6ea5] px-1 py-1.5 text-center">
+              <TrashIcon full={false} />
+              <span className="text-[12px]">{t('trash.name')}</span>
+            </span>
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[3px] bg-[#3a6ea5] px-1 py-1.5 text-center">
+              <TrashIcon full />
+              <span className="text-[12px]">{t('trash.name')}</span>
+            </span>
+            <Balloon icon={<Og name="bin-full" size={16} />} title={t('bureau.trashBalloon')} onOpen={() => undefined} onClose={() => undefined}>
+              {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
+            </Balloon>
+            <span className="flex w-[260px] flex-col gap-2">
+              <span className="bureau-barre" role="progressbar">
+                <i style={{ width: '62%' }} />
+              </span>
+              <span className="bureau-barre" data-defile="" role="progressbar">
+                <i />
+              </span>
+            </span>
           </div>
         </SettingsSection>
 

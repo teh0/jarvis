@@ -205,12 +205,14 @@ Les applications du bureau, chacune une fenêtre :
   point de cette question en gras, ce qui reste. Entre deux questions, « J'écris le chapitre … » avec sa barre et
   son journal. « Parler à Jarvis » ouvre à droite la conversation et les fichiers modifiés. Hors du bureau, l'écran
   plein cadre d'avant reste (« Entretien de mise en place »).
-- **La corbeille** (Theo, 2026-10-24) : en bas à droite du bureau, la corbeille de verre de Vista, des papiers dedans
-  quand un dossier de travail fini peut partir (mission terminée, ticket livré, mise en place finie : `purge.ts`).
-  Sa fenêtre est l'Explorateur : « Vider la corbeille », « Supprimer », « Ouvrir dans le Finder » ; les dossiers en
-  colonnes (ce qu'il était, son projet, sa taille, ce qu'il garde d'unique) ; une barre d'état. Supprimer demande
-  d'abord, comme Windows ; un dossier qui tient du travail non commité ne se coche pas. La notification « des
-  dossiers peuvent être libérés » y mène par « Voir le détail ».
+- **La corbeille** (Theo, 2026-10-24) : celle de XP, en bas à droite du bureau, un bac blanc bleuté translucide aux
+  flèches vertes du recyclage, des papiers dedans quand un dossier de travail fini peut partir (mission terminée,
+  ticket livré, mise en place finie : `purge.ts`). Sa fenêtre est l'Explorateur : « Vider la corbeille »,
+  « Supprimer », « Ouvrir dans le Finder » ; les dossiers en colonnes (ce qu'il était, son projet, sa taille, ce qu'il
+  garde d'unique) ; une barre d'état. Supprimer demande d'abord ; un dossier qui tient du travail non commité ne se
+  coche pas. Quand elle se remplit, **une bulle de XP** monte au-dessus de la zone de notification (jaune pâle, fin
+  contour noir, sa pointe, une icône, un titre gras, la case ✕, « Clique sur cette bulle pour ouvrir la Corbeille »).
+  Les pièces de XP sont montrées dans la page Système ; leur source : `docs/design/references-xp.md`.
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une

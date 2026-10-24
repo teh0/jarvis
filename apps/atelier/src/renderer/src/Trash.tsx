@@ -9,34 +9,46 @@ import { gigabytes } from './PurgeDialog'
 
 /**
  * The desktop's trash (Theo, 2026-10-24: « une corbeille sur le bureau pour qu'on puisse voir tous les worktrees de
- * mission finies »): Vista's glass bin, papers in it when something can go. What it holds is what Jarvis can free —
- * the folder of a finished mission, of a shipped ticket, of a done setup (purge.ts): nothing in it exists only there.
+ * mission finies »), XP's (docs/design/references-xp.md): a translucent white-blue bin with the green recycling arrows,
+ * papers sticking out when something can go. What it holds is what Jarvis can free — the folder of a finished
+ * mission, of a shipped ticket, of a done setup (purge.ts): nothing in it exists only there.
  */
 export function TrashIcon({ full, size = 48 }: { full: boolean; size?: number }): React.JSX.Element {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]">
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="drop-shadow-[1px_2px_2px_rgb(0_0_0/0.45)]">
       <defs>
-        <linearGradient id="corbeille-verre" x1="0" x2="1">
-          <stop offset="0" stopColor="#cfe6fb" stopOpacity="0.85" />
-          <stop offset="0.45" stopColor="#ffffff" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#9cc4ea" stopOpacity="0.85" />
+        <linearGradient id="corbeille-xp" x1="0" x2="1">
+          <stop offset="0" stopColor="#b9d3ee" />
+          <stop offset="0.35" stopColor="#ffffff" />
+          <stop offset="0.7" stopColor="#e3eefa" />
+          <stop offset="1" stopColor="#8fb2d8" />
         </linearGradient>
-        <linearGradient id="corbeille-bord" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#f4f9ff" />
-          <stop offset="1" stopColor="#8fb3d9" />
+        <linearGradient id="corbeille-xp-bord" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="1" stopColor="#a8c4e2" />
+        </linearGradient>
+        <linearGradient id="corbeille-xp-fleche" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor="#7fe06a" />
+          <stop offset="1" stopColor="#1f9a1f" />
         </linearGradient>
       </defs>
       {full && (
-        <g>
-          <path d="M14 13 l9 -6 l7 8 z" fill="#fff" stroke="#b8c4d0" strokeWidth="0.8" />
-          <path d="M22 12 l10 -3 l3 9 z" fill="#fff6c9" stroke="#d6c37a" strokeWidth="0.8" />
-          <path d="M17 15 l12 -2 l-1 6 z" fill="#e6f0fb" stroke="#a9bdd2" strokeWidth="0.8" />
+        <g stroke="#8a9aa8" strokeWidth="0.8">
+          <path d="M13 12 l7 -7 l8 6 z" fill="#ffffff" />
+          <path d="M22 10 l11 -4 l2 8 z" fill="#fff7c4" stroke="#c9b45a" />
+          <path d="M17 13 l13 -3 l-1 5 z" fill="#eef4fb" />
         </g>
       )}
-      <path d="M11 14 h26 l-3 28 a3 3 0 0 1 -3 2.6 h-14 a3 3 0 0 1 -3 -2.6 z" fill="url(#corbeille-verre)" stroke="#6f93b8" strokeWidth="1" />
-      <path d="M17 18 l1.2 23 M24 18 v23 M31 18 l-1.2 23" stroke="#7fa4c9" strokeWidth="0.9" opacity="0.7" />
-      <ellipse cx="24" cy="14" rx="13.5" ry="2.6" fill="url(#corbeille-bord)" stroke="#6f93b8" strokeWidth="1" />
-      <path d="M15 22 q2 10 1.5 18" stroke="#fff" strokeWidth="1.4" opacity="0.6" fill="none" />
+      <path d="M10 12 h28 l-3.4 30 a3 3 0 0 1 -3 2.6 h-15.2 a3 3 0 0 1 -3 -2.6 z" fill="url(#corbeille-xp)" fillOpacity="0.92" stroke="#5f84ad" strokeWidth="1" />
+      <ellipse cx="24" cy="12" rx="14.5" ry="3" fill="url(#corbeille-xp-bord)" stroke="#5f84ad" strokeWidth="1" />
+      <ellipse cx="24" cy="12.4" rx="11.5" ry="1.6" fill="#7f9fc4" opacity="0.45" />
+      <path d="M15 17 q1.6 12 1.2 23" stroke="#fff" strokeWidth="1.6" opacity="0.8" fill="none" />
+      {/* The recycling arrows: three green arrows chasing one another. */}
+      <g fill="url(#corbeille-xp-fleche)" stroke="#16701a" strokeWidth="0.6" strokeLinejoin="round">
+        <path d="M21.2 21 l3.4 -1.4 l3.6 5.6 l1.6 -1 l-0.6 4.4 l-4 -1.6 l1.6 -1 l-2.6 -4 z" />
+        <path d="M29.6 31 l-1.2 3.6 l-6.4 0.4 l0.2 1.8 l-3.6 -2.8 l3.2 -2.6 l0.2 1.8 l4.6 -0.4 z" />
+        <path d="M18.6 33.4 l-2.2 -3 l3 -5.6 l-1.6 -0.8 l4.2 -1.4 l0.6 4.2 l-1.6 -0.8 l-2.2 4.2 z" />
+      </g>
     </svg>
   )
 }
