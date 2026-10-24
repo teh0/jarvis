@@ -190,7 +190,8 @@ Les applications du bureau, chacune une fenêtre :
 - **La recherche** (⌘K) : celle du menu Démarrer de Windows 7 — projets, missions en cours,
   applications, commandes ; Entrée ouvre dans sa fenêtre.
 - **Les réglages** : le Panneau de configuration de XP — le volet de tâches bleu, chaque groupe dans
-  sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe.
+  sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe. Les comptes : Claude
+  (basculer, ajouter, oublier), GitHub, Figma. `openSettings(section)` ouvre la fenêtre sur une section.
 - **La page d'un projet** (Fondation, mémoire, Figma, secrets, MCP) : un bandeau bord à bord (son
   icône à cliquer pour la changer, son nom, ses faits), des onglets en relief.
 - **L'assistant d'ajout de projet** : le programme d'installation de l'époque (Theo, 2026-10-24 : « reprendre le
@@ -220,6 +221,13 @@ Les applications du bureau, chacune une fenêtre :
   coche pas. Quand elle se remplit, **une bulle de XP** monte au-dessus de la zone de notification (jaune pâle, fin
   contour noir, sa pointe, une icône, un titre gras, la case ✕, « Clique sur cette bulle pour ouvrir la Corbeille »).
   Les pièces de XP sont montrées dans la page Système ; leur source : `docs/design/references-xp.md`.
+- **La barre des tâches, à côté de la zone de notification** (2026-10-24) : la musique de Spotify comme le mini-lecteur
+  de Windows Media Player, derrière un filet gravé — le bouton rond lecture / pause, précédent, suivant, un petit écran
+  creusé où défile le morceau (un clic ramène Spotify) ; rien quand rien ne joue (`TaskbarPlayer.tsx`).
+- **Les bulles de la zone de notification** disent aussi une **nouvelle version de Jarvis** (celle de Windows Update,
+  son bouclier, une fois par version ; un clic ouvre les Réglages sur Jarvis). **Une erreur** qui empêche de lire les
+  projets est la **boîte d'erreur de XP** (`ErrorDialog` : le rond rouge et sa croix, les mots de la machine en mono,
+  « Réessayer », « OK »).
 - **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
   graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
 - **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une

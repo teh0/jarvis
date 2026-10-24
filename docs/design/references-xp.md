@@ -48,5 +48,10 @@ Sources : recherches d'images Bing (captures de BetaWiki, Wikipédia, WSJ, forum
 
 ## Ce qui reste à voir
 
+Le mini-lecteur de Windows Media Player 9 / 10 dans la barre des tâches, la bulle de Windows Update (« De nouvelles
+mises à jour sont prêtes à être installées ») et son icône de bouclier, la boîte d'erreur (titre de l'application dans
+la barre, rond rouge, « OK » centré) : dessinés de mémoire le 2026-10-24, sans capture regardée. À vérifier sur de vraies
+captures avant d'y retoucher.
+
 MSN Messenger 6 et 7 (la liste de contacts, la conversation, la fenêtre « vient de se connecter ») : le bureau a été
 dessiné sur Windows Live Messenger 2009, qui est de l'époque Vista. À regarder de près avant d'y toucher.
