@@ -15,6 +15,30 @@ import type { Usage } from '../shared/types.js'
  */
 
 /**
+ * What was already read, kept while its file stays the same (Theo, 2026-10-24: « ça lag encore quand j'écris »): the
+ * home is read every four seconds, and read again in full, the transcripts of every session — gigabytes on a Mac that
+ * has worked for a while — held the main process a second each time, and the keys typed with it. A file is known by
+ * its path, its size and its last change: one that hasn't moved gives the same answer without being read again.
+ */
+export const fileKey = (p: string): string => {
+  try {
+    const s = statSync(p)
+    return `${p}|${s.size}|${s.mtimeMs}`
+  } catch {
+    return `${p}|-`
+  }
+}
+const memo = new Map<string, unknown>()
+export function remembered<T>(key: string, compute: () => T): T {
+  if (memo.has(key)) return memo.get(key) as T
+  const v = compute()
+  memo.set(key, v)
+  // A bound: the oldest go first.
+  if (memo.size > 4000) memo.delete(memo.keys().next().value as string)
+  return v
+}
+
+/**
  * A session's files, in order.
  *
  * A session that compacts does NOT continue in its file: Claude Code writes a
@@ -39,6 +63,9 @@ function sessionChain(session: string): string[] {
 
 /** The id of the session this one continued in, if any. */
 function continuedIn(p: string): string | null {
+  return remembered(`continued:${fileKey(p)}`, () => readContinuedIn(p))
+}
+function readContinuedIn(p: string): string | null {
   try {
     for (const line of readFileSync(p, 'utf8').split('\n')) {
       if (!line.includes('continued-in')) continue
@@ -74,8 +101,25 @@ export const windowSizeOf = (largest: number, models: Iterable<string>): number 
 export const claudeProjectDir = (cwd: string): string => join(homedir(), '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'))
 
 
-/** A session's file, wherever it is stored. */
+/**
+ * A session's file, wherever it is stored. Where it was found is remembered — looking means going through every
+ * folder of ~/.claude/projects —; a session not found yet is looked for again after a few seconds.
+ */
+const found = new Map<string, string>()
+const missing = new Map<string, number>()
 export function transcriptPath(session: string): string | null {
+  const known = found.get(session)
+  if (known && existsSync(known)) return known
+  const tried = missing.get(session)
+  if (tried && Date.now() - tried < 5000) return null
+  const p = findTranscript(session)
+  if (p) {
+    found.set(session, p)
+    missing.delete(session)
+  } else missing.set(session, Date.now())
+  return p
+}
+function findTranscript(session: string): string | null {
   const root = join(homedir(), '.claude', 'projects')
   try {
     for (const d of readdirSync(root)) {
@@ -93,7 +137,7 @@ export function transcriptPath(session: string): string | null {
  * whether `--resume` has something to resume: an id minted but never used —
  * a session killed before its first turn — would make the resume fail.
  */
-export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null
+export const transcriptExists = (session: string): boolean => transcriptPath(session) !== null || findTranscript(session) !== null
 
 /** What a main-session turn held in its window: everything it read, cached or not. */
 const turnTokens = (d: Record<string, unknown>): number | null => {
@@ -123,7 +167,11 @@ const turnTokens = (d: Record<string, unknown>): number | null => {
  * The baseline is read from the FIRST file of the chain: after a compaction,
  * the next file's first turn already carries a summary of what came before.
  */
-export function contextUsage(session: string): {
+export function contextUsage(session: string): ReturnType<typeof readContextUsage> {
+  const files = sessionChain(session)
+  return remembered(`context:${files.map(fileKey).join(',')}`, () => readContextUsage(files))
+}
+function readContextUsage(chain: string[]): {
   windowSize: number
   baseline: number
   conversation: number
@@ -133,7 +181,7 @@ export function contextUsage(session: string): {
    *  it is a measure of WEIGHT, not a bill. */
   cost: number
 } | null {
-  const files = sessionChain(session)
+  const files = chain
   if (files.length === 0) return null
 
   let baseline = 0
@@ -249,7 +297,21 @@ const addUsage = (a: Usage, b: Usage): Usage => ({
  * Subagents write to `<session>/subagents/*.jsonl`, next to the session's
  * file.
  */
-export function consumption(session: string): {
+export function consumption(session: string): ReturnType<typeof readConsumption> {
+  const files = sessionChain(session)
+  const keys = files.flatMap((p) => {
+    const dir = join(p.replace(/\.jsonl$/, ''), 'subagents')
+    let names: string[] = []
+    try {
+      names = readdirSync(dir).filter((n) => n.endsWith('.jsonl'))
+    } catch {
+      /* no subagent */
+    }
+    return [fileKey(p), ...names.map((n) => fileKey(join(dir, n)))]
+  })
+  return remembered(`consumption:${keys.join(',')}`, () => readConsumption(files))
+}
+function readConsumption(chain: string[]): {
   total: number
   main: Usage
   subagents: Usage
@@ -257,7 +319,7 @@ export function consumption(session: string): {
   /** each subagent: its role (agent type), what it was sent for, and what it consumed — cache reads aside */
   agents: { role: string; description: string; tokens: number }[]
 } | null {
-  const files = sessionChain(session)
+  const files = chain
   if (files.length === 0) return null
   let main = { ...EMPTY_USAGE }
   let subagents = { ...EMPTY_USAGE }

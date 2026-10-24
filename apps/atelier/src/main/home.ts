@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { fileKey, remembered } from './transcript.js'
 
 /**
  * What the home page reads that Jarvis doesn't keep already (Theo, 2026-10-14): when its sessions
@@ -29,15 +30,21 @@ export function activityOf(lines: Iterable<string>, since: Date, into: Map<strin
   return into
 }
 
-/** The activity of several transcripts, read from disk; a missing one counts for nothing. */
+/**
+ * The activity of several transcripts, read from disk; a missing one counts for nothing. Each file's count is kept while
+ * the file stays the same (transcript.ts, `remembered`): the home asks every four seconds.
+ */
 export function activityOfFiles(paths: readonly string[], since: Date): Record<string, number> {
   const into = new Map<string, number>()
   for (const p of paths) {
-    try {
-      activityOf(readFileSync(p, 'utf8').split('\n'), since, into)
-    } catch {
-      /* gone */
-    }
+    const one = remembered(`activity:${since.toISOString()}:${fileKey(p)}`, () => {
+      try {
+        return [...activityOf(readFileSync(p, 'utf8').split('\n'), since)]
+      } catch {
+        return [] as [string, number][]
+      }
+    })
+    for (const [k, n] of one) into.set(k, (into.get(k) ?? 0) + n)
   }
   return Object.fromEntries(into)
 }

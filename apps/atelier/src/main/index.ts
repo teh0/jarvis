@@ -917,7 +917,8 @@ app.whenReady().then(() => {
       let title = ''
       let updated = r.created_at
       try {
-        title = discussionTitle(readFileSync(path, 'utf8').split('\n'))
+        // Kept while its transcript stays the same: the home asks every four seconds.
+        title = transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* being written: next read */
@@ -1856,7 +1857,8 @@ app.whenReady().then(() => {
       let title = ''
       let updated = r.created_at
       try {
-        title = discussionTitle(readFileSync(path, 'utf8').split('\n'))
+        // Kept while its transcript stays the same: the home asks every four seconds.
+        title = transcript.remembered(`title:${transcript.fileKey(path)}`, () => discussionTitle(readFileSync(path, 'utf8').split('\n')))
         updated = statSync(path).mtime.toISOString()
       } catch {
         /* unreadable: its first date */
