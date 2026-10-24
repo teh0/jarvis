@@ -1,6 +1,6 @@
 /*
  * Le bureau (docs/design/langage.md, « Le bureau », 2026-10-23): Jarvis as an old work desktop, after Windows Live
- * Messenger. Its fonts, its tokens and the few surfaces shadcn has no equivalent for — the sky, a window's frame and
+ * Messenger. Its tokens — the skin — and the few surfaces shadcn has no equivalent for — the sky, a window's frame and
  * title bar, the gadget, the taskbar. The glossy goes to the frame; what is read stays plain.
  */
 @import '@fontsource/cascadia-mono/400.css';
@@ -13,86 +13,425 @@
    through a face that holds that one character, placed first in the stack. */
 @font-face { font-family: 'Bureau Ellipsis'; src: local('Helvetica Neue'), local('HelveticaNeue'), local('Arial'), local('ArialMT'); unicode-range: U+2026; }
 
+/*
+ * The skin's tokens: every colour, gradient, radius, shadow and font the bureau draws with, by its role. Components and
+ * the rules below only name them; a second skin (`[data-os='…']` on <html>) gives them other values and nothing else
+ * has to change. Gradients built on another token resolve where they are declared: a skin set on <html> redefines the
+ * whole chain, not only the leaf.
+ */
 :root {
+  /* ── Fonts ── */
   --bureau-ui: 'Bureau Ellipsis', 'Selawik', 'Segoe UI', Tahoma, sans-serif;
   --bureau-mono: 'Cascadia Mono', ui-monospace, monospace;
-  --bureau-fenetre: #ffffff;
-  --bureau-fenetre-bord: #8fb3d9;
-  --bureau-bandeau-a: #f4f9ff;
-  --bureau-bandeau-b: #cde0f4;
-  --bureau-encre: #1b2b3a;
-  --bureau-encre-douce: #5b6b7c;
-  --bureau-encre-pale: #8a99a8;
+
+  /* ── Radii ── */
+  --bureau-r-fenetre: 8px 8px 6px 6px;   /* a window, a dialog */
+  --bureau-r-controle: 3px;              /* buttons, fields, tool buttons, small boxes */
+  --bureau-r-menu: 3px;                  /* menus, popovers */
+  --bureau-r-item: 2px;                  /* a menu item, a check box, a small chip */
+  --bureau-r-carte: 4px;                 /* cards, board columns, chat cards */
+  --bureau-r-popup: 6px;                 /* a toast, a taskbar preview */
+  --bureau-r-onglet: 4px 4px 0 0;
+  --bureau-r-boite: 4px 4px 0 0;         /* a box of the task pane */
+  --bureau-r-boite-xp: 5px 5px 0 0;      /* the same box, alone on the desktop */
+  --bureau-r-bulle: 7px;                 /* the balloon tip */
+  --bureau-r-gadget: 10px;
+  --bureau-r-demarrer: 0 12px 12px 0;    /* the start button */
+
+  /* ── Ink ── */
+  --bureau-encre: #1b2b3a;               /* text */
+  --bureau-encre-douce: #5b6b7c;         /* secondary text */
+  --bureau-encre-pale: #8a99a8;          /* hints, placeholders */
+  --bureau-encre-lecture: #22313f;       /* long reading (the conversation) */
+  --bureau-encre-forte: #13202d;         /* bold inside a message */
+  --bureau-encre-bandeau: #2a4a6e;       /* title bars, table heads, names */
+  --bureau-encre-section: #1f4f8f;       /* a section's or a group's title */
+  --bureau-encre-xp: #1e3287;            /* XP's dark blue headings */
+  --bureau-encre-volet: #215dc6;         /* task pane titles and links */
+  --bureau-encre-volet-survol: #428eff;
+  --bureau-encre-volet-douce: #4b5f88;   /* a task pane's second line */
+  --bureau-encre-vous: #0b3b8a;          /* what you wrote; the current item of a nav */
+  --bureau-encre-bouton: #234;           /* a plain button's label */
+  --bureau-encre-haut: #1f3d63;          /* the name in the top bar */
   --bureau-lien: #1f5fbf;
-  --bureau-survol: #e8f2fd;
-  --bureau-selection: #cfe4fb;
+  --bureau-sur-couleur: #ffffff;         /* text and marks on a coloured fill (blue buttons, taskbar, highlight) */
+  --bureau-sur-fond: #ffffff;            /* text and marks on the wallpaper */
+
+  /* ── States ── */
   --bureau-disponible: #3db53d;
   --bureau-actif: #2c6fc4;
   --bureau-attention: #e08a00;
   --bureau-danger: #d4472d;
   --bureau-termine: #9aa5b1;
+  --bureau-succes: #3fa62e;
+  --bureau-succes-texte: #2e7a1f;
+  --bureau-coche: #21a121;               /* a tick */
+  --bureau-attention-texte: #8a5a00;
+  --bureau-attention-fonce: #b06a00;
+  --bureau-attention-fond: #fff6e0;
+  --bureau-danger-texte: #c4381f;
+  --bureau-diff-plus: #2e8a1f;           /* « +12 » of a changed file */
+  --bureau-diff-ajout-fond: #e9f7ee;
+  --bureau-diff-ajout-texte: #1a7f37;
+  --bureau-diff-retrait-fond: #fcecec;
+  --bureau-diff-retrait-texte: #c11f2a;
+
+  /* ── Surfaces ── */
+  --bureau-fenetre: #ffffff;             /* a window's, a page's, a field's ground */
+  --bureau-cadre: #dce8f5;               /* shadcn's frame surface */
+  --bureau-panneau: #f4f8fd;             /* a pale panel: board column, glass card, a mission's head */
+  --bureau-panneau-clair: #eef5fc;
+  --bureau-panneau-bleu: #f7fbff;        /* a plan step, a demo step */
+  --bureau-panneau-gris: #f4f8fc;        /* the setup assistant's side */
+  --bureau-panneau-message: #f7fafd;     /* a message card's footer */
+  --bureau-creux: #f2f7fd;               /* shadcn's muted */
+  --bureau-secondaire: #e4eefa;          /* shadcn's secondary */
+  --bureau-primaire: #2a62c9;            /* shadcn's primary */
+  --bureau-gris: #f0f0f0;                /* the grey of a setup program's dialog */
+  --bureau-gris-chaud: rgb(236 233 216 / 0.4); /* the task manager's ground */
+  --bureau-ombrage: #f6f9fd;             /* a hover card's ground */
+  --bureau-survol: #e8f2fd;
+  --bureau-selection: #cfe4fb;
+  --bureau-highlight: #316ac5;           /* XP's selected item: menus, lists, the palette */
+  --bureau-voile: rgb(10 30 60 / 0.32);  /* behind a dialog */
+  --bureau-voile-fort: rgb(10 30 60 / 0.55); /* behind the desktops' overview */
+  --bureau-trait: #7e98b6;               /* icons and outlines, never text */
+
+  /* ── Borders ── */
+  --bureau-fenetre-bord: #8fb3d9;        /* a window's frame, a field's border */
+  --bureau-filet: #c3d8ee;               /* the hairline between two zones */
+  --bureau-filet-doux: #d6e5f5;
+  --bureau-filet-pale: #e3edf7;
+  --bureau-filet-message: #dbe6f2;       /* between two exchanges */
+  --bureau-filet-fort: #9fbbd9;          /* under a tab strip, a plain button */
+  --bureau-bord-clair: #a9c6e6;          /* a hovered tool, under a title bar */
+  --bureau-bord-survol: #6f9fd4;         /* a hovered button */
+  --bureau-bord-xp: #7f9db9;             /* XP's control border: menus, list boxes, choices */
+  --bureau-bord-bleu: #7fa7d3;           /* a toast's, a taskbar preview's frame */
+  --bureau-bord-message: #c9dcef;        /* a chat card */
+  --bureau-bord-gris: #d5dfe5;           /* a group box */
+  --bureau-bord-gris-bleu: #c5d2de;      /* the setup assistant's pane */
+  --bureau-bord-champ-survol: #cfe1f4;
+  --bureau-bord-champ-focus: #a8c9ee;
+  --bureau-ligne-grise: #eef2f6;         /* between two rows of a setup list */
+  --bureau-grave: #a0a0a0;               /* an etched line on the grey */
+  --bureau-focus: #3d84e8;
+  --bureau-halo-focus: 0 0 0 2px rgb(61 132 232 / 0.18);
+  --bureau-halo-trouve: 0 0 0 3px rgb(61 132 232 / 0.3); /* a call found from elsewhere */
+  --bureau-liseret: #f0a21b;             /* XP's orange line: the selected tab, the start menu */
+
+  /* ── Shadows ── */
+  --bureau-ombre-fenetre: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 14px 36px rgb(0 20 50 / 0.45);
+  --bureau-ombre-fenetre-levee: 0 18px 40px rgb(0 20 50 / 0.5);
+  --bureau-ombre-dialogue: 0 14px 36px rgb(10 30 70 / 0.45);
+  --bureau-ombre-menu: 2px 2px 6px rgb(0 0 0 / 0.3);
+  --bureau-ombre-toast: 0 10px 30px rgb(0 20 50 / 0.45);
+  --bureau-ombre-bulle: 2px 3px 6px rgb(0 0 0 / 0.35);
+  --bureau-ombre-carte: 0 1px 2px rgb(30 70 130 / 0.08);
+  --bureau-ombre-carte-survol: 0 2px 6px rgb(30 70 130 / 0.18);
+  --bureau-ombre-encart: 0 1px 2px rgb(30 70 130 / 0.1);
+  --bureau-ombre-vignette: 0 1px 3px rgb(30 70 130 / 0.2);
+  --bureau-ombre-flottant: 0 3px 10px rgb(30 70 130 / 0.3);
+  --bureau-ombre-collant: 0 3px 6px -3px rgb(30 70 130 / 0.25);
+  --bureau-ombre-champ: inset 0 1px 2px rgb(30 70 130 / 0.12);
+  --bureau-ombre-creux: inset 0 1px 2px rgb(30 70 130 / 0.06);
+  --bureau-ombre-presse: inset 0 1px 2px rgb(30 70 130 / 0.2);
+  --bureau-ombre-image: 0 1px 2px rgb(0 0 0 / 0.3);
+  --bureau-ombre-icone: 0 2px 4px rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.5);
+  --bureau-ombre-texte-bouton: 0 1px 0 rgb(0 0 0 / 0.25);
+  --bureau-ombre-texte-fond: 0 1px 2px rgb(0 0 0 / 0.6);    /* a title written on the overview's veil */
+  --bureau-ombre-texte-icone: 0 1px 2px rgb(0 0 0 / 0.8);   /* a desktop icon's name */
+  --bureau-ombre-texte-tete: 0 1px 2px rgb(0 0 0 / 0.4);    /* the start menu's name */
+  --bureau-ombre-texte-image: 0 1px 2px rgb(0 0 40 / 0.5);  /* on the setup assistant's picture */
+
+  /* ── The title bar, bands and toolbars ── */
+  --bureau-bandeau-a: #f4f9ff;
+  --bureau-bandeau-b: #cde0f4;
+  --bureau-titre: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
+  --bureau-titre-inactif: saturate(0.4) brightness(1.04);   /* the filter on an inactive window's title bar */
+  --bureau-bandeau: linear-gradient(var(--bureau-bandeau-a), #d6e6f7);
+  --bureau-outils: linear-gradient(#f7fbff, #e6f0fa);
+  --bureau-outils-messenger: linear-gradient(#f7fbff, #e7f0fa);
+  --bureau-releve: linear-gradient(#ffffff, #e3eefa);       /* a hovered tool, a column's head */
+  --bureau-enfonce: linear-gradient(#dbe9f8, #c7dcf3);      /* a pressed tool */
+  --bureau-zone-saisie: linear-gradient(#eef5fc, #dfeaf7);
+  --bureau-statut: linear-gradient(#f4f8fc, #e3ebf5);
+  --bureau-statut-bord: #c3d3e6;
+  --bureau-statut-taches: linear-gradient(#f4f8fc, #e6eef7); /* the task manager's status bar */
+  --bureau-entete-table: linear-gradient(#fdfeff, #e6eef8);
+  --bureau-entete-liste: linear-gradient(#fff, #f1f5f9);
+  --bureau-haut: linear-gradient(#f6f9fd, #d7e5f5);         /* the top bar */
+  --bureau-haut-bord: #8fb0d6;
+  --bureau-haut-ombre: 0 1px 0 rgb(255 255 255 / 0.5);
+  --bureau-groupe: linear-gradient(#f9fcff, #e9f2fb);       /* a folding group's head */
+  --bureau-groupe-bord: #d3e3f3;
+  --bureau-onglets: linear-gradient(#eef5fc, #e4eef9);      /* a tab strip */
+  --bureau-onglet: linear-gradient(#fbfdff, #e3edf8);
+  --bureau-onglet-survol: linear-gradient(#ffffff, #eef5fd);
+  --bureau-onglet-bord: #b7cde6;
+  --bureau-message-tete: linear-gradient(#f5f9fe, #e8f1fb); /* what you said, pinned over the answer */
+  --bureau-encart: linear-gradient(#fff, #f5f8fb);          /* a small box on the grey */
+  --bureau-avatar: linear-gradient(160deg, #ffffff, #e7f0f9);
+  --bureau-filet-titre: linear-gradient(90deg, var(--bureau-filet-fort), transparent); /* after a settings title */
+
+  /* ── Buttons and controls ── */
+  --bureau-bouton: linear-gradient(#ffffff, #e2edf9 50%, #d2e3f5 51%, #e4eefa);
+  --bureau-bouton-survol: linear-gradient(#ffffff, #d9eafc 50%, #c3dcf6 51%, #d8e8fb);
+  --bureau-bouton-principal: linear-gradient(#8cc0f5, #3d84e8 50%, #2a6fd6 51%, #4a8fe8);
+  --bureau-bouton-principal-bord: #1d4f99;
+  --bureau-bouton-danger: linear-gradient(#f6b7ae, #e0654b 50%, #d4472d 51%, #e05a40);
+  --bureau-bouton-danger-bord: #b5402a;
+  --bureau-bouton-succes: linear-gradient(#8fd579, #4fae3a 50%, #3d9a2a 51%, #59b544);
+  --bureau-bouton-succes-bord: #4f9a3c;
+  --bureau-nav-rond: linear-gradient(#8cc0f5, #3d84e8 50%, #1d5bc6 51%, #2a6fd6);
+  --bureau-nav-rond-ombre: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 40 / 0.3);
+  --bureau-ctl: linear-gradient(#ffffff, #dde9f6);          /* a window's buttons, a floating button */
+  --bureau-ctl-bord: #a7bfd9;
+  --bureau-ctl-encre: #4a6788;
+  --bureau-ctl-fermer: linear-gradient(#f2a28f, #d4472d);
+  --bureau-case: linear-gradient(#dcdcd7, #ffffff);         /* a check box, a radio */
+  --bureau-case-bord: #1c5180;
+  --bureau-point: #1d5bc6;                                  /* a radio's dot */
+  --bureau-point-brillant: linear-gradient(#5aa0f0, #1d5bc6);
+  --bureau-choix: linear-gradient(#e9eef3, #ffffff);
+  --bureau-choix-ombre: inset 0 1px 1px rgb(0 0 0 / 0.08);
+  --bureau-plus: linear-gradient(#ffffff, #dfe6ef);         /* a tree's « + » */
+  --bureau-plus-bord: #94a8c3;
+  --bureau-plus-encre: #3a5a8a;
+  --bureau-chevron: radial-gradient(circle at 35% 30%, #ffffff, #dce5fb 70%, #c2d1f3);
+  --bureau-chevron-bord: #b4c4ec;
+  --bureau-chevron-ombre: 0 1px 1px rgb(0 0 60 / 0.2);
+
+  /* ── Cards, lists, boards ── */
+  --bureau-carte-attention-bord: #e8b13a;
+  --bureau-carte-attention-ombre: 0 4px 14px rgb(200 140 0 / 0.25);
+  --bureau-carte-attention-lueur: 0 4px 22px rgb(224 138 0 / 0.42), 0 0 0 3px rgb(240 162 27 / 0.18);
+  --bureau-carte-actif-ombre: 0 2px 10px rgb(61 132 232 / 0.22);
+  --bureau-carte-livre: #f3fbef;
+  --bureau-carte-avenir: #f8fafc;
+  --bureau-vert-bord: #9fd28f;
+  --bureau-vert-doux: linear-gradient(#f1fbe9, #d9f2cc);    /* « recommended » */
+  --bureau-invite: linear-gradient(#fbfdff, #f0f6fc);       /* an agent's call */
+  --bureau-invite-actif: linear-gradient(#fbfff8, #eef9e8);
+  --bureau-invite-trace: #cfe8c4;
+  --bureau-liste-bord: #abadb3;
+  --bureau-liste-ombre: inset 0 1px 0 rgb(0 0 0 / 0.04);
+  --bureau-liste-survol: linear-gradient(#fafbfd, #ebf3fd);
+  --bureau-liste-survol-bord: #b8d6fb;
+  --bureau-liste-choisie: linear-gradient(#e6f1fd, #cfe4fb);
+  --bureau-liste-choisie-bord: #7da2ce;
+  --bureau-puce: #3d6fc4;               /* a bullet in a message */
+  --bureau-citation: #bcd4ee;            /* the line beside a quoted step */
+  --bureau-console: #1b1e24;
+  --bureau-console-encre: #cfd8e3;
+  --bureau-console-ombre: inset 0 2px 4px rgb(0 0 0 / 0.35);
+  --bureau-console-temps: #6f7c8a;
+  --bureau-console-cerveau: #f2d77e;
+  --bureau-console-code: #8fd3ff;
+  --bureau-console-echec: #ff9a8a;
+  --bureau-graphe: #000000;              /* the task manager's graph */
+  --bureau-graphe-grille: #0a4d0a;
+  --bureau-graphe-trait: #2bff2b;
+
+  /* ── What waits for you: amber ── */
+  --bureau-ambre-encre: #6b4a00;
+  --bureau-ambre-encre-douce: #6b5a00;
+  --bureau-ambre-bord: #e0c870;
+  --bureau-ambre-filet: #ecd896;
+  --bureau-ambre-tete-bord: #e8d38a;
+  --bureau-ambre-fermer-bord: #e8dcb0;
+  --bureau-ambre-pale: #fffaee;
+  --bureau-ambre-tete: linear-gradient(#fff9e3, #ffe9a6);   /* an invitation's head */
+  --bureau-ambre-bandeau: linear-gradient(#fff9e3, #ffefc2); /* a banner */
+  --bureau-ambre-fond: linear-gradient(#fffaea, #fff3cf);   /* a card that waits */
+  --bureau-ambre-colonne: linear-gradient(#fffdf5, #ffefc2);
+  --bureau-ambre-ombre: 0 1px 3px rgb(120 90 0 / 0.15);
+  --bureau-ambre-offre: linear-gradient(#fffbe6, #fff1b8);  /* a capture offered to the message */
+  --bureau-ambre-offre-bord: #e6c34a;
+  --bureau-ambre-offre-image: #c9b25a;
+  --bureau-ronde: #fbf8ef;               /* a round of questions' foot */
+  --bureau-ronde-bord: #e6dcc0;
+  --bureau-ronde-filet: #efe6cc;
+
+  /* ── Glossy fills: steps, gauges, display pictures ── */
+  --bureau-etape: linear-gradient(#f7f9fc, #e2e8ef);
+  --bureau-etape-vide: #e2e8ef;
+  --bureau-etape-fait: linear-gradient(#b6ec9d, #4cb83a 55%, #2f8d22);
+  --bureau-etape-fait-bord: #3f9a2e;
+  --bureau-etape-actif-bord: #1d5bc6;
+  --bureau-etape-rayures: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.32) 0 4px, transparent 4px 8px);
+  --bureau-etape-reflet: rgb(255 255 255 / 0.18);
+  --bureau-etape-lueur: 0 0 6px rgb(240 162 27 / 0.6);
+  --bureau-brillant-succes: linear-gradient(#a6e98f, #3fb53b 55%, #2c8f28);
+  --bureau-brillant-actif: linear-gradient(#a9cff6, #3d84e8 55%, #1d5bc6);
+  --bureau-brillant-attention: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08);
+  --bureau-brillant-danger: linear-gradient(#f6b7ae, var(--bureau-danger) 55%, #a8251c);
+  --bureau-jauge-ok: linear-gradient(#a6e98f, #3fb53b);
+  --bureau-jauge-attention: linear-gradient(#ffe39a, #e08a00);
+  --bureau-jauge-danger: linear-gradient(#ff8a7a, #d4472d);
+  --bureau-jauge-creux: #dfe8f2;
+  --bureau-pastille: linear-gradient(#ffd27a, #e08a00);    /* a count, a flashing task, a picture that waits */
+  --bureau-pastille-encre: #4a2a00;
+  --bureau-pastille-ombre: 0 1px 2px rgb(0 0 0 / 0.4);
+  --bureau-vignette-actif: linear-gradient(#7fb6f2, #2c6fc4);
+  --bureau-vignette-livre: linear-gradient(#5c7894, #2f4a66);
+  --bureau-vignette-avenir: #b9cadb;
+  --bureau-badge: linear-gradient(#ffe9a8, #f2bf3c);       /* a project's letter, in the taskbar */
+  --bureau-badge-ombre: 0 0 0 1px #fff, 0 1px 2px rgb(0 0 0 / 0.45);
+  --bureau-lettre-projet: linear-gradient(#ffe9a8, #f5c443 60%, #e2a721); /* a project's letter, anywhere */
+  --bureau-lettre-projet-encre: #7a4f00;
+  --bureau-lettre-projet-ombre: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 1px 2px rgb(0 0 0 / 0.3);
+  --bureau-dp-disponible: linear-gradient(#bfe9b3, var(--bureau-disponible) 55%, #2a8f2a);
+  --bureau-dp-actif: linear-gradient(#a9cff6, var(--bureau-actif) 55%, #1d4f99);
+  --bureau-dp-attention: linear-gradient(#ffe0a6, var(--bureau-attention) 55%, #b06a00);
+  --bureau-dp-neutre: linear-gradient(#ffffff, #d8e3ee 55%, #a9bccf);
+  --bureau-dp-termine: linear-gradient(#e4e9ee, var(--bureau-termine) 55%, #7c8894);
+  --bureau-dp-ombre: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --bureau-dp-reflet: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0));
+  --bureau-barre-bord: #686868;          /* XP's progress bar */
+  --bureau-barre-ombre: inset 0 1px 1px rgb(0 0 0 / 0.08);
+  --bureau-barre-blocs: repeating-linear-gradient(90deg, transparent 0 7px, #fff 7px 9px), linear-gradient(#cdf6b4, #2fb52f 45%, #1f9a1f 55%, #5bd34a);
+  --bureau-demarrage: linear-gradient(#f7f9fb, #dfe6ee);   /* XP's boot bar */
+  --bureau-demarrage-bord: #8ea3bb;
+  --bureau-demarrage-ombre: inset 0 1px 2px rgb(0 0 0 / 0.14);
+  --bureau-demarrage-blocs: repeating-linear-gradient(90deg, #3a7be6 0 8px, transparent 8px 11px), linear-gradient(transparent, transparent);
+  --bureau-demarrage-reflet: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 8px, transparent 8px 11px);
+
+  /* ── The post-it ── */
+  --bureau-postit: linear-gradient(#fffbd1, #fff3a3);
+  --bureau-postit-bord: #e6d47a;
+  --bureau-postit-ombre: 0 2px 4px rgb(120 100 0 / 0.18);
+  --bureau-postit-encre: #3d3500;
+  --bureau-postit-encre-pale: #a8952e;
+
+  /* ── The balloon tip ── */
+  --bureau-bulle: #ffffe1;
+  --bureau-bulle-bord: #000000;
+  --bureau-bulle-encre: #000000;
+  --bureau-bulle-fermer-bord: #b5b5b5;
+  --bureau-bulle-fermer-encre: #6b6b6b;
+  --bureau-bulle-fermer-survol: #7a7a7a;
+
+  /* ── Menus, popups, toasts ── */
+  --bureau-tete-bleue: linear-gradient(#5d9be0, #2f6fbf);  /* a toast's, a popover's head */
+  --bureau-toast-corps: linear-gradient(#ffffff, #eaf3fd);
+  --bureau-apercu: rgb(225 236 250);     /* a taskbar button's preview */
+  --bureau-aimant: rgb(120 170 240 / 0.28); /* where a dragged window will snap */
+  --bureau-aimant-ombre: 0 0 24px rgb(255 255 255 / 0.4);
+  --bureau-demarrer-menu-bord: #1f5fc8;
+  --bureau-demarrer-menu-tete: linear-gradient(#5aa0f0, #1f5fc8 60%, #1a52b5);
+  --bureau-demarrer-menu-pied: linear-gradient(#3d84e8, #1f5fc8);
+  --bureau-demarrer-menu-droite: #d3e5fa;
+  --bureau-demarrer-menu-droite-bord: #95bdee;
+  --bureau-demarrer-menu-droite-encre: #0b2a6b;
+
+  /* ── The task pane (XP's blue side) ── */
+  --bureau-volet-taches: linear-gradient(#7ba2e7, #6375d6);
+  --bureau-boite: #d6dff7;
+  --bureau-boite-ombre: 0 1px 2px rgb(0 0 40 / 0.25);
+  --bureau-boite-xp-ombre: 0 2px 6px rgb(0 0 40 / 0.35);
+  --bureau-boite-tete: linear-gradient(90deg, #ffffff, #c6d3f7);
+
+  /* ── The setup assistant ── */
+  --bureau-installeur-volet: linear-gradient(#f7fafd, #e4edf7);
+  --bureau-installeur-puce: #a9b8c6;
+  --bureau-installeur-image: radial-gradient(120% 60% at 30% 20%, rgb(255 255 255 / 0.35), transparent 60%), linear-gradient(165deg, #6fb0f0, #2a64b3 55%, #1b3f86);
+  --bureau-installeur-image-ombre: inset -1px 0 0 rgb(0 0 0 / 0.2);
+
+  /* ── The desktop ── */
+  --bureau-fond-ecran: #2f74e0 url('./assets/walls/colline.jpg') center / cover no-repeat;
+  --bureau-fond-uni: #3a6ea5;            /* « Bleu uni », and under an image of one's own */
+  --bureau-icone-selection: rgb(49 106 197 / 0.55);
+  --bureau-icone-selection-bord: rgb(255 255 255 / 0.7);
+  --bureau-gadget: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.04) 42%, rgb(0 0 0 / 0.18) 43%, rgb(0 0 0 / 0.32)), rgb(20 40 70 / 0.55);
+  --bureau-gadget-bord: rgb(255 255 255 / 0.45);
+  --bureau-gadget-ombre: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  --bureau-gadget-texte-ombre: 0 1px 2px rgb(0 0 0 / 0.45);
+  --bureau-progres: rgb(0 0 0 / 0.35);
+  --bureau-progres-ombre: inset 0 1px 1px rgb(0 0 0 / 0.4);
+
+  /* ── The taskbar ── */
+  --bureau-taches: linear-gradient(#5a9df0 0%, #3d84e8 10%, #1d5bc6 90%, #174ea8);
+  --bureau-taches-bord: #0e3e94;
+  --bureau-demarrer: linear-gradient(#7ad672, #5cc25a 40%, #2f8a2c);
+  --bureau-demarrer-ombre: inset 0 1px 0 rgb(255 255 255 / 0.4), 2px 0 4px rgb(0 0 0 / 0.3);
+  --bureau-demarrer-texte-ombre: 0 1px 1px rgb(0 0 0 / 0.5);
+  --bureau-tache: linear-gradient(#5f9ef2, #3a7de0);
+  --bureau-tache-bord: #1a4fa8;
+  --bureau-tache-ombre: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  --bureau-tache-active: linear-gradient(#1c4fae, #2a62c9);
+  --bureau-tache-active-ombre: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  --bureau-zone: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); /* the notification area */
+  --bureau-zone-ombre: inset 1px 0 0 rgb(255 255 255 / 0.25);
+  --bureau-afficher-bureau: linear-gradient(#5aa8f4, #2a7ad8);
+  --bureau-lecteur-ombre: inset 1px 0 0 var(--bureau-taches-bord), inset 2px 0 0 rgb(255 255 255 / 0.25);
+  --bureau-lecteur-bouton: linear-gradient(#a9d0f7, #5f9de8 50%, #2f6fd6 51%, #4a86e0);
+  --bureau-lecteur-ecran: #0f3f8f;
+  --bureau-lecteur-ecran-encre: #eaf4ff;
+  --bureau-lecteur-ecran-ombre: inset 1px 1px 0 rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.2);
+  --bureau-reflet-haut: inset 0 1px 0 rgb(255 255 255 / 0.5); /* the light edge on a glossy button */
 }
 
 /*
  * Every existing component, dressed for the desktop (Theo, 2026-10-23: « adapter les composants existants avec la
- * nouvelle intention design »): inside the desktop, Jarvis's own tokens take the era's values — surfaces in
- * Messenger's pale blues, its borders, its link blue, its fonts, a small radius — so the tabs, panels, feeds, cards and
- * buttons of every screen opened in a window follow without being rewritten one by one. The state tones stay ours.
+ * nouvelle intention design »): inside the desktop, Jarvis's own tokens take the skin's values — surfaces, borders,
+ * link blue, fonts, a small radius — so the tabs, panels, feeds, cards and buttons of every screen opened in a window
+ * follow without being rewritten one by one. shadcn's tokens only point at the skin's.
  */
 .bureau,
 .bureau .light,
 .bureau-tokens {
   --font-sans: var(--bureau-ui);
   --font-mono: var(--bureau-mono);
-  --radius: 3px;
+  --radius: var(--bureau-r-controle);
   --texte-conversation: 13.5px;
-  --surface-cadre: #dce8f5;
-  --surface-panneau: #eef5fc;
-  --surface-travail: #ffffff;
-  --surface-elevee: #ffffff;
-  --surface-scene: #ffffff;
-  --background: #ffffff;
+  --surface-cadre: var(--bureau-cadre);
+  --surface-panneau: var(--bureau-panneau-clair);
+  --surface-travail: var(--bureau-fenetre);
+  --surface-elevee: var(--bureau-fenetre);
+  --surface-scene: var(--bureau-fenetre);
+  --background: var(--bureau-fenetre);
   --foreground: var(--bureau-encre);
-  --texte-lecture: #22313f;
+  --texte-lecture: var(--bureau-encre-lecture);
   --texte-fort: var(--bureau-encre);
-  --card: #ffffff;
+  --card: var(--bureau-fenetre);
   --card-foreground: var(--bureau-encre);
-  --popover: #ffffff;
+  --popover: var(--bureau-fenetre);
   --popover-foreground: var(--bureau-encre);
-  --primary: #2a62c9;
-  --primary-foreground: #ffffff;
-  --secondary: #e4eefa;
-  --secondary-foreground: #234;
-  --muted: #f2f7fd;
+  --primary: var(--bureau-primaire);
+  --primary-foreground: var(--bureau-sur-couleur);
+  --secondary: var(--bureau-secondaire);
+  --secondary-foreground: var(--bureau-encre-bouton);
+  --muted: var(--bureau-creux);
   --muted-foreground: var(--bureau-encre-douce);
   --accent: var(--bureau-survol);
   --accent-foreground: var(--bureau-encre);
-  --border: #c3d8ee;
-  --input: #a9c6e6;
-  --ring: #3d84e8;
-  --trait: #7e98b6;
+  --border: var(--bureau-filet);
+  --input: var(--bureau-bord-clair);
+  --ring: var(--bureau-focus);
+  --trait: var(--bureau-trait);
   /* The states and the diff in their light values: the Mac's dark theme mustn't reach under the bureau, always light. */
-  --voile: rgb(10 30 60 / 0.32);
-  --etat-neutre: #8a99a8;
-  --etat-neutre-texte: #5b6b7c;
-  --etat-actif: #2c6fc4;
-  --etat-actif-texte: #1f5fbf;
-  --etat-attention: #e08a00;
-  --etat-attention-texte: #8a5a00;
-  --etat-attention-fond: #fff6e0;
-  --etat-succes: #3fa62e;
-  --etat-succes-texte: #2e7a1f;
-  --etat-danger: #d4472d;
-  --etat-danger-texte: #c4381f;
-  --diff-ajout-fond: #e9f7ee;
-  --diff-ajout-texte: #1a7f37;
-  --diff-retrait-fond: #fcecec;
-  --diff-retrait-texte: #c11f2a;
+  --voile: var(--bureau-voile);
+  --etat-neutre: var(--bureau-encre-pale);
+  --etat-neutre-texte: var(--bureau-encre-douce);
+  --etat-actif: var(--bureau-actif);
+  --etat-actif-texte: var(--bureau-lien);
+  --etat-attention: var(--bureau-attention);
+  --etat-attention-texte: var(--bureau-attention-texte);
+  --etat-attention-fond: var(--bureau-attention-fond);
+  --etat-succes: var(--bureau-succes);
+  --etat-succes-texte: var(--bureau-succes-texte);
+  --etat-danger: var(--bureau-danger);
+  --etat-danger-texte: var(--bureau-danger-texte);
+  --diff-ajout-fond: var(--bureau-diff-ajout-fond);
+  --diff-ajout-texte: var(--bureau-diff-ajout-texte);
+  --diff-retrait-fond: var(--bureau-diff-retrait-fond);
+  --diff-retrait-texte: var(--bureau-diff-retrait-texte);
   color-scheme: light;
   font-family: var(--bureau-ui);
 }
 
-/* ── The desktop's ground: a sky, two green hills ── */
+/* ── The desktop's ground ── */
 .bureau {
   font-family: var(--bureau-ui);
   color: var(--bureau-encre);
@@ -100,9 +439,9 @@
   /* Colline, the default: a green hill under a deep blue sky, drawn for Jarvis (assets/walls/colline.svg) — in the
      spirit of XP's Bliss, which is Microsoft's and isn't shipped; « Choisir une image… » takes one's own. Drawn in
      colline.svg, shown as colline.jpg, computed once: its blurs redrawn under every repaint cost the whole desktop. */
-  background: #2f74e0 url('./assets/walls/colline.jpg') center / cover no-repeat;
+  background: var(--bureau-fond-ecran);
 }
-/* The wallpapers (right click on the desktop): drawn, or an image of one's own. Colline is the default. */
+/* The other wallpapers (right click on the desktop): pictures one picks, not the skin's. */
 .bureau[data-wall='ciel'] {
   background:
     radial-gradient(28% 10% at 22% 24%, rgb(255 255 255 / 0.85), transparent 70%),
@@ -117,86 +456,86 @@
     radial-gradient(40% 30% at 55% 15%, rgb(150 110 255 / 0.35), transparent 70%),
     linear-gradient(#081a3a 0%, #0f3a6e 60%, #11507f 100%);
 }
-.bureau[data-wall='uni'] { background: #3a6ea5; }
+.bureau[data-wall='uni'] { background: var(--bureau-fond-uni); }
 .bureau .font-mono, .bureau code, .bureau kbd { font-family: var(--bureau-mono); }
 
 /* ── A window ── */
 .bureau-fenetre {
   background: var(--bureau-fenetre);
   border: 1px solid var(--bureau-fenetre-bord);
-  border-radius: 8px 8px 6px 6px;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 14px 36px rgb(0 20 50 / 0.45);
+  border-radius: var(--bureau-r-fenetre);
+  box-shadow: var(--bureau-ombre-fenetre);
 }
-.bureau-fenetre[data-inactive] .bureau-titre { filter: saturate(0.4) brightness(1.04); }
+.bureau-fenetre[data-inactive] .bureau-titre { filter: var(--bureau-titre-inactif); }
 .bureau-titre {
-  background: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
-  border-bottom: 1px solid #a9c6e6;
-  color: #2a4a6e;
+  background: var(--bureau-titre);
+  border-bottom: 1px solid var(--bureau-bord-clair);
+  color: var(--bureau-encre-bandeau);
 }
-.bureau-bandeau { background: linear-gradient(var(--bureau-bandeau-a), #d6e6f7); border-bottom: 1px solid #c3d8ee; }
-.bureau-outils { background: linear-gradient(#f7fbff, #e6f0fa); border-bottom: 1px solid #c3d8ee; }
-.bureau-outil { border: 1px solid transparent; border-radius: 3px; color: var(--bureau-encre); }
-.bureau-outil:hover { border-color: #a9c6e6; background: linear-gradient(#ffffff, #e3eefa); }
-.bureau-outil[aria-pressed='true'], .bureau-outil[aria-checked='true'] { border-color: #8fb3d9; background: linear-gradient(#dbe9f8, #c7dcf3); box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.2); }
-.bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid #c3d8ee; }
-.bureau-zone-saisie { container-type: inline-size; background: linear-gradient(#eef5fc, #dfeaf7); border-top: 1px solid #c3d8ee; }
-.bureau-saisie { background: #fff; border: 1px solid #8fb3d9; border-radius: 3px; box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.12); }
-.bureau-saisie:focus-within { border-color: #3d84e8; box-shadow: inset 0 1px 2px rgb(30 70 130 / 0.12), 0 0 0 2px rgb(61 132 232 / 0.18); }
-.bureau-statut { background: linear-gradient(#f4f8fc, #e3ebf5); border-top: 1px solid #c3d3e6; }
-.bureau-invitation { border: 1px solid #e0c870; border-radius: 4px; background: #fff; box-shadow: 0 1px 3px rgb(120 90 0 / 0.15); }
-.bureau-invitation-tete { color: #6b4a00; background: linear-gradient(#fff9e3, #ffe9a6); border-bottom: 1px solid #e8d38a; }
-.bureau-choix { border: 1px solid #7f9db9; background: linear-gradient(#e9eef3, #ffffff); box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08); }
-.bureau-choix[data-on], button:hover > span > .bureau-choix { border-color: #3d84e8; }
-.bureau-invite { border: 1px solid #d6e5f5; border-radius: 3px; background: linear-gradient(#fbfdff, #f0f6fc); }
-.bureau-invite:hover { border-color: #a9c6e6; }
-.bureau-invite-actif { border-color: #9fd28f; background: linear-gradient(#fbfff8, #eef9e8); }
-.bureau-invitation-close { box-shadow: none; border-color: #e8dcb0; }
-.bureau-console { background: #1b1e24; color: #cfd8e3; box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.35); }
-.bureau-postit { background: linear-gradient(#fffbd1, #fff3a3); border: 1px solid #e6d47a; border-radius: 2px; box-shadow: 0 2px 4px rgb(120 100 0 / 0.18); color: #3d3500; }
-.bureau-etape { border-radius: 2px; border: 1px solid #c3d3e6; background: linear-gradient(#f7f9fc, #e2e8ef); }
-.bureau-etape[data-etat='fait'] { border-color: #3f9a2e; background: linear-gradient(#b6ec9d, #4cb83a 55%, #2f8d22); }
-.bureau-etape[data-etat='actif'] { border-color: #1d5bc6; background: linear-gradient(#a9cff6, #3d84e8 55%, #1d5bc6); }
-.bureau-etape[data-etat='attention'] { border-color: #b06a00; background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
-.bureau-onglets { background: linear-gradient(#eef5fc, #e4eef9); border-bottom: 1px solid #9fbbd9; }
-.bureau-onglet { position: relative; top: 1px; border: 1px solid #b7cde6; border-bottom: none; border-radius: 4px 4px 0 0; background: linear-gradient(#fbfdff, #e3edf8); color: var(--bureau-encre-douce); }
-.bureau-onglet:hover { background: linear-gradient(#ffffff, #eef5fd); color: var(--bureau-encre); }
-.bureau-onglet[aria-selected='true'] { height: 30px; border-color: #9fbbd9; background: #fff; color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 #f0a21b; }
-.bureau-page { background: #fff; }
-.bureau-volet-taches { background: linear-gradient(#7ba2e7, #6375d6); }
-.bureau-volet-taches .bureau-boite { border-radius: 4px 4px 0 0; background: #d6dff7; box-shadow: 0 1px 2px rgb(0 0 40 / 0.25); }
-.bureau-volet-taches .bureau-boite-tete { border-radius: 4px 4px 0 0; color: #215dc6; background: linear-gradient(90deg, #ffffff, #c6d3f7); font-weight: 700; }
-.bureau-nav-rond { border-radius: 999px; color: #fff; border: 1px solid #1d4f99; background: linear-gradient(#8cc0f5, #3d84e8 50%, #1d5bc6 51%, #2a6fd6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 40 / 0.3); }
+.bureau-bandeau { background: var(--bureau-bandeau); border-bottom: 1px solid var(--bureau-filet); }
+.bureau-outils { background: var(--bureau-outils); border-bottom: 1px solid var(--bureau-filet); }
+.bureau-outil { border: 1px solid transparent; border-radius: var(--bureau-r-controle); color: var(--bureau-encre); }
+.bureau-outil:hover { border-color: var(--bureau-bord-clair); background: var(--bureau-releve); }
+.bureau-outil[aria-pressed='true'], .bureau-outil[aria-checked='true'] { border-color: var(--bureau-fenetre-bord); background: var(--bureau-enfonce); box-shadow: var(--bureau-ombre-presse); }
+.bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid var(--bureau-filet); }
+.bureau-zone-saisie { container-type: inline-size; background: var(--bureau-zone-saisie); border-top: 1px solid var(--bureau-filet); }
+.bureau-saisie { background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); border-radius: var(--bureau-r-controle); box-shadow: var(--bureau-ombre-champ); }
+.bureau-saisie:focus-within { border-color: var(--bureau-focus); box-shadow: var(--bureau-ombre-champ), var(--bureau-halo-focus); }
+.bureau-statut { background: var(--bureau-statut); border-top: 1px solid var(--bureau-statut-bord); }
+.bureau-invitation { border: 1px solid var(--bureau-ambre-bord); border-radius: var(--bureau-r-carte); background: var(--bureau-fenetre); box-shadow: var(--bureau-ambre-ombre); }
+.bureau-invitation-tete { color: var(--bureau-ambre-encre); background: var(--bureau-ambre-tete); border-bottom: 1px solid var(--bureau-ambre-tete-bord); }
+.bureau-choix { border: 1px solid var(--bureau-bord-xp); background: var(--bureau-choix); box-shadow: var(--bureau-choix-ombre); }
+.bureau-choix[data-on], button:hover > span > .bureau-choix { border-color: var(--bureau-focus); }
+.bureau-invite { border: 1px solid var(--bureau-filet-doux); border-radius: var(--bureau-r-controle); background: var(--bureau-invite); }
+.bureau-invite:hover { border-color: var(--bureau-bord-clair); }
+.bureau-invite-actif { border-color: var(--bureau-vert-bord); background: var(--bureau-invite-actif); }
+.bureau-invitation-close { box-shadow: none; border-color: var(--bureau-ambre-fermer-bord); }
+.bureau-console { background: var(--bureau-console); color: var(--bureau-console-encre); box-shadow: var(--bureau-console-ombre); }
+.bureau-postit { background: var(--bureau-postit); border: 1px solid var(--bureau-postit-bord); border-radius: var(--bureau-r-item); box-shadow: var(--bureau-postit-ombre); color: var(--bureau-postit-encre); }
+.bureau-etape { border-radius: var(--bureau-r-item); border: 1px solid var(--bureau-statut-bord); background: var(--bureau-etape); }
+.bureau-etape[data-etat='fait'] { border-color: var(--bureau-etape-fait-bord); background: var(--bureau-etape-fait); }
+.bureau-etape[data-etat='actif'] { border-color: var(--bureau-etape-actif-bord); background: var(--bureau-brillant-actif); }
+.bureau-etape[data-etat='attention'] { border-color: var(--bureau-attention-fonce); background: var(--bureau-brillant-attention); }
+.bureau-onglets { background: var(--bureau-onglets); border-bottom: 1px solid var(--bureau-filet-fort); }
+.bureau-onglet { position: relative; top: 1px; border: 1px solid var(--bureau-onglet-bord); border-bottom: none; border-radius: var(--bureau-r-onglet); background: var(--bureau-onglet); color: var(--bureau-encre-douce); }
+.bureau-onglet:hover { background: var(--bureau-onglet-survol); color: var(--bureau-encre); }
+.bureau-onglet[aria-selected='true'] { height: 30px; border-color: var(--bureau-filet-fort); background: var(--bureau-fenetre); color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 var(--bureau-liseret); }
+.bureau-page { background: var(--bureau-fenetre); }
+.bureau-volet-taches { background: var(--bureau-volet-taches); }
+.bureau-volet-taches .bureau-boite { border-radius: var(--bureau-r-boite); background: var(--bureau-boite); box-shadow: var(--bureau-boite-ombre); }
+.bureau-volet-taches .bureau-boite-tete { border-radius: var(--bureau-r-boite); color: var(--bureau-encre-volet); background: var(--bureau-boite-tete); font-weight: 700; }
+.bureau-nav-rond { border-radius: 999px; color: var(--bureau-sur-couleur); border: 1px solid var(--bureau-bouton-principal-bord); background: var(--bureau-nav-rond); box-shadow: var(--bureau-nav-rond-ombre); }
 .bureau-nav-rond:hover:not(:disabled) { filter: brightness(1.1); }
 .bureau-nav-rond:disabled { filter: grayscale(1) opacity(0.45); }
-.bureau-plus { display: grid; place-items: center; width: 11px; height: 11px; flex-shrink: 0; font-size: 10px; line-height: 1; color: #3a5a8a; border: 1px solid #94a8c3; border-radius: 1px; background: linear-gradient(#ffffff, #dfe6ef); }
-.bureau-branche { border-left: 1px dotted #9fbbd9; }
+.bureau-plus { display: grid; place-items: center; width: 11px; height: 11px; flex-shrink: 0; font-size: 10px; line-height: 1; color: var(--bureau-plus-encre); border: 1px solid var(--bureau-plus-bord); border-radius: 1px; background: var(--bureau-plus); }
+.bureau-branche { border-left: 1px dotted var(--bureau-filet-fort); }
 /* A dialog is a small window: its title strip is its top border (whatever padding the dialog sets), the close
    button sits in it; the window's border and shadow. `sans-tete`: a dialog drawing its own title bar. */
-.bureau-dialogue { border-radius: 8px 8px 6px 6px; box-shadow: 0 14px 36px rgb(10 30 70 / 0.45); overflow: hidden; background: #fff; border: 1px solid var(--bureau-fenetre-bord); }
+.bureau-dialogue { border-radius: var(--bureau-r-fenetre); box-shadow: var(--bureau-ombre-dialogue); overflow: hidden; background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); }
 .bureau-dialogue:not(.sans-tete) {
   border-top: 28px solid transparent;
-  background: linear-gradient(#fdfeff, #dbe9f8 55%, #cde0f4) border-box top / 100% 28px no-repeat, linear-gradient(#fff, #fff) padding-box;
-  box-shadow: inset 0 1px 0 #a9c6e6, 0 0 0 1px var(--bureau-fenetre-bord), 0 14px 36px rgb(10 30 70 / 0.45);
+  background: var(--bureau-titre) border-box top / 100% 28px no-repeat, linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre)) padding-box;
+  box-shadow: inset 0 1px 0 var(--bureau-bord-clair), 0 0 0 1px var(--bureau-fenetre-bord), var(--bureau-ombre-dialogue);
 }
 /* The bureau is light whatever the Mac's theme: code takes its light colours there, never the dark ones (Theo,
    2026-10-24: « problème de lisibilité »). The console keeps its dark ground and its dark colours. */
 .dark .bureau .tok, .dark .bureau .code-shiki .shiki span, .dark .bureau-tokens .tok, .dark .bureau-tokens .code-shiki .shiki span { color: var(--shiki-light); }
 .dark .bureau .bureau-console .tok, .dark .bureau .bureau-console .shiki span { color: var(--shiki-dark); }
-.bureau-carte { border: 1px solid #c3d8ee; border-radius: 4px; background: #fff; box-shadow: 0 1px 2px rgb(30 70 130 / 0.08); transition: box-shadow 0.15s; }
-.bureau-carte:hover { box-shadow: 0 2px 6px rgb(30 70 130 / 0.18); }
+.bureau-carte { border: 1px solid var(--bureau-filet); border-radius: var(--bureau-r-carte); background: var(--bureau-fenetre); box-shadow: var(--bureau-ombre-carte); transition: box-shadow 0.15s; }
+.bureau-carte:hover { box-shadow: var(--bureau-ombre-carte-survol); }
 .bureau-carte-etat { color: var(--bureau-encre-pale); }
-.bureau-carte[data-ton='attention'] { border: 2px solid #e8b13a; background: linear-gradient(#fffaea, #fff3cf); box-shadow: 0 4px 14px rgb(200 140 0 / 0.25); }
-.bureau-carte[data-ton='attention'] .bureau-carte-etat { color: #8a5a00; }
-.bureau-carte[data-ton='actif'] { border: 2px solid #3d84e8; box-shadow: 0 2px 10px rgb(61 132 232 / 0.22); }
+.bureau-carte[data-ton='attention'] { border: 2px solid var(--bureau-carte-attention-bord); background: var(--bureau-ambre-fond); box-shadow: var(--bureau-carte-attention-ombre); }
+.bureau-carte[data-ton='attention'] .bureau-carte-etat { color: var(--bureau-attention-texte); }
+.bureau-carte[data-ton='actif'] { border: 2px solid var(--bureau-focus); box-shadow: var(--bureau-carte-actif-ombre); }
 .bureau-carte[data-ton='actif'] .bureau-carte-etat { color: var(--bureau-actif); }
-.bureau-carte[data-ton='livre'] { border-color: #9fd28f; background: #f3fbef; }
-.bureau-carte[data-ton='livre'] .bureau-carte-etat { color: #2e7a1f; }
-.bureau-carte[data-ton='avenir'] { background: #f8fafc; border-style: dashed; }
-.bureau-colonne { border: 1px solid #c3d8ee; border-radius: 4px; background: #f4f8fd; }
-.bureau-colonne-tete { color: #1f4f8f; background: linear-gradient(#ffffff, #e3eefa); border-bottom: 1px solid #c3d8ee; border-radius: 4px 4px 0 0; }
-.bureau-colonne[data-col='waiting'] { background: #fffaee; border-color: #ecd896; }
-.bureau-colonne[data-col='waiting'] .bureau-colonne-tete { color: #8a5a00; background: linear-gradient(#fffdf5, #ffefc2); border-color: #ecd896; }
-.bureau-colonne[data-col='shipped'] .bureau-colonne-tete { color: #2e7a1f; }
+.bureau-carte[data-ton='livre'] { border-color: var(--bureau-vert-bord); background: var(--bureau-carte-livre); }
+.bureau-carte[data-ton='livre'] .bureau-carte-etat { color: var(--bureau-succes-texte); }
+.bureau-carte[data-ton='avenir'] { background: var(--bureau-carte-avenir); border-style: dashed; }
+.bureau-colonne { border: 1px solid var(--bureau-filet); border-radius: var(--bureau-r-carte); background: var(--bureau-panneau); }
+.bureau-colonne-tete { color: var(--bureau-encre-section); background: var(--bureau-releve); border-bottom: 1px solid var(--bureau-filet); border-radius: var(--bureau-r-onglet); }
+.bureau-colonne[data-col='waiting'] { background: var(--bureau-ambre-pale); border-color: var(--bureau-ambre-filet); }
+.bureau-colonne[data-col='waiting'] .bureau-colonne-tete { color: var(--bureau-attention-texte); background: var(--bureau-ambre-colonne); border-color: var(--bureau-ambre-filet); }
+.bureau-colonne[data-col='shipped'] .bureau-colonne-tete { color: var(--bureau-succes-texte); }
 /* What lives, moving (Theo, 2026-10-24: « des indicateurs animés pour attirer l'attention »): an arc round the jewel at
    work, the « ! » that waits bouncing now and then, the step at work in stripes, the card that waits breathing amber,
    the agent at work writing its three dots. All still when the Mac asks for less motion. */
@@ -208,94 +547,95 @@
 .etat-rebond { animation: etat-rebond 2.4s ease-in-out infinite; will-change: transform; }
 @keyframes etat-rebond { 0%, 70%, 100% { transform: translateY(0); } 78% { transform: translateY(-2px); } 86% { transform: translateY(0); } 92% { transform: translateY(-1px); } }
 .bureau-etape[data-etat='actif'] { position: relative; overflow: hidden; }
-.bureau-etape[data-etat='actif']::before { content: ''; position: absolute; inset: 0 -12px 0 -12px; background: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.32) 0 4px, transparent 4px 8px); background-size: 11.3px 11.3px; animation: bureau-rayures 0.8s linear infinite; will-change: transform; }
+.bureau-etape[data-etat='actif']::before { content: ''; position: absolute; inset: 0 -12px 0 -12px; background: var(--bureau-etape-rayures); background-size: 11.3px 11.3px; animation: bureau-rayures 0.8s linear infinite; will-change: transform; }
 .bureau-etape[data-etat='attention'] { position: relative; }
-.bureau-etape[data-etat='attention']::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; background: rgb(255 255 255 / 0.18); box-shadow: 0 0 6px rgb(240 162 27 / 0.6); opacity: 0; animation: bureau-attente 2s ease-in-out infinite; will-change: opacity; pointer-events: none; }
+.bureau-etape[data-etat='attention']::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; background: var(--bureau-etape-reflet); box-shadow: var(--bureau-etape-lueur); opacity: 0; animation: bureau-attente 2s ease-in-out infinite; will-change: opacity; pointer-events: none; }
 @keyframes bureau-rayures { to { transform: translateX(11.3px); } }
 @keyframes bureau-attente { 50% { opacity: 1; } }
 .bureau-carte[data-ton='attention'] { position: relative; }
-.bureau-carte[data-ton='attention']::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; box-shadow: 0 4px 22px rgb(224 138 0 / 0.42), 0 0 0 3px rgb(240 162 27 / 0.18); opacity: 0; animation: bureau-respire 2.6s ease-in-out infinite; will-change: opacity; pointer-events: none; }
+.bureau-carte[data-ton='attention']::after { content: ''; position: absolute; inset: -2px; border-radius: inherit; box-shadow: var(--bureau-carte-attention-lueur); opacity: 0; animation: bureau-respire 2.6s ease-in-out infinite; will-change: opacity; pointer-events: none; }
 @keyframes bureau-respire { 50% { opacity: 1; } }
 .bureau-points::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: bureau-points 1.2s steps(4) infinite; }
 @keyframes bureau-points { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .etat-tourne, .etat-rebond, .bureau-etape::before, .bureau-etape::after, .bureau-carte::after, .bureau-points::after { animation: none !important; } }
-.bureau-groupe { color: #1f4f8f; background: linear-gradient(#f9fcff, #e9f2fb); border-bottom: 1px solid #d3e3f3; }
+.bureau-groupe { color: var(--bureau-encre-section); background: var(--bureau-groupe); border-bottom: 1px solid var(--bureau-groupe-bord); }
 .bureau-ctl {
-  border: 1px solid #a7bfd9;
-  border-radius: 3px;
-  background: linear-gradient(#ffffff, #dde9f6);
-  color: #4a6788;
+  border: 1px solid var(--bureau-ctl-bord);
+  border-radius: var(--bureau-r-controle);
+  background: var(--bureau-ctl);
+  color: var(--bureau-ctl-encre);
 }
-.bureau-ctl:hover { border-color: #6f9fd4; }
-.bureau-ctl-fermer { border-color: #b5402a; background: linear-gradient(#f2a28f, #d4472d); color: #fff; }
+.bureau-ctl:hover { border-color: var(--bureau-bord-survol); }
+.bureau-ctl-fermer { border-color: var(--bureau-bouton-danger-bord); background: var(--bureau-ctl-fermer); color: var(--bureau-sur-couleur); }
 
 /* ── The display picture: the mission's track in a glossy status frame ── */
 .bureau-dp {
   position: relative;
-  border-radius: 4px;
+  border-radius: var(--bureau-r-carte);
   padding: 3px;
-  background: linear-gradient(#bfe9b3, var(--bureau-disponible) 55%, #2a8f2a);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  background: var(--bureau-dp-disponible);
+  box-shadow: var(--bureau-dp-ombre);
 }
-.bureau-dp[data-statut='actif'] { background: linear-gradient(#a9cff6, var(--bureau-actif) 55%, #1d4f99); }
-.bureau-dp[data-statut='attention'] { background: linear-gradient(#ffe0a6, var(--bureau-attention) 55%, #b06a00); }
-.bureau-dp[data-statut='danger'] { background: linear-gradient(#f6b7ae, var(--bureau-danger) 55%, #a8251c); }
-.bureau-dp[data-statut='neutre'] { background: linear-gradient(#ffffff, #d8e3ee 55%, #a9bccf); }
-.bureau-dp[data-statut='termine'] { background: linear-gradient(#e4e9ee, var(--bureau-termine) 55%, #7c8894); }
-.bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)); pointer-events: none; }
+.bureau-dp[data-statut='actif'] { background: var(--bureau-dp-actif); }
+.bureau-dp[data-statut='attention'] { background: var(--bureau-dp-attention); }
+.bureau-dp[data-statut='danger'] { background: var(--bureau-brillant-danger); }
+.bureau-dp[data-statut='neutre'] { background: var(--bureau-dp-neutre); }
+.bureau-dp[data-statut='termine'] { background: var(--bureau-dp-termine); }
+.bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: var(--bureau-dp-reflet); pointer-events: none; }
 
 /* ── A box of XP's task pane, alone on the desktop: its head white to pale blue, its title in bold blue, the round
    chevron that folds it; its body pale blue (docs/design/references-xp.md) ── */
-.bureau-boite-xp { border-radius: 5px 5px 0 0; background: #d6dff7; box-shadow: 0 2px 6px rgb(0 0 40 / 0.35); font-family: var(--bureau-ui); }
-.bureau-boite-xp-tete { border-radius: 5px 5px 0 0; color: #215dc6; font-weight: 700; background: linear-gradient(90deg, #ffffff, #c6d3f7); }
-.bureau-boite-xp-tete:hover { color: #428eff; }
-.bureau-chevron { color: #215dc6; border: 1px solid #b4c4ec; background: radial-gradient(circle at 35% 30%, #ffffff, #dce5fb 70%, #c2d1f3); box-shadow: 0 1px 1px rgb(0 0 60 / 0.2); }
+.bureau-boite-xp { border-radius: var(--bureau-r-boite-xp); background: var(--bureau-boite); box-shadow: var(--bureau-boite-xp-ombre); font-family: var(--bureau-ui); }
+.bureau-boite-xp-tete { border-radius: var(--bureau-r-boite-xp); color: var(--bureau-encre-volet); font-weight: 700; background: var(--bureau-boite-tete); }
+.bureau-boite-xp-tete:hover { color: var(--bureau-encre-volet-survol); }
+.bureau-chevron { color: var(--bureau-encre-volet); border: 1px solid var(--bureau-chevron-bord); background: var(--bureau-chevron); box-shadow: var(--bureau-chevron-ombre); }
 /* ── The gadget ── */
 .bureau-gadget {
-  border-radius: 10px;
-  color: #fff;
-  background: linear-gradient(rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.04) 42%, rgb(0 0 0 / 0.18) 43%, rgb(0 0 0 / 0.32)), rgb(20 40 70 / 0.55);
-  border: 1px solid rgb(255 255 255 / 0.45);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.6);
+  border-radius: var(--bureau-r-gadget);
+  color: var(--bureau-sur-fond);
+  background: var(--bureau-gadget);
+  border: 1px solid var(--bureau-gadget-bord);
+  box-shadow: var(--bureau-gadget-ombre);
   backdrop-filter: blur(6px);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  text-shadow: var(--bureau-gadget-texte-ombre);
 }
-.bureau-progres { height: 6px; border-radius: 3px; overflow: hidden; background: rgb(0 0 0 / 0.35); box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.4); }
-.bureau-progres > i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(#a6e98f, #3fb53b 55%, #2c8f28); }
-.bureau-progres > i[data-attention] { background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
+.bureau-progres { height: 6px; border-radius: var(--bureau-r-controle); overflow: hidden; background: var(--bureau-progres); box-shadow: var(--bureau-progres-ombre); }
+.bureau-progres > i { display: block; height: 100%; border-radius: var(--bureau-r-controle); background: var(--bureau-brillant-succes); }
+.bureau-progres > i[data-attention] { background: var(--bureau-brillant-attention); }
 
 /* ── The top bar, under the Mac's buttons ── */
-.bureau-haut { background: linear-gradient(#f6f9fd, #d7e5f5); border-bottom: 1px solid #8fb0d6; box-shadow: 0 1px 0 rgb(255 255 255 / 0.5); }
+.bureau-haut { background: var(--bureau-haut); border-bottom: 1px solid var(--bureau-haut-bord); box-shadow: var(--bureau-haut-ombre); }
 
 /* ── The desktop's icons ── */
-.bureau-icone { color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); border: 1px dashed transparent; border-radius: 3px; }
-.bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: rgb(255 255 255 / 0.7); background: rgb(49 106 197 / 0.55); }
+.bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-controle); }
+.bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: var(--bureau-icone-selection-bord); background: var(--bureau-icone-selection); }
+/* The folder: drawn art, not chrome. */
 .bureau-dossier { position: relative; width: 48px; height: 40px; }
 .bureau-dossier::before { content: ''; position: absolute; left: 2px; top: 0; width: 20px; height: 8px; border-radius: 3px 3px 0 0; background: linear-gradient(#ffe08a, #f2bf3c); }
 .bureau-dossier::after { content: ''; position: absolute; inset: 5px 0 0 0; border-radius: 3px; background: linear-gradient(#ffe9a8, #f5c443 60%, #e2a721); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 2px 3px rgb(0 0 0 / 0.35); }
-.bureau-pastille { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); text-shadow: none; }
+.bureau-pastille { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */
-.bureau-taches { background: linear-gradient(#5a9df0 0%, #3d84e8 10%, #1d5bc6 90%, #174ea8); border-top: 1px solid #0e3e94; }
+.bureau-taches { background: var(--bureau-taches); border-top: 1px solid var(--bureau-taches-bord); }
 .bureau-demarrer {
-  border-radius: 0 12px 12px 0;
-  color: #fff;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.5);
-  background: linear-gradient(#7ad672, #5cc25a 40%, #2f8a2c);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 2px 0 4px rgb(0 0 0 / 0.3);
+  border-radius: var(--bureau-r-demarrer);
+  color: var(--bureau-sur-couleur);
+  text-shadow: var(--bureau-demarrer-texte-ombre);
+  background: var(--bureau-demarrer);
+  box-shadow: var(--bureau-demarrer-ombre);
 }
 .bureau-demarrer:hover { filter: brightness(1.08); }
-.bureau-tache { border: 1px solid #1a4fa8; border-radius: 3px; color: #fff; background: linear-gradient(#5f9ef2, #3a7de0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
-.bureau-tache[data-on] { background: linear-gradient(#1c4fae, #2a62c9); box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.4); }
-.bureau-tache[data-flash] { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; animation: bureau-flash 1s steps(1) 7; }
+.bureau-tache { border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-sur-couleur); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); }
+.bureau-tache[data-on] { background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
+.bureau-tache[data-flash] { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); animation: bureau-flash 1s steps(1) 7; }
 /* As XP's taskbar: the button flashes seven times, then stays lit until its window is brought up. */
-@keyframes bureau-flash { 0% { background: linear-gradient(#5f9ef2, #3a7de0); color: #fff; } 50% { background: linear-gradient(#ffd27a, #e08a00); color: #4a2a00; } }
-.bureau-zone { color: #fff; background: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); border-left: 1px solid #0e3e94; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.25); }
+@keyframes bureau-flash { 0% { background: var(--bureau-tache); color: var(--bureau-sur-couleur); } 50% { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); } }
+.bureau-zone { color: var(--bureau-sur-couleur); background: var(--bureau-zone); border-left: 1px solid var(--bureau-taches-bord); box-shadow: var(--bureau-zone-ombre); }
 /* Windows Media Player's mini mode in the taskbar: an etched rule on its left, small glossy buttons, a sunken screen. */
-.bureau-lecteur { color: #fff; box-shadow: inset 1px 0 0 #0e3e94, inset 2px 0 0 rgb(255 255 255 / 0.25); }
-.bureau-lecteur-bouton { border-radius: 3px; border: 1px solid #1d4f99; background: linear-gradient(#a9d0f7, #5f9de8 50%, #2f6fd6 51%, #4a86e0); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5); }
+.bureau-lecteur { color: var(--bureau-sur-couleur); box-shadow: var(--bureau-lecteur-ombre); }
+.bureau-lecteur-bouton { border-radius: var(--bureau-r-controle); border: 1px solid var(--bureau-bouton-principal-bord); background: var(--bureau-lecteur-bouton); box-shadow: var(--bureau-reflet-haut); }
 .bureau-lecteur-bouton:hover, .bureau-lecteur-ecran:hover { filter: brightness(1.12); }
-.bureau-lecteur-ecran { border-radius: 2px; color: #eaf4ff; background: #0f3f8f; box-shadow: inset 1px 1px 0 rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.2); }
+.bureau-lecteur-ecran { border-radius: var(--bureau-r-item); color: var(--bureau-lecteur-ecran-encre); background: var(--bureau-lecteur-ecran); box-shadow: var(--bureau-lecteur-ecran-ombre); }
 
 /* The wizz: the window shakes once. On `translate`, which adds to the transform react-rnd places it with. */
 @keyframes bureau-wizz {
@@ -308,43 +648,43 @@
 
 /* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
 .bureau-tokens[data-slot='context-menu-content'],
-.bureau-tokens[data-slot='dropdown-menu-content'] { border-color: #7f9db9; box-shadow: 2px 2px 6px rgb(0 0 0 / 0.3); }
+.bureau-tokens[data-slot='dropdown-menu-content'] { border-color: var(--bureau-bord-xp); box-shadow: var(--bureau-ombre-menu); }
 .bureau-tokens [data-slot='context-menu-item']:focus,
-.bureau-tokens [data-slot='dropdown-menu-item']:focus { background: #316ac5; color: #fff; }
+.bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-sur-couleur); }
 
 /* ── The setup assistant, as a program's setup of the era: the steps down a pale pane on the left, the page under a white
    band with its etched line, the buttons on the grey with an etched line above; the welcome and finish pages' picture ── */
-.bureau-installeur-volet { background: linear-gradient(#f7fafd, #e4edf7); border-right: 1px solid #c5d2de; }
+.bureau-installeur-volet { background: var(--bureau-installeur-volet); border-right: 1px solid var(--bureau-bord-gris-bleu); }
 .bureau-installeur-volet [data-etat='avenir'] { color: var(--bureau-encre-douce); }
 .bureau-installeur-volet [data-etat='actif'] { font-weight: 700; color: var(--bureau-encre); }
-.bureau-installeur-volet .fleche { display: inline-grid; width: 12px; place-items: center; font-size: 9px; color: #1e3287; }
-.bureau-installeur-volet .puce { width: 5px; height: 5px; margin: 0 3.5px; border-radius: 999px; background: #a9b8c6; }
-.bureau-installeur-tete { background: #fff; border-bottom: 1px solid #a0a0a0; box-shadow: 0 1px 0 #fff; }
-.bureau-installeur-pied { background: #f0f0f0; border-top: 1px solid #a0a0a0; box-shadow: inset 0 1px 0 #fff; }
-.bureau-installeur-image { background: radial-gradient(120% 60% at 30% 20%, rgb(255 255 255 / 0.35), transparent 60%), linear-gradient(165deg, #6fb0f0, #2a64b3 55%, #1b3f86); box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.2); }
-.bureau-liste { background: #fff; border: 1px solid #abadb3; box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.04); }
-.bureau-liste-ligne { border: 1px solid transparent; border-radius: 3px; }
-.bureau-liste-ligne:hover:not(:disabled) { border-color: #b8d6fb; background: linear-gradient(#fafbfd, #ebf3fd); }
+.bureau-installeur-volet .fleche { display: inline-grid; width: 12px; place-items: center; font-size: 9px; color: var(--bureau-encre-xp); }
+.bureau-installeur-volet .puce { width: 5px; height: 5px; margin: 0 3.5px; border-radius: 999px; background: var(--bureau-installeur-puce); }
+.bureau-installeur-tete { background: var(--bureau-fenetre); border-bottom: 1px solid var(--bureau-grave); box-shadow: 0 1px 0 var(--bureau-fenetre); }
+.bureau-installeur-pied { background: var(--bureau-gris); border-top: 1px solid var(--bureau-grave); box-shadow: inset 0 1px 0 var(--bureau-fenetre); }
+.bureau-installeur-image { background: var(--bureau-installeur-image); box-shadow: var(--bureau-installeur-image-ombre); }
+.bureau-liste { background: var(--bureau-fenetre); border: 1px solid var(--bureau-liste-bord); box-shadow: var(--bureau-liste-ombre); }
+.bureau-liste-ligne { border: 1px solid transparent; border-radius: var(--bureau-r-controle); }
+.bureau-liste-ligne:hover:not(:disabled) { border-color: var(--bureau-liste-survol-bord); background: var(--bureau-liste-survol); }
 /* XP's progress bar (docs/design/references-xp.md): green blocks in a white well; `data-defile`, three blocks run
    through it while no one can say how long. */
-.bureau-barre { position: relative; height: 15px; overflow: hidden; border: 1px solid #686868; border-radius: 3px; background: #fff; padding: 2px; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08); }
-.bureau-barre > [data-slot='progress-indicator'] { display: block; height: 100%; background: repeating-linear-gradient(90deg, transparent 0 7px, #fff 7px 9px), linear-gradient(#cdf6b4, #2fb52f 45%, #1f9a1f 55%, #5bd34a); transition: width 0.4s; }
+.bureau-barre { position: relative; height: 15px; overflow: hidden; border: 1px solid var(--bureau-barre-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-fenetre); padding: 2px; box-shadow: var(--bureau-barre-ombre); }
+.bureau-barre > [data-slot='progress-indicator'] { display: block; height: 100%; background: var(--bureau-barre-blocs); transition: width 0.4s; }
 .bureau-barre[data-defile] > [data-slot='progress-indicator'] { position: relative; width: 27px; animation: bureau-defile 2.4s linear infinite; }
 @keyframes bureau-defile { from { left: -30px; } to { left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .bureau-barre[data-defile] > [data-slot='progress-indicator'] { animation: none; } }
 
 /* XP's boot bar: a rounded groove, three blue blocks gliding through it, again and again (ChatThread's XpThinking). The
    blocks move by transform only: the compositor's alone. */
-.bureau-demarrage { position: relative; display: inline-block; width: 96px; height: 15px; overflow: hidden; border: 1px solid #8ea3bb; border-radius: 5px; background: linear-gradient(#f7f9fb, #dfe6ee); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14); }
-.bureau-demarrage > i { position: absolute; top: 3px; left: 0; width: 30px; height: 7px; background: repeating-linear-gradient(90deg, #3a7be6 0 8px, transparent 8px 11px), linear-gradient(transparent, transparent); will-change: transform; animation: bureau-demarre 1.7s linear infinite; }
-.bureau-demarrage > i::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(255 255 255 / 0.55) 0 8px, transparent 8px 11px); clip-path: inset(0 0 55% 0); }
+.bureau-demarrage { position: relative; display: inline-block; width: 96px; height: 15px; overflow: hidden; border: 1px solid var(--bureau-demarrage-bord); border-radius: 5px; background: var(--bureau-demarrage); box-shadow: var(--bureau-demarrage-ombre); }
+.bureau-demarrage > i { position: absolute; top: 3px; left: 0; width: 30px; height: 7px; background: var(--bureau-demarrage-blocs); will-change: transform; animation: bureau-demarre 1.7s linear infinite; }
+.bureau-demarrage > i::before { content: ''; position: absolute; inset: 0; background: var(--bureau-demarrage-reflet); clip-path: inset(0 0 55% 0); }
 @keyframes bureau-demarre { from { transform: translateX(-32px); } to { transform: translateX(98px); } }
 @media (prefers-reduced-motion: reduce) { .bureau-demarrage > i { animation: none; transform: translateX(33px); } }
 
 /* The words of a message card (ChatThread's Step): titles in XP's blue, air between paragraphs, round blue bullets. */
-.bureau-lettre .prose :where(h1, h2, h3, h4) { color: #1e3287; }
+.bureau-lettre .prose :where(h1, h2, h3, h4) { color: var(--bureau-encre-xp); }
 .bureau-lettre .prose :where(p) { margin-block: 0.7em; }
 .bureau-lettre .prose > :first-child { margin-top: 0; }
 .bureau-lettre .prose > :last-child { margin-bottom: 0; }
-.bureau-lettre .prose :where(ul > li)::marker { color: #3d6fc4; }
-.bureau-lettre .prose :where(strong) { color: #13202d; }
+.bureau-lettre .prose :where(ul > li)::marker { color: var(--bureau-puce); }
+.bureau-lettre .prose :where(strong) { color: var(--bureau-encre-forte); }
