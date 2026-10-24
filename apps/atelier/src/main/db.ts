@@ -10,6 +10,7 @@ import type {
   RunRow,
 } from '../shared/entities.js'
 import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
+import { shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
@@ -1206,6 +1207,13 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
     name: 'a PR keeps its checks',
     run: (d) => addColumn(d, 'pull_request', 'checks', "text not null default '[]'"),
   },
+  {
+    // A shipment's links, typed (2026-10-24): the PR it merges, the CI run, the deployment or build, the release
+    // page… each with its kind and label, as the release agent declares them (shared/shipmentLinks.mjs). The old
+    // untyped `link` stays and reads back as one link of kind `other`.
+    name: 'a shipment has typed links',
+    run: (d) => addColumn(d, 'release_shipment', 'links', "text not null default '[]'"),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1492,9 +1500,13 @@ export function releasesOfMission(mission: string): { tickets: string[]; stages:
       `select distinct s.* from release_shipment s join release_shipment_ticket st on st.shipment = s.id join ticket t on t.id = st.ticket
        where t.mission = ? order by s.started_at`,
     )
-    .all(mission) as unknown as ReleaseShipment[]
+    .all(mission) as unknown as (Omit<ReleaseShipment, 'links'> & { links: string; link: string })[]
   const carried = d.prepare('select ticket from release_shipment_ticket where shipment = ? order by ticket')
-  const shipments = rows.map((s) => ({ ...s, tickets: (carried.all(s.id) as { ticket: string }[]).map((x) => x.ticket) }))
+  const shipments = rows.map(({ link, links, ...s }) => ({
+    ...s,
+    links: shipmentLinksOf({ links, link }),
+    tickets: (carried.all(s.id) as { ticket: string }[]).map((x) => x.ticket),
+  }))
   return { tickets, stages, shipments }
 }
 

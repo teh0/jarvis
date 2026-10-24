@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { migrate } from '../main/db.js'
+import { SHIPMENT_LINK_KINDS } from '../shared/shipmentLinks.mjs'
 
 /**
  * What reached where, as a mission's release agent declares it: the project's tracks from `.jarvis/release.md`
@@ -141,5 +142,53 @@ describe('mission_read: what reached where', () => {
     expect(text).toContain('- App iOS: TestFlight (testflight) → App Store (store, external)')
     expect(text).toMatch(/- BAS-1: API: reached Prod, 100 %/)
     expect(text).toMatch(/- BAS-2: API: reached Préprod \(abc123\); App iOS: nothing reached yet, waiting_external at App Store \(shipment \S+\)/)
+  })
+})
+
+describe("release_record: a shipment's links, typed", () => {
+  const pr = { kind: 'pr', label: 'PR #12', url: 'https://github.com/b/basta/pull/12' }
+  const ci = { kind: 'ci', label: 'Run CI #482', url: 'https://github.com/b/basta/actions/runs/482' }
+  const deploy = { kind: 'deploy', label: 'ArgoCD staging', url: 'https://argocd.example.com/applications/api-staging' }
+  const links = (id: string): unknown => JSON.parse(String(shipment(id).links))
+
+  it('offers the closed kinds the screen knows, and calls the old link deprecated', async () => {
+    const tool = (await client.listTools()).tools.find((x) => x.name === 'release_record')!
+    const props = tool.inputSchema.properties as Record<string, { items?: { properties: { kind: { enum: string[] } } }; description?: string }>
+    expect(props.links.items!.properties.kind.enum).toEqual([...SHIPMENT_LINK_KINDS])
+    expect(props.link.description).toMatch(/deprecated/)
+  })
+
+  it('records the links declared, then adds to them as the shipment moves', async () => {
+    const r = await callTool('release_record', { part: 'API', stage: 'staging', tickets: ['BAS-2'], state: 'running', links: [pr, ci] })
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('Links: PR #12 (pr), Run CI #482 (ci).')
+    const id = idOf(r.text)
+    expect(links(id)).toEqual([pr, ci])
+    expect((await callTool('release_record', { id, state: 'done', proof: 'curl /health → 200', links: [deploy] })).isError).toBe(false)
+    expect(links(id)).toEqual([pr, ci, deploy])
+    expect((await callTool('release_record', { id, state: 'done' })).isError).toBe(false)
+    expect(links(id)).toEqual([pr, ci, deploy])
+  })
+
+  it('refuses a link out of the rule, and writes nothing', async () => {
+    const bad = [
+      [{ ...pr, kind: 'other' }],
+      [{ ...pr, url: 'http://github.com/b/basta/pull/12' }],
+      [{ ...pr, label: '' }],
+      [{ ...pr, label: 'x'.repeat(41) }],
+      Array.from({ length: 7 }, (_, i) => ({ ...ci, url: `https://ci.example.com/${i}` })),
+    ]
+    for (const l of bad) {
+      const r = await callTool('release_record', { part: 'API', stage: 'staging', tickets: ['BAS-2'], state: 'running', links: l })
+      expect(r.isError).toBe(true)
+      expect(r.text).toMatch(/^Refused/)
+    }
+  })
+
+  it('still takes the old link, and says to give links instead', async () => {
+    const r = await callTool('release_record', { part: 'API', stage: 'staging', tickets: ['BAS-2'], state: 'running', link: 'https://deploy.example.com/1' })
+    expect(r.isError).toBe(false)
+    expect(r.text).toContain('link is deprecated')
+    expect(shipment(idOf(r.text))).toMatchObject({ link: 'https://deploy.example.com/1', links: '[]' })
   })
 })

@@ -13,6 +13,8 @@ import { StateLabel, type StateName } from '@/components/design/state'
 import type { Ctx } from './MissionDashboard'
 import { Og, type OgName } from '@/components/bureau/og'
 import { checkToSee, type TicketPr } from '../../shared/pr'
+import type { ShipmentLink } from '../../shared/shipmentLinks.mjs'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PaneEmpty } from './MissionDashboard'
 
 /**
@@ -145,6 +147,8 @@ const FORK = 56
 const H_TICKET = 96
 const H_PART = 22
 const H_STAGE = 78
+/** A stage card one row taller when some stage of the board has links to show. */
+const H_STAGE_LINKS = 100
 
 /** A curve down from one card's bottom to another's top. */
 const down = (x1: number, y1: number, x2: number, y2: number): string => {
@@ -198,7 +202,15 @@ function Path({
   })
   const top = Math.ceil(tickets.length / perRow) * (H_TICKET + GAP) - GAP + FORK
   const colX = (j: number): number => (W - partsW) / 2 + j * (CARD_W + COL_GAP)
-  const stageY = (k: number): number => top + H_PART + k * (H_STAGE + STEP)
+  // The latest shipment at each stage: its time, its proof, its links.
+  const lastAt = (part: string, key: string): ShipmentWithTickets | undefined =>
+    tickets
+      .map((x) => cellOf(x.id, part, key)?.shipment)
+      .map((id) => (id ? shipment(id) : undefined))
+      .filter((y): y is ShipmentWithTickets => !!y)
+      .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+  const hStage = parts.some((p) => p.stages.some((st) => (lastAt(p.part, st.key)?.links.length ?? 0) > 0)) ? H_STAGE_LINKS : H_STAGE
+  const stageY = (k: number): number => top + H_PART + k * (hStage + STEP)
   const H = Math.max(0, ...parts.map((p) => stageY(p.stages.length) - STEP))
   const mid = CARD_W / 2
 
@@ -241,7 +253,7 @@ function Path({
             {parts.flatMap((p, j) =>
               p.stages.slice(1).map((st, k) =>
                 edge(
-                  `M${colX(j) + mid} ${stageY(k) + H_STAGE} L${colX(j) + mid} ${stageY(k + 1)}`,
+                  `M${colX(j) + mid} ${stageY(k) + hStage} L${colX(j) + mid} ${stageY(k + 1)}`,
                   edgeOf(mostUrgent(tickets.map((x) => cellOf(x.id, p.part, st.key)?.state ?? 'todo'))),
                   `${p.part}:${st.key}`,
                 ),
@@ -303,16 +315,12 @@ function Path({
                   const now = mostUrgent(here.filter((h) => h.standing).map((h) => h.c!.state))
                   const s: ReleaseCellState = here.length === 0 ? 'todo' : now === 'todo' ? 'done' : now
                   const { state, word } = stateOf(s)
-                  // The latest shipment here: its time, its proof.
-                  const last = here
-                    .map((h) => (h.c?.shipment ? shipment(h.c.shipment) : undefined))
-                    .filter((y): y is ShipmentWithTickets => !!y)
-                    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0]
+                  const last = lastAt(part, st.key)
                   const rollout = here.find((h) => h.standing && h.c?.rollout != null && h.c.rollout < 100)?.c?.rollout
                   return (
                     <div
                       key={st.key}
-                      title={last ? [last.ref, last.proof, last.link].filter(Boolean).join(' · ') : undefined}
+                      title={last ? [last.ref, last.proof].filter(Boolean).join(' · ') : undefined}
                       className={cn(
                         'absolute flex flex-col justify-center gap-1 overflow-hidden border bg-surface-panneau px-3 py-2 shadow-sm',
                         s === 'waiting_person' && 'border-etat-attention/70 bg-etat-attention-fond ring-2 ring-etat-attention/25',
@@ -320,7 +328,7 @@ function Path({
                         s === 'running' && 'border-etat-actif/60',
                         s === 'todo' && 'border-dashed bg-surface-panneau/60 opacity-60 shadow-none',
                       )}
-                      style={{ left: colX(j), top: stageY(k), width: CARD_W, height: H_STAGE }}
+                      style={{ left: colX(j), top: stageY(k), width: CARD_W, height: hStage }}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 flex-1 truncate text-ui font-medium">{st.label}</span>
@@ -337,11 +345,9 @@ function Path({
                           </span>
                         ))}
                       </span>
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="min-w-0 flex-1 truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
-                        {/* What the release agent linked to (the deploy, the build, the release page): one click away. */}
-                        {last?.link && <LinkButton icon="globe" label={t('mission.releases.see')} title={last.link} onClick={() => openUrl(last.link)} />}
-                      </span>
+                      <span className="truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                      {/* What the release agent declared about it (the PR, the CI run, the deployment, the build…): one click away. */}
+                      {last && last.links.length > 0 && <Links links={last.links} openUrl={openUrl} />}
                       {s === 'running' && (
                         <span className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden bg-etat-actif/15">
                           <span className="phase-en-cours absolute inset-y-0 left-0 w-1/3 bg-etat-actif" />
@@ -360,12 +366,60 @@ function Path({
 }
 
 /** A small toolbar button of the era, for a link of the drawing. */
-function LinkButton({ icon, label, title, onClick }: { icon: OgName; label: string; title: string; onClick: () => void }): React.JSX.Element {
+function LinkButton({ icon, label, title, onClick, shrink = false }: { icon: OgName; label: string; title: string; onClick: () => void; shrink?: boolean }): React.JSX.Element {
   return (
-    <button type="button" title={title} onClick={onClick} className="bureau-outil flex h-5 shrink-0 items-center gap-1 px-1.5 text-[11px] text-[var(--bureau-lien)]">
-      <Og name={icon} size={12} />
-      {label}
+    <button
+      type="button"
+      title={title}
+      onClick={onClick}
+      className={cn('bureau-outil flex h-5 items-center gap-1 px-1.5 text-[11px] text-[var(--bureau-lien)]', shrink ? 'min-w-0' : 'shrink-0')}
+    >
+      <Og name={icon} size={12} className="shrink-0" />
+      <span className="truncate">{label}</span>
     </button>
+  )
+}
+
+/** A link's icon, by the kind the release agent declared; an old untyped link, the globe. */
+const LINK_ICON: Record<ShipmentLink['kind'], OgName> = {
+  pr: 'application-export',
+  ci: 'traffic-light',
+  deploy: 'rocket',
+  build: 'hammer-screwdriver',
+  release: 'flag-green',
+  monitor: 'chart',
+  other: 'globe',
+}
+
+/**
+ * A shipment's links on one line of a stage card: two at most, the rest behind « +n », which lists them all.
+ * Each says its declared label; its address shows on hover.
+ */
+function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: string) => void }): React.JSX.Element {
+  const shown = links.length > 2 ? links.slice(0, 2) : links
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      {shown.map((l) => (
+        <LinkButton key={l.url} icon={LINK_ICON[l.kind]} label={l.label} title={l.url} onClick={() => openUrl(l.url)} shrink />
+      ))}
+      {links.length > shown.length && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button type="button" title={t('mission.releases.allLinks')} className="bureau-outil flex h-5 shrink-0 items-center px-1.5 text-[11px] text-[var(--bureau-lien)]">
+              +{links.length - shown.length}
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" className="max-w-72">
+            {links.map((l) => (
+              <DropdownMenuItem key={l.url} title={l.url} onSelect={() => openUrl(l.url)}>
+                <Og name={LINK_ICON[l.kind]} size={14} />
+                <span className="truncate">{l.label}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </span>
   )
 }
 
@@ -391,16 +445,15 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
         </span>
         <span className="text-[11px] break-words text-[var(--bureau-encre-pale)]">
           {[s.ref, s.proof].filter(Boolean).join(' · ')}
-          {s.link && (
-            <>
-              {(s.ref || s.proof) && ' · '}
-              <button type="button" onClick={() => ctx.openInside(s.link)} className="text-[var(--bureau-lien)] hover:underline">
-                {s.link.replace(/^https?:\/\//, '')}
-              </button>
-            </>
-          )}
           {s.retries && ` · ${t('mission.releases.retry')}`}
         </span>
+        {s.links.length > 0 && (
+          <span className="flex flex-wrap items-center gap-1 pt-0.5">
+            {s.links.map((l) => (
+              <LinkButton key={l.url} icon={LINK_ICON[l.kind]} label={l.label} title={l.url} onClick={() => ctx.openInside(l.url)} />
+            ))}
+          </span>
+        )}
       </span>
       <StateLabel state={state} label={word} muted />
     </div>

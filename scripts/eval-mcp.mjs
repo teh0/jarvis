@@ -12,6 +12,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { checkShipmentLinks } from '../apps/atelier/src/shared/shipmentLinks.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CWD = process.argv[2]
@@ -93,7 +94,7 @@ function seeded() {
         if (!x) continue
         const same = r.shipments.find((y) => (open ? y.id === x.id : y.part === x.part && y.stage === x.stage && y.state === 'done'))
         if (same) same.tickets.push(ticket[1])
-        else r.shipments.push({ ...x, tickets: [ticket[1]], rollout: null, proof: x.state === 'done' ? '(earlier)' : '', link: '', retries: '' })
+        else r.shipments.push({ ...x, tickets: [ticket[1]], rollout: null, proof: x.state === 'done' ? '(earlier)' : '', link: '', links: [], retries: '' })
       }
     }
   }
@@ -103,8 +104,9 @@ function saveReleases(r) {
   writeFileSync(at('.eval/releases.json'), JSON.stringify(r, null, 2))
   const parts = [...new Set(r.stages.map((x) => x.part))]
   const tracks = parts.map((p) => `- ${p}: ${r.stages.filter((x) => x.part === p && !x.retired).map((x) => `${x.label} (${[x.key, x.gate, x.irreversible && 'irreversible'].filter(Boolean).join(', ')})`).join(' → ')}`)
-  const rows = r.shipments.map((x) => `| ${x.id} | ${x.part} | ${x.stage} | ${x.tickets.join(', ')} | ${x.state} | ${x.ref ?? ''} | ${x.rollout ?? ''} | ${x.proof ?? ''} | ${x.link ?? ''} | ${x.retries ?? ''} |`)
-  writeFileSync(at('RELEASES.md'), ['# Releases', '', '## Tracks', ...(tracks.length ? tracks : ['(none declared)']), '', '## Shipments', '', '| id | part | stage | tickets | state | ref | rollout | proof | link | retries |', '|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n'))
+  const linksOf = (x) => (x.links ?? []).map((l) => `${l.kind}: [${l.label}](${l.url})`).join('<br>')
+  const rows = r.shipments.map((x) => `| ${x.id} | ${x.part} | ${x.stage} | ${x.tickets.join(', ')} | ${x.state} | ${x.ref ?? ''} | ${x.rollout ?? ''} | ${x.proof ?? ''} | ${linksOf(x)} | ${x.link ?? ''} | ${x.retries ?? ''} |`)
+  writeFileSync(at('RELEASES.md'), ['# Releases', '', '## Tracks', ...(tracks.length ? tracks : ['(none declared)']), '', '## Shipments', '', '| id | part | stage | tickets | state | ref | rollout | proof | links | link (deprecated) | retries |', '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n'))
 }
 
 /** release_stages, as the real tool: each part passed replaced whole, a stage no longer listed kept retired. */
@@ -162,11 +164,17 @@ function recordShipment(a) {
   if (a.retries !== undefined && !r.shipments.some((x) => x.id === String(a.retries))) return `Unknown shipment to retry: ${a.retries}.`
   const rollout = a.rollout !== undefined ? Math.round(Number(a.rollout)) : (old?.rollout ?? null)
   if (rollout !== null && !(rollout >= 0 && rollout <= 100)) return 'Refused: rollout is a percent, 0 to 100.'
+  const checked = a.links !== undefined ? checkShipmentLinks(a.links, old?.links ?? []) : { links: old?.links ?? [] }
+  if (checked.error) return checked.error
   const field = (k) => (a[k] !== undefined ? String(a[k]).trim() : (old?.[k] ?? ''))
-  const x = { id: old?.id ?? `sh${Math.max(0, ...r.shipments.map((y) => Number(/^sh(\d+)$/.exec(y.id)?.[1] ?? 0))) + 1}`, part, stage, tickets, state: a.state, ref: field('ref'), rollout, proof, link: field('link'), retries: a.retries !== undefined ? String(a.retries) : (old?.retries ?? '') }
+  const x = { id: old?.id ?? `sh${Math.max(0, ...r.shipments.map((y) => Number(/^sh(\d+)$/.exec(y.id)?.[1] ?? 0))) + 1}`, part, stage, tickets, state: a.state, ref: field('ref'), rollout, proof, links: checked.links, link: field('link'), retries: a.retries !== undefined ? String(a.retries) : (old?.retries ?? '') }
   r.shipments = old ? r.shipments.map((y) => (y.id === x.id ? x : y)) : [...r.shipments, x]
   saveReleases(r)
-  return `Shipment ${x.id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${tickets.join(', ')}.`
+  return (
+    `Shipment ${x.id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${tickets.join(', ')}.` +
+    (checked.links.length ? ` Links: ${checked.links.map((l) => `${l.label} (${l.kind})`).join(', ')}.` : '') +
+    (a.link !== undefined ? ' link is deprecated and shows untyped: give links, each with its kind.' : '')
+  )
 }
 
 /** A plan's file: a mission's ticket's (« LAR-2 » → PLAN-2.md), else the ticket session's. */

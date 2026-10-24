@@ -5,6 +5,7 @@
  *
  * mcp/server.mjs reads the same thing for mission_read (releaseCells there): it can't import this file.
  */
+import type { ShipmentLink } from './shipmentLinks.mjs'
 
 /** Who lets a stage go: nobody (it follows), the person (a yes through the brain), the outside (a store review). */
 export type ReleaseGate = 'auto' | 'person' | 'external'
@@ -42,7 +43,8 @@ export type ReleaseShipment = {
   rollout: number | null
   /** one line: what shows it got there */
   proof: string
-  link: string
+  /** what a person would open about it, as declared — an old shipment's untyped link as kind `other` */
+  links: ShipmentLink[]
   /** the shipment it redoes, after a failure */
   retries: string | null
   /** the mission brain's session */

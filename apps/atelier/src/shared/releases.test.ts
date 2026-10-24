@@ -11,7 +11,7 @@ const ship = (part: string, stageKey: string, state: ShipmentState, tickets: str
   clock += 1
   const at = `2026-10-22T10:00:${String(clock).padStart(2, '0')}Z`
   return {
-    id: `s${clock}`, project: '/p', part, stage: stageKey, state, ref: '', rollout: null, proof: '', link: '', retries: null,
+    id: `s${clock}`, project: '/p', part, stage: stageKey, state, ref: '', rollout: null, proof: '', links: [], retries: null,
     session: 'brain', run: null, started_at: at, updated_at: at, ended_at: null, tickets, ...more,
   }
 }

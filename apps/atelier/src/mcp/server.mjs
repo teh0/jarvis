@@ -8,7 +8,8 @@
  *
  * It runs in a separate node process, launched by the session through its
  * .mcp.json. Hence no dependency on the atelier: it only shares the SQLite
- * database.
+ * database, and the few rules of shared/ written in plain JavaScript for it
+ * (shared/*.mjs).
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -20,6 +21,8 @@ import { DatabaseSync } from 'node:sqlite'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync } from 'node:fs'
 import { join, dirname } from 'node:path'
+// The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
+import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -588,7 +591,7 @@ const TOOLS = [
   {
     name: 'release_record',
     description:
-      "Record a shipment — one action moving a part's changes to a stage — as it happens: open it (no id; the id comes back), then update it by id until it ends. The person sees what reached where from these alone. Only declared stages (release_stages). A stage behind the person opens as waiting_person; it moves on once the brain sends you back with their yes. done needs its proof.",
+      "Record a shipment — one action moving a part's changes to a stage — as it happens: open it (no id; the id comes back), then update it by id until it ends. The person sees what reached where from these alone. Only declared stages (release_stages). A stage behind the person opens as waiting_person; it moves on once the brain sends you back with their yes. done needs its proof. Give its links as you get them: the screen shows each one as a button.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -600,7 +603,28 @@ const TOOLS = [
         ref: { type: 'string', description: 'the commit, tag or build shipped' },
         rollout: { type: 'number', description: 'the share of users reached, in percent' },
         proof: { type: 'string', description: 'one line showing it got there: the check you ran and what it said' },
-        link: { type: 'string', description: 'the deploy, the build, the release page' },
+        links: {
+          type: 'array',
+          maxItems: 6,
+          description:
+            "What the person would open about this shipment — the PR it merges, the CI run that checks it, the deployment or build it produced, the release page — each exactly as a tool gave it to you (gh, the deploy's or the build's output), never an address you built. Added to the links already recorded on it (the same url replaces its kind and label); 6 at most.",
+          items: {
+            type: 'object',
+            properties: {
+              kind: {
+                type: 'string',
+                enum: ['pr', 'ci', 'deploy', 'build', 'release', 'monitor'],
+                description:
+                  'pr: a pull request; ci: a CI run or checks page; deploy: a deployment (an ArgoCD app, a Vercel deployment, a Cloud Run revision); build: a build or artifact (a TestFlight build, a Play Console release, a Docker image); release: a release page or tag; monitor: a dashboard, logs or a status page',
+              },
+              label: { type: 'string', maxLength: 40, description: 'a few words in the person\'s language: "ArgoCD staging", "Run CI #482"' },
+              url: { type: 'string', description: 'absolute, https' },
+            },
+            required: ['kind', 'label', 'url'],
+            additionalProperties: false,
+          },
+        },
+        link: { type: 'string', description: 'deprecated, untyped: give links instead' },
         retries: { type: 'string', description: 'the id of the failed shipment this one redoes' },
       },
       required: ['state'],
@@ -1147,6 +1171,10 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult(`Unknown shipment to retry: ${a.retries}.`, true)
       const rollout = a.rollout !== undefined ? Math.round(Number(a.rollout)) : (old?.rollout ?? null)
       if (rollout !== null && !(rollout >= 0 && rollout <= 100)) return textResult('Refused: rollout is a percent, 0 to 100.', true)
+      const kept = shipmentLinksOf({ links: old?.links })
+      const checked = a.links !== undefined ? checkShipmentLinks(a.links, kept) : { links: kept }
+      if (checked.error) return textResult(checked.error, true)
+      const links = JSON.stringify(checked.links)
       const at = now()
       const id = old?.id ?? `sh${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
       const endedAt = ENDED.includes(a.state) ? (old && old.state === a.state ? old.ended_at : at) : null
@@ -1155,13 +1183,13 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       db.exec('begin')
       try {
         if (old)
-          db.prepare('update release_shipment set state = ?, ref = ?, rollout = ?, proof = ?, link = ?, retries = ?, run = ?, updated_at = ?, ended_at = ? where id = ?').run(
-            a.state, field('ref'), rollout, proof, field('link'), a.retries !== undefined ? String(a.retries) : old.retries, run, at, endedAt, id,
+          db.prepare('update release_shipment set state = ?, ref = ?, rollout = ?, proof = ?, link = ?, links = ?, retries = ?, run = ?, updated_at = ?, ended_at = ? where id = ?').run(
+            a.state, field('ref'), rollout, proof, field('link'), links, a.retries !== undefined ? String(a.retries) : old.retries, run, at, endedAt, id,
           )
         else
           db.prepare(
-            'insert into release_shipment (id, project, part, stage, state, ref, rollout, proof, link, retries, session, run, started_at, updated_at, ended_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          ).run(id, PROJECT, part, stage, a.state, field('ref'), rollout, proof, field('link'), a.retries !== undefined ? String(a.retries) : null, SESSION, run, at, at, endedAt)
+            'insert into release_shipment (id, project, part, stage, state, ref, rollout, proof, link, links, retries, session, run, started_at, updated_at, ended_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          ).run(id, PROJECT, part, stage, a.state, field('ref'), rollout, proof, field('link'), links, a.retries !== undefined ? String(a.retries) : null, SESSION, run, at, at, endedAt)
         if (tickets) {
           db.prepare('delete from release_shipment_ticket where shipment = ?').run(id)
           for (const t of tickets) db.prepare('insert into release_shipment_ticket (shipment, ticket) values (?, ?)').run(id, t.id)
@@ -1172,7 +1200,11 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         return textResult(`The shipment couldn't be written: ${String(e?.message ?? e)}`, true)
       }
       const carried = db.prepare('select t.* from release_shipment_ticket st join ticket t on t.id = st.ticket where st.shipment = ? order by t.number').all(id).map(displayIdOf)
-      return textResult(`Shipment ${id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${carried.join(', ')}.`)
+      return textResult(
+        `Shipment ${id}: ${part} → ${st.label}, ${a.state}${rollout !== null ? ` at ${rollout} %` : ''}, carrying ${carried.join(', ')}.` +
+          (checked.links.length ? ` Links: ${checked.links.map((l) => `${l.label} (${l.kind})`).join(', ')}.` : '') +
+          (a.link !== undefined ? ' link is deprecated and shows untyped: give links, each with its kind.' : ''),
+      )
     }
 
     case 'mission_ticket': {
