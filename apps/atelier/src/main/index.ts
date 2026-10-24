@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process'
 import { spotifyCommand, spotifyInstalled, spotifyOpen, spotifyState } from './spotify.js'
-import type { CreatureLife } from '../shared/creature.js'
 import { app, shell, BrowserWindow, dialog, ipcMain, protocol, Notification } from 'electron'
 import { join, extname, basename, dirname } from 'node:path'
 import { readFileSync, writeFileSync, existsSync, readdirSync, rmSync, statSync, appendFileSync } from 'node:fs'
@@ -16,7 +15,7 @@ import {
   localTicket,
   figmaFiles, addFigmaFile, removeFigmaFile, setPrState,
   sessionFor,
-  recordDiscussion, discussionsAll, forgetDiscussion, markVerdictHandled, pendingScreenRequests, answerRequest,
+  recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests, answerRequest,
   takePendingSecrets,
 } from './db.js'
 import type { Ask, TicketRow } from '../shared/entities.js'
@@ -124,7 +123,7 @@ const worktreesRoot = (): string => {
   return raw.startsWith('~') ? join(homedir(), raw.slice(1)) : raw
 }
 import {
-  read, DEFAULT_ROOT, scopes, slugOf, pickedFolder, initRepo,
+  read, DEFAULT_ROOT, scopes, slugOf,
 } from './projects.js'
 import { subProjectsRole } from '../shared/setup.js'
 import type { DiffRange, Project, Scope } from '../shared/types.js'
@@ -132,7 +131,6 @@ import * as projectIcons from './projectIcon.js'
 import { editors, reveal, openWith, openAtLine, copy } from './opener.js'
 import { ghState, repoLinks, loginWithToken, SCOPES } from './github.js'
 import * as draft from './draft.js'
-import * as terminal from './terminal.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
@@ -195,29 +193,20 @@ const toAllWindows: Sender = (channel, ...args) => {
 /** A session folder's questions that are waiting for the person (main/draft.ts). */
 const pendingAsksOf = (folder: string): Ask[] => draft.pendingAsks(folder)
 
-/**
- * A Jarvis session runs in a terminal or in the chat (main/chat.ts): these answer for both, so
- * whoever talks to a session doesn't need to know where it runs.
- */
+/** A Jarvis session runs in the chat (main/chat.ts). */
 const sessions = {
-  alive: (): string[] => [...terminal.alive(), ...chat.keys()],
+  alive: (): string[] => chat.keys(),
   send: (key: string, text: string): void => {
     if (chat.isOpen(key)) chat.send(key, text)
-    else terminal.send(key, text)
   },
-  close: (key: string): void => {
-    terminal.close(key)
-    chat.close(key)
-  },
+  close: (key: string): void => chat.close(key),
   /** Its process runs: a chat is open as soon as its screen is, but runs from its first message. */
-  running: (key: string): boolean => terminal.alive().includes(key) || chat.isRunning(key),
+  running: (key: string): boolean => chat.isRunning(key),
 }
 
 /** The model and effort of each session Jarvis launches (Réglages › Agents). */
 const sessionAgents = (): SessionAgents => sessionAgentsOf(setting('sessionAgents', ''))
 
-/** Sessions the person moved to the terminal: they stay there until they come back to the chat. */
-const inTerminal = new Set<string>()
 
 
 
@@ -314,7 +303,7 @@ function createWindow(): void {
 // A single instance, and that's structural: they all share the same data
 // folder, hence the same SQLite database and the same drafts. Two ateliers open
 // means two screens contradicting each other about a ticket's state, and a
-// terminal alive in one that you look for in the other. A second launch hands
+// session alive in one that you look for in the other. A second launch hands
 // over to the one already running.
 // A debugging port, only when asked (`ATELIER_CDP`): scripts/capture screenshots
 // the atelier and clicks in it — the dev one, or a Jarvis.app being checked.
@@ -429,13 +418,6 @@ app.whenReady().then(() => {
       .filter((p) => p !== null),
   )
 
-  // « Ajouter un projet » declares the folder; its setup session opens next.
-  ipcMain.handle('projects:add', (_e, path: string) => {
-    const slug = slugOf(path)
-    declareProject(path, slug, basename(path))
-    return projectOf(path, slug)
-  })
-
   // ── The tunnel: bringing a project in, its repositories first (Theo, 2026-10-15) ──
   // Local first: the repos on this Mac, under the roots and beside the projects already here.
   let reposCache: { at: number; list: LocalRepo[] } | null = null
@@ -482,20 +464,6 @@ app.whenReady().then(() => {
     setProjectRepos(primary, secondaries)
     reposCache = null
     return projectOf(primary, slug)
-  })
-
-  // ── The folder of a project to add ──────────────────────────────────────
-  ipcMain.handle('setup:pickFolder', async (e) => {
-    const win = BrowserWindow.fromWebContents(e.sender)
-    const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[] }
-    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-    if (r.canceled || !r.filePaths[0]) return null
-    const path = r.filePaths[0]
-    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
-  })
-  ipcMain.handle('setup:initGit', (_e, path: string) => {
-    initRepo(path)
-    return pickedFolder(path, declaredProjects().some((d) => d.path === path))
   })
 
   ipcMain.handle('projects:remove', (_e, path: string) => {
@@ -605,7 +573,6 @@ app.whenReady().then(() => {
 
 
   // ── A repo's state, to check what the agent claims ───────────────────────
-  ipcMain.handle('repo:branch', (_e, cwd: string) => repo.branchStats(cwd))
   ipcMain.handle('repo:branchDiff', (_e, cwd: string, range?: DiffRange, local?: boolean) => repo.branchDiff(cwd, range, local === true))
   ipcMain.handle('repo:fileDiff', (_e, cwd: string, filePath: string, from: 'branche' | 'travail', range?: DiffRange, whole?: boolean, local?: boolean) =>
     repo.fileDiff(cwd, filePath, from, range, whole === true, local === true),
@@ -633,8 +600,8 @@ app.whenReady().then(() => {
     return Object.fromEntries(names.map((n) => [n, !!own[n] || !!process.env[n]]))
   })
 
-  // ── The real terminal, with the full TUI ─────────────────────────────────
-  /** What a Jarvis session is given, whether it runs in a terminal or in the chat. */
+  // ── A Jarvis session ─────────────────────────────────────────────────────
+  /** What a Jarvis session is given. */
   type JarvisLaunch = {
     job: JarvisJob
     /** its own folder: drafts, questions, MCP file */
@@ -691,46 +658,6 @@ app.whenReady().then(() => {
     }
   }
 
-  /** Launch Jarvis in a terminal. */
-  const launchJarvis = (
-    key: string,
-    d: JarvisLaunch & { cols?: number; rows?: number; onData: (text: string) => void; onExit: (code: number) => void },
-  ): void => {
-    const s = jarvisSpec(d)
-    terminal.open(
-      key,
-      {
-        cwd: s.cwd,
-        command: 'claude',
-        args: [
-          // The id is imposed, not guessed: it opens `claude --resume` and names the transcript on disk.
-          ...(s.resuming ? ['--resume', s.session] : ['--session-id', s.session]),
-          // The role goes through the system prompt: it takes effect without showing as a message.
-          '--append-system-prompt', s.role,
-          '--allowedTools', s.tools.join(','),
-          ...s.addDirs.flatMap((x) => ['--add-dir', x]),
-          '--settings', s.settingsPath,
-          '--model', s.model,
-          ...(s.effort ? ['--effort', s.effort] : []),
-          '--mcp-config', s.mcpConfigPath,
-          '--strict-mcp-config',
-          '--setting-sources', 'project',
-          ...(s.plugin ? ['--plugin-dir', s.plugin] : []),
-          '--dangerously-skip-permissions',
-          /* The first message as an argument, LAST: `--allowedTools` is variadic and would
-             swallow an argument after it. Claude Code receives it before drawing anything. */
-          ...(d.prompt ? [draft.openingMessage(d.folderId, d.prompt)] : []),
-        ],
-        cols: d.cols ?? 120,
-        rows: d.rows ?? 32,
-        env: s.env,
-        mask: s.mask,
-      },
-      d.onData,
-      d.onExit,
-    )
-  }
-
   /**
    * Launch Jarvis in the chat (main/chat.ts): the same session, its messages streamed to the
    * screen. Its first message, if any, goes at once.
@@ -740,28 +667,9 @@ app.whenReady().then(() => {
     if (d.prompt) chat.send(key, d.prompt)
   }
 
-  // A discussion's or a setup's terminal is never started from the screen: its button starts it. The screen only
-  // reattaches.
-  ipcMain.handle('term:open', (_e, key: string) => ({ session: projectSessions.get(key) ?? '', kickoff: '', worktree: '', branch: '' }))
-
-  // Reattach to a session that kept going without a screen.
-  ipcMain.handle('term:attach', (e, id: string) =>
-    terminal.attach(
-      id,
-      (text) => e.sender.send('term:onData', id, text),
-      (code) => e.sender.send('term:onExit', id, code),
-    ),
-  )
-  ipcMain.handle('term:detach', (_e, id: string) => terminal.detach(id))
-
-  ipcMain.on('term:write', (_e, id: string, text: string) => terminal.write(id, text))
-  ipcMain.on('term:resize', (_e, id: string, c: number, l: number) =>
-    terminal.resize(id, c, l),
-  )
-
   // ── A project's own sessions: the discussion, the setup ─────────────────
 
-  /** A live project session's Claude session, by terminal key. */
+  /** A live project session's Claude session, by its key. */
   const projectSessions = new Map<string, string>()
   /** The discussion on screen for a project: the one « Nouvelle discussion » replaces, the others going on. */
   const onScreenDiscussion = (slug: string): string => savedConversation(PROJECT_SESSION_FOLDER_ID('discussion', slug))
@@ -847,24 +755,14 @@ app.whenReady().then(() => {
         ? revisionKickoff(foundationOf(project).foundation?.version ?? 1, FOUNDATION_VERSION)
         : message.trim() || jarvisKickoff({ kind })
     const ended = (): void => {
-      // A terminal ends after a short while: by then another session may hold the key.
+      // A session ends after a short while: by then another one may hold the key.
       if (projectSessions.get(key) === session) projectSessions.delete(key)
       draft.clearAsks(folderId, session)
       draft.clearSecretsFile(folderId)
     }
     const launch = { job: { kind }, folderId, cwd, project, projectName: p.name, session, resuming, prompt: kickoff }
     try {
-      // A project's sessions are chats, unless the person moved one to the terminal.
-      if (!inTerminal.has(key)) chatJarvis(key, { ...launch, onExit: ended })
-      else
-        launchJarvis(key, {
-          ...launch,
-          onData: (text) => toAllWindows('term:onData', key, text),
-          onExit: (code) => {
-            ended()
-            toAllWindows('term:onExit', key, code)
-          },
-        })
+      chatJarvis(key, { ...launch, onExit: ended })
       return { ok: true, reason: '', key }
     } catch (e) {
       return { ok: false, reason: e instanceof Error ? e.message : String(e), key: '' }
@@ -932,19 +830,6 @@ app.whenReady().then(() => {
     return out.sort((x, y) => y.updated_at.localeCompare(x.updated_at))
   })
 
-  /**
-   * Delete a discussion: it leaves Jarvis's history, and stops if it is the one running. Its
-   * transcript stays in Claude Code's own folder: Jarvis only forgets it.
-   */
-  ipcMain.handle('discussion:delete', (_e, project: string, session: string) => {
-    const p = declaredProjects().find((x) => x.path === project)
-    if (p) {
-      sessions.close(DISCUSSION_KEY(p.slug, session))
-      if (onScreenDiscussion(p.slug) === session) rmSync(conversationFile(PROJECT_SESSION_FOLDER_ID('discussion', p.slug)), { force: true })
-    }
-    forgetDiscussion(session)
-  })
-
   /** Open a discussion: on screen; still running, as it is — else it resumes. The others go on. */
   ipcMain.handle('discussion:open', async (_e, project: string, session: string) => {
     const p = declaredProjects().find((x) => x.path === project)
@@ -977,7 +862,7 @@ app.whenReady().then(() => {
 
   /**
    * One discussion by its own session, whatever is on screen (Theo, 2026-10-23: the desktop, a window per mission):
-   * its key, its folder, whether it runs, in the chat or the terminal.
+   * its key, its folder, whether it runs.
    */
   ipcMain.handle('discussion:read', (_e, project: string, session: string) => {
     const p = declaredProjects().find((x) => x.path === project)
@@ -989,7 +874,6 @@ app.whenReady().then(() => {
       session: projectSessions.get(key) ?? '',
       alive: sessions.alive().includes(key),
       cwd: project,
-      mode: chat.isOpen(key) ? ('chat' as const) : ('terminal' as const),
     }
   })
 
@@ -1006,8 +890,6 @@ app.whenReady().then(() => {
       session: projectSessions.get(key) ?? '',
       alive: sessions.alive().includes(key),
       cwd: kind === 'setup' ? join(worktreesRoot(), folderSlug(p.slug), 'jarvis-setup') : project,
-      /** where it runs: the chat, or the terminal */
-      mode: chat.isOpen(key) ? ('chat' as const) : ('terminal' as const),
     }
   })
 
@@ -1031,19 +913,6 @@ app.whenReady().then(() => {
     const session = chat.sessionOf(key)
     return session ? chat.agentHistory(session, callId, secretMask(project)) : []
   })
-  /** Move a discussion between the chat and the terminal: the same conversation goes on. */
-  ipcMain.handle('discussion:mode', (_e, project: string, mode: 'chat' | 'terminal') => {
-    const p = declaredProjects().find((x) => x.path === project)
-    if (!p) return { ok: false, reason: tr('main.unknownProject'), key: '' }
-    const onScreen = onScreenDiscussion(p.slug)
-    if (!onScreen) return startProjectSession(project, 'discussion')
-    const key = DISCUSSION_KEY(p.slug, onScreen)
-    if (mode === 'terminal') inTerminal.add(key)
-    else inTerminal.delete(key)
-    sessions.close(key)
-    return startProjectSession(project, 'discussion')
-  })
-
   /**
    * The setup screen (« Mise en place, pièce par pièce »): what it shows, read
    * from the setup's worktree, its transcript and Jarvis's proof of the commands.
@@ -1119,8 +988,6 @@ app.whenReady().then(() => {
     const dir = setupDirOf(project)
     return dir && existsSync(dir) ? repo.folderFiles(dir) : []
   })
-  /** Any folder of a project as an IDE shows it (the Fichiers tool): every file, its git mark, its time. */
-  ipcMain.handle('repo:files', async (_e, cwd: string) => (cwd && existsSync(cwd) ? repo.folderFiles(cwd, 20000) : []))
   ipcMain.handle('setupView:say', (_e, project: string, text: string) => {
     const s = setupSessionOf(project)
     if (s?.alive && text.trim()) sessions.send(s.key, text.trim())
@@ -1638,7 +1505,6 @@ app.whenReady().then(() => {
    */
   const openSessions = (): import('../shared/types.js').FooterSession[] =>
     sessions.alive().flatMap((key): import('../shared/types.js').FooterSession[] => {
-      // A session in the terminal says nothing of its turns: open, not known at work.
       const busy = chat.isOpen(key) && chat.isBusy(key)
       for (const p of declaredProjects()) {
         if (key === PROJECT_SESSION_KEY('setup', p.slug)) return [{ key, kind: 'setup', target: p.path, project: p.path, label: tr('footer.setupOf', { name: p.name }), busy }]
@@ -1647,28 +1513,6 @@ app.whenReady().then(() => {
       }
       return []
     })
-
-  /**
-   * The small being's life (shared/creature.ts): born the first time Jarvis counts, it ages one minute
-   * for each minute a Jarvis window is in front — time spent with Jarvis, not time it stays open.
-   */
-  const creatureLife = (): CreatureLife => {
-    try {
-      const l = JSON.parse(setting('creature', '')) as Partial<CreatureLife>
-      if (l.born) return { born: l.born, minutes: Number(l.minutes) || 0 }
-    } catch {
-      /* none yet */
-    }
-    const l = { born: new Date().toISOString(), minutes: 0 }
-    setSetting('creature', JSON.stringify(l))
-    return l
-  }
-  setInterval(() => {
-    if (!BrowserWindow.getAllWindows().some((w) => w.isFocused())) return
-    const l = creatureLife()
-    setSetting('creature', JSON.stringify({ ...l, minutes: l.minutes + 1 }))
-  }, 60_000)
-  ipcMain.handle('creature:read', () => creatureLife())
 
   // The Claude accounts, picked from the footer (main/claudeAccounts.ts): each with its plan's windows.
   let loginEnded: boolean | null = null
@@ -1941,7 +1785,6 @@ let stopScreenshots = (): void => {}
 app.on('before-quit', () => {
   stopScreenshots()
   stopDevices()
-  terminal.closeAll()
   // The chats' Claude Code processes go with Jarvis; their conversations stay on disk.
   for (const key of chat.keys()) chat.close(key)
 })

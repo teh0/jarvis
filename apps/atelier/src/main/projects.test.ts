@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -5,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 
 // Skills are looked up under ~/.claude: irrelevant here, and slow.
 
-import { findRepos, initRepo, pickedFolder, read, scopes } from './projects.js'
+import { findRepos, read, scopes } from './projects.js'
 
 /** Lays down a test tree: each key is a file path, each value its content. */
 function tree(files: Record<string, string | object>): string {
@@ -297,16 +298,9 @@ describe('scopes: the studio repos', () => {
 const folder = (): string => mkdtempSync(join(tmpdir(), 'atelier-projects-'))
 
 describe('a folder picked in the Finder', () => {
-  it('says whether it is a git repo, and becomes one once initialized', () => {
-    const dir = folder()
-    expect(pickedFolder(dir, false)).toMatchObject({ isRepo: false, declared: false })
-    initRepo(dir)
-    expect(pickedFolder(dir, false).isRepo).toBe(true)
-  })
-
   it('is a project without a GitHub remote, under the slug it was declared with', () => {
     const dir = folder()
-    initRepo(dir)
+    execFileSync('git', ['-C', dir, 'init'], { stdio: 'ignore' })
     expect(read(dir)).toBeNull()
     expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet' })
   })

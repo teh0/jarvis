@@ -97,47 +97,6 @@ export async function state(cwd: string): Promise<RepoState | null> {
   }
 }
 
-/** What a ticket's branch brings compared to its base: its PR numbers. */
-export type BranchStats = {
-  base: string
-  commits: number
-  additions: number
-  deletions: number
-  /** the branch's first own commit, to date the work */
-  firstCommitAt: string | null
-  lastCommitAt: string | null
-}
-
-/**
- * A branch's numbers, like a GitHub PR header: commits and `+N −M` since the
- * starting point (the remote base if it exists, otherwise the local one). The
- * diff also counts what isn't committed yet: it's the ticket's work, committed
- * or not.
- */
-export async function branchStats(cwd: string): Promise<BranchStats | null> {
-  try {
-    const { base, mergeBase } = await findMergeBase(cwd)
-    const commits = Number((await git(cwd, ['rev-list', '--count', `${mergeBase}..HEAD`])).trim()) || 0
-    let additions = 0
-    let deletions = 0
-    for (const f of parseNumstat(await git(cwd, ['diff', '--numstat', '--no-renames', mergeBase]))) {
-      additions += f.additions
-      deletions += f.deletions
-    }
-    const dates = commits > 0 ? (await git(cwd, ['log', '--format=%cI', `${mergeBase}..HEAD`])).trim().split('\n') : []
-    return {
-      base,
-      commits,
-      additions,
-      deletions,
-      firstCommitAt: dates.at(-1) ?? null,
-      lastCommitAt: dates[0] ?? null,
-    }
-  } catch {
-    return null
-  }
-}
-
 /**
  * The project's own folder, as an IDE's « Local Changes » (Theo, 2026-10-19: « les fichiers modifiés
  * localement », not what is already committed): counted from HEAD, so only what isn't committed.

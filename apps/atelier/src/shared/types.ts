@@ -102,16 +102,6 @@ export type RepoLink = {
 /** An editor installed on the machine. `opensAtLine`: it can open at a given line. */
 export type Editor = { id: string; name: string; path: string; opensAtLine: boolean }
 
-/** A folder picked in the Finder at « Le dossier ». */
-export type PickedFolder = {
-  path: string
-  name: string
-  /** has a .git: otherwise « Ajouter un projet » initializes one */
-  isRepo: boolean
-  /** already a project of the atelier */
-  declared: boolean
-}
-
 export const isExposed = (s: Server): boolean => s.secret === 'inline' || s.secret === 'argv'
 
 /** A changed file, like a row of a PR's "Files changed". */

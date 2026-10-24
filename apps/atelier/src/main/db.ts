@@ -1562,11 +1562,6 @@ export function recordDiscussion(session: string, project: string): void {
   open(dbPath()).prepare('insert or ignore into discussion (session, project, created_at) values (?, ?, ?)').run(session, project, new Date().toISOString())
 }
 
-/** A discussion deleted: it leaves the history. */
-export function forgetDiscussion(session: string): void {
-  open(dbPath()).prepare('delete from discussion where session = ?').run(session)
-}
-
 /** Every discussion, newest first. */
 export function discussionsAll(): { session: string; project: string; created_at: string }[] {
   return open(dbPath()).prepare('select session, project, created_at from discussion order by created_at desc').all() as {
@@ -1756,11 +1751,6 @@ export function setFigmaTokenState(id: number, state: 'ok' | 'redo'): void {
 
 export function removeFigmaFile(id: number): void {
   open(dbPath()).prepare('delete from figma_file where id = ?').run(id)
-}
-
-/** What the board shows for a ticket the session carries, until the session says otherwise. */
-export function setLife(id: string, state: string, note: string): void {
-  open(dbPath()).prepare('update ticket set life_state = ?, life_note = ?, life_at = ? where id = ?').run(state, note, new Date().toISOString(), id)
 }
 
 /** The values the sessions created, waiting to be encrypted; each one is read once and deleted. */

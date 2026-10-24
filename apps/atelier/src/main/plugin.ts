@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { join } from 'node:path'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 
 /**
  * The atelier's plugin folder — the one that carries our skills.
@@ -45,25 +45,4 @@ export function mcpServerPath(): string {
   const bundled = join(process.resourcesPath ?? '', 'mcp', 'server.mjs')
   if (existsSync(bundled)) return bundled
   return join(app.getAppPath(), 'src', 'mcp', 'server.mjs')
-}
-
-/**
- * A skill's body (its SKILL.md without the front matter), put into a session's
- * system prompt under a heading. Empty if the file is missing — the session
- * keeps its role, it loses the detail.
- *
- * A skill is usually invoked: its body arrives only when the agent needs it.
- * The cleanup is the exception — it runs its skill on EVERY start, so invoking
- * it would cost a turn for nothing. Its body goes straight into the prompt, from
- * the same file other sessions invoke: one source.
- */
-export function skillBody(name: string): string[] {
-  const root = pluginDir()
-  if (!root) return []
-  try {
-    const body = readFileSync(join(root, 'skills', name, 'SKILL.md'), 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '').trim()
-    return body === '' ? [] : ['', '═══ YOUR METHOD ═══', '', body]
-  } catch {
-    return []
-  }
 }

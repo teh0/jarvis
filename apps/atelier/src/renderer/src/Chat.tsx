@@ -16,7 +16,7 @@ import { JarvisBand, MissionBand } from '@/components/bureau/missionBand'
 import { MissionExplorer, type Place } from './MissionExplorer'
 import { Og } from '@/components/bureau/og'
 
-type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' }
+type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
 /** What the window shows: a project's current discussion, a past one, or a fresh one. `n` makes a repeat count. */
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }

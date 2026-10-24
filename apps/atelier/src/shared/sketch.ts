@@ -101,7 +101,3 @@ export function sketchOf(json: string | null | undefined): ProjectSketch {
 /** Whether the skeleton is being laid: a line of the tree is under way, or some laid and some not yet. */
 export const skeletonLaying = (s: ProjectSketch): boolean =>
   s.tree.some((l) => l.state === 'building') || (s.tree.some((l) => l.state === 'done') && s.tree.some((l) => l.state === 'planned'))
-
-/** Whether the session declared anything yet: before that, the map shows where it will draw. */
-export const sketchStarted = (s: ProjectSketch): boolean =>
-  s.chapters.length > 0 || s.product.name !== '' || s.stakes.length > 0 || s.parts.length > 0

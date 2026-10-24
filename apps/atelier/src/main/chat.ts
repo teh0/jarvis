@@ -273,8 +273,6 @@ export const isBusy = (key: string): boolean => {
   const c = live.get(key)
   return !!c && (c.busy || c.background.length > 0)
 }
-/** Its work in the background right now: how many tasks. */
-export const backgroundOf = (key: string): number => live.get(key)?.background.length ?? 0
 export const sessionOf = (key: string): string => live.get(key)?.spec.session ?? ''
 export const keys = (): string[] => [...live.keys()]
 

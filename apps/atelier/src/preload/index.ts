@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, PickedFolder, ScreenRequest, PurgeItem, PurgeResult } from '../shared/types.js'
-import type { TicketType } from '../shared/templates.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeResult } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -15,8 +14,6 @@ import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma
 /** A demo attempt, with its steps and each one's duration. */
 export type DemoAttempt = DemoRow & { steps: (DemoStepRow & { duration: number | null })[] }
 
-
-
 /** What the atelier sees of a ticket's folder: its pending questions. */
 type Draft = { asks: Ask[] }
 
@@ -24,13 +21,6 @@ type Draft = { asks: Ask[] }
 const atelier = {
   survey: (): Promise<Survey> => ipcRenderer.invoke('inventory:survey'),
   projects: (): Promise<Project[]> => ipcRenderer.invoke('projects:list'),
-  /** declares the project from its folder; its setup session opens next */
-  addProject: (path: string): Promise<Project | null> => ipcRenderer.invoke('projects:add', path),
-  setup: {
-    /** the native folder picker; null when cancelled */
-    pickFolder: (): Promise<PickedFolder | null> => ipcRenderer.invoke('setup:pickFolder'),
-    initGit: (path: string): Promise<PickedFolder> => ipcRenderer.invoke('setup:initGit', path),
-  },
   remove: (path: string): Promise<void> => ipcRenderer.invoke('projects:remove', path),
   roots: (): Promise<string[]> => ipcRenderer.invoke('settings:roots'),
   setRoots: (l: string[]): Promise<string[]> => ipcRenderer.invoke('settings:setRoots', l),
@@ -97,20 +87,18 @@ const atelier = {
     ipcRenderer.invoke('discussion:open', project, session),
   /** « Nouvelle discussion »: the next message starts a fresh conversation. */
   newDiscussion: (project: string): Promise<void> => ipcRenderer.invoke('discussion:new', project),
-  deleteDiscussion: (project: string, session: string): Promise<void> =>
-    ipcRenderer.invoke('discussion:delete', project, session),
   /** One piece of the foundation, as text (null if not written). */
   foundationFile: (project: string, file: string): Promise<string | null> => ipcRenderer.invoke('foundation:file', project, file),
   /** One discussion by its own session: its key, folder, whether it runs (a desktop window per mission). */
   discussionSession: (
     project: string,
     session: string,
-  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' } | null> =>
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string } | null> =>
     ipcRenderer.invoke('discussion:read', project, session),
   projectSession: (
     project: string,
     kind: 'discussion' | 'setup',
-  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string; mode: 'chat' | 'terminal' } | null> =>
+  ): Promise<{ key: string; folder: string; session: string; alive: boolean; cwd: string } | null> =>
     ipcRenderer.invoke('projectSession:read', project, kind),
   /** Jarvis in the chat (main/chat.ts): its conversation so far, a message, stop, and each record live. */
   chat: {
@@ -144,9 +132,6 @@ const atelier = {
   models: (): Promise<ModelChoice[]> => ipcRenderer.invoke('settings:models'),
   sessionAgents: (): Promise<SessionAgents> => ipcRenderer.invoke('settings:sessionAgents'),
   setSessionAgents: (m: Partial<SessionAgents>): Promise<SessionAgents> => ipcRenderer.invoke('settings:setSessionAgents', m),
-  /** Move a discussion between the chat and the terminal: the same conversation goes on. */
-  discussionMode: (project: string, mode: 'chat' | 'terminal'): Promise<{ ok: boolean; reason: string; key: string }> =>
-    ipcRenderer.invoke('discussion:mode', project, mode),
   stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
     ipcRenderer.invoke('projectSession:stop', project, kind),
   /** The tunnel that brings a project in: the repositories on this Mac, then the project made. */
@@ -196,11 +181,11 @@ const atelier = {
       ipcRenderer.invoke('secrets:requests'),
     answer: (id: number, value: string | null): Promise<{ ok: boolean; reason: string }> => ipcRenderer.invoke('secrets:answer', id, value),
   },
-  /** A project's decisions (ADRs) and its glossary, for its page. */
   /** A project's memory: what its sessions learnt, as Claude Code keeps it. */
   memories: (project: string): Promise<Memory[]> => ipcRenderer.invoke('memory:list', project),
   writeMemory: (project: string, file: string, text: string): Promise<boolean> => ipcRenderer.invoke('memory:write', project, file, text),
   removeMemory: (project: string, file: string): Promise<boolean> => ipcRenderer.invoke('memory:remove', project, file),
+  /** A project's decisions (ADRs) and its glossary, for its page. */
   decisions: (project: string): Promise<{ file: string; number: number; title: string; status: string; body: string }[]> =>
     ipcRenderer.invoke('decisions:list', project),
   glossary: (project: string): Promise<{ file: string; text: string } | null> => ipcRenderer.invoke('glossary:read', project),
@@ -264,7 +249,6 @@ const atelier = {
     ipcRenderer.on('purge:offer', h)
     return () => ipcRenderer.off('purge:offer', h)
   },
-  /** Remove them: what was freed, and how many stayed (uncommitted work). */
   /** Free working folders: those listed, or every one that can go. */
   purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
   /** Each folder that can go, with its room and what it holds that exists nowhere else. */
@@ -295,8 +279,6 @@ const atelier = {
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
   footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),
-  /** The small being's life: its birth, and the minutes spent with Jarvis (shared/creature.ts). */
-  creature: (): Promise<import('../shared/creature').CreatureLife> => ipcRenderer.invoke('creature:read'),
   /** The Claude accounts, one picked in the footer (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null } }> =>
@@ -343,43 +325,9 @@ const atelier = {
     return () => ipcRenderer.off('draft:change', h)
   },
   localTickets: (): Promise<TicketRow[]> => ipcRenderer.invoke('ticket:list'),
-  // The real terminal: a pty with Claude Code's full TUI.
-  openTerminal: (
-    id: string,
-    d: {
-      cwd: string
-      slug: string
-      type: TicketType
-      cols: number
-      rows: number
-      session?: string
-    },
-  ): Promise<{ session: string; kickoff: string; worktree: string; branch: string }> =>
-    ipcRenderer.invoke('term:open', id, d),
-  writeTerminal: (id: string, text: string): void => ipcRenderer.send('term:write', id, text),
   /** A dropped file's path on disk (Electron no longer puts it on the File). */
   pathForFile: (f: File): string => webUtils.getPathForFile(f),
-  resizeTerminal: (id: string, cols: number, rows: number): void =>
-    ipcRenderer.send('term:resize', id, cols, rows),
-  attachTerminal: (
-    id: string,
-  ): Promise<{ found: boolean; state: string; alive: boolean }> =>
-    ipcRenderer.invoke('term:attach', id),
-  detachTerminal: (id: string): Promise<void> => ipcRenderer.invoke('term:detach', id),
-  /** What the ticket's branch adds since its base: commits, +N −M. */
-  repoBranch: (
-    cwd: string,
-  ): Promise<{
-    base: string
-    commits: number
-    additions: number
-    deletions: number
-    firstCommitAt: string | null
-    lastCommitAt: string | null
-  } | null> => ipcRenderer.invoke('repo:branch', cwd),
   /** The branch diff, "Files changed" style: commits, files, uncommitted. */
-  /** A folder's files as an IDE shows them: the Fichiers tool. */
-  repoFiles: (cwd: string): Promise<{ path: string; mark: 'U' | 'M' | ''; changedAt: number }[]> => ipcRenderer.invoke('repo:files', cwd),
   repoBranchDiff: (cwd: string, range?: DiffRange, local?: boolean): Promise<BranchDiff | null> =>
     ipcRenderer.invoke('repo:branchDiff', cwd, range, local),
   /** A file's diff, read when it's expanded. */
@@ -395,38 +343,18 @@ const atelier = {
   ): Promise<{ text: string; truncated: boolean }> =>
     ipcRenderer.invoke('repo:fileDiff', cwd, path, from, range, whole, local),
 
-  /** Where worktrees go: what's configured, and what applies. */
   /** The language Jarvis speaks with the person: 'French' (default) or 'English'. */
   language: (): Promise<string> => ipcRenderer.invoke('settings:language'),
   setLanguage: (v: string): Promise<void> => ipcRenderer.invoke('settings:setLanguage', v),
+  /** Where worktrees go: what's configured, and what applies. */
   worktreesRoot: (): Promise<{ value: string; effective: string }> =>
     ipcRenderer.invoke('settings:worktrees'),
   setWorktreesRoot: (v: string): Promise<string> =>
     ipcRenderer.invoke('settings:setWorktrees', v),
 
-  /** What a new worktree takes along besides tracked files. */
-
-
-
   /** Answer an agent's question, from the interface. */
   replyAsk: (id: string, qid: string, answer: string): Promise<void> =>
     ipcRenderer.invoke('ask:reply', id, qid, answer),
-
-  /** The tickets with a session waiting for an answer. */
-
-  onTerminal: (
-    f: (id: string, text: string) => void,
-    onExit: (id: string, code: number) => void,
-  ): (() => void) => {
-    const s = (_e: unknown, id: string, text: string): void => f(id, text)
-    const t = (_e: unknown, id: string, code: number): void => onExit(id, code)
-    ipcRenderer.on('term:onData', s)
-    ipcRenderer.on('term:onExit', t)
-    return () => {
-      ipcRenderer.off('term:onData', s)
-      ipcRenderer.off('term:onExit', t)
-    }
-  },
 
   readMcp: (repo: string): Promise<{ servers: Record<string, McpServer>; raw: string }> =>
     ipcRenderer.invoke('mcp:read', repo),

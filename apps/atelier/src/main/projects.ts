@@ -3,7 +3,7 @@ import { join, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { execFileSync } from 'node:child_process'
 import type { Stack } from '../shared/stacks.js'
-import type { Scope, ScopeKind, Project, GitState, PickedFolder } from '../shared/types.js'
+import type { Scope, ScopeKind, Project, GitState } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 
 /** Runs a read-only command. Returns null rather than throwing. */
@@ -327,15 +327,5 @@ export function read(path: string, declaredSlug = ''): Project | null {
 
 /** The slug a folder takes as a project: its GitHub repo, otherwise its name. */
 export const slugOf = (path: string): string => githubSlug(path) ?? basename(path)
-
-/** A folder picked in the Finder: is it a git repo? */
-export function pickedFolder(path: string, declared: boolean): PickedFolder {
-  return { path, name: basename(path), isRepo: existsSync(join(path, '.git')), declared }
-}
-
-/** « Initialiser un dépôt git ici ». The only write of this module. */
-export function initRepo(path: string): void {
-  execFileSync('git', ['-C', path, 'init'], { stdio: 'ignore', timeout: 10000 })
-}
 
 export const DEFAULT_ROOT = join(homedir(), 'Sites')

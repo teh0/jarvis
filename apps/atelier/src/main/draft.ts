@@ -32,9 +32,6 @@ export function init(dir: string): void {
 export const folderOf = (id: string): string => join(root, id)
 export const pathOf = (id: string): string => join(root, id, 'ticket.md')
 
-/** A short id, sorted by creation, that doesn't look like a GitHub number. */
-export const newId = (): string => `t${Date.now().toString(36)}`
-
 /**
  * A draft is born EMPTY. The template is no longer put in it: it told the agent
  * what to write, and the user read those instructions instead of the ticket.
@@ -589,19 +586,6 @@ function recordResumeNote(ticket: string, askFile: string): void {
   } catch {
     /* half written: too bad, we delete without a note */
   }
-}
-
-/**
- * What a session is told at launch, passed on its command line. Claude Code keeps only the first
- * line of that argument: a request typed in the new-ticket dialog, a resume note, lost everything
- * after their first line. Several lines go into a file of the ticket's folder (open to the
- * session), and the session is told, in one line, to read it whole.
- */
-export function openingMessage(id: string, text: string): string {
-  if (!text.includes('\n')) return text
-  const path = join(folderOf(id), 'opening.md')
-  writeFileSync(path, text, 'utf8')
-  return `Your opening message is in ${path}: read it whole with Read, then act on it.`
 }
 
 /** The marker survives a killed session: we remove it when the session dies. */
