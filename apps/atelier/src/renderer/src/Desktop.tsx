@@ -399,8 +399,8 @@ export default function Desktop({
         type="button"
         onClick={onPick}
         className={cn(
-          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-transform hover:-translate-y-0.5 hover:shadow-[0_18px_40px_rgb(0_20_50/0.5)]',
-          picked && 'outline outline-3 outline-offset-2 outline-white',
+          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-transform hover:-translate-y-0.5 hover:shadow-[var(--bureau-ombre-fenetre-levee)]',
+          picked && 'outline outline-3 outline-offset-2 outline-[var(--bureau-sur-fond)]',
         )}
       >
         <span className="bureau-titre flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold">
@@ -540,7 +540,7 @@ export default function Desktop({
     <div
       className="bureau light absolute inset-0 z-40 overflow-hidden select-none"
       data-wall={wall === 'image' && !wallImage ? 'colline' : wall}
-      style={wall === 'image' && wallImage ? { background: `#3a6ea5 url(${wallImage}) center / cover no-repeat` } : undefined}
+      style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
       <input
         ref={wallInput}
@@ -561,7 +561,7 @@ export default function Desktop({
         className="bureau-haut absolute inset-x-0 top-0 z-[950] flex items-center justify-center"
         style={{ height: TOP, WebkitAppRegion: 'drag' } as React.CSSProperties}
       >
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1f3d63]">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--bureau-encre-haut)]">
           <TitleMark />
           Jarvis
         </span>
@@ -635,7 +635,7 @@ export default function Desktop({
           )
         })}
         <button type="button" className="bureau-icone grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center opacity-90" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
-          <span className="grid size-10 place-items-center rounded-[4px] border-2 border-dashed border-white/70 text-[22px] leading-none">+</span>
+          <span className="grid size-10 place-items-center rounded-[var(--bureau-r-carte)] border-2 border-dashed border-[var(--bureau-sur-fond)]/70 text-[22px] leading-none">+</span>
           <span className="text-[12px] leading-tight">{t('bureau.addProject')}</span>
         </button>
       </nav>
@@ -667,15 +667,15 @@ export default function Desktop({
         </button>
         {!folded && (
           <div className="flex flex-col gap-1.5 px-2.5 pt-2 pb-2.5 text-[11.5px]">
-            {live.length === 0 && <p className="text-[#215dc6]/80">{t('bureau.gadgetEmpty')}</p>}
+            {live.length === 0 && <p className="text-[var(--bureau-encre-volet)]/80">{t('bureau.gadgetEmpty')}</p>}
             {live.map(({ m, waiting }) => {
               const statut = statutOf(m, waiting)
               return (
                 <button key={m.id} type="button" className="group grid w-full grid-cols-[20px_minmax(0,1fr)] items-start gap-2 text-left" onClick={() => openMission(m.project, m.session)}>
                   <MissionIcon project={m.project} name={m.projectName} statut={statut} size={20} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[#215dc6] group-hover:text-[#428eff] group-hover:underline">{m.title || t('mission.untitled')}</span>
-                    <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'font-semibold text-[#b06a00]' : 'text-[#4b5f88]')}>
+                    <span className="block truncate text-[var(--bureau-encre-volet)] group-hover:text-[var(--bureau-encre-volet-survol)] group-hover:underline">{m.title || t('mission.untitled')}</span>
+                    <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'font-semibold text-[var(--bureau-attention-fonce)]' : 'text-[var(--bureau-encre-volet-douce)]')}>
                       {m.projectName} · {statut === 'attention' ? t('bureau.waits') : statut === 'actif' ? (m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')) : t('bureau.available')} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}
                     </span>
                   </span>
@@ -695,7 +695,7 @@ export default function Desktop({
           ))}
         {preview && area.w > 0 && (
           <div
-            className="absolute rounded-[6px] border-2 border-white/80 bg-[rgb(120_170_240/0.28)] shadow-[0_0_24px_rgb(255_255_255/0.4)]"
+            className="absolute rounded-[var(--bureau-r-popup)] border-2 border-[var(--bureau-sur-fond)]/80 bg-[var(--bureau-aimant)] shadow-[var(--bureau-aimant-ombre)]"
             style={(() => {
               const f = frameOf({ mode: preview, place: { x: 0, y: 0, w: 0, h: 0 } }, area)
               return { left: f.x, top: f.y, width: f.w, height: f.h, zIndex: 800 }
@@ -825,18 +825,18 @@ export default function Desktop({
 
       {/* The overview (F3): every desktop's windows as cards, a click brings one up — on its desktop. */}
       {overview && (
-        <div className="absolute inset-0 z-[960] overflow-y-auto bg-[rgb(10_30_60/0.55)] px-10 pt-16 pb-14 backdrop-blur-[3px]" onClick={() => setOverview(false)}>
+        <div className="absolute inset-0 z-[960] overflow-y-auto bg-[var(--bureau-voile-fort)] px-10 pt-16 pb-14 backdrop-blur-[3px]" onClick={() => setOverview(false)}>
           <div className="mx-auto flex max-w-[1100px] flex-col gap-8" onClick={(e) => e.stopPropagation()}>
             {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
               const here = all.filter((w) => w.desk === n)
               return (
                 <section key={n} className="flex flex-col gap-3">
-                  <h2 className="flex items-center gap-2 text-[13px] font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/0.6)]">
+                  <h2 className="flex items-center gap-2 text-[13px] font-semibold text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
                     {t('bureau.deskName', { n })}
                     {n === desk && <span className="text-[11px] font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
                   </h2>
                   {here.length === 0 ? (
-                    <p className="text-[12px] text-white/75 italic">{t('bureau.deskEmpty')}</p>
+                    <p className="text-[12px] text-[var(--bureau-sur-fond)]/75 italic">{t('bureau.deskEmpty')}</p>
                   ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
                       {here.map((w) =>
@@ -881,16 +881,16 @@ export default function Desktop({
           {/* XP's start menu (langage.md, « Le bureau »): a blue band with Jarvis's picture; on the white, the projects
               and the missions under way, what waits on you first; on the pale blue, the tools; at the bottom, the
               shortcuts to learn. */}
-          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu light w-[480px] overflow-hidden rounded-t-[8px] rounded-b-none border-[#1f5fc8] p-0 font-[var(--bureau-ui)]">
-            <div className="flex items-center gap-2.5 bg-[linear-gradient(#5aa0f0,#1f5fc8_60%,#1a52b5)] px-3 py-2.5 text-white">
+          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu light w-[480px] overflow-hidden rounded-t-[var(--bureau-r-grand)] rounded-b-none border-[var(--bureau-demarrer-menu-bord)] p-0 font-[family-name:var(--bureau-ui)]">
+            <div className="flex items-center gap-2.5 bg-[image:var(--bureau-demarrer-menu-tete)] px-3 py-2.5 text-[var(--bureau-sur-couleur)]">
               <MissionPicture logo statut="disponible" size={40} />
               <span className="flex flex-col">
-                <b className="text-[15px] font-bold [text-shadow:0_1px_2px_rgb(0_0_0/0.4)]">Jarvis</b>
+                <b className="text-[15px] font-bold [text-shadow:var(--bureau-ombre-texte-tete)]">Jarvis</b>
                 <span className="text-[11.5px] opacity-85">{t('bureau.menuTitle')}</span>
               </span>
             </div>
-            <div className="grid grid-cols-[1fr_190px] border-t-2 border-[#f0a21b]">
-              <div className="flex flex-col bg-white p-1.5">
+            <div className="grid grid-cols-[1fr_190px] border-t-2 border-[var(--bureau-liseret)]">
+              <div className="flex flex-col bg-[var(--bureau-fenetre)] p-1.5">
                 {projects.map((p) => (
                   <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
                     <ProjectBadge project={p.path} name={p.name} size={28} inline />
@@ -905,7 +905,7 @@ export default function Desktop({
                 {live.length > 0 && (
                   <>
                     <DropdownMenuSeparator />
-                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[#1f4f8f]">{t('bureau.gadget')}</span>
+                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[var(--bureau-encre-section)]">{t('bureau.gadget')}</span>
                     {live.slice(0, 5).map(({ m, waiting }) => (
                       <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
                         <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, waiting)} size={20} />
@@ -915,7 +915,7 @@ export default function Desktop({
                   </>
                 )}
               </div>
-              <div className="flex flex-col border-l border-[#95bdee] bg-[#d3e5fa] p-1.5 text-[#0b2a6b]">
+              <div className="flex flex-col border-l border-[var(--bureau-demarrer-menu-droite-bord)] bg-[var(--bureau-demarrer-menu-droite)] p-1.5 text-[var(--bureau-demarrer-menu-droite-encre)]">
                 {(
                   [
                     ['globe', 'browser', () => openPage('')],
@@ -930,7 +930,7 @@ export default function Desktop({
                     <span className="text-[12px]">{t(`bureau.app.${app}`)}</span>
                   </DropdownMenuItem>
                 ))}
-                <DropdownMenuSeparator className="bg-[#95bdee]" />
+                <DropdownMenuSeparator className="bg-[var(--bureau-demarrer-menu-droite-bord)]" />
                 {/* XP's « Rechercher »: a line of the right column with its magnifier, not a box (docs/design/references-xp.md). */}
                 <DropdownMenuItem onSelect={onSearch} className="gap-2 py-1.5">
                   <Og name="magnifier" size={20} />
@@ -943,7 +943,7 @@ export default function Desktop({
                 </DropdownMenuItem>
               </div>
             </div>
-            <div className="flex items-center gap-3 bg-[linear-gradient(#3d84e8,#1f5fc8)] px-3 py-1.5 text-[11px] text-white/90">
+            <div className="flex items-center gap-3 bg-[image:var(--bureau-demarrer-menu-pied)] px-3 py-1.5 text-[11px] text-[var(--bureau-sur-couleur)]/90">
               <span>{t('bureau.menuKeys')}</span>
             </div>
           </DropdownMenuContent>
@@ -960,7 +960,7 @@ export default function Desktop({
                     </span>
                   </HoverCardTrigger>
                 </ContextMenuTrigger>
-                <HoverCardContent side="top" sideOffset={8} className="w-60 rounded-[6px] border-[#7fa7d3] bg-[rgb(225_236_250)] p-2">
+                <HoverCardContent side="top" sideOffset={8} className="w-60 rounded-[var(--bureau-r-popup)] border-[var(--bureau-bord-bleu)] bg-[var(--bureau-apercu)] p-2">
                   {cardOf(w, () => raise(w.id))}
                 </HoverCardContent>
               </HoverCard>
@@ -981,17 +981,17 @@ export default function Desktop({
                 title={t('bureau.deskTitle', { n, count })}
                 onClick={() => goTo(n)}
                 className={cn(
-                  'relative grid h-[24px] w-8 place-items-center rounded-[3px] border text-[11px] font-semibold',
-                  n === desk ? 'border-white/80 bg-white/30 text-white' : 'border-white/30 bg-black/10 text-white/80 hover:bg-white/15',
+                  'relative grid h-[24px] w-8 place-items-center rounded-[var(--bureau-r-controle)] border text-[11px] font-semibold',
+                  n === desk ? 'border-[var(--bureau-sur-couleur)]/80 bg-[var(--bureau-sur-couleur)]/30 text-[var(--bureau-sur-couleur)]' : 'border-[var(--bureau-sur-couleur)]/30 bg-[var(--bureau-taches-creux)]/10 text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15',
                 )}
               >
                 {n}
-                {count > 0 && <span className="absolute right-0.5 bottom-0.5 size-1 rounded-full bg-white/80" />}
+                {count > 0 && <span className="absolute right-0.5 bottom-0.5 size-1 rounded-full bg-[var(--bureau-sur-couleur)]/80" />}
               </button>
             )
           })}
           {desks < MAX_DESKS && (
-            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-[24px] w-6 place-items-center rounded-[3px] text-[13px] text-white/80 hover:bg-white/15">
+            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-[24px] w-6 place-items-center rounded-[var(--bureau-r-controle)] text-[13px] text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15">
               +
             </button>
           )}
@@ -1004,7 +1004,7 @@ export default function Desktop({
           <Clock />
         </div>
         {/* « Afficher le bureau », as Windows 7: the thin strip at the very end of the taskbar; ⌘D. */}
-        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-2.5 border-l border-[#0e3e94] bg-[linear-gradient(#5aa8f4,#2a7ad8)] hover:brightness-125" />
+        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-2.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:brightness-125" />
       </footer>
     </div>
   )
@@ -1021,7 +1021,7 @@ function ProjectBadge({ project, name, size, inline = false }: { project: string
   return (
     <span
       className={cn(
-        'grid shrink-0 place-items-center overflow-hidden rounded-[3px] bg-[linear-gradient(#ffe9a8,#f2bf3c)] font-bold text-[#7a4f00] shadow-[0_0_0_1px_#fff,0_1px_2px_rgb(0_0_0/0.45)]',
+        'grid shrink-0 place-items-center overflow-hidden rounded-[var(--bureau-r-controle)] bg-[image:var(--bureau-badge)] font-bold text-[var(--bureau-lettre-projet-encre)] shadow-[var(--bureau-badge-ombre)]',
         !inline && 'absolute right-0 bottom-0',
       )}
       style={{ width: size, height: size, fontSize: Math.max(7, size * 0.62) }}
@@ -1040,12 +1040,12 @@ function DesktopIcon({ project, name }: { project: string; name: string }): Reac
         src={icon.url}
         alt=""
         draggable={false}
-        className="size-12 rounded-[10px] object-cover shadow-[0_2px_4px_rgb(0_0_0/0.4),inset_0_1px_0_rgb(255_255_255/0.5)]"
+        className="size-12 rounded-[var(--bureau-r-icone)] object-cover shadow-[var(--bureau-ombre-icone)]"
       />
     )
   return (
     <span className="bureau-dossier">
-      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[#8a5a00] [text-shadow:none]">
+      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[var(--bureau-attention-texte)] [text-shadow:none]">
         {name.slice(0, 1).toUpperCase()}
       </span>
     </span>
@@ -1065,7 +1065,7 @@ function SoundToggle(): React.JSX.Element {
   return (
     <button
       type="button"
-      className="grid size-5 place-items-center rounded-[2px] hover:bg-white/15"
+      className="grid size-5 place-items-center rounded-[var(--bureau-r-item)] hover:bg-[var(--bureau-sur-couleur)]/15"
       title={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-label={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-pressed={!muted}
@@ -1091,20 +1091,20 @@ function AiGauge(): React.JSX.Element | null {
   }, [])
   const week = plan?.find((x) => x.kind === 'weekly_all')
   if (!plan || !week) return null
-  const tone = (s: string): string => (s === 'critical' ? 'bg-[linear-gradient(#ff8a7a,#d4472d)]' : s === 'warning' ? 'bg-[linear-gradient(#ffe39a,#e08a00)]' : 'bg-[linear-gradient(#a6e98f,#3fb53b)]')
+  const tone = (s: string): string => (s === 'critical' ? 'bg-[image:var(--bureau-jauge-danger)]' : s === 'warning' ? 'bg-[image:var(--bureau-jauge-attention)]' : 'bg-[image:var(--bureau-jauge-ok)]')
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="flex items-center gap-1.5 rounded-[3px] px-1 py-0.5 hover:bg-white/15" title={t('bureau.aiTitle')}>
-          <span className="relative h-3 w-6 rounded-[2px] border border-white/80 p-px after:absolute after:top-[3px] after:-right-[3px] after:h-1 after:w-[2px] after:rounded-r-[1px] after:bg-white/80">
+        <button type="button" className="flex items-center gap-1.5 rounded-[var(--bureau-r-controle)] px-1 py-0.5 hover:bg-[var(--bureau-sur-couleur)]/15" title={t('bureau.aiTitle')}>
+          <span className="relative h-3 w-6 rounded-[var(--bureau-r-item)] border border-[var(--bureau-sur-couleur)]/80 p-px after:absolute after:top-[3px] after:-right-[3px] after:h-1 after:w-[2px] after:rounded-r-[1px] after:bg-[var(--bureau-sur-couleur)]/80">
             {/* A battery holds what is left: the week's plan, emptying as it is used. */}
             <span className={cn('block h-full rounded-[1px]', tone(week.severity))} style={{ width: `${Math.max(0, 100 - week.percent)}%` }} />
           </span>
           <span className="tabular-nums">{t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="light w-72 rounded-md border-[#7fa7d3] p-0 font-[var(--bureau-ui)]">
-        <div className="rounded-t-md bg-[linear-gradient(#5d9be0,#2f6fbf)] px-3 py-1.5 text-[12px] font-semibold text-white">{t('bureau.aiTitle')}</div>
+      <PopoverContent side="top" align="end" className="light w-72 rounded-md border-[var(--bureau-bord-bleu)] p-0 font-[family-name:var(--bureau-ui)]">
+        <div className="rounded-t-md bg-[image:var(--bureau-tete-bleue)] px-3 py-1.5 text-[12px] font-semibold text-[var(--bureau-sur-couleur)]">{t('bureau.aiTitle')}</div>
         <div className="grid gap-2.5 p-3">
           {plan.map((w) => (
             <div key={`${w.kind}:${w.label}`} className="grid gap-1">
@@ -1112,7 +1112,7 @@ function AiGauge(): React.JSX.Element | null {
                 <b className="font-semibold">{nameOf(w)}</b>
                 <span className="ml-auto tabular-nums">{t('footer.used', { percent: w.percent })}</span>
               </span>
-              <span className="bureau-progres block bg-[#dfe8f2] shadow-none">
+              <span className="bureau-progres block bg-[var(--bureau-jauge-creux)] shadow-none">
                 <i className={tone(w.severity)} style={{ width: `${Math.min(100, w.percent)}%` }} />
               </span>
               {w.resetsAt && <span className="text-[11px] text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
@@ -1137,15 +1137,15 @@ function Clock(): React.JSX.Element {
 /** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
 export function MsnToast({ title, line, m, picture, onOpen, onClose }: { title: string; line: string; m?: HomeMission; /** another picture than a mission's: the trash */ picture?: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[6px] border border-[#7fa7d3] bg-white font-[var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[0_10px_30px_rgb(0_20_50/0.45)]">
-      <div className="flex h-5 items-center gap-1.5 bg-[linear-gradient(#5d9be0,#2f6fbf)] px-2 text-[11px] text-white">
+    <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[var(--bureau-r-popup)] border border-[var(--bureau-bord-bleu)] bg-[var(--bureau-fenetre)] font-[family-name:var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-toast)]">
+      <div className="flex h-5 items-center gap-1.5 bg-[image:var(--bureau-tete-bleue)] px-2 text-[11px] text-[var(--bureau-sur-couleur)]">
         <TitleMark light />
         Jarvis
-        <button type="button" onClick={onClose} className="ml-auto px-1 text-white/90 hover:text-white" aria-label={t('bureau.close')}>
+        <button type="button" onClick={onClose} className="ml-auto px-1 text-[var(--bureau-sur-couleur)]/90 hover:text-[var(--bureau-sur-couleur)]" aria-label={t('bureau.close')}>
           ×
         </button>
       </div>
-      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[linear-gradient(#ffffff,#eaf3fd)] p-2.5 text-left">
+      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[image:var(--bureau-toast-corps)] p-2.5 text-left">
         {picture ?? (m ? <MissionIcon project={m.project} name={m.projectName} statut="attention" size={36} /> : <MissionPicture statut="attention" cells={['attention']} size={36} />)}
         <span className="min-w-0">
           <b className="block truncate font-semibold">{title}</b>

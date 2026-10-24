@@ -99,8 +99,8 @@ export default function MissionReleases({
         openUrl={ctx.openInside}
       />
       <section className="flex flex-col gap-2 px-4 pt-2 pb-5">
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1f4f8f]"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
-        <div className="flex flex-col overflow-hidden rounded-[3px] border border-[#c3d8ee] bg-white">
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
+        <div className="flex flex-col overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]">
           {shown.map((x) => (
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}

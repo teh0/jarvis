@@ -44,7 +44,7 @@ export function PanelHead({
               p.n > 0 ? (
                 <span
                   key={k}
-                  className={cn('h-full', p.tone === 'done' ? 'bg-[linear-gradient(#a6e98f,#3fb53b_55%,#2c8f28)]' : p.tone === 'active' ? 'bg-[linear-gradient(#a9cff6,#3d84e8_55%,#1d5bc6)]' : p.tone === 'attention' ? 'bg-[linear-gradient(#ffe39a,#f0a21b_55%,#c47c08)]' : 'bg-[linear-gradient(#f6b7ae,#d4472d_55%,#a8251c)]')}
+                  className={cn('h-full', p.tone === 'done' ? 'bg-[image:var(--bureau-brillant-succes)]' : p.tone === 'active' ? 'bg-[image:var(--bureau-brillant-actif)]' : p.tone === 'attention' ? 'bg-[image:var(--bureau-brillant-attention)]' : 'bg-[image:var(--bureau-brillant-danger)]')}
                   style={{ width: `${(p.n / total) * 100}%` }}
                 />
               ) : null,
@@ -66,7 +66,7 @@ const STEP_FILL: Record<Step['state'], string> = {
   active: 'animate-pulse bg-etat-actif',
   attention: 'bg-etat-attention/80',
   danger: 'bg-etat-danger/85',
-  todo: 'bg-[#e2e8ef]',
+  todo: 'bg-[var(--bureau-etape-vide)]',
 }
 
 /**

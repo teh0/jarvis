@@ -168,7 +168,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0) && (
-          <div className="border-b border-[#d6e5f5] px-4 py-3 text-[13px] leading-relaxed text-[var(--bureau-encre-douce)]">
+          <div className="border-b border-[var(--bureau-filet-doux)] px-4 py-3 text-[13px] leading-relaxed text-[var(--bureau-encre-douce)]">
             {a.summary && <p className="text-[var(--bureau-encre)]">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
@@ -190,10 +190,10 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
             <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
-                  <li key={x.id} className="mx-2 my-1 rounded-[3px] border border-[#c3d8ee] bg-[#f7fbff] px-3 py-3">
+                  <li key={x.id} className="mx-2 my-1 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau-bleu)] px-3 py-3">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 text-[12px] font-semibold text-[#1f4f8f] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="w-5 shrink-0 text-[12px] font-semibold text-[var(--bureau-encre-section)] tabular-nums">{numberOf.get(x.id)}.</span>
                       <span className="min-w-0 flex-1 text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
                         <Inline text={x.title || g.label(x)} />
                       </span>
@@ -201,26 +201,26 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                     <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-[13px] leading-[1.55]">
                       {x.title && !plain && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.toTest.do')}</span>
+                          <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.toTest.do')}</span>
                           <p className="text-[var(--texte-lecture)]">
                             <Inline text={g.label(x)} />
                           </p>
                         </div>
                       )}
                       <div className="flex flex-col gap-1">
-                        <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.toTest.see')}</span>
+                        <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.toTest.see')}</span>
                         <p className="text-[var(--texte-lecture)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
                       {x.note && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-[11.5px] font-semibold text-[#1f4f8f]">{tr('demo.seen')}</span>
+                          <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.seen')}</span>
                           <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre)]')}>{x.note}</p>
                         </div>
                       )}
                       {x.screenshot && (
-                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-[3px] border border-[#9fbbd9] bg-white p-1 shadow-[0_1px_3px_rgb(30_70_130/0.2)] hover:border-[#3d84e8]" title={tr('demo.enlarge')}>
+                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] p-1 shadow-[var(--bureau-ombre-vignette)] hover:border-[var(--bureau-focus)]" title={tr('demo.enlarge')}>
                           <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-[300px] w-auto object-contain" />
                         </button>
                       )}
@@ -311,9 +311,9 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   useEffect(() => {
     if (current) setOpen(true)
   }, [current])
-  if (bare) return <ol className="bg-white py-1.5">{children}</ol>
+  if (bare) return <ol className="bg-[var(--bureau-fenetre)] py-1.5">{children}</ol>
   return (
-    <section className="border-b border-[#d6e5f5]">
+    <section className="border-b border-[var(--bureau-filet-doux)]">
       <button type="button" onClick={() => setOpen(!open)} className="bureau-groupe flex h-8 w-full items-center gap-2 px-3 text-left text-[12.5px]">
         <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
         <Og name="desktop" size={14} />
@@ -322,7 +322,7 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </button>
-      {open && <ol className="bg-white py-1.5">{children}</ol>}
+      {open && <ol className="bg-[var(--bureau-fenetre)] py-1.5">{children}</ol>}
     </section>
   )
 }

@@ -109,7 +109,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
           <div className="flex flex-col gap-2 px-3 py-2 text-[12px]">
             <span>{t('footer.accounts.waiting')}</span>
             {a.login?.link && (
-              <a href={a.login.link} target="_blank" rel="noreferrer" className="text-[var(--bureau-lien,#1f5fbf)] underline">
+              <a href={a.login.link} target="_blank" rel="noreferrer" className="text-[var(--bureau-lien)] underline">
                 {t('footer.accounts.openLink')}
               </a>
             )}

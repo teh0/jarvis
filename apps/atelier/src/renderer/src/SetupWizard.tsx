@@ -93,7 +93,7 @@ function Installer({
   buttons: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f0f0f0] text-[var(--bureau-encre)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-gris)] text-[var(--bureau-encre)]">
       <div className="flex min-h-0 flex-1">
         <nav className="bureau-installeur-volet flex w-[196px] shrink-0 flex-col overflow-y-auto py-4 pr-2 pl-4" aria-label={t('assistant.steps')}>
           <ol className="flex flex-col gap-[7px] text-[12px]">
@@ -108,7 +108,7 @@ function Installer({
             ))}
           </ol>
         </nav>
-        <div className="flex min-w-0 flex-1 flex-col bg-white">
+        <div className="flex min-w-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">
           <header className="bureau-installeur-tete flex shrink-0 items-center gap-4 py-3 pr-4 pl-6">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
               <h2 className="text-[13px] font-bold">{title}</h2>
@@ -132,16 +132,16 @@ function Installer({
 /** The welcome and finish pages: the setup's picture on the left, the words on the white. */
 function Cover({ children, buttons, left }: { children: React.ReactNode; buttons: React.ReactNode; left?: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[#f0f0f0] text-[var(--bureau-encre)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-gris)] text-[var(--bureau-encre)]">
       <div className="flex min-h-0 flex-1">
         <div className="bureau-installeur-image flex w-[196px] shrink-0 flex-col items-center justify-between py-8">
           <MissionPicture logo statut="disponible" size={84} />
-          <span className="flex flex-col items-center gap-1 text-white [text-shadow:0_1px_2px_rgb(0_0_40/0.5)]">
+          <span className="flex flex-col items-center gap-1 text-[var(--bureau-sur-couleur)] [text-shadow:var(--bureau-ombre-texte-image)]">
             <b className="text-[18px] italic">jarvis</b>
             <span className="text-[11px] opacity-85">{t('assistant.name')}</span>
           </span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto bg-white px-8 py-8 text-[12.5px] leading-relaxed">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto bg-[var(--bureau-fenetre)] px-8 py-8 text-[12.5px] leading-relaxed">{children}</div>
       </div>
       <footer className="bureau-installeur-pied flex h-[46px] shrink-0 items-center gap-2 px-4">
         {left}
@@ -257,7 +257,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           </>
         }
       >
-        <h2 className="text-[17px] leading-snug font-bold text-[#1e3287]">{t('assistant.welcome.title')}</h2>
+        <h2 className="text-[17px] leading-snug font-bold text-[var(--bureau-encre-xp)]">{t('assistant.welcome.title')}</h2>
         <p>{t('assistant.welcome.what')}</p>
         <ol className="flex list-decimal flex-col gap-1 pl-5">
           <li>{t('assistant.welcome.one')}</li>
@@ -296,7 +296,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
             <GroupBox title={t('assistant.chosen')}>
               <div className="flex flex-col">
                 {chosen.map((c, i) => (
-                  <div key={c.path} className="group/row flex min-h-8 items-center gap-2.5 border-b border-[#eef2f6] py-1 last:border-b-0">
+                  <div key={c.path} className="group/row flex min-h-8 items-center gap-2.5 border-b border-[var(--bureau-ligne-grise)] py-1 last:border-b-0">
                     <Og name="folder" size={16} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-2">
@@ -446,7 +446,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
   const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
   const [talk, setTalk] = useState<'conversation' | 'changes' | null>(null)
   const aside = session && talk && (
-    <aside className="flex w-[360px] shrink-0 flex-col border-l border-[#c5d2de] bg-[#f4f8fc]" aria-label={t('assistant.talk')}>
+    <aside className="flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-bord-gris-bleu)] bg-[var(--bureau-panneau-gris)]" aria-label={t('assistant.talk')}>
       <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist">
         {(['conversation', 'changes'] as const).map((v) => (
           <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="bureau-onglet flex h-7 items-center gap-1.5 px-2.5 text-[12px]">
@@ -455,7 +455,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
           </button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1 overflow-hidden border-t border-[#9fbbd9] bg-white">
+      <div className="min-h-0 flex-1 overflow-hidden border-t border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)]">
         {talk === 'conversation' ? (
           <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
         ) : (
@@ -667,7 +667,7 @@ function Journey({
           </>
         }
       >
-        <h2 className="text-[17px] leading-snug font-bold text-[#1e3287]">{t('assistant.end.title')}</h2>
+        <h2 className="text-[17px] leading-snug font-bold text-[var(--bureau-encre-xp)]">{t('assistant.end.title')}</h2>
         <p>{t('setupView.readyTitle', { name: project.name })}</p>
         <ul className="flex flex-col gap-1.5">
           {chapters
@@ -756,7 +756,7 @@ function Journey({
             <GroupBox title={t('assistant.understood.parts')}>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
                 {sketch.parts.map((p) => (
-                  <div key={p.name} className="flex flex-col gap-1 rounded-[3px] border border-[#d5dfe5] bg-[linear-gradient(#fff,#f5f8fb)] px-2.5 py-2">
+                  <div key={p.name} className="flex flex-col gap-1 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-bord-gris)] bg-[image:var(--bureau-encart)] px-2.5 py-2">
                     <span className="flex items-center gap-1.5 font-semibold">
                       {p.stacks.filter(hasLogo).map((st) => (
                         <StackLogo key={st} stack={st} size={14} />
@@ -967,9 +967,9 @@ function Point({ b, current = false }: { b: SketchBox; current?: boolean }): Rea
       {known ? (
         <Og name="tick" size={12} className="mt-[2px]" />
       ) : current ? (
-        <span className="mt-[1px] w-3 shrink-0 text-center text-[10px] text-[#1e3287]">▶</span>
+        <span className="mt-[1px] w-3 shrink-0 text-center text-[10px] text-[var(--bureau-encre-xp)]">▶</span>
       ) : (
-        <span className="mx-[3px] mt-[5px] size-[6px] shrink-0 rounded-full bg-[#c5d2de]" />
+        <span className="mx-[3px] mt-[5px] size-[6px] shrink-0 rounded-full bg-[var(--bureau-bord-gris-bleu)]" />
       )}
       <span className="flex min-w-0 flex-col">
         <span className={cn(current && 'font-semibold', !known && !current && 'text-[var(--bureau-encre-douce)]')}>

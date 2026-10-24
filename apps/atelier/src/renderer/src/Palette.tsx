@@ -40,8 +40,8 @@ export default function Palette({
   const desk = desktopSurface.current
   const app = (a: AppId): void => desk?.openApp(a)
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
-  const item = 'h-8 gap-2.5 rounded-[2px] py-0 text-[12.5px] data-[selected=true]:bg-[#316ac5] data-[selected=true]:text-white'
-  const heading = '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[#1f4f8f]'
+  const item = 'h-8 gap-2.5 rounded-[var(--bureau-r-item)] py-0 text-[12.5px] data-[selected=true]:bg-[var(--bureau-highlight)] data-[selected=true]:text-[var(--bureau-sur-couleur)]'
+  const heading = '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[var(--bureau-encre-section)]'
   const apps: [OgName, AppId | 'browser', string][] = [
     ['globe', 'browser', tr('bureau.app.browser')],
     ['mobile-phone', 'device', tr('bureau.app.device')],
@@ -53,14 +53,14 @@ export default function Palette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sans-tete top-[16%] translate-y-0 gap-0 overflow-hidden rounded-[8px] p-0 font-[var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="sans-tete top-[16%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-grand)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
         <div className="bureau-titre flex h-7 items-center gap-2 px-2.5 text-[12px] font-semibold">
           <TitleMark />
           {tr('palette.title')}
         </div>
-        <Command className={`bg-white ${heading}`}>
+        <Command className={`bg-[var(--bureau-fenetre)] ${heading}`}>
           <div className="bureau-outils px-2 py-2">
             <div className="bureau-saisie flex h-8 items-center gap-2 px-2 [&_[data-slot=command-input-wrapper]]:h-full [&_[data-slot=command-input-wrapper]]:flex-1 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
               <Og name="magnifier" size={16} />

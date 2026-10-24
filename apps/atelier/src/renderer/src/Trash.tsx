@@ -89,7 +89,7 @@ export default function Trash(): React.JSX.Element {
   const toggle = (path: string): void => setPicked((s) => (s.has(path) ? new Set([...s].filter((x) => x !== path)) : new Set([...s, path])))
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white text-[12px] text-[var(--bureau-encre)]">
+    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)] text-[12px] text-[var(--bureau-encre)]">
       <div className="bureau-outils flex h-8 shrink-0 items-center gap-1 px-2">
         <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-[12px]" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
           <Og name="bin" size={14} />
@@ -104,7 +104,7 @@ export default function Trash(): React.JSX.Element {
           {t('trash.finder')}
         </Button>
       </div>
-      <div className="grid h-[22px] shrink-0 grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 border-b border-[#d5dfe5] bg-[linear-gradient(#fff,#f1f5f9)] px-2 text-[11.5px] text-[var(--bureau-encre-douce)]">
+      <div className="grid h-[22px] shrink-0 grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 border-b border-[var(--bureau-bord-gris)] bg-[image:var(--bureau-entete-liste)] px-2 text-[11.5px] text-[var(--bureau-encre-douce)]">
         <span />
         <span>{t('trash.col.name')}</span>
         <span>{t('trash.col.project')}</span>
@@ -126,7 +126,7 @@ export default function Trash(): React.JSX.Element {
               <label
                 key={x.path}
                 title={x.path}
-                className={cn('bureau-liste-ligne mx-1 grid h-[26px] grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 px-1', locked ? 'opacity-60' : 'cursor-pointer', picked.has(x.path) && 'border-[#7da2ce] bg-[linear-gradient(#e6f1fd,#cfe4fb)]')}
+                className={cn('bureau-liste-ligne mx-1 grid h-[26px] grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 px-1', locked ? 'opacity-60' : 'cursor-pointer', picked.has(x.path) && 'border-[var(--bureau-liste-choisie-bord)] bg-[image:var(--bureau-liste-choisie)]')}
               >
                 <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="flex min-w-0 items-center gap-2">
@@ -146,7 +146,7 @@ export default function Trash(): React.JSX.Element {
           })
         )}
       </div>
-      <div className="bureau-outils flex h-6 shrink-0 items-center gap-3 border-t border-[#c3d8ee] px-3 text-[11.5px] text-[var(--bureau-encre-douce)]">
+      <div className="bureau-outils flex h-6 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-3 text-[11.5px] text-[var(--bureau-encre-douce)]">
         {running ? (
           <span>{t('trash.removing')}</span>
         ) : last ? (

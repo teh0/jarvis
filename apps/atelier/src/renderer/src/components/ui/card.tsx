@@ -6,9 +6,9 @@ import { cn } from "cn"
  * hairline shadow — no glass any more, the terrain under it is gone.
  */
 /** The frame itself, for what must stay its own element (a clickable card, an article). */
-const cardClass = "rounded-[3px] border border-[#c3d8ee] bg-white text-card-foreground shadow-[0_1px_2px_rgb(30_70_130/0.08)]"
+const cardClass = "rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] text-card-foreground shadow-[var(--bureau-ombre-carte)]"
 /** A whole panel's ground (the tool area, a column of the board): the window's pale blue. */
-const glassClass = "bg-[#f4f8fd]"
+const glassClass = "bg-[var(--bureau-panneau)]"
 
 /**
  * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the

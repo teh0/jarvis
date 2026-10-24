@@ -55,7 +55,7 @@ export default function System(): React.JSX.Element {
                 <Og name="terminal" /> Flux
               </button>
             </div>
-            <div className="bg-white px-3 py-4 text-[13px]">{t('system.windowBody')}</div>
+            <div className="bg-[var(--bureau-fenetre)] px-3 py-4 text-[13px]">{t('system.windowBody')}</div>
             <div className="bureau-statut flex h-[22px] items-center px-3 text-[11px] text-[var(--bureau-encre-douce)]">{t('system.windowStatus')}</div>
           </div>
         </SettingsSection>
@@ -110,7 +110,7 @@ export default function System(): React.JSX.Element {
           <div className="flex max-w-[620px] flex-col gap-3">
             <div className="bureau-invitation flex flex-col overflow-hidden">
               <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12px] font-semibold"><Og name="balloon" />{t('round.asks')}</span>
-              <div className="bg-white px-4 py-3 text-[14px] font-semibold">{t('system.question')}</div>
+              <div className="bg-[var(--bureau-fenetre)] px-4 py-3 text-[14px] font-semibold">{t('system.question')}</div>
             </div>
             <div className="bureau-invite flex items-center gap-2.5 px-2.5 py-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
               <Og name="user" size={20} />
@@ -129,10 +129,10 @@ export default function System(): React.JSX.Element {
         </SettingsSection>
 
         <SettingsSection title={t('system.console')}>
-          <div className="bureau-console max-w-[620px] rounded-[3px] px-3 py-2.5 font-mono text-[12px]">
-            <div><span className="text-[#6f7c8a]">22:04:12</span> <span className="text-[#f2d77e]">cerveau</span> {t('system.consoleLine1')}</div>
-            <div><span className="text-[#6f7c8a]">22:04:15</span> <span className="text-[#8fd3ff]">code</span> npm test</div>
-            <div><span className="text-[#6f7c8a]">22:04:21</span> <span className="text-[#8fd3ff]">code</span> <span className="text-[#ff9a8a]">{t('system.consoleFail')}</span></div>
+          <div className="bureau-console max-w-[620px] rounded-[var(--bureau-r-controle)] px-3 py-2.5 font-mono text-[12px]">
+            <div><span className="text-[var(--bureau-console-temps)]">22:04:12</span> <span className="text-[var(--bureau-console-cerveau)]">cerveau</span> {t('system.consoleLine1')}</div>
+            <div><span className="text-[var(--bureau-console-temps)]">22:04:15</span> <span className="text-[var(--bureau-console-code)]">code</span> npm test</div>
+            <div><span className="text-[var(--bureau-console-temps)]">22:04:21</span> <span className="text-[var(--bureau-console-code)]">code</span> <span className="text-[var(--bureau-console-echec)]">{t('system.consoleFail')}</span></div>
           </div>
         </SettingsSection>
 
@@ -148,11 +148,11 @@ export default function System(): React.JSX.Element {
             the progress bar in green blocks, known and running. */}
         <SettingsSection title={t('system.xp')}>
           <div className="flex flex-wrap items-end gap-8">
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[3px] bg-[#3a6ea5] px-1 py-1.5 text-center">
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
               <TrashIcon full={false} />
               <span className="text-[12px]">{t('trash.name')}</span>
             </span>
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[3px] bg-[#3a6ea5] px-1 py-1.5 text-center">
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
               <TrashIcon full />
               <span className="text-[12px]">{t('trash.name')}</span>
             </span>
@@ -179,7 +179,7 @@ export default function System(): React.JSX.Element {
               <Progress variant="xp" value={null} />
               <XpThinking />
             </span>
-            <span className="w-[400px] overflow-hidden rounded-[4px] border border-[#7f9db9] bg-[#f6f9fd]">
+            <span className="w-[400px] overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-xp)] bg-[var(--bureau-ombrage)]">
               <UsageBreakdown
                 main={127_000}
                 usage={{
@@ -204,7 +204,7 @@ export default function System(): React.JSX.Element {
         <SettingsSection title={t('system.icons', { count: OG_NAMES.length })}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1">
             {OG_NAMES.map((n) => (
-              <span key={n} className="flex items-center gap-2 rounded-[2px] px-1.5 py-1 text-[11.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)]">
+              <span key={n} className="flex items-center gap-2 rounded-[var(--bureau-r-item)] px-1.5 py-1 text-[11.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)]">
                 <Og name={n} />
                 {n}
               </span>

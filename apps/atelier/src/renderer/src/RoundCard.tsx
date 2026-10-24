@@ -60,7 +60,7 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
           first={i === 0}
         />
       ))}
-      <div className="flex flex-wrap items-center gap-2 border-t border-[#e6dcc0] bg-[#fbf8ef] px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--bureau-ronde-bord)] bg-[var(--bureau-ronde)] px-3 py-2">
         <button type="button" onClick={onDecide} className="flex items-center gap-1.5 px-1 text-[12px] text-[var(--bureau-lien)] hover:underline">
           <Og name="light-bulb" size={14} />
           {t('creation.question.decide')}
@@ -99,7 +99,7 @@ function Question({
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
   return (
-    <div className={cn('flex flex-col gap-1.5 bg-white px-4 py-3', !first && 'border-t border-[#efe6cc]')}>
+    <div className={cn('flex flex-col gap-1.5 bg-[var(--bureau-fenetre)] px-4 py-3', !first && 'border-t border-[var(--bureau-ronde-filet)]')}>
       <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
         {n > 0 && <span className="mr-1.5 text-[var(--bureau-encre-pale)] tabular-nums">{n}.</span>}
         <Inline text={question} />
@@ -127,16 +127,16 @@ function Question({
               role={q.multiSelect ? 'checkbox' : 'radio'}
               aria-checked={on}
               onClick={() => (onOwn(''), onPick(name))}
-              className={cn('group -mx-2 flex min-w-0 flex-col gap-0.5 rounded-[3px] border px-2 py-1.5 text-left', on ? 'border-[#a9c6e6] bg-[var(--bureau-selection)]' : 'border-transparent hover:bg-[var(--bureau-survol)]')}
+              className={cn('group -mx-2 flex min-w-0 flex-col gap-0.5 rounded-[var(--bureau-r-controle)] border px-2 py-1.5 text-left', on ? 'border-[var(--bureau-bord-clair)] bg-[var(--bureau-selection)]' : 'border-transparent hover:bg-[var(--bureau-survol)]')}
             >
               <span className="flex items-center gap-2.5">
-                <span className={cn('bureau-choix grid size-[14px] shrink-0 place-items-center', q.multiSelect ? 'rounded-[2px]' : 'rounded-full')} data-on={on ? '' : undefined}>
-                  {on && (q.multiSelect ? <span className="text-[10px] leading-none font-bold text-[#1d5bc6]">✓</span> : <span className="size-[6px] rounded-full bg-[linear-gradient(#5aa0f0,#1d5bc6)]" />)}
+                <span className={cn('bureau-choix grid size-[14px] shrink-0 place-items-center', q.multiSelect ? 'rounded-[var(--bureau-r-item)]' : 'rounded-full')} data-on={on ? '' : undefined}>
+                  {on && (q.multiSelect ? <span className="text-[10px] leading-none font-bold text-[var(--bureau-point)]">✓</span> : <span className="size-[6px] rounded-full bg-[image:var(--bureau-point-brillant)]" />)}
                 </span>
                 <span className={cn('text-[13px]', on ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
                   <Inline text={name} />
                 </span>
-                {o.recommended && <span className="rounded-[2px] border border-[#9fd28f] bg-[linear-gradient(#f1fbe9,#d9f2cc)] px-1.5 text-[10.5px] text-[#2e7a1f]">{t('questionDialog.recommended')}</span>}
+                {o.recommended && <span className="rounded-[var(--bureau-r-item)] border border-[var(--bureau-vert-bord)] bg-[image:var(--bureau-vert-doux)] px-1.5 text-[10.5px] text-[var(--bureau-succes-texte)]">{t('questionDialog.recommended')}</span>}
               </span>
               {on && (why || o.cost || cost) && (
                 <span className="pl-[24px] text-[12px] text-[var(--bureau-encre-douce)]">

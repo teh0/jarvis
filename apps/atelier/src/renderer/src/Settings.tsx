@@ -124,7 +124,7 @@ export default function Settings({
                   onClick={() => setSection(x.id)}
                   className={cn(
                     'flex h-6 items-center gap-2 px-2.5 text-left text-[12px] outline-none hover:underline focus-visible:underline',
-                    x.id === section ? 'font-bold text-[#0b3b8a]' : 'text-[#215dc6]',
+                    x.id === section ? 'font-bold text-[var(--bureau-encre-vous)]' : 'text-[var(--bureau-encre-volet)]',
                   )}
                 >
                   <Og name={SECTION_ICON[x.id]} size={16} />
@@ -136,9 +136,9 @@ export default function Settings({
         ))}
         {/* Which Jarvis runs, and the commit it is built from (it left the footer, Theo 2026-10-18). */}
         {build && (
-          <span className="mt-auto flex flex-col px-1 text-[11px] text-white/85 tabular-nums" title={t('footer.versionTitle')}>
+          <span className="mt-auto flex flex-col px-1 text-[11px] text-[var(--bureau-sur-couleur)]/85 tabular-nums" title={t('footer.versionTitle')}>
             <span className="truncate">Jarvis {build.version}</span>
-            {build.commit && <span className="truncate text-white/60">{build.commit.slice(0, 7)}</span>}
+            {build.commit && <span className="truncate text-[var(--bureau-sur-couleur)]/60">{build.commit.slice(0, 7)}</span>}
           </span>
         )}
       </nav>

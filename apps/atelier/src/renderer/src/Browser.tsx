@@ -143,7 +143,7 @@ export default function Browser({
             aria-label={t('browser.address')}
             className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--bureau-encre)] outline-none placeholder:text-[var(--bureau-encre-pale)]"
           />
-          <button type="button" className="grid h-full w-7 place-items-center border-l border-[#d6e5f5] text-[#1f5fbf] hover:bg-[var(--bureau-survol)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+          <button type="button" className="grid h-full w-7 place-items-center border-l border-[var(--bureau-filet-doux)] text-[var(--bureau-lien)] hover:bg-[var(--bureau-survol)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
           </button>
         </span>
@@ -152,9 +152,9 @@ export default function Browser({
         </button>
       </div>
 
-      <div className="relative min-h-0 flex-1 bg-white dark:bg-neutral-900">
+      <div className="relative min-h-0 flex-1 bg-[var(--bureau-fenetre)] dark:bg-neutral-900">
         {!mounted && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-white">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bureau-fenetre)]">
             <Og name="globe" size={24} className="opacity-60" />
             <p className="text-[12.5px] text-[var(--bureau-encre-douce)]">{t('browser.noPage')}</p>
           </div>

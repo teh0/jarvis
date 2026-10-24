@@ -6,8 +6,8 @@ import { cn } from 'cn'
  */
 export function GroupBox({ title, children, className }: { title: React.ReactNode; children: React.ReactNode; className?: string }): React.JSX.Element {
   return (
-    <fieldset className={cn('flex min-w-0 flex-col gap-2 rounded-[3px] border border-[#d5dfe5] px-3 pt-1 pb-3', className)}>
-      <legend className="px-1 text-[12px] text-[#1e3287]">{title}</legend>
+    <fieldset className={cn('flex min-w-0 flex-col gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-bord-gris)] px-3 pt-1 pb-3', className)}>
+      <legend className="px-1 text-[12px] text-[var(--bureau-encre-xp)]">{title}</legend>
       {children}
     </fieldset>
   )

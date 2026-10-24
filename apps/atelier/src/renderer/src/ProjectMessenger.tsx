@@ -53,8 +53,8 @@ export default function ProjectMessenger({
         {icon ? (
           // A project has no status of its own (Theo, 2026-10-24: « le fond vert sur ce projet, bizarre »): a silver frame,
           // amber only when one of its missions waits on you; white under a logo with see-through corners.
-          <span className="bureau-dp size-[52px] rounded-[6px] p-1" data-statut={waiting ? 'attention' : 'neutre'}>
-            <img src={icon.url} alt="" draggable={false} className="size-full rounded-[3px] bg-white object-cover" />
+          <span className="bureau-dp size-[52px] rounded-[var(--bureau-r-popup)] p-1" data-statut={waiting ? 'attention' : 'neutre'}>
+            <img src={icon.url} alt="" draggable={false} className="size-full rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fenetre)] object-cover" />
           </span>
         ) : (
           <MissionPicture logo size={52} statut={waiting ? 'attention' : 'disponible'} />
@@ -70,7 +70,7 @@ export default function ProjectMessenger({
         </span>
       </div>
 
-      <div className="flex gap-1 border-b border-[#d3e3f3] bg-[linear-gradient(#f7fbff,#e7f0fa)] px-2 py-1.5">
+      <div className="flex gap-1 border-b border-[var(--bureau-groupe-bord)] bg-[image:var(--bureau-outils-messenger)] px-2 py-1.5">
         <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={onStart}>
           ＋ {t('missions.start')}
         </Button>
@@ -84,7 +84,7 @@ export default function ProjectMessenger({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('messenger.search')}
-          className="h-6 rounded-[2px] border-[#a9c6e6] bg-white px-1.5 text-[12px] italic placeholder:text-[var(--bureau-encre-pale)] focus-visible:not-italic"
+          className="h-6 rounded-[var(--bureau-r-item)] border-[var(--bureau-bord-clair)] bg-[var(--bureau-fenetre)] px-1.5 text-[12px] italic placeholder:text-[var(--bureau-encre-pale)] focus-visible:not-italic"
         />
       </div>
 
@@ -95,8 +95,8 @@ export default function ProjectMessenger({
           if (here.length === 0) return null
           return (
             <Collapsible key={g} defaultOpen={g !== 'done'}>
-              <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-2.5 py-1 text-left font-semibold text-[#2a4a6e]">
-                <span className="w-2.5 text-[9px] text-[#5a7ea8] transition-transform group-data-[state=open]:rotate-90">▶</span>
+              <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-2.5 py-1 text-left font-semibold text-[var(--bureau-encre-bandeau)]">
+                <span className="w-2.5 text-[9px] text-[var(--bureau-encre-triangle)] transition-transform group-data-[state=open]:rotate-90">▶</span>
                 {t(`missions.group.${g}`)}
                 <span className="font-normal text-[var(--bureau-encre-pale)]">({here.length})</span>
               </CollapsibleTrigger>
@@ -106,7 +106,7 @@ export default function ProjectMessenger({
                     key={m.id}
                     type="button"
                     onClick={() => onOpen(m.session)}
-                    className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-[3px] border border-transparent py-[3px] pr-2.5 pl-6 text-left hover:border-[#cfe1f4] hover:bg-[var(--bureau-survol)] focus-visible:border-[#a8c9ee] focus-visible:bg-[var(--bureau-selection)] focus-visible:outline-none"
+                    className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-[var(--bureau-r-controle)] border border-transparent py-[3px] pr-2.5 pl-6 text-left hover:border-[var(--bureau-bord-champ-survol)] hover:bg-[var(--bureau-survol)] focus-visible:border-[var(--bureau-bord-champ-focus)] focus-visible:bg-[var(--bureau-selection)] focus-visible:outline-none"
                   >
                     <MissionIcon project={project.path} name={project.name} statut={STATUT[g]} size={32} />
                     <span className="min-w-0">

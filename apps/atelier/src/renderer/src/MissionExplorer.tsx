@@ -91,7 +91,7 @@ export function MissionExplorer({
     }
   }
   const viewBody = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-white">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--bureau-fenetre)]">
       <div className="min-h-0 flex-1 overflow-hidden">
       {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} now={now} onOpen={(id, tab) => go({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
       {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
@@ -148,14 +148,14 @@ export function MissionExplorer({
               <LiveHeader mission={m} events={events} open onToggle={() => setLive(false)} />
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(200px,38%)]">
                 <div className="flex min-h-0 flex-col overflow-hidden">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[#1f4f8f]">
+                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
                     <Og name="user" size={14} />
                     {t('mission.live.agents')}
                   </div>
                   <div className="min-h-0 flex-1">{view('feed')}</div>
                 </div>
-                <div className="flex min-h-0 flex-col overflow-hidden border-l border-[#c3d8ee] bg-white">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[#1f4f8f]">
+                <div className="flex min-h-0 flex-col overflow-hidden border-l border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]">
+                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
                     <Og name="document--pencil" size={14} />
                     {t('mission.live.files')}
                   </div>
@@ -251,7 +251,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
       <button type="button" onClick={() => onOpen()} className="bureau-carte flex min-w-0 flex-col gap-1 px-3 py-2 text-left text-[13px]" data-ton={tone}>
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
-          <span className="font-semibold text-[#1f4f8f]">{id}</span>
+          <span className="font-semibold text-[var(--bureau-encre-section)]">{id}</span>
         </span>
         <span className={cn('leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
       </button>
@@ -261,7 +261,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
       <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3 text-left">
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
-          <span className="text-[12.5px] font-semibold text-[#1f4f8f]">{id}</span>
+          <span className="text-[12.5px] font-semibold text-[var(--bureau-encre-section)]">{id}</span>
           <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}</span>
         </span>
         <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
@@ -273,7 +273,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
       {x.status === 'waiting' && (
         // One button, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état ») — the decision itself
         // is made where you look: the Démo tab carries « Valider » and « Signaler un problème ».
-        <div className="border-t border-[#ecd896] px-3 py-2.5">
+        <div className="border-t border-[var(--bureau-ambre-filet)] px-3 py-2.5">
           {kind === 'test' ? (
             <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('demo')}>
               <Og name="traffic-light" size={14} />
@@ -321,7 +321,7 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="bureau-groupe flex h-7 w-full shrink-0 items-center gap-2 border-t border-[#c3d8ee] px-2 text-left text-[12.5px]">
+    <button type="button" onClick={onToggle} className="bureau-groupe flex h-7 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-2 text-left text-[12.5px]">
       <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
       <Og name="terminal" size={14} />
       <b className="shrink-0 font-semibold">{t('mission.live.title')}</b>

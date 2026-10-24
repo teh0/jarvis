@@ -125,14 +125,14 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible asChild open={briefOpen} onOpenChange={setBriefOpen}>
-              <section className="mx-4 mt-2 mb-4 overflow-hidden rounded-[3px] border border-[#c3d8ee]">
+              <section className="mx-4 mt-2 mb-4 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
                 <CollapsibleTrigger className="bureau-groupe flex h-8 w-full items-center gap-2 px-2.5 text-left text-[12.5px] font-semibold">
                   <span className="bureau-plus" aria-hidden>{briefOpen ? '−' : '+'}</span>
                   <Og name="notebook" size={14} />
                   {t('planView.brief')}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <Md text={plan.brief} className="bg-white px-4 pb-3" />
+                  <Md text={plan.brief} className="bg-[var(--bureau-fenetre)] px-4 pb-3" />
                 </CollapsibleContent>
               </section>
             </Collapsible>
@@ -168,11 +168,11 @@ function TaskCard({
   return (
     // The same row as the Démo's (Theo, 2026-10-21: « uniformiser »): a small square, a quiet number, its title
     // in reading text — the one at work brighter, the done ones grey —, its count on the right.
-    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 border-b border-[#e3edf7] last:border-b-0', current && 'bg-[#f4f9ff]', glow && 'anim-tache-faite')}>
+    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 border-b border-[var(--bureau-filet-pale)] last:border-b-0', current && 'bg-[var(--bureau-plan-courant)]', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
         <CollapsibleTrigger className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-[var(--bureau-survol)]">
           <RowCell state={done ? 'done' : current ? 'active' : 'todo'} className="mt-[3px]" />
-          <span className="w-5 shrink-0 pt-px text-[12px] font-semibold text-[#1f4f8f] tabular-nums">{x.n}.</span>
+          <span className="w-5 shrink-0 pt-px text-[12px] font-semibold text-[var(--bureau-encre-section)] tabular-nums">{x.n}.</span>
           <span className={cn('min-w-0 flex-1 text-[13.5px] leading-[1.5]', done ? 'text-[var(--bureau-encre-douce)]' : current ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
             {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
@@ -183,7 +183,7 @@ function TaskCard({
         <CollapsibleContent>
           <div className="flex flex-col gap-2.5 pr-4 pb-3 pl-[64px] text-[13px]">
             {x.shows && (
-              <p className="flex gap-2 rounded-[3px] border border-[#d6e5f5] bg-[#f7fbff] px-2.5 py-1.5 text-[var(--bureau-encre)]">
+              <p className="flex gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-doux)] bg-[var(--bureau-panneau-bleu)] px-2.5 py-1.5 text-[var(--bureau-encre)]">
                 <Og name="magnifier" size={14} className="mt-[2px]" />
                 <Md text={x.shows} className="plat min-w-0 [&_p]:my-0" />
               </p>
@@ -242,10 +242,10 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
       <span
         role="img"
         aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}
-        className={cn('bureau-choix mt-[3px] grid size-[14px] place-items-center rounded-[2px]', step.checked && 'anim-coche')}
+        className={cn('bureau-choix mt-[3px] grid size-[14px] place-items-center rounded-[var(--bureau-r-item)]', step.checked && 'anim-coche')}
         key={step.checked ? 'on' : 'off'}
       >
-        {step.checked && <span className="text-[10px] leading-none font-bold text-[#21a121]">✓</span>}
+        {step.checked && <span className="text-[10px] leading-none font-bold text-[var(--bureau-coche)]">✓</span>}
       </span>
       <Md text={text} className={cn('plat text-[13px] text-[var(--bureau-encre)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-encre-douce)] line-through decoration-[var(--bureau-encre-pale)]')} />
     </li>

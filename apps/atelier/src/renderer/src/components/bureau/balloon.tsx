@@ -8,13 +8,13 @@ import { t } from '../../../../shared/i18n'
  */
 export function Balloon({ icon, title, children, onOpen, onClose }: { icon: React.ReactNode; title: string; children: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="relative w-[330px] pb-[14px] font-[var(--bureau-ui)] text-[11.5px] text-black">
+    <div className="relative w-[330px] pb-[14px] font-[family-name:var(--bureau-ui)] text-[11.5px] text-[var(--bureau-bulle-encre)]">
       <div
         role="button"
         tabIndex={0}
         onClick={onOpen}
         onKeyDown={(e) => e.key === 'Enter' && onOpen()}
-        className="cursor-pointer rounded-[7px] border border-black bg-[#ffffe1] px-2.5 pt-2 pb-2.5 shadow-[2px_3px_6px_rgb(0_0_0/0.35)]"
+        className="cursor-pointer rounded-[var(--bureau-r-bulle)] border border-[var(--bureau-bulle-bord)] bg-[var(--bureau-bulle)] px-2.5 pt-2 pb-2.5 shadow-[var(--bureau-ombre-bulle)]"
       >
         <div className="mb-1 flex items-center gap-2">
           {icon}
@@ -25,7 +25,7 @@ export function Balloon({ icon, title, children, onOpen, onClose }: { icon: Reac
               e.stopPropagation()
               onClose()
             }}
-            className="grid size-[15px] place-items-center rounded-[2px] border border-[#b5b5b5] text-[10px] leading-none text-[#6b6b6b] hover:border-[#7a7a7a] hover:text-black"
+            className="grid size-[15px] place-items-center rounded-[var(--bureau-r-item)] border border-[var(--bureau-bulle-fermer-bord)] text-[10px] leading-none text-[var(--bureau-bulle-fermer-encre)] hover:border-[var(--bureau-bulle-fermer-survol)] hover:text-[var(--bureau-bulle-encre)]"
             aria-label={t('bureau.close')}
           >
             ✕
@@ -35,8 +35,8 @@ export function Balloon({ icon, title, children, onOpen, onClose }: { icon: Reac
       </div>
       {/* The point, toward the notification area. */}
       <svg width="22" height="16" viewBox="0 0 22 16" className="absolute right-6 bottom-0" aria-hidden>
-        <path d="M0 0 L20 15 L14 0" fill="#ffffe1" stroke="#000" strokeWidth="1" />
-        <path d="M1 -1 L14 -1" stroke="#ffffe1" strokeWidth="2.5" />
+        <path d="M0 0 L20 15 L14 0" className="fill-[var(--bureau-bulle)] stroke-[var(--bureau-bulle-bord)]" strokeWidth="1" />
+        <path d="M1 -1 L14 -1" className="stroke-[var(--bureau-bulle)]" strokeWidth="2.5" />
       </svg>
     </div>
   )

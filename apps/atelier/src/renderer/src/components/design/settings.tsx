@@ -19,8 +19,8 @@ export function SettingsSection({
   return (
     <section className={cn('mb-8 last:mb-0', className)}>
       <header className="mb-2 flex h-7 items-center gap-2">
-        <h2 className="shrink-0 text-[13px] font-semibold text-[#1f4f8f]">{title}</h2>
-        <span aria-hidden className="h-px flex-1 bg-[linear-gradient(90deg,#9fbbd9,transparent)]" />
+        <h2 className="shrink-0 text-[13px] font-semibold text-[var(--bureau-encre-section)]">{title}</h2>
+        <span aria-hidden className="h-px flex-1 bg-[image:var(--bureau-filet-titre)]" />
         {action}
       </header>
       {children}
@@ -30,7 +30,7 @@ export function SettingsSection({
 
 /** The frame grouping settings rows or table rows. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('divide-y divide-[#e3edf7] overflow-hidden rounded-[3px] border border-[#c3d8ee] bg-white', className)}>{children}</div>
+  return <div className={cn('divide-y divide-[var(--bureau-filet-pale)] overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]', className)}>{children}</div>
 }
 
 export function SettingsRow({

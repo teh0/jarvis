@@ -156,7 +156,7 @@ export default function ChatThread({
             type="button"
             onClick={toEnd}
             title={t('chatView.toLast')}
-            className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-[3px] border border-[#8fb3d9] bg-[linear-gradient(#ffffff,#dde9f6)] px-3.5 text-[12px] text-[var(--bureau-encre)] shadow-[0_3px_10px_rgb(30_70_130/0.3)] hover:border-[#6f9fd4]"
+            className="anim-arrive pointer-events-auto absolute -top-12 flex h-8 items-center gap-1.5 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-fenetre-bord)] bg-[image:var(--bureau-ctl)] px-3.5 text-[12px] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-flottant)] hover:border-[var(--bureau-bord-survol)]"
           >
             <ArrowDown className="size-3.5" />
             {t('chatView.toLast')}
@@ -216,13 +216,13 @@ export default function ChatThread({
               words staying at the top while its answer scrolls by, until your next ones take their place (Theo, 2026-10-24:
               « afficher le dernier message du user en haut, sticky, dans le chat »). */}
           {exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
-              <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[#dbe6f2] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
+              <section key={x.you?.id ?? `debut-${k}`} className={cn('flex min-w-0 flex-col gap-4', k > 0 && 'border-t border-[var(--bureau-filet-message)] pt-4', x.you && '[&>*:nth-child(2)]:border-t-0 [&>*:nth-child(2)]:pt-0')}>
                 {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
-                  <div className={cn('sticky top-0 z-10 rounded-[4px] border border-[#c9dcef] bg-[linear-gradient(#f5f9fe,#e8f1fb)] px-3 py-2 shadow-[0_3px_6px_-3px_rgb(30_70_130/0.25)]', !known.has(x.you.id) && 'anim-arrive')}>
+                  <div className={cn('sticky top-0 z-10 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-message)] bg-[image:var(--bureau-message-tete)] px-3 py-2 shadow-[var(--bureau-ombre-collant)]', !known.has(x.you.id) && 'anim-arrive')}>
                     <MsnGroup who="you" at={x.you.item.at}>
                       <p
                         title={x.you.item.text}
-                        className={cn('line-clamp-4 whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[#0b3b8a]', x.you.item.pending && 'text-foreground/50 italic')}
+                        className={cn('line-clamp-4 whitespace-pre-wrap text-[length:var(--texte-conversation)] leading-[1.6] text-[var(--bureau-encre-vous)]', x.you.item.pending && 'text-foreground/50 italic')}
                       >
                         {x.you.item.text}
                       </p>
@@ -301,10 +301,10 @@ function MsnGroup({ who, at, children }: { who: 'you' | 'jarvis'; at?: string; c
         {who === 'jarvis' ? (
           <TitleMark />
         ) : (
-          <span className="grid size-3.5 place-items-center rounded-[2px] bg-[linear-gradient(#7fb6f2,#2c6fc4)] text-[8px] font-bold text-white">✎</span>
+          <span className="grid size-3.5 place-items-center rounded-[var(--bureau-r-item)] bg-[image:var(--bureau-vignette-actif)] text-[8px] font-bold text-[var(--bureau-sur-couleur)]">✎</span>
         )}
         <span>
-          <b className="font-semibold text-[#2a4a6e]">{who === 'jarvis' ? 'Jarvis' : t('chatView.msnYou')}</b> {who === 'jarvis' ? t('chatView.msnSays') : t('chatView.msnYouSay')}
+          <b className="font-semibold text-[var(--bureau-encre-bandeau)]">{who === 'jarvis' ? 'Jarvis' : t('chatView.msnYou')}</b> {who === 'jarvis' ? t('chatView.msnSays') : t('chatView.msnYouSay')}
         </span>
         {at && <span className="ml-auto opacity-0 transition-opacity group-hover/msn:opacity-100">{saidAt(at)}</span>}
       </span>
@@ -375,12 +375,12 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
   // A long answer keeps its frame while it scrolls by, and the next one starts in a frame of its own.
   if (block.text && !voice)
     return (
-      <article className={cn('group/msg min-w-0 overflow-hidden rounded-[4px] border border-[#c9dcef] bg-white shadow-[0_1px_2px_rgb(30_70_130/0.08)]', fresh(block.id) && 'anim-arrive')}>
+      <article className={cn('group/msg min-w-0 overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-message)] bg-[var(--bureau-fenetre)] shadow-[var(--bureau-ombre-carte)]', fresh(block.id) && 'anim-arrive')}>
         <header className="bureau-bandeau flex h-7 items-center gap-2 px-3 text-[12px] text-[var(--bureau-encre-pale)]">
           <StateIcon state={state} size={11} />
           <TitleMark />
           <span>
-            <b className="font-semibold text-[#1e3287]">Jarvis</b> {t('chatView.msnSaysBare')}
+            <b className="font-semibold text-[var(--bureau-encre-xp)]">Jarvis</b> {t('chatView.msnSaysBare')}
             {block.text.at && <span> ({saidAt(block.text.at)})</span>} :
           </span>
           <span className="ml-auto opacity-0 transition-opacity group-hover/msg:opacity-100">
@@ -390,7 +390,7 @@ function Step({ block, ctx, fresh }: { block: Extract<Block, { kind: 'step' }>; 
         <div className="bureau-lettre max-w-[74ch] px-4 py-3">
           <Prose text={block.text.text} links={ctx.links} refs={ctx.refs} />
         </div>
-        {block.work.length > 0 && <footer className="flex min-w-0 flex-col gap-2 border-t border-[#e3edf7] bg-[#f7fafd] px-3 py-1.5">{work}</footer>}
+        {block.work.length > 0 && <footer className="flex min-w-0 flex-col gap-2 border-t border-[var(--bureau-filet-pale)] bg-[var(--bureau-panneau-message)] px-3 py-1.5">{work}</footer>}
       </article>
     )
   return (
@@ -511,14 +511,14 @@ function Said({ text, at, links, refs }: { text: string; at?: string; links: Com
         <span className="flex items-center gap-1.5 text-[12px] text-[var(--bureau-encre-pale)]">
           <TitleMark />
           <span>
-            <b className="font-semibold text-[#2a4a6e]">Jarvis</b> {t('chatView.msnSaysBare')}
+            <b className="font-semibold text-[var(--bureau-encre-bandeau)]">Jarvis</b> {t('chatView.msnSaysBare')}
             {at && <span> ({saidAt(at)})</span>} :
           </span>
           <span className="ml-auto opacity-0 transition-opacity group-hover/msg:opacity-100">
             <MessageActions text={text} at={undefined} />
           </span>
         </span>
-        <div className="max-w-[68ch] border-l-2 border-[#bcd4ee] pl-3">
+        <div className="max-w-[68ch] border-l-2 border-[var(--bureau-citation)] pl-3">
           <Prose text={text} links={links} refs={refs} />
         </div>
       </div>
@@ -624,7 +624,7 @@ function Fold({
   // The trigger of the collapsible its caller wraps it in (shadcn's): the caller holds open / closed.
   return (
     // A node of the Explorer's tree (langage.md, « Le bureau »): its +/− box, its icon, its words; its branch dotted.
-    <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[2px] px-0.5 text-left text-[12.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]">
+    <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[var(--bureau-r-item)] px-0.5 text-left text-[12.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]">
       <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
       {state === 'active' ? <StateIcon state="active" size={14} /> : state === 'error' ? <StateIcon state="error" size={14} /> : icon}
       <span className="shrink-0">{label}</span>
@@ -831,12 +831,12 @@ export function ChangeCard({
           {file.split('/').pop()}
         </FileMenu>
         <span className="font-semibold tabular-nums">
-          <span className="text-[#2e8a1f]">+{plus}</span> {minus > 0 && <span className="text-[#c4381f]">−{minus}</span>}
+          <span className="text-[var(--bureau-diff-plus)]">+{plus}</span> {minus > 0 && <span className="text-[var(--bureau-danger-texte)]">−{minus}</span>}
         </span>
         <span className="min-w-0 flex-1 truncate text-[11.5px] text-[var(--bureau-encre-pale)]" title={file}>{where}</span>
       </div>
       {shown.length > 0 && (
-        <div className="ml-[24px] overflow-x-auto rounded-[3px] border border-[#d6e5f5] bg-[#fbfdff] py-1 font-mono text-[12px] leading-5 shadow-[inset_0_1px_2px_rgb(30_70_130/0.06)]">
+        <div className="ml-[24px] overflow-x-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-doux)] bg-[var(--bureau-bloc)] py-1 font-mono text-[12px] leading-5 shadow-[var(--bureau-ombre-creux)]">
           {shown.map((l, n) => (
             <div
               key={n}
@@ -878,11 +878,11 @@ function CommandCard({ call }: { call: ToolCall }): React.JSX.Element {
   const why = o.tone === 'ko' ? errorLineOf(call.result) : ''
   return (
     <Collapsible open={open} onOpenChange={setOpen} className="flex min-w-0 flex-col">
-      <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[2px] px-0.5 text-left text-[12.5px] hover:bg-[var(--bureau-survol)]">
+      <CollapsibleTrigger className="group/fold flex h-6 w-full min-w-0 items-center gap-1.5 rounded-[var(--bureau-r-item)] px-0.5 text-left text-[12.5px] hover:bg-[var(--bureau-survol)]">
         <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
         {o.tone === 'running' ? <StateIcon state="active" size={14} /> : <Og name="terminal" size={14} />}
         <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre)]">{s(call.input.description) || s(call.input.command)}</span>
-        <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', o.tone === 'ko' ? 'text-[var(--bureau-danger)]' : o.tone === 'ok' ? 'text-[#2e8a1f]' : 'text-[var(--bureau-encre-pale)]')}>
+        <span className={cn('flex shrink-0 items-center gap-1 text-[12px]', o.tone === 'ko' ? 'text-[var(--bureau-danger)]' : o.tone === 'ok' ? 'text-[var(--bureau-diff-plus)]' : 'text-[var(--bureau-encre-pale)]')}>
           {o.tone === 'ok' && <Og name="tick" size={12} />}
           {o.tone === 'ko' && <Og name="cross" size={12} />}
           {o.text}
@@ -920,7 +920,7 @@ function Output({ call }: { call: ToolCall }): React.JSX.Element {
   const i = call.input
   const s = (v: unknown): string => (typeof v === 'string' ? v : '')
   // A command's words in the console of the time; a file's in a white frame.
-  const block = cn('max-h-[260px] overflow-auto whitespace-pre-wrap break-all rounded-[3px] px-2.5 py-2 font-mono text-[11.5px]', call.name === 'Bash' ? 'bureau-console' : 'border border-[#d6e5f5] bg-[#fbfdff]')
+  const block = cn('max-h-[260px] overflow-auto whitespace-pre-wrap break-all rounded-[var(--bureau-r-controle)] px-2.5 py-2 font-mono text-[11.5px]', call.name === 'Bash' ? 'bureau-console' : 'border border-[var(--bureau-filet-doux)] bg-[var(--bureau-bloc)]')
   if (call.name === 'Edit' || call.name === 'MultiEdit') {
     const edits = call.name === 'Edit' ? [i] : Array.isArray(i.edits) ? (i.edits as Record<string, unknown>[]) : []
     return (
@@ -1100,7 +1100,7 @@ function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent
       <button type="button" onClick={() => show(c.id)} className="flex min-w-0 flex-1 items-center gap-2.5 text-left">
         <span className="relative shrink-0">
           <Og name="user" size={20} />
-          <StateIcon state={state} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+          <StateIcon state={state} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-[var(--bureau-fenetre)]" />
         </span>
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">
           <b className="font-semibold text-[var(--bureau-encre)]">{name}</b>{' '}
@@ -1161,11 +1161,11 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
   const now = lastCall ? `${verbOf(lastCall.name)} ${targetOf(lastCall, ctx.cwd)}`.trim() : p?.lastTool ? verbOf(p.lastTool) : ''
   const figures = p && p.tools > 0 ? [t('chatView.agentTools', { count: p.tools }), p.durationMs > 0 ? formatDuration(p.durationMs) : '', p.tokens > 0 ? t('chatView.agentTokens', { count: formatTokens(p.tokens) }) : ''] : []
   return (
-    <div ref={box} className={cn('bureau-invite scroll-mt-16 transition-[border-color,box-shadow] duration-500', running && 'bureau-invite-actif', lit && 'shadow-[0_0_0_3px_rgb(61_132_232/0.3)]')}>
+    <div ref={box} className={cn('bureau-invite scroll-mt-16 transition-[border-color,box-shadow] duration-500', running && 'bureau-invite-actif', lit && 'shadow-[var(--bureau-halo-trouve)]')}>
       <button type="button" onClick={() => setChosen(!open)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left">
         <span className="relative shrink-0">
           <Og name="user" size={20} />
-          <StateIcon state={running ? 'active' : c.status === 'error' ? 'error' : 'done'} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-white" />
+          <StateIcon state={running ? 'active' : c.status === 'error' ? 'error' : 'done'} size={10} className="absolute -right-1 -bottom-1 rounded-full bg-[var(--bureau-fenetre)]" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-2">
@@ -1179,7 +1179,7 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
         <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
       </button>
       {open && (
-        <div className="flex flex-col gap-2.5 border-t border-[#d6e5f5] px-3.5 py-3">
+        <div className="flex flex-col gap-2.5 border-t border-[var(--bureau-filet-doux)] px-3.5 py-3">
           {briefed && (
             <button type="button" onClick={() => setBrief(!brief)} className="flex items-center gap-1.5 self-start text-[12px] text-[var(--bureau-encre-douce)] hover:text-foreground">
               <ChevronRight className={cn('size-3 transition-transform', brief && 'rotate-90')} />
@@ -1200,7 +1200,7 @@ function AgentBlock({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>;
           {running && work.length === 0 && <span className="text-[12px] text-[var(--bureau-encre-douce)]">{t('chatView.agentStarting')}</span>}
           {running && <Working since={null} />}
           {c.result && !running && (
-            <div className="flex flex-col gap-1 border-t border-[#d6e5f5] pt-2.5">
+            <div className="flex flex-col gap-1 border-t border-[var(--bureau-filet-doux)] pt-2.5">
               <span className="text-[12px] text-[var(--bureau-encre-douce)]">{t('chatView.agentResult')}</span>
               <Prose text={c.result} links={ctx.links} />
             </div>
@@ -1243,7 +1243,7 @@ function AgentStrip({ agents, ctx }: { agents: Extract<ChatItem, { kind: 'agent'
     <div className="px-6">
       <div className="bureau-invite bureau-invite-actif mx-auto mb-2 flex w-full max-w-[760px] flex-col">
         {open && agents.some((a) => a.id === open) && (
-          <div className="max-h-[38vh] overflow-y-auto border-b border-[#cfe8c4] px-3.5 py-3">
+          <div className="max-h-[38vh] overflow-y-auto border-b border-[var(--bureau-invite-trace)] px-3.5 py-3">
             <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={open} running onOpenInside={ctx.openInside ?? (() => {})} />
           </div>
         )}
@@ -1288,7 +1288,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
     // Messenger's invitation once settled: the question, then what became of it (langage.md, « Le bureau »).
     <div className="bureau-invitation bureau-invitation-close flex flex-col text-[13px]">
       {item.questions.map((q, k) => (
-        <div key={k} className={cn('flex items-start gap-2 px-3 py-2', k > 0 && 'border-t border-[#efe6cc]')}>
+        <div key={k} className={cn('flex items-start gap-2 px-3 py-2', k > 0 && 'border-t border-[var(--bureau-ronde-filet)]')}>
           <Og name="balloon" size={14} className="mt-[2px] opacity-70" />
           <span className="min-w-0">
             {q.header && <span className="mr-1.5 text-[var(--bureau-encre-pale)]">{q.header} ·</span>}
@@ -1296,7 +1296,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
           </span>
         </div>
       ))}
-      <div className="flex items-start gap-2 border-t border-[#efe6cc] bg-[#fbf8ef] px-3 py-1.5 text-[12px]">
+      <div className="flex items-start gap-2 border-t border-[var(--bureau-ronde-filet)] bg-[var(--bureau-ronde)] px-3 py-1.5 text-[12px]">
         <Og name={reply ? 'tick' : 'clock-history'} size={14} className="mt-[1px]" />
         <span className={cn('min-w-0 whitespace-pre-wrap', reply ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)] italic')}>
           {reply ? t('chatView.msnAnswered', { reply }) : t('chatView.msnUnanswered')}
@@ -1311,7 +1311,7 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
 function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
-    <div className="max-w-[560px] overflow-hidden rounded-[4px] border border-[#c3d8ee] bg-white shadow-[0_1px_2px_rgb(30_70_130/0.1)]">
+    <div className="max-w-[560px] overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] shadow-[var(--bureau-ombre-encart)]">
       <div className="bureau-groupe flex h-7 items-center gap-2 px-2.5 text-[12px] font-semibold">
         <Og name="document-text" size={14} />
         {t('chatView.todos')}
@@ -1409,8 +1409,8 @@ function Lightbox({ url, onClose }: { url: string; onClose: () => void }): React
     return () => window.removeEventListener('keydown', onKey, true)
   }, [onClose])
   return (
-    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-black/75 p-8" onClick={onClose}>
-      <img src={url} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-white/25" />
+    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-[var(--bureau-visionneuse)]/75 p-8" onClick={onClose}>
+      <img src={url} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-[var(--bureau-sur-fond)]/25" />
     </div>
   )
 }
@@ -1638,9 +1638,9 @@ function Composer({
     <div className="bureau-zone-saisie shrink-0 px-3 pt-1 pb-2.5">
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
-        <div className="anim-apparait mb-1.5 flex items-center gap-2 rounded-[3px] border border-[#e6c34a] bg-[linear-gradient(#fffbe6,#fff1b8)] px-2 py-1.5 text-[12px]">
+        <div className="anim-apparait mb-1.5 flex items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-ambre-offre-bord)] bg-[image:var(--bureau-ambre-offre)] px-2 py-1.5 text-[12px]">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
-            <img src={offer.url} alt="" className="h-9 w-14 border border-[#c9b25a] object-cover" />
+            <img src={offer.url} alt="" className="h-9 w-14 border border-[var(--bureau-ambre-offre-image)] object-cover" />
           </button>
           <span className="min-w-0 flex-1">
             <b className="font-semibold">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>

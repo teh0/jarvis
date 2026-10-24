@@ -52,24 +52,24 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
   const now = Date.now()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#ece9d8]/40 text-[12px]">
+    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-gris-chaud)]/40 text-[12px]">
       <Tabs defaultValue="missions" className="min-h-0 flex-1 px-2 pt-2">
-        <TabsList className="h-7 border-[#919b9c]">
+        <TabsList className="h-7 border-[var(--bureau-bord-gris-fonce)]">
           <TabsTrigger value="missions">{t('taskManager.missions')}</TabsTrigger>
           <TabsTrigger value="agents">{t('taskManager.agents')}</TabsTrigger>
           <TabsTrigger value="perf">{t('taskManager.performance')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="missions" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
-          <div className="min-h-0 flex-1 overflow-y-auto border border-[#7f9db9] bg-white">
+          <div className="min-h-0 flex-1 overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)]">
             <table className="w-full border-collapse text-left tabular-nums">
-              <thead className="sticky top-0 bg-[linear-gradient(#fdfeff,#e6eef8)] text-[11.5px] text-[#2a4a6e]">
+              <thead className="sticky top-0 bg-[image:var(--bureau-entete-table)] text-[11.5px] text-[var(--bureau-encre-bandeau)]">
                 <tr>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 font-normal">{t('taskManager.colTask')}</th>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 font-normal">{t('taskManager.colState')}</th>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 text-right font-normal">{t('taskManager.colMemory')}</th>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 text-right font-normal">{t('taskManager.colTokens')}</th>
-                  <th className="border-b border-[#c3d8ee] px-2 py-1 text-right font-normal">{t('taskManager.colCost')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colTask')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colState')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colMemory')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colTokens')}</th>
+                  <th className="border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colCost')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -85,10 +85,10 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
                     key={s.key}
                     onClick={() => setSelected(s.key)}
                     onDoubleClick={() => onOpen(s.project, s.session)}
-                    className={cn('cursor-default', selected === s.key ? 'bg-[#316ac5] text-white' : 'hover:bg-[var(--bureau-survol)]')}
+                    className={cn('cursor-default', selected === s.key ? 'bg-[var(--bureau-highlight)] text-[var(--bureau-sur-couleur)]' : 'hover:bg-[var(--bureau-survol)]')}
                   >
                     <td className="max-w-0 truncate px-2 py-0.5">
-                      {s.title || t('bureau.discussion')} <span className={selected === s.key ? 'text-white/75' : 'text-[var(--bureau-encre-pale)]'}>· {s.projectName}</span>
+                      {s.title || t('bureau.discussion')} <span className={selected === s.key ? 'text-[var(--bureau-sur-couleur)]/75' : 'text-[var(--bureau-encre-pale)]'}>· {s.projectName}</span>
                     </td>
                     <td className="px-2 py-0.5 whitespace-nowrap">{s.state === 'asks' ? t('taskManager.waits') : s.busy || s.agents.length ? t('taskManager.working') : t('taskManager.idle')}</td>
                     <td className="px-2 py-0.5 text-right whitespace-nowrap" title={s.bytes ? undefined : t('taskManager.asleepTitle')}>
@@ -123,14 +123,14 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
         </TabsContent>
 
         <TabsContent value="agents" className="flex min-h-0 flex-1 flex-col pt-2 pb-2">
-          <div className="min-h-0 flex-1 overflow-y-auto border border-[#7f9db9] bg-white">
+          <div className="min-h-0 flex-1 overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)]">
             <table className="w-full border-collapse text-left tabular-nums">
-              <thead className="sticky top-0 bg-[linear-gradient(#fdfeff,#e6eef8)] text-[11.5px] text-[#2a4a6e]">
+              <thead className="sticky top-0 bg-[image:var(--bureau-entete-table)] text-[11.5px] text-[var(--bureau-encre-bandeau)]">
                 <tr>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 font-normal">{t('taskManager.colAgent')}</th>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 font-normal">{t('taskManager.colWork')}</th>
-                  <th className="border-r border-b border-[#c3d8ee] px-2 py-1 font-normal">{t('taskManager.colMission')}</th>
-                  <th className="border-b border-[#c3d8ee] px-2 py-1 text-right font-normal">{t('taskManager.colTime')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colAgent')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colWork')}</th>
+                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colMission')}</th>
+                  <th className="border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colTime')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -149,20 +149,20 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
         </TabsContent>
 
         <TabsContent value="perf" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-2 pb-2">
-          <fieldset className="border border-[#c3d8ee] px-2 pb-2">
-            <legend className="px-1 text-[#2a4a6e]">{t('taskManager.memoryHistory')}</legend>
+          <fieldset className="border border-[var(--bureau-filet)] px-2 pb-2">
+            <legend className="px-1 text-[var(--bureau-encre-bandeau)]">{t('taskManager.memoryHistory')}</legend>
             <MemoryGraph values={history.current} />
             <span className="mt-1 block text-right font-mono text-[11px] text-[var(--bureau-encre-douce)]">{size(d?.totalBytes ?? 0)}</span>
           </fieldset>
-          <fieldset className="border border-[#c3d8ee] px-2 pb-2">
-            <legend className="px-1 text-[#2a4a6e]">{t('taskManager.plan')}</legend>
+          <fieldset className="border border-[var(--bureau-filet)] px-2 pb-2">
+            <legend className="px-1 text-[var(--bureau-encre-bandeau)]">{t('taskManager.plan')}</legend>
             <div className="grid gap-2">
               {plan.map((w) => (
                 <div key={`${w.kind}:${w.label}`} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2">
                   <span>{nameOf(w)}</span>
-                  <span className="h-3 overflow-hidden border border-[#7f9db9] bg-white p-px">
+                  <span className="h-3 overflow-hidden border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)] p-px">
                     <span
-                      className={cn('block h-full', w.severity === 'critical' ? 'bg-[linear-gradient(#ff8a7a,#d4472d)]' : w.severity === 'warning' ? 'bg-[linear-gradient(#ffe39a,#e08a00)]' : 'bg-[linear-gradient(#a6e98f,#3fb53b)]')}
+                      className={cn('block h-full', w.severity === 'critical' ? 'bg-[image:var(--bureau-jauge-danger)]' : w.severity === 'warning' ? 'bg-[image:var(--bureau-jauge-attention)]' : 'bg-[image:var(--bureau-jauge-ok)]')}
                       style={{ width: `${Math.min(100, w.percent)}%` }}
                     />
                   </span>
@@ -175,7 +175,7 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
           </fieldset>
         </TabsContent>
       </Tabs>
-      <div className="flex shrink-0 gap-4 border-t border-[#c3d8ee] bg-[linear-gradient(#f4f8fc,#e6eef7)] px-2 py-0.5 text-[11px] text-[var(--bureau-encre-douce)]">
+      <div className="flex shrink-0 gap-4 border-t border-[var(--bureau-filet)] bg-[image:var(--bureau-statut-taches)] px-2 py-0.5 text-[11px] text-[var(--bureau-encre-douce)]">
         <span>{t('taskManager.statusMissions', { count: sessions.length })}</span>
         <span>{t('taskManager.statusAgents', { count: agents.length })}</span>
         <span>{t('taskManager.statusMemory', { size: size(d?.totalBytes ?? 0) })}</span>
@@ -193,14 +193,14 @@ function MemoryGraph({ values }: { values: number[] }): React.JSX.Element {
   const offset = HISTORY - values.length
   const points = values.map((v, i) => `${((offset + i) * step).toFixed(1)},${(H - (v / max) * H).toFixed(1)}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[120px] w-full bg-black" role="img" aria-label={t('taskManager.memoryHistory')}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[120px] w-full bg-[var(--bureau-graphe)]" role="img" aria-label={t('taskManager.memoryHistory')}>
       {Array.from({ length: 9 }, (_, i) => (
-        <line key={`v${i}`} x1={(i + 1) * (W / 10)} x2={(i + 1) * (W / 10)} y1={0} y2={H} stroke="#0a4d0a" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line key={`v${i}`} x1={(i + 1) * (W / 10)} x2={(i + 1) * (W / 10)} y1={0} y2={H} className="stroke-[var(--bureau-graphe-grille)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
       {Array.from({ length: 4 }, (_, i) => (
-        <line key={`h${i}`} x1={0} x2={W} y1={(i + 1) * (H / 5)} y2={(i + 1) * (H / 5)} stroke="#0a4d0a" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line key={`h${i}`} x1={0} x2={W} y1={(i + 1) * (H / 5)} y2={(i + 1) * (H / 5)} className="stroke-[var(--bureau-graphe-grille)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
-      {values.length > 1 && <polyline points={points} fill="none" stroke="#2bff2b" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+      {values.length > 1 && <polyline points={points} fill="none" className="stroke-[var(--bureau-graphe-trait)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
     </svg>
   )
 }

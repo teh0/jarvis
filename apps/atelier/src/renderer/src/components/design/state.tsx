@@ -116,11 +116,11 @@ export function StateIcon({
 
 /** The jewel's tones: the bureau's state colours. */
 const JEWEL_TONE: Record<Tone, string> = {
-  neutral: 'text-[var(--bureau-termine,#9aa5b1)]',
-  active: 'text-[var(--bureau-actif,#2c6fc4)]',
-  attention: 'text-[var(--bureau-attention,#e08a00)]',
-  success: 'text-[var(--bureau-disponible,#3db53d)]',
-  danger: 'text-[var(--bureau-danger,#d4472d)]',
+  neutral: 'text-[var(--bureau-termine)]',
+  active: 'text-[var(--bureau-actif)]',
+  attention: 'text-[var(--bureau-attention)]',
+  success: 'text-[var(--bureau-disponible)]',
+  danger: 'text-[var(--bureau-danger)]',
 }
 
 /**

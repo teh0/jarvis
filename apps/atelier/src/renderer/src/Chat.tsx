@@ -269,7 +269,7 @@ function ConversationHeader({ chatKey, project, asking }: { chatKey: string; pro
   const busy = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
   const state = asking ? 'asks' : busy ? 'busy' : 'free'
   return (
-    <header className="bureau-outils flex h-[72px] shrink-0 items-center gap-3 border-b border-[#9fbbd9] px-3">
+    <header className="bureau-outils flex h-[72px] shrink-0 items-center gap-3 border-b border-[var(--bureau-filet-fort)] px-3">
       <Og name="balloons" size={24} />
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="truncate text-[13.5px] font-semibold text-[var(--bureau-encre)]">{t('mission.talk.title')}</b>

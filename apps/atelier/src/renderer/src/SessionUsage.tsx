@@ -94,7 +94,7 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
         </HoverCardTrigger>
-        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-[#f6f9fd] p-0">
+        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-[var(--bureau-ombrage)] p-0">
           <UsageBreakdown usage={usage} main={fresh(usage.main)} />
         </HoverCardContent>
       </HoverCard>
@@ -151,7 +151,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
         </div>
       </div>
       {rows.some(([, r]) => r.agents.length > 0) && (
-        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-[#7f9db9] bg-white px-2 py-1.5">
+        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)] px-2 py-1.5">
           {rows.map(([role, r], k) => (
             <div key={role} className="flex flex-col py-0.5">
               <span className="flex items-center gap-1.5 font-semibold">
@@ -171,7 +171,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
           ))}
         </div>
       )}
-      <div className="mx-3 border-t border-[#c5d2de] pt-2 pb-2.5">
+      <div className="mx-3 border-t border-[var(--bureau-bord-gris-bleu)] pt-2 pb-2.5">
         <div className="flex items-center gap-2 font-semibold">
           <span className="flex-1">{t('sessionUsage.total')}</span>
           <span className="tabular-nums">{formatTokens(usage.total)}</span>

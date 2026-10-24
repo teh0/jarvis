@@ -128,7 +128,7 @@ export default function ProjectPage({
             void uploadIcon(e.dataTransfer.files[0])
           }}
           title={t('projectPage.chooseImage')}
-          className="shrink-0 rounded-[6px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="shrink-0 rounded-[var(--bureau-r-popup)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <ProjectIcon project={project.path} name={project.name} size={40} />
         </button>
@@ -169,7 +169,7 @@ export default function ProjectPage({
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bureau-tokens light w-60 rounded-[3px] text-[12px]">
+          <DropdownMenuContent align="end" className="bureau-tokens light w-60 rounded-[var(--bureau-r-controle)] text-[12px]">
             <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
               {t('projectPage.chooseImage')}
@@ -208,7 +208,7 @@ export default function ProjectPage({
         </p>
       )}
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-4 mt-3 overflow-hidden rounded-[3px] border border-[#e0c870]">
+        <div className="mx-4 mt-3 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-ambre-bord)]">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}

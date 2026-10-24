@@ -36,6 +36,9 @@
   --bureau-r-boite-xp: 5px 5px 0 0;      /* the same box, alone on the desktop */
   --bureau-r-bulle: 7px;                 /* the balloon tip */
   --bureau-r-gadget: 10px;
+  --bureau-r-grand: 8px;                 /* the palette, the start menu's top */
+  --bureau-r-icone: 10px;                /* a project's own picture on the desktop */
+  --bureau-r-icone-projet: 18%;          /* a project's picture or letter */
   --bureau-r-demarrer: 0 12px 12px 0;    /* the start button */
 
   /* ── Ink ── */
@@ -53,6 +56,7 @@
   --bureau-encre-vous: #0b3b8a;          /* what you wrote; the current item of a nav */
   --bureau-encre-bouton: #234;           /* a plain button's label */
   --bureau-encre-haut: #1f3d63;          /* the name in the top bar */
+  --bureau-encre-triangle: #5a7ea8;      /* a group's folding triangle */
   --bureau-lien: #1f5fbf;
   --bureau-sur-couleur: #ffffff;         /* text and marks on a coloured fill (blue buttons, taskbar, highlight) */
   --bureau-sur-fond: #ffffff;            /* text and marks on the wallpaper */
@@ -84,17 +88,19 @@
   --bureau-panneau-bleu: #f7fbff;        /* a plan step, a demo step */
   --bureau-panneau-gris: #f4f8fc;        /* the setup assistant's side */
   --bureau-panneau-message: #f7fafd;     /* a message card's footer */
+  --bureau-plan-courant: #f4f9ff;        /* the plan's task at work */
   --bureau-creux: #f2f7fd;               /* shadcn's muted */
   --bureau-secondaire: #e4eefa;          /* shadcn's secondary */
   --bureau-primaire: #2a62c9;            /* shadcn's primary */
   --bureau-gris: #f0f0f0;                /* the grey of a setup program's dialog */
-  --bureau-gris-chaud: rgb(236 233 216 / 0.4); /* the task manager's ground */
+  --bureau-gris-chaud: #ece9d8;          /* the task manager's ground, at 40 % */
   --bureau-ombrage: #f6f9fd;             /* a hover card's ground */
   --bureau-survol: #e8f2fd;
   --bureau-selection: #cfe4fb;
   --bureau-highlight: #316ac5;           /* XP's selected item: menus, lists, the palette */
   --bureau-voile: rgb(10 30 60 / 0.32);  /* behind a dialog */
   --bureau-voile-fort: rgb(10 30 60 / 0.55); /* behind the desktops' overview */
+  --bureau-visionneuse: #000000;         /* behind an enlarged picture, at 75 % */
   --bureau-trait: #7e98b6;               /* icons and outlines, never text */
 
   /* ── Borders ── */
@@ -113,6 +119,7 @@
   --bureau-bord-gris-bleu: #c5d2de;      /* the setup assistant's pane */
   --bureau-bord-champ-survol: #cfe1f4;
   --bureau-bord-champ-focus: #a8c9ee;
+  --bureau-bord-gris-fonce: #919b9c;     /* under the task manager's tabs */
   --bureau-ligne-grise: #eef2f6;         /* between two rows of a setup list */
   --bureau-grave: #a0a0a0;               /* an etched line on the grey */
   --bureau-focus: #3d84e8;
@@ -220,6 +227,7 @@
   --bureau-liste-survol-bord: #b8d6fb;
   --bureau-liste-choisie: linear-gradient(#e6f1fd, #cfe4fb);
   --bureau-liste-choisie-bord: #7da2ce;
+  --bureau-bloc: #fbfdff;                /* a block of code or of output in the conversation */
   --bureau-puce: #3d6fc4;               /* a bullet in a message */
   --bureau-citation: #bcd4ee;            /* the line beside a quoted step */
   --bureau-console: #1b1e24;
@@ -353,6 +361,7 @@
   /* ── The taskbar ── */
   --bureau-taches: linear-gradient(#5a9df0 0%, #3d84e8 10%, #1d5bc6 90%, #174ea8);
   --bureau-taches-bord: #0e3e94;
+  --bureau-taches-creux: #000000;        /* a desktop's cell in the pager, at 10 % */
   --bureau-demarrer: linear-gradient(#7ad672, #5cc25a 40%, #2f8a2c);
   --bureau-demarrer-ombre: inset 0 1px 0 rgb(255 255 255 / 0.4), 2px 0 4px rgb(0 0 0 / 0.3);
   --bureau-demarrer-texte-ombre: 0 1px 1px rgb(0 0 0 / 0.5);
