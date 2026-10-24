@@ -174,6 +174,10 @@ export default function App(): React.JSX.Element {
       /* private window: not remembered */
     }
     setProjectPath(project)
+    // The desktop is the only interface (Theo, 2026-10-24: « il faut que le bureau soit la seule interface »): a
+    // discussion is its mission's window, a new one a new mission's.
+    const desk = desktopSurface.current
+    if (desk) return session && !fresh ? desk.openMission(project, session) : desk.startMission(project)
     setSettingsOpen(false)
     setPage('chat')
     setDiscussion((d) => ({ project, session, fresh, n: (d?.n ?? 0) + 1 }))
@@ -259,8 +263,9 @@ export default function App(): React.JSX.Element {
   }, [projects])
 
   /**
-   * A ticket opens in its mission: the mission's page, which then opens the ticket beside its board once it
-   * has read its tickets (it claims them, ticketClaims.ts). A ticket of no mission opens nothing.
+   * A ticket opens in its mission: the mission's window, whose explorer then opens the ticket once it has read its
+   * tickets (it claims them, ticketClaims.ts) — or, if it never does, the ticket's own window beside it. A ticket of
+   * no mission opens nothing.
    */
   const openMissionOf = (id: string): void => {
     void window.atelier.mission.ofTicket(id).then((m) => {
@@ -268,18 +273,27 @@ export default function App(): React.JSX.Element {
       showDiscussion(m.project, m.session)
       let tries = 0
       const claim = (): void => {
-        if (claimed(id) || ++tries > 20) return
-        setTimeout(claim, 200)
+        if (claimed(id)) return
+        if (++tries <= 20) return void setTimeout(claim, 200)
+        const desk = desktopSurface.current
+        if (!desk) return
+        // Its name for the window's title: the ticket's own, read from its mission.
+        void window.atelier.mission
+          .ofSession(m.session)
+          .then((v) => v?.tickets.find((x) => x.id === id)?.title || id)
+          .catch(() => id)
+          .then((label) => desk.openTicket(m.project, m.session, id, label))
       }
       setTimeout(claim, 200)
     })
   }
   // A ticket named anywhere (« jarvis://ticket/… », a « LAR-4 » link, its preview): the screen that holds it
-  // opens it there (ticketClaims.ts), else its mission's page.
+  // opens it there (ticketClaims.ts), else its mission's page. On the desktop, its mission's window first, brought to
+  // the front, which opens it in its explorer.
   useEffect(() => {
     const open = (e: Event): void => {
       const id = (e as CustomEvent<string>).detail
-      if (!claimed(id)) openMissionOf(id)
+      if (desktopSurface.current || !claimed(id)) openMissionOf(id)
     }
     window.addEventListener('jarvis:open-ticket', open)
     return () => window.removeEventListener('jarvis:open-ticket', open)
@@ -395,22 +409,26 @@ export default function App(): React.JSX.Element {
   // so it is read again when it closes.
   const refreshSurvey = (): void => void window.atelier.survey().then(setSurvey)
 
+  // The keys are listened to once: they read the project of the moment here, not the one of the first render.
+  const projectNow = useRef(project)
+  projectNow.current = project
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (!(e.metaKey || e.ctrlKey)) return
       const k = e.key.toLowerCase()
       if (k === 'n' && e.shiftKey) {
-        // ⇧⌘N: a new discussion, in the project on screen.
+        // ⇧⌘N: a new mission, in the project of the moment.
         e.preventDefault()
-        setSettingsOpen(false)
-        if (project) showDiscussion(project.path, null, true)
+        const p = projectNow.current
+        if (p) showDiscussion(p.path, null, true)
       } else if (k === 'k') {
         // ⌘K everywhere (Linear, VS Code).
         e.preventDefault()
         setPalette((v) => !v)
       } else if (k === ',') {
+        // ⌘, : the settings' window, as any of the desktop's applications.
         e.preventDefault()
-        setSettingsOpen(true)
+        desktopSurface.current?.openApp('settings')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -611,8 +629,6 @@ export default function App(): React.JSX.Element {
                   }}
                 />
               )}
-              {/* A session asked for a secret: its card, wherever you are. */}
-              <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
             </FrameInset>
             <ToolArea />
             <ToolRail />
@@ -622,48 +638,49 @@ export default function App(): React.JSX.Element {
         )}
       </div>
 
-      {/* The desktop is the home (langage.md, « Le bureau », 2026-10-23): over the whole window, the app's own bars
-          included; a project's setup or creation shows above it as before. */}
-      {page === 'home' && !settingsOpen && !creating && !settingUp && (
-        <Desktop
-          projects={projects ?? []}
-          onSearch={() => setPalette(true)}
-          renderApp={(app, p, close) =>
-            app === 'settings' ? (
-              <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
-            ) : app === 'system' ? (
-              <System />
-            ) : app === 'setup' && !p ? (
-              // The assistant's first page, the code; the project made, the same window goes on to its interview.
-              <SetupStart
-                onClose={close}
-                onDone={(made) => {
+      {/* The desktop is the interface (langage.md, « Le bureau »; Theo, 2026-10-24: « il faut que le bureau soit la seule
+          interface »): over the whole window, the app's own bars included; every screen opens in a window of it. */}
+      <Desktop
+        projects={projects ?? []}
+        onSearch={() => setPalette(true)}
+        renderApp={(app, p, close) =>
+          app === 'settings' ? (
+            <Settings onClose={close} gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
+          ) : app === 'system' ? (
+            <System />
+          ) : app === 'setup' && !p ? (
+            // The assistant's first page, the code; the project made, the same window goes on to its interview.
+            <SetupStart
+              onClose={close}
+              onDone={(made) => {
+                close()
+                reload()
+                desktopSurface.current?.openApp('setup', made.path)
+              }}
+            />
+          ) : (app === 'setup' || app === 'revise') && p ? (
+            <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
+          ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' && app !== 'trash' ? (
+            // In its window, the page's band runs edge to edge: no page margins.
+            <>
+              <ProjectPage
+                key={`${p.path}:${app}`}
+                project={p}
+                section={app}
+                link={repoLinks.get(p.slug)}
+                remove={() => {
                   close()
-                  reload()
-                  desktopSurface.current?.openApp('setup', made.path)
+                  setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
+                  window.atelier.remove(p.path)
                 }}
               />
-            ) : (app === 'setup' || app === 'revise') && p ? (
-              <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
-            ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' && app !== 'trash' ? (
-              // In its window, the page's band runs edge to edge: no page margins.
-              <>
-                <ProjectPage
-                  key={`${p.path}:${app}`}
-                  project={p}
-                  section={app}
-                  link={repoLinks.get(p.slug)}
-                  remove={() => {
-                    close()
-                    setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
-                    window.atelier.remove(p.path)
-                  }}
-                />
-              </>
-            ) : null
-          }
-        />
-      )}
+            </>
+          ) : null
+        }
+      />
+
+      {/* A session asked for a secret: its card, wherever you are. */}
+      <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
 
       <Footer
         onOpenSession={(s) => {
@@ -681,7 +698,7 @@ export default function App(): React.JSX.Element {
         open={palette}
         onClose={() => setPalette(false)}
         onNewProject={newProject}
-        onSettings={() => setSettingsOpen(true)}
+        onSettings={() => desktopSurface.current?.openApp('settings')}
         projects={projects ?? []}
       />
 
