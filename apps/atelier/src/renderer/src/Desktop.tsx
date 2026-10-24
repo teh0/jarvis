@@ -11,6 +11,8 @@ import { MissionIcon } from '@/components/bureau/missionIcon'
 import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { StickyNote, useStickies } from '@/components/bureau/stickies'
+import { WallCells } from '@/components/bureau/wallCells'
+import { useSkin, type Skin } from '@/components/theme'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -448,19 +450,24 @@ export default function Desktop({
     )
   }
 
-  // The wallpaper, the desktop's right click; remembered.
-  const WALLS = ['colline', 'ciel', 'aurore', 'uni'] as const
-  const [wall, setWall] = useState<string>(() => {
+  // The wallpaper, the desktop's right click; remembered for each skin, each with its own by default: the hill for
+  // XP, the living cells for Jarvis.
+  const WALLS = ['colline', 'cases', 'ciel', 'aurore', 'uni'] as const
+  const { skin } = useSkin()
+  const wallKey = (s: Skin): string => (s === 'jarvis' ? 'jarvis.bureau.wall.jarvis' : 'jarvis.bureau.wall')
+  const readWall = (s: Skin): string => {
     try {
-      return localStorage.getItem('jarvis.bureau.wall') ?? 'colline'
+      return localStorage.getItem(wallKey(s)) ?? (s === 'jarvis' ? 'cases' : 'colline')
     } catch {
-      return 'colline'
+      return s === 'jarvis' ? 'cases' : 'colline'
     }
-  })
+  }
+  const [walls, setWalls] = useState<Record<Skin, string>>(() => ({ xp: readWall('xp'), jarvis: readWall('jarvis') }))
+  const wall = walls[skin]
   const chooseWall = (w: string): void => {
-    setWall(w)
+    setWalls((all) => ({ ...all, [skin]: w }))
     try {
-      localStorage.setItem('jarvis.bureau.wall', w)
+      localStorage.setItem(wallKey(skin), w)
     } catch {
       /* not remembered */
     }
@@ -539,9 +546,11 @@ export default function Desktop({
   return (
     <div
       className="bureau light absolute inset-0 z-40 overflow-hidden select-none"
-      data-wall={wall === 'image' && !wallImage ? 'colline' : wall}
+      data-wall={wall === 'image' && !wallImage ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
+      {/* Under everything: the living cells, brightening now and then while an agent works. */}
+      {wall === 'cases' && <WallCells working={live.some(({ m, waiting }) => statutOf(m, waiting) === 'actif')} />}
       <input
         ref={wallInput}
         type="file"
@@ -1045,7 +1054,7 @@ function DesktopIcon({ project, name }: { project: string; name: string }): Reac
     )
   return (
     <span className="bureau-dossier">
-      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[var(--bureau-attention-texte)] [text-shadow:none]">
+      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[var(--bureau-dossier-encre)] [text-shadow:none]">
         {name.slice(0, 1).toUpperCase()}
       </span>
     </span>
