@@ -809,6 +809,7 @@
     "tokens": "{{tokens}} consommés",
     "breakdown": "Où sont partis les tokens",
     "conversation": "La conversation",
+    "total": "Total consommé",
     "cacheAside": "Sans compter {{cache}} relus du cache."
   },
   "purge": {

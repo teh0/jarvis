@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
+import { Og } from '@/components/bureau/og'
+import { Pie3D, PIE_COLOURS } from '@/components/bureau/pie'
 
 /**
  * A session's context window, numbers first.
@@ -93,7 +95,7 @@ export function DiscussionUsage({ session, plain = false }: { session: string; /
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
         </HoverCardTrigger>
-        <HoverCardContent align="end" className="w-[380px] p-0">
+        <HoverCardContent align="end" className="bureau-tokens light w-[400px] overflow-hidden rounded-[4px] border-[#7f9db9] bg-[#f6f9fd] p-0 font-[var(--bureau-ui)] shadow-[2px_3px_8px_rgb(0_0_0/0.3)]">
           <UsageBreakdown usage={usage} main={fresh(usage.main)} />
         </HoverCardContent>
       </HoverCard>
@@ -104,10 +106,12 @@ export function DiscussionUsage({ session, plain = false }: { session: string; /
 
 /**
  * Where the tokens went (Theo, 2026-10-23: « le détail de la consommation par agent et session principale, la
- * proportion »): the conversation itself, then each role its agents played, heaviest first, with its share and its
- * agents one by one. Cache reads aside, as in the total.
+ * proportion »; 2026-10-24: « il y a moyen de se faire plaisir sur ce panneau »), as a disk's « Propriétés » in XP
+ * (docs/design/references-xp.md): the pie, a slice for the conversation and one for each role its agents played,
+ * heaviest first; the list beside it, each with its colour square, its tokens and its share, the agents of a role under
+ * it; the total under a rule. Cache reads aside, as in the total.
  */
-function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: number }): React.JSX.Element {
+export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: number }): React.JSX.Element {
   const total = Math.max(1, usage.total)
   const roles = new Map<string, { tokens: number; agents: { description: string; tokens: number }[] }>()
   for (const a of usage.agents ?? []) {
@@ -118,44 +122,65 @@ function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: number }):
   }
   const rows = [...roles.entries()].sort((a, b) => b[1].tokens - a[1].tokens)
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
-  const bar = (n: number): React.JSX.Element => (
-    <span className="h-1.5 w-16 shrink-0 bg-foreground/[0.08]">
-      <span className="block h-full bg-foreground/45" style={{ width: `${(100 * n) / total}%` }} />
-    </span>
+  const shares = [main, ...rows.map(([, r]) => r.tokens)]
+  const swatch = (k: number): React.JSX.Element => (
+    <span className="size-3 shrink-0 border border-black/40" style={{ background: PIE_COLOURS[k % PIE_COLOURS.length] }} />
   )
   return (
-    <div className="flex flex-col py-2 text-note">
-      <span className="px-3 pb-2 font-sans text-ui font-medium text-foreground">{t('sessionUsage.breakdown')}</span>
-      <div className="flex items-center gap-2.5 px-3 py-1">
-        <span className="min-w-0 flex-1 truncate font-sans text-foreground">{t('sessionUsage.conversation')}</span>
-        {bar(main)}
-        <span className="w-12 text-right tabular-nums">{formatTokens(main)}</span>
-        <span className="w-10 text-right tabular-nums">{share(main)}</span>
-      </div>
-      <div className="max-h-[320px] overflow-y-auto">
-        {rows.map(([role, r]) => (
-          <div key={role} className="flex flex-col py-1">
-            <div className="flex items-center gap-2.5 px-3">
-              <span className="min-w-0 flex-1 truncate text-foreground">{role}</span>
-              {bar(r.tokens)}
-              <span className="w-12 text-right tabular-nums">{formatTokens(r.tokens)}</span>
-              <span className="w-10 text-right tabular-nums">{share(r.tokens)}</span>
-            </div>
-            {r.agents
-              .sort((a, b) => b.tokens - a.tokens)
-              .map((a, k) => (
-                <div key={k} className="flex items-center gap-2.5 pr-3 pl-6 text-muted-foreground/80">
-                  <span className="min-w-0 flex-1 truncate font-sans">{a.description || role}</span>
-                  <span className="w-12 text-right tabular-nums">{formatTokens(a.tokens)}</span>
-                  <span className="w-10 text-right tabular-nums">{share(a.tokens)}</span>
-                </div>
-              ))}
-          </div>
-        ))}
-      </div>
-      <span className="mt-1 border-t px-3 pt-2 font-sans text-muted-foreground">
-        {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
+    <div className="flex flex-col text-[12px] text-[var(--bureau-encre)]">
+      <span className="bureau-bandeau flex items-center gap-2 px-3 py-2 font-semibold">
+        <Og name="chart" size={16} />
+        {t('sessionUsage.breakdown')}
       </span>
+      <div className="flex items-start gap-3 px-3 pt-3 pb-2">
+        <Pie3D values={shares} width={120} />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex items-center gap-2">
+            {swatch(0)}
+            <span className="min-w-0 flex-1 truncate">{t('sessionUsage.conversation')}</span>
+            <span className="tabular-nums">{formatTokens(main)}</span>
+            <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(main)}</span>
+          </div>
+          {rows.map(([role], k) => (
+            <div key={role} className="flex items-center gap-2">
+              {swatch(k + 1)}
+              <span className="min-w-0 flex-1 truncate">{role}</span>
+              <span className="tabular-nums">{formatTokens(rows[k][1].tokens)}</span>
+              <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(rows[k][1].tokens)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {rows.some(([, r]) => r.agents.length > 0) && (
+        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-[#7f9db9] bg-white px-2 py-1.5">
+          {rows.map(([role, r], k) => (
+            <div key={role} className="flex flex-col py-0.5">
+              <span className="flex items-center gap-1.5 font-semibold">
+                {swatch(k + 1)}
+                {role}
+              </span>
+              {r.agents
+                .sort((a, b) => b.tokens - a.tokens)
+                .map((a, i) => (
+                  <div key={i} className="flex items-center gap-2 pl-[18px] text-[var(--bureau-encre-douce)]">
+                    <span className="min-w-0 flex-1 truncate">{a.description || role}</span>
+                    <span className="tabular-nums">{formatTokens(a.tokens)}</span>
+                    <span className="w-9 text-right tabular-nums">{share(a.tokens)}</span>
+                  </div>
+                ))}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="mx-3 border-t border-[#c5d2de] pt-2 pb-2.5">
+        <div className="flex items-center gap-2 font-semibold">
+          <span className="flex-1">{t('sessionUsage.total')}</span>
+          <span className="tabular-nums">{formatTokens(usage.total)}</span>
+        </div>
+        <span className="text-[11.5px] text-[var(--bureau-encre-douce)]">
+          {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
+        </span>
+      </div>
     </div>
   )
 }

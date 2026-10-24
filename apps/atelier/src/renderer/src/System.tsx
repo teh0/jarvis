@@ -10,6 +10,7 @@ import { TitleMark } from '@/components/bureau/window'
 import { Balloon } from '@/components/bureau/balloon'
 import { TrashIcon } from './Trash'
 import { Progress } from '@/components/ui/progress'
+import { UsageBreakdown } from './SessionUsage'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
@@ -157,6 +158,25 @@ export default function System(): React.JSX.Element {
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />
+            </span>
+            <span className="w-[400px] overflow-hidden rounded-[4px] border border-[#7f9db9] bg-[#f6f9fd]">
+              <UsageBreakdown
+                main={127_000}
+                usage={{
+                  total: 398_000,
+                  main: { input: 0, cache: 0, cacheRead: 2_100_000, output: 0 },
+                  subagents: { input: 0, cache: 0, cacheRead: 1_700_000, output: 0 },
+                  subagentCount: 7,
+                  agents: [
+                    { role: 'investigator', description: 'Audit supervision et reprise', tokens: 69_000 },
+                    { role: 'investigator', description: 'Audit manifests k8s prod', tokens: 53_000 },
+                    { role: 'investigator', description: 'Audit Terraform Scaleway', tokens: 53_000 },
+                    { role: 'researcher', description: 'Workers et files : capacité', tokens: 39_000 },
+                    { role: 'researcher', description: 'ClickHouse : capacité et scaling', tokens: 34_000 },
+                    { role: 'reviewer', description: 'État réel du cluster prod', tokens: 23_000 },
+                  ],
+                }}
+              />
             </span>
           </div>
         </SettingsSection>
