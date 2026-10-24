@@ -1092,7 +1092,7 @@ function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent
   const elapsed = running ? (item.startedAt ? tick - item.startedAt : 0) : (item.progress?.durationMs ?? 0)
   const said = running ? doing.text || t('chatView.agentStarting') : t(failed ? 'chatView.agentLineFailed' : outcome === 'asks' ? 'chatView.agentLineAsks' : 'chatView.agentLineDone')
   const name = s(c.input.description) || 'Agent'
-  const state = running ? 'active' : failed ? 'error' : outcome === 'asks' ? 'waitingOnYou' : 'done'
+  const state = running ? 'active' : failed ? 'error' : 'done'
   // A group conversation's guest, as Messenger told it (langage.md, « Le bureau »): an agent « joins the conversation »
   // while it works — what it does now, for how long —, and « leaves » with its outcome. A click opens its work.
   return (
@@ -1105,7 +1105,7 @@ function AgentLine({ item, ctx, show }: { item: Extract<ChatItem, { kind: 'agent
         <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">
           <b className="font-semibold text-[var(--bureau-encre)]">{name}</b>{' '}
           {running ? t('chatView.msnJoined') : t('chatView.msnLeft')}
-          <span className={cn('italic', running && 'bureau-points', failed ? 'text-[var(--bureau-danger)]' : outcome === 'asks' ? 'text-[var(--bureau-attention)]' : '')}> — {said}</span>
+          <span className={cn('italic', running && 'bureau-points', failed ? 'text-[var(--bureau-danger)]' : '')}> — {said}</span>
         </span>
         {elapsed > 0 && <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(elapsed)}</span>}
         <span className="shrink-0 text-[12px] text-[var(--bureau-lien)] group-hover:underline">{t('chatView.seeLive')}</span>

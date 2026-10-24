@@ -315,7 +315,8 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
     box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
   }, [focus?.n])
   const x = m.tickets.find((y) => y.id === r.ticket)
-  const state: StateName = running ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'
+  // An agent that ended waits on nobody: its question went to the brain, which asks you itself (the mission says so).
+  const state: StateName = running ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'stopped' ? 'stopped' : 'done'
   const ms = (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at)
   const ended = running ? t('mission.agents.working') : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
   return (
@@ -333,7 +334,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
           <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">
-          <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', state === 'waitingOnYou' && 'text-[var(--bureau-attention)]', running && 'text-[var(--bureau-actif)]')}>{ended}</span>
+          <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', running && 'text-[var(--bureau-actif)]')}>{ended}</span>
           {formatDuration(Math.max(0, ms))}
         </span>
       </button>
@@ -673,7 +674,7 @@ function Steps({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
 function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const ms = Date.parse(r.ended_at ?? r.started_at) - Date.parse(r.started_at)
-  const state: StateName = r.outcome === 'failed' ? 'error' : r.outcome === 'asks' ? 'waitingOnYou' : r.outcome === 'stopped' ? 'stopped' : 'done'
+  const state: StateName = r.outcome === 'failed' ? 'error' : r.outcome === 'stopped' ? 'stopped' : 'done'
   return (
     <div className="flex flex-col">
       <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-ui hover:bg-[var(--bureau-survol)]">

@@ -1158,7 +1158,7 @@
     "seeLive": "Voir en direct",
     "agentLineDone": "terminé",
     "agentLineFailed": "en échec",
-    "agentLineAsks": "a une question"
+    "agentLineAsks": "m'a rendu une question"
   },
   "canvas": {
     "zoomIn": "Zoomer",
@@ -1386,7 +1386,7 @@
       "journal_one": "Journal des agents · {{count}} passage, le plus récent en haut. Clique une ligne pour voir son travail.",
       "journal_other": "Journal des agents · {{count}} passages, le plus récent en haut. Clique une ligne pour voir son travail.",
       "working": "au travail",
-      "outcome": { "done": "terminé", "failed": "échoué", "asks": "attend ta réponse", "stopped": "interrompu" }
+      "outcome": { "done": "terminé", "failed": "échoué", "asks": "question rendue au cerveau", "stopped": "interrompu" }
     },
     "live": {
       "title": "En direct",
