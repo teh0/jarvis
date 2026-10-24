@@ -22,6 +22,8 @@ import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
 import { Og, type OgName } from '@/components/bureau/og'
+import { Checkbox } from '@/components/ui/checkbox'
+import type { TelegramStatus } from '../../shared/telegram'
 import { desktopSurface } from '@/components/bureau/windows'
 
 export type SectionId =
@@ -34,11 +36,13 @@ export type SectionId =
   | 'folders'
   | 'editors'
   | 'jarvis'
+  | 'phone'
   | 'agents'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
+  { id: 'phone', title: t('settings.sections.phone'), group: t('settings.groups.atelier') },
   { id: 'claude', title: t('settings.sections.claude'), group: t('settings.groups.accounts') },
   { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
   { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
@@ -56,6 +60,7 @@ const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 const SECTION_ICON: Record<SectionId, OgName> = {
   appearance: 'palette',
   jarvis: 'application-blue',
+  phone: 'mobile-phone',
   claude: 'users',
   github: 'globe',
   figma: 'layers',
@@ -180,6 +185,7 @@ export default function Settings({
           )}
           {section === 'editors' && <EditorsSection />}
           {section === 'jarvis' && <JarvisSection />}
+          {section === 'phone' && <PhoneSection />}
         </PageContainer>
       </main>
       )}
@@ -552,6 +558,128 @@ function JarvisSection(): React.JSX.Element {
         )}
       </RowGroup>
     </SettingsSection>
+  )
+}
+
+/**
+ * Jarvis on the phone (main/telegram.ts): a Telegram bot in a private group with Topics, one topic per mission. The
+ * bot's token goes in once, encrypted, never shown back; the group binds itself with the one-time code shown here.
+ */
+function PhoneSection(): React.JSX.Element {
+  const [s, setS] = useState<TelegramStatus | null>(null)
+  const [token, setToken] = useState('')
+  const [changing, setChanging] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [refusal, setRefusal] = useState('')
+  useEffect(() => {
+    void window.atelier.telegram.status().then(setS)
+    return window.atelier.telegram.onStatus(setS)
+  }, [])
+  if (!s) return <SettingsSection title={t('settings.sections.phone')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  const save = (): void => {
+    setBusy(true)
+    setRefusal('')
+    void window.atelier.telegram
+      .setToken(token)
+      .then((r) => {
+        if (r.ok) {
+          setToken('')
+          setChanging(false)
+          void window.atelier.telegram.status().then(setS)
+        } else setRefusal(t(`settings.phone.tokenError.${r.reason || 'refused'}` as 'settings.phone.tokenError.refused'))
+      })
+      .finally(() => setBusy(false))
+  }
+  const command = `/start ${s.code}`
+  return (
+    <>
+      <SettingsSection title={t('settings.sections.phone')}>
+        <p className="mb-3 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.phone.intro')}</p>
+        <RowGroup>
+          <SettingsRow label={t('settings.phone.token')} description={s.hasToken && !changing ? t('settings.phone.tokenStored', { bot: s.bot }) : t('settings.phone.tokenHelp')}>
+            {s.hasToken && !changing && (
+              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setChanging(true)}>
+                {t('settings.phone.changeToken')}
+              </Button>
+            )}
+          </SettingsRow>
+          {(!s.hasToken || changing) && (
+            <form
+              className="flex flex-col gap-1.5 px-3 py-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (token.trim() && !busy) save()
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <Input
+                  type="password"
+                  value={token}
+                  onChange={(e) => setToken(e.target.value)}
+                  placeholder={t('settings.phone.tokenPlaceholder')}
+                  aria-label={t('settings.phone.token')}
+                  autoComplete="off"
+                  className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+                />
+                <Button type="submit" size="sm" className="h-7 text-ui" disabled={!token.trim() || busy}>
+                  {t('settings.phone.saveToken')}
+                </Button>
+              </div>
+              {refusal && <span className="text-note text-etat-danger-texte">{refusal}</span>}
+            </form>
+          )}
+          <SettingsRow label={t('settings.phone.on')} description={t('settings.phone.onHelp')}>
+            <Checkbox
+              checked={s.on}
+              disabled={!s.hasToken}
+              aria-label={t('settings.phone.on')}
+              onCheckedChange={(v) => void window.atelier.telegram.setOn(v === true).then(() => window.atelier.telegram.status().then(setS))}
+            />
+          </SettingsRow>
+          <SettingsRow
+            label={t('settings.phone.group')}
+            description={s.paired ? t('settings.phone.pairedHelp') : s.hasToken && s.on ? t('settings.phone.codeHelp') : t('settings.phone.waiting')}
+          >
+            {s.paired && (
+              <>
+                <span className="flex items-center gap-1.5 text-ui">
+                  <StateIcon state={s.error ? 'error' : 'done'} />
+                  {t('settings.phone.pairedTo', { group: s.group })}
+                </span>
+                <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => void window.atelier.telegram.unlink().then(() => window.atelier.telegram.status().then(setS))}>
+                  {t('settings.phone.unlink')}
+                </Button>
+              </>
+            )}
+          </SettingsRow>
+          {!s.paired && s.hasToken && s.on && s.code && (
+            <div className="flex items-center gap-2 px-3 pb-2.5">
+              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-7 min-w-0 flex-1 font-mono text-[13px] tracking-wider" />
+              <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => window.atelier.copyToClipboard(command)}>
+                {t('settings.phone.copy')}
+              </Button>
+            </div>
+          )}
+          {s.error && (
+            <EmptyRow className="text-etat-danger-texte">
+              <span className="flex items-center gap-1.5">
+                <StateIcon state="error" />
+                {t(`settings.phone.error.${s.error}`)}
+              </span>
+            </EmptyRow>
+          )}
+        </RowGroup>
+      </SettingsSection>
+      <SettingsSection title={t('settings.phone.steps')}>
+        <RowGroup>
+          <ol className="flex list-decimal flex-col gap-1.5 py-2.5 pr-3 pl-8 text-[12px] text-[var(--bureau-encre)]">
+            {(['step1', 'step2', 'step3', 'step4'] as const).map((k) => (
+              <li key={k}>{t(`settings.phone.${k}`)}</li>
+            ))}
+          </ol>
+        </RowGroup>
+      </SettingsSection>
+    </>
   )
 }
 
