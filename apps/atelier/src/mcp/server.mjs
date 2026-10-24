@@ -345,7 +345,7 @@ const TOOLS = [
   {
     name: 'secret_request',
     description:
-      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there. A variable the APP needs lives in its .env, not here: if it's missing, tell the person.",
+      "Ask the person for a secret YOUR work needs (a tool's token: Figma, Supabase, Sentry…; the test account's password) and WAIT for the answer. They paste it into Jarvis: the value goes into the project's encrypted store, you NEVER see it. Give a name in UPPER CASE (TEST_PASSWORD) and, in one sentence, why. First check secret_list: it may already be there, or in the project's .env files (secret_list says how to use it). A variable the APP needs lives in its .env, not here: if it's missing, tell the person.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -358,7 +358,7 @@ const TOOLS = [
   },
   {
     name: 'secret_list',
-    description: "The project's secrets your session has in its environment: the NAMES only, never the values. A secret is used as $NAME in a command, never displayed, written to a file or committed.",
+    description: "The project's secrets your session has in its environment: the NAMES only, never the values. A secret is used as $NAME in a command, never displayed, written to a file or committed. A value the project's .env files hold is used the same way, never asked for: load the file into the command that needs it (`set -a; . ./.env; set +a; <command>`); that isn't reading it, which stays denied.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {

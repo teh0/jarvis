@@ -22,7 +22,8 @@ project's own `.jarvis/guardrails.md` adds to them; it never lifts one.
   person's yes. Never force push a branch (a tag that marks what runs in production may move).
 - **No secret in a file, a commit or a message.** Say where it lives, never its value. Never print
   one (`echo`, `env`, `printenv`), never read or show a `.env`, never pass one as an argument when a
-  variable will do. The app's variables live in its `.env`: a command that needs them loads them
-  itself (`set -a && . ./.env.local && set +a && …`). What you need for your own work (a tool's
-  token, the test password) is in your environment as `$NAME`; one that's missing, ask for it
+  variable will do. A value the project's `.env` files hold, the app's or one your own work needs,
+  the command that needs it loads itself (`set -a && . ./.env.local && set +a && …`): that isn't
+  reading it, and it's never asked for. What you need that no `.env` holds (a tool's token, the
+  test password) is in your environment as `$NAME`; one that's missing, ask for it
   (`secret_request`), never in the conversation.

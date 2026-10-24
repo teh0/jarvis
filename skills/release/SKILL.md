@@ -25,7 +25,8 @@ keeps.
 - **Nothing forced past a failure.** No blind retry, no `--force`, no re-tag, nothing undone that
   already shipped. Say what is live and what isn't, and hand back `failed`.
 - **Live means checked.** « It should be live » isn't a check: the one `release.md` gives is (an
-  address that answers, the build's status through the tool's API). No access to that API:
+  address that answers, the build's status through the tool's API). A key a step needs that the
+  project's `.env` holds, the command loads (`guardrails.md`: that isn't reading it); missing:
   `secret_request`, else `asks`.
 
 ## 1. Read
