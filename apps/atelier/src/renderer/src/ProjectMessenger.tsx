@@ -51,8 +51,10 @@ export default function ProjectMessenger({
       {/* The project, as Messenger's own band. */}
       <div className="bureau-bandeau grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2.5 p-2.5">
         {icon ? (
-          <span className="bureau-dp size-[52px] rounded-[6px] p-1" data-statut={waiting ? 'attention' : 'disponible'}>
-            <img src={icon.url} alt="" draggable={false} className="size-full rounded-[3px] object-cover" />
+          // A project has no status of its own (Theo, 2026-10-24: « le fond vert sur ce projet, bizarre »): a silver frame,
+          // amber only when one of its missions waits on you; white under a logo with see-through corners.
+          <span className="bureau-dp size-[52px] rounded-[6px] p-1" data-statut={waiting ? 'attention' : 'neutre'}>
+            <img src={icon.url} alt="" draggable={false} className="size-full rounded-[3px] bg-white object-cover" />
           </span>
         ) : (
           <MissionPicture logo size={52} statut={waiting ? 'attention' : 'disponible'} />

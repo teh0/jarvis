@@ -1676,6 +1676,7 @@
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",
+    "searchHint": "Rechercher dans Jarvis",
     "trashToast": "La corbeille est pleine : {{size}} à libérer",
     "trashToastLine_one": "{{count}} dossier de travail fini, rien n’y est perdu. Clique pour le voir.",
     "trashToastLine_other": "{{count}} dossiers de travail finis, rien n’y est perdu. Clique pour les voir."

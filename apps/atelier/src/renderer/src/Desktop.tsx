@@ -517,11 +517,12 @@ export default function Desktop({
         <button
           type="button"
           onClick={onSearch}
-          className="absolute right-2 flex h-6 items-center gap-2 rounded-[3px] border border-[#9fbbd9] bg-white/80 px-2 text-[11px] text-[var(--bureau-encre-douce)] hover:border-[#6f9fd4] hover:bg-white"
+          className="bureau-recherche absolute right-2 flex h-[22px] w-[220px] items-center gap-2 pr-1.5 pl-2 text-[12px]"
           style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
         >
-          {t('bureau.search')}
-          <kbd className="text-[10px] text-[var(--bureau-encre-pale)]">⌘K</kbd>
+          <span className="flex-1 text-left text-[var(--bureau-encre-pale)] italic">{t('bureau.searchHint')}</span>
+          <kbd className="text-[10px] text-[var(--bureau-encre-pale)] not-italic">⌘K</kbd>
+          <Og name="magnifier" size={14} />
         </button>
       </header>
 

@@ -246,6 +246,7 @@
 .bureau-dp[data-statut='actif'] { background: linear-gradient(#a9cff6, var(--bureau-actif) 55%, #1d4f99); }
 .bureau-dp[data-statut='attention'] { background: linear-gradient(#ffe0a6, var(--bureau-attention) 55%, #b06a00); }
 .bureau-dp[data-statut='danger'] { background: linear-gradient(#f6b7ae, var(--bureau-danger) 55%, #a8251c); }
+.bureau-dp[data-statut='neutre'] { background: linear-gradient(#ffffff, #d8e3ee 55%, #a9bccf); }
 .bureau-dp[data-statut='termine'] { background: linear-gradient(#e4e9ee, var(--bureau-termine) 55%, #7c8894); }
 .bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0)); pointer-events: none; }
 
@@ -264,6 +265,9 @@
 .bureau-progres > i[data-attention] { background: linear-gradient(#ffe39a, #f0a21b 55%, #c47c08); }
 
 /* ── The top bar, under the Mac's buttons ── */
+/* Windows 7's search box: a white field, its hint in grey italics, the magnifier at its end. */
+.bureau-recherche { border: 1px solid #abadb3; border-top-color: #8e9ba8; border-radius: 2px; background: #fff; box-shadow: inset 0 1px 1px rgb(0 0 0 / 0.06); }
+.bureau-recherche:hover { border-color: #5794bf; border-top-color: #3d7bad; }
 .bureau-haut { background: linear-gradient(rgb(255 255 255 / 0.75), rgb(214 230 247 / 0.7)); border-bottom: 1px solid rgb(120 160 210 / 0.6); box-shadow: 0 1px 0 rgb(255 255 255 / 0.5); backdrop-filter: blur(8px); }
 
 /* ── The desktop's icons ── */
