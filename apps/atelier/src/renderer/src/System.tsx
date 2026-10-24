@@ -138,7 +138,7 @@ export default function System(): React.JSX.Element {
 
         <SettingsSection title={t('system.sticky')}>
           <div className="flex flex-wrap gap-4">
-            <div className="bureau-postit w-[210px] px-3 pt-3 pb-4 text-[13px]" style={{ fontFamily: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', var(--bureau-ui)" }}>
+            <div className="bureau-postit w-[210px] px-3 pt-3 pb-4 text-[13px]" style={{ fontFamily: 'var(--bureau-manuscrit)' }}>
               {t('system.stickyText')}
             </div>
           </div>

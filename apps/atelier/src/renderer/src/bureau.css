@@ -23,6 +23,7 @@
   /* ── Fonts ── */
   --bureau-ui: 'Bureau Ellipsis', 'Selawik', 'Segoe UI', Tahoma, sans-serif;
   --bureau-mono: 'Cascadia Mono', ui-monospace, monospace;
+  --bureau-manuscrit: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', var(--bureau-ui); /* a post-it */
 
   /* ── Radii ── */
   --bureau-r-fenetre: 8px 8px 6px 6px;   /* a window, a dialog */

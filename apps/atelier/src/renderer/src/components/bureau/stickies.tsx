@@ -65,7 +65,7 @@ export function StickyNote({ note, onPatch, onRemove }: { note: Sticky; onPatch:
         onChange={(e) => onPatch({ text: e.target.value })}
         placeholder={t('bureau.stickyPlaceholder')}
         className="min-h-0 flex-1 resize-none bg-transparent px-3 pb-3 text-[13px] leading-snug text-[var(--bureau-postit-encre)] outline-none placeholder:text-[var(--bureau-postit-encre-pale)]"
-        style={{ fontFamily: "'Segoe Print', 'Bradley Hand', 'Comic Sans MS', var(--bureau-ui)" }}
+        style={{ fontFamily: 'var(--bureau-manuscrit)' }}
       />
     </Rnd>
   )
