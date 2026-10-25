@@ -18,6 +18,14 @@ import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
 import { ConversationPreview, ConversationHeader } from './ChatThread'
 import { sampleConversation } from '@/components/design/conversationSample'
+import { sampleMission } from '@/components/design/missionSample'
+import { MissionHeader } from '@/components/bureau/missionHeader'
+import { TicketList } from './MissionExplorer'
+import { AgentsLive, FileRows, PaneTitle, StepsLine } from './MissionDashboard'
+import { ReleaseList } from './MissionReleases'
+import PlanView from './PlanView'
+import { Prose } from '@/components/design/prose'
+import { Facts } from '@/components/design/misc'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Jarvis OS », direction of 2026-10-25): every piece of the
@@ -32,6 +40,7 @@ export default function System(): React.JSX.Element {
   const [error, setError] = useState(false)
   const statuts: Statut[] = ['disponible', 'actif', 'attention', 'danger', 'termine']
   const [sample] = useState(sampleConversation)
+  const [mission] = useState(sampleMission)
   return (
     <div className="flex flex-col">
       <header className="bureau-bandeau flex items-center gap-3 px-4 py-3">
@@ -198,7 +207,7 @@ export default function System(): React.JSX.Element {
                   s={sample.working}
                   since={sample.since}
                   cwd={sample.cwd}
-                  header={<ConversationHeader branch={t('system.sample.branch')} worktree={t('system.sample.worktree')} diff={{ plus: 62, minus: 8 }} />}
+                  header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />}
                   footer={
                     <>
                       <span>claude-opus-5-5 · {t('chatView.context', { percent: 42 })}</span>
@@ -218,6 +227,57 @@ export default function System(): React.JSX.Element {
               <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
                 <ConversationPreview s={sample.asking} ask={sample.ask} cwd={sample.cwd} onReply={() => undefined} />
               </div>
+            </div>
+          </div>
+        </SettingsSection>
+
+        {/* The mission's window (langage.md, « Jarvis OS », 2026-10-25), on a sample read as a real one: its head, its
+            tickets as lists — one in each state, one open beside —, an excerpt of the journal, the files changed, the
+            releases, the plan; then a ticket's own head. */}
+        <SettingsSection title={t('system.mission')}>
+          <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.missionLead')}</p>
+          <div className="bureau-fenetre flex w-[760px] flex-col overflow-hidden">
+            <TitleBar title={`${mission.mission.title} - Basta`}>
+              <WindowButton role="close" label={t('bureau.close')} />
+              <WindowButton role="minimise" label={t('bureau.minimise')} />
+              <WindowButton role="maximise" label={t('bureau.maximise')} />
+            </TitleBar>
+            <div className="flex flex-col bg-[var(--bureau-fenetre)]">
+              <MissionHeader mission={mission.mission} asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} />
+              <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 px-2" role="tablist">
+                {(['tickets', 'feed', 'files', 'releases', 'note'] as const).map((v) => (
+                  <span key={v} role="tab" aria-selected={v === 'tickets'} className="bureau-onglet-texte flex items-center px-2 text-ui">
+                    {t(`bureau.tab.${v}`)}
+                  </span>
+                ))}
+              </nav>
+              <TicketList mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
+              <div className="grid grid-cols-[minmax(0,1fr)_minmax(200px,38%)] border-t border-[var(--bureau-filet)]">
+                <div className="flex min-h-0 flex-col">
+                  <PaneTitle>{t('mission.live.agents')}</PaneTitle>
+                  <AgentsLive mission={mission.mission} ctx={mission.ctx} events={mission.events} />
+                </div>
+                <div className="flex min-h-0 flex-col border-l border-[var(--bureau-filet)]">
+                  <PaneTitle>{t('mission.live.files')}</PaneTitle>
+                  <FileRows files={mission.files} />
+                </div>
+              </div>
+              <div className="border-t border-[var(--bureau-filet)]">
+                <ReleaseList r={mission.releases} mission={mission.mission} ctx={mission.ctx} />
+              </div>
+              <div className="border-t border-[var(--bureau-filet)]">
+                <PlanView text={mission.plan} document={<div className="px-4 py-3"><Prose text={mission.plan} /></div>} />
+              </div>
+              {/* A ticket's own head (TicketSheet): its title, its facts, its steps, and once what it waits for. */}
+              <header className="flex flex-col gap-1 border-y border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 pt-2.5 pb-2">
+                <h2 className="truncate text-lecture font-medium text-[var(--texte-fort)]">{mission.mission.tickets[2].title}</h2>
+                <Facts items={['BAS-3', 'Feature', mission.mission.tickets[2].branch]} />
+                <StepsLine ticket={mission.mission.tickets[2]} />
+                <span className="flex min-w-0 items-baseline gap-2 font-mono text-note">
+                  <span className="shrink-0 text-etat-attention-texte">{t('mission.state.waiting')} · {t('mission.wait.test')}</span>
+                  <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{mission.mission.tickets[2].wait_text}</span>
+                </span>
+              </header>
             </div>
           </div>
         </SettingsSection>

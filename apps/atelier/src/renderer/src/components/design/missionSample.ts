@@ -1,0 +1,107 @@
+import type { MissionView, RunRow, TicketRow } from '../../../../shared/entities'
+import type { MissionReleases, ReleaseStage, ShipmentWithTickets } from '../../../../shared/releases'
+import type { TrailEvent } from '../../../../shared/trail'
+import { t } from '../../../../shared/i18n'
+import type { Ctx } from '../../MissionDashboard'
+
+/**
+ * A mission for the System page, in the rows a real one is read from (shared/entities.ts): its map, four tickets
+ * one in each state, the agents it ran, what they changed, where it shipped — so the page shows the pieces of a
+ * mission's window as they draw themselves, never a drawing of them. Beside conversationSample.ts.
+ */
+export function sampleMission(): { mission: MissionView; ctx: Ctx; events: TrailEvent[]; files: { path: string; plus: number; minus: number; at: number }[]; releases: MissionReleases; plan: string } {
+  const day = new Date()
+  const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
+  const project = '/Users/theo/Sites/basta'
+  const folder = t('system.missionSample.folder')
+  const ticket = (n: number, id: string, title: string, more: Partial<TicketRow>): TicketRow => ({
+    id,
+    project,
+    slug: 'basta',
+    type: 'feature',
+    title,
+    phase: 'ready',
+    prs: [],
+    branch: '',
+    worktree: '',
+    body: '',
+    request: '',
+    session: '',
+    number: n,
+    created_at: at(9, 40),
+    updated_at: at(13, 50),
+    mission: 'm-apercu',
+    position: n,
+    detail: 'precise',
+    status: 'upcoming',
+    step: '',
+    ...more,
+  })
+  const tickets: TicketRow[] = [
+    ticket(1, 't1', t('system.missionSample.t1'), { status: 'shipped', step: 'release', branch: 'feat/forfait', updated_at: at(11, 12), demo: { state: 'passed', ok: 3, total: 3 } }),
+    ticket(2, 't2', t('system.missionSample.t2'), { status: 'running', step: 'code', branch: 'feat/jauge', updated_at: at(13, 58) }),
+    ticket(3, 't3', t('system.missionSample.t3'), { status: 'waiting', step: 'test', wait_kind: 'test', wait_text: t('system.missionSample.t3wait'), branch: 'feat/carte-survol', updated_at: at(13, 21), demo: { state: 'passed', ok: 4, total: 4 } }),
+    ticket(4, 't4', t('system.missionSample.t4'), { status: 'upcoming', detail: 'rough', updated_at: at(9, 40) }),
+  ]
+  const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'apercu', mission: 'm-apercu', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
+  const runs: RunRow[] = [
+    run('r1', { ticket: 't2', step: 'code', agent: 'implementer', description: t('system.missionSample.run1'), started_at: at(13, 41), ended_at: null, outcome: '' }),
+    run('r2', { ticket: 't3', step: 'demo', agent: 'demo', description: t('system.missionSample.run4'), started_at: at(13, 2), ended_at: at(13, 21) }),
+    run('r3', { ticket: 't3', step: 'plan', agent: 'planner', description: t('system.missionSample.run3'), started_at: at(12, 20), ended_at: at(12, 31) }),
+    run('r4', { ticket: 't1', step: 'review', agent: 'reviewer', description: t('system.missionSample.run2'), started_at: at(10, 48), ended_at: at(10, 55), outcome: 'failed' }),
+    run('r5', { ticket: 't1', step: 'code', agent: 'implementer', description: t('system.missionSample.run5'), started_at: at(10, 4), ended_at: at(10, 40) }),
+  ]
+  const notes = [
+    { kind: 'decision', text: t('system.missionSample.decision1'), at: at(12, 44) },
+    { kind: 'learned', text: t('system.missionSample.learned1'), at: at(11, 30) },
+    { kind: 'followup', text: t('system.missionSample.followup1'), at: at(10, 58) },
+  ]
+  const mission: MissionView = {
+    id: 'm-apercu',
+    project,
+    number: 3,
+    session: 'apercu',
+    title: t('system.missionSample.title'),
+    status: 'running',
+    goal: '',
+    brief: t('system.missionSample.brief'),
+    decisions: '',
+    learned: '',
+    created_at: at(9, 38),
+    updated_at: at(13, 58),
+    go_at: at(9, 52),
+    done_at: null,
+    notes: JSON.stringify(notes),
+    folder,
+    branch: t('system.missionSample.branch'),
+    tickets,
+    runs,
+  }
+  const ctx: Ctx = { chatKey: '', project, projectName: 'Basta', cwd: folder, openInside: () => undefined }
+  const events: TrailEvent[] = [
+    { at: Date.parse(at(13, 52)), kind: 'command', file: '', agent: '', call: '', id: 'c1', command: 'pnpm test -- aiGauge', description: t('system.missionSample.run1now'), state: 'done', output: ' Tests  3 passed (3)' },
+    { at: Date.parse(at(13, 55)), kind: 'edit', file: `${folder}/apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx`, agent: '', call: '' },
+  ]
+  const files = [
+    { path: 'apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx', plus: 62, minus: 8, at: Date.parse(at(13, 55)) },
+    { path: 'apps/atelier/src/renderer/src/components/bureau/aiGauge.test.tsx', plus: 58, minus: 0, at: Date.parse(at(13, 48)) },
+    { path: 'apps/atelier/src/preload/index.ts', plus: 4, minus: 1, at: 0 },
+  ]
+  const stage = (key: string, label: string, position: number, gate: ReleaseStage['gate'] = 'auto'): ReleaseStage => ({ project, part: t('system.missionSample.partApp'), position, key, label, gate, irreversible: 0, retired: 0, updated_at: at(11, 0) })
+  const stages = [stage('staging', t('system.missionSample.stageStaging'), 1), stage('prod', t('system.missionSample.stageProd'), 2, 'person')]
+  const shipment = (id: string, key: string, more: Partial<ShipmentWithTickets>): ShipmentWithTickets => ({ id, project, part: t('system.missionSample.partApp'), stage: key, state: 'done', ref: 'a41f2c9', rollout: null, proof: '', links: [], retries: null, session: 'apercu', run: null, started_at: at(11, 0), updated_at: at(11, 4), ended_at: at(11, 4), tickets: ['t1'], ...more })
+  const shipments = [
+    shipment('s2', 'prod', { ref: 'build 412', state: 'done', proof: t('system.missionSample.proof2'), updated_at: at(11, 12), ended_at: at(11, 12), links: [{ kind: 'deploy', label: 'Vercel', url: 'https://vercel.com' }] }),
+    shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com' }, { kind: 'ci', label: 'CI', url: 'https://github.com' }] }),
+  ]
+  const releases: MissionReleases = {
+    stages,
+    shipments,
+    cells: [
+      { ticket: 't1', part: t('system.missionSample.partApp'), cells: [{ stage: 'staging', state: 'done', shipment: 's1', rollout: null, ref: 'a41f2c9' }, { stage: 'prod', state: 'done', shipment: 's2', rollout: null, ref: 'build 412' }], reached: 'prod', atLast: true },
+      { ticket: 't3', part: t('system.missionSample.partApp'), cells: [{ stage: 'staging', state: 'todo', shipment: null, rollout: null, ref: '' }, { stage: 'prod', state: 'todo', shipment: null, rollout: null, ref: '' }], reached: null, atLast: false },
+    ],
+    summary: { waitingPerson: 0, waitingExternal: 0, running: 0, failed: 0, shipped: ['t1'] },
+  }
+  return { mission, ctx, events, files, releases, plan: t('system.missionSample.plan') }
+}
