@@ -593,7 +593,7 @@ export default function Desktop({
         ))}
         <button type="button" className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center text-[var(--bureau-encre-douce)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
           <span className="grid size-12 place-items-center border border-dashed border-[var(--bureau-filet-fort)] text-[20px] leading-none">+</span>
-          <span className="max-w-full truncate text-ui leading-none">{t('bureau.addProject')}</span>
+          <span className="max-w-full text-ui leading-tight">{t('bureau.addProject')}</span>
         </button>
       </nav>
 
