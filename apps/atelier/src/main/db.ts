@@ -11,6 +11,7 @@ import type {
 } from '../shared/entities.js'
 import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
 import { shipmentLinksOf } from '../shared/shipmentLinks.mjs'
+import { handBackOf, parseHandBack } from './handBack.js'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
@@ -1430,22 +1431,48 @@ export function openRun(r: { id: string; session: string; parent: string; agent:
   )
 }
 
-/** An agent ends: its outcome is the `Status:` line its hand-back opens with (skills/step), done otherwise. */
-export function endRun(id: string, at: string, last: string, failed = false): void {
-  const status = /^\s*Status:\s*(done|failed|asks)\b/im.exec(last)?.[1] ?? (failed ? 'failed' : 'done')
-  open(dbPath()).prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, status, last.slice(0, 4000), id)
-}
-
 /**
- * An agent the session saw end — its answer came back, or the SDK told its background task stopped, failed or ended —:
- * closed with that outcome unless its own end was already recorded, and the agents it had sent with it, which can't
- * outlive it (Theo, 2026-10-24: an agent stopped at the person's request still shown « au travail »).
+ * An agent the session saw end — its answer came back, the SubagentStop hook fired, or the SDK told its background
+ * task stopped, failed or ended —, and the agents it had sent with it, which can't outlive it (Theo, 2026-10-24: an
+ * agent stopped at the person's request still shown « au travail »).
+ *
+ * Its outcome is the `Status:` line of its hand-back (skills/step), read from its own transcript when the event
+ * carries no text (main/handBack.ts); the event's outcome otherwise. The first event closes the run; a later one that
+ * brings the hand-back a notification lacked fills it in: the two arrive in either order.
  */
 export function closeRunTree(id: string, at: string, outcome: 'done' | 'failed' | 'stopped', last = ''): void {
   const d = open(dbPath())
-  d.prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ? and ended_at is null').run(at, outcome, last.slice(0, 4000), id)
+  const row = d.prepare('select session, ended_at, summary from run where id = ?').get(id) as { session: string; ended_at: string | null; summary: string } | undefined
+  if (!row) return
+  // What it said last is its hand-back when it ended by itself; an agent stopped under way said nothing of the kind.
+  let hb = parseHandBack(last)
+  if (!hb.text && outcome !== 'stopped') hb = handBackOf(row.session, id) ?? hb
+  const final = hb.status ?? outcome
+  const text = hb.text.slice(0, 4000)
+  if (!row.ended_at) d.prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ?').run(at, final, text, id)
+  else if (!row.summary && text) d.prepare('update run set outcome = ?, summary = ? where id = ?').run(final, text, id)
   const kids = d.prepare('select id from run where parent = ? and ended_at is null').all(id) as { id: string }[]
-  for (const k of kids) closeRunTree(k.id, at, outcome === 'done' ? 'stopped' : outcome)
+  for (const k of kids) closeRunTree(k.id, at, final === 'failed' ? 'failed' : 'stopped')
+}
+
+/**
+ * The hand-backs the events lost (every run closed without one from the evening of 2026-10-24), read from the
+ * transcripts once Jarvis knows its base: the screen and `mission_read` show them again. A stopped run stays as it
+ * is: what it said last isn't a hand-back.
+ */
+export function repairHandBacks(since: string): number {
+  const d = open(dbPath())
+  const rows = d
+    .prepare("select id, session, outcome from run where ended_at is not null and summary = '' and outcome in ('done', 'failed', 'DONE') and started_at >= ?")
+    .all(since) as { id: string; session: string; outcome: string }[]
+  let n = 0
+  for (const r of rows) {
+    const hb = handBackOf(r.session, r.id)
+    if (!hb) continue
+    d.prepare('update run set outcome = ?, summary = ? where id = ?').run(hb.status ?? (r.outcome === 'failed' ? 'failed' : 'done'), hb.text.slice(0, 4000), r.id)
+    n++
+  }
+  return n
 }
 
 /** Its brain's session no longer runs (Jarvis restarted, the conversation stopped): what it still had running stopped with it. */

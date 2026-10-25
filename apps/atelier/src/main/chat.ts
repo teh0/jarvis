@@ -2,12 +2,13 @@ import { query, type Query, type SDKUserMessage, type Options } from '@anthropic
 import { accountEnv } from './claudeAccounts.js'
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { redactDeep } from '../shared/redact.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
+import { agentTranscriptOf } from './handBack.js'
 import { closeRunTree, stopOrphanRuns } from './db.js'
 import { runEndOf } from './runEnds.js'
 
@@ -373,31 +374,26 @@ function slim(r: ChatRecord): ChatRecord {
 export function agentHistory(session: string, callId: string, mask: string[] = []): ChatRecord[] {
   const path = transcriptPath(session)
   if (!path) return []
-  const dir = join(path.replace(/\.jsonl$/, ''), 'subagents')
+  const file = agentTranscriptOf(join(path.replace(/\.jsonl$/, ''), 'subagents'), callId)
+  if (!file) return []
   try {
-    for (const n of readdirSync(dir)) {
-      if (!n.endsWith('.meta.json')) continue
-      const meta = JSON.parse(readFileSync(join(dir, n), 'utf8')) as { toolUseId?: string }
-      if (meta.toolUseId !== callId) continue
-      const lines = readFileSync(join(dir, n.replace(/\.meta\.json$/, '.jsonl')), 'utf8').split('\n').filter(Boolean)
-      return redactDeep(
-        lines
-          .map((l) => {
-            try {
-              return JSON.parse(l) as ChatRecord
-            } catch {
-              return null
-            }
-          })
-          .filter((r): r is ChatRecord => r !== null && (r.type === 'user' || r.type === 'assistant'))
-          .map((r) => ({ ...slim(r), isSidechain: false })),
-        mask,
-      )
-    }
+    const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean)
+    return redactDeep(
+      lines
+        .map((l) => {
+          try {
+            return JSON.parse(l) as ChatRecord
+          } catch {
+            return null
+          }
+        })
+        .filter((r): r is ChatRecord => r !== null && (r.type === 'user' || r.type === 'assistant'))
+        .map((r) => ({ ...slim(r), isSidechain: false })),
+      mask,
+    )
   } catch {
-    /* no subagents yet */
+    return []
   }
-  return []
 }
 
 /** The conversation so far, from its transcript: what the chat shows when it opens. */

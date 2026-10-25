@@ -61,6 +61,7 @@ import {
   runsOfMission,
   stopOrphanRuns,
   stopAllOpenRuns,
+  repairHandBacks,
   telegramTopics,
   saveTelegramTopic,
   dropTelegramTopic,
@@ -405,6 +406,8 @@ app.whenReady().then(() => {
   process.env['ATELIER_BASE'] = join(app.getPath('userData'), 'atelier.db')
   // Its base known: no agent outlives Jarvis, whatever was still marked running stopped with it.
   stopAllOpenRuns(new Date().toISOString())
+  // The hand-backs the events lost, read again from the agents' transcripts (two weeks back: the rest is history).
+  repairHandBacks(new Date(Date.now() - 14 * 86_400_000).toISOString())
   // The studio's guardrails, the same for every project and every session.
   try {
     const plugin = pluginDir()

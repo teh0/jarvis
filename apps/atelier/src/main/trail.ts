@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process'
 import { join, relative } from 'node:path'
 import { structuredPatch } from 'diff'
 import type { TrailEvent, TrailHunk } from '../shared/trail.js'
-import { endRun, openRun } from './db.js'
+import { closeRunTree, openRun } from './db.js'
 
 /**
  * WHAT A SESSION READS AND WRITES, AS IT DOES IT.
@@ -91,10 +91,10 @@ function recordRun(p: Payload, at: string): void {
       description: p.tool_input?.description ?? '',
       at,
     })
-  else if (p.hook_event_name === 'PostToolUseFailure' && (tool === 'Agent' || tool === 'Task') && p.tool_use_id) endRun(p.tool_use_id, at, p.error ?? '', true)
+  else if (p.hook_event_name === 'PostToolUseFailure' && (tool === 'Agent' || tool === 'Task') && p.tool_use_id) closeRunTree(p.tool_use_id, at, 'failed', p.error ?? '')
   else if (p.hook_event_name === 'SubagentStop' && p.agent_id) {
     const call = callOf(p.transcript_path, p.agent_id)
-    if (call) endRun(call, at, p.last_assistant_message ?? '')
+    if (call) closeRunTree(call, at, 'done', p.last_assistant_message ?? '')
   }
 }
 
