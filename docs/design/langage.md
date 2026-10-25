@@ -213,6 +213,27 @@ seulement**, Jarvis et toi ; un agent est une ligne. La même session que le ter
 - **La ligne de faits** sous la barre de titre : 28 px, mono gris — `projet · branche` pour une discussion ; une
   mission les dit dans sa tête. Rien quand il n'y a pas de fait.
 
+Deuxième passe du 2026-10-25 au soir (Theo, devant une longue réponse : « c'est très brut de décoffrage ici ») :
+
+- **Le rythme de la prose** (`.bureau-prose`, le fil seulement) : 70 ch, interligne 1,6, 12 px entre les
+  paragraphes ; une seule taille de titre dans une réponse (`text-ui` + 1, gras, encre forte, 24 px au-dessus,
+  8 dessous), jamais plus grand que l'interface ; des puces carrées de 4 px à 40 % ; le code en ligne en puce sur
+  le creux, 2 px de rayon ; les liens à l'accent, soulignés au survol seulement ; une citation avec un rail de
+  2 px ; un tableau à filets de 1 px, ses nombres en mono à droite ; un bloc de code avec son en-tête (le langage
+  en mono gris, « Copier » au survol).
+- **La voix** : la marque du logo à 10 px, en encre de lecture, dans la marge de la première ligne de chaque tour
+  de Jarvis — une fois par tour, jamais sur une ligne d'outil ni sur ton bloc. C'est le « ● » de Claude Code, à
+  nous.
+- **Copier et l'heure** n'apparaissent que sous le pointeur, sur 20 px qui ne prennent pas de place.
+- **L'air** : 16 px entre les blocs d'un tour, 28 px quand la voix change.
+- **Le mouvement dit quelque chose, ou n'est pas** : un bloc qui arrive monte de 4 px en 160 ms, une fois ; un
+  curseur de 2 × 14 px à l'accent clignote au bout du texte pendant que j'écris ; la ligne vivante porte la marque
+  du logo dont les cases s'allument tour à tour (1,2 s) ; une ligne d'outil qui tourne compte son temps en mono et
+  son point se pose en 120 ms ; le filet du bilan arrive en fondu, la carte des fichiers se déplie. Tout cela
+  s'éteint si le Mac demande moins de mouvement.
+- **« ↓ Nouveaux messages »** : une pastille sur la surface du panneau (filet de 1 px, 6 px de rayon) au-dessus de
+  la zone de saisie, seulement quand le fil a grandi pendant que tu étais remonté ; un clic redescend.
+
 ## La question
 
 `QuestionCard.tsx` ; Theo : « le bloc "Jarvis te demande" n'est pas du tout UX, ça permet d'afficher peu de
