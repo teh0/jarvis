@@ -441,8 +441,8 @@
       "skin": {
         "xp": "Windows XP (2001)",
         "xpHelp": "Le bureau de 2001, Luna et la colline.",
-        "jarvis": "Jarvis (Windows 10, sombre)",
-        "jarvisHelp": "Plat, sombre, angles droits : la barre en bas, le bureau."
+        "jarvis": "Jarvis",
+        "jarvisHelp": "Gris-noir, verre fumé, filets de lumière, angles droits : la barre en bas, le bureau."
       }
     },
     "skills": {

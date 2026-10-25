@@ -34,7 +34,12 @@ d'inventer et donne des règles de fenêtrage éprouvées.
 
 ## Ce que ça a changé (tranches)
 
-1. La peau : les jetons de `jarvis.css` passent en Windows 10 sombre, rayon 0, Selawik et Cascadia ; peau par défaut.
+1. La peau : les jetons de `jarvis.css`, rayon 0, peau par défaut. D'abord en Windows 10 sombre (gris `#202020`, Selawik,
+   accent `#0078d4` jusque sur le cadre de la fenêtre active) ; Theo le jour même : « j'aimerais beaucoup la finesse
+   des composants Jarvis d'avant le passage vers le Jarvis OS rétro… quelques éléments de transparence… là ça fait
+   très Windows ou Microsoft Teams, il n'y a aucune finesse ». Donc la **structure** de Windows 10 et la **finesse**
+   de Jarvis : gris-noir à peine teinté, verre fumé sous ce qui flotte, filets de lumière, ombres douces, Geist et
+   Geist Mono, le cadre actif un filet plus clair, le bleu réservé à ce qui est actif, l'ambre à ce qui attend.
 2. La barre des tâches à 40 px et le menu Démarrer (liste et tuiles), sur shadcn.
 3. Le centre de notifications (« ce qui t'attend ») à la place de la boîte « Missions en cours ».
 4. Les fenêtres : les quarts, ⌘ + flèches comme Win + flèches (`keyMode`), barre de titre 32 px, boutons de légende

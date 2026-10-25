@@ -29,7 +29,7 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [026](026-jarvis-apprend.md) | Jarvis apprend : le dépôt est la source, la mémoire retient | adoptée |
 | [027](027-la-mission.md) | La mission : un cerveau qui délègue, une carte, des tickets réécrits au fil de l'eau | adoptée, remplace 023 |
 | [028](028-jarvis-os.md) | Jarvis OS : la file, la carte, les faits — un OS pour devs, angulaire | renversée le jour même par 029 ; sa recherche reste |
-| [029](029-windows-10-sombre.md) | Jarvis OS : Windows 10, sombre — barre en bas, bureau, fenêtres plates angulaires, centre de notifications | adoptée, tranches 1 à 4 construites |
+| [029](029-windows-10-sombre.md) | Jarvis OS : la structure de Windows 10 (barre en bas, bureau, fenêtres en moitiés et quarts, centre de notifications), la finesse de Jarvis (gris-noir, verre, filets, Geist) | adoptée, tranches 1 à 4 construites ; la peau reprise le jour même |
 
 ## Avant la base
 

@@ -27,7 +27,7 @@ lui ajoute ce qui lui manque : un écran, tes gestes, et des garde-fous.
 
 ## Ce que tu vois
 
-Un bureau façon Windows 10 en sombre ([le langage visuel](docs/design/langage.md), décision
+Un bureau à la structure de Windows 10 et à la finesse de Jarvis, gris-noir et verre fumé ([le langage visuel](docs/design/langage.md), décision
 [029](docs/decisions/029-windows-10-sombre.md)) : la barre des tâches en bas, le bureau et ses icônes, des fenêtres
 plates à angles droits, un centre de notifications qui dit ce qui t'attend. XP reste au choix dans Réglages ›
 Apparence.

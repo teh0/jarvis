@@ -10,11 +10,14 @@ communs) et `src/shared/format.ts` (les formats). La page Système de Jarvis mon
 OS », la direction depuis le 2026-10-25) ; la couleur d'état ne sert qu'à dire un état, et toujours avec un mot ;
 tout ce qui vient de la machine s'écrit en mono.
 
-## Jarvis OS : Windows 10, sombre (direction du 2026-10-25)
+## Jarvis OS : la structure de Windows 10, la finesse de Jarvis (direction du 2026-10-25)
 
-**En une phrase** : Jarvis est un bureau façon Windows 10 en sombre — la barre des tâches en bas, plate et
-noire ; le bureau avec ses icônes ; des fenêtres plates à angles droits et liseré fin ; un centre de notifications à
-droite qui dit ce qui t'attend. Choisi par Theo après le benchmark de treize OS en vraies captures (décision
+**En une phrase** : Jarvis a la **structure** de Windows 10 — la barre des tâches en bas, le bureau avec ses
+icônes, des fenêtres à angles droits qui s'ancrent en moitiés et en quarts, un centre de notifications à droite qui
+dit ce qui t'attend — et la **finesse** que Jarvis avait avant le bureau : gris-noir à peine teinté, verre fumé sous
+ce qui flotte, filets de lumière plutôt que des bordures, ombres douces, Geist. Theo, le 2026-10-25, devant la
+première peau en gris de Windows 10 : « j'aimerais beaucoup la finesse des composants Jarvis d'avant… quelques
+éléments de transparence… là ça fait très Windows ou Microsoft Teams, il n'y a aucune finesse ». Choisi par Theo après le benchmark de treize OS en vraies captures (décision
 [029](../decisions/029-windows-10-sombre.md), recherche [`benchmark des OS`](https://claude.ai/artifact/6Uj92UgYQ777NsqPrT3jxT)
 et [`ux-os-pour-devs.md`](../recherche/ux-os-pour-devs.md)). Acquis avant le choix : « la tab bar qui longe le bas de la
 page + le bureau, ça c'est sûr ». Consigne : « être rigoureux sur la gestion des fenêtres, c'est la base », et
@@ -27,21 +30,22 @@ page + le bureau, ça c'est sûr ». Consigne : « être rigoureux sur la gestio
 - **La couche OS** (`components/bureau/`) : la fenêtre et sa barre de titre, la barre des tâches, le menu Démarrer, le
   centre de notifications, les icônes du bureau, les images de mission. Chaque pièce n'emploie que des jetons.
 - **La peau** (`jarvis.css`, `data-os='jarvis'`) : les quelque 370 jetons `--bureau-*` de `bureau.css`, redéfinis
-  en Windows 10 sombre. XP reste au choix dans Réglages › Apparence ; une peau ne change que l'habit, jamais la
+  en gris-noir, verre et filets. XP reste au choix dans Réglages › Apparence ; une peau ne change que l'habit, jamais la
   structure (règle « Thème = même structure »).
 - **La page Système** montre chaque pièce avec les vrais styles : une pièce neuve y entre d'abord.
 
-| Jeton | Windows 10 sombre |
+| Jeton | Jarvis |
 |---|---|
-| Rayons | 0 partout |
-| Fonds | fenêtre `#202020`, panneau `#2b2b2b`, bandeau `#262626`, barre des tâches noir acrylique à 90 % |
-| Encre | `#f0f0f0`, douce `#b4b4b4`, pâle `#8a8a8a` ; liens `#4ca3ff` |
-| Accent | `#0078d4` : sélection, focus, bouton principal, cadre de la fenêtre active, tuiles, soulignement d'une tâche |
+| Rayons | 0 partout : les carrés du logo |
+| Fonds | gris-noir à peine teinté (oklch, teinte 260, chroma 0,004) : fenêtre L 0,155, panneau L 0,18, cadre L 0,13 ; ce qui se lit reste opaque |
+| Encre | L 0,95 ; douce L 0,7 ; pâle L 0,56 ; lecture L 0,87 (la conversation, pas le blanc de l'interface) ; liens `#6cb0ff` |
+| Accent | `#2f81f7` / `#4493f8` : bouton principal, focus, ce qui est au travail, ligne choisie ; jamais sur un cadre |
 | États | bleu au travail, ambre « t'attend » (seul ton qui crie), vert disponible et réussi, rouge danger, gris fini |
-| Filets | 1 px de lumière à 8 % ; forts à 14 % ; le cadre d'une fenêtre inactive à 14 % |
+| Filets | 1 px de lumière : 8 % entre deux zones, 14 % autour de ce qui flotte ; la fenêtre active à 24 %, une inactive à 9 % |
+| Verre | sous ce qui flotte au-dessus du bureau — la barre des tâches (74 %), le menu Démarrer (84 %), le centre (80 %), le volet — un flou de 24 px ; une fenêtre à 94 %, sa barre de titre floutée |
 | Ombres | douces et profondes sous ce qui flotte (fenêtre, menu, panneau) ; rien sous ce qui est plat |
-| Polices | Selawik (le jumeau libre de Segoe UI) ; Cascadia Mono pour ce qui vient de la machine |
-| Fond | une scène bleu nuit, les cases vivantes carrées et atténuées ; « Bleu uni » `#0f2a52` ; une image à soi |
+| Polices | Geist pour l'interface ; Geist Mono pour ce qui vient de la machine |
+| Fond | la scène gris-noir, deux lueurs à peine (bleu en haut à gauche, sarcelle en bas à droite), les cases vivantes carrées à 30 % ; une image à soi |
 
 ### Les fenêtres (la fondation)
 
@@ -64,7 +68,8 @@ react-rnd). Une fenêtre qu'on ne sait plus remettre en place, c'est le bureau q
   boutons de légende de 46 px sur toute la hauteur, aux glyphes fins (le trait, le carré, les deux carrés quand
   elle est ancrée, la croix), allumés au survol, le fermer en rouge. Double-clic agrandit ou restaure ; clic droit,
   le menu de la fenêtre.
-- **Le focus** : la fenêtre active porte le cadre à l'accent, les autres un filet ; une seule est active.
+- **Le focus** : la fenêtre active porte un filet plus clair et son titre plein, les autres un filet plus faible et
+  un titre adouci ; une seule est active. Jamais une bordure de couleur (Theo : « ça fait Windows »).
 - **Une fenêtre par chose** : rouvrir un projet ramène sa fenêtre devant, sans en créer une autre.
 - **La mémoire** : les fenêtres ouvertes, leur place, leur mode et leur bureau reviennent au redémarrage.
 - **Les bureaux** : quatre au plus, le pager dans la barre des tâches, ⌃1 à ⌃4, ⌃← ⌃→ ; une fenêtre vit sur un
@@ -84,8 +89,8 @@ bureau ».
 
 ### Le menu Démarrer
 
-Un panneau sombre à angles droits, sans bandeau : à gauche la liste — les projets (ce qui t'attend en premier, en
-ambre), puis les missions en cours —, à droite les outils en tuiles accent (navigateur, simulateur, gestionnaire des
+Un panneau de verre fumé à angles droits, sans bandeau : à gauche la liste — les projets (ce qui t'attend en premier, en
+ambre), puis les missions en cours —, à droite les outils en tuiles de verre à filet (navigateur, simulateur, gestionnaire des
 tâches, système, réglages, ajouter un projet) ; en pied, les raccourcis à apprendre. shadcn `DropdownMenu` dessous.
 
 ### Le centre de notifications
@@ -103,7 +108,7 @@ Les pièces encore à la XP, à redessiner par jetons ou à retirer quand leur f
 remplacent), le lecteur Spotify (sorti de la barre, sa fenêtre reste), l'assistant d'ajout de projet, la boîte
 d'erreur.
 
-## Le bureau XP (forme du 2026-10-23, remplacée par Windows 10 sombre le 2026-10-25)
+## Le bureau XP (forme du 2026-10-23, remplacée par Jarvis OS le 2026-10-25)
 
 Gardé ici pour l'histoire et pour les règles de sens qui survivent (états, couleurs d'état, mono, formats,
 rédaction, première personne) ; la forme XP n'est plus la cible.
