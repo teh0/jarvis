@@ -37,10 +37,14 @@ import {
   Maximize as CMaximize,
   Mobile as CMobile,
   Moon as CMoon,
+  Notification as CNotification,
+  NotificationOff as CNotificationOff,
   OverflowMenuHorizontal as COverflowMenuHorizontal,
   Password as CPassword,
   Paste as CPaste,
+  Pause as CPause,
   Pen as CPen,
+  Play as CPlay,
   PullRequest as CPullRequest,
   Renew as CRenew,
   Reset as CReset,
@@ -48,6 +52,7 @@ import {
   Search as CSearch,
   ServerProxy as CServerProxy,
   Settings as CSettings,
+  SkipForward as CSkipForward,
   Subtract as CSubtract,
   Sun as CSun,
   Tag as CTag,
@@ -117,11 +122,15 @@ export const Loader2Icon = icon(CInProgress)
 export const Maximize2 = icon(CMaximize)
 export const Minus = icon(CSubtract)
 export const Moon = icon(CMoon)
+export const Notification = icon(CNotification)
+export const NotificationOff = icon(CNotificationOff)
 export const MoreHorizontal = icon(COverflowMenuHorizontal)
 export const OctagonXIcon = icon(CError)
 export const Palette = icon(CColorPalette)
+export const Pause = icon(CPause)
 export const PenLine = icon(CPen)
 export const Pencil = icon(CEdit)
+export const Play = icon(CPlay)
 export const Plus = icon(CAdd)
 export const RotateCcw = icon(CReset)
 export const RotateCw = icon(CRenew)
@@ -130,6 +139,7 @@ export const Search = icon(CSearch)
 export const SearchIcon = icon(CSearch)
 export const Server = icon(CServerProxy)
 export const Settings = icon(CSettings)
+export const SkipForward = icon(CSkipForward)
 export const Smartphone = icon(CMobile)
 export const SquareArrowOutUpRight = icon(CLaunch)
 export const Sun = icon(CSun)

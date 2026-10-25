@@ -118,6 +118,7 @@
   --bureau-bord-clair: #a9c6e6;          /* a hovered tool, under a title bar */
   --bureau-bord-survol: #6f9fd4;         /* a hovered button */
   --bureau-bord-xp: #7f9db9;             /* XP's control border: menus, list boxes, choices */
+  --bureau-bord: var(--bureau-bord-xp);  /* THE rule: round a window, under the bar, round a square, a toast */
   --bureau-bord-bleu: #7fa7d3;           /* a toast's, a taskbar preview's frame */
   --bureau-bord-message: #c9dcef;        /* a chat card */
   --bureau-bord-gris: #d5dfe5;           /* a group box */
@@ -134,6 +135,7 @@
 
   /* ── Shadows ── */
   --bureau-ombre-fenetre: inset 0 0 0 1px rgb(255 255 255 / 0.5), 0 14px 36px rgb(0 20 50 / 0.45);
+  --bureau-ombre-fenetre-inactive: var(--bureau-ombre-fenetre); /* the window without the focus */
   --bureau-ombre-fenetre-levee: 0 18px 40px rgb(0 20 50 / 0.5);
   --bureau-ombre-dialogue: 0 14px 36px rgb(10 30 70 / 0.45);
   --bureau-ombre-menu: 2px 2px 6px rgb(0 0 0 / 0.3);
@@ -198,8 +200,10 @@
   --bureau-bouton-succes-bord: #4f9a3c;
   --bureau-nav-rond: linear-gradient(#8cc0f5, #3d84e8 50%, #1d5bc6 51%, #2a6fd6);
   --bureau-nav-rond-ombre: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 40 / 0.3);
-  --bureau-ctl: linear-gradient(#ffffff, #dde9f6);          /* a window's buttons, a floating button */
+  --bureau-ctl: linear-gradient(#ffffff, #dde9f6);          /* a window's buttons: three small squares */
   --bureau-ctl-bord: #a7bfd9;
+  --bureau-ctl-bord-inactif: #c5d3e3;                        /* the same, on the window without the focus */
+  --bureau-ctl-survol: linear-gradient(#dde9f6, #a7bfd9);
   --bureau-ctl-encre: #4a6788;
   --bureau-ctl-fermer: linear-gradient(#f2a28f, #d4472d);
   --bureau-case: linear-gradient(#dcdcd7, #ffffff);         /* a check box, a radio */
@@ -376,6 +380,8 @@
   --bureau-tache-ombre: inset 0 1px 0 rgb(255 255 255 / 0.3);
   --bureau-tache-active: linear-gradient(#1c4fae, #2a62c9);
   --bureau-tache-active-ombre: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  --bureau-tache-encre: var(--bureau-sur-couleur);          /* a bar button's name, and the focused window's */
+  --bureau-tache-encre-active: var(--bureau-sur-couleur);
   --bureau-zone: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); /* the notification area */
   --bureau-zone-ombre: inset 1px 0 0 rgb(255 255 255 / 0.25);
   --bureau-afficher-bureau: linear-gradient(#5aa8f4, #2a7ad8);
@@ -498,6 +504,7 @@
   border-radius: var(--bureau-r-fenetre);
   box-shadow: var(--bureau-ombre-fenetre);
 }
+.bureau-fenetre[data-inactive] { box-shadow: var(--bureau-ombre-fenetre-inactive); }
 .bureau-fenetre[data-inactive] .bureau-titre { filter: var(--bureau-titre-inactif); }
 .bureau-titre {
   background: var(--bureau-titre);
@@ -592,14 +599,12 @@
 @keyframes bureau-points { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .etat-tourne, .etat-rebond, .bureau-etape::before, .bureau-etape::after, .bureau-carte::after, .bureau-points::after { animation: none !important; } }
 .bureau-groupe { color: var(--bureau-encre-section); background: var(--bureau-groupe); border-bottom: 1px solid var(--bureau-groupe-bord); }
-.bureau-ctl {
-  border: 1px solid var(--bureau-ctl-bord);
-  border-radius: var(--bureau-r-controle);
-  background: var(--bureau-ctl);
-  color: var(--bureau-ctl-encre);
-}
-.bureau-ctl:hover { border-color: var(--bureau-bord-survol); }
-.bureau-ctl-fermer { border-color: var(--bureau-bouton-danger-bord); background: var(--bureau-ctl-fermer); color: var(--bureau-sur-couleur); }
+/* A window's three buttons (window.tsx, `WindowButton`): 10 px squares at the left of the title, close first; the
+   close one fills red under the pointer, the others grey; greyer still on the window without the focus. */
+.bureau-ctl { border: 1px solid var(--bureau-ctl-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-ctl); color: var(--bureau-ctl-encre); }
+.bureau-ctl:hover { background: var(--bureau-ctl-survol); border-color: var(--bureau-bord-survol); }
+.bureau-ctl[data-ctl='close']:hover { background: var(--bureau-ctl-fermer); border-color: var(--bureau-bouton-danger-bord); }
+.bureau-fenetre[data-inactive] .bureau-ctl { border-color: var(--bureau-ctl-bord-inactif); }
 
 /* ── The display picture: the mission's track in a glossy status frame ── */
 .bureau-dp {
@@ -616,12 +621,6 @@
 .bureau-dp[data-statut='termine'] { background: var(--bureau-dp-termine); }
 .bureau-dp::after { content: ''; position: absolute; inset: 1px 1px 55% 1px; border-radius: inherit; background: var(--bureau-dp-reflet); pointer-events: none; }
 
-/* ── A box of XP's task pane, alone on the desktop: its head white to pale blue, its title in bold blue, the round
-   chevron that folds it; its body pale blue (docs/design/references-xp.md) ── */
-.bureau-boite-xp { border-radius: var(--bureau-r-boite-xp); background: var(--bureau-boite); box-shadow: var(--bureau-boite-xp-ombre); font-family: var(--bureau-ui); }
-.bureau-boite-xp-tete { border-radius: var(--bureau-r-boite-xp); color: var(--bureau-encre-volet); font-weight: 700; background: var(--bureau-boite-tete); }
-.bureau-boite-xp-tete:hover { color: var(--bureau-encre-volet-survol); }
-.bureau-chevron { color: var(--bureau-encre-volet); border: 1px solid var(--bureau-chevron-bord); background: var(--bureau-chevron); box-shadow: var(--bureau-chevron-ombre); }
 /* ── The gadget ── */
 .bureau-gadget {
   border-radius: var(--bureau-r-gadget);
@@ -642,10 +641,12 @@
 /* ── The desktop's icons ── */
 .bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-controle); }
 .bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: var(--bureau-icone-selection-bord); background: var(--bureau-icone-selection); }
-/* The folder: drawn art, in the skin's colours. */
-.bureau-dossier { position: relative; width: 48px; height: 40px; }
-.bureau-dossier::before { content: ''; position: absolute; left: 2px; top: 0; width: 20px; height: 8px; border-radius: 3px 3px 0 0; background: var(--bureau-dossier-onglet); }
-.bureau-dossier::after { content: ''; position: absolute; inset: 5px 0 0 0; border-radius: var(--bureau-r-dossier); background: var(--bureau-dossier); box-shadow: var(--bureau-dossier-ombre); }
+/* The square (langage.md, « Jarvis OS »: the logo's square is the motif): a project on the desktop, in a toast, in the
+   menu; the trash. A 1 px rule, the window's surface, its initial or its picture inside; what waits on you counts
+   itself once, in amber, on its corner. */
+.bureau-carre { border: 1px solid var(--bureau-bord); border-radius: var(--bureau-r-icone); background: var(--bureau-fenetre); color: var(--bureau-encre); text-shadow: none; }
+/* The toast (components/bureau/toast.tsx): a card that floats, so a rule and a shadow. */
+.bureau-toast { background: var(--bureau-fenetre); border: 1px solid var(--bureau-bord); box-shadow: var(--bureau-ombre-toast); }
 .bureau-pastille { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */
@@ -658,11 +659,14 @@
   box-shadow: var(--bureau-demarrer-ombre);
 }
 .bureau-demarrer:hover { filter: brightness(1.08); }
-.bureau-tache { border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-sur-couleur); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); }
-.bureau-tache[data-on] { background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
-.bureau-tache[data-flash] { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); animation: bureau-flash 1s steps(1) 7; }
-/* As XP's taskbar: the button flashes seven times, then stays lit until its window is brought up. */
-@keyframes bureau-flash { 0% { background: var(--bureau-tache); color: var(--bureau-sur-couleur); } 50% { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); } }
+.bureau-tache { position: relative; border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-tache-encre); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); }
+.bureau-tache[data-on] { color: var(--bureau-tache-encre-active); background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
+/* Under a window's name, a 2 px line says once what it holds: blue, its session runs; amber, slowly breathing, it
+   waits on you (Desktop.tsx, `TaskButton`). Opacity alone moves: the compositor's. */
+.bureau-tache::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: transparent; pointer-events: none; }
+.bureau-tache[data-live]::after { background: var(--bureau-actif); }
+.bureau-tache[data-flash]::after { background: var(--bureau-attention); animation: bureau-pouls 2.4s ease-in-out infinite; will-change: opacity; }
+@keyframes bureau-pouls { 50% { opacity: 0.3; } }
 .bureau-zone { color: var(--bureau-sur-couleur); background: var(--bureau-zone); border-left: 1px solid var(--bureau-taches-bord); box-shadow: var(--bureau-zone-ombre); }
 /* Windows Media Player's mini mode in the taskbar: an etched rule on its left, small glossy buttons, a sunken screen. */
 .bureau-lecteur { color: var(--bureau-sur-couleur); box-shadow: var(--bureau-lecteur-ombre); }
@@ -670,14 +674,7 @@
 .bureau-lecteur-bouton:hover, .bureau-lecteur-ecran:hover { filter: brightness(1.12); }
 .bureau-lecteur-ecran { border-radius: var(--bureau-r-item); color: var(--bureau-lecteur-ecran-encre); background: var(--bureau-lecteur-ecran); box-shadow: var(--bureau-lecteur-ecran-ombre); }
 
-/* The wizz: the window shakes once. On `translate`, which adds to the transform react-rnd places it with. */
-@keyframes bureau-wizz {
-  0%, 100% { translate: 0 0; } 10% { translate: -10px 4px; } 20% { translate: 9px -5px; } 30% { translate: -8px -3px; } 40% { translate: 8px 5px; }
-  50% { translate: -6px 3px; } 60% { translate: 6px -4px; } 70% { translate: -3px 2px; } 80% { translate: 3px -1px; }
-}
-.bureau-wizz { animation: bureau-wizz 0.7s linear; }
-
-@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash], .bureau-wizz { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash]::after { animation: none; } }
 
 /* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
 .bureau-tokens[data-slot='context-menu-content'],

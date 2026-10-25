@@ -8,20 +8,30 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 export type { WindowPlace } from './windows'
 
 /**
- * A title bar, the same for a window and a dialog: its icon, its title, then its buttons (`children`). Props go to the
- * bar itself, so a context menu can take it as its trigger.
+ * A title bar, the same for a window and a dialog (langage.md, « Jarvis OS »): 32 px, its buttons on the LEFT as the
+ * Mac puts them (`children`: close, minimise, maximise, each a `WindowButton`), then its title, grey, white on the
+ * focused window; an optional mark before the title. Props go to the bar itself, so a context menu can take it as
+ * its trigger.
  */
-export function TitleBar({ icon, title, children, className, ...props }: { icon: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
+export function TitleBar({ icon, title, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none', className)} {...props}>
+    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 px-3 select-none', className)} {...props}>
+      <span className="flex items-center gap-2">{children}</span>
       {icon}
-      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
-      <span className="flex gap-0.5">{children}</span>
+      <span className="min-w-0 flex-1 truncate text-ui font-medium">{title}</span>
     </div>
   )
 }
 
-/** Jarvis's mark at title-bar size: the glider's five cells, in the skin's colour (glossy green for XP). */
+/**
+ * One of a window's three buttons: a 10 px square drawn in the skin's tokens (bureau.css, `.bureau-ctl`), its meaning
+ * in its label and its tooltip, never a glyph — close fills red under the pointer, the others grey.
+ */
+export function WindowButton({ role, label, className, ...props }: { role: 'close' | 'minimise' | 'maximise'; label: string } & Omit<React.ComponentProps<'button'>, 'role'>): React.JSX.Element {
+  return <button type="button" className={cn('bureau-ctl size-2.5 shrink-0', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props} />
+}
+
+/** Jarvis's mark at title-bar size: the glider's five cells on the logo's square, in the skin's colour. */
 export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {
   return (
     <span className="grid shrink-0 grid-cols-3 gap-px" aria-hidden>
@@ -29,7 +39,7 @@ export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Ele
         <i
           key={i}
           className={cn(
-            'size-1 rounded-[1px]',
+            'size-1',
             LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-[var(--bureau-logo-clair)]' : 'bg-[image:var(--bureau-logo)]') : 'bg-transparent',
           )}
         />
@@ -41,7 +51,8 @@ export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Ele
 /**
  * A desktop window (langage.md, « Les fenêtres »): moved by its title bar, resized by its edges and corners
  * (react-rnd, MIT, under it), kept whole inside the work area; maximised or snapped to a half, it doesn't resize, and
- * dragging it lets it go back to its own size under the pointer. Every button does what it says (rule 1).
+ * dragging it lets it go back to its own size under the pointer. Every button does what it says (rule 1). A 1 px
+ * rule round it; the focused one alone casts a shadow and reads its title in white (bureau.css, `data-inactive`).
  */
 export function DesktopWindow({
   title,
@@ -58,14 +69,8 @@ export function DesktopWindow({
   onToggleMax,
   onClose,
   menu,
-  shaking = false,
-  icon,
   children,
 }: {
-  /** its application's icon, left of its title; Jarvis's mark when none */
-  icon?: React.ReactNode
-  /** a wizz: the window shakes once */
-  shaking?: boolean
   /** its title bar's right click: the window's own menu */
   menu?: React.ReactNode
   title: string
@@ -103,7 +108,7 @@ export function DesktopWindow({
       dragHandleClassName="bureau-titre"
       cancel=".bureau-ctl"
       style={{ zIndex: z }}
-      className={cn('bureau-fenetre pointer-events-auto flex flex-col overflow-hidden', snapped && 'rounded-none', shaking && 'bureau-wizz')}
+      className="bureau-fenetre pointer-events-auto flex flex-col overflow-hidden"
       data-inactive={active ? undefined : ''}
       onMouseDown={onRaise}
       onDragStart={(e, d) => {
@@ -123,22 +128,10 @@ export function DesktopWindow({
       <section className="flex h-full min-h-0 flex-col" aria-label={title}>
         <ContextMenu>
         <ContextMenuTrigger asChild>
-        <TitleBar icon={icon ?? <TitleMark />} title={title} onDoubleClick={onToggleMax}>
-            <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
-              –
-            </button>
-            <button
-              type="button"
-              className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]"
-              onClick={onToggleMax}
-              aria-label={snapped ? t('bureau.restore') : t('bureau.maximise')}
-              title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`}
-            >
-              {snapped ? '❐' : '□'}
-            </button>
-            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
-              ×
-            </button>
+        <TitleBar title={title} onDoubleClick={onToggleMax}>
+            <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
+            <WindowButton role="minimise" label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`} onClick={onMinimise} />
+            <WindowButton role="maximise" label={snapped ? t('bureau.restore') : t('bureau.maximise')} title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`} onClick={onToggleMax} />
         </TitleBar>
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}

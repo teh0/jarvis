@@ -1,8 +1,11 @@
 /*
- * The « Jarvis » skin (Réglages › Apparence › Le bureau): the same desktop, the same windows, the same taskbar and
- * start menu as the XP skin — only the bureau's tokens take other values. Dark grey-black scene, smoked glass, hairline
- * light edges, soft deep shadows, flat fills, Geist. Set by `data-os='jarvis'` on <html> (components/theme.tsx): the
- * tokens built on other tokens are redefined here whole, since they resolve where they are declared.
+ * The « Jarvis » skin — « Toile grise, un accent » (langage.md, « Jarvis OS », direction chosen on 2026-10-25; decision
+ * 028): the same desktop, the same windows, the same bar as the XP skin — only the bureau's tokens take other values,
+ * and the few rules at the bottom. Near-black neutral surfaces, a touch of hue 260; the TEXT makes the hierarchy: white
+ * for what matters, grey for the rest, mono grey for ids and facts. Radius 0 everywhere, 1 px rules, a shadow only under
+ * what floats, one accent (blue), amber for what waits on you alone. Geist and Geist Mono. Set by `data-os='jarvis'` on
+ * <html> (components/theme.tsx): the tokens built on other tokens are redefined here whole, since they resolve where
+ * they are declared.
  *
  * Gradient tokens stay gradients (`linear-gradient(x, x)` for a flat fill): components paint them as images. A shadow
  * that is « none » is written `0 0 #0000`, because some rules list it with another shadow.
@@ -17,55 +20,83 @@
   --bureau-manuscrit: var(--bureau-ui);
   --bureau-schema: dark;
 
-  /* ── Radii ── */
-  --bureau-r-fenetre: 13px;
-  --bureau-r-controle: 8px;
-  --bureau-r-menu: 12px;
-  --bureau-r-item: 6px;
-  --bureau-r-carte: 10px;
-  --bureau-r-popup: 14px;
-  --bureau-r-onglet: 8px 8px 0 0;
-  --bureau-r-boite: 12px;
-  --bureau-r-boite-xp: 12px;
-  --bureau-r-bulle: 14px;
-  --bureau-r-gadget: 14px;
-  --bureau-r-grand: 14px;
-  --bureau-r-icone: 12px;
-  --bureau-r-icone-projet: 22%;
-  --bureau-r-demarrer: 8px;
+  /* ── Radii: none; the logo's square is the motif ── */
+  --bureau-r-fenetre: 0;
+  --bureau-r-controle: 0;
+  --bureau-r-menu: 0;
+  --bureau-r-item: 0;
+  --bureau-r-carte: 0;
+  --bureau-r-popup: 0;
+  --bureau-r-onglet: 0;
+  --bureau-r-boite: 0;
+  --bureau-r-boite-xp: 0;
+  --bureau-r-bulle: 0;
+  --bureau-r-gadget: 0;
+  --bureau-r-grand: 0;
+  --bureau-r-icone: 0;
+  --bureau-r-icone-projet: 0;
+  --bureau-r-demarrer: 0;
+  --bureau-r-dossier: 0;
 
-  /* ── Ink ── */
-  --bureau-encre: oklch(0.95 0 0);
-  --bureau-encre-douce: oklch(0.7 0.005 260);
-  --bureau-encre-pale: oklch(0.56 0.005 260);
+  /* ── The scene and its steps: the ground a grey-black, never pure black; what is read a step darker ── */
+  --bureau-scene: oklch(0.185 0.004 260);
+  --bureau-fenetre: oklch(0.155 0.004 260);
+  --bureau-cadre: oklch(0.13 0.004 260);
+  --bureau-panneau: oklch(0.175 0.004 260);
+  --bureau-panneau-clair: oklch(0.17 0.004 260);
+  --bureau-panneau-bleu: oklch(0.18 0.008 255);
+  --bureau-panneau-gris: oklch(0.165 0.004 260);
+  --bureau-panneau-message: oklch(0.17 0.004 260);
+  --bureau-plan-courant: oklch(0.2 0.02 255);
+  --bureau-creux: oklch(0.13 0.004 260);
+  --bureau-secondaire: oklch(0.22 0.005 260);
+  --bureau-primaire: #2f81f7;
+  --bureau-gris: oklch(0.17 0.004 260);
+  --bureau-gris-chaud: oklch(0.19 0.004 260);
+  --bureau-ombrage: oklch(0.19 0.005 260);
+  --bureau-survol: rgb(255 255 255 / 0.05);
+  --bureau-selection: rgb(68 147 248 / 0.2);
+  --bureau-highlight: rgb(255 255 255 / 0.07);
+  --bureau-voile: rgb(0 0 0 / 0.5);
+  --bureau-voile-fort: rgb(0 0 0 / 0.66);
+  --bureau-visionneuse: oklch(0.12 0.003 260);
+  --bureau-trait: oklch(0.56 0.005 260);
+  --bureau-verre: var(--bureau-fenetre);
+  --bureau-flou: none;
+  --bureau-fond-uni: var(--bureau-scene);
+
+  /* ── Ink: white for what matters, grey for the rest ── */
+  --bureau-encre: oklch(0.9 0 0);
+  --bureau-encre-douce: oklch(0.68 0.005 260);
+  --bureau-encre-pale: oklch(0.52 0.005 260);
   --bureau-encre-lecture: oklch(0.87 0 0);
-  --bureau-encre-forte: oklch(0.98 0 0);
-  --bureau-encre-bandeau: oklch(0.92 0 0);
-  --bureau-encre-section: oklch(0.8 0.01 260);
-  --bureau-encre-xp: oklch(0.95 0 0);
+  --bureau-encre-forte: oklch(0.97 0 0);
+  --bureau-encre-bandeau: oklch(0.97 0 0);
+  --bureau-encre-section: oklch(0.68 0.005 260);
+  --bureau-encre-xp: oklch(0.9 0 0);
   --bureau-encre-volet: oklch(0.9 0 0);
-  --bureau-encre-volet-survol: #79b8ff;
-  --bureau-encre-volet-douce: oklch(0.66 0.005 260);
+  --bureau-encre-volet-survol: oklch(0.97 0 0);
+  --bureau-encre-volet-douce: oklch(0.68 0.005 260);
   --bureau-encre-vous: #9cc6ff;
-  --bureau-encre-bouton: oklch(0.92 0 0);
-  --bureau-encre-haut: oklch(0.82 0 0);
+  --bureau-encre-bouton: oklch(0.9 0 0);
+  --bureau-encre-haut: oklch(0.68 0.005 260);
   --bureau-encre-triangle: oklch(0.6 0.005 260);
   --bureau-lien: #6cb0ff;
   --bureau-sur-couleur: #ffffff;
   --bureau-sur-fond: oklch(0.9 0 0);
 
-  /* ── States: blue at work, amber waits, green available, red danger, grey done ── */
-  --bureau-disponible: #3fb950;
+  /* ── States: one hue each — blue at work, amber waits on you, green ready, red failed, grey the rest ── */
+  --bureau-disponible: oklch(0.56 0.005 260);
   --bureau-actif: #4493f8;
-  --bureau-attention: #f0a83a;
+  --bureau-attention: #e3a008;
   --bureau-danger: #f85149;
   --bureau-termine: oklch(0.56 0.005 260);
   --bureau-succes: #3fb950;
   --bureau-succes-texte: #56d364;
   --bureau-coche: #3fb950;
-  --bureau-attention-texte: #f2b75e;
-  --bureau-attention-fonce: #f0a83a;
-  --bureau-attention-fond: rgb(240 168 58 / 0.12);
+  --bureau-attention-texte: #f2c04c;
+  --bureau-attention-fonce: #e3a008;
+  --bureau-attention-fond: rgb(227 160 8 / 0.12);
   --bureau-danger-texte: #ff7b72;
   --bureau-diff-plus: #56d364;
   --bureau-diff-ajout-fond: rgb(46 160 67 / 0.16);
@@ -73,125 +104,104 @@
   --bureau-diff-retrait-fond: rgb(248 81 73 / 0.16);
   --bureau-diff-retrait-texte: #ff7b72;
 
-  /* ── Surfaces: what is read stays opaque, a little darker than the scene ── */
-  --bureau-fenetre: oklch(0.155 0.004 260);
-  --bureau-cadre: oklch(0.13 0.004 260);
-  --bureau-panneau: oklch(0.18 0.004 260);
-  --bureau-panneau-clair: oklch(0.17 0.004 260);
-  --bureau-panneau-bleu: oklch(0.185 0.012 255);
-  --bureau-panneau-gris: oklch(0.165 0.004 260);
-  --bureau-panneau-message: oklch(0.17 0.004 260);
-  --bureau-plan-courant: oklch(0.2 0.025 255);
-  --bureau-creux: oklch(0.13 0.004 260);
-  --bureau-secondaire: oklch(0.23 0.005 260);
-  --bureau-primaire: #2f81f7;
-  --bureau-gris: oklch(0.17 0.004 260);
-  --bureau-gris-chaud: oklch(0.2 0.004 260);
-  --bureau-ombrage: oklch(0.2 0.005 260);
-  --bureau-survol: rgb(255 255 255 / 0.06);
-  --bureau-selection: rgb(68 147 248 / 0.22);
-  --bureau-highlight: rgb(255 255 255 / 0.09);
-  --bureau-voile: rgb(0 0 0 / 0.5);
-  --bureau-voile-fort: rgb(0 0 0 / 0.66);
-  --bureau-visionneuse: #000000;
-  --bureau-trait: oklch(0.56 0.005 260);
-  --bureau-verre: oklch(0.16 0.004 260 / 0.82);
-  --bureau-flou: blur(24px) saturate(150%);
-
-  /* ── Borders: hairlines of light ── */
-  --bureau-fenetre-bord: rgb(255 255 255 / 0.14);
-  --bureau-filet: rgb(255 255 255 / 0.08);
+  /* ── Rules: 1 px of light at 9 %, strong at 16 % ── */
+  --bureau-bord: rgb(255 255 255 / 0.09);
+  --bureau-fenetre-bord: var(--bureau-bord);
+  --bureau-filet: var(--bureau-bord);
   --bureau-filet-doux: rgb(255 255 255 / 0.07);
   --bureau-filet-pale: rgb(255 255 255 / 0.05);
   --bureau-filet-message: rgb(255 255 255 / 0.07);
-  --bureau-filet-fort: rgb(255 255 255 / 0.13);
-  --bureau-bord-clair: rgb(255 255 255 / 0.12);
+  --bureau-filet-fort: rgb(255 255 255 / 0.16);
+  --bureau-bord-clair: var(--bureau-bord);
   --bureau-bord-survol: rgb(255 255 255 / 0.24);
-  --bureau-bord-xp: rgb(255 255 255 / 0.12);
-  --bureau-bord-bleu: rgb(255 255 255 / 0.14);
-  --bureau-bord-message: rgb(255 255 255 / 0.09);
-  --bureau-bord-gris: rgb(255 255 255 / 0.1);
+  --bureau-bord-xp: var(--bureau-bord);
+  --bureau-bord-bleu: var(--bureau-bord);
+  --bureau-bord-message: var(--bureau-bord);
+  --bureau-bord-gris: var(--bureau-bord);
   --bureau-bord-gris-bleu: rgb(255 255 255 / 0.08);
   --bureau-bord-champ-survol: rgb(255 255 255 / 0.2);
   --bureau-bord-champ-focus: rgb(68 147 248 / 0.6);
   --bureau-bord-gris-fonce: rgb(255 255 255 / 0.13);
   --bureau-ligne-grise: rgb(255 255 255 / 0.06);
-  --bureau-grave: rgb(255 255 255 / 0.09);
+  --bureau-grave: var(--bureau-bord);
   --bureau-focus: #4493f8;
   --bureau-halo-focus: 0 0 0 3px rgb(68 147 248 / 0.22);
   --bureau-halo-trouve: 0 0 0 3px rgb(68 147 248 / 0.35);
   --bureau-liseret: transparent;
 
-  /* ── Shadows: soft and deep ── */
-  --bureau-ombre-fenetre: 0 24px 64px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.3);
-  --bureau-ombre-fenetre-levee: 0 30px 80px rgb(0 0 0 / 0.55);
+  /* ── Shadows: only under what floats — the focused window, a menu, a toast, a dialog ── */
+  --bureau-ombre-fenetre: 0 16px 48px rgb(0 0 0 / 0.5), 0 2px 8px rgb(0 0 0 / 0.3);
+  --bureau-ombre-fenetre-inactive: 0 0 #0000;
+  --bureau-ombre-fenetre-levee: 0 24px 64px rgb(0 0 0 / 0.55);
   --bureau-ombre-dialogue: 0 24px 64px rgb(0 0 0 / 0.55), 0 4px 12px rgb(0 0 0 / 0.3);
-  --bureau-ombre-menu: 0 14px 36px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.25);
-  --bureau-ombre-toast: 0 20px 50px rgb(0 0 0 / 0.45);
-  --bureau-ombre-bulle: 0 20px 50px rgb(0 0 0 / 0.45);
-  --bureau-ombre-carte: 0 1px 2px rgb(0 0 0 / 0.25);
-  --bureau-ombre-carte-survol: 0 6px 18px rgb(0 0 0 / 0.35);
-  --bureau-ombre-encart: 0 1px 2px rgb(0 0 0 / 0.25);
-  --bureau-ombre-vignette: 0 1px 3px rgb(0 0 0 / 0.35);
+  --bureau-ombre-menu: 0 12px 32px rgb(0 0 0 / 0.45);
+  --bureau-ombre-toast: 0 16px 40px rgb(0 0 0 / 0.45);
+  --bureau-ombre-bulle: 0 16px 40px rgb(0 0 0 / 0.45);
+  --bureau-ombre-carte: 0 0 #0000;
+  --bureau-ombre-carte-survol: 0 0 #0000;
+  --bureau-ombre-encart: 0 0 #0000;
+  --bureau-ombre-vignette: 0 0 #0000;
   --bureau-ombre-flottant: 0 10px 28px rgb(0 0 0 / 0.45);
   --bureau-ombre-collant: 0 8px 10px -8px rgb(0 0 0 / 0.6);
   --bureau-ombre-champ: 0 0 #0000;
   --bureau-ombre-creux: 0 0 #0000;
   --bureau-ombre-presse: 0 0 #0000;
-  --bureau-ombre-image: 0 1px 3px rgb(0 0 0 / 0.4);
-  --bureau-ombre-icone: 0 6px 14px rgb(0 0 0 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.2);
+  --bureau-ombre-image: 0 0 #0000;
+  --bureau-ombre-icone: 0 0 #0000;
   --bureau-ombre-texte-bouton: 0 0 #0000;
-  --bureau-ombre-texte-fond: 0 1px 2px rgb(0 0 0 / 0.6);
-  --bureau-ombre-texte-icone: 0 1px 3px rgb(0 0 0 / 0.55);
+  --bureau-ombre-texte-fond: 0 0 #0000;
+  --bureau-ombre-texte-icone: 0 0 #0000;
   --bureau-ombre-texte-tete: 0 0 #0000;
   --bureau-ombre-texte-image: 0 0 #0000;
 
-  /* ── Title bars, bands and toolbars: flat ── */
-  --bureau-bandeau-a: oklch(0.17 0.004 260);
-  --bureau-bandeau-b: oklch(0.17 0.004 260);
+  /* ── Title bars, bands and toolbars: the window's own surface, a rule under them ── */
+  --bureau-bandeau-a: oklch(0.165 0.004 260);
+  --bureau-bandeau-b: oklch(0.165 0.004 260);
   --bureau-titre: linear-gradient(transparent, transparent);
   --bureau-titre-inactif: none;
-  --bureau-titre-dialogue: linear-gradient(oklch(0.175 0.004 260), oklch(0.175 0.004 260));
-  --bureau-bandeau: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
-  --bureau-outils: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-outils-messenger: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-releve: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
-  --bureau-enfonce: linear-gradient(rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.11));
-  --bureau-zone-saisie: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-statut: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-statut-bord: rgb(255 255 255 / 0.08);
-  --bureau-statut-taches: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-entete-table: linear-gradient(oklch(0.18 0.004 260), oklch(0.18 0.004 260));
-  --bureau-entete-liste: linear-gradient(oklch(0.18 0.004 260), oklch(0.18 0.004 260));
-  --bureau-haut: linear-gradient(oklch(0.12 0.003 260 / 0.6), oklch(0.12 0.003 260 / 0.6));
-  --bureau-haut-bord: rgb(255 255 255 / 0.06);
+  --bureau-titre-dialogue: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-bandeau: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
+  --bureau-outils: linear-gradient(transparent, transparent);
+  --bureau-outils-messenger: linear-gradient(transparent, transparent);
+  --bureau-releve: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
+  --bureau-enfonce: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
+  --bureau-zone-saisie: linear-gradient(transparent, transparent);
+  --bureau-statut: linear-gradient(transparent, transparent);
+  --bureau-statut-bord: var(--bureau-bord);
+  --bureau-statut-taches: linear-gradient(transparent, transparent);
+  --bureau-entete-table: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
+  --bureau-entete-liste: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
+  --bureau-haut: linear-gradient(transparent, transparent);
+  --bureau-haut-bord: transparent;
   --bureau-haut-ombre: 0 0 #0000;
-  --bureau-groupe: linear-gradient(oklch(0.175 0.004 260), oklch(0.175 0.004 260));
-  --bureau-groupe-bord: rgb(255 255 255 / 0.07);
-  --bureau-onglets: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
+  --bureau-groupe: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
+  --bureau-groupe-bord: var(--bureau-bord);
+  --bureau-onglets: linear-gradient(transparent, transparent);
   --bureau-onglet: linear-gradient(transparent, transparent);
   --bureau-onglet-survol: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
   --bureau-onglet-bord: transparent;
-  --bureau-message-tete: linear-gradient(oklch(0.2 0.02 255), oklch(0.2 0.02 255));
-  --bureau-encart: linear-gradient(oklch(0.18 0.004 260), oklch(0.18 0.004 260));
+  --bureau-message-tete: linear-gradient(oklch(0.19 0.015 255), oklch(0.19 0.015 255));
+  --bureau-encart: linear-gradient(oklch(0.175 0.004 260), oklch(0.175 0.004 260));
   --bureau-avatar: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
-  --bureau-filet-titre: linear-gradient(90deg, rgb(255 255 255 / 0.1), transparent);
+  --bureau-filet-titre: linear-gradient(90deg, var(--bureau-bord), transparent);
 
-  /* ── Buttons and controls: flat, a subtle fill and a hairline; the main one solid blue ── */
-  --bureau-bouton: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
-  --bureau-bouton-survol: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
+  /* ── Buttons and controls: flat, a rule; the main one solid blue ── */
+  --bureau-bouton: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
+  --bureau-bouton-survol: linear-gradient(rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.09));
   --bureau-bouton-principal: linear-gradient(#2f81f7, #2f81f7);
   --bureau-bouton-principal-bord: #2f81f7;
   --bureau-bouton-danger: linear-gradient(#da3633, #da3633);
   --bureau-bouton-danger-bord: #da3633;
   --bureau-bouton-succes: linear-gradient(#238636, #238636);
   --bureau-bouton-succes-bord: #2ea043;
-  --bureau-nav-rond: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
+  --bureau-nav-rond: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
   --bureau-nav-rond-ombre: 0 0 #0000;
   --bureau-ctl: linear-gradient(transparent, transparent);
-  --bureau-ctl-bord: transparent;
-  --bureau-ctl-encre: oklch(0.7 0.005 260);
-  --bureau-ctl-fermer: linear-gradient(transparent, transparent);
+  --bureau-ctl-bord: rgb(255 255 255 / 0.3);
+  --bureau-ctl-bord-inactif: rgb(255 255 255 / 0.14);
+  --bureau-ctl-survol: linear-gradient(oklch(0.68 0.005 260), oklch(0.68 0.005 260));
+  --bureau-ctl-encre: oklch(0.68 0.005 260);
+  --bureau-ctl-fermer: linear-gradient(#f85149, #f85149);
   --bureau-case: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
   --bureau-case-bord: rgb(255 255 255 / 0.24);
   --bureau-point: #4493f8;
@@ -201,34 +211,34 @@
   --bureau-plus: linear-gradient(transparent, transparent);
   --bureau-plus-bord: rgb(255 255 255 / 0.2);
   --bureau-plus-encre: oklch(0.75 0 0);
-  --bureau-chevron: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
-  --bureau-chevron-bord: rgb(255 255 255 / 0.1);
+  --bureau-chevron: linear-gradient(transparent, transparent);
+  --bureau-chevron-bord: var(--bureau-bord);
   --bureau-chevron-ombre: 0 0 #0000;
 
-  /* ── Cards, lists, boards ── */
-  --bureau-carte-attention-bord: rgb(240 168 58 / 0.55);
-  --bureau-carte-attention-ombre: 0 6px 20px rgb(0 0 0 / 0.35);
-  --bureau-carte-attention-lueur: 0 0 24px rgb(240 168 58 / 0.25), 0 0 0 3px rgb(240 168 58 / 0.14);
-  --bureau-carte-actif-ombre: 0 0 0 3px rgb(68 147 248 / 0.16);
-  --bureau-carte-livre: oklch(0.17 0.02 150);
+  /* ── Cards, lists, boards: no rule inside a list, one lifted surface for the chosen row ── */
+  --bureau-carte-attention-bord: rgb(227 160 8 / 0.55);
+  --bureau-carte-attention-ombre: 0 0 #0000;
+  --bureau-carte-attention-lueur: 0 0 0 1px rgb(227 160 8 / 0.35);
+  --bureau-carte-actif-ombre: 0 0 #0000;
+  --bureau-carte-livre: oklch(0.165 0.015 150);
   --bureau-carte-avenir: oklch(0.16 0.004 260);
   --bureau-vert-bord: rgb(63 185 80 / 0.45);
-  --bureau-vert-doux: linear-gradient(rgb(63 185 80 / 0.14), rgb(63 185 80 / 0.14));
-  --bureau-invite: linear-gradient(oklch(0.18 0.004 260), oklch(0.18 0.004 260));
-  --bureau-invite-actif: linear-gradient(oklch(0.19 0.02 150), oklch(0.19 0.02 150));
+  --bureau-vert-doux: linear-gradient(rgb(63 185 80 / 0.12), rgb(63 185 80 / 0.12));
+  --bureau-invite: linear-gradient(oklch(0.175 0.004 260), oklch(0.175 0.004 260));
+  --bureau-invite-actif: linear-gradient(oklch(0.185 0.015 150), oklch(0.185 0.015 150));
   --bureau-invite-trace: rgb(63 185 80 / 0.35);
-  --bureau-liste-bord: rgb(255 255 255 / 0.1);
+  --bureau-liste-bord: var(--bureau-bord);
   --bureau-liste-ombre: 0 0 #0000;
   --bureau-liste-survol: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
   --bureau-liste-survol-bord: transparent;
-  --bureau-liste-choisie: linear-gradient(rgb(68 147 248 / 0.2), rgb(68 147 248 / 0.2));
-  --bureau-liste-choisie-bord: rgb(68 147 248 / 0.45);
+  --bureau-liste-choisie: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
+  --bureau-liste-choisie-bord: transparent;
   --bureau-bloc: oklch(0.13 0.004 260);
-  --bureau-puce: #4493f8;
+  --bureau-puce: oklch(0.56 0.005 260);
   --bureau-citation: rgb(255 255 255 / 0.15);
   --bureau-console: oklch(0.12 0.003 260);
   --bureau-console-encre: oklch(0.85 0 0);
-  --bureau-console-ombre: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --bureau-console-ombre: inset 0 0 0 1px var(--bureau-bord);
   --bureau-console-temps: oklch(0.55 0.005 260);
   --bureau-console-cerveau: #f2d77e;
   --bureau-console-code: #8fd3ff;
@@ -237,27 +247,27 @@
   --bureau-graphe-grille: rgb(255 255 255 / 0.06);
   --bureau-graphe-trait: #4493f8;
 
-  /* ── What waits for you: amber, on the dark ── */
-  --bureau-ambre-encre: #f5c27a;
+  /* ── What waits on you: amber, said once ── */
+  --bureau-ambre-encre: #f2c04c;
   --bureau-ambre-encre-douce: #d9b071;
-  --bureau-ambre-bord: rgb(240 168 58 / 0.45);
-  --bureau-ambre-filet: rgb(240 168 58 / 0.3);
-  --bureau-ambre-tete-bord: rgb(240 168 58 / 0.3);
-  --bureau-ambre-fermer-bord: rgb(240 168 58 / 0.3);
-  --bureau-ambre-pale: rgb(240 168 58 / 0.06);
-  --bureau-ambre-tete: linear-gradient(rgb(240 168 58 / 0.16), rgb(240 168 58 / 0.16));
-  --bureau-ambre-bandeau: linear-gradient(rgb(240 168 58 / 0.12), rgb(240 168 58 / 0.12));
-  --bureau-ambre-fond: linear-gradient(oklch(0.2 0.03 75), oklch(0.2 0.03 75));
-  --bureau-ambre-colonne: linear-gradient(rgb(240 168 58 / 0.12), rgb(240 168 58 / 0.12));
-  --bureau-ambre-ombre: 0 2px 8px rgb(0 0 0 / 0.3);
-  --bureau-ambre-offre: linear-gradient(rgb(240 168 58 / 0.14), rgb(240 168 58 / 0.14));
-  --bureau-ambre-offre-bord: rgb(240 168 58 / 0.45);
-  --bureau-ambre-offre-image: rgb(240 168 58 / 0.45);
+  --bureau-ambre-bord: rgb(227 160 8 / 0.45);
+  --bureau-ambre-filet: rgb(227 160 8 / 0.3);
+  --bureau-ambre-tete-bord: rgb(227 160 8 / 0.3);
+  --bureau-ambre-fermer-bord: rgb(227 160 8 / 0.3);
+  --bureau-ambre-pale: rgb(227 160 8 / 0.06);
+  --bureau-ambre-tete: linear-gradient(rgb(227 160 8 / 0.14), rgb(227 160 8 / 0.14));
+  --bureau-ambre-bandeau: linear-gradient(rgb(227 160 8 / 0.1), rgb(227 160 8 / 0.1));
+  --bureau-ambre-fond: linear-gradient(oklch(0.19 0.025 75), oklch(0.19 0.025 75));
+  --bureau-ambre-colonne: linear-gradient(rgb(227 160 8 / 0.1), rgb(227 160 8 / 0.1));
+  --bureau-ambre-ombre: 0 0 #0000;
+  --bureau-ambre-offre: linear-gradient(rgb(227 160 8 / 0.12), rgb(227 160 8 / 0.12));
+  --bureau-ambre-offre-bord: rgb(227 160 8 / 0.45);
+  --bureau-ambre-offre-image: rgb(227 160 8 / 0.45);
   --bureau-ronde: oklch(0.17 0.01 75);
-  --bureau-ronde-bord: rgb(240 168 58 / 0.25);
-  --bureau-ronde-filet: rgb(240 168 58 / 0.18);
+  --bureau-ronde-bord: rgb(227 160 8 / 0.25);
+  --bureau-ronde-filet: rgb(227 160 8 / 0.18);
 
-  /* ── Fills that were glossy: flat here ── */
+  /* ── Fills that were glossy: flat ── */
   --bureau-etape: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
   --bureau-etape-vide: rgb(255 255 255 / 0.08);
   --bureau-etape-fait: linear-gradient(#3fb950, #3fb950);
@@ -265,141 +275,144 @@
   --bureau-etape-actif-bord: #4493f8;
   --bureau-etape-rayures: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.22) 0 4px, transparent 4px 8px);
   --bureau-etape-reflet: rgb(255 255 255 / 0.12);
-  --bureau-etape-lueur: 0 0 8px rgb(240 168 58 / 0.55);
+  --bureau-etape-lueur: 0 0 0 1px rgb(227 160 8 / 0.55);
   --bureau-brillant-succes: linear-gradient(#3fb950, #3fb950);
   --bureau-brillant-actif: linear-gradient(#4493f8, #4493f8);
-  --bureau-brillant-attention: linear-gradient(#f0a83a, #f0a83a);
+  --bureau-brillant-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-brillant-danger: linear-gradient(#f85149, #f85149);
-  --bureau-jauge-ok: linear-gradient(#3fb950, #3fb950);
-  --bureau-jauge-attention: linear-gradient(#f0a83a, #f0a83a);
+  --bureau-jauge-ok: linear-gradient(oklch(0.68 0.005 260), oklch(0.68 0.005 260));
+  --bureau-jauge-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-jauge-danger: linear-gradient(#f85149, #f85149);
   --bureau-jauge-creux: rgb(255 255 255 / 0.1);
-  --bureau-pastille: linear-gradient(#f0a83a, #f0a83a);
-  --bureau-pastille-encre: #2a1a00;
-  --bureau-pastille-ombre: 0 0 0 2px oklch(0.185 0.004 260);
+  --bureau-pastille: linear-gradient(#e3a008, #e3a008);
+  --bureau-pastille-encre: oklch(0.15 0.02 75);
+  --bureau-pastille-ombre: 0 0 #0000;
   --bureau-vignette-actif: linear-gradient(#4493f8, #4493f8);
   --bureau-vignette-livre: linear-gradient(oklch(0.62 0.01 260), oklch(0.62 0.01 260));
   --bureau-vignette-avenir: rgb(255 255 255 / 0.14);
-  --bureau-badge: linear-gradient(135deg, #8b9bff, #5468ff);
-  --bureau-badge-ombre: inset 0 1px 0 rgb(255 255 255 / 0.25);
-  --bureau-lettre-projet: linear-gradient(135deg, #8b9bff, #5468ff);
-  --bureau-lettre-projet-encre: #ffffff;
-  --bureau-lettre-projet-ombre: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 4px 10px rgb(0 0 0 / 0.3);
-  --bureau-dp-disponible: linear-gradient(#3fb950, #3fb950);
+  --bureau-badge: linear-gradient(oklch(0.22 0.004 260), oklch(0.22 0.004 260));
+  --bureau-badge-ombre: 0 0 0 1px var(--bureau-bord);
+  --bureau-lettre-projet: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
+  --bureau-lettre-projet-encre: oklch(0.9 0 0);
+  --bureau-lettre-projet-ombre: 0 0 0 1px var(--bureau-bord);
+  --bureau-dp-disponible: linear-gradient(oklch(0.56 0.005 260), oklch(0.56 0.005 260));
   --bureau-dp-actif: linear-gradient(#4493f8, #4493f8);
-  --bureau-dp-attention: linear-gradient(#f0a83a, #f0a83a);
+  --bureau-dp-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-dp-neutre: linear-gradient(rgb(255 255 255 / 0.18), rgb(255 255 255 / 0.18));
   --bureau-dp-termine: linear-gradient(oklch(0.5 0.005 260), oklch(0.5 0.005 260));
   --bureau-dp-ombre: 0 0 #0000;
   --bureau-dp-reflet: linear-gradient(transparent, transparent);
-  --bureau-barre-bord: rgb(255 255 255 / 0.12);
+  --bureau-barre-bord: var(--bureau-bord);
   --bureau-barre-ombre: 0 0 #0000;
   --bureau-barre-blocs: linear-gradient(#4493f8, #4493f8);
   --bureau-demarrage: linear-gradient(rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.06));
-  --bureau-demarrage-bord: rgb(255 255 255 / 0.1);
+  --bureau-demarrage-bord: var(--bureau-bord);
   --bureau-demarrage-ombre: 0 0 #0000;
   --bureau-demarrage-blocs: linear-gradient(90deg, transparent, #4493f8 50%, transparent);
   --bureau-demarrage-reflet: linear-gradient(transparent, transparent);
 
-  /* ── The post-it: amber paper in the dark ── */
+  /* ── The post-it (still a piece of the conversation): amber paper in the dark ── */
   --bureau-postit: linear-gradient(oklch(0.27 0.05 85), oklch(0.25 0.05 85));
   --bureau-postit-bord: rgb(240 200 90 / 0.3);
-  --bureau-postit-ombre: 0 8px 20px rgb(0 0 0 / 0.35);
+  --bureau-postit-ombre: 0 0 #0000;
   --bureau-postit-encre: oklch(0.93 0.04 90);
   --bureau-postit-encre-pale: oklch(0.72 0.06 85);
 
-  /* ── The balloon: a modern card, glass ── */
-  --bureau-bulle: oklch(0.22 0.005 260 / 0.9);
-  --bureau-bulle-bord: rgb(255 255 255 / 0.14);
-  --bureau-bulle-encre: oklch(0.92 0 0);
+  /* ── The balloon's words, where a card still uses them ── */
+  --bureau-bulle: var(--bureau-fenetre);
+  --bureau-bulle-bord: var(--bureau-bord);
+  --bureau-bulle-encre: oklch(0.9 0 0);
   --bureau-bulle-fermer-bord: transparent;
   --bureau-bulle-fermer-encre: oklch(0.65 0.005 260);
   --bureau-bulle-fermer-survol: rgb(255 255 255 / 0.2);
 
-  /* ── Menus, popups, toasts ── */
-  --bureau-tete-bleue: linear-gradient(oklch(0.2 0.005 260), oklch(0.2 0.005 260));
-  --bureau-toast-corps: linear-gradient(oklch(0.2 0.005 260), oklch(0.2 0.005 260));
-  --bureau-apercu: oklch(0.2 0.005 260);
-  --bureau-aimant: rgb(68 147 248 / 0.16);
-  --bureau-aimant-ombre: 0 0 24px rgb(68 147 248 / 0.25);
-  --bureau-demarrer-menu-bord: rgb(255 255 255 / 0.14);
-  --bureau-demarrer-menu-tete: linear-gradient(oklch(0.19 0.005 260), oklch(0.19 0.005 260));
-  --bureau-demarrer-menu-pied: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
-  --bureau-demarrer-menu-droite: oklch(0.175 0.004 260);
-  --bureau-demarrer-menu-droite-bord: rgb(255 255 255 / 0.08);
-  --bureau-demarrer-menu-droite-encre: oklch(0.88 0 0);
+  /* ── Menus, popups, toasts: plain dark panels, a rule, a shadow since they float ── */
+  --bureau-tete-bleue: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
+  --bureau-toast-corps: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-apercu: var(--bureau-fenetre);
+  --bureau-aimant: rgb(68 147 248 / 0.12);
+  --bureau-aimant-ombre: 0 0 #0000;
+  --bureau-demarrer-menu-bord: var(--bureau-bord);
+  --bureau-demarrer-menu-tete: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-demarrer-menu-pied: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-demarrer-menu-droite: var(--bureau-fenetre);
+  --bureau-demarrer-menu-droite-bord: var(--bureau-bord);
+  --bureau-demarrer-menu-droite-encre: oklch(0.9 0 0);
 
-  /* ── The task pane: a glass card ── */
+  /* ── The task pane, where a screen still draws one ── */
   --bureau-volet-taches: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
-  --bureau-boite: oklch(0.17 0.004 260 / 0.82);
-  --bureau-boite-ombre: 0 10px 30px rgb(0 0 0 / 0.35);
-  --bureau-boite-xp-ombre: 0 16px 40px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  --bureau-boite: oklch(0.17 0.004 260);
+  --bureau-boite-ombre: 0 0 #0000;
+  --bureau-boite-xp-ombre: 0 0 0 1px var(--bureau-bord);
   --bureau-boite-tete: linear-gradient(transparent, transparent);
 
   /* ── The setup assistant ── */
   --bureau-installeur-volet: linear-gradient(oklch(0.165 0.004 260), oklch(0.165 0.004 260));
   --bureau-installeur-puce: rgb(255 255 255 / 0.25);
-  --bureau-installeur-image: radial-gradient(90% 60% at 20% 15%, oklch(0.45 0.12 270 / 0.8), transparent 70%), radial-gradient(80% 60% at 90% 100%, oklch(0.38 0.07 220 / 0.7), transparent 70%), linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
-  --bureau-installeur-image-ombre: inset -1px 0 0 rgb(255 255 255 / 0.08);
+  --bureau-installeur-image: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
+  --bureau-installeur-image-ombre: inset -1px 0 0 var(--bureau-bord);
 
-  /* ── The desktop ── */
-  --bureau-fond-ecran: radial-gradient(45% 55% at 12% 8%, oklch(0.42 0.09 255 / 0.45), transparent 70%), radial-gradient(45% 55% at 92% 100%, oklch(0.36 0.05 200 / 0.4), transparent 70%), oklch(0.185 0.004 260);
-  --bureau-icone-selection: rgb(255 255 255 / 0.1);
+  /* ── The desktop: the scene, and the logo's square as a faint grid on it, nothing else ── */
+  --bureau-grille: rgb(255 255 255 / 0.025);
+  --bureau-fond-ecran:
+    linear-gradient(var(--bureau-grille), var(--bureau-grille)) 0 0 / 32px 1px repeat,
+    linear-gradient(90deg, var(--bureau-grille), var(--bureau-grille)) 0 0 / 1px 32px repeat,
+    var(--bureau-scene);
+  --bureau-icone-selection: rgb(255 255 255 / 0.06);
   --bureau-icone-selection-bord: transparent;
-  --bureau-gadget: oklch(0.17 0.004 260 / 0.82);
-  --bureau-gadget-bord: rgb(255 255 255 / 0.14);
-  --bureau-gadget-ombre: 0 20px 50px rgb(0 0 0 / 0.45);
+  --bureau-gadget: var(--bureau-fenetre);
+  --bureau-gadget-bord: var(--bureau-bord);
+  --bureau-gadget-ombre: 0 16px 40px rgb(0 0 0 / 0.45);
   --bureau-gadget-texte-ombre: 0 0 #0000;
   --bureau-progres: rgb(255 255 255 / 0.1);
   --bureau-progres-ombre: 0 0 #0000;
 
-  /* ── The taskbar: flat smoked glass ── */
-  --bureau-taches: linear-gradient(oklch(0.17 0.004 260 / 0.8), oklch(0.17 0.004 260 / 0.8));
-  --bureau-taches-bord: rgb(255 255 255 / 0.12);
-  --bureau-taches-creux: #000000;
-  --bureau-demarrer: linear-gradient(135deg, #6a7cff, #3a4fd8);
-  --bureau-demarrer-ombre: inset 0 1px 0 rgb(255 255 255 / 0.3);
+  /* ── The bar: the window's surface, a rule on top; a name per window, a 2 px line under what it holds ── */
+  --bureau-taches: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-taches-bord: var(--bureau-bord);
+  --bureau-taches-creux: oklch(0.12 0.003 260);
+  --bureau-demarrer: linear-gradient(transparent, transparent);
+  --bureau-demarrer-ombre: 0 0 #0000;
   --bureau-demarrer-texte-ombre: 0 0 #0000;
   --bureau-tache: linear-gradient(transparent, transparent);
   --bureau-tache-bord: transparent;
   --bureau-tache-ombre: 0 0 #0000;
-  --bureau-tache-active: linear-gradient(rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.1));
-  --bureau-tache-active-ombre: inset 0 -2px 0 #4493f8;
+  --bureau-tache-active: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
+  --bureau-tache-active-ombre: 0 0 #0000;
+  --bureau-tache-encre: oklch(0.68 0.005 260);
+  --bureau-tache-encre-active: oklch(0.97 0 0);
   --bureau-zone: linear-gradient(transparent, transparent);
   --bureau-zone-ombre: 0 0 #0000;
   --bureau-afficher-bureau: linear-gradient(transparent, transparent);
-  --bureau-lecteur-ombre: inset 1px 0 0 rgb(255 255 255 / 0.1);
-  --bureau-lecteur-bouton: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
-  --bureau-lecteur-ecran: rgb(0 0 0 / 0.3);
-  --bureau-lecteur-ecran-encre: oklch(0.85 0 0);
-  --bureau-lecteur-ecran-ombre: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --bureau-lecteur-ombre: 0 0 #0000;
+  --bureau-lecteur-bouton: linear-gradient(transparent, transparent);
+  --bureau-lecteur-ecran: transparent;
+  --bureau-lecteur-ecran-encre: oklch(0.68 0.005 260);
+  --bureau-lecteur-ecran-ombre: 0 0 #0000;
   --bureau-reflet-haut: 0 0 #0000;
-  --bureau-logo: linear-gradient(135deg, #8b9bff, #5468ff);
+  --bureau-logo: linear-gradient(oklch(0.9 0 0), oklch(0.9 0 0));
   --bureau-logo-clair: #ffffff;
   --bureau-dossier-onglet: linear-gradient(transparent, transparent);
-  --bureau-dossier: linear-gradient(135deg, oklch(0.42 0.01 260), oklch(0.3 0.008 260));
-  --bureau-dossier-ombre: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px rgb(0 0 0 / 0.35);
-  --bureau-dossier-encre: oklch(0.95 0 0);
-  --bureau-r-dossier: 12px;
+  --bureau-dossier: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
+  --bureau-dossier-ombre: 0 0 0 1px var(--bureau-bord);
+  --bureau-dossier-encre: oklch(0.9 0 0);
 }
 
 /*
- * The few gestures a value can't carry. A window's buttons are quiet ghosts, the close one turns red under the pointer;
- * the start button is the glider on its indigo square, without the word; the balloon is a card, without its point.
+ * The few gestures a value can't carry. The focused window alone casts its shadow and reads its title in white; the bar
+ * and the windows have no glass, no blur; a bar button lifts a little under the pointer; menus hover grey, not blue.
  */
-[data-os='jarvis'] .bureau-ctl:hover { background: rgb(255 255 255 / 0.09); color: var(--bureau-encre); }
-[data-os='jarvis'] .bureau-ctl-fermer { border-color: transparent; color: var(--bureau-ctl-encre); }
-[data-os='jarvis'] .bureau-lecteur-bouton { border-color: var(--bureau-filet-fort); }
-[data-os='jarvis'] .bureau-ctl-fermer:hover { background: var(--bureau-danger); color: #ffffff; }
 [data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-titre { color: var(--bureau-encre-douce); }
-[data-os='jarvis'] .bureau-demarrer { width: 28px; height: 28px; margin: 0 4px 0 3px; padding: 0; justify-content: center; font-size: 0; }
-[data-os='jarvis'] .bureau-tache:not([data-on]):hover { background: rgb(255 255 255 / 0.06); }
-[data-os='jarvis'] .bureau-bulle-pointe { display: none; }
-[data-os='jarvis'] .bureau-boite-xp,
-[data-os='jarvis'] .bureau-gadget { backdrop-filter: var(--bureau-flou); }
+[data-os='jarvis'] .bureau-titre { backdrop-filter: none; }
+[data-os='jarvis'] .bureau-taches { backdrop-filter: none; }
+[data-os='jarvis'] .bureau-demarrer:hover, [data-os='jarvis'] .bureau-tache:not([data-on]):hover { background: var(--bureau-survol); filter: none; }
+[data-os='jarvis'] .bureau-lecteur-bouton { border-color: transparent; }
+[data-os='jarvis'] .bureau-lecteur-bouton:hover, [data-os='jarvis'] .bureau-lecteur-ecran:hover { filter: none; background: var(--bureau-survol); }
+[data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item']:focus,
+[data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-encre-forte); }
+[data-os='jarvis'] .bureau-carre > img { border-radius: 0; }
 /* Code in the dark: Shiki's dark colours, the console's included. */
 [data-os='jarvis'] .bureau .tok,
 [data-os='jarvis'] .bureau .code-shiki .shiki span,
 [data-os='jarvis'] .bureau-tokens .tok,
 [data-os='jarvis'] .bureau-tokens .code-shiki .shiki span { color: var(--shiki-dark); }
-[data-os='jarvis'] .bureau-dossier::after { inset: 0 4px; }

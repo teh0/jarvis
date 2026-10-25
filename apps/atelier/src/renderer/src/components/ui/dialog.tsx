@@ -76,11 +76,7 @@ function DialogContent({
           {...props}
         >
           <TitleBar icon={barIcon ?? <TitleMark />} title={bar}>
-            {showCloseButton && (
-              <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-                ×
-              </DialogPrimitive.Close>
-            )}
+            {showCloseButton && <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="bureau-ctl size-2.5 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50" data-ctl="close" />}
           </TitleBar>
           <div className={cn("grid gap-4 p-4", bodyClassName)}>{children}</div>
         </DialogPrimitive.Content>
