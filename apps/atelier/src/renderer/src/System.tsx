@@ -43,12 +43,15 @@ export default function System(): React.JSX.Element {
         <SettingsSection title={t('system.bureau')}>
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap gap-4">
-              {(['focused', 'blurred'] as const).map((k) => (
-                <div key={k} className="bureau-fenetre flex w-[280px] flex-col overflow-hidden" data-inactive={k === 'blurred' ? '' : undefined}>
-                  <TitleBar title={k === 'focused' ? t('system.bureauWindowFocused') : t('system.bureauWindowBlurred')}>
-                    <WindowButton role="close" label={t('bureau.close')} />
-                    <WindowButton role="minimise" label={t('bureau.minimise')} />
-                    <WindowButton role="maximise" label={t('bureau.maximise')} />
+              {(['focused', 'hover', 'blurred'] as const).map((k) => (
+                <div key={k} className="bureau-fenetre flex w-[240px] flex-col overflow-hidden" data-inactive={k === 'blurred' ? '' : undefined}>
+                  <TitleBar title={t(`system.bureauWindow.${k}`)}>
+                    {/* `data-hover` on the group: the glyphs, as under the pointer. */}
+                    <span className="bureau-feux contents" data-hover={k === 'hover' ? '' : undefined}>
+                      <WindowButton role="close" label={t('bureau.close')} />
+                      <WindowButton role="minimise" label={t('bureau.minimise')} />
+                      <WindowButton role="maximise" label={t('bureau.maximise')} />
+                    </span>
                   </TitleBar>
                   <div className="h-16 bg-[var(--bureau-fenetre)]" />
                 </div>

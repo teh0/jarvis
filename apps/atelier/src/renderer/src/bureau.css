@@ -202,10 +202,14 @@
   --bureau-nav-rond-ombre: inset 0 1px 0 rgb(255 255 255 / 0.5), 0 1px 2px rgb(0 0 40 / 0.3);
   --bureau-ctl: linear-gradient(#ffffff, #dde9f6);          /* a window's buttons: three small squares */
   --bureau-ctl-bord: #a7bfd9;
-  --bureau-ctl-bord-inactif: #c5d3e3;                        /* the same, on the window without the focus */
   --bureau-ctl-survol: linear-gradient(#dde9f6, #a7bfd9);
   --bureau-ctl-encre: #4a6788;
-  --bureau-ctl-fermer: linear-gradient(#f2a28f, #d4472d);
+  --bureau-feu-fermer: #d4472d;                             /* a window's three lights (window.tsx, `WindowButton`) */
+  --bureau-feu-reduire: #e0a000;
+  --bureau-feu-agrandir: #3d9a2a;
+  --bureau-feu-inactif: #c5d3e3;                            /* the three, on the window without the focus */
+  --bureau-feu-bord: rgb(0 0 0 / 0.12);
+  --bureau-feu-encre: rgb(0 0 0 / 0.6);                     /* the glyph, under the pointer */
   --bureau-case: linear-gradient(#dcdcd7, #ffffff);         /* a check box, a radio */
   --bureau-case-bord: #1c5180;
   --bureau-point: #1d5bc6;                                  /* a radio's dot */
@@ -599,12 +603,21 @@
 @keyframes bureau-points { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
 @media (prefers-reduced-motion: reduce) { .etat-tourne, .etat-rebond, .bureau-etape::before, .bureau-etape::after, .bureau-carte::after, .bureau-points::after { animation: none !important; } }
 .bureau-groupe { color: var(--bureau-encre-section); background: var(--bureau-groupe); border-bottom: 1px solid var(--bureau-groupe-bord); }
-/* A window's three buttons (window.tsx, `WindowButton`): 10 px squares at the left of the title, close first; the
-   close one fills red under the pointer, the others grey; greyer still on the window without the focus. */
+/* A window's three lights (window.tsx, `WindowButton`): 12 px dots at the left of the title, 8 px apart, close first,
+   the Mac's convention; each in its state's colour on the focused window, all grey on the other; the glyphs show on
+   the three together while the pointer is on the group (`.bureau-feux`), in dark ink. The one round thing in the
+   chrome. `.bureau-ctl` is the small square × of a list's line (SetupWizard.tsx). */
+.bureau-feu { color: transparent; background: var(--bureau-feu-inactif); box-shadow: inset 0 0 0 1px var(--bureau-feu-bord); transition: color 120ms ease, background-color 120ms ease; }
+.bureau-feu[data-ctl='close'] { background: var(--bureau-feu-fermer); }
+.bureau-feu[data-ctl='minimise'] { background: var(--bureau-feu-reduire); }
+.bureau-feu[data-ctl='maximise'] { background: var(--bureau-feu-agrandir); }
+.bureau-fenetre[data-inactive] .bureau-feu { background: var(--bureau-feu-inactif); }
+.bureau-feux:hover .bureau-feu, .bureau-feux[data-hover] .bureau-feu, .bureau-feu:focus-visible { color: var(--bureau-feu-encre); }
+.bureau-feux:hover .bureau-feu[data-ctl='close'], .bureau-feux[data-hover] .bureau-feu[data-ctl='close'] { background: var(--bureau-feu-fermer); }
+.bureau-feux:hover .bureau-feu[data-ctl='minimise'], .bureau-feux[data-hover] .bureau-feu[data-ctl='minimise'] { background: var(--bureau-feu-reduire); }
+.bureau-feux:hover .bureau-feu[data-ctl='maximise'], .bureau-feux[data-hover] .bureau-feu[data-ctl='maximise'] { background: var(--bureau-feu-agrandir); }
 .bureau-ctl { border: 1px solid var(--bureau-ctl-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-ctl); color: var(--bureau-ctl-encre); }
 .bureau-ctl:hover { background: var(--bureau-ctl-survol); border-color: var(--bureau-bord-survol); }
-.bureau-ctl[data-ctl='close']:hover { background: var(--bureau-ctl-fermer); border-color: var(--bureau-bouton-danger-bord); }
-.bureau-fenetre[data-inactive] .bureau-ctl { border-color: var(--bureau-ctl-bord-inactif); }
 
 /* ── The display picture: the mission's track in a glossy status frame ── */
 .bureau-dp {

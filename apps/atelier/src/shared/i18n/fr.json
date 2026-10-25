@@ -856,8 +856,7 @@
   },
 "system": {
     "bureau": "Le bureau",
-    "bureauWindowFocused": "La fenêtre qui a le focus",
-    "bureauWindowBlurred": "Une autre fenêtre",
+    "bureauWindow": { "focused": "La fenêtre qui a le focus", "hover": "Les feux sous le pointeur", "blurred": "Une autre fenêtre" },
     "bureauBarIdle": "Réglages",
     "bureauBarRunning": "Refonte du paiement",
     "bureauBarWaits": "Onboarding",

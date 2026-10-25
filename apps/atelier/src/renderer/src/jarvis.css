@@ -198,10 +198,15 @@
   --bureau-nav-rond-ombre: 0 0 #0000;
   --bureau-ctl: linear-gradient(transparent, transparent);
   --bureau-ctl-bord: rgb(255 255 255 / 0.3);
-  --bureau-ctl-bord-inactif: rgb(255 255 255 / 0.14);
   --bureau-ctl-survol: linear-gradient(oklch(0.68 0.005 260), oklch(0.68 0.005 260));
   --bureau-ctl-encre: oklch(0.68 0.005 260);
-  --bureau-ctl-fermer: linear-gradient(#f85149, #f85149);
+  /* The three lights: our state colours, mixed toward the surface so they read soft, not candy. */
+  --bureau-feu-fermer: color-mix(in oklab, var(--bureau-danger) 72%, var(--bureau-fenetre));
+  --bureau-feu-reduire: color-mix(in oklab, var(--bureau-attention) 72%, var(--bureau-fenetre));
+  --bureau-feu-agrandir: color-mix(in oklab, var(--bureau-succes) 72%, var(--bureau-fenetre));
+  --bureau-feu-inactif: rgb(255 255 255 / 0.14);
+  --bureau-feu-bord: rgb(0 0 0 / 0.25);
+  --bureau-feu-encre: oklch(0.12 0 0 / 0.75);
   --bureau-case: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
   --bureau-case-bord: rgb(255 255 255 / 0.24);
   --bureau-point: #4493f8;

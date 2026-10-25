@@ -3,7 +3,7 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import { TitleBar, TitleMark } from "@/components/bureau/window"
+import { TitleBar, TitleMark, WindowButton } from "@/components/bureau/window"
 
 function Dialog({
   ...props
@@ -76,7 +76,11 @@ function DialogContent({
           {...props}
         >
           <TitleBar icon={barIcon ?? <TitleMark />} title={bar}>
-            {showCloseButton && <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="bureau-ctl size-2.5 shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring/50" data-ctl="close" />}
+            {showCloseButton && (
+              <DialogPrimitive.Close asChild>
+                <WindowButton role="close" label="Fermer" title="Fermer  (Esc)" className="outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+              </DialogPrimitive.Close>
+            )}
           </TitleBar>
           <div className={cn("grid gap-4 p-4", bodyClassName)}>{children}</div>
         </DialogPrimitive.Content>

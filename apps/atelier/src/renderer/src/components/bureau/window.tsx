@@ -8,15 +8,15 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 export type { WindowPlace } from './windows'
 
 /**
- * A title bar, the same for a window and a dialog (langage.md, « Jarvis OS »): 32 px, its buttons on the LEFT as the
- * Mac puts them (`children`: close, minimise, maximise, each a `WindowButton`), then its title, grey, white on the
- * focused window; an optional mark before the title. Props go to the bar itself, so a context menu can take it as
- * its trigger.
+ * A title bar, the same for a window and a dialog (langage.md, « Jarvis OS »): 32 px, its lights on the LEFT as the
+ * Mac puts them, 18 px from the edge (`children`: close, minimise, maximise, each a `WindowButton`; the group is
+ * `.bureau-feux`, so the glyphs show on all three under the pointer), then its title, grey, white on the focused
+ * window; an optional mark before the title. Props go to the bar itself, so a context menu can take it as its trigger.
  */
 export function TitleBar({ icon, title, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 px-3 select-none', className)} {...props}>
-      <span className="flex items-center gap-2">{children}</span>
+    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 pr-3 pl-4.5 select-none', className)} {...props}>
+      <span className="bureau-feux flex items-center gap-2">{children}</span>
       {icon}
       <span className="min-w-0 flex-1 truncate text-ui font-medium">{title}</span>
     </div>
@@ -24,11 +24,21 @@ export function TitleBar({ icon, title, children, className, ...props }: { icon?
 }
 
 /**
- * One of a window's three buttons: a 10 px square drawn in the skin's tokens (bureau.css, `.bureau-ctl`), its meaning
- * in its label and its tooltip, never a glyph — close fills red under the pointer, the others grey.
+ * One of a window's three lights (Theo, 2026-10-25: « reprendre les codes de Mac »): a 12 px dot, the one round thing
+ * in the chrome, in our state colours softened toward the surface — red closes, amber reduces, green enlarges —, grey
+ * on the window without the focus; a thin glyph in dark ink shows on the three while the pointer is on the group
+ * (bureau.css, `.bureau-feu`). Its meaning is in its label and its tooltip too.
  */
 export function WindowButton({ role, label, className, ...props }: { role: 'close' | 'minimise' | 'maximise'; label: string } & Omit<React.ComponentProps<'button'>, 'role'>): React.JSX.Element {
-  return <button type="button" className={cn('bureau-ctl size-2.5 shrink-0', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props} />
+  return (
+    <button type="button" className={cn('bureau-feu grid size-3 shrink-0 place-items-center rounded-full', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props}>
+      <svg viewBox="0 0 12 12" className="size-3" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+        {role === 'close' && <path d="M3.8 3.8 8.2 8.2M8.2 3.8 3.8 8.2" />}
+        {role === 'minimise' && <path d="M3.2 6h5.6" />}
+        {role === 'maximise' && <path d="M6 3.2v5.6M3.2 6h5.6" />}
+      </svg>
+    </button>
+  )
 }
 
 /** Jarvis's mark at title-bar size: the glider's five cells on the logo's square, in the skin's colour. */
