@@ -956,5 +956,5 @@ function Clock(): React.JSX.Element {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return <time className="px-1.5 font-mono text-note tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+  return <time className="flex h-6 items-center px-1 font-mono text-note tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }

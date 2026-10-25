@@ -32,9 +32,9 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'o
 /**
  * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
  * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card details every window of the plan —
- * the five hours, the week, a model's own — with what is used and when it starts over. With no plan known (a Jarvis
- * that doesn't read the plan yet), the well stays empty, « — » beside it, and the card says so. The bar's, and the
- * design system page's sample.
+ * the five hours, the week, a model's own — with what is used and when it starts over. With no plan known (no Claude
+ * login read yet, or a stale one), the well alone is drawn, dashed and faint, nothing beside it (Theo, 2026-10-25: an
+ * empty well with « — » read as a bug), and the card says so. The bar's, and the design system page's sample.
  */
 export function AiGaugeView({ plan }: { plan: PlanWindow[] | null }): React.JSX.Element {
   const { left, tone } = remainingOf(plan)
@@ -42,11 +42,11 @@ export function AiGaugeView({ plan }: { plan: PlanWindow[] | null }): React.JSX.
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={cn('flex h-6 cursor-default items-center gap-1.5 px-1.5 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
-          <span className="bureau-jauge" data-ton={tone} aria-hidden>
+        <span className={cn('flex h-6 cursor-default items-center gap-1.5 px-1 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
+          <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? '' : undefined} aria-hidden>
             <i style={{ width: `${left ?? 0}%` }} />
           </span>
-          {left === null ? '—' : t('bureau.aiShare', { percent: left })}
+          {left !== null && t('bureau.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-72 p-0">

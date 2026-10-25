@@ -489,17 +489,6 @@
 .prose code:not(pre code)::after { content: none; }
 .prose a code:not(pre code) { color: inherit; }
 
-/* The track in the taskbar's player, scrolling when it doesn't fit (TaskbarPlayer): two copies side by side,
-   moved by one copy's width, so the loop never jumps. */
-@keyframes defile {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 /* While Jarvis thinks, a card breathes from within, on the terrain's beat (2.4 s): a faint blue
    glow at its edges that rises and falls, nothing that moves (Card `thinking`). */
 @keyframes pouls-interne {
