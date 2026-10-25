@@ -28,6 +28,7 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [025](025-une-piece-un-skill.md) | Une pièce, un skill : la mise en place interroge, chaque pièce a son skill | adoptée, remplace 022 en partie |
 | [026](026-jarvis-apprend.md) | Jarvis apprend : le dépôt est la source, la mémoire retient | adoptée |
 | [027](027-la-mission.md) | La mission : un cerveau qui délègue, une carte, des tickets réécrits au fil de l'eau | adoptée, remplace 023 |
+| [028](028-jarvis-os.md) | Jarvis OS : la file, la carte, les faits — un OS pour devs, angulaire ; le costume XP part | adoptée, tranches à valider |
 
 ## Avant la base
 
