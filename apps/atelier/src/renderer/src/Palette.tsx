@@ -10,13 +10,21 @@ import { desktopSurface, type AppId } from '@/components/bureau/windows'
 import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { TitleBar } from '@/components/bureau/window'
+import { toastSkin } from '@/components/bureau/toast'
+import { useSkin } from '@/components/theme'
 import { Dot } from './ChatThread'
 
 /**
  * The search, ⌘K (langage.md, « Raccourcis »): a small window with its title bar, one well, and under it what matches
  * in `.bureau-rang`-like rows of 28 px — the projects with their square, the missions under way with their dot, the
  * applications with their Carbon icon, the commands —; Enter opens the one lit, on the lifted surface.
+ *
+ * The XP easter egg lives here and nowhere else (029, « Ce qui reste »): typing « xp », « 2001 » or « messenger »
+ * reveals one command — « Peau Windows XP (easter egg) », or « Revenir au bureau de Jarvis » once XP is on —; it is
+ * not in the list otherwise, and the settings only show XP while it is on.
  */
+const SECRET = /xp|2001|messenger/i
+
 export default function Palette({
   open,
   onClose,
@@ -31,6 +39,12 @@ export default function Palette({
 }): React.JSX.Element {
   const [search, setSearch] = useState('')
   const [home, setHome] = useState<HomeData | null>(null)
+  const { skin, persist } = useSkin()
+  const otherSkin = skin === 'xp' ? 'jarvis' : 'xp'
+  const switchSkin = (): void => {
+    persist(otherSkin)
+    toastSkin(otherSkin)
+  }
   useEffect(() => {
     if (!open) return
     setSearch('')
@@ -109,6 +123,12 @@ export default function Palette({
                 <AppIcon app="setup" className="size-4 text-[var(--bureau-encre-douce)]" />
                 {tr('creation.open')}
               </CommandItem>
+              {SECRET.test(search) && (
+                <CommandItem value="xp 2001 messenger windows easter egg" onSelect={run(switchSkin)} className="gap-2.5">
+                  <AppIcon app="system" className="size-4 text-[var(--bureau-encre-douce)]" />
+                  {skin === 'xp' ? tr('bureau.skin.back') : tr('bureau.skin.xp')}
+                </CommandItem>
+              )}
             </CommandGroup>
           </CommandList>
         </Command>

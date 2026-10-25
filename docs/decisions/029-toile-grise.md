@@ -125,9 +125,10 @@ d'abord.
 ## Ce qui reste
 
 - **Le regard de Theo sur l'ensemble**, puis la fusion dans `main` ; rien n'y va sans lui.
-- **L'easter egg XP** n'a pas d'interrupteur : il s'allume à la main (`atelier:os` = `xp`) et les Réglages ne le
-  proposent que tant qu'il est allumé. La peau XP est jouable, plus rustique depuis que ce que plus rien ne dessine
-  est parti.
+- **L'easter egg XP** a son interrupteur, fait le 25 au soir : dans ⌘K, taper « xp » (ou « 2001 », « messenger »)
+  révèle « Peau Windows XP (easter egg) », qui devient « Revenir au bureau de Jarvis » une fois dessus (un toast :
+  « Bienvenue en 2001. » / « Retour en 2026. ») ; les Réglages ne proposent XP que tant qu'il est allumé, avec le
+  même « Revenir ». La peau XP est jouable, plus rustique depuis que ce que plus rien ne dessine est parti.
 - **Les faits manquants** ci-dessus, un par un, quand un vrai cas les demande.
 - **Ce qu'on a vu en construisant** : la page Système indexait deux liens par la même adresse et React le disait 76
   fois au rechargement (corrigé) ; un changement du renderer recharge la fenêtre de Theo pendant qu'il travaille, à

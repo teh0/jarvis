@@ -496,7 +496,9 @@ fenêtre (le Wizz reste un bouton de la zone de saisie qui demande au cerveau o�
 fond d'écran et les cases vivantes (la scène est l'aurore) ; le kanban à quatre colonnes (quatre listes planes) ;
 les cartes de message, les boutons gel, les barres de progression XP, le camembert, les icônes Fugue (Carbon, et
 rarement), Selawik et Cascadia (Geist et Geist Mono), le dessin SVG des livraisons, les dollars (la part du
-forfait). La peau XP tout entière reste un easter egg (`atelier:os` = `xp`), jouable, plus rustique.
+forfait). La peau XP tout entière reste un easter egg (`atelier:os` = `xp`), jouable, plus rustique : elle revient
+par ⌘K en tapant « xp » (« Peau Windows XP (easter egg) »), et s'en va par la même commande ou le « Revenir au
+bureau de Jarvis » des Réglages, qui ne la proposent que tant qu'elle est allumée.
 
 ## Histoire
 

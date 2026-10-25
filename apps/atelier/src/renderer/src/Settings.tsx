@@ -12,6 +12,7 @@ import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
 import { useSkin, type Skin } from '@/components/theme'
+import { toastSkin } from '@/components/bureau/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
@@ -159,11 +160,15 @@ export default function Settings({
 
 /**
  * The desktop's skin, one quiet row: Jarvis, the grey canvas, is the only one offered. Windows XP (2001) is an easter
- * egg, turned on by hand (`atelier:os`): it shows here only while it is on, so whoever chose it can come back; the
- * change shows at once.
+ * egg, turned on from the palette (⌘K, « xp »; `atelier:os`): it shows here only while it is on, with a « Revenir »
+ * so whoever chose it can come back; the change shows at once.
  */
 function AppearanceSection(): React.JSX.Element {
   const { skin, persist } = useSkin()
+  const back = (): void => {
+    persist('jarvis')
+    toastSkin('jarvis')
+  }
   const skins: { id: Skin; name: string }[] = [
     { id: 'jarvis', name: t('settings.appearance.skin.jarvis') },
     ...(skin === 'xp' ? [{ id: 'xp' as const, name: t('settings.appearance.skin.xp') }] : []),
@@ -172,7 +177,14 @@ function AppearanceSection(): React.JSX.Element {
     <SettingsSection title={t('settings.sections.appearance')} lead={t('settings.appearance.osHelp')}>
       <RowGroup>
         <SettingsRow label={t('settings.appearance.os')} description={t(`settings.appearance.skin.${skin}Help`)}>
-          <Segments label={t('settings.appearance.os')} value={skin} options={skins} onChoose={persist} />
+          <div className="flex items-center gap-2">
+            {skin === 'xp' && (
+              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => back()}>
+                {t('bureau.skin.back')}
+              </Button>
+            )}
+            <Segments label={t('settings.appearance.os')} value={skin} options={skins} onChoose={persist} />
+          </div>
         </SettingsRow>
       </RowGroup>
     </SettingsSection>

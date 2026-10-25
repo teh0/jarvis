@@ -1657,6 +1657,14 @@
     "toastQuestion": "Une question pour toi, dans la conversation.",
     "toastTest": "La démo est passée : à toi de tester.",
     "toastRelease": "{{detail}}",
+    "skin": {
+      "xp": "Peau Windows XP (easter egg)",
+      "back": "Revenir au bureau de Jarvis",
+      "welcomeXp": "Bienvenue en 2001.",
+      "welcomeXpLine": "Le bureau de Jarvis revient par ⌘K, « xp », ou dans les Réglages.",
+      "welcomeJarvis": "Retour en 2026.",
+      "welcomeJarvisLine": "La toile grise, un accent."
+    },
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
     "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
