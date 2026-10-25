@@ -1,0 +1,79 @@
+import { chatOf, type ChatState } from '../../../../shared/chat'
+import type { Ask } from '../../../../shared/entities'
+import { t } from '../../../../shared/i18n'
+
+/**
+ * A conversation for the System page, played through the chat's own reducer (shared/chat.ts) from transcript records
+ * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
+ * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting.
+ */
+export function sampleConversation(): { working: ChatState; asking: ChatState; ask: Ask; since: number; cwd: string } {
+  const cwd = '/Users/theo/worktrees/basta/jauge-ia'
+  const day = new Date()
+  const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
+  let n = 0
+  const uuid = (): string => `apercu-${++n}`
+  const user = (text: string, time: string): Record<string, unknown> => ({ type: 'user', uuid: uuid(), timestamp: time, message: { role: 'user', content: text } })
+  const said = (text: string, time: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'text', text }] } })
+  const thought = (text: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'thinking', thinking: text }] } })
+  const call = (id: string, name: string, input: Record<string, unknown>): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } })
+  const result = (id: string, content: string, failed = false): Record<string, unknown> => ({ type: 'user', uuid: uuid(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: failed }] } })
+  const file = (p: string): string => `${cwd}/${p}`
+  const edit = `const WELL = 28
+-const LABEL = true
++const LABEL = false
++const AMBER_UNDER = 20
++const RED_UNDER = 5`
+  const first: Record<string, unknown>[] = [
+    user(t('system.sample.you'), at(14, 2)),
+    thought(t('system.sample.thinking')),
+    call('r1', 'Read', { file_path: file('apps/atelier/src/renderer/src/Desktop.tsx') }),
+    call('r2', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/window.tsx') }),
+    call('g1', 'Grep', { pattern: 'plan()' }),
+    call('r3', 'Read', { file_path: file('apps/atelier/src/preload/index.ts') }),
+    call('g2', 'Grep', { pattern: 'weekly_all' }),
+    call('r4', 'Read', { file_path: file('apps/atelier/src/renderer/src/TaskbarPlayer.tsx') }),
+    result('r1', '1\timport …'),
+    result('r2', '1\timport …'),
+    result('g1', 'apps/atelier/src/preload/index.ts:88: plan: (): Promise<Plan> => …'),
+    result('r3', '1\timport …'),
+    result('g2', 'apps/atelier/src/shared/plan.ts:12: weekly_all'),
+    result('r4', '1\timport …'),
+    said(t('system.sample.prose'), at(14, 2, 40)),
+    call('e1', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: edit.split('\n').filter((l) => !l.startsWith('+')).map((l) => l.replace(/^-/, '')).join('\n'), new_string: edit.split('\n').filter((l) => !l.startsWith('-')).map((l) => l.replace(/^\+/, '')).join('\n') }),
+    result('e1', 'ok'),
+    call('w1', 'Write', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.test.tsx'), content: Array.from({ length: 58 }, (_, k) => `// ${k}`).join('\n') }),
+    result('w1', 'ok'),
+    call('b1', 'Bash', { command: 'pnpm test -- aiGauge', description: 'Lance les tests de la jauge' }),
+    result('b1', ' ✓ aiGauge.test.tsx > se remplit depuis la gauche\n ✓ aiGauge.test.tsx > ambre sous 20 %\n ✗ aiGauge.test.tsx > la carte au survol dit le forfait\n   AssertionError: expected "Aucun quota connu" to contain "semaine"\n\n Test Files  1 failed (1)\n      Tests  1 failed · 2 passed (3)\nExit code 1', true),
+    said(t('system.sample.proseAfter'), at(14, 8, 40)),
+  ]
+  const second: Record<string, unknown>[] = [
+    user(t('system.sample.youAgain'), at(14, 9)),
+    call('a1', 'Agent', { description: t('system.sample.agent'), subagent_type: 'investigator', prompt: '…' }),
+    { type: 'system', uuid: uuid(), subtype: 'task_progress', tool_use_id: 'a1', task_id: 't1', summary: t('system.sample.agentNow'), usage: { tool_uses: 6, duration_ms: 83_000 } },
+    call('e2', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: 'Aucun quota connu', new_string: 'Aucun quota connu cette semaine' }),
+    result('e2', 'ok'),
+    call('b2', 'Bash', { command: 'pnpm test -- aiGauge', description: 'Relance les tests de la jauge' }),
+    { type: 'jarvis', uuid: uuid(), event: 'busy' },
+  ]
+  const working = chatOf([...first, ...second])
+  // The same conversation, its last turn done, a question waiting on you.
+  const asking = chatOf([...first, user(t('system.sample.youAgain'), at(14, 9)), call('q1', 'mcp__atelier__ask', { questions: [{ header: '', question: t('system.sample.question') }] })])
+  const ask: Ask = {
+    qid: 'apercu',
+    session: '',
+    questions: [
+      {
+        header: '',
+        question: t('system.sample.question'),
+        lead: t('system.sample.questionLead'),
+        options: [
+          { label: t('system.sample.optionA'), why: t('system.sample.optionAWhy'), recommended: true },
+          { label: t('system.sample.optionB'), why: t('system.sample.optionBWhy') },
+        ],
+      },
+    ],
+  }
+  return { working, asking, ask, since: Date.now() - 83_000, cwd }
+}

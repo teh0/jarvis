@@ -16,6 +16,8 @@ import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
+import { ConversationPreview, ConversationHeader } from './ChatThread'
+import { sampleConversation } from '@/components/design/conversationSample'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Jarvis OS », direction of 2026-10-25): every piece of the
@@ -29,6 +31,7 @@ export default function System(): React.JSX.Element {
   const [seg, setSeg] = useState<'a' | 'b' | 'c'>('b')
   const [error, setError] = useState(false)
   const statuts: Statut[] = ['disponible', 'actif', 'attention', 'danger', 'termine']
+  const [sample] = useState(sampleConversation)
   return (
     <div className="flex flex-col">
       <header className="bureau-bandeau flex items-center gap-3 px-4 py-3">
@@ -174,6 +177,48 @@ export default function System(): React.JSX.Element {
                 {t(`messenger.statut.${s}`)}
               </span>
             ))}
+          </div>
+        </SettingsSection>
+
+        {/* The conversation (langage.md, « Les pièces de la conversation », 2026-10-25), on a sample played through the chat's
+            own reducer: a window at work — your block, the prose, a burst folded, the rows, a command failed with its
+            terminal, an agent, the run's divider and its files, the live line, the box with its facts —, then the same
+            window when a question waits. */}
+        <SettingsSection title={t('system.conversation')}>
+          <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.conversationLead')}</p>
+          <div className="flex flex-wrap items-start gap-6">
+            <div className="bureau-fenetre flex h-[640px] w-[760px] flex-col overflow-hidden">
+              <TitleBar title={`${t('bureau.discussion')} · Basta`}>
+                <WindowButton role="close" label={t('bureau.close')} />
+                <WindowButton role="minimise" label={t('bureau.minimise')} />
+                <WindowButton role="maximise" label={t('bureau.maximise')} />
+              </TitleBar>
+              <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
+                <ConversationPreview
+                  s={sample.working}
+                  since={sample.since}
+                  cwd={sample.cwd}
+                  header={<ConversationHeader branch={t('system.sample.branch')} worktree={t('system.sample.worktree')} diff={{ plus: 62, minus: 8 }} />}
+                  footer={
+                    <>
+                      <span>claude-opus-5-5 · {t('chatView.context', { percent: 42 })}</span>
+                      <span className="flex-1" />
+                      <span>{t('sessionUsage.tokens', { tokens: '84 k' })}</span>
+                    </>
+                  }
+                />
+              </div>
+            </div>
+            <div className="bureau-fenetre flex h-[400px] w-[760px] flex-col overflow-hidden">
+              <TitleBar title={`${t('bureau.discussion')} · Basta`}>
+                <WindowButton role="close" label={t('bureau.close')} />
+                <WindowButton role="minimise" label={t('bureau.minimise')} />
+                <WindowButton role="maximise" label={t('bureau.maximise')} />
+              </TitleBar>
+              <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
+                <ConversationPreview s={sample.asking} ask={sample.ask} cwd={sample.cwd} onReply={() => undefined} />
+              </div>
+            </div>
           </div>
         </SettingsSection>
 
