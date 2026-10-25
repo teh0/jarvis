@@ -80,8 +80,9 @@ code ; les mots de Theo sont ceux de la journée.
   d'outil à part sont parties.
 - **La fenêtre d'une mission.** Sa tête dit son titre, son état en un mot — ambre seulement s'il t'attend — et ses
   faits lus dans git (branche · worktree · tickets livrés · +n −m) ; plus d'image, plus de message perso, plus de
-  second état nulle part. Le kanban devient quatre listes planes ; le journal, un log en mono ; les fichiers et les
-  livraisons, des lignes ; le plan, une liste numérotée. La disposition ne change pas : la conversation d'un côté,
+  second état nulle part. Le kanban devient quatre listes planes (un jour : le 26 octobre Theo demande le tableau
+  kanban de retour, en cartes sobres) ; le journal, un log en mono ; les fichiers et les livraisons, des lignes ; le
+  plan, une liste numérotée. La disposition ne change pas : la conversation d'un côté,
   l'explorateur de l'autre, « En direct » dessous.
 - **L'installeur.** Theo garde la structure du programme d'installation d'époque (« il faut envisager plus
   d'étapes » : toutes les étapes listées à gauche, Bienvenue, Précédent / Suivant, Terminé, et sur chaque page ce

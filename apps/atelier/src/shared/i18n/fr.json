@@ -962,7 +962,7 @@
       "step8": "Terminé"
     },
     "mission": "La mission",
-    "missionLead": "Les pièces d'une fenêtre de mission sur un échantillon : sa tête (le titre, l'état en un mot, les faits), ses tickets en listes — un à venir, un en cours, un qui t'attend, un livré —, un extrait du journal des agents, les fichiers changés, les livraisons, le plan.",
+    "missionLead": "Les pièces d'une fenêtre de mission sur un échantillon : sa tête (le projet, l'identifiant, l'état en un mot, la réglette des tickets, les faits), ses onglets, ses tickets sur le tableau — un à venir, un en cours, un qui t'attend, un livré —, un extrait du journal des agents, les fichiers changés, les livraisons, le plan, la tête d'un ticket.",
     "missionSample": {
       "title": "Jauge de l'IA dans la barre",
       "branch": "feat/jauge-ia",
@@ -1454,6 +1454,28 @@
   "mission": {
     "nothing": "Rien encore.",
     "untitled": "Sans titre",
+    "id": "Mission",
+    "shipped": "{{shipped}}/{{total}} livrés",
+    "since": "depuis {{time}}",
+    "agentsWorking_one": "{{count}} agent au travail",
+    "agentsWorking_other": "{{count}} agents au travail",
+    "menu": {
+      "actions": "Actions sur cette mission",
+      "reveal": "Ouvrir le dossier",
+      "copyBranch": "Copier la branche",
+      "openPr": "Ouvrir la PR",
+      "releases": "Voir les livraisons"
+    },
+    "ticketMenu": {
+      "actions": "Actions sur ce ticket"
+    },
+    "ticketState": {
+      "upcoming": "À faire",
+      "running": "En cours",
+      "waiting": "T'attend",
+      "shipped": "Livré",
+      "dropped": "Abandonné"
+    },
     "step": {
       "plan": "plan",
       "code": "code",

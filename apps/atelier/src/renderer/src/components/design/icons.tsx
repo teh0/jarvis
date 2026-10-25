@@ -1,11 +1,14 @@
 import type { ComponentProps, ComponentType } from 'react'
 import {
+  Activity as CActivity,
   Add as CAdd,
   ArrowLeft as CArrowLeft,
   ArrowRight as CArrowRight,
   ArrowUp as CArrowUp,
   ArrowDown as CArrowDown,
   Attachment as CAttachment,
+  Book as CBook,
+  Bot as CBot,
   Box as CBox,
   Branch as CBranch,
   Checkmark as CCheckmark,
@@ -16,6 +19,7 @@ import {
   CircleOutline as CCircleOutline,
   CircleSolid as CCircleSolid,
   Close as CClose,
+  Code as CCode,
   ColorPalette as CColorPalette,
   Copy as CCopy,
   Dashboard as CDashboard,
@@ -29,15 +33,20 @@ import {
   Flash as CFlash,
   Folder as CFolder,
   FolderOpen as CFolderOpen,
+  Idea as CIdea,
   Image as CImage,
   InProgress as CInProgress,
   Information as CInformation,
   Json as CJson,
   Launch as CLaunch,
+  ListChecked as CListChecked,
+  LogoFigma as CLogoFigma,
+  LogoGithub as CLogoGithub,
   MachineLearningModel as CMachineLearningModel,
   Maximize as CMaximize,
   Mobile as CMobile,
   Moon as CMoon,
+  Notebook as CNotebook,
   Notification as CNotification,
   NotificationOff as CNotificationOff,
   OverflowMenuHorizontal as COverflowMenuHorizontal,
@@ -45,10 +54,12 @@ import {
   Paste as CPaste,
   Pause as CPause,
   Pen as CPen,
+  Plug as CPlug,
   Play as CPlay,
   PullRequest as CPullRequest,
   Renew as CRenew,
   Reset as CReset,
+  Rocket as CRocket,
   Scales as CScales,
   Search as CSearch,
   ServerProxy as CServerProxy,
@@ -58,14 +69,18 @@ import {
   Subtract as CSubtract,
   Sun as CSun,
   Tag as CTag,
+  Task as CTask,
   TaskComplete as CTaskComplete,
   Time as CTime,
   TrashCan as CTrashCan,
+  UserAvatar as CUserAvatar,
+  UserMultiple as CUserMultiple,
   WarningAlt as CWarningAlt,
 } from '@carbon/icons-react'
 
 /**
- * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16) — straight, technical shapes, of a piece with the
+ * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: « ça manque d'icônes pour illustrer les onglets »,
+ * so a tab and a column entry carry one too, 14 and 16 px, in their own ink) — straight, technical shapes, of a piece with the
  * cells — in place of Lucide, under the names the screens already used. A screen imports from here,
  * never from a library: changing the set is this one file. Sized by their class (size-3.5…), like
  * before; 24 px without one, as Lucide; a stroke width asked for is ignored (Carbon draws in fills).
@@ -84,6 +99,20 @@ const icon = (C: ComponentType<any>): LucideIcon => {
   return Icon
 }
 
+export const Activity = icon(CActivity)
+export const Book = icon(CBook)
+export const Bot = icon(CBot)
+export const Code = icon(CCode)
+export const Idea = icon(CIdea)
+export const ListChecked = icon(CListChecked)
+export const LogoFigma = icon(CLogoFigma)
+export const LogoGithub = icon(CLogoGithub)
+export const Notebook = icon(CNotebook)
+export const Plug = icon(CPlug)
+export const Rocket = icon(CRocket)
+export const Task = icon(CTask)
+export const UserAvatar = icon(CUserAvatar)
+export const UserMultiple = icon(CUserMultiple)
 export const ArrowLeft = icon(CArrowLeft)
 export const ArrowRight = icon(CArrowRight)
 export const ArrowUp = icon(CArrowUp)

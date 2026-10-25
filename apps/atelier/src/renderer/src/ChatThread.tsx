@@ -19,7 +19,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
-import { Facts } from '@/components/design/misc'
+import { Facts, type Fact } from '@/components/design/misc'
+import { IdentityBand } from '@/components/bureau/identityRow'
 import { LOGO } from '@/components/bureau/window'
 import { planFact, usePlan } from './lib/plan'
 
@@ -1534,14 +1535,27 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
 // ── The facts in the chrome, and the sample ────────────────────────────────
 
 /**
- * The thin facts line under a window's title bar (langage.md, « les faits à côté des affirmations »): in mono grey,
- * the project and the branch of a discussion, the branch, the worktree and the count of the diff of a mission —
- * when the window has them. One line, 28 px, a rule under it; nothing when there is no fact.
+ * A discussion's head under the window's title bar (langage.md, « La conversation »): the identity row every window
+ * shares — the project's square, its name, « › Discussion » — and on the same line, in mono grey, its facts: the
+ * branch the discussion works on. One row, nothing else.
  */
-export function ConversationHeader({ facts = [], diff = null }: { facts?: (string | null | undefined | false)[]; diff?: { plus: number; minus: number } | null }): React.JSX.Element | null {
-  const line = <Facts items={facts} diff={diff} className="min-w-0 flex-1" />
-  if (!line) return null
-  return <header className="flex h-7 shrink-0 items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4">{line}</header>
+export function ConversationHeader({ project, name, facts = [] }: { project: string; name: string; facts?: Fact[] }): React.JSX.Element {
+  const any = facts.some((f) => (typeof f === 'string' ? f !== '' : !!f && f.text !== ''))
+  return (
+    <IdentityBand
+      project={project}
+      name={name}
+      crumb={t('bureau.discussion')}
+      inline={
+        any && (
+          <>
+            <span aria-hidden className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">·</span>
+            <Facts items={facts} className="min-w-0" />
+          </>
+        )
+      }
+    />
+  )
 }
 
 /**

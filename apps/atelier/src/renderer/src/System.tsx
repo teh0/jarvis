@@ -28,11 +28,10 @@ import { sampleProject } from '@/components/design/projectSample'
 import { sampleSetup } from '@/components/design/setupSample'
 import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ToolRows } from '@/components/bureau/installer'
 import { ProjectFrame, MissionsPane } from './ProjectWindow'
-import { ProjectIcon } from '@/components/design/projectIcon'
 import { MissionHeader } from '@/components/bureau/missionHeader'
 import type { ProjectEntry } from '@/components/bureau/windows'
-import { TicketList } from './MissionExplorer'
-import { AgentsLive, FileRows, PaneTitle, StepsLine } from './MissionDashboard'
+import { MissionTabs, TicketBoard } from './MissionExplorer'
+import { AgentsLive, FileRows, PaneTitle, TicketHead } from './MissionDashboard'
 import { ReleaseList } from './MissionReleases'
 import PlanView from './PlanView'
 import { Prose } from '@/components/design/prose'
@@ -261,7 +260,7 @@ function ConversationSection(): React.JSX.Element {
   return (
     <div className="flex flex-wrap items-start gap-6">
       <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={640}>
-        <ConversationPreview s={sample.working} since={sample.since} cwd={sample.cwd} header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />} footer={footer} />
+        <ConversationPreview s={sample.working} since={sample.since} cwd={sample.cwd} header={<ConversationHeader project="/Users/theo/Sites/basta" name="Basta" facts={[t('system.sample.branch')]} />} footer={footer} />
       </Sample>
       <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={760}>
         <LongReply s={sample.reading} cwd={sample.cwd} footer={footer} />
@@ -283,7 +282,7 @@ function LongReply({ s, cwd, footer }: { s: ChatState; cwd: string; footer: Reac
   }, [])
   return (
     <div ref={box} className="flex min-h-0 flex-1 flex-col">
-      <ConversationPreview s={s} cwd={cwd} header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />} footer={footer} hover unseen atTop />
+      <ConversationPreview s={s} cwd={cwd} header={<ConversationHeader project="/Users/theo/Sites/basta" name="Basta" facts={[t('system.sample.branch')]} />} footer={footer} hover unseen atTop />
     </div>
   )
 }
@@ -306,20 +305,16 @@ function QuestionSection(): React.JSX.Element {
   )
 }
 
-/** The mission's window on a sample: its head, its tickets as lists, the journal, the files, the releases, the plan, a ticket's head. */
+/** The mission's window on a sample: its head, its tabs, its tickets on the board, the journal, the files, the releases, the plan, a ticket's head. */
 function MissionSection(): React.JSX.Element {
   const [mission] = useState(sampleMission)
   return (
-    <Sample title={`${mission.mission.title} - Basta`} width={760}>
-      <MissionHeader mission={mission.mission} asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} />
-      <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 px-2" role="tablist">
-        {(['tickets', 'feed', 'files', 'releases', 'note'] as const).map((v) => (
-          <span key={v} role="tab" aria-selected={v === 'tickets'} className="bureau-onglet-texte flex items-center px-2 text-ui">
-            {t(`bureau.tab.${v}`)}
-          </span>
-        ))}
-      </nav>
-      <TicketList mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
+    <Sample title={`${mission.mission.title} - Basta`} width={960}>
+      <MissionHeader mission={mission.mission} projectName="Basta" asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} onShowReleases={() => undefined} />
+      <MissionTabs current="tickets" />
+      <div className="h-[300px]">
+        <TicketBoard mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
+      </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(200px,38%)] border-t border-[var(--bureau-filet)]">
         <div className="flex min-h-0 flex-col">
           <PaneTitle>{t('mission.live.agents')}</PaneTitle>
@@ -336,16 +331,10 @@ function MissionSection(): React.JSX.Element {
       <div className="border-t border-[var(--bureau-filet)]">
         <PlanView text={mission.plan} document={<div className="px-4 py-3"><Prose text={mission.plan} /></div>} />
       </div>
-      {/* A ticket's own head (TicketSheet): its title, its facts, its steps, and once what it waits for. */}
-      <header className="flex flex-col gap-1 border-t border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 pt-2.5 pb-2">
-        <h2 className="truncate text-lecture font-medium text-[var(--texte-fort)]">{mission.mission.tickets[2].title}</h2>
-        <Facts items={['BAS-3', 'Feature', mission.mission.tickets[2].branch]} />
-        <StepsLine ticket={mission.mission.tickets[2]} />
-        <span className="flex min-w-0 items-baseline gap-2 font-mono text-note">
-          <span className="shrink-0 text-etat-attention-texte">{t('mission.state.waiting')} · {t('mission.wait.test')}</span>
-          <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{mission.mission.tickets[2].wait_text}</span>
-        </span>
-      </header>
+      {/* A ticket's own head (TicketHead): the same band as the mission's, the ticket's id, its state once, what it waits for, its steps, its facts. */}
+      <div className="border-t border-[var(--bureau-filet)]">
+        <TicketHead ticket={mission.mission.tickets[2]} mission={mission.mission} ctx={mission.ctx} />
+      </div>
     </Sample>
   )
 }
@@ -358,7 +347,7 @@ function ProjectSection(): React.JSX.Element {
   return (
     <Sample title={sampleProj.name} width={760} height={470}>
       <ProjectFrame
-        icon={<ProjectIcon project="/Users/theo/Sites/basta" name={sampleProj.name} size={20} />}
+        project="/Users/theo/Sites/basta"
         name={sampleProj.name}
         facts={[sampleProj.branch, t('projectWindow.count', { count: open }), t('projects.issues', { count: 4 })]}
         waiting

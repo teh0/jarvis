@@ -1,9 +1,11 @@
 import { Fragment, useRef } from 'react'
 import { cn } from 'cn'
+import type { LucideIcon } from '@/components/design/icons'
 
 /**
- * The column of a window (langage.md, « Jarvis OS », Things, Linear): plain words, no icon, on the panel surface with
- * a rule at its right. The chosen entry sits on the lifted surface in the strong ink, the pointer lightens a row; ↑ and
+ * The column of a window (langage.md, « Jarvis OS », Things, Linear): a word, a 16 px icon before it in the same ink
+ * when the entry has one (Theo, 2026-10-26: « ça manque d'icônes pour illustrer les onglets ou certains éléments »),
+ * on the panel surface with a rule at its right. The chosen entry sits on the lifted surface in the strong ink, the pointer lightens a row; ↑ and
  * ↓ move between the rows, Enter opens the one under the focus. The project's window, the settings and the System page
  * share it; a group of entries can carry a small grey title in mono, and a blank separates two groups.
  */
@@ -12,6 +14,8 @@ export type ColumnEntry<T extends string> = {
   name: string
   /** a count in mono grey at the right (« Missions 4 ») */
   count?: number
+  /** its icon, 16 px, before the word, in the entry's ink */
+  icon?: LucideIcon
 }
 
 export type ColumnGroup<T extends string> = {
@@ -49,7 +53,7 @@ export function WindowColumn<T extends string>({
       {groups.map((g, k) => (
         <Fragment key={k}>
           {k > 0 && <span aria-hidden className="h-3 shrink-0" />}
-          {g.title && <span className="flex h-6 shrink-0 items-center px-2 font-mono text-note text-[var(--bureau-encre-pale)]">{g.title}</span>}
+          {g.title && <span className="flex h-7 shrink-0 items-center px-2.5 font-mono text-note text-[var(--bureau-encre-pale)]">{g.title}</span>}
           {g.entries.map((x) => (
             <button
               key={x.id}
@@ -57,8 +61,9 @@ export function WindowColumn<T extends string>({
               onClick={() => onEntry(x.id)}
               data-on={entry === x.id ? '' : undefined}
               aria-current={entry === x.id ? 'page' : undefined}
-              className={cn('bureau-rang flex h-7 w-full shrink-0 items-center gap-2 rounded-[var(--bureau-r-controle)] px-2 text-left text-ui outline-none focus-visible:bg-[var(--bureau-survol)]', entry === x.id ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}
+              className={cn('bureau-rang flex h-8 w-full shrink-0 items-center gap-2.5 rounded-[var(--bureau-r-controle)] px-2.5 text-left text-ui outline-none focus-visible:bg-[var(--bureau-survol)]', entry === x.id ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}
             >
+              {x.icon && <x.icon className="size-4 shrink-0" aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               {x.count !== undefined && x.count > 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{x.count}</span>}
             </button>

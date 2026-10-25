@@ -1,0 +1,22 @@
+import { cn } from 'cn'
+import type { LucideIcon } from '@/components/design/icons'
+
+/**
+ * The quiet text tabs of a window (langage.md, « La mission »): a word with its 14 px icon in the same ink — grey, the
+ * shown one in the strong ink with a 1 px underline on the rule (`.bureau-onglet-texte`, bureau.css). The mission's
+ * explorer, a ticket's sheet and the System page share them.
+ */
+export type TextTab<T extends string> = { id: T; name: string; icon?: LucideIcon }
+
+export function TextTabs<T extends string>({ tabs, current, onPick, label, className }: { tabs: TextTab<T>[]; current: T; onPick?: (id: T) => void; label?: string; className?: string }): React.JSX.Element {
+  return (
+    <nav className={cn('bureau-onglets-texte flex h-9 shrink-0 items-stretch gap-1 px-3', className)} role="tablist" aria-label={label}>
+      {tabs.map((p) => (
+        <button key={p.id} type="button" role="tab" aria-selected={current === p.id} onClick={() => onPick?.(p.id)} className="bureau-onglet-texte flex items-center gap-1.5 px-2.5 text-ui">
+          {p.icon && <p.icon className="size-3.5 shrink-0" aria-hidden />}
+          {p.name}
+        </button>
+      ))}
+    </nav>
+  )
+}

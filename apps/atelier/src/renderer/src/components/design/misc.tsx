@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
+import { t } from '../../../../shared/i18n'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -28,39 +29,74 @@ export function Ident({
   )
 }
 
+/** One fact of the line: a string, or a string that copies something on a click (a branch, a path). */
+export type Fact = string | { text: string; copy: string; title?: string } | null | undefined | false
+
 /**
  * A line of facts in mono grey (langage.md, « les faits à côté des affirmations »): a few machine facts — a project,
- * a branch, a worktree, an id — separated by a middle dot, and at the end the count of a diff in its two colours.
- * Empty facts are skipped; without any, nothing is drawn.
+ * a branch, a worktree, an id — separated by a middle dot, the count of a diff in its two colours, then the facts
+ * that come after it (how long, who works). A fact given with `copy` is a quiet button: a click copies it and the
+ * fact says « Copié » for a moment. Empty facts are skipped; without any, nothing is drawn.
  */
 export function Facts({
   items,
   diff = null,
+  tail = [],
   className,
 }: {
-  items: (string | null | undefined | false)[]
+  items: Fact[]
   diff?: { plus: number; minus: number } | null
+  /** facts drawn after the diff */
+  tail?: Fact[]
   className?: string
 }): React.JSX.Element | null {
-  const facts = items.filter((x): x is string => typeof x === 'string' && x !== '')
-  if (facts.length === 0 && !diff) return null
+  const keep = (l: Fact[]): Exclude<Fact, null | undefined | false | ''>[] => l.filter((x): x is Exclude<Fact, null | undefined | false | ''> => (typeof x === 'string' ? x !== '' : !!x && x.text !== ''))
+  const facts = keep(items)
+  const after = keep(tail)
+  if (facts.length === 0 && !diff && after.length === 0) return null
+  const dot = <span className="shrink-0 text-[var(--bureau-encre-pale)]">·</span>
+  const one = (f: Exclude<Fact, null | undefined | false | ''>, k: number, first: boolean): React.JSX.Element => (
+    <span key={k} className="flex min-w-0 items-center gap-2">
+      {!first && dot}
+      {typeof f === 'string' ? <span className="truncate" title={f}>{f}</span> : <CopyFact fact={f} />}
+    </span>
+  )
   return (
     <span className={cn('flex min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]', className)}>
-      {facts.map((f, k) => (
-        <span key={k} className="flex min-w-0 items-center gap-2">
-          {k > 0 && <span className="text-[var(--bureau-encre-pale)]">·</span>}
-          <span className="truncate" title={f}>{f}</span>
-        </span>
-      ))}
+      {facts.map((f, k) => one(f, k, k === 0))}
       {diff && (
         <>
-          {facts.length > 0 && <span className="text-[var(--bureau-encre-pale)]">·</span>}
+          {facts.length > 0 && dot}
           <span className="shrink-0 tabular-nums">
             <span className="text-diff-ajout-texte">+{diff.plus}</span> <span className="text-diff-retrait-texte">−{diff.minus}</span>
           </span>
         </>
       )}
+      {after.map((f, k) => one(f, facts.length + k, facts.length === 0 && !diff && k === 0))}
     </span>
+  )
+}
+
+/** A fact that copies on a click: the text, lighter under the pointer; « Copié » for a second and a half once clicked. */
+function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string } }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <button
+      type="button"
+      title={fact.title ?? t('code.copy')}
+      onClick={() => {
+        window.atelier.copyToClipboard(fact.copy)
+        setCopied(true)
+      }}
+      className="min-w-0 truncate text-left outline-none transition-colors duration-120 hover:text-[var(--texte-fort)] focus-visible:text-[var(--texte-fort)]"
+    >
+      {copied ? t('code.copied') : fact.text}
+    </button>
   )
 }
 

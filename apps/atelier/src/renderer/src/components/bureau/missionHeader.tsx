@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import { cn } from 'cn'
-import type { MissionView } from '../../../../shared/entities'
+import type { MissionView, TicketRow } from '../../../../shared/entities'
+import { prefixOf, relativeTime } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Facts } from '@/components/design/misc'
+import { Copy, FolderOpen, MoreHorizontal, Rocket } from '@/components/design/icons'
+import { IdentityBand } from './identityRow'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
 export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
@@ -33,38 +37,144 @@ export function missionState(m: MissionView, asking: boolean): { word: string; a
   return { word: t(m.status === 'paused' ? 'mission.state.paused' : 'mission.state.discussion'), attention: false }
 }
 
+/** A mission's identifier: the project's prefix and its number, « APP-M1 »; without a number, « Mission ». */
+export function missionId(projectName: string, number: number | null | undefined): string {
+  return number ? `${prefixOf(projectName)}-M${number}` : t('mission.id')
+}
+
+/** A folder, short: its last two parts. */
+export const shortFolder = (folder: string): string => (folder ? `…/${folder.split('/').filter(Boolean).slice(-2).join('/')}` : '')
+
 /**
- * The top of a mission's window (langage.md, « Jarvis OS »: a state said once, the facts beside the affirmations):
- * its title in the strong ink, its state in one word at the right — amber only when it waits on you —, then under
- * them the facts in mono grey: the branch, the worktree, how many tickets shipped, the count of the diff read from
- * git. No picture, no message, no second state anywhere in the window.
+ * The top of a mission's window (Theo, 2026-10-26: « pas de logo du projet, doublon d'affichage du nom de la mission »;
+ * langage.md, « La mission »), two rows on the header surface. The identity: the project's square, its name, « › »,
+ * the mission's identifier in mono — its title is in the window's title bar, said there once —; at the right its
+ * state in one word (amber only when it waits on you), « Tout arrêter » while something runs, and its gestures in a
+ * « … » menu. Then the meaning and the progress: its goal in one line, a strip with a segment per ticket in the
+ * ticket's state colour, « 2/5 livrés », the facts in mono grey (the branch, which copies on a click; the worktree;
+ * the diff read from git; since when it runs; how many agents work). No picture, no second state anywhere.
  */
 export function MissionHeader({
   mission: m,
+  projectName,
   asking,
   diff = null,
   onStopAll,
+  onShowReleases,
 }: {
   mission: MissionView
+  projectName: string
   asking: boolean
   /** the branch's diff, read from git by the host; null before it is known */
   diff?: { plus: number; minus: number } | null
   /** « Tout arrêter »: its brain and all its agents stop, once confirmed */
   onStopAll?: () => void
+  /** « Voir les livraisons »: the explorer goes to that view */
+  onShowReleases?: () => void
 }): React.JSX.Element {
   const state = missionState(m, asking)
-  const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  // The worktree, short: its last two folders.
-  const worktree = m.folder ? `…/${m.folder.split('/').filter(Boolean).slice(-2).join('/')}` : ''
+  // « Tout arrêter » while something runs, whatever the word says: an agent at work also while a ticket waits on you.
+  const running = m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')
+  const agents = m.runs.filter((r) => !r.ended_at && !r.parent).length
+  // Since when it runs: nothing in its first minute (« depuis à l'instant » reads wrong).
+  const since = m.go_at && (m.status === 'running' || m.status === 'paused') && Date.now() - Date.parse(m.go_at) >= 60_000 ? relativeTime(m.go_at) : ''
+  const goal = (m.goal || '').split('\n')[0].trim()
   return (
-    <header className="flex shrink-0 flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 pt-2 pb-2">
-      <span className="flex min-w-0 items-center gap-3">
-        <b className="min-w-0 flex-1 truncate text-ui font-medium text-[var(--texte-fort)]">{m.title || t('mission.untitled')}</b>
-        <span className={cn('shrink-0 font-mono text-note', state.attention ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{state.word}</span>
-        {onStopAll && <StopAll onStop={onStopAll} />}
+    <IdentityBand
+      project={m.project}
+      name={projectName}
+      crumb={missionId(projectName, m.number)}
+      right={
+        <>
+          <span className={cn('shrink-0 font-mono text-note', state.attention ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{state.word}</span>
+          {onStopAll && running && <StopAll onStop={onStopAll} />}
+          <MissionMenu mission={m} onShowReleases={onShowReleases} />
+        </>
+      }
+    >
+      <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 @min-[900px]:flex-nowrap">
+        {goal && (
+          <span className="min-w-[240px] flex-1 truncate text-ui text-[var(--texte-lecture)]" title={goal}>
+            {goal}
+          </span>
+        )}
+        <span className="flex min-w-0 items-center gap-2">
+          <ProgressStrip tickets={m.tickets} />
+          {m.tickets.length > 0 && (m.branch || m.folder || diff) && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">·</span>}
+          <Facts
+            items={[m.branch && { text: m.branch, copy: m.branch, title: t('mission.menu.copyBranch') }, shortFolder(m.folder ?? '')]}
+            diff={diff}
+            tail={[since && t('mission.since', { time: since }), agents > 0 && t('mission.agentsWorking', { count: agents })]}
+          />
+        </span>
       </span>
-      <Facts items={[m.branch, worktree, kept.length > 0 && t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })]} diff={diff} />
-    </header>
+    </IdentityBand>
+  )
+}
+
+/**
+ * The mission's progress at a glance: one 10 × 6 px segment per ticket in the ticket's order, in its state's colour —
+ * shipped green, at work blue, waiting on you amber, to come hollow, dropped grey —, then « 2/5 livrés » in mono.
+ * Nothing before the first ticket.
+ */
+export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.Element | null {
+  if (tickets.length === 0) return null
+  const sorted = [...tickets].sort((a, b) => (a.position ?? a.number ?? 0) - (b.position ?? b.number ?? 0))
+  const kept = sorted.filter((x) => x.status !== 'dropped')
+  const shipped = kept.filter((x) => x.status === 'shipped').length
+  return (
+    <span className="flex shrink-0 items-center gap-2" title={t('bureau.shipped', { shipped, total: kept.length })}>
+      <span className="flex items-center gap-0.5" aria-hidden>
+        {sorted.map((x) => (
+          <i
+            key={x.id}
+            className={cn(
+              'block h-1.5 w-2.5 rounded-[1px] transition-colors duration-120',
+              x.status === 'shipped' && 'bg-[var(--etat-succes)]',
+              x.status === 'running' && 'bg-[var(--etat-actif)]',
+              x.status === 'waiting' && 'bg-[var(--etat-attention)]',
+              x.status === 'dropped' && 'bg-[var(--etat-neutre)] opacity-50',
+              (x.status === 'upcoming' || !x.status) && 'border border-[var(--etat-neutre)]',
+            )}
+          />
+        ))}
+      </span>
+      <span className="font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+    </span>
+  )
+}
+
+/** The mission's gestures, in a « … » menu: its folder, its branch, its releases. A PR of its own, it has none to open. */
+function MissionMenu({ mission: m, onShowReleases }: { mission: MissionView; onShowReleases?: () => void }): React.JSX.Element | null {
+  if (!m.folder && !m.branch && !onShowReleases) return null
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" aria-label={t('mission.menu.actions')}>
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56 text-ui">
+        {m.folder && (
+          <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(m.folder ?? '')}>
+            <FolderOpen />
+            {t('mission.menu.reveal')}
+          </DropdownMenuItem>
+        )}
+        {m.branch && (
+          <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(m.branch ?? '')}>
+            <Copy />
+            {t('mission.menu.copyBranch')}
+          </DropdownMenuItem>
+        )}
+        {onShowReleases && (
+          <DropdownMenuItem onSelect={onShowReleases}>
+            <Rocket />
+            {t('mission.menu.releases')}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

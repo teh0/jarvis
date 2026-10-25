@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Brain, Check, ChevronDown } from '@/components/design/icons'
+import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
@@ -39,18 +39,19 @@ export type SectionId =
   | 'phone'
   | 'agents'
 
-const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
-  { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
-  { id: 'phone', title: t('settings.sections.phone'), group: t('settings.groups.atelier') },
-  { id: 'claude', title: t('settings.sections.claude'), group: t('settings.groups.accounts') },
-  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts') },
-  { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts') },
-  { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents') },
-  { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents') },
-  { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents') },
-  { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine') },
-  { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
+/** Each section, its word and its icon (16 px before the word in the column), under its group's small title. */
+const SECTIONS: { id: SectionId; title: string; group: string; icon: LucideIcon }[] = [
+  { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier'), icon: Palette },
+  { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier'), icon: Bot },
+  { id: 'phone', title: t('settings.sections.phone'), group: t('settings.groups.atelier'), icon: Smartphone },
+  { id: 'claude', title: t('settings.sections.claude'), group: t('settings.groups.accounts'), icon: UserAvatar },
+  { id: 'github', title: t('settings.sections.github'), group: t('settings.groups.accounts'), icon: LogoGithub },
+  { id: 'figma', title: t('settings.sections.figma'), group: t('settings.groups.accounts'), icon: LogoFigma },
+  { id: 'agents', title: t('settings.sections.agents'), group: t('settings.groups.agents'), icon: UserMultiple },
+  { id: 'skills', title: t('settings.sections.skills'), group: t('settings.groups.agents'), icon: Idea },
+  { id: 'mcp', title: t('settings.sections.mcp'), group: t('settings.groups.agents'), icon: Plug },
+  { id: 'folders', title: t('settings.sections.folders'), group: t('settings.groups.machine'), icon: Folder },
+  { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine'), icon: Code },
 ]
 
 /** The sections that take the whole pane: a data table, a board to move around in. */
@@ -115,7 +116,7 @@ export default function Settings({
           label={t('settings.nav')}
           entry={section}
           onEntry={setSection}
-          groups={groups.map((g) => ({ title: g, entries: SECTIONS.filter((x) => x.group === g).map((x) => ({ id: x.id, name: x.title })) }))}
+          groups={groups.map((g) => ({ title: g, entries: SECTIONS.filter((x) => x.group === g).map((x) => ({ id: x.id, name: x.title, icon: x.icon })) }))}
         />
         <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
           {section === 'skills' ? (

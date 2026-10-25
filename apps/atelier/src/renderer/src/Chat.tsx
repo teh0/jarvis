@@ -190,12 +190,20 @@ export default function Chat({
 
   return (
     <div className="flex h-full flex-col bg-surface-travail">
-      {/* The window's head (langage.md, « Jarvis OS »): a discussion is its title bar, one line of facts, the stream and
-          the box; a mission adds its title, its state in one word and its facts — said here, once. */}
+      {/* The window's head (langage.md, « Jarvis OS »): the identity row — the project's square, its name, « › » and
+          the thing — ; a discussion adds its branch on the line, a mission its state in one word, its goal, its
+          progress and its facts — said here, once; the title bar carries the title. */}
       {mission && d ? (
-        <MissionHeader mission={mission} asking={!!pendingAsk} diff={diff} onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined} />
+        <MissionHeader
+          mission={mission}
+          projectName={project.name}
+          asking={!!pendingAsk}
+          diff={diff}
+          onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined}
+          onShowReleases={() => go({ kind: 'view', view: 'releases' })}
+        />
       ) : (
-        <ConversationHeader facts={[project.name, where]} />
+        <ConversationHeader project={project.path} name={project.name} facts={[where]} />
       )}
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 font-mono text-note text-[var(--bureau-encre-douce)]">

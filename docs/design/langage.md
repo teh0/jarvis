@@ -184,7 +184,9 @@ Spaces, ⌃1…⌃4 ; **⌘D** réduit tout puis ramène tout. Les touches sont 
 ## La conversation
 
 `ChatThread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
-seulement**, Jarvis et toi ; un agent est une ligne. La même session que le terminal, lue dans son transcript.
+seulement**, Jarvis et toi ; un agent est une ligne. La même session que le terminal, lue dans son transcript. Sa
+tête (`ConversationHeader`) est la bande d'identité sur un rang : le carré du projet, son nom, « › Discussion », et
+sur la même ligne sa branche en mono gris ; rien d'autre.
 
 - **Tes mots** : le seul bloc. À droite, 70 % de large au plus, un cran plus clair que la fenêtre, 6 px de rayon.
 - **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-lecture` (14 px, 1,65), en encre de lecture ; pas
@@ -261,20 +263,31 @@ marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de 
 
 Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre, « En direct » dessous.
 
-- **Sa tête** (`missionHeader.tsx`) : le titre en encre forte ; à droite **son état en un mot** du vocabulaire
-  fermé — « T'attend » en ambre seulement quand quelque chose t'attend, sinon « Au travail », « En pause »,
-  « Terminée », « En discussion » en gris — et « Tout arrêter » en bouton discret ; dessous la ligne de faits en
-  mono gris : `branche · …/worktree · 3/4 tickets livrés · +81 −3`, le diff lu dans git toutes les quinze secondes.
-  Plus d'image, plus de message perso, plus de second état nulle part dans la fenêtre.
+- **Sa tête** (`missionHeader.tsx`, la bande d'identité de `identityRow.tsx` que toute fenêtre partage ; Theo,
+  2026-10-26 : « pas de logo du projet, doublon d'affichage du nom de la mission ») : deux rangs sur la surface
+  d'en-tête. L'identité — le carré du projet à 20 px, son nom en gris, « › », l'identifiant de la mission en mono
+  (`APP-M1`) ; son titre est dans la barre de titre, dit là une fois — ; à droite **son état en un mot** du
+  vocabulaire fermé — « T'attend » en ambre seulement quand quelque chose t'attend, sinon « Au travail »,
+  « En pause », « Terminée », « En discussion » en gris —, « Tout arrêter » en bouton discret tant que quelque chose
+  tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Puis le sens
+  et l'avancement : son but sur une ligne, une **réglette** — un segment de 10 × 6 px par ticket dans la couleur de
+  son état (livré vert, en cours bleu, t'attend ambre, à venir creux, abandonné gris) —, « 2/5 livrés », et les
+  faits en mono gris : `branche` (copiée d'un clic) · `…/worktree` · `+81 −3` lu dans git toutes les quinze secondes
+  · `depuis 2 h` · `1 agent au travail`. Sous 900 px les faits passent sur un troisième rang. Plus d'image, plus de
+  message perso, plus de second état nulle part dans la fenêtre.
 - **L'explorateur** (`MissionExplorer.tsx`) : une vue à la fois, jamais de panneaux emboîtés ; des **onglets
-  texte** sur la surface d'en-tête (gris, l'actif en encre forte avec un filet de 1 px dessous) : Tickets, Agents,
-  Fichiers, Livraisons, Note ; ⌘[ ⌘] reviennent et avancent ; sous toute vue, **le volet « En direct »** dit en
+  texte** sur la surface d'en-tête (`textTabs.tsx` : gris, l'actif en encre forte avec un filet de 1 px dessous, une
+  icône Carbon de 14 px dans la même encre devant le mot — Theo, 2026-10-26 : « ça manque d'icônes pour illustrer
+  les onglets ») : Tickets, Journal des agents, Fichiers modifiés, Livraisons, Note de mission ; ⌘[ ⌘] reviennent et avancent ; sous toute vue, **le volet « En direct »** dit en
   quelques mots ce qui tourne (l'agent, ce qu'il fait, un point qui respire) ou quand la mission a bougé.
-- **Les tickets** : quatre listes planes dans l'ordre d'un ticket — À venir, En cours, T'attend, Livrés —, un titre
-  de groupe mono gris avec son compte, des lignes sans filet : le point de 6 px, l'id en mono gris, le titre, en
-  gris ce que fait son agent (le mot de l'étape, la même phrase que le journal, le temps), l'âge à droite. La ligne
-  qui t'attend sur le fond ambre, une fois, avec son seul bouton (Voir la démo, Voir la livraison, Répondre) ; un
-  ticket abandonné barré sous « À venir » ; le ticket ouvert à côté sur la surface levée.
+- **Les tickets** : un tableau (Theo, 2026-10-26 : « laisse-la en mode board kanban », après un jour de listes
+  planes) — quatre colonnes côte à côte dans l'ordre d'un ticket, À venir, En cours, T'attend, Livrés, chacune un
+  petit titre gris avec son compte en mono, 220 px au moins, qui défilent chacune pour soi (le tableau sur le côté
+  sous 900 px). Une **carte** par ticket : la surface de panneau un cran plus claire, un filet de 1 px, 6 px de
+  rayon, 12 px de marge ; le point de 6 px et l'id en mono gris, le titre en `text-lecture`, en gris ce que fait son
+  agent (le mot de l'étape, la même phrase que le journal, le temps en mono), l'âge en bas à droite en mono. La
+  carte qui t'attend sur le fond ambre avec son filet ambre, une fois, et son seul bouton (Voir la démo, Voir la
+  livraison, Répondre) ; un ticket abandonné barré sous « À venir » ; le ticket ouvert à côté sur la surface levée.
 - **Le journal** (Agents) : un log en mono 12 px — heure · point · rôle · ticket · tâche · comment ça a fini ·
   durée ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
   « échoué », les enfants d'un agent sous un filet fin, les derniers gestes du cerveau en lignes aussi.
@@ -286,19 +299,24 @@ Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre
   point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono en
   tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note** : le brief en prose sur 70 ch, puis ses
   lignes datées (type et heure en mono gris).
-- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : son titre en encre forte, ses faits en
-  mono (`id · type · branche`), ses six étapes sur une ligne mono (passées en gris, la courante en encre forte ou
-  en ambre si elle t'attend, à venir plus pâles), une fois ce qu'elle attend de toi, puis ses onglets texte ;
+- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : la même bande que la mission — le carré
+  du projet, son nom, « › », l'id du ticket en mono ; son titre dans la barre de titre —, son état en un mot à droite
+  (À faire, En cours, T'attend en ambre, Livré, Abandonné), ses gestes dans un menu « … » (le dossier, la branche, la
+  PR quand elle existe) ; dessous ce qu'il fait — le mot de l'étape et la phrase de son agent, ou ce qu'il attend de
+  toi —, ses six étapes sur une ligne mono (passées en gris, la courante en encre forte ou en ambre si elle t'attend,
+  à venir plus pâles), ses faits en mono (`type · branche · …/worktree`), puis ses onglets texte avec leur icône ;
   « Fini quand » en lignes ✓ ou ·. La démo garde ses deux boutons et son filet ambre au pied, là où l'on agit.
 
 ## Le projet
 
-`ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Sa **bande d'en-tête** :
-l'icône à 20 px, le nom en encre forte, ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer),
-« T'attend » en ambre une fois si une de ses missions t'attend, puis la ligne de faits (`main · 4 missions · 4
-issues · dernière livraison 21 oct.`, la date lue dans ce que l'agent de livraison a déclaré, rien avant le premier
-envoi). Sa **colonne** : « Missions » avec son compte (ce qui n'est pas terminé), un blanc, puis Fondation,
-Mémoire, Figma, Secrets, MCP. Le **volet des missions** : une barre discrète (la recherche sur un creux,
+`ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Sa **bande d'en-tête**
+(`identityRow.tsx`, la même que la mission, le ticket et la discussion) : le carré du projet à 20 px, le nom en
+encre forte, ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer), « T'attend » en ambre une fois
+si une de ses missions t'attend, puis la ligne de faits (`main · 4 missions · 4 issues · dernière livraison 21
+oct.`, la date lue dans ce que l'agent de livraison a déclaré, rien avant le premier envoi). Sa **colonne**
+(`column.tsx`, un mot et son icône Carbon de 16 px dans la même encre, 32 px par entrée) : « Missions » avec son
+compte (ce qui n'est pas terminé), un blanc, puis Fondation, Mémoire, Figma, Secrets, MCP ; les Réglages ont la
+même colonne, une icône par section. Le **volet des missions** : une barre discrète (la recherche sur un creux,
 « Nouvelle mission » en outline), puis une liste plate, une ligne par mission — point d'état · titre (en encre
 forte si elle t'attend) · en gris ce qu'elle fait maintenant · `n/m` tickets · l'âge —, groupées dans l'ordre
 T'attend (le fond ambre, une fois), Au travail, En discussion, En pause, Terminées repliées avec leur compte ; sans
@@ -458,8 +476,10 @@ fichier, l'éditeur par défaut est l'action directe, « Ouvrir dans un autre é
 « Aucune mission ici pour l'instant : dis à Jarvis ce que tu veux faire. »
 
 **Les icônes** — IBM Carbon, 16 px (`components/design/icons.tsx`), seulement là où l'icône porte un sens : le
-genre d'un outil dans un menu, l'écran d'une fenêtre dans la barre, joindre et le Wizz dans la zone de saisie. Un
-verbe écrit vaut mieux qu'une icône ; pas d'emoji ; aucune icône dans une liste, une section ou un état.
+genre d'un outil dans un menu, l'écran d'une fenêtre dans la barre, joindre et le Wizz dans la zone de saisie, et
+depuis le 26 octobre devant un onglet texte (14 px) et une entrée de colonne (16 px), dans l'encre du mot. Un verbe
+écrit vaut mieux qu'une icône ; pas d'emoji ; aucune icône dans une ligne de liste, une section ou un état, ni
+dans la conversation.
 
 ## Rédaction
 
@@ -501,7 +521,8 @@ le cadre coloré de l'avatar : un état dit deux fois, une métaphore que les co
 discussion et d'une mission (image, message perso) ; les bulles jaunes de XP (le toast dit la même chose en moins
 de place) ; le volet « Missions en cours » (le menu de la barre et les onglets le disent) ; le wizz qui secoue une
 fenêtre (le Wizz reste un bouton de la zone de saisie qui demande au cerveau où il en est) ; les pense-bêtes, le
-fond d'écran et les cases vivantes (la scène est l'aurore) ; le kanban à quatre colonnes (quatre listes planes) ;
+fond d'écran et les cases vivantes (la scène est l'aurore) ; les quatre listes planes de tickets (le tableau à
+quatre colonnes est revenu le 26 octobre, en cartes sobres) ;
 les cartes de message, les boutons gel, les barres de progression XP, le camembert, les icônes Fugue (Carbon, et
 rarement), Selawik et Cascadia (Geist et Geist Mono), le dessin SVG des livraisons, les dollars (la part du
 forfait). La peau XP tout entière reste un easter egg (`atelier:os` = `xp`), jouable, plus rustique : elle revient

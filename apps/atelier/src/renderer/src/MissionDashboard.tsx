@@ -14,6 +14,11 @@ import MissionReleases from './MissionReleases'
 import { ChangeCard, Dot, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { Facts } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
+import { IdentityBand } from '@/components/bureau/identityRow'
+import { shortFolder } from '@/components/bureau/missionHeader'
+import { TextTabs } from '@/components/bureau/textTabs'
 import { model } from '../../shared/templates'
 
 /** Where the mission's conversation is: what a ticket's live work is read from. */
@@ -60,12 +65,106 @@ export function MissionDashboard({
 }
 
 export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
+/** Each tab's icon, 14 px before its word. */
+const PEEK_ICON: Record<PeekTab, LucideIcon> = { ticket: FileText, plan: ListChecked, demo: Play, release: Rocket }
+
+/** The word of a ticket's state (langage.md, « États »): what it asks of you, said once in its head. */
+function ticketState(x: TicketRow): { word: string; attention: boolean } {
+  const status = x.status || 'upcoming'
+  return { word: t(`mission.ticketState.${status}`), attention: status === 'waiting' }
+}
 
 /**
- * A ticket's sheet (langage.md, « Jarvis OS »): its title in the strong ink, under it the facts in mono grey — its id,
- * its kind, its six steps with the one it is at —, and once, when it waits on you, what for, in amber; then quiet
- * text tabs — the ticket, its plan, its test, its release —, each a page. In its own desktop window (TicketWindow),
- * or in its mission's explorer (MissionExplorer).
+ * A ticket's head (Theo, 2026-10-26: the same band as the mission's): the identity row — the project's square, its
+ * name, « › » and the ticket's id in mono; its title is in the window's title bar —, its state in one word at the
+ * right (amber only when it waits on you) and its gestures in a « … » menu; then what it is doing — the step and the
+ * agent's own words, or what it waits for —, its six steps on a mono line, and its facts (the kind, the branch which
+ * copies on a click, the worktree). The window's title bar carries its title; the diff of its branch is not read.
+ */
+export function TicketHead({ ticket: x, mission: m, ctx, tools }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; /** buttons of its own, at the right */ tools?: React.ReactNode }): React.JSX.Element {
+  const state = ticketState(x)
+  const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
+  const step = x.step || run?.step || ''
+  // What it does, in words: the step and the agent's phrase; or what it waits for; or its demo's count.
+  const phrase =
+    x.status === 'waiting' ? (
+      <>
+        <span className="shrink-0">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
+        {x.wait_text && (
+          <>
+            <span className="text-[var(--bureau-encre-pale)]">·</span>
+            <span className="min-w-0 truncate" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>
+          </>
+        )}
+      </>
+    ) : run ? (
+      <>
+        {step && <span className="shrink-0">{t(`mission.step.${step}` as Parameters<typeof t>[0])}</span>}
+        {step && <span className="text-[var(--bureau-encre-pale)]">·</span>}
+        <span className="min-w-0 truncate">{run.description}</span>
+      </>
+    ) : x.demo ? (
+      <span className="min-w-0 truncate">{t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })}</span>
+    ) : x.status === 'dropped' && x.drop_reason ? (
+      <span className="min-w-0 truncate">{plainText(x.drop_reason)}</span>
+    ) : null
+  const pr = x.prs.find((p) => p.own) ?? x.prs[0]
+  return (
+    <IdentityBand
+      project={x.project}
+      name={ctx.projectName}
+      crumb={shortId(ctx.projectName, x.number) || t('bureau.ticket')}
+      right={
+        <>
+          <span className={cn('shrink-0 font-mono text-note', state.attention ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{state.word}</span>
+          {tools}
+          {(x.worktree || x.branch || pr) && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" aria-label={t('mission.ticketMenu.actions')}>
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 text-ui">
+                {x.worktree && (
+                  <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(x.worktree)}>
+                    <FolderOpen />
+                    {t('mission.menu.reveal')}
+                  </DropdownMenuItem>
+                )}
+                {x.branch && (
+                  <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(x.branch)}>
+                    <Copy />
+                    {t('mission.menu.copyBranch')}
+                  </DropdownMenuItem>
+                )}
+                {pr && (
+                  <DropdownMenuItem onSelect={() => ctx.openInside(pr.url)}>
+                    <GitPullRequest />
+                    {t('mission.menu.openPr')}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </>
+      }
+    >
+      <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 @min-[900px]:flex-nowrap">
+        {phrase && <span className="flex min-w-[240px] flex-1 items-center gap-2 text-ui text-[var(--texte-lecture)]">{phrase}</span>}
+        <span className="flex min-w-0 items-center gap-5">
+          <StepsLine ticket={x} />
+          <Facts items={[model(x.type).name, x.branch && { text: x.branch, copy: x.branch, title: t('mission.menu.copyBranch') }, shortFolder(x.worktree)]} />
+        </span>
+      </span>
+    </IdentityBand>
+  )
+}
+
+/**
+ * A ticket's sheet (langage.md, « Jarvis OS »): its head — the same band as the mission's —, then quiet text tabs —
+ * the ticket, its plan, its test, its release —, each a page. In its own desktop window (TicketWindow), or in its
+ * mission's explorer (MissionExplorer).
  */
 export function TicketSheet({
   mission: m,
@@ -88,35 +187,11 @@ export function TicketSheet({
   /** buttons of its own, top right */
   tools?: React.ReactNode
 }): React.JSX.Element {
-  const tabs: { id: PeekTab; name: string }[] = [
-    { id: 'ticket', name: t('mission.peek.ticket') },
-    { id: 'plan', name: t('mission.peek.plan') },
-    { id: 'demo', name: t('mission.peek.demo') },
-    { id: 'release', name: t('mission.peek.release') },
-  ]
+  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: PEEK_ICON[id] }))
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)]">
-      <header className="flex shrink-0 flex-col gap-1 bg-[var(--bureau-entete)] px-4 pt-2.5 pb-2">
-        <span className="flex min-w-0 items-center gap-3">
-          <h2 className="min-w-0 flex-1 truncate text-lecture font-medium text-[var(--texte-fort)]">{x.title}</h2>
-          {tools}
-        </span>
-        <Facts items={[shortId(ctx.projectName, x.number), model(x.type).name, x.branch]} />
-        <StepsLine ticket={x} />
-        {x.status === 'waiting' && tab !== 'demo' && (
-          <span className="flex min-w-0 items-baseline gap-2 font-mono text-note">
-            <span className="shrink-0 text-etat-attention-texte">{t('mission.state.waiting')} · {t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
-            {x.wait_text && <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{plainText(x.wait_text)}</span>}
-          </span>
-        )}
-      </header>
-      <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 px-2" role="tablist">
-        {tabs.map((p) => (
-          <button key={p.id} type="button" role="tab" aria-selected={tab === p.id} onClick={() => onTab(p.id)} className="bureau-onglet-texte flex items-center px-2 text-ui">
-            {p.name}
-          </button>
-        ))}
-      </nav>
+      <TicketHead ticket={x} mission={m} ctx={ctx} tools={tools} />
+      <TextTabs tabs={tabs} current={tab} onPick={onTab} />
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} />}
         {tab === 'plan' &&
@@ -262,7 +337,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
             <span key={`${e.id ?? e.file}:${k}`} className={JOURNAL_ROW}>
               <span className="text-[var(--bureau-encre-pale)] tabular-nums">{hour(e.at)}</span>
               <Dot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
-              <span className="min-w-0 truncate">{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
+              <span className={cn('min-w-0 truncate', e.kind !== 'command' && 'font-sans')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
               {e.kind === 'command' && <span className={cn('text-[var(--bureau-encre-pale)]', e.state === 'failed' && 'text-etat-danger-texte')}>{outcomeOf(e).text}</span>}
             </span>
           ))}
@@ -272,8 +347,8 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
   )
 }
 
-/** A row of the journal: the hour, the dot, the words, what ended it — mono, grey. */
-const JOURNAL_ROW = 'grid min-w-0 grid-cols-[38px_6px_minmax(0,1fr)_auto] items-center gap-x-2 px-4 py-1 text-left font-mono text-note text-[var(--bureau-encre-douce)]'
+/** A row of the journal, 32 px: the hour, the dot, the words — the phrase in sans, the rest in mono —, what ended it. */
+const JOURNAL_ROW = 'grid min-w-0 min-h-8 grid-cols-[42px_6px_minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 py-1 text-left font-mono text-note text-[var(--bureau-encre-douce)]'
 
 /** An agent and, set in under it along a thin rule, the agents it sent, theirs under them. */
 function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }: { run: RunRow; depth: number; childrenOf: (id: string) => RunRow[]; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: (iso: string) => string }): React.JSX.Element {
@@ -321,13 +396,13 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         <span className="flex min-w-0 items-baseline gap-2">
           <span className="shrink-0 text-[var(--texte-lecture)]">{r.agent}</span>
           {x && <span className="shrink-0">{shortId(ctx.projectName, x.number)}</span>}
-          <span className="min-w-0 truncate">{r.description}</span>
+          <span className="min-w-0 truncate font-sans">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-[var(--bureau-encre-pale)] tabular-nums">
           {ended && <span className={cn(failed && 'text-etat-danger-texte', silent && 'text-etat-attention-texte')}>{ended}</span>}
           {formatDuration(Math.max(0, ms))}
         </span>
-        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-[var(--texte-lecture)]">{doing.text}</span>}
+        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate font-sans text-[var(--texte-lecture)]">{doing.text}</span>}
       </button>
       {open && (
         <div className="mb-1.5 ml-[62px] border-l border-[var(--bureau-filet)] pr-4 pl-3">
@@ -374,12 +449,12 @@ export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
   return <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{text}</p>
 }
 
-/** A small grey title over a pane or a group of rows: the word, and a count when there is one. */
+/** A small grey title over a pane or a group of rows: the word in sans, and its count in mono when there is one. */
 export function PaneTitle({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
   return (
-    <h3 className="flex h-7 shrink-0 items-center gap-2 px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+    <h3 className="flex h-8 shrink-0 items-center gap-2 px-4 text-ui text-[var(--bureau-encre-douce)]">
       <span>{children}</span>
-      {count !== undefined && <span className="text-[var(--bureau-encre-pale)] tabular-nums">{count}</span>}
+      {count !== undefined && <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{count}</span>}
     </h3>
   )
 }
@@ -623,10 +698,10 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   const failed = r.outcome === 'failed'
   return (
     <div className="flex flex-col">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="bureau-rang flex h-7 w-full min-w-0 items-center gap-2 px-4 text-left font-mono text-note text-[var(--bureau-encre-douce)]" data-on={open ? '' : undefined}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="bureau-rang flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left font-mono text-note text-[var(--bureau-encre-douce)]" data-on={open ? '' : undefined}>
         <Dot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
         <span className="shrink-0 text-[var(--texte-lecture)]">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
-        <span className="min-w-0 flex-1 truncate">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
+        <span className="min-w-0 flex-1 truncate font-sans">{r.agent}{r.description ? ` · ${r.description}` : ''}</span>
         {failed && <span className="shrink-0 text-etat-danger-texte">{t('mission.agents.outcome.failed')}</span>}
         <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, ms))}</span>
       </button>
