@@ -4,7 +4,8 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { AccountSquare, RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { Login, Locked, LogoGithub } from '@/components/design/icons'
 
 type Scope = { name: string; reason: string; required: boolean }
 
@@ -61,6 +62,8 @@ export default function GitHubAccount({
   return (
     <RowGroup>
       <SettingsRow
+        before={gh.connected ? <AccountSquare name={gh.account ?? ''} /> : undefined}
+        icon={gh.connected ? undefined : LogoGithub}
         label={gh.connected ? <>{t('gitHubAccount.connectedAs')} <span className="font-mono">{gh.account}</span></> : t('gitHubAccount.noAccount')}
         description={
           gh.connected
@@ -69,7 +72,8 @@ export default function GitHubAccount({
         }
       >
         <StateLabel state={state} label={state === 'done' ? t('gitHubAccount.connected') : state === 'waitingOnYou' ? t('gitHubAccount.missingRights') : t('gitHubAccount.disconnected')} />
-        <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => setInput((v) => !v)}>
+        <Button variant={gh.connected ? 'outline' : 'default'} size="sm" onClick={() => setInput((v) => !v)}>
+          <Login />
           {gh.connected ? t('gitHubAccount.change') : t('gitHubAccount.connectMore')}
         </Button>
       </SettingsRow>
@@ -77,7 +81,7 @@ export default function GitHubAccount({
       {scopes.map((x) => {
         const a = gh.scopes.includes(x.name)
         return (
-          <SettingsRow key={x.name} label={x.name} mono description={x.reason}>
+          <SettingsRow key={x.name} icon={Locked} label={x.name} mono description={x.reason}>
             {a ? (
               <StateLabel state="done" label={t('gitHubAccount.granted')} />
             ) : x.required ? (
@@ -91,13 +95,13 @@ export default function GitHubAccount({
 
       {input && (
         <form
-          className="flex flex-col gap-1.5 px-3 py-2"
+          className="mt-3 flex flex-col gap-2 px-3"
           onSubmit={(e) => {
             e.preventDefault()
             if (token.trim() && !busy) connect()
           }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <Input
               id="jeton"
               type="password"
@@ -105,9 +109,9 @@ export default function GitHubAccount({
               onChange={(e) => setToken(e.target.value)}
               placeholder={t('gitHubAccount.tokenPlaceholder')}
               aria-label={t('gitHubAccount.token')}
-              className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+              className="h-9 min-w-0 flex-1 font-mono text-note"
             />
-            <Button type="submit" size="sm" className="h-7 text-ui" disabled={!token.trim() || busy}>
+            <Button type="submit" size="sm" disabled={!token.trim() || busy}>
               {busy ? t('gitHubAccount.connecting') : t('gitHubAccount.connect')}
             </Button>
           </div>

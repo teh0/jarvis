@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { SquareArrowOutUpRight } from '@/components/design/icons'
+import { Login, Logout, Plus, SquareArrowOutUpRight } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, EmptyRow, Segments } from '@/components/design/settings'
+import { AccountSquare, RowGroup, SettingsRow, EmptyRow, Segments } from '@/components/design/settings'
 import { daysLeft, TOKEN_DAYS, TOKEN_SCOPES, type FigmaAccount, type FigmaDisplayState } from '../../shared/figma'
 import { areFigmaAccountsAvailable, loadFigmaAccounts } from './lib/figma'
 import { t } from '../../shared/i18n'
@@ -35,7 +35,7 @@ export default function FigmaAccounts(): React.JSX.Element {
   const replace = (a: FigmaAccount): void => setAccounts((l) => (l ?? []).map((x) => (x.id === a.id ? a : x)))
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {(accounts ?? []).map((a) => (
         <Account
           key={a.id}
@@ -48,7 +48,7 @@ export default function FigmaAccounts(): React.JSX.Element {
         {accounts && accounts.length === 0 && <EmptyRow>{t('figmaAccounts.none')}</EmptyRow>}
         {!accounts && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         <form
-          className="flex items-center gap-2 px-3 py-2"
+          className="mt-3 flex items-center gap-3 px-3"
           onSubmit={(e) => {
             e.preventDefault()
             if (!name.trim()) return
@@ -67,9 +67,10 @@ export default function FigmaAccounts(): React.JSX.Element {
             onChange={(e) => setName(e.target.value)}
             placeholder={t('figmaAccounts.namePlaceholder')}
             aria-label={t('figmaAccounts.nameLabel')}
-            className="h-7 min-w-0 flex-1 text-ui md:text-ui"
+            className="h-9 min-w-0 flex-1"
           />
-          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!name.trim()}>
+          <Button type="submit" size="sm" disabled={!name.trim()}>
+            <Plus />
             {t('settings.add')}
           </Button>
         </form>
@@ -112,24 +113,24 @@ function Account({
 
   return (
     <RowGroup>
-      <SettingsRow label={a.name}>
+      <SettingsRow before={<AccountSquare name={a.name} />} label={a.name} description={t('figmaAccounts.accountHelp')}>
         {confirming ? (
           <>
             <span className="text-note text-muted-foreground">{t('figmaAccounts.confirmRemove', { name: a.name })}</span>
-            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setConfirming(false)}>
+            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
               {t('common.cancel')}
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="h-7 text-ui text-etat-danger-texte"
+              className="text-etat-danger-texte"
               onClick={() => void window.atelier.removeFigmaAccount(a.id).then(onRemoved)}
             >
               {t('figmaAccounts.remove')}
             </Button>
           </>
         ) : (
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setConfirming(true)}>
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
             {t('figmaAccounts.remove')}
           </Button>
         )}
@@ -150,19 +151,19 @@ function Account({
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-ui"
             onClick={() => void window.atelier.figmaSignOut(a.id).then(readDisplay)}
           >
+            <Logout />
             {t('figmaAccounts.signOut')}
           </Button>
         ) : (
           <Button
             variant="outline"
             size="sm"
-            className="h-7 text-ui"
             disabled={display === 'checking'}
             onClick={() => void window.atelier.figmaSignIn(a.id).then(readDisplay)}
           >
+            <Login />
             {t('figmaAccounts.signIn')}
           </Button>
         )}
@@ -191,14 +192,13 @@ function Account({
         ) : (
           <StateLabel state="done" label={t('figmaAccounts.active')} />
         )}
-        <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => setTokenForm((v) => !v)}>
+        <Button variant="outline" size="sm" onClick={() => setTokenForm((v) => !v)}>
           {a.token ? t('figmaAccounts.changeToken') : t('figmaAccounts.addToken')}
         </Button>
         {a.token && (
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-ui"
             onClick={() =>
               void window.atelier.removeFigmaToken(a.id).then(() => onChange({ ...a, token: null }))
             }
@@ -251,7 +251,7 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
 
   return (
     <form
-      className="flex flex-col gap-2 px-3 py-2"
+      className="mt-2 flex flex-col gap-3 rounded-[var(--bureau-r-entree)] bg-[var(--bureau-panneau)] px-4 py-4"
       onSubmit={(e) => {
         e.preventDefault()
         if (token.trim() && !busy) save()
@@ -270,10 +270,10 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
           type="button"
           variant="ghost"
           size="sm"
-          className="h-7 gap-1.5 px-2 text-ui"
+          className="px-2"
           onClick={() => window.open('https://www.figma.com/settings', '_blank')}
         >
-          <SquareArrowOutUpRight className="size-3.5" />
+          <SquareArrowOutUpRight />
           {t('figmaAccounts.createToken')}
         </Button>
         <span className="flex-1" />
@@ -285,7 +285,7 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
           onChoose={setDays}
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <Input
           type="password"
           value={token}
@@ -293,9 +293,9 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
           placeholder={t('figmaAccounts.tokenPlaceholder')}
           aria-label={t('figmaAccounts.token')}
           autoComplete="off"
-          className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+          className="h-9 min-w-0 flex-1 font-mono text-note"
         />
-        <Button type="submit" size="sm" className="h-7 text-ui" disabled={!token.trim() || busy}>
+        <Button type="submit" size="sm" disabled={!token.trim() || busy}>
           {busy ? t('figmaAccounts.saving') : t('figmaAccounts.save')}
         </Button>
       </div>

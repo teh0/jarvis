@@ -2,9 +2,10 @@ import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
 
 /**
- * A section of a settings page (langage.md, « Jarvis OS »): its name in the strong ink, a grey lead under it when it
- * needs one, an action at its right (« Ajouter… »); then its rows. No frame, no coloured title, no rule after it: the
- * text makes the hierarchy.
+ * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
+ * it needs one, an action at its right (« Ajouter… »); then its rows. No frame, no coloured title, no rule after it:
+ * the text makes the hierarchy. With an icon it is the pane's head — the icon at 20 px in the soft ink, the name in
+ * `text-page` at 600, the lead in `text-ui` — the same head as a project's tool (pane.tsx `PaneHead`).
  */
 export function SettingsSection({
   icon: Icon,
@@ -25,14 +26,14 @@ export function SettingsSection({
   className?: string
 }): React.JSX.Element {
   return (
-    <section className={cn('mb-7 flex flex-col gap-2 last:mb-0', className)}>
-      <header className="flex flex-col gap-0.5">
+    <section className={cn('mb-8 flex flex-col last:mb-0', Icon ? 'gap-4' : 'gap-2', className)}>
+      <header className={cn('flex flex-col', Icon ? 'gap-1.5' : 'gap-0.5')}>
         <span className="flex min-h-7 items-center gap-3">
-          {Icon && <Icon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
-          <h2 className="min-w-0 flex-1 text-ui font-medium text-[var(--texte-fort)]">{title}</h2>
+          {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
+          <h2 className={cn('min-w-0 flex-1 text-[var(--texte-fort)]', Icon ? 'text-page font-semibold' : 'text-ui font-medium')}>{title}</h2>
           {action}
         </span>
-        {lead && <p className={cn('max-w-[70ch] text-note text-[var(--bureau-encre-douce)]', Icon && 'pl-7')}>{lead}</p>}
+        {lead && <p className={cn('max-w-[70ch] text-[var(--bureau-encre-douce)]', Icon ? 'pl-8 text-ui' : 'text-note')}>{lead}</p>}
       </header>
       {children}
     </section>
@@ -51,6 +52,7 @@ export function RowGroup({ children, className }: { children: React.ReactNode; c
  */
 export function SettingsRow({
   icon: Icon,
+  before,
   label,
   description,
   children,
@@ -59,6 +61,8 @@ export function SettingsRow({
 }: {
   /** the row's kind, 16 px before the label */
   icon?: LucideIcon
+  /** drawn before the label instead of an icon: an account's square, a service's mark */
+  before?: React.ReactNode
   label: React.ReactNode
   description?: React.ReactNode
   /** the control, on the right */
@@ -70,6 +74,7 @@ export function SettingsRow({
   return (
     <div className={cn('bureau-rang flex items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
       {Icon && <Icon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
+      {before}
       <div className="min-w-0 flex-1">
         <div className={cn('truncate', mono ? 'font-mono text-note text-[var(--texte-lecture)]' : 'text-ui font-medium text-[var(--texte-fort)]')}>{label}</div>
         {description && <div className="truncate text-note text-[var(--bureau-encre-douce)]">{description}</div>}
@@ -131,5 +136,18 @@ export function Segments<T extends string>({
         </button>
       ))}
     </div>
+  )
+}
+
+/**
+ * An account's square, 28 px at 6 px of radius on the panel surface with a rule: its initial at 500 in the strong ink
+ * — before its name on a row of the settings (a Claude account, a Figma account, the GitHub one).
+ */
+export function AccountSquare({ name, className }: { name: string; className?: string }): React.JSX.Element {
+  const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
+  return (
+    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)] text-note font-medium text-[var(--texte-fort)]', className)}>
+      {initial}
+    </span>
   )
 }

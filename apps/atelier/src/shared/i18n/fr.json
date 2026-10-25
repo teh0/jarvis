@@ -375,7 +375,10 @@
       "phone": "Téléphone",
       "agents": "Agents"
     },
+    "github": { "lead": "Le compte GitHub des agents : ce qu'ils lisent et ce qu'ils poussent passe par lui." },
+    "figma": { "lead": "Les comptes Figma du studio et de ses clients : une connexion pour afficher, un jeton pour lire." },
     "jarvis": {
+      "lead": "Jarvis lui-même : la langue de ses sessions, sa version, ses mises à jour.",
       "version": "Version",
       "builtFrom": "commit {{commit}} · fabriquée le {{date}}",
       "fromRepo": "commit {{commit}} · lancée depuis le dépôt",
@@ -454,6 +457,7 @@
     },
     "folders": {
       "title": "Où chercher les dépôts",
+      "lead": "Les dossiers où Jarvis trouve tes dépôts, et où il pose ses worktrees.",
       "remove": "Retirer",
       "none": "Aucun dossier.",
       "placeholder": "/Users/…/un-dossier",
@@ -466,6 +470,7 @@
       "pathPattern": "/<dépôt>/<ticket>"
     },
     "editors": {
+      "lead": "Les éditeurs installés sur ce Mac ; celui par défaut ouvre les fichiers depuis Jarvis.",
       "noLineOpening": "sans ouverture à la ligne",
       "default": "Par défaut",
       "makeDefault": "Choisir par défaut",
@@ -570,6 +575,7 @@
     "namePlaceholder": "Nom du compte : le studio, Basta…",
     "nameLabel": "Nom du nouveau compte Figma",
     "remove": "Retirer le compte",
+    "accountHelp": "Un compte Figma, avec sa connexion et son jeton.",
     "confirmRemove": "Retirer {{name}} ?",
     "display": "Affichage",
     "displayIn": "Les onglets Figma de ses maquettes s’ouvrent dans cette connexion.",

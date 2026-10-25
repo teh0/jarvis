@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
+import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Plus, RotateCw, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
@@ -25,6 +25,7 @@ import type { TelegramStatus } from '../../shared/telegram'
 import { desktopSurface } from '@/components/bureau/windows'
 import { WindowBand, WindowColumn } from '@/components/bureau/column'
 import { Facts } from '@/components/design/misc'
+import { CountCap } from '@/components/bureau/pane'
 
 export type SectionId =
   | 'mcp'
@@ -122,22 +123,22 @@ export default function Settings({
           {section === 'skills' ? (
             <SkillsSection />
           ) : (
-            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[760px] px-6 py-5')}>
+            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[760px] px-6 py-6')}>
               {section === 'mcp' &&
                 (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
               {section === 'appearance' && <AppearanceSection />}
               {section === 'claude' && (
-                <SettingsSection title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
+                <SettingsSection icon={UserAvatar} title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
                   <ClaudeAccounts />
                 </SettingsSection>
               )}
               {section === 'github' && (
-                <SettingsSection title={t('settings.sections.github')}>
+                <SettingsSection icon={LogoGithub} title={t('settings.sections.github')} lead={t('settings.github.lead')}>
                   <GitHubAccount gh={gh} reload={reloadGh} />
                 </SettingsSection>
               )}
               {section === 'figma' && (
-                <SettingsSection title={t('settings.sections.figma')}>
+                <SettingsSection icon={LogoFigma} title={t('settings.sections.figma')} lead={t('settings.figma.lead')}>
                   <FigmaAccounts />
                 </SettingsSection>
               )}
@@ -175,12 +176,12 @@ function AppearanceSection(): React.JSX.Element {
     ...(skin === 'xp' ? [{ id: 'xp' as const, name: t('settings.appearance.skin.xp') }] : []),
   ]
   return (
-    <SettingsSection title={t('settings.sections.appearance')} lead={t('settings.appearance.osHelp')}>
+    <SettingsSection icon={Palette} title={t('settings.sections.appearance')} lead={t('settings.appearance.osHelp')}>
       <RowGroup>
         <SettingsRow label={t('settings.appearance.os')} description={t(`settings.appearance.skin.${skin}Help`)}>
           <div className="flex items-center gap-2">
             {skin === 'xp' && (
-              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => back()}>
+              <Button variant="ghost" size="sm" onClick={() => back()}>
                 {t('bureau.skin.back')}
               </Button>
             )}
@@ -204,7 +205,7 @@ function AgentsSection(): React.JSX.Element {
     void window.atelier.models().then(setModels)
   }, [])
   return (
-    <SettingsSection title={t('settings.agents.sessions')} lead={t('settings.agents.sessionsHelp')}>
+    <SettingsSection icon={UserMultiple} title={t('settings.agents.sessions')} lead={t('settings.agents.sessionsHelp')}>
       <RowGroup>
         {SESSION_KINDS.map((k) => (
           <SettingsRow key={k} label={t(`settings.agents.session.${k}.label`)} description={t(`settings.agents.session.${k}.help`)}>
@@ -239,8 +240,8 @@ function AgentChoice({
       {efforts.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-7 gap-1.5 text-ui text-muted-foreground" title={t('settings.agents.effort')}>
-              <Brain className="size-3.5" />
+            <Button variant="ghost" size="sm" className="text-muted-foreground" title={t('settings.agents.effort')}>
+              <Brain />
               {t(`settings.agents.efforts.${agent.effort || 'auto'}`)}
               <ChevronDown className="size-3" />
             </Button>
@@ -257,7 +258,7 @@ function AgentChoice({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="h-7 w-[150px] justify-between gap-2 text-ui">
+          <Button variant="outline" size="sm" className="w-[160px] justify-between gap-2">
             <span className="truncate">{model?.name ?? agent.model}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
           </Button>
@@ -294,7 +295,10 @@ function SkillMapSection(): React.JSX.Element {
   }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="flex h-9 shrink-0 items-center border-b border-[var(--bureau-filet)] px-4 text-ui font-medium text-[var(--texte-fort)]">{t('settings.skills.mapTitle')}</h2>
+      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-[var(--bureau-filet)] px-5 text-page font-semibold text-[var(--texte-fort)]">
+        <Idea className="size-5 text-[var(--bureau-encre-douce)]" aria-hidden />
+        {t('settings.skills.mapTitle')}
+      </h2>
       {map === undefined ? (
         <EmptyRow>{t('settings.reading')}</EmptyRow>
       ) : map === null ? (
@@ -325,14 +329,13 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
   }
 
   return (
-    <SettingsSection title={t('settings.folders.title')}>
+    <SettingsSection icon={Folder} title={t('settings.folders.title')} lead={t('settings.folders.lead')}>
       <RowGroup>
         {(roots ?? []).map((r) => (
-          <SettingsRow key={r} label={<PathChip path={r} />}>
+          <SettingsRow key={r} icon={Folder} label={<PathChip path={r} />}>
             <Button
               variant="ghost"
               size="sm"
-              className="h-7 text-ui"
               onClick={() => persist((roots ?? []).filter((x) => x !== r))}
             >
               {t('settings.folders.remove')}
@@ -342,7 +345,7 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
         {roots && roots.length === 0 && <EmptyRow>{t('settings.folders.none')}</EmptyRow>}
         {!roots && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         <form
-          className="flex items-center gap-2 px-3 py-2"
+          className="mt-3 flex items-center gap-3 px-3"
           onSubmit={(e) => {
             e.preventDefault()
             if (!adding.trim()) return
@@ -355,9 +358,10 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
             onChange={(e) => setAdding(e.target.value)}
             placeholder={t('settings.folders.placeholder')}
             aria-label={t('settings.folders.toAdd')}
-            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+            className="h-9 min-w-0 flex-1 font-mono text-note"
           />
-          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!adding.trim()}>
+          <Button type="submit" size="sm" disabled={!adding.trim()}>
+            <Plus />
             {t('settings.add')}
           </Button>
         </form>
@@ -396,7 +400,7 @@ function WorktreesSection(): React.JSX.Element {
           }
         />
         <form
-          className="flex items-center gap-2 px-3 pb-2"
+          className="mt-3 flex items-center gap-3 px-3"
           onSubmit={(e) => {
             e.preventDefault()
             void window.atelier.setWorktreesRoot(value).then((r) => {
@@ -413,9 +417,9 @@ function WorktreesSection(): React.JSX.Element {
             }}
             placeholder="~/.jarvis/worktrees"
             aria-label={t('settings.worktrees.folder')}
-            className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+            className="h-9 min-w-0 flex-1 font-mono text-note"
           />
-          <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!dirty}>
+          <Button type="submit" size="sm" variant="outline" disabled={!dirty}>
             {t('settings.save')}
           </Button>
         </form>
@@ -438,7 +442,7 @@ function JarvisSection(): React.JSX.Element {
   useEffect(() => {
     void window.atelier.language().then(setLanguage)
   }, [])
-  if (!u) return <SettingsSection title={t('settings.sections.jarvis')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  if (!u) return <SettingsSection icon={Bot} title={t('settings.sections.jarvis')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
   const available = u.latest !== null && (u.dev || newer(u.latest, u.current.version))
   const v = u.latest ? `v${u.latest}` : ''
   const status =
@@ -462,7 +466,7 @@ function JarvisSection(): React.JSX.Element {
                     ? t('settings.jarvis.devHint')
                     : ''
   return (
-    <SettingsSection title={t('settings.sections.jarvis')}>
+    <SettingsSection icon={Bot} title={t('settings.sections.jarvis')} lead={t('settings.jarvis.lead')}>
       <RowGroup>
         <SettingsRow label={t('settings.jarvis.language')} description={t('settings.jarvis.languageHelp')}>
           <Segments
@@ -488,7 +492,7 @@ function JarvisSection(): React.JSX.Element {
             </span>
           }
         >
-          <span className="px-2 font-mono text-note text-[var(--bureau-encre-douce)]">{u.current.version}</span>
+          <span className="px-2 font-mono text-ui text-[var(--bureau-encre-douce)] tabular-nums">{u.current.version}</span>
         </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.updates')}
@@ -497,15 +501,16 @@ function JarvisSection(): React.JSX.Element {
           {u.phase === 'building' ? (
             <StateIcon state="active" />
           ) : u.phase === 'ready' ? (
-            <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.installUpdate()}>
+            <Button size="sm" onClick={() => void window.atelier.installUpdate()}>
               {u.dev ? t('settings.jarvis.installApps') : t('settings.jarvis.restart')}
             </Button>
           ) : available ? (
-            <Button size="sm" className="h-7 text-ui" onClick={() => void window.atelier.buildUpdate()}>
+            <Button size="sm" onClick={() => void window.atelier.buildUpdate()}>
               {u.dev ? t('settings.jarvis.installBuild', { version: v }) : t('settings.jarvis.update', { version: v })}
             </Button>
           ) : (
-            <Button variant="ghost" size="sm" className="h-7 text-ui" disabled={u.phase === 'checking'} onClick={() => void window.atelier.checkUpdate()}>
+            <Button variant="outline" size="sm" disabled={u.phase === 'checking'} onClick={() => void window.atelier.checkUpdate()}>
+              <RotateCw />
               {t('settings.jarvis.check')}
             </Button>
           )}
@@ -534,7 +539,7 @@ function PhoneSection(): React.JSX.Element {
     void window.atelier.telegram.status().then(setS)
     return window.atelier.telegram.onStatus(setS)
   }, [])
-  if (!s) return <SettingsSection title={t('settings.sections.phone')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
+  if (!s) return <SettingsSection icon={Smartphone} title={t('settings.sections.phone')}><RowGroup><EmptyRow>{t('settings.reading')}</EmptyRow></RowGroup></SettingsSection>
   const save = (): void => {
     setBusy(true)
     setRefusal('')
@@ -552,24 +557,24 @@ function PhoneSection(): React.JSX.Element {
   const command = `/start ${s.code}`
   return (
     <>
-      <SettingsSection title={t('settings.sections.phone')} lead={t('settings.phone.intro')}>
+      <SettingsSection icon={Smartphone} title={t('settings.sections.phone')} lead={t('settings.phone.intro')}>
         <RowGroup>
           <SettingsRow label={t('settings.phone.token')} description={s.hasToken && !changing ? t('settings.phone.tokenStored', { bot: s.bot }) : t('settings.phone.tokenHelp')}>
             {s.hasToken && !changing && (
-              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => setChanging(true)}>
+              <Button variant="ghost" size="sm" onClick={() => setChanging(true)}>
                 {t('settings.phone.changeToken')}
               </Button>
             )}
           </SettingsRow>
           {(!s.hasToken || changing) && (
             <form
-              className="flex flex-col gap-1.5 px-3 py-2"
+              className="mt-3 flex flex-col gap-2 px-3"
               onSubmit={(e) => {
                 e.preventDefault()
                 if (token.trim() && !busy) save()
               }}
             >
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <Input
                   type="password"
                   value={token}
@@ -577,9 +582,9 @@ function PhoneSection(): React.JSX.Element {
                   placeholder={t('settings.phone.tokenPlaceholder')}
                   aria-label={t('settings.phone.token')}
                   autoComplete="off"
-                  className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+                  className="h-9 min-w-0 flex-1 font-mono text-note"
                 />
-                <Button type="submit" size="sm" className="h-7 text-ui" disabled={!token.trim() || busy}>
+                <Button type="submit" size="sm" disabled={!token.trim() || busy}>
                   {t('settings.phone.saveToken')}
                 </Button>
               </div>
@@ -604,16 +609,16 @@ function PhoneSection(): React.JSX.Element {
                   <StateIcon state={s.error ? 'error' : 'done'} />
                   {t('settings.phone.pairedTo', { group: s.group })}
                 </span>
-                <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => void window.atelier.telegram.unlink().then(() => window.atelier.telegram.status().then(setS))}>
+                <Button variant="outline" size="sm" onClick={() => void window.atelier.telegram.unlink().then(() => window.atelier.telegram.status().then(setS))}>
                   {t('settings.phone.unlink')}
                 </Button>
               </>
             )}
           </SettingsRow>
           {!s.paired && s.hasToken && s.on && s.code && (
-            <div className="flex items-center gap-2 px-3 pb-2.5">
-              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-7 min-w-0 flex-1 font-mono text-[13px] tracking-wider" />
-              <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => window.atelier.copyToClipboard(command)}>
+            <div className="mt-3 flex items-center gap-3 px-3">
+              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-note tracking-wider" />
+              <Button variant="outline" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}
               </Button>
             </div>
@@ -630,11 +635,12 @@ function PhoneSection(): React.JSX.Element {
       </SettingsSection>
       <SettingsSection title={t('settings.phone.steps')}>
         <RowGroup>
-          <ol className="flex list-decimal flex-col gap-1.5 py-1 pr-3 pl-8 text-note text-[var(--texte-lecture)]">
-            {(['step1', 'step2', 'step3', 'step4'] as const).map((k) => (
-              <li key={k}>{t(`settings.phone.${k}`)}</li>
-            ))}
-          </ol>
+          {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
+            <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">
+              <CountCap count={i + 1} className="text-[var(--texte-fort)]" />
+              <span className="text-ui text-[var(--texte-lecture)]">{t(`settings.phone.${k}`)}</span>
+            </div>
+          ))}
         </RowGroup>
       </SettingsSection>
     </>
@@ -659,11 +665,12 @@ function EditorsSection(): React.JSX.Element {
     void window.atelier.editors().then(() => setLoaded(true))
   }, [])
   return (
-    <SettingsSection title={t('settings.sections.editors')}>
+    <SettingsSection icon={Code} title={t('settings.sections.editors')} lead={t('settings.editors.lead')}>
       <RowGroup>
         {editors.map((e) => (
           <SettingsRow
             key={e.id}
+            icon={Code}
             label={e.name}
             description={
               <span className="font-mono">
@@ -673,12 +680,12 @@ function EditorsSection(): React.JSX.Element {
             }
           >
             {e.id === defaultEditor?.id ? (
-              <span className="flex h-7 items-center gap-1.5 px-2 text-note text-[var(--bureau-encre-douce)]">
-                <Check className="size-3.5" aria-hidden />
+              <span className="flex h-8 items-center gap-1.5 px-2 text-ui text-[var(--bureau-encre-douce)]">
+                <Check className="size-4" aria-hidden />
                 {t('settings.editors.default')}
               </span>
             ) : (
-              <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void setDefaultEditor(e.id)}>
+              <Button variant="ghost" size="sm" onClick={() => void setDefaultEditor(e.id)}>
                 {t('settings.editors.makeDefault')}
               </Button>
             )}
