@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
-import { plainText } from '../../shared/format'
+import { plainText, shortDate } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { GROUPS, groupOf, nowOf, shippedOf, type Group, type Mission } from './lib/missions'
 import { Dot } from './ChatThread'
@@ -55,6 +55,16 @@ export default function ProjectWindow({
   }, [project.path])
   const open = (missions ?? []).filter((m) => m.status !== 'done').length
   const waiting = (missions ?? []).some((m) => groupOf(m) === 'waiting')
+  // When it last shipped, by its release agent's records: a fact, when there is one.
+  const [shippedAt, setShippedAt] = useState<string | null>(null)
+  useEffect(() => {
+    setShippedAt(null)
+    if (typeof window.atelier.mission.lastShipment !== 'function') return
+    const read = (): void => void window.atelier.mission.lastShipment(project.path).then(setShippedAt).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 15_000)
+    return () => clearInterval(timer)
+  }, [project.path])
 
   // The project's image: a file you pick, or drop onto the icon.
   const icon = useProjectIcon(project.path)
@@ -102,7 +112,12 @@ export default function ProjectWindow({
           />
         </>
       }
-      facts={[project.git.branch, missions ? t('projectWindow.count', { count: open }) : '', link?.openIssues != null && t('projects.issues', { count: link.openIssues })]}
+      facts={[
+        project.git.branch,
+        missions ? t('projectWindow.count', { count: open }) : '',
+        link?.openIssues != null && t('projects.issues', { count: link.openIssues }),
+        shippedAt !== null && t('projectWindow.lastShipment', { date: shortDate(shippedAt) }),
+      ]}
       note={iconRejection}
       waiting={waiting}
       entry={entry}

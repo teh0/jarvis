@@ -1638,6 +1638,17 @@ export function turnFactsOf(session: string): TurnFacts[] {
   })
 }
 
+/**
+ * When a project last shipped (ISO), by what its release agent recorded (release_record): the latest shipment that
+ * reached its stage, whatever the mission. Null before the first. One query, for the project window's facts.
+ */
+export function lastShipmentOf(project: string): string | null {
+  const r = open(dbPath())
+    .prepare("select max(coalesce(ended_at, updated_at)) as at from release_shipment where project = ? and state = 'done'")
+    .get(project) as { at: string | null } | undefined
+  return r?.at || null
+}
+
 /** The mission a session is the brain of, if the person turned its discussion into one. */
 export function missionOfSession(session: string): MissionRow | null {
   return (open(dbPath()).prepare('select * from mission where session = ?').get(session) as MissionRow | undefined) ?? null

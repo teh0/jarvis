@@ -1700,6 +1700,7 @@
     "column": "Les parties du projet",
     "count_one": "{{count}} mission",
     "count_other": "{{count}} missions",
+    "lastShipment": "dernière livraison {{date}}",
     "search": "Rechercher une mission…",
     "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux faire.",
     "tickets": "{{n}}/{{total}} tickets",

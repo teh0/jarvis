@@ -157,6 +157,8 @@ const atelier = {
       ipcRenderer.invoke('mission:list', project),
     /** what reached where: the project's stages, the mission's shipments, each ticket stage by stage */
     releases: (mission: string): Promise<import('../shared/releases').MissionReleases | null> => ipcRenderer.invoke('mission:releases', mission),
+    /** when the project last shipped (ISO), by its release agent's records; null before the first */
+    lastShipment: (project: string): Promise<string | null> => ipcRenderer.invoke('project:lastShipment', project),
   },
   setupView: {
     sketch: (project: string): Promise<import('../shared/sketch').ProjectSketch> => ipcRenderer.invoke('setupView:sketch', project),
