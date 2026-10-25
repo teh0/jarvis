@@ -101,12 +101,12 @@ export function WallCells({ working }: { working: boolean }): React.JSX.Element 
   }, [])
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+    <div className="bureau-cases pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
       <canvas
         ref={canvas}
         className="block [image-rendering:pixelated]"
         style={{
-          maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${STEP}' height='${STEP}'%3E%3Crect width='${CELL}' height='${CELL}' rx='2'/%3E%3C/svg%3E")`,
+          maskImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${STEP}' height='${STEP}'%3E%3Crect width='${CELL}' height='${CELL}' rx='0'/%3E%3C/svg%3E")`,
           maskSize: `${STEP}px ${STEP}px`,
         }}
       />
