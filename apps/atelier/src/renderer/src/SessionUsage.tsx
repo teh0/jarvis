@@ -105,9 +105,10 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
 
 /**
  * Where the tokens went (Theo, 2026-10-23: « le détail de la consommation par agent et session principale, la
- * proportion »), as the bureau's lists: a small title, one row for the conversation and one for each role its agents
- * played, heaviest first — its name, its tokens and its share in mono, a thin bar of that share under the words —, the
- * agents of a role in grey rows under it, the total under a rule. Cache reads aside, as in the total.
+ * proportion »), as horizontal bars rather than a table: a small title, one row of 28 px for the conversation and one
+ * for each role its agents played, heaviest first — its name at the left on 120 px, a 6 px bar of its share in the one
+ * active hue on a well, its tokens and its share in mono at the right —, the agents of a role in grey rows under it
+ * with a thinner bar, the total under a rule. Cache reads aside, as in the total.
  */
 export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: number }): React.JSX.Element {
   const total = Math.max(1, usage.total)
@@ -121,21 +122,17 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   const rows = [...roles.entries()].sort((a, b) => b[1].tokens - a[1].tokens)
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
   const Row = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
-    <div className={cn('flex flex-col gap-1 px-4', sub ? 'py-0.5' : 'py-1')}>
-      <span className="flex items-center gap-3">
-        <span className={cn('min-w-0 flex-1 truncate', sub ? 'pl-4 text-note text-[var(--bureau-encre-douce)]' : 'text-ui text-[var(--texte-lecture)]')}>{name}</span>
-        <span className="font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(tokens)}</span>
-        <span className="w-9 text-right font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{share(tokens)}</span>
+    <div className={cn('flex items-center gap-3 px-4', sub ? 'h-6' : 'h-7')} title={`${name} · ${formatTokens(tokens)} · ${share(tokens)}`}>
+      <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-note text-[var(--bureau-encre-douce)]' : 'text-ui text-[var(--texte-lecture)]')}>{name}</span>
+      <span className={cn('min-w-0 flex-1 overflow-hidden rounded-[var(--bureau-r-item)] bg-[var(--bureau-creux)]', sub ? 'h-1' : 'h-1.5')} aria-hidden>
+        <i className={cn('block h-full rounded-[var(--bureau-r-item)] bg-[var(--etat-actif)]', sub && 'opacity-60')} style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
       </span>
-      {!sub && (
-        <span className="bureau-jauge !h-1 !w-full !border-0" aria-hidden>
-          <i style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
-        </span>
-      )}
+      <span className="w-12 shrink-0 text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(tokens)}</span>
+      <span className="w-9 shrink-0 text-right font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{share(tokens)}</span>
     </div>
   )
   return (
-    <div className="flex flex-col py-1 text-[var(--bureau-encre)]">
+    <div className="flex flex-col py-2 text-[var(--bureau-encre)]">
       <PaneTitle>{t('sessionUsage.breakdown')}</PaneTitle>
       <Row name={t('sessionUsage.conversation')} tokens={main} />
       {rows.map(([role, r]) => (
@@ -148,8 +145,8 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
             ))}
         </div>
       ))}
-      <div className="mx-4 mt-1.5 flex flex-col gap-0.5 border-t border-[var(--bureau-filet)] pt-2">
-        <div className="flex items-center gap-2 text-ui text-[var(--texte-fort)]">
+      <div className="mx-4 mt-2 flex flex-col gap-0.5 border-t border-[var(--bureau-filet)] pt-2.5">
+        <div className="flex items-center gap-2 text-ui font-medium text-[var(--texte-fort)]">
           <span className="flex-1">{t('sessionUsage.total')}</span>
           <span className="font-mono text-note tabular-nums">{formatTokens(usage.total)}</span>
         </div>

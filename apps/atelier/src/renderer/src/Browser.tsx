@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { ArrowLeft, ArrowRight, ExternalLink, Globe, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { EmptyState } from '@/components/bureau/pane'
 
 /**
  * A web page, inside the atelier, in a tab next to the ticket.
@@ -121,15 +122,15 @@ export default function Browser({
     <div className="flex h-full min-h-0 w-full flex-col">
       {/* The toolbar (langage.md, « Jarvis OS »): back and forward as quiet icon buttons, the address on a well with
           its globe, reload at its end; the page in the Mac's browser at the right. */}
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
-        <Button variant="ghost" size="icon-md" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
+        <Button variant="ghost" size="icon-sm" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
           <ArrowLeft />
         </Button>
-        <Button variant="ghost" size="icon-md" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
+        <Button variant="ghost" size="icon-sm" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
           <ArrowRight />
         </Button>
-        <span className="ml-1 flex h-7 min-w-0 flex-1 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] pl-2 transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]">
-          <Globe className="size-3.5 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />
+        <span className="mx-1 flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] pl-2.5 transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]">
+          <Globe className="size-4 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />
           <input
             autoFocus={!mounted}
             placeholder={t('browser.addressPlaceholder')}
@@ -142,20 +143,19 @@ export default function Browser({
             aria-label={t('browser.address')}
             className="h-full min-w-0 flex-1 bg-transparent font-mono text-note text-[var(--bureau-encre)] outline-none placeholder:text-[var(--bureau-encre-pale)]"
           />
-          <button type="button" className="grid h-full w-7 place-items-center rounded-r-[var(--bureau-r-controle)] text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
-            {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
+          <button type="button" className="grid h-full w-8 place-items-center rounded-r-[var(--bureau-r-entree)] text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+            {loading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <RotateCw className="size-4" />}
           </button>
         </span>
-        <Button variant="ghost" size="icon-md" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
+        <Button variant="ghost" size="icon-sm" className="text-[var(--bureau-encre-douce)] disabled:opacity-30" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
           <ExternalLink />
         </Button>
       </div>
 
       <div className="relative min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
         {!mounted && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bureau-fenetre)]">
-            <Globe className="size-5 text-[var(--bureau-encre-pale)]" aria-hidden />
-            <p className="text-note text-[var(--bureau-encre-douce)]">{t('browser.noPage')}</p>
+          <div className="absolute inset-0 flex flex-col bg-[var(--bureau-fenetre)]">
+            <EmptyState icon={Globe}>{t('browser.noPage')}</EmptyState>
           </div>
         )}
         {mounted && <webview
@@ -169,23 +169,26 @@ export default function Browser({
           className={cn('size-full', loadError && 'invisible')}
         />}
         {loadError !== '' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[var(--bureau-fenetre)] text-center">
-            <TriangleAlert className="size-5 text-[var(--bureau-encre-pale)]" />
-            <p className="max-w-[46ch] text-ui text-[var(--bureau-encre-douce)]">{loadError}</p>
-            <p className="max-w-[46ch] text-ui text-[var(--bureau-encre-douce)]">
-              {t('browser.serverStarting')}
-            </p>
-            <Button
-              variant="outline"
-              size="xs"
-              className="h-7 px-2.5 text-ui"
-              onClick={() => {
-                setLoadError('')
-                void webviewRef.current?.loadURL(address)
-              }}
+          <div className="absolute inset-0 flex flex-col bg-[var(--bureau-fenetre)]">
+            <EmptyState
+              icon={TriangleAlert}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setLoadError('')
+                    void webviewRef.current?.loadURL(address)
+                  }}
+                >
+                  <RotateCw />
+                  {t('browser.retry')}
+                </Button>
+              }
             >
-              {t('browser.retry')}
-            </Button>
+              <span className="block text-[var(--texte-lecture)]">{loadError}</span>
+              {t('browser.serverStarting')}
+            </EmptyState>
           </div>
         )}
       </div>

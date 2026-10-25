@@ -5,7 +5,8 @@ import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { Trash2 } from '@/components/design/icons'
+import { FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
+import { EmptyState } from '@/components/bureau/pane'
 import { squareRadius } from '@/components/bureau/projectSquare'
 import { Dot } from './ChatThread'
 import { gigabytes } from '../../shared/format'
@@ -57,32 +58,36 @@ export default function Trash(): React.JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)] text-ui text-[var(--bureau-encre)]">
-      <div className="flex h-9 shrink-0 items-center gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
-        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
+      {/* The toolbar, 44 px: each gesture a word with its icon; « Vider la corbeille » is the only one that stands out. */}
+      <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-3">
+        <Button variant="outline" size="sm" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
+          <Recycle />
           {t('trash.empty')}
         </Button>
-        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
+        <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
+          <Trash2 />
           {t('trash.remove')}
         </Button>
-        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
+        <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
+          <FolderOpen />
           {t('trash.finder')}
         </Button>
       </div>
-      <div className={cn('grid h-7 shrink-0 items-center gap-3 px-4 font-mono text-note text-[var(--bureau-encre-pale)]', COLS)}>
+      {/* The head row only over rows: nothing in the trash, nothing to head. */}
+      {items !== null && items.length > 0 && (
+      <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]', COLS)}>
         <span />
         <span>{t('trash.col.name')}</span>
         <span>{t('trash.col.project')}</span>
         <span className="text-right">{t('trash.col.size')}</span>
         <span>{t('trash.col.holds')}</span>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto pb-1.5">
+      )}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
         {items === null ? (
-          <p className="px-4 py-2 text-note text-[var(--bureau-encre-douce)]">{t('trash.reading')}</p>
+          <p className="px-3 py-2 text-ui text-[var(--bureau-encre-douce)]">{t('trash.reading')}</p>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-note text-[var(--bureau-encre-douce)]">
-            <TrashIcon full={false} size={48} />
-            <span>{t('trash.nothing')}</span>
-          </div>
+          <EmptyState icon={Recycle}>{t('trash.nothing')}</EmptyState>
         ) : (
           items.map((x) => {
             const locked = x.uncommitted > 0
@@ -91,11 +96,11 @@ export default function Trash(): React.JSX.Element {
                 key={x.path}
                 title={x.path}
                 data-on={picked.has(x.path) ? '' : undefined}
-                className={cn('bureau-rang grid h-8 items-center gap-3 px-4', COLS, locked ? 'cursor-default' : 'cursor-pointer')}
+                className={cn('bureau-rang grid h-10 shrink-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', COLS, locked ? 'cursor-default' : 'cursor-pointer')}
               >
                 <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="min-w-0 truncate">
-                  <span className={cn(locked ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--texte-lecture)]')}>{x.label}</span>
+                  <span className={cn(locked ? 'text-[var(--bureau-encre-douce)]' : 'font-medium text-[var(--texte-fort)]')}>{x.label}</span>
                   {x.title && <span className="text-[var(--bureau-encre-douce)]"> — {x.title}</span>}
                 </span>
                 <span className="truncate text-[var(--bureau-encre-douce)]">{x.projectName}</span>
@@ -111,7 +116,7 @@ export default function Trash(): React.JSX.Element {
           })
         )}
       </div>
-      <div className="flex h-7 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+      <div className="flex h-8 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5 font-mono text-note text-[var(--bureau-encre-douce)]">
         {running ? (
           <span>{t('trash.removing')}</span>
         ) : last ? (

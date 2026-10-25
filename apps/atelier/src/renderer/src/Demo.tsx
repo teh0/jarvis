@@ -314,8 +314,8 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
-      <button type="button" onClick={() => setOpen(!open)} className="flex h-7 w-full shrink-0 items-center gap-1.5 px-4 text-left font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
-        <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
+        <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
         <span>{tr('demo.playedIn', { where: name })}</span>
         <span className={cn(failed ? 'text-etat-danger-texte' : waiting ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-pale)]')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
