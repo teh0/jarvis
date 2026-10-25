@@ -51,11 +51,18 @@ export function snapAt(px: number, py: number, a: Area): Mode | null {
 }
 
 const KEY = 'jarvis.bureau.windows'
+const SEP = '::'
 
 function load(): Win[] {
   try {
     const l = JSON.parse(localStorage.getItem(KEY) ?? '[]') as Win[]
-    return Array.isArray(l) ? l.filter((w) => w && typeof w.id === 'string' && w.place).map((w) => (w.id.includes(':') && !w.id.startsWith('/') ? w : { ...w, id: `p:${w.id}` })) : []
+    return Array.isArray(l)
+      ? l
+          .filter((w) => w && typeof w.id === 'string' && w.place)
+          .map((w) => (w.id.includes(':') && !w.id.startsWith('/') ? w : { ...w, id: `p:${w.id}` }))
+          // A project's tool remembered as a window of its own (before the project window held them): gone.
+          .filter((w) => !(w.id.startsWith('a:') && PROJECT_TOOLS.some((tool) => w.id.startsWith(`a:${tool}${SEP}`) && w.id.length > `a:${tool}${SEP}`.length)))
+      : []
   } catch {
     return []
   }
@@ -167,9 +174,18 @@ export function useWindows(): {
   }
 }
 
-/** What a window holds, from its id: a project's messenger, a mission's conversation, or a mission being started. */
+/** What a window holds, from its id: a project's window, a mission's conversation, or a mission being started. */
 /** A screen of Jarvis opened as an application window: its settings, its design system, one of a project's pages. */
 export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash'
+/**
+ * A project's tools, the entries of its window's column after « Missions » (ProjectWindow.tsx): each one was an
+ * application window of its own; asked for by its AppId, it now opens the project's window on that entry.
+ */
+export type ProjectTool = 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
+export const PROJECT_TOOLS: ProjectTool[] = ['foundation', 'memory', 'figma', 'secrets', 'mcp']
+export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS as string[]).includes(app)
+/** Where a project's window is open: its missions, or one of its tools. */
+export type ProjectEntry = 'missions' | ProjectTool
 export type Content =
   | { kind: 'project'; project: string }
   | { kind: 'mission'; project: string; session: string }
@@ -180,7 +196,6 @@ export type Content =
   /** a mission's ticket, its property sheet */
   | { kind: 'ticket'; project: string; session: string; ticket: string }
 
-const SEP = '::'
 export const projectWindow = (project: string): string => `p:${project}`
 export const missionWindow = (project: string, session: string): string => `m:${project}${SEP}${session}`
 export const newWindow = (project: string, n: number): string => `n:${project}${SEP}${n}`

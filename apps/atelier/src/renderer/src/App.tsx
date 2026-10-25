@@ -311,7 +311,12 @@ export default function App(): React.JSX.Element {
 
       <Desktop
         projects={projects ?? []}
+        links={repoLinks}
         onSearch={() => setPalette(true)}
+        removeProject={(p) => {
+          setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
+          window.atelier.remove(p.path)
+        }}
         renderApp={(app, p, close) =>
           app === 'settings' ? (
             <Settings gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
@@ -330,17 +335,7 @@ export default function App(): React.JSX.Element {
           ) : (app === 'setup' || app === 'revise') && p ? (
             <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
           ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' && app !== 'trash' ? (
-            <ProjectPage
-              key={`${p.path}:${app}`}
-              project={p}
-              section={app}
-              link={repoLinks.get(p.slug)}
-              remove={() => {
-                close()
-                setProjects((l) => (l ?? []).filter((x) => x.path !== p.path))
-                window.atelier.remove(p.path)
-              }}
-            />
+            <ProjectPage key={`${p.path}:${app}`} project={p} section={app} />
           ) : null
         }
       />

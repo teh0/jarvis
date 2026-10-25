@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { KeyRound, Plus, Trash2 } from '@/components/design/icons'
+import { Plus, Trash2 } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { EmptyRow } from '@/components/design/settings'
 import { RelativeTime } from '@/components/design/misc'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -43,8 +43,6 @@ export default function ProjectSecrets({ project }: { project: Project }): React
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="max-w-[72ch] text-ui text-muted-foreground">{t('projectSecrets.intro')}</p>
-
       <section className="flex flex-col gap-1.5">
         <div className="flex items-center gap-2">
           <h3 className="text-ui font-medium">{t('projectSecrets.project')}</h3>
@@ -54,12 +52,12 @@ export default function ProjectSecrets({ project }: { project: Project }): React
             {t('projectSecrets.add')}
           </Button>
         </div>
-        <RowGroup>
+        <div className="flex flex-col">
           {own.length === 0 && <EmptyRow>{t('projectSecrets.none')}</EmptyRow>}
           {own.map((s) => (
             <Row key={s.name} s={s} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
           ))}
-        </RowGroup>
+        </div>
       </section>
 
       <section className="flex flex-col gap-1.5">
@@ -71,7 +69,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
             {t('projectSecrets.addStudio')}
           </Button>
         </div>
-        <RowGroup>
+        <div className="flex flex-col">
           {studio.length === 0 && <EmptyRow>{t('projectSecrets.noneStudio')}</EmptyRow>}
           {studio.map((s) => (
             <Row
@@ -82,7 +80,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
               onRemove={() => void window.atelier.secrets.remove('studio', '', s.name).then(read)}
             />
           ))}
-        </RowGroup>
+        </div>
       </section>
 
       {adding && (
@@ -135,9 +133,8 @@ function Row({
   onRemove: () => void
 }): React.JSX.Element {
   return (
-    <div className={cn('group flex h-9 items-center gap-3 px-3', linkable && !s.linked && 'opacity-60')}>
-      <KeyRound className="size-3.5 text-trait" />
-      <span className="font-mono text-note">{s.name}</span>
+    <div className={cn('bureau-rang group flex h-8 items-center gap-3 px-3', linkable && !s.linked && 'opacity-60')}>
+      <span className="font-mono text-note text-[var(--texte-lecture)]">{s.name}</span>
       <span className="font-mono text-note tracking-widest text-muted-foreground">••••••••</span>
       {s.leaked_at && (
         <span className="text-note text-etat-danger-texte" title={t('projectSecrets.leakedWhy')}>

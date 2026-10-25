@@ -282,7 +282,6 @@
   },
   "projectSecrets": {
     "tab": "Secrets",
-    "intro": "Ce dont Jarvis a besoin pour travailler sur ce projet : le jeton d’un outil (Figma, Supabase, Sentry…), le mot de passe du compte de test. Leurs noms, jamais leurs valeurs. Jarvis les met dans l’environnement de chaque session ; une session les utilise par $NOM sans les voir. Les variables de l’app restent dans ses .env.",
     "project": "Du projet",
     "studio": "Du studio",
     "add": "Ajouter un secret",
@@ -1571,7 +1570,6 @@
     "waits": "t'attend",
     "working": "au travail",
     "available": "disponible",
-    "missionsOf": "{{name}} - Missions",
     "menuTitle": "Tes projets, tes missions, tes outils",
     "waitingCount_one": "{{count}} t'attend",
     "waitingCount_other": "{{count}} t'attendent",
@@ -1632,19 +1630,26 @@
     "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille."
   },
   "messenger": {
+    "statut": { "disponible": "Disponible", "actif": "Au travail", "attention": "T'attend", "danger": "Bloquée", "termine": "Terminée" }
+  },
+  "projectWindow": {
+    "column": "Les parties du projet",
     "count_one": "{{count}} mission",
     "count_other": "{{count}} missions",
-    "waiting_one": "✉ {{count}} mission t'attend",
-    "waiting_other": "✉ {{count}} missions t'attendent",
-    "nothingWaits": "Rien ne t'attend ici",
-    "foundation": "Fondation",
     "search": "Rechercher une mission…",
-    "empty": "Aucune mission ici pour l'instant : dis à Jarvis ce que tu veux faire.",
-    "statut": { "disponible": "Disponible", "actif": "Au travail", "attention": "T'attend", "danger": "Bloquée", "termine": "Terminée" }
+    "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux faire.",
+    "tickets": "{{n}}/{{total}} tickets",
+    "lead": {
+      "foundation": "Ce que Jarvis sait du projet et qui ne change pas d'une mission à l'autre : ses parties, ses garde-fous, son produit, son glossaire, ses décisions.",
+      "memory": "Ce que les sessions ont retenu en travaillant sur ce projet, et ses décisions d'architecture.",
+      "figma": "Les maquettes Figma que Jarvis peut lire pour ce projet.",
+      "secrets": "Ce dont Jarvis a besoin pour travailler ici — le jeton d'un outil, le compte de test — : des noms, jamais les valeurs ; chaque session les reçoit par $NOM. Les variables de l'app restent dans ses .env.",
+      "mcp": "Les serveurs MCP que les sessions de ce projet peuvent appeler."
+    }
   },
   "missions": {
     "start": "Nouvelle mission",
-    "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "done": "Terminées" },
+    "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "paused": "En pause", "done": "Terminées" },
     "now": {
       "asks": "Une question t'attend dans la conversation.",
       "thinking": "Le cerveau réfléchit.",

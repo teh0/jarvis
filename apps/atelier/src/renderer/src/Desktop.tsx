@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
 import type { HomeData, HomeMission } from '../../shared/home'
-import type { Project } from '../../shared/types'
+import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
@@ -10,7 +10,7 @@ import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { SceneBackground } from '@/components/bureau/sceneBackground'
-import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type ProjectEntry, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
@@ -23,7 +23,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import ProjectMessenger from './ProjectMessenger'
+import ProjectWindow from './ProjectWindow'
 import Chat from './Chat'
 import TaskManager from './TaskManager'
 import Trash, { TrashIcon } from './Trash'
@@ -51,13 +51,19 @@ export function statutOf(m: HomeMission, waiting: boolean): Statut {
  */
 export default function Desktop({
   projects,
+  links,
   onSearch,
   renderApp,
+  removeProject,
 }: {
   projects: Project[]
+  /** what GitHub says of each project's repo, by slug */
+  links: Map<string, RepoLink>
   onSearch: () => void
-  /** one of Jarvis's screens, drawn in an application window: settings, design system, a project's page */
+  /** one of Jarvis's screens, drawn in an application window: settings, design system, a project's tool */
   renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
+  /** « Retirer de Jarvis », from a project's window */
+  removeProject: (project: Project) => void
 }): React.JSX.Element {
   const [home, setHome] = useState<HomeData | null>(null)
   useEffect(() => {
@@ -213,14 +219,30 @@ export default function Desktop({
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
 
-  // A project's messenger: one window per project, cascaded from the icons.
-  const openMessenger = (project: string): void => openWindow(projectWindow(project), { x: 120 + wins.length * 32, y: 12 + wins.length * 28, w: 320, h: 540 })
+  // A project's window: one per project, 960 × 640 in the middle of the work area, where it was left afterwards.
+  const openProject = (project: string): void => openWindow(projectWindow(project), { x: Math.max(0, area.w / 2 - 480), y: Math.max(0, area.h / 2 - 320), w: Math.min(960, area.w), h: Math.min(640, area.h) })
+  // Where each project's window is open — its missions, or one of its tools —, remembered with the windows.
+  const [entries, setEntries] = useState<Record<string, ProjectEntry>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('jarvis.bureau.entries') ?? '{}') as Record<string, ProjectEntry>
+    } catch {
+      return {}
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem('jarvis.bureau.entries', JSON.stringify(entries))
+    } catch {
+      /* not remembered */
+    }
+  }, [entries])
+  const setEntry = (project: string, entry: ProjectEntry): void => setEntries((x) => ({ ...x, [projectWindow(project)]: entry }))
   // A project whose setup isn't over has no missions yet: it opens on its setup assistant, where it was left.
   const open = (project: string): void =>
     void window.atelier
       .foundation(project)
-      .then((r) => (r.source === 'repo' && r.foundation ? openMessenger(project) : openApp('setup', project)))
-      .catch(() => openMessenger(project))
+      .then((r) => (r.source === 'repo' && r.foundation ? openProject(project) : openApp('setup', project)))
+      .catch(() => openProject(project))
   // A mission's conversation, beside its project's messenger (rule 3: Jarvis places it, the rest of the work area).
   const besideMessenger = (project: string): { x: number; y: number; w: number; h: number } => {
     const m = wins.find((w) => w.id === projectWindow(project) && !w.minimised)
@@ -234,8 +256,13 @@ export default function Desktop({
     setFresh(n)
     openWindow(newWindow(project, n), besideMessenger(project))
   }
-  // One of Jarvis's screens as an application window, centred in the work area.
-  const openApp = (app: AppId, project = ''): void =>
+  // One of Jarvis's screens as an application window, centred in the work area. A project's tool is an entry of the
+  // project's window: asked for, that window opens on it.
+  const openApp = (app: AppId, project = ''): void => {
+    if (project && isProjectTool(app)) {
+      setEntry(project, app)
+      return openProject(project)
+    }
     openWindow(
       appWindow(app, project),
       // The setup assistant at a setup's size: one page at a time needs no more.
@@ -245,6 +272,7 @@ export default function Desktop({
         ? { x: Math.max(0, area.w / 2 - 460), y: Math.max(0, area.h / 2 - 320), w: 920, h: Math.min(640, area.h) }
         : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
     )
+  }
   // The web pages and the device: each window's address (and a page's title), remembered with the windows.
   const [pages, setPages] = useState<Record<string, { url: string; title?: string }>>(() => {
     try {
@@ -332,7 +360,7 @@ export default function Desktop({
     if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis' }
     if (c.kind === 'page') return { title: pageTitle(w.id), sub: pages[w.id]?.url || p?.name || '' }
     if (c.kind === 'ticket') return { title: pages[w.id]?.title || t('bureau.ticket'), sub: p?.name ?? '' }
-    if (c.kind === 'project') return { title: t('bureau.missionsOf', { name: p?.name ?? '' }), sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
+    if (c.kind === 'project') return { title: p?.name ?? '', sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
     if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '' }
     const m = missionOf(c.session)
     return { title: m?.title || t('bureau.discussion'), sub: `${p?.name ?? ''} · ${m ? t(`messenger.statut.${statutOf(m, isWaiting(m))}`) : ''}`, m }
@@ -657,7 +685,7 @@ export default function Desktop({
                   ? `${t(`bureau.app.${c.app}`)} - ${name}`
                   : t(`bureau.app.${c.app}`)
                 : c.kind === 'project'
-                  ? t('bureau.missionsOf', { name })
+                  ? name
                   : c.kind === 'mission'
                     ? `${missionOf(c.session)?.title || t('bureau.discussion')} - ${name}`
                     : t('bureau.newMission', { name })
@@ -742,7 +770,19 @@ export default function Desktop({
                 ) : c.kind === 'app' ? (
                   <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(c.app, p, () => close(w.id))}</div>
                 ) : !p || c.kind === 'ticket' ? null : c.kind === 'project' ? (
-                  <ProjectMessenger project={p} onOpen={(session) => openMission(p.path, session)} onStart={() => startMission(p.path)} onFoundation={() => openApp('foundation', p.path)} />
+                  <ProjectWindow
+                    project={p}
+                    link={links.get(p.slug)}
+                    entry={entries[w.id] ?? 'missions'}
+                    onEntry={(e) => setEntry(p.path, e)}
+                    onOpen={(session) => openMission(p.path, session)}
+                    onStart={() => startMission(p.path)}
+                    renderTool={(tool) => renderApp(tool, p, () => close(w.id))}
+                    onRemove={() => {
+                      close(w.id)
+                      removeProject(p)
+                    }}
+                  />
                 ) : (
                   <Chat
                     projects={projects}

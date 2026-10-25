@@ -44,7 +44,8 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           <button
             key={d.file}
             onClick={() => setOpen(d.file)}
-            className={cn('flex w-full items-start gap-3 px-3 py-2 text-left hover:bg-accent', d.file === shown.file && 'bg-accent')}
+            className="bureau-rang flex w-full items-start gap-3 px-3 py-2 text-left"
+            data-on={d.file === shown.file ? '' : undefined}
           >
             <span className="w-8 shrink-0 font-mono text-note text-muted-foreground">{String(d.number).padStart(3, '0')}</span>
             <span className="min-w-0 flex-1">
@@ -129,7 +130,8 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
             <button
               key={m.file}
               onClick={() => pick(m.file)}
-              className={cn('flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-accent', m.file === shown.file && 'bg-accent')}
+              className="bureau-rang flex w-full flex-col gap-0.5 px-3 py-2 text-left"
+              data-on={m.file === shown.file ? '' : undefined}
             >
               {/* Its description reads as a sentence; its name is an identifier. */}
               <span className="flex items-start gap-2">
