@@ -5,25 +5,31 @@ import { t as tr } from '../../shared/i18n'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Shortcut } from '@/components/design/misc'
-import { Search } from '@/components/design/icons'
+import { Rocket } from '@/components/design/icons'
 import { desktopSurface, type AppId } from '@/components/bureau/windows'
 import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
-import { TitleBar } from '@/components/bureau/window'
 import { toastSkin } from '@/components/bureau/toast'
 import { useSkin } from '@/components/theme'
 import { Dot } from './ChatThread'
 
 /**
- * The search, ⌘K (langage.md, « Raccourcis »): a small window with its title bar, one well, and under it what matches
- * in `.bureau-rang`-like rows of 28 px — the projects with their square, the missions under way with their dot, the
- * applications with their Carbon icon, the commands —; Enter opens the one lit, on the lifted surface.
+ * The search, ⌘K (langage.md, « Raccourcis »; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
+ * with the Search glyph and « Tape pour chercher… », under it what matches in rows of 36 px — the projects with their
+ * square, the missions under way with their dot, the applications with their Carbon icon, the commands —, each with
+ * its kind in mono grey at the right; the row that is lit sits on the lifted surface, Enter opens it. At the foot, a
+ * bar of key hints: ↩ ouvrir · ↑↓ naviguer · ⌘K fermer.
  *
  * The XP easter egg lives here and nowhere else (029, « Ce qui reste »): typing « xp », « 2001 » or « messenger »
  * reveals one command — « Peau Windows XP (easter egg) », or « Revenir au bureau de Jarvis » once XP is on —; it is
  * not in the list otherwise, and the settings only show XP while it is on.
  */
 const SECRET = /xp|2001|messenger/i
+
+/** A result's kind, in mono grey at the end of its row. */
+function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return <span className="ml-auto shrink-0 pl-4 font-mono text-note font-normal text-[var(--bureau-encre-pale)]">{children}</span>
+}
 
 export default function Palette({
   open,
@@ -69,25 +75,20 @@ export default function Palette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sans-tete top-[16%] translate-y-0 gap-0 overflow-hidden p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="sans-tete top-[14%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-menu)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
-        <TitleBar title={tr('palette.title')} />
         <Command className="bg-[var(--bureau-fenetre)]">
-          <div className="px-2 pt-2 pb-1">
-            <div className="flex h-8 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2 transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)] [&_[data-slot=command-input-wrapper]]:h-full [&_[data-slot=command-input-wrapper]]:flex-1 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
-              <Search className="size-3.5 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />
-              <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} className="h-full text-ui" />
-            </div>
-          </div>
-          <CommandList className="max-h-[380px] px-1 pb-1">
+          <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} autoFocus />
+          <CommandList className="max-h-[400px] p-2">
             <CommandEmpty>{tr('palette.noResults')}</CommandEmpty>
             {projects.length > 0 && (
               <CommandGroup heading={tr('bureau.projects')}>
                 {projects.map((p) => (
-                  <CommandItem key={p.path} value={`projet ${p.name}`} onSelect={run(() => desk?.openProject(p.path))} className="gap-2.5">
-                    <ProjectSquare project={p.path} name={p.name} size={16} />
-                    {p.name}
+                  <CommandItem key={p.path} value={`projet ${p.name}`} onSelect={run(() => desk?.openProject(p.path))}>
+                    <ProjectSquare project={p.path} name={p.name} size={20} />
+                    <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                    <Kind>{tr('palette.kind.project')}</Kind>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -95,42 +96,60 @@ export default function Palette({
             {missions.length > 0 && (
               <CommandGroup heading={tr('bureau.gadget')}>
                 {missions.map((m) => (
-                  <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))} className="gap-2.5">
+                  <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))}>
                     <Dot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-[5px]" />
                     <span className="min-w-0 flex-1 truncate">{m.title || tr('bureau.discussion')}</span>
-                    <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)]">{m.projectName}</span>
+                    <Kind>{m.projectName}</Kind>
                   </CommandItem>
                 ))}
               </CommandGroup>
             )}
             <CommandGroup heading={tr('palette.apps')}>
               {apps.map(([icon, a, name]) => (
-                <CommandItem key={a} value={`app ${name}`} onSelect={run(() => (a === 'browser' ? desk?.openUrl('') : app(a)))} className="gap-2.5">
-                  <AppIcon app={icon} className="size-4 text-[var(--bureau-encre-douce)]" />
-                  {name}
-                  {a === 'tasks' && <Shortcut keys="⌘⇧⎋" className="ml-auto opacity-70" />}
+                <CommandItem key={a} value={`app ${name}`} onSelect={run(() => (a === 'browser' ? desk?.openUrl('') : app(a)))}>
+                  <AppIcon app={icon} />
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  {a === 'tasks' ? <Shortcut keys="⌘⇧⎋" className="ml-auto pl-4" /> : <Kind>{tr('palette.kind.app')}</Kind>}
                 </CommandItem>
               ))}
             </CommandGroup>
             <CommandGroup heading={tr('palette.commands')}>
               {projects.map((p) => (
-                <CommandItem key={p.path} value={`nouvelle mission ${p.name}`} onSelect={run(() => desk?.startMission(p.path))} className="gap-2.5">
-                  <ProjectSquare project={p.path} name={p.name} size={16} />
-                  {tr('bureau.newMissionIn', { name: p.name })}
+                <CommandItem key={p.path} value={`nouvelle mission ${p.name}`} onSelect={run(() => desk?.startMission(p.path))}>
+                  <Rocket />
+                  <span className="min-w-0 flex-1 truncate">{tr('bureau.newMissionIn', { name: p.name })}</span>
+                  <Kind>{tr('palette.kind.command')}</Kind>
                 </CommandItem>
               ))}
-              <CommandItem value={tr('creation.open')} onSelect={run(onNewProject)} className="gap-2.5">
-                <AppIcon app="setup" className="size-4 text-[var(--bureau-encre-douce)]" />
-                {tr('creation.open')}
+              <CommandItem value={tr('creation.open')} onSelect={run(onNewProject)}>
+                <AppIcon app="setup" />
+                <span className="min-w-0 flex-1 truncate">{tr('creation.open')}</span>
+                <Kind>{tr('palette.kind.command')}</Kind>
               </CommandItem>
               {SECRET.test(search) && (
-                <CommandItem value="xp 2001 messenger windows easter egg" onSelect={run(switchSkin)} className="gap-2.5">
-                  <AppIcon app="system" className="size-4 text-[var(--bureau-encre-douce)]" />
-                  {skin === 'xp' ? tr('bureau.skin.back') : tr('bureau.skin.xp')}
+                <CommandItem value="xp 2001 messenger windows easter egg" onSelect={run(switchSkin)}>
+                  <AppIcon app="system" />
+                  <span className="min-w-0 flex-1 truncate">{skin === 'xp' ? tr('bureau.skin.back') : tr('bureau.skin.xp')}</span>
+                  <Kind>{tr('palette.kind.command')}</Kind>
                 </CommandItem>
               )}
             </CommandGroup>
           </CommandList>
+          {/* The foot: what the keyboard does here, on caps. */}
+          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-note text-[var(--bureau-encre-douce)]">
+            <span className="flex items-center gap-1.5">
+              <Shortcut keys="↩" />
+              {tr('palette.open')}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Shortcut keys="↑ ↓" />
+              {tr('palette.move')}
+            </span>
+            <span className="ml-auto flex items-center gap-1.5">
+              <Shortcut keys="⌘K" />
+              {tr('palette.close')}
+            </span>
+          </div>
         </Command>
       </DialogContent>
     </Dialog>
