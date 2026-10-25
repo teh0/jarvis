@@ -1231,6 +1231,16 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
         );
       `),
   },
+  {
+    // What a mission's brain must come back to, and what it waits on the person for (2026-10-25): the brain of
+    // mission 1 of appwin kept its dated checks, its stop points and its open questions under « Appris », the one
+    // place the map had — a fresh session reading the map could not have found them.
+    name: 'a mission keeps what to follow up and what waits on the person',
+    run: (d) => {
+      addColumn(d, 'mission', 'followups', "text not null default ''")
+      addColumn(d, 'mission', 'pending', "text not null default ''")
+    },
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */

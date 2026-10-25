@@ -32,11 +32,15 @@ export type MissionRow = {
   decisions: string
   /** Markdown: what each ticket taught */
   learned: string
+  /** Markdown: what the brain comes back to later — a dated check, a step for after the launch */
+  followups?: string
+  /** Markdown: what waits on the person — a question put to them, not yet answered */
+  pending?: string
   created_at: string
   updated_at: string
   go_at: string | null
   done_at: string | null
-  /** JSON of NoteEntry[]: each line of the decisions and of what was learned, with when it first appeared */
+  /** JSON of NoteEntry[]: each line of the decisions, what was learned, what to follow up and what waits, with when it first appeared */
   notes?: string
   /** its working folder, made at the go: a worktree where every step works; '' before */
   folder?: string
@@ -45,7 +49,7 @@ export type MissionRow = {
 }
 
 /** One line of a mission's note, dated by Jarvis the first time its brain wrote it. */
-export type NoteEntry = { kind: 'decision' | 'learned'; text: string; at: string }
+export type NoteEntry = { kind: 'decision' | 'learned' | 'followup' | 'pending'; text: string; at: string }
 
 /** A project declared by the user. Identity only: the rest is read back from disk. */
 export type ProjectRow = {

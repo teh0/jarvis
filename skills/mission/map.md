@@ -20,6 +20,12 @@ in full is `TICKET-<n>.md` beside it, both out of git. In the person's language:
 ## Appris
 - <ticket N : what it taught, one line>
 
+## À suivre
+- <what to come back to, and when>
+
+## En attente
+- <a question put to the person, and the ticket it holds>
+
 ## Tickets
 ### 1. <title> — précis | en gros | en cours, étape : <step> | livré | abandonné (<why>)
 <`TICKET-1.md`, or its rough line; under it, one line per step's outcome>

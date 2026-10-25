@@ -64,7 +64,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     '  notify          a notification on their Mac, when long work ends or something needs them',
     '  the project memory   what you write there shows « Mémorisé » in the conversation',
     'A mission (a discussion the person turned into a piece of work; tickets live in Jarvis, never in files nor gh issues):',
-    '  mission_write   its map beside the conversation: title, brief, decisions, what it learned, its status',
+    '  mission_write   its map beside the conversation: title, brief, decisions, what it learned, what to follow up, what waits on the person, its status',
     '  mission_ticket  one of its tickets, by position: its text, its status and step, what it waits on',
     '  mission_read    the mission as it stands: its tickets, their plans, what each step handed back, their PRs',
     'Its tickets, each named by its id (`ticket`, « LAR-3 »), by you or the steps you send:',

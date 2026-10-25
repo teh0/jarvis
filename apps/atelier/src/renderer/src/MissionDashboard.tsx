@@ -704,6 +704,10 @@ export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
   return first ? first.replace(/\s*\n\s*/g, ' ').trim() : m.goal
 }
 
+/** Each kind of line on the note: a decision, a lesson, something to come back to, something that waits on the person. */
+const NOTE_ICON: Record<NoteEntry['kind'], React.ComponentProps<typeof Og>['name']> = { decision: 'flag-green', learned: 'light-bulb', followup: 'clock-history', pending: 'hourglass' }
+const NOTE_LABEL = { decision: 'mission.noteDecision', learned: 'mission.noteLearned', followup: 'mission.noteFollowup', pending: 'mission.notePending' } as const
+
 export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JSX.Element {
   let entries: NoteEntry[] = []
   try {
@@ -713,7 +717,7 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   }
   // A mission from before the dates: its lines, undated.
   if (entries.length === 0)
-    for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned]] as const)
+    for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned], ['followup', m.followups ?? ''], ['pending', m.pending ?? '']] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
   const label = 'flex items-center gap-1.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]'
@@ -741,10 +745,10 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
       <ol className="flex flex-col">
         {sorted.map((e, i) => (
           <li key={`${e.kind}:${e.text}`} className="flex gap-2.5 border-b border-[var(--bureau-filet-pale)] py-2 last:border-b-0">
-            <Og name={e.kind === 'decision' ? 'flag-green' : 'light-bulb'} size={16} className="mt-[1px]" />
+            <Og name={NOTE_ICON[e.kind] ?? 'light-bulb'} size={16} className="mt-[1px]" />
             <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex items-center gap-2 text-[11.5px] text-[var(--bureau-encre-pale)]">
-              <b className="font-semibold text-[var(--bureau-encre-douce)]">{e.kind === 'decision' ? t('mission.noteDecision') : t('mission.noteLearned')}</b>
+              <b className="font-semibold text-[var(--bureau-encre-douce)]">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</b>
               {e.at && <time title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
             </span>
             <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>

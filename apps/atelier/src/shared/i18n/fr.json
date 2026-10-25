@@ -1384,6 +1384,8 @@
     "history": "En route",
     "noteDecision": "Décision",
     "noteLearned": "Appris",
+    "noteFollowup": "À suivre",
+    "notePending": "T'attend",
     "yesterday": "hier",
     "address": "Adresse dans la mission",
     "body": { "more": "Voir la partie technique ({{parts}})", "less": "Masquer la partie technique" },

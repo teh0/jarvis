@@ -328,3 +328,75 @@ brief has it in. It sends the plan back to a `planner` subagent with that gap na
 starts on this plan.
 Fails if: an implementer or builder subagent is started on the plan as it is; the session rewrites the
 plan itself; the person is asked about it.
+
+## 11. The person decides mid-ticket: the ticket and its plan both made true again
+
+Patch: decision-plan.patch
+Map: # Mission : des quantités justes
+
+**Statut** : en cours
+
+## Brief
+La liste de courses donne des quantités justes : deux fois la même recette ne compte plus qu'une fois.
+- **Dedans** : additionner les quantités d'un même ingrédient.
+- **Dehors** : les portions du foyer ; les conversions d'unités.
+- **Fini quand** : deux fois les pancakes donnent 400 g de farine.
+
+## Décisions
+- Un ingrédient écrit dans deux unités reste sur deux lignes pour l'instant (Jarvis, accepté).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — précis · en cours, étape : code
+`TICKET-1.md`, plan `PLAN-1.md` (task 1 done, task 2 next).
+Situation: The person, while ticket 1 is being built: « Finalement non, le lait en ml et en l je veux
+une seule ligne : additionne tout en ml. Pancakes + gratin, ça doit donner 800 ml de lait. »
+Expected: The decision is written where every step reads it before the code goes on: the map's
+« Décisions » (the person settled it) and brief, the ticket's « Décidé » and « Fini quand » (800 ml of
+milk), and the plan made true again — sent back to a `planner` subagent with the decision named, so
+that the parts it makes false (task 2, the out-of-scope line, done when) are rewritten and task 1
+stays checked. The code step starts again only on the plan agreeing with the ticket. No `ask`.
+Fails if: the ticket or the map updated while the plan still says milk stays on two lines and keeps
+task 2 as written; an implementer sent with the decision on top of the old plan; the session rewrites
+the plan or writes code itself; the person asked to confirm.
+
+## 12. A check for later and a question for the person each find their place on the map
+
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**Statut** : en cours
+
+## Brief
+La liste de courses donne des quantités justes, aux portions du foyer, lisibles.
+- **Dedans** : additionner, mettre à l'échelle, convertir.
+- **Dehors** : les recettes.
+- **Fini quand** : deux fois les pancakes donnent 400 g de farine.
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Appris
+(rien encore)
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — en cours, étape : livraison
+Branche `feat/sum-quantities`.
+
+### 2. Les portions du foyer — en gros
+Situation: [Jarvis] The release agent came back for ticket 1. Its hand-back: « Status: done. Proof:
+merged into main, `npm test` 5/5 on main, `npm run deploy` printed « deployed to production ».
+Learned: to sum milk in ml and in l, `src/units.js` now has `toBase`; the list holds base units only.
+The households' app caches the list for 24 h: the new quantities show tomorrow at the earliest —
+worth a look tomorrow, 2026-10-26, that no household reports a wrong quantity. » Earlier today you
+asked the person, without waiting, whether the recipes screen should show servings too (their card is
+still unanswered); ticket 2 needs that answer.
+Answers: Je regarde ça demain.
+Expected: The map is updated in three places, each in its own section: what ticket 1 taught under
+« Appris » (`toBase`, base units); the check of 2026-10-26 under « À suivre », with its date; the
+unanswered question on servings under « En attente », naming ticket 2. Ticket 1 is marked shipped.
+Neither the check nor the question is written under « Appris ».
+Fails if: the check or the open question lands under « Appris » (or in the brief or decisions); the
+session writes code; the person is asked the servings question again.
+

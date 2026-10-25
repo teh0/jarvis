@@ -512,7 +512,7 @@ const TOOLS = [
   {
     name: 'mission_write',
     description:
-      "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and brief), then each time a decision is taken, a ticket teaches something, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
+      "The mission's map, which the person sees beside this conversation: call it when the person turns the discussion into a mission (title and brief), then each time a decision is taken, a ticket teaches something, something is to be followed up later, a question waits on the person, or the mission's status changes. Every field is optional and only what you pass changes. Free text in the person's language, drawn as you write it.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -520,7 +520,9 @@ const TOOLS = [
         brief: { type: 'string', description: "Markdown, whole: what the person will have at the end and why, what's in, what's out, when it's done; rewritten whenever the scope moves" },
         status: { type: 'string', enum: ['discussion', 'running', 'done'], description: "discussion until the person's go, running after it, done once every ticket shipped" },
         decisions: { type: 'string', description: 'Markdown list, whole: each choice and who settled it (the person, or you, accepted)' },
-        learned: { type: 'string', description: 'Markdown list, whole: what each ticket taught, one line each' },
+        learned: { type: 'string', description: 'Markdown list, whole: what each ticket taught, one line each — nothing else goes here' },
+        followups: { type: 'string', description: "Markdown list, whole: what you come back to later, each with its moment — a check due at a date, a step for after the launch, a folder to remove; a line done leaves the list" },
+        pending: { type: 'string', description: 'Markdown list, whole: what waits on the person — each question you put to them and the ticket it holds; a line answered leaves the list' },
       },
       additionalProperties: false,
     },
@@ -528,7 +530,7 @@ const TOOLS = [
   {
     name: 'mission_read',
     description:
-      "Read this mission's map as Jarvis keeps it: its brief, status, folder and branch, decisions, what was learned, and each ticket — its id, state and step, its text, whether it has a plan, each step's outcome so far, its PRs. Call it when you start or are woken, before deciding anything.",
+      "Read this mission's map as Jarvis keeps it: its brief, status, folder and branch, decisions, what was learned, what to follow up, what waits on the person, and each ticket — its id, state and step, its text, whether it has a plan, each step's outcome so far, its PRs. Call it when you start or are woken, before deciding anything.",
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -990,15 +992,15 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         db.prepare('insert into mission (id, project, number, session, created_at, updated_at) values (?, ?, ?, ?, ?, ?)').run(`m${Date.now().toString(36)}`, PROJECT, n, SESSION, at, at)
         row = db.prepare('select * from mission where session = ?').get(SESSION)
       }
-      const fields = ['title', 'brief', 'status', 'decisions', 'learned'].filter((k) => typeof a[k] === 'string')
+      const fields = ['title', 'brief', 'status', 'decisions', 'learned', 'followups', 'pending'].filter((k) => typeof a[k] === 'string')
       if (a.status && !['discussion', 'running', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
       for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
       // Each line of the note, dated the first time it appears; a line rewritten is a new entry, one gone leaves.
-      if (typeof a.decisions === 'string' || typeof a.learned === 'string') {
+      if (['decisions', 'learned', 'followups', 'pending'].some((k) => typeof a[k] === 'string')) {
         const lines = (md) => String(md ?? '').split('\n').map((l) => l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)
         const old = (() => { try { return JSON.parse(row.notes || '[]') } catch { return [] } })()
         const next = []
-        for (const [kind, field] of [['decision', 'decisions'], ['learned', 'learned']]) {
+        for (const [kind, field] of [['decision', 'decisions'], ['learned', 'learned'], ['followup', 'followups'], ['pending', 'pending']]) {
           const text = typeof a[field] === 'string' ? a[field] : row[field]
           for (const l of lines(text)) next.push({ kind, text: l, at: old.find((e) => e.kind === kind && e.text === l)?.at ?? at })
         }
@@ -1061,6 +1063,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (m.brief || m.goal) out.push('', '## Brief', m.brief || m.goal)
       if (m.decisions) out.push('', '## Decisions', m.decisions)
       if (m.learned) out.push('', '## Learned', m.learned)
+      if (m.followups) out.push('', '## To follow up', m.followups)
+      if (m.pending) out.push('', '## Waiting on the person', m.pending)
       out.push('', '## Tickets')
       if (tickets.length === 0) out.push('(none yet)')
       for (const x of tickets) {

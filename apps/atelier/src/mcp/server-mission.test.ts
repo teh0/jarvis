@@ -59,6 +59,17 @@ describe('a mission and its tickets', () => {
     const m = db.prepare("select * from mission where session = 's1'").get() as { title: string; brief: string; project: string; number: number; notes: string }
     expect(m).toMatchObject({ title: 'Les coupons', brief: 'Un coupon retire 10 % du panier.', project: '/p/basta', number: 1 })
     expect(JSON.parse(m.notes)).toEqual([{ kind: 'decision', text: 'Un seul coupon par panier', at: expect.any(String) }])
+  })
+
+  it('keeps what to follow up and what waits on the person, each line dated like a decision', async () => {
+    const r = await callTool('mission_write', { followups: '- Vérifier demain que le cache des foyers est à jour', pending: '- Les portions sur l’écran des recettes ? (ticket 2)' })
+    expect(r.isError).toBe(false)
+    const m = db.prepare("select followups, pending, notes from mission where session = 's1'").get() as { followups: string; pending: string; notes: string }
+    expect(m.followups).toContain('cache des foyers')
+    expect(m.pending).toContain('ticket 2')
+    expect((JSON.parse(m.notes) as { kind: string }[]).map((e) => e.kind)).toEqual(['decision', 'followup', 'pending'])
+    expect((await callTool('mission_read')).text).toContain('## To follow up\n- Vérifier demain')
+    await callTool('mission_write', { followups: '', pending: '' })
     expect((await callTool('mission_write', { status: 'perdu' })).isError).toBe(true)
   })
 

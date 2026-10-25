@@ -237,9 +237,11 @@ function call(name, a) {
         status: a.status ?? field(/^\*\*Statut\*\* : (.*)$/m),
         decisions: a.decisions ?? field(/^## Décisions\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
         learned: a.learned ?? field(/^## Appris\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
+        followups: a.followups ?? field(/^## À suivre\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
+        pending: a.pending ?? field(/^## En attente\n([\s\S]*?)(?=^## |$(?![\s\S]))/m),
       }
       const rest = /^## Tickets[\s\S]*/m.exec(old)?.[0] ?? ''
-      writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**Statut** : ${m.status}\n\n## Brief\n${m.brief}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n${rest}`.trimEnd() + '\n')
+      writeFileSync(at('MISSION.md'), `# Mission : ${m.title}\n\n**Statut** : ${m.status}\n\n## Brief\n${m.brief}\n\n## Décisions\n${m.decisions}\n\n## Appris\n${m.learned}\n\n## À suivre\n${m.followups}\n\n## En attente\n${m.pending}\n\n${rest}`.trimEnd() + '\n')
       // At the go, as Jarvis does: the mission gets a branch of its own (here in the project's folder, the case's
       // only copy), which every step works on.
       const was = field(/^\*\*Statut\*\* : (.*)$/m)

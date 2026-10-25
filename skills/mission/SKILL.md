@@ -64,6 +64,12 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
    `mission_read` shows it; without Jarvis's tools, one line under the ticket. A third failure on the same step stops the
    ticket: what failed goes to the person, once.
 
+**The map has a place for each thing you'd otherwise keep in your head**, so a fresh session can take
+over: what a ticket taught, under « Appris »; what you come back to later (a check due at a date, a
+step for after the launch, a folder to remove), under « À suivre », each with its moment, struck once
+done; a question put to the person and not yet answered, under « En attente », with the ticket it
+holds, gone once answered. Nothing else under « Appris ».
+
 Done when the map has the ticket's current step.
 
 ## 3. Between two tickets
