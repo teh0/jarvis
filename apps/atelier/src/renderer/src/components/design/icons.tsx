@@ -33,12 +33,15 @@ import {
   Flash as CFlash,
   Folder as CFolder,
   FolderOpen as CFolderOpen,
+  Grid as CGrid,
   Idea as CIdea,
   Image as CImage,
   InProgress as CInProgress,
   Information as CInformation,
   Json as CJson,
+  Keyboard as CKeyboard,
   Launch as CLaunch,
+  Layers as CLayers,
   ListChecked as CListChecked,
   LogoFigma as CLogoFigma,
   LogoGithub as CLogoGithub,
@@ -59,8 +62,10 @@ import {
   PullRequest as CPullRequest,
   Renew as CRenew,
   Reset as CReset,
+  Return as CReturn,
   Rocket as CRocket,
   Scales as CScales,
+  Screen as CScreen,
   Search as CSearch,
   ServerProxy as CServerProxy,
   Settings as CSettings,
@@ -182,3 +187,8 @@ export const TriangleAlert = icon(CWarningAlt)
 export const TriangleAlertIcon = icon(CWarningAlt)
 export const X = icon(CClose)
 export const Zap = icon(CFlash)
+export const Grid = icon(CGrid)
+export const Keyboard = icon(CKeyboard)
+export const Layers = icon(CLayers)
+export const Return = icon(CReturn)
+export const Screen = icon(CScreen)

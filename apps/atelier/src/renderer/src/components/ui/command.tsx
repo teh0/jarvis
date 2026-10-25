@@ -2,6 +2,7 @@ import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
 import { SearchIcon } from "@/components/design/icons"
+import { MENU_ROW, MENU_SEPARATOR } from "@/components/bureau/menu"
 
 import {
   Dialog,
@@ -65,13 +66,13 @@ function CommandInput({
   return (
     <div
       data-slot="command-input-wrapper"
-      className="flex h-9 items-center gap-2 border-b border-[var(--bureau-filet)] px-3"
+      className="flex h-11 items-center gap-3 border-b border-[var(--bureau-filet)] px-4"
     >
-      <SearchIcon className="size-4 shrink-0 opacity-50" />
+      <SearchIcon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-9 w-full bg-transparent text-ui outline-hidden placeholder:text-[var(--bureau-encre-pale)] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-lecture text-[var(--bureau-encre-forte)] outline-hidden placeholder:text-[var(--bureau-encre-pale)] disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -88,7 +89,7 @@ function CommandList({
     <CommandPrimitive.List
       data-slot="command-list"
       className={cn(
-        "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",
+        "max-h-[300px] scroll-py-2 overflow-x-hidden overflow-y-auto",
         className
       )}
       {...props}
@@ -102,7 +103,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className="py-6 text-center text-note text-[var(--bureau-encre-douce)]"
+      className="py-8 text-center text-ui text-[var(--bureau-encre-douce)]"
       {...props}
     />
   )
@@ -116,7 +117,8 @@ function CommandGroup({
     <CommandPrimitive.Group
       data-slot="command-group"
       className={cn(
-        "overflow-hidden p-1 text-[var(--bureau-encre)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-center [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-note [&_[cmdk-group-heading]]:text-[var(--bureau-encre-pale)]",
+        // The group's heading as a menu's label (menu.tsx, MENU_LABEL), written out: Tailwind only sees literal classes.
+        "overflow-hidden text-[var(--bureau-encre)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-[var(--bureau-encre-pale)]",
         className
       )}
       {...props}
@@ -131,7 +133,7 @@ function CommandSeparator({
   return (
     <CommandPrimitive.Separator
       data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-[var(--bureau-filet)]", className)}
+      className={cn(MENU_SEPARATOR, className)}
       {...props}
     />
   )
@@ -145,7 +147,8 @@ function CommandItem({
     <CommandPrimitive.Item
       data-slot="command-item"
       className={cn(
-        "relative flex h-7 cursor-default items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-ui outline-hidden select-none transition-colors duration-120 data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[image:var(--bureau-liste-choisie)] data-[selected=true]:text-[var(--bureau-encre-forte)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground",
+        MENU_ROW,
+        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[image:var(--bureau-liste-choisie)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-encre)]",
         className
       )}
       {...props}
@@ -161,7 +164,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-note tracking-widest text-muted-foreground",
+        "ml-auto pl-4 font-mono text-note text-[var(--bureau-encre-pale)]",
         className
       )}
       {...props}

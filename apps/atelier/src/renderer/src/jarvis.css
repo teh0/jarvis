@@ -25,14 +25,20 @@
      logo's mark and its small squares alone stay at 90° (the rule at the bottom). ── */
   --bureau-r-fenetre: 6px;
   --bureau-r-controle: 4px;
-  --bureau-r-menu: 6px;
+  /* What floats and what lives in it (Theo, 2026-10-26: « rien de soigné… peu d'espace »): a menu, a popover, the ⌘K,
+     a toast at 8 px with 8 px of air inside; an entry of a menu at 6 px so it nests in the panel's corner; a tab of
+     the bar, lifted, at 6 px; a project's square on the desktop at 10 px; the selection round a square at 8 px. */
+  --bureau-r-menu: 8px;
+  --bureau-r-entree: 6px;
   --bureau-r-item: 4px;
   --bureau-r-carte: 6px;
-  --bureau-r-popup: 6px;
+  --bureau-r-popup: 8px;
   --bureau-r-onglet: 4px 4px 0 0;
-  --bureau-r-icone: 6px;
+  --bureau-r-icone: 10px;
   --bureau-r-icone-projet: 4px;
-  --bureau-r-demarrer: 4px;
+  --bureau-r-demarrer: 6px;
+  --bureau-r-tache: 6px;
+  --bureau-r-selection: 8px;
 
   /* ── The scene and its steps: the ground a grey-black, never pure black; what is read a step darker ── */
   --bureau-scene: oklch(0.185 0.004 260);
@@ -55,9 +61,11 @@
 
   /* ── Ink: white for what matters, grey for the rest ── */
   --bureau-encre: oklch(0.9 0 0);
-  --bureau-encre-douce: oklch(0.68 0.005 260);
-  --bureau-encre-pale: oklch(0.52 0.005 260);
-  --bureau-encre-lecture: oklch(0.87 0 0);
+  /* Raised on 2026-10-26 (Theo: « peu de contraste ») : the soft ink at 0.72 so a second line reads, the pale at 0.56
+     so a hint is still a hint, the reading ink at 0.9 (Lc ≈ 85, under the 90 where white blooms). */
+  --bureau-encre-douce: oklch(0.72 0.005 260);
+  --bureau-encre-pale: oklch(0.56 0.005 260);
+  --bureau-encre-lecture: oklch(0.9 0 0);
   --bureau-encre-forte: oklch(0.97 0 0);
   --bureau-encre-bandeau: oklch(0.97 0 0);
   --bureau-encre-xp: oklch(0.9 0 0);
@@ -102,8 +110,8 @@
   --bureau-ombre-fenetre-inactive: 0 0 #0000;
   --bureau-ombre-fenetre-levee: 0 24px 64px rgb(0 0 0 / 0.55);
   --bureau-ombre-dialogue: 0 24px 64px rgb(0 0 0 / 0.55), 0 4px 12px rgb(0 0 0 / 0.3);
-  --bureau-ombre-menu: 0 12px 32px rgb(0 0 0 / 0.45);
-  --bureau-ombre-toast: 0 16px 40px rgb(0 0 0 / 0.45);
+  --bureau-ombre-menu: 0 8px 24px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3);
+  --bureau-ombre-toast: 0 12px 32px rgb(0 0 0 / 0.42), 0 1px 3px rgb(0 0 0 / 0.3);
   --bureau-ombre-carte: 0 0 #0000;
   --bureau-ombre-flottant: 0 10px 28px rgb(0 0 0 / 0.45);
   --bureau-ombre-image: 0 0 #0000;
@@ -195,6 +203,10 @@
   --bureau-apercu: var(--bureau-fenetre);
   --bureau-carre-bord: rgb(255 255 255 / 0.1);
   --bureau-aimant: rgb(68 147 248 / 0.12);
+  /* A key cap (`.bureau-touche`): the shortcut at the end of a menu line, the desks' pager — a well a step darker than
+     the panel, a 1 px rule, mono grey. */
+  --bureau-touche: var(--bureau-creux);
+  --bureau-touche-bord: var(--bureau-filet);
 
   /* ── The desktop: the scene, and the logo's square as a faint grid on it; over it, the aurora
      (components/bureau/sceneBackground.tsx) — three glows in the scene's hues, a step lighter than the ground, and the
@@ -208,7 +220,7 @@
   --bureau-aurore-c: oklch(0.235 0.03 230);
   --bureau-case-lueur: #ffffff;
   --bureau-fond-ecran: var(--bureau-grille-calque), var(--bureau-scene);
-  --bureau-icone-selection: rgb(255 255 255 / 0.06);
+  --bureau-icone-selection: rgb(255 255 255 / 0.08);
   --bureau-icone-selection-bord: transparent;
   --bureau-progres: rgb(255 255 255 / 0.1);
   --bureau-progres-ombre: 0 0 #0000;
@@ -226,7 +238,7 @@
   --bureau-tache-active-ombre: 0 0 #0000;
   --bureau-tache-active-bord: var(--bureau-bord);
   --bureau-onglet-filet: rgb(255 255 255 / 0.08);
-  --bureau-tache-encre: oklch(0.68 0.005 260);
+  --bureau-tache-encre: oklch(0.72 0.005 260);
   --bureau-tache-encre-active: oklch(0.97 0 0);
   --bureau-zone: linear-gradient(transparent, transparent);
   --bureau-zone-ombre: 0 0 #0000;
@@ -260,7 +272,9 @@
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-encre-forte); }
 /* A project's picture fills its square to the rule: the square's radius, less the rule. The logo's own square (the
    bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
-[data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--bureau-r-icone) - 1px); }
+[data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--carre-r, var(--bureau-r-icone)) - 1px); }
+/* The desktop's icons select on a lifted surface, a solid 8 px corner (XP keeps its dashed frame). */
+[data-os='jarvis'] .bureau-icone { border-style: solid; }
 /* The grid over the aurora (components/bureau/sceneBackground.tsx): the same lines as the still wallpaper, a static
    layer between the glows and the squares that breathe. */
 [data-os='jarvis'] .bureau-scene-grille { background: var(--bureau-grille-calque); }
@@ -278,3 +292,5 @@
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:hover, [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:focus-visible { background: var(--bureau-survol); color: var(--bureau-encre); }
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--bureau-danger) 32%, transparent); }
 [data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-encre-pale); }
+/* The tab that is up reads its name at 500; a project's « + » in the Jarvis menu waits under the pointer. */
+[data-os='jarvis'] .bureau-tache[data-on] { font-weight: 500; }

@@ -2,6 +2,7 @@ import * as React from "react"
 import { cn } from "cn"
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "@/components/design/icons"
 import { Select as SelectPrimitive } from "radix-ui"
+import { MENU_ENTER, MENU_LABEL, MENU_PANEL, MENU_ROW, MENU_ROW_LIT, MENU_SEPARATOR } from "@/components/bureau/menu"
 
 function Select({
   ...props
@@ -59,7 +60,9 @@ function SelectContent({
       <SelectPrimitive.Content
         data-slot="select-content"
         className={cn(
-          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[8rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto bureau-tokens light rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-menu)] font-[family-name:var(--bureau-ui)] data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "relative z-50 max-h-(--radix-select-content-available-height) min-w-[10rem] origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto p-0",
+          MENU_PANEL,
+          MENU_ENTER,
           position === "popper" &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className
@@ -71,7 +74,7 @@ function SelectContent({
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(
-            "p-1",
+            "p-2",
             position === "popper" &&
               "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)] scroll-my-1"
           )}
@@ -91,7 +94,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn("flex h-7 items-center px-2 font-mono text-note text-[var(--bureau-encre-douce)]", className)}
+      className={cn(MENU_LABEL, className)}
       {...props}
     />
   )
@@ -106,14 +109,16 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex h-7 w-full cursor-default items-center gap-2 rounded-[var(--bureau-r-item)] pr-8 pl-2 text-ui outline-hidden select-none transition-colors duration-120 focus:bg-[var(--bureau-survol)] focus:text-[var(--bureau-encre-forte)] data-[disabled]:pointer-events-none data-[disabled]:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted-foreground *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        MENU_ROW,
+        MENU_ROW_LIT,
+        "h-8 w-full pr-9 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}
     >
       <span
         data-slot="select-item-indicator"
-        className="absolute right-2 flex size-3.5 items-center justify-center"
+        className="absolute right-2.5 flex size-4 items-center justify-center text-[var(--bureau-encre-douce)]"
       >
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="size-4" />
@@ -131,7 +136,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-[var(--bureau-filet)]", className)}
+      className={cn("pointer-events-none", MENU_SEPARATOR, className)}
       {...props}
     />
   )

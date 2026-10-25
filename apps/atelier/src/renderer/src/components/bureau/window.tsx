@@ -51,18 +51,16 @@ export const LOGO: [number, number][] = [
   [2, 2],
 ]
 
-/** Jarvis's mark at title-bar size: the glider's five cells on the logo's square, in the skin's colour. */
-export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {
+/**
+ * Jarvis's mark: the glider's five cells on the logo's 3 × 3 grid, in the skin's colour, at any size — 14 px in a title
+ * bar, 16 px at the head of a menu, 18 px on the bar's « Jarvis ». The gap between two cells grows with it.
+ */
+export function TitleMark({ light = false, size = 14, className }: { light?: boolean; size?: number; className?: string }): React.JSX.Element {
+  const gap = size >= 16 ? 2 : 1
   return (
-    <span className="grid shrink-0 grid-cols-3 gap-px" aria-hidden>
+    <span className={cn('grid shrink-0 grid-cols-3 grid-rows-3', className)} style={{ width: size, height: size, gap }} aria-hidden>
       {Array.from({ length: 9 }, (_, i) => (
-        <i
-          key={i}
-          className={cn(
-            'size-1',
-            LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-[var(--bureau-logo-clair)]' : 'bg-[image:var(--bureau-logo)]') : 'bg-transparent',
-          )}
-        />
+        <i key={i} className={LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-[var(--bureau-logo-clair)]' : 'bg-[image:var(--bureau-logo)]') : 'bg-transparent'} />
       ))}
     </span>
   )
@@ -168,7 +166,7 @@ export function DesktopWindow({
             <WindowButton role="close" label={t('bureau.close')} title={`${t('bureau.close')} (⌘W)`} onClick={onClose} />
         </TitleBar>
         </ContextMenuTrigger>
-        {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}
+        {menu && <ContextMenuContent className="w-60">{menu}</ContextMenuContent>}
         </ContextMenu>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
         {/* The keyboard's rule: a new element per press, so the fade starts again. */}

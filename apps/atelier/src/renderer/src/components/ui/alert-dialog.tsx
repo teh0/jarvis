@@ -58,7 +58,7 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          "group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-3 bureau-tokens light bureau-dialogue p-4 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-[440px]",
+          "group/alert-dialog-content fixed top-[50%] left-[50%] z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 bureau-tokens light bureau-dialogue p-5 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 data-[size=sm]:max-w-xs data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[size=default]:sm:max-w-[440px]",
           className
         )}
         {...props}
@@ -75,7 +75,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "-mx-4 -mt-4 flex flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 py-2.5 text-left",
+        "-mx-5 -mt-5 flex flex-col gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-5 py-4 text-left",
         className
       )}
       {...props}
@@ -107,7 +107,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "text-ui font-medium text-[var(--texte-fort)]",
+        "text-page font-semibold text-[var(--texte-fort)]",
         className
       )}
       {...props}
@@ -122,7 +122,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn("text-note text-[var(--bureau-encre-douce)]", className)}
+      className={cn("text-ui text-[var(--bureau-encre-douce)]", className)}
       {...props}
     />
   )
@@ -136,7 +136,7 @@ function AlertDialogMedia({
     <div
       data-slot="alert-dialog-media"
       className={cn(
-        "mb-2 inline-flex size-16 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
+        "mb-2 inline-flex size-16 items-center justify-center rounded-[var(--bureau-r-carte)] bg-[var(--bureau-creux)] sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-8",
         className
       )}
       {...props}
@@ -147,7 +147,7 @@ function AlertDialogMedia({
 function AlertDialogAction({
   className,
   variant = "default",
-  size = "xs",
+  size = "sm",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -155,7 +155,7 @@ function AlertDialogAction({
     <Button variant={variant} size={size} asChild>
       <AlertDialogPrimitive.Action
         data-slot="alert-dialog-action"
-        className={cn("h-7 px-3", className)}
+        className={cn("px-3.5", className)}
         {...props}
       />
     </Button>
@@ -165,7 +165,7 @@ function AlertDialogAction({
 function AlertDialogCancel({
   className,
   variant = "ghost",
-  size = "xs",
+  size = "sm",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -173,7 +173,7 @@ function AlertDialogCancel({
     <Button variant={variant} size={size} asChild>
       <AlertDialogPrimitive.Cancel
         data-slot="alert-dialog-cancel"
-        className={cn("h-7 px-2.5", className)}
+        className={cn("px-3", className)}
         {...props}
       />
     </Button>

@@ -83,7 +83,7 @@ function DialogContent({
               </DialogPrimitive.Close>
             )}
           </TitleBar>
-          <div className={cn("grid gap-4 p-4", bodyClassName)}>{children}</div>
+          <div className={cn("grid gap-4 p-5", bodyClassName)}>{children}</div>
         </DialogPrimitive.Content>
       </DialogPortal>
     )
@@ -93,7 +93,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-4 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-5 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
         {...props}
@@ -101,7 +101,7 @@ function DialogContent({
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close asChild>
-            <WindowButton role="close" label="Fermer" title="Fermer  (Esc)" className="bureau-feux absolute top-1.5 right-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
+            <WindowButton role="close" label="Fermer" title="Fermer  (Esc)" className="bureau-feux absolute top-3 right-3 outline-none focus-visible:ring-2 focus-visible:ring-ring/50" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -113,7 +113,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("-mx-4 -mt-4 flex flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 py-2.5 text-left", className)}
+      className={cn("-mx-5 -mt-5 flex flex-col gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-5 py-4 pr-12 text-left", className)}
       {...props}
     />
   )
@@ -131,7 +131,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-row items-center justify-end gap-2",
+        "flex flex-row items-center justify-end gap-2 pt-1",
         className
       )}
       {...props}
@@ -139,7 +139,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="ghost" size="xs" className="h-7 px-2.5">Annuler</Button>
+          <Button variant="ghost" size="sm">Annuler</Button>
         </DialogPrimitive.Close>
       )}
     </div>
@@ -153,7 +153,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-ui font-medium text-[var(--texte-fort)]", className)}
+      className={cn("text-page font-semibold text-[var(--texte-fort)]", className)}
       {...props}
     />
   )
@@ -166,7 +166,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-note text-[var(--bureau-encre-douce)]", className)}
+      className={cn("text-ui text-[var(--bureau-encre-douce)]", className)}
       {...props}
     />
   )

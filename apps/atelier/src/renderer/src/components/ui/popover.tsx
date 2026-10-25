@@ -1,6 +1,7 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Popover as PopoverPrimitive } from "radix-ui"
+import { MENU_ENTER, MENU_PANEL } from "@/components/bureau/menu"
 
 function Popover({
   ...props
@@ -27,7 +28,10 @@ function PopoverContent({
         align={align}
         sideOffset={sideOffset}
         className={cn(
-          "z-50 w-72 origin-(--radix-popover-content-transform-origin) bureau-tokens light rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-menu)] font-[family-name:var(--bureau-ui)] p-3 outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
+          "z-50 w-72 origin-(--radix-popover-content-transform-origin) outline-hidden",
+          MENU_PANEL,
+          MENU_ENTER,
+          "p-3",
           className
         )}
         {...props}
@@ -56,7 +60,7 @@ function PopoverTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
     <div
       data-slot="popover-title"
-      className={cn("font-medium", className)}
+      className={cn("text-ui font-medium text-[var(--bureau-encre-forte)]", className)}
       {...props}
     />
   )
@@ -69,7 +73,7 @@ function PopoverDescription({
   return (
     <p
       data-slot="popover-description"
-      className={cn("text-muted-foreground", className)}
+      className={cn("text-note text-[var(--bureau-encre-douce)]", className)}
       {...props}
     />
   )

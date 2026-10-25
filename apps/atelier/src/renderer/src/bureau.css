@@ -29,6 +29,7 @@
   --bureau-r-fenetre: 8px 8px 6px 6px;   /* a window, a dialog */
   --bureau-r-controle: 3px;              /* buttons, fields, tool buttons, small boxes */
   --bureau-r-menu: 3px;                  /* menus, popovers */
+  --bureau-r-entree: 2px;                /* an entry of a menu, a row of the ⌘K */
   --bureau-r-item: 2px;                  /* a menu item, a check box, a small chip */
   --bureau-r-carte: 4px;                 /* cards, board columns, chat cards */
   --bureau-r-popup: 6px;                 /* a toast, a taskbar preview */
@@ -36,6 +37,8 @@
   --bureau-r-icone: 10px;                /* a project's own picture on the desktop */
   --bureau-r-icone-projet: 18%;          /* a project's picture or letter */
   --bureau-r-demarrer: 0 12px 12px 0;    /* the start button */
+  --bureau-r-tache: 3px;                 /* a window's button in the bar */
+  --bureau-r-selection: 3px;             /* the selection round a desktop icon */
 
   /* ── Ink ── */
   --bureau-encre: #1b2b3a;               /* text */
@@ -200,6 +203,8 @@
   --bureau-fond-uni: #3a6ea5;            /* « Bleu uni », and under an image of one's own */
   --bureau-icone-selection: rgb(49 106 197 / 0.55);
   --bureau-icone-selection-bord: rgb(255 255 255 / 0.7);
+  --bureau-touche: rgb(255 255 255 / 0.6);                   /* a key cap: a shortcut, a desk's number */
+  --bureau-touche-bord: var(--bureau-bord);
   --bureau-progres: rgb(0 0 0 / 0.35);
   --bureau-progres-ombre: inset 0 1px 1px rgb(0 0 0 / 0.4);
 
@@ -450,18 +455,26 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
 .bureau-haut { background: var(--bureau-haut); border-bottom: 1px solid var(--bureau-haut-bord); box-shadow: var(--bureau-haut-ombre); }
 
 /* ── The desktop's icons ── */
-.bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-controle); }
+.bureau-icone { color: var(--bureau-sur-fond); text-shadow: var(--bureau-ombre-texte-icone); border: 1px dashed transparent; border-radius: var(--bureau-r-selection); }
 .bureau-icone:focus-visible, .bureau-icone[data-selected] { outline: none; border-color: var(--bureau-icone-selection-bord); background: var(--bureau-icone-selection); }
 /* The square (langage.md, « Jarvis OS »: the logo's square is the motif): a project on the desktop, in a toast, in the
    menu; the trash. A 1 px rule, the window's surface, its initial or its picture inside; what waits on you counts
    itself once, in amber, on its corner. */
-.bureau-carre { border: 1px solid var(--bureau-carre-bord); border-radius: var(--bureau-r-icone); background: var(--bureau-fenetre); color: var(--bureau-encre); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
+/* `--carre-r`, set by the square from its size (projectSquare.tsx): a small square takes a small corner. */
+.bureau-carre { border: 1px solid var(--bureau-carre-bord); border-radius: var(--carre-r, var(--bureau-r-icone)); background: var(--bureau-fenetre); color: var(--bureau-encre); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
 /* Under the pointer, the desktop's square lifts a pixel and its rule brightens, nothing more. */
 .bureau-icone { transition: background-color 120ms ease; }
 .bureau-icone:hover .bureau-carre { transform: translateY(-1px); border-color: var(--bureau-bord-survol); }
 /* The toast (components/bureau/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in, in 120 ms. */
 .bureau-toast { background: var(--bureau-fenetre); border: 1px solid var(--bureau-carre-bord); border-radius: var(--bureau-r-popup); box-shadow: var(--bureau-ombre-toast); }
-[data-sonner-toaster] [data-sonner-toast] { transition-duration: 120ms; }
+/* Its rail: 2 px on the left in the hue of what it tells — amber, it waits on you; green, done; none, a plain word. */
+.bureau-toast[data-ton]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: var(--etat-neutre); pointer-events: none; }
+.bureau-toast[data-ton='attention']::before { background: var(--bureau-attention); }
+.bureau-toast[data-ton='succes']::before { background: var(--bureau-succes); }
+[data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
+/* A key cap (`Shortcut`, the desks' pager): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. */
+.bureau-touche { display: inline-flex; height: 20px; min-width: 20px; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--bureau-touche-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-touche); font-family: var(--bureau-mono); font-size: var(--text-micro); line-height: 1; color: var(--bureau-encre-douce); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bureau-touche[data-on] { color: var(--bureau-encre-forte); border-color: var(--bureau-filet-fort); background: var(--bureau-highlight); }
 .bureau-pastille { border-radius: var(--bureau-r-item); background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */
@@ -474,7 +487,7 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
   box-shadow: var(--bureau-demarrer-ombre);
 }
 .bureau-demarrer:hover { filter: brightness(1.08); }
-.bureau-tache { position: relative; border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-tache-encre); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.bureau-tache { position: relative; border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-tache); color: var(--bureau-tache-encre); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
 .bureau-tache[data-on] { color: var(--bureau-tache-encre-active); border-color: var(--bureau-tache-active-bord); background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
 /* The tabs side by side (Desktop.tsx): the strip is the bar's own, no rule under it (that one is a window's tab strip,
    `.bureau-onglets` above); a thin rule between two, none beside the one that is up, which has its own. */
