@@ -534,7 +534,7 @@ export default function Desktop({
 
   return (
     <div
-      className="bureau light absolute inset-0 z-40 overflow-hidden select-none"
+      className="bureau absolute inset-0 z-40 overflow-hidden select-none"
       data-wall={wall === 'image' && !wallImage ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
@@ -1134,7 +1134,7 @@ function AiGauge(): React.JSX.Element | null {
           <span className="tabular-nums">{t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="light w-72 rounded-md border-[var(--bureau-bord-bleu)] p-0 font-[family-name:var(--bureau-ui)]">
+      <PopoverContent side="top" align="end" className="w-72 rounded-md border-[var(--bureau-bord-bleu)] p-0 font-[family-name:var(--bureau-ui)]">
         <div className="rounded-t-md bg-[image:var(--bureau-tete-bleue)] px-3 py-1.5 text-[12px] font-semibold text-[var(--bureau-sur-couleur)]">{t('bureau.aiTitle')}</div>
         <div className="grid gap-2.5 p-3">
           {plan.map((w) => (
@@ -1188,7 +1188,7 @@ function Clock(): React.JSX.Element {
 /** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
 export function MsnToast({ title, line, m, picture, onOpen, onClose }: { title: string; line: string; m?: HomeMission; /** another picture than a mission's: the trash */ picture?: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[var(--bureau-r-popup)] border border-[var(--bureau-bord-bleu)] bg-[var(--bureau-fenetre)] font-[family-name:var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-toast)]">
+    <div className="bureau-tokens w-[290px] overflow-hidden rounded-[var(--bureau-r-popup)] border border-[var(--bureau-bord-bleu)] bg-[var(--bureau-fenetre)] font-[family-name:var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-toast)]">
       <div className="flex h-5 items-center gap-1.5 bg-[image:var(--bureau-tete-bleue)] px-2 text-[11px] text-[var(--bureau-sur-couleur)]">
         <TitleMark light />
         Jarvis

@@ -7,7 +7,9 @@
  * under what floats (the bar, the start menu, the centre, the menus), hairlines of light instead of borders, soft deep
  * shadows, flat fills, square corners everywhere (the logo's squares), Geist and Geist Mono, one blue for what is
  * active and the amber for what waits. Set by `data-os='jarvis'` on <html> (components/theme.tsx): the tokens built on
- * other tokens are redefined here whole, since they resolve where they are declared.
+ * other tokens are redefined here whole, since they resolve where they are declared. Since 2026-10-25 evening the
+ * skin is ONE system with the app's own (index.css, dark values): the fonts, the surfaces, the inks, the state tones,
+ * the hairline and the focus are index.css's tokens — the desktop pieces and the shadcn components read the same.
  *
  * Gradient tokens stay gradients (`linear-gradient(x, x)` for a flat fill): components paint them as images. A shadow
  * that is « none » is written `0 0 #0000`, because some rules list it with another shadow.
@@ -17,8 +19,8 @@
 
 [data-os='jarvis'] {
   /* ── Fonts ── */
-  --bureau-ui: 'Geist Variable', 'SF Pro Text', system-ui, sans-serif;
-  --bureau-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --bureau-ui: var(--font-sans);
+  --bureau-mono: var(--font-mono);
   --bureau-manuscrit: var(--bureau-ui);
   --bureau-schema: dark;
 
@@ -40,31 +42,31 @@
   --bureau-r-demarrer: 0;
 
   /* ── Ink ── */
-  --bureau-encre: oklch(0.95 0 0);
-  --bureau-encre-douce: oklch(0.7 0.005 260);
-  --bureau-encre-pale: oklch(0.56 0.005 260);
-  --bureau-encre-lecture: oklch(0.87 0 0);
-  --bureau-encre-forte: oklch(0.98 0 0);
-  --bureau-encre-bandeau: oklch(0.92 0 0);
+  --bureau-encre: var(--foreground);
+  --bureau-encre-douce: var(--secondary-foreground);
+  --bureau-encre-pale: var(--muted-foreground);
+  --bureau-encre-lecture: var(--texte-lecture);
+  --bureau-encre-forte: var(--texte-fort);
+  --bureau-encre-bandeau: var(--foreground);
   --bureau-encre-section: oklch(0.8 0.01 260);
-  --bureau-encre-xp: oklch(0.95 0 0);
-  --bureau-encre-volet: oklch(0.9 0 0);
+  --bureau-encre-xp: var(--foreground);
+  --bureau-encre-volet: var(--foreground);
   --bureau-encre-volet-survol: #79b8ff;
   --bureau-encre-volet-douce: oklch(0.66 0.005 260);
   --bureau-encre-vous: #9cc6ff;
-  --bureau-encre-bouton: oklch(0.92 0 0);
+  --bureau-encre-bouton: var(--foreground);
   --bureau-encre-haut: oklch(0.82 0 0);
   --bureau-encre-triangle: oklch(0.6 0.005 260);
-  --bureau-lien: #6cb0ff;
+  --bureau-lien: var(--etat-actif-texte);
   --bureau-sur-couleur: #ffffff;
   --bureau-sur-fond: oklch(0.9 0 0);
 
   /* ── States: blue at work, amber waits, green available, red danger, grey done ── */
-  --bureau-disponible: #3fb950;
-  --bureau-actif: #4493f8;
-  --bureau-attention: #f0a83a;
-  --bureau-danger: #f85149;
-  --bureau-termine: oklch(0.56 0.005 260);
+  --bureau-disponible: var(--etat-succes);
+  --bureau-actif: var(--etat-actif);
+  --bureau-attention: var(--etat-attention);
+  --bureau-danger: var(--etat-danger);
+  --bureau-termine: var(--etat-neutre);
   --bureau-succes: #3fb950;
   --bureau-succes-texte: #56d364;
   --bureau-coche: #3fb950;
@@ -79,9 +81,9 @@
   --bureau-diff-retrait-texte: #ff7b72;
 
   /* ── Surfaces: what is read stays opaque, a little darker than the scene ── */
-  --bureau-fenetre: oklch(0.155 0.004 260);
-  --bureau-cadre: oklch(0.13 0.004 260);
-  --bureau-panneau: oklch(0.18 0.004 260);
+  --bureau-fenetre: var(--surface-travail);
+  --bureau-cadre: var(--surface-cadre);
+  --bureau-panneau: var(--surface-panneau);
   --bureau-panneau-clair: oklch(0.17 0.004 260);
   --bureau-panneau-bleu: oklch(0.185 0.012 255);
   --bureau-panneau-gris: oklch(0.165 0.004 260);
@@ -89,7 +91,7 @@
   --bureau-plan-courant: oklch(0.2 0.025 255);
   --bureau-creux: oklch(0.13 0.004 260);
   --bureau-secondaire: oklch(0.23 0.005 260);
-  --bureau-primaire: #2f81f7;
+  --bureau-primaire: var(--etat-actif);
   --bureau-gris: oklch(0.17 0.004 260);
   --bureau-gris-chaud: oklch(0.2 0.004 260);
   --bureau-ombrage: oklch(0.2 0.005 260);
@@ -99,13 +101,13 @@
   --bureau-voile: rgb(0 0 0 / 0.5);
   --bureau-voile-fort: rgb(0 0 0 / 0.66);
   --bureau-visionneuse: #000000;
-  --bureau-trait: oklch(0.56 0.005 260);
-  --bureau-verre: oklch(0.155 0.004 260 / 0.94);
+  --bureau-trait: var(--trait);
+  --bureau-verre: color-mix(in oklab, var(--surface-travail) 94%, transparent);
   --bureau-flou: blur(24px) saturate(150%);
 
   /* ── Borders: hairlines of light ── */
   --bureau-fenetre-bord: rgb(255 255 255 / 0.14);
-  --bureau-filet: rgb(255 255 255 / 0.08);
+  --bureau-filet: var(--border);
   --bureau-filet-doux: rgb(255 255 255 / 0.07);
   --bureau-filet-pale: rgb(255 255 255 / 0.05);
   --bureau-filet-message: rgb(255 255 255 / 0.07);
@@ -122,7 +124,7 @@
   --bureau-bord-gris-fonce: rgb(255 255 255 / 0.13);
   --bureau-ligne-grise: rgb(255 255 255 / 0.06);
   --bureau-grave: rgb(255 255 255 / 0.09);
-  --bureau-focus: #4493f8;
+  --bureau-focus: var(--ring);
   --bureau-halo-focus: 0 0 0 3px rgb(68 147 248 / 0.22);
   --bureau-halo-trouve: 0 0 0 3px rgb(68 147 248 / 0.35);
   --bureau-liseret: transparent;

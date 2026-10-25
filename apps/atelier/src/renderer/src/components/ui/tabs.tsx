@@ -5,9 +5,9 @@ import { cn } from "cn"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
 /**
- * shadcn's tabs in the bureau's look (langage.md, « Le bureau »): raised tabs of the time, the selected one joined to
- * its page — the arrows move between them (Radix). For a page's sections (a project's page); the tabs of documents
- * and sessions stay the dock's (close, split, right click).
+ * shadcn's tabs, in Jarvis's look: a line of words over a hairline, the current one in ink and
+ * underlined, the others grey — the arrows move between them (Radix). For a page's sections (a
+ * project's page); the tabs of documents and sessions stay the dock's (close, split, right click).
  */
 function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
   return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col", className)} {...props} />
@@ -17,7 +17,7 @@ function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimi
   return (
     <TabsPrimitive.List
       data-slot="tabs-list"
-      className={cn("bureau-onglets flex h-8 items-end gap-0.5 overflow-x-auto px-2", className)}
+      className={cn("flex h-9 items-stretch gap-0.5 overflow-x-auto border-b", className)}
       {...props}
     />
   )
@@ -27,10 +27,15 @@ function TabsTrigger({ className, children, ...props }: React.ComponentProps<typ
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
-      className={cn("bureau-onglet flex h-7 shrink-0 items-center px-3 text-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]/50", className)}
+      className={cn(
+        "group/tab -mb-px flex items-center border-b-2 border-transparent outline-none data-[state=active]:border-foreground",
+        className
+      )}
       {...props}
     >
-      <span className="flex items-center gap-1.5">{children}</span>
+      <span className="flex h-7 items-center gap-1.5 rounded-none px-2 text-ui text-muted-foreground group-hover/tab:bg-accent group-focus-visible/tab:ring-2 group-focus-visible/tab:ring-ring/50 group-data-[state=active]/tab:font-medium group-data-[state=active]/tab:text-foreground">
+        {children}
+      </span>
     </TabsPrimitive.Trigger>
   )
 }

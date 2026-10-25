@@ -55,19 +55,19 @@ export function MissionBand({
   const statut = missionStatut(m, asking)
   const kept = m.tickets.filter((x) => x.status !== 'dropped')
   return (
-    <div className="bureau-bandeau grid shrink-0 grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-3 px-3 py-2">
-      <MissionIcon project={project} name={projectName} statut={statut} size={44} />
+    <div className="grid shrink-0 grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b px-4 py-2.5">
+      <MissionIcon project={project} name={projectName} statut={statut} size={36} />
       <span className="min-w-0">
-        <span className="flex min-w-0 items-baseline gap-1.5">
-          <b className="truncate text-[14px] font-semibold">{m.title || t('mission.untitled')}</b>
-          <span className="shrink-0 text-[12px] text-[var(--bureau-encre-pale)]">({t(`messenger.statut.${statut}`)})</span>
+        <span className="flex min-w-0 items-baseline gap-2">
+          <b className="truncate text-page font-semibold">{m.title || t('mission.untitled')}</b>
+          <span className="shrink-0 text-note text-muted-foreground">{t(`messenger.statut.${statut}`)}</span>
         </span>
-        <span className={cn('block truncate text-[12px] italic', statut === 'attention' ? 'text-[var(--bureau-attention)]' : 'text-[var(--bureau-encre-douce)]')}>
+        <span className={cn('block truncate text-note', statut === 'attention' ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
           {personalMessage(m, statut, projectName)}
         </span>
       </span>
       <span className="flex items-center gap-3">
-        <span className="hidden flex-col items-end text-[11px] leading-tight text-[var(--bureau-encre-douce)] @[560px]:flex">
+        <span className="hidden flex-col items-end text-note leading-tight text-muted-foreground @[560px]:flex">
           <span>{t('bureau.shipped', { shipped: kept.filter((x) => x.status === 'shipped').length, total: kept.length })}</span>
         </span>
         {onStopAll && <StopAll onStop={onStopAll} />}
@@ -84,22 +84,23 @@ function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="xs" className="h-7" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
         <Og name="control-stop-square" size={14} />
         {t('mission.stopAll.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent bar={t('mission.stopAll.bar')} barIcon={<Og name="control-stop-square" size={16} />} className="w-[400px]" bodyClassName="gap-3 p-4">
           <div className="flex items-start gap-3">
-            <Og name="exclamation" size={32} />
+            <Og name="exclamation" size={24} className="text-etat-attention" />
             <div className="flex min-w-0 flex-col gap-1.5">
-              <DialogTitle className="text-[13px] font-semibold">{t('mission.stopAll.title')}</DialogTitle>
-              <DialogDescription className="text-[12px] leading-snug text-[var(--bureau-encre)]">{t('mission.stopAll.body')}</DialogDescription>
+              <DialogTitle className="text-ui font-semibold">{t('mission.stopAll.title')}</DialogTitle>
+              <DialogDescription className="text-ui leading-snug text-muted-foreground">{t('mission.stopAll.body')}</DialogDescription>
             </div>
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button
-              className="h-6 min-w-[75px] text-[12px]"
+              variant="destructive"
+              size="sm"
               onClick={() => {
                 setOpen(false)
                 onStop()
@@ -107,7 +108,7 @@ function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
             >
               {t('mission.stopAll.confirm')}
             </Button>
-            <Button variant="gel" autoFocus className="h-6 min-w-[75px] text-[12px]" onClick={() => setOpen(false)}>
+            <Button variant="outline" size="sm" autoFocus onClick={() => setOpen(false)}>
               {t('common.cancel')}
             </Button>
           </div>

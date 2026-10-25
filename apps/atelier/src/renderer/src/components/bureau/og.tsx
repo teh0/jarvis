@@ -1,14 +1,20 @@
-/// <reference types="vite/client" />
 import { cn } from 'cn'
+import {
+  Application, Apps, Attachment, Building, Catalog, ChartLine, Chat, Checkmark, CheckmarkOutline, Close, CloseOutline,
+  ColorPalette, Dashboard, Document, Earth, Edit, FaceSatisfied, Flag, Folder, FolderAdd, FolderOpen, Home, Hourglass,
+  Idea, Image, Information, Launch, Layers, Lightning, MachineLearningModel, MagicWand, Mobile, Music, Notebook,
+  Notification, Password, Pause, Play, Plug, Renew, Rocket, Screen, Script, Search, Security, Send, Settings, SkipBack,
+  SkipForward, StopFilledAlt, Terminal, Ticket, Time, Tools, TrashCan, User, UserMultiple, VolumeMute, VolumeUp,
+  WarningAlt, Workspace,
+} from '@carbon/icons-react'
+import type { ComponentType } from 'react'
 
 /**
- * The bureau's icons (langage.md, « Le bureau », Theo, 2026-10-23: « des icônes OG's »): Fugue Icons by Yusuke
- * Kamiyamane, CC BY 3.0, at 2x (fugue-2x-icons) so they stay sharp on a Retina screen; licence and credit beside them
- * (assets/icons/fugue/LICENSE.md). Only the icons used are copied; a new one comes from the full set, same name.
+ * The desktop's icons, by the names its screens learnt during the XP desktop (2026-10-23 → 25): one set for the whole
+ * app, IBM's Carbon, as everywhere else (components/design/icons.tsx) — monochrome, in the text's colour, straight
+ * technical shapes (Theo, 2026-10-25: « l'unicité des composants… un mélange foireux »). The Fugue bitmaps of the XP
+ * desktop are gone. A screen written now imports from design/icons; this stays for the names already in use.
  */
-const FILES = import.meta.glob('../../assets/icons/fugue/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
-const byName = Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.split('/').at(-1)!.replace(/\.png$/, ''), url]))
-
 export type OgName =
   | 'ticket' | 'rocket' | 'notebook' | 'terminal' | 'pencil' | 'document--pencil' | 'folder' | 'folder-open' | 'folder--plus'
   | 'globe' | 'mobile-phone' | 'system-monitor' | 'gear' | 'palette' | 'building' | 'brain' | 'layers' | 'key' | 'plug'
@@ -21,10 +27,28 @@ export type OgName =
   | 'wand-magic' | 'tick-circle' | 'bin' | 'bin-full' | 'users' | 'cross-circle' | 'shield--exclamation'
   | 'control' | 'control-pause' | 'control-skip' | 'control-skip-180' | 'control-stop-square' | 'music'
 
-/** Every icon the bureau carries, for the design system's page. */
-export const OG_NAMES = Object.keys(byName).sort() as OgName[]
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const ICONS: Record<OgName, ComponentType<any>> = {
+  ticket: Ticket, rocket: Rocket, notebook: Notebook, terminal: Terminal, pencil: Edit, 'document--pencil': Edit,
+  folder: Folder, 'folder-open': FolderOpen, 'folder--plus': FolderAdd, globe: Earth, 'mobile-phone': Mobile,
+  'system-monitor': Screen, gear: Settings, palette: ColorPalette, building: Building, brain: MachineLearningModel,
+  layers: Layers, key: Password, plug: Plug, bell: Notification, 'paper-clip': Attachment, balloon: Chat, balloons: Chat,
+  'balloon--plus': Chat, magnifier: Search, cross: Close, tick: Checkmark, exclamation: WarningAlt, information: Information,
+  'clock-history': Time, user: User, smiley: FaceSatisfied, 'applications-stack': Apps, 'application-tile-horizontal': Workspace,
+  desktop: Screen, image: Image, 'documents-stack': Catalog, 'document-text': Document, lightning: Lightning,
+  hourglass: Hourglass, 'mail-send': Send, 'flag-green': Flag, 'traffic-light': Play, chart: ChartLine, dashboard: Dashboard,
+  'light-bulb': Idea, 'hammer-screwdriver': Tools, 'arrow-circle-double': Renew, 'application-blue': Application,
+  counter: Dashboard, 'script-text': Script, 'application-export': Launch, home: Home, 'speaker-volume-control': VolumeUp,
+  'speaker-volume-control-mute': VolumeMute, 'sticky-note': Notebook, 'sticky-note--plus': Notebook, 'wand-magic': MagicWand,
+  'tick-circle': CheckmarkOutline, bin: TrashCan, 'bin-full': TrashCan, users: UserMultiple, 'cross-circle': CloseOutline,
+  'shield--exclamation': Security, control: Play, 'control-pause': Pause, 'control-skip': SkipForward,
+  'control-skip-180': SkipBack, 'control-stop-square': StopFilledAlt, music: Music,
+}
+
+/** Every name the desktop still uses, for the design system's page. */
+export const OG_NAMES = Object.keys(ICONS).sort() as OgName[]
 
 export function Og({ name, size = 16, className, title }: { name: OgName; size?: number; className?: string; title?: string }): React.JSX.Element {
-  // Its size held by style: in a row that grows (a note on two lines), a flex parent would stretch it otherwise.
-  return <img src={byName[name]} width={size} height={size} style={{ width: size, height: size }} alt={title ?? ''} title={title} draggable={false} className={cn('inline-block shrink-0 object-contain select-none', className)} />
+  const Icon = ICONS[name]
+  return <Icon size={size} aria-hidden={title ? undefined : true} aria-label={title} className={cn('inline-block shrink-0 select-none', className)} />
 }

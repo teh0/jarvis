@@ -13,7 +13,7 @@ import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
-import { XpThinking } from './ChatThread'
+import { JarvisWorking } from './ChatThread'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
@@ -114,7 +114,7 @@ export default function System(): React.JSX.Element {
             </div>
             <div className="bureau-invite flex items-center gap-2.5 px-2.5 py-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
               <Og name="user" size={20} />
-              <span><b className="font-semibold text-[var(--bureau-encre)]">Code LAR-6</b> {t('chatView.msnJoined')} <i>— {t('system.agentNow')}</i></span>
+              <span><b className="font-semibold text-[var(--bureau-encre)]">Code LAR-6</b> <i>— {t('system.agentNow')}</i></span>
             </div>
             <div className="flex items-start gap-2 text-[12.5px] text-[var(--bureau-encre-douce)]">
               <Og name="brain" size={14} className="mt-[2px]" />
@@ -177,7 +177,7 @@ export default function System(): React.JSX.Element {
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />
-              <XpThinking />
+              <JarvisWorking />
             </span>
             <span className="w-[400px] overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-xp)] bg-[var(--bureau-ombrage)]">
               <UsageBreakdown

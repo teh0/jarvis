@@ -14,7 +14,7 @@ import { useChat } from './useChat'
 import { useTrail } from './LiveTrail'
 import { JarvisBand, MissionBand } from '@/components/bureau/missionBand'
 import { MissionExplorer, type Place } from './MissionExplorer'
-import { Og } from '@/components/bureau/og'
+import { MessageSquare } from '@/components/design/icons'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -231,7 +231,7 @@ export default function Chat({
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel id="work" defaultSize={born ? '0' : '70'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
-              <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
+              <div className={cn('h-full min-h-0 bg-surface-panneau', born && 'mission-arrive')}>
                 <MissionExplorer
                   mission={mission}
                   events={trail}
@@ -261,27 +261,19 @@ export default function Chat({
 
 /**
  * The conversation's head in a mission's window (docs/design/recherche-hierarchie-mission.md: « aucune zone sans nom »):
- * what it is, what it's for, and how the brain is — writing, waiting on you, free —, as high as the explorer's address
- * and tabs across, so both columns start on one line.
+ * what it is, and how the brain is — writing, waiting on you, free —, as high as the explorer's tabs across, so both
+ * columns start on one line.
  */
 function ConversationHeader({ chatKey, project, asking }: { chatKey: string; project: string; asking: boolean }): React.JSX.Element {
   const { s } = useChat(chatKey, project)
   const busy = s.busy || s.items.some((x) => x.kind === 'tools' && x.calls.some((c) => c.status === 'running'))
   const state = asking ? 'asks' : busy ? 'busy' : 'free'
   return (
-    <header className="bureau-outils flex h-[72px] shrink-0 items-center gap-3 border-b border-[var(--bureau-filet-fort)] px-3">
-      <Og name="balloons" size={24} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <b className="truncate text-[13.5px] font-semibold text-[var(--bureau-encre)]">{t('mission.talk.title')}</b>
-        <span className="truncate text-[12px] text-[var(--bureau-encre-douce)]">{t('mission.talk.lead')}</span>
-      </span>
-      <span
-        className={cn(
-          'flex shrink-0 items-center gap-1.5 text-[12px]',
-          state === 'asks' ? 'font-semibold text-[var(--bureau-attention)]' : state === 'busy' ? 'text-[var(--bureau-actif)]' : 'text-[var(--bureau-encre-pale)]',
-        )}
-      >
-        <i className={cn('size-2 rounded-full', state === 'asks' ? 'bg-[var(--bureau-attention)]' : state === 'busy' ? 'animate-pulse bg-[var(--bureau-disponible)]' : 'bg-[var(--bureau-termine)]')} />
+    <header className="flex h-8 shrink-0 items-center gap-2 border-b px-4 text-ui">
+      <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0 flex-1 truncate font-medium" title={t('mission.talk.lead')}>{t('mission.talk.title')}</span>
+      <span className={cn('flex shrink-0 items-center gap-1.5 text-note', state === 'asks' ? 'text-etat-attention-texte' : state === 'busy' ? 'text-etat-actif-texte' : 'text-muted-foreground')}>
+        <i className={cn('size-1.5 rounded-full', state === 'asks' ? 'bg-etat-attention' : state === 'busy' ? 'animate-pulse bg-etat-actif' : 'bg-etat-neutre')} />
         {t(`mission.talk.state.${state}` as Parameters<typeof t>[0])}
       </span>
     </header>

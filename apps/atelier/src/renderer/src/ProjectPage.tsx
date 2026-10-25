@@ -169,7 +169,7 @@ export default function ProjectPage({
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bureau-tokens light w-60 rounded-[var(--bureau-r-controle)] text-[12px]">
+          <DropdownMenuContent align="end" className="bureau-tokens w-60 rounded-[var(--bureau-r-controle)] text-[12px]">
             <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
               {t('projectPage.chooseImage')}

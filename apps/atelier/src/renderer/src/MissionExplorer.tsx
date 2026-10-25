@@ -114,7 +114,7 @@ export function MissionExplorer({
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
       {/* The mission's sections as written tabs, the ribbon's and the Task Manager's (docs/design/recherche-hierarchie-
           mission.md: « aucune zone sans nom »): an icon alone said nothing. */}
-      <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist" aria-label={t('mission.address')}>
+      <nav className="flex h-8 shrink-0 items-stretch gap-0.5 border-b px-2" role="tablist" aria-label={t('mission.address')}>
         {([{ view: 'tickets' as const, icon: 'ticket' as const }, ...VIEWS]).map((v) => {
           const on = v.view === 'tickets' ? place.kind !== 'view' : place.kind === 'view' && place.view === v.view
           return (
@@ -125,9 +125,9 @@ export function MissionExplorer({
               aria-selected={on}
               aria-label={t(`bureau.activity.${v.view}`)}
               onClick={() => go(v.view === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v.view })}
-              className="bureau-onglet flex h-7 items-center gap-1.5 px-3 text-[12px]"
+              className="flex items-center gap-1.5 border-b-2 border-transparent px-2.5 text-ui text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:text-foreground"
             >
-              <Og name={v.icon} size={14} />
+              <Og name={v.icon} size={14} className="opacity-70" />
               {t(`bureau.tab.${v.view}`)}
             </button>
           )

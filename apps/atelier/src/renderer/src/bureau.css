@@ -417,7 +417,7 @@
   --font-sans: var(--bureau-ui);
   --font-mono: var(--bureau-mono);
   --radius: var(--bureau-r-controle);
-  --texte-conversation: 13.5px;
+  --texte-conversation: 14px;
   --surface-cadre: var(--bureau-cadre);
   --surface-panneau: var(--bureau-panneau-clair);
   --surface-travail: var(--bureau-fenetre);

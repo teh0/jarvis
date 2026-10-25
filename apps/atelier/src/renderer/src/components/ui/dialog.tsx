@@ -1,9 +1,9 @@
 import * as React from "react"
 import { cn } from "cn"
+import { XIcon } from "@/components/design/icons"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import { TitleBar, TitleMark } from "@/components/bureau/window"
 
 function Dialog({
   ...props
@@ -37,7 +37,7 @@ function DialogOverlay({
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-[var(--bureau-voile)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-voile data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
         className
       )}
       {...props}
@@ -45,10 +45,6 @@ function DialogOverlay({
   )
 }
 
-/**
- * `bar`: the dialog's title bar, as a window's (its icon, its title, the × that closes); the content then sits in a body
- * whose classes are `bodyClassName`. Without it, the old blank strip on top.
- */
 function DialogContent({
   className,
   children,
@@ -59,6 +55,7 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** a title row on top (its icon, its words, the × that closes), the content below in a body of `bodyClassName` */
   bar?: React.ReactNode
   barIcon?: React.ReactNode
   bodyClassName?: string
@@ -70,18 +67,20 @@ function DialogContent({
         <DialogPrimitive.Content
           data-slot="dialog-content"
           className={cn(
-            "bureau-tokens light bureau-dialogue sans-tete fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+            "fixed top-[50%] left-[50%] z-50 flex w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col border bg-popover shadow-lg duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
             className
           )}
           {...props}
         >
-          <TitleBar icon={barIcon ?? <TitleMark />} title={bar}>
+          <div className="flex h-9 shrink-0 items-center gap-2 border-b px-3 text-ui font-medium">
+            {barIcon && <span className="flex shrink-0 text-muted-foreground [&_svg]:size-4">{barIcon}</span>}
+            <DialogPrimitive.Title className="min-w-0 flex-1 truncate">{bar}</DialogPrimitive.Title>
             {showCloseButton && (
-              <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-                ×
+              <DialogPrimitive.Close aria-label="Fermer" title="Fermer  (Esc)" className="flex size-7 items-center justify-center text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50">
+                <XIcon aria-hidden />
               </DialogPrimitive.Close>
             )}
-          </TitleBar>
+          </div>
           <div className={cn("grid gap-4 p-4", bodyClassName)}>{children}</div>
         </DialogPrimitive.Content>
       </DialogPortal>
@@ -92,7 +91,7 @@ function DialogContent({
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bureau-tokens light bureau-dialogue fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 p-4 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)] duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-popover p-4 shadow-lg duration-150 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
           className
         )}
         {...props}
@@ -103,9 +102,9 @@ function DialogContent({
             data-slot="dialog-close"
             aria-label="Fermer"
             title="Fermer  (Esc)"
-            className="bureau-ctl bureau-ctl-fermer absolute top-2 right-2 grid h-[18px] w-6 place-items-center text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none"
+            className="absolute top-3 right-3 flex size-7 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
-            ×
+            <XIcon aria-hidden />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -157,7 +156,7 @@ function DialogTitle({
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-[14px] font-semibold text-[var(--bureau-encre)]", className)}
+      className={cn("text-page font-semibold", className)}
       {...props}
     />
   )
@@ -170,7 +169,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn("text-[12.5px] text-[var(--bureau-encre-douce)]", className)}
+      className={cn("text-ui text-muted-foreground", className)}
       {...props}
     />
   )
