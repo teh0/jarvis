@@ -1501,6 +1501,15 @@
     "startButton": "Démarrer",
     "taskView": "Vue des tâches",
     "notifications": "Notifications",
+    "center": {
+      "title": "Notifications",
+      "close": "Fermer",
+      "waiting": "T'attend",
+      "working": "Au travail",
+      "idle": "Au repos",
+      "empty": "Rien ne t'attend.",
+      "verb": { "demo": "Tester", "question": "Répondre", "release": "Prod" }
+    },
     "gadgetEmpty": "Rien ne tourne pour l'instant.",
     "waits": "t'attend",
     "working": "au travail",

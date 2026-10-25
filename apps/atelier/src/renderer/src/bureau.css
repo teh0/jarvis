@@ -364,7 +364,14 @@
   --bureau-progres: rgb(0 0 0 / 0.35);
   --bureau-progres-ombre: inset 0 1px 1px rgb(0 0 0 / 0.4);
 
-  /* ── The taskbar ── */
+  /* ── The notification centre: a panel over the work area, flat, by the window's tokens ── */
+.bureau-centre { background: var(--bureau-boite); border-left: 1px solid var(--bureau-fenetre-bord); box-shadow: var(--bureau-boite-ombre); color: var(--bureau-encre); backdrop-filter: var(--bureau-flou); }
+.bureau-centre-ligne:hover { background: var(--bureau-survol); }
+.bureau-verbe { display: inline-block; padding: 1px 0; border: 1px solid var(--bureau-ambre-bord); color: var(--bureau-ambre-encre); font-family: var(--bureau-mono); font-size: 10.5px; letter-spacing: 0.04em; text-transform: uppercase; text-align: center; }
+.bureau-centre-action { background: var(--bureau-secondaire); color: var(--bureau-encre); }
+.bureau-centre-action:hover { filter: brightness(1.15); }
+
+/* ── The taskbar ── */
 .bureau-recherche-barre { background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); color: var(--bureau-encre-pale); }
 .bureau-recherche-barre:hover { border-color: var(--bureau-bord-survol); color: var(--bureau-encre); }
 .bureau-tuile { background: var(--bureau-badge); }

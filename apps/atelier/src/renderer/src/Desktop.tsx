@@ -88,22 +88,8 @@ export default function Desktop({
   }, [])
   const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
-  // The missions' box folded or not, as XP's task pane remembered it.
-  const [folded, setFoldedState] = useState(() => {
-    try {
-      return localStorage.getItem('jarvis.bureau.gadgetFolded') === '1'
-    } catch {
-      return false
-    }
-  })
-  const setFolded = (v: boolean): void => {
-    setFoldedState(v)
-    try {
-      localStorage.setItem('jarvis.bureau.gadgetFolded', v ? '1' : '0')
-    } catch {
-      /* not remembered */
-    }
-  }
+  // The notification centre (Windows 10's action centre): what waits on you, open from the taskbar's button.
+  const [center, setCenter] = useState(false)
   // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
   const [trash, setTrash] = useState(0)
   useEffect(() => {
@@ -152,6 +138,10 @@ export default function Desktop({
       }
       if (e.key === 'Escape' && overview) {
         setOverview(false)
+        return
+      }
+      if (e.key === 'Escape' && center) {
+        setCenter(false)
         return
       }
       // The desktops (rule 3): ⌃1 to ⌃4 one of them, ⌃← ⌃→ the one beside.
@@ -662,37 +652,70 @@ export default function Desktop({
         <span className="text-[12px] leading-tight">{t('trash.name')}</span>
       </button>
 
-      {/* Every mission under way, what waits on you first: a box of XP's task pane (docs/design/references-xp.md; Theo,
-          2026-10-24: « uniformiser cette modale »), its head to fold it, a line per mission as the pane's links. */}
-      <aside className="bureau-boite-xp absolute top-12 right-4 z-[5] w-[248px]" aria-label={t('bureau.gadget')}>
-        <button type="button" className="bureau-boite-xp-tete flex h-[25px] w-full items-center gap-2 pr-1 pl-2.5 text-left text-[12px]" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
-          <span className="min-w-0 flex-1 truncate">
-            {t('bureau.gadget')} ({live.length})
-          </span>
-          <span className="bureau-chevron grid size-[18px] place-items-center rounded-full text-[9px] leading-none" aria-hidden>
-            {folded ? '︾' : '︽'}
-          </span>
-        </button>
-        {!folded && (
-          <div className="flex flex-col gap-1.5 px-2.5 pt-2 pb-2.5 text-[11.5px]">
-            {live.length === 0 && <p className="text-[var(--bureau-encre-volet)]/80">{t('bureau.gadgetEmpty')}</p>}
-            {live.map(({ m, waiting }) => {
-              const statut = statutOf(m, waiting)
-              return (
-                <button key={m.id} type="button" className="group grid w-full grid-cols-[20px_minmax(0,1fr)] items-start gap-2 text-left" onClick={() => openMission(m.project, m.session)}>
-                  <MissionIcon project={m.project} name={m.projectName} statut={statut} size={20} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[var(--bureau-encre-volet)] group-hover:text-[var(--bureau-encre-volet-survol)] group-hover:underline">{m.title || t('mission.untitled')}</span>
-                    <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'font-semibold text-[var(--bureau-attention-fonce)]' : 'text-[var(--bureau-encre-volet-douce)]')}>
-                      {m.projectName} · {statut === 'attention' ? t('bureau.waits') : statut === 'actif' ? (m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')) : t('bureau.available')} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}
+      {/* The notification centre, Windows 10's action centre (decision: Jarvis OS, 2026-10-25): a panel on the right
+          over the work area, what waits on you first with its verb, then what works, then what rests; at its foot the
+          quick actions. The taskbar's button opens it, Escape or a click outside closes it. */}
+      {center && (
+        <div className="absolute inset-x-0 z-[950]" style={{ top: TOP, bottom: BAR }} onClick={() => setCenter(false)}>
+          <aside className="bureau-centre absolute inset-y-0 right-0 flex w-[380px] flex-col" aria-label={t('bureau.center.title')} onClick={(e) => e.stopPropagation()}>
+            <header className="flex h-10 shrink-0 items-center px-4 text-[12.5px] font-semibold">
+              {t('bureau.center.title')}
+              <button type="button" className="ml-auto text-[11.5px] font-normal text-[var(--bureau-encre-pale)] hover:text-[var(--bureau-encre)]" onClick={() => setCenter(false)}>{t('bureau.center.close')}</button>
+            </header>
+            <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+              <CentreSection title={t('bureau.center.waiting')} count={(home?.waiting ?? []).length} empty={t('bureau.center.empty')}>
+                {(home?.waiting ?? []).map((w) => (
+                  <button key={`${w.mission}:${w.kind}:${w.label}`} type="button" className="bureau-centre-ligne grid w-full grid-cols-[64px_minmax(0,1fr)] items-start gap-2.5 px-2.5 py-2 text-left" onClick={() => (setCenter(false), openMission(w.project, w.session))}>
+                    <span className="bureau-verbe">{t(`bureau.center.verb.${w.kind}`)}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12.5px] font-semibold">{w.label}</span>
+                      <span className="block truncate text-[11.5px] text-[var(--bureau-encre-douce)]">{w.projectName}{w.detail ? ` · ${w.detail}` : ''}</span>
                     </span>
-                  </span>
+                  </button>
+                ))}
+              </CentreSection>
+              <CentreSection title={t('bureau.center.working')} count={live.filter(({ m, waiting }) => !waiting && m.state === 'working').length}>
+                {live.filter(({ m, waiting }) => !waiting && m.state === 'working').map(({ m }) => (
+                  <button key={m.id} type="button" className="bureau-centre-ligne grid w-full grid-cols-[20px_minmax(0,1fr)] items-center gap-2.5 px-2.5 py-1.5 text-left" onClick={() => (setCenter(false), openMission(m.project, m.session))}>
+                    <MissionIcon project={m.project} name={m.projectName} statut="actif" size={20} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12.5px]">{m.title || t('mission.untitled')}</span>
+                      <span className="block truncate text-[11.5px] text-[var(--bureau-encre-douce)]">{m.projectName} · {m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}</span>
+                    </span>
+                  </button>
+                ))}
+              </CentreSection>
+              <CentreSection title={t('bureau.center.idle')} count={live.filter(({ m, waiting }) => !waiting && m.state !== 'working').length}>
+                {live.filter(({ m, waiting }) => !waiting && m.state !== 'working').map(({ m }) => (
+                  <button key={m.id} type="button" className="bureau-centre-ligne grid w-full grid-cols-[20px_minmax(0,1fr)] items-center gap-2.5 px-2.5 py-1.5 text-left" onClick={() => (setCenter(false), openMission(m.project, m.session))}>
+                    <MissionIcon project={m.project} name={m.projectName} statut={m.status === 'discussion' ? 'disponible' : 'termine'} size={20} />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[12.5px] text-[var(--bureau-encre-douce)]">{m.title || t('mission.untitled')}</span>
+                      <span className="block truncate text-[11.5px] text-[var(--bureau-encre-pale)]">{m.projectName} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}</span>
+                    </span>
+                  </button>
+                ))}
+              </CentreSection>
+            </div>
+            {/* The quick actions, as Windows 10's tiles at the foot of its centre. */}
+            <div className="grid shrink-0 grid-cols-4 gap-1.5 border-t border-[var(--bureau-filet)] p-2">
+              {(
+                [
+                  ['applications-stack', t('bureau.taskView'), () => (setCenter(false), setOverview(true))],
+                  ['desktop', t('bureau.showDesktop'), () => (setCenter(false), toggleDesktop())],
+                  ['folder--plus', t('bureau.addProject'), () => (setCenter(false), openApp('setup'))],
+                  ['gear', t('bureau.app.settings'), () => (setCenter(false), openApp('settings'))],
+                ] as const
+              ).map(([icon, label, run]) => (
+                <button key={label} type="button" onClick={run} className="bureau-centre-action flex h-[64px] flex-col items-start justify-between p-2 text-left text-[11px] leading-tight">
+                  <Og name={icon} size={18} />
+                  <span className="line-clamp-2">{label}</span>
                 </button>
-              )
-            })}
-          </div>
-        )}
-      </aside>
+              ))}
+            </div>
+          </aside>
+        </div>
+      )}
 
       {/* The work area: the open windows live here, between the top strip and the taskbar, bounded to it. */}
       <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
@@ -999,14 +1022,14 @@ export default function Desktop({
           <SoundToggle />
           <AiGauge />
           <Clock />
-          {/* The notifications: what waits on you, in the box top right of the desktop (tranche 3 makes it the panel). */}
+          {/* The notifications: the centre on the right, what waits on you first. */}
           <button
             type="button"
             className="bureau-tache grid h-full w-9 place-items-center"
             title={t('bureau.notifications')}
             aria-label={t('bureau.notifications')}
-            aria-pressed={!folded}
-            onClick={() => setFolded(!folded)}
+            aria-pressed={center}
+            onClick={() => setCenter((c) => !c)}
           >
             <Og name="balloon" size={16} />
           </button>
@@ -1133,6 +1156,20 @@ function AiGauge(): React.JSX.Element | null {
 }
 
 /** The tray's clock. */
+/** A section of the notification centre: its title with its count; its rows, or one grey line when it has none. */
+function CentreSection({ title, count, empty, children }: { title: string; count: number; empty?: string; children: React.ReactNode }): React.JSX.Element | null {
+  if (count === 0 && !empty) return null
+  return (
+    <section className="flex flex-col pt-2">
+      <h3 className="flex items-baseline gap-2 px-2.5 pb-1 text-[11px] font-semibold tracking-wide text-[var(--bureau-encre-douce)] uppercase">
+        {title}
+        <span className="font-normal tabular-nums">{count}</span>
+      </h3>
+      {count === 0 ? <p className="px-2.5 py-1.5 text-[12px] text-[var(--bureau-encre-pale)]">{empty}</p> : children}
+    </section>
+  )
+}
+
 function Clock(): React.JSX.Element {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
