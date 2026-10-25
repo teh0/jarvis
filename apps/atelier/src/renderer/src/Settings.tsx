@@ -11,8 +11,6 @@ import ClaudeAccounts from './ClaudeAccounts'
 import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
-import { useSkin, type Skin } from '@/components/theme'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
@@ -29,7 +27,6 @@ import { desktopSurface } from '@/components/bureau/windows'
 export type SectionId =
   | 'mcp'
   | 'claude'
-  | 'appearance'
   | 'github'
   | 'figma'
   | 'skills'
@@ -40,7 +37,6 @@ export type SectionId =
   | 'agents'
 
 const SECTIONS: { id: SectionId; title: string; group: string }[] = [
-  { id: 'appearance', title: t('settings.sections.appearance'), group: t('settings.groups.atelier') },
   { id: 'jarvis', title: t('settings.sections.jarvis'), group: t('settings.groups.atelier') },
   { id: 'phone', title: t('settings.sections.phone'), group: t('settings.groups.atelier') },
   { id: 'claude', title: t('settings.sections.claude'), group: t('settings.groups.accounts') },
@@ -58,7 +54,6 @@ const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
 
 /** Each section's icon in the Control Panel (Fugue, components/bureau/og.tsx). */
 const SECTION_ICON: Record<SectionId, OgName> = {
-  appearance: 'palette',
   jarvis: 'application-blue',
   phone: 'mobile-phone',
   claude: 'users',
@@ -98,7 +93,7 @@ export default function Settings({
 }): React.JSX.Element {
   // The section asked for by whoever opened the window (`openSettings`), else the first.
   const [section, setSection] = useState<SectionId>(() => {
-    const s = asked ?? 'appearance'
+    const s = asked ?? 'jarvis'
     asked = null
     return s
   })
@@ -160,7 +155,6 @@ export default function Settings({
         <PageContainer wide={FULL_WIDTH_SECTIONS.includes(section)}>
           {section === 'mcp' &&
             (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
-          {section === 'appearance' && <AppearanceSection />}
           {section === 'claude' && (
             <SettingsSection title={t('settings.sections.claude')}>
               <ClaudeAccounts />
@@ -193,44 +187,6 @@ export default function Settings({
   )
 }
 
-/**
- * The desktop's skin: Windows XP (2001) or Jarvis, each shown by a small picture of its desktop. The same windows and
- * the same shortcuts in both; the change shows at once.
- */
-function AppearanceSection(): React.JSX.Element {
-  const { skin, persist } = useSkin()
-  const skins: { id: Skin; thumb: React.ReactNode }[] = [
-    { id: 'xp', thumb: <span className="bureau-vignette-os" data-os-vignette="xp" /> },
-    { id: 'jarvis', thumb: <span className="bureau-vignette-os" data-os-vignette="jarvis" /> },
-  ]
-  return (
-    <SettingsSection title={t('settings.sections.appearance')}>
-      <div className="rounded-none border border-border bg-surface-travail p-3">
-        <div className="mb-2 text-ui font-semibold text-foreground">{t('settings.appearance.os')}</div>
-        <RadioGroup value={skin} onValueChange={(v) => persist(v as Skin)} aria-label={t('settings.appearance.os')} className="grid max-w-[460px] grid-cols-2 gap-4">
-          {skins.map(({ id, thumb }) => (
-            <label key={id} className="grid cursor-pointer gap-1.5">
-              <span
-                className={cn(
-                  'block overflow-hidden rounded-none border border-border outline-offset-2',
-                  skin === id && 'outline-2 outline-ring',
-                )}
-              >
-                {thumb}
-              </span>
-              <span className="flex items-center gap-2 text-note font-semibold">
-                <RadioGroupItem value={id} />
-                {t(`settings.appearance.skin.${id}`)}
-              </span>
-              <span className="pl-[22px] text-micro leading-snug text-muted-foreground">{t(`settings.appearance.skin.${id}Help`)}</span>
-            </label>
-          ))}
-        </RadioGroup>
-        <p className="mt-3 border-t border-border pt-2.5 text-note text-muted-foreground">{t('settings.appearance.osHelp')}</p>
-      </div>
-    </SettingsSection>
-  )
-}
 
 /**
  * Who works with which model: the sessions Jarvis launches (a discussion, the setup). The models are the

@@ -30,9 +30,8 @@ function Progress({
   value,
   tone = "neutral",
   size = "sm",
-  variant: _variant,
   ...props
-}: React.ComponentProps<typeof ProgressPrimitive.Root> & { tone?: Tone; size?: keyof typeof CELLS; /** a name the XP desktop's screens learnt; one gauge now */ variant?: "cells" | "xp" }) {
+}: React.ComponentProps<typeof ProgressPrimitive.Root> & { tone?: Tone; size?: keyof typeof CELLS}) {
   return (
     <ProgressPrimitive.Root
       data-slot="progress"

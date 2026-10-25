@@ -12,7 +12,6 @@ import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { StickyNote, useStickies } from '@/components/bureau/stickies'
 import { WallCells } from '@/components/bureau/wallCells'
-import { useSkin, type Skin } from '@/components/theme'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -439,24 +438,20 @@ export default function Desktop({
     )
   }
 
-  // The wallpaper, the desktop's right click; remembered for each skin, each with its own by default: the hill for
-  // XP, the living cells for Jarvis.
-  const WALLS = ['colline', 'cases', 'ciel', 'aurore', 'uni'] as const
-  const { skin } = useSkin()
-  const wallKey = (s: Skin): string => (s === 'jarvis' ? 'jarvis.bureau.wall.jarvis' : 'jarvis.bureau.wall')
-  const readWall = (s: Skin): string => {
+  // The wallpaper, the desktop's right click: the living cells by default, remembered.
+  const WALLS = ['cases', 'ciel', 'aurore', 'uni'] as const
+  const WALL_KEY = 'jarvis.bureau.wall.jarvis'
+  const [wall, setWall] = useState<string>(() => {
     try {
-      return localStorage.getItem(wallKey(s)) ?? (s === 'jarvis' ? 'cases' : 'colline')
+      return localStorage.getItem(WALL_KEY) ?? 'cases'
     } catch {
-      return s === 'jarvis' ? 'cases' : 'colline'
+      return 'cases'
     }
-  }
-  const [walls, setWalls] = useState<Record<Skin, string>>(() => ({ xp: readWall('xp'), jarvis: readWall('jarvis') }))
-  const wall = walls[skin]
+  })
   const chooseWall = (w: string): void => {
-    setWalls((all) => ({ ...all, [skin]: w }))
+    setWall(w)
     try {
-      localStorage.setItem(wallKey(skin), w)
+      localStorage.setItem(WALL_KEY, w)
     } catch {
       /* not remembered */
     }

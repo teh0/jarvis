@@ -154,13 +154,13 @@ function Cover({ children, buttons, left }: { children: React.ReactNode; buttons
 
 /** A setup's button: the era's light gel, at least 75 px as Windows set them. */
 function SetupButton({ main = false, className, ...props }: React.ComponentProps<typeof Button> & { main?: boolean }): React.JSX.Element {
-  return <Button variant={main ? 'gel' : 'outline'} size="sm" className={cn('h-[23px] min-w-[80px] px-3 text-note', main && 'font-semibold', className)} {...props} />
+  return <Button variant={main ? 'default' : 'outline'} size="sm" className={cn('h-[23px] min-w-[80px] px-3 text-note', main && 'font-semibold', className)} {...props} />
 }
 
 /** The setup's bar: shadcn's progress in XP's look; with no value, its blocks run through it. */
 function Bar({ value, of }: { value?: number; of?: number }): React.JSX.Element {
   const known = value !== undefined && of !== undefined && of > 0
-  return <Progress variant="xp" value={known ? Math.round((value / of) * 100) : null} />
+  return <Progress value={known ? Math.round((value / of) * 100) : null} />
 }
 
 /** What a setup copies, line after line: what Jarvis read and wrote, the last one at the bottom. */

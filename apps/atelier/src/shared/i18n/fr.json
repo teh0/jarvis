@@ -361,7 +361,6 @@
       "machine": "Machine"
     },
     "sections": {
-      "appearance": "Apparence",
       "claude": "Claude",
       "github": "GitHub",
       "figma": "Figma",
@@ -435,16 +434,6 @@
     "save": "Enregistrer",
     "add": "Ajouter",
     "absent": "Absent",
-    "appearance": {
-      "os": "Le bureau",
-      "osHelp": "Les mêmes fenêtres, les mêmes raccourcis : seul l’habit change, sans redémarrer.",
-      "skin": {
-        "xp": "Windows XP (2001)",
-        "xpHelp": "Le bureau de 2001, Luna et la colline.",
-        "jarvis": "Jarvis",
-        "jarvisHelp": "Gris-noir, verre fumé, filets de lumière, angles droits : la barre en bas, le bureau."
-      }
-    },
     "skills": {
       "mapTitle": "Les skills de Jarvis",
       "mapNone": "Le plugin de Jarvis est introuvable : ses skills ne sont pas lus.",

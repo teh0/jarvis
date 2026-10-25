@@ -29,8 +29,8 @@ lui ajoute ce qui lui manque : un écran, tes gestes, et des garde-fous.
 
 Un bureau à la structure de Windows 10 et à la finesse de Jarvis, gris-noir et verre fumé ([le langage visuel](docs/design/langage.md), décision
 [029](docs/decisions/029-windows-10-sombre.md)) : la barre des tâches en bas, le bureau et ses icônes, des fenêtres
-plates à angles droits, un centre de notifications qui dit ce qui t'attend. XP reste au choix dans Réglages ›
-Apparence.
+plates à angles droits, un centre de notifications qui dit ce qui t'attend ; la conversation aux codes des harness IA
+(prose nue, lignes d'outils, boîte de saisie façon Vercel AI), un seul système de composants (shadcn, Carbon, Geist).
 
 - **Un projet, une icône** sur le bureau ; ses missions sont des contacts, chacune avec son état en
   mots (disponible, au travail, t'attend, bloquée, terminée).

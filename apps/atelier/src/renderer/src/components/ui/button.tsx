@@ -21,11 +21,6 @@ const buttonVariants = cva(
         ghost:
           "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
         link: "text-primary underline-offset-4 hover:underline",
-        // The names the XP desktop's screens learnt (2026-10-23 → 25): the same glass as `outline`; the green one says « go ».
-        gel:
-          "border border-black/10 bg-black/[0.025] backdrop-blur-md hover:bg-black/[0.05] hover:text-accent-foreground dark:border-white/12 dark:bg-white/[0.04] dark:hover:bg-white/[0.08]",
-        "gel-vert":
-          "border border-etat-succes/40 bg-etat-succes/10 text-etat-succes-texte hover:bg-etat-succes/15",
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",

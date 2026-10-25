@@ -10,10 +10,10 @@ recherche, vue des tâches, bureaux, fenêtres ouvertes, zone de notification) ;
 fenêtres plates à angles droits et liseré fin, l'accent sur celle qui a le focus ; l'ancrage aux moitiés et aux
 quarts, les bureaux virtuels ; un menu Démarrer à liste et tuiles ; un centre de notifications à droite qui dit ce
 qui t'attend. Tout cela par jetons sur la structure existante (règle « Thème = même structure ») : la plomberie (main,
-MCP, skills) ne bouge pas. XP reste au choix dans les réglages, n'est plus la cible.
+MCP, skills) ne bouge pas. XP a été retiré le soir même (une seule peau : ses polices, ses icônes et son fond sont partis).
 
 Le design system : shadcn pour le comportement (`components/ui`), la couche OS en pièces (`components/bureau`), la
-peau en jetons (`jarvis.css`), la page Système qui montre chaque pièce, `langage.md` tenu à jour. Le fenêtrage est
+jetons de l'OS (`bureau.css`, branchés sur ceux d'`index.css`), la page Système qui montre chaque pièce, `langage.md` tenu à jour. Le fenêtrage est
 traité comme une fondation : règles écrites, modes nommés, clavier, mémoire, testés (`windows.test.ts`).
 
 ## Pourquoi
@@ -50,3 +50,14 @@ d'inventer et donne des règles de fenêtrage éprouvées.
 
 Rien n'est installé dans Jarvis.app tant qu'une session tourne ; la fusion dans `main` se fait tranche par tranche
 après le regard de Theo.
+
+## Suite du jour (soir) : un seul système de composants
+
+Theo, devant la peau « finesse » posée sur la structure Messenger : « c'est un mélange foireux entre les deux… le
+visuel de la conversation doit être complètement adapté aux codes des harness IA… même dans le choix des polices, la
+taille des éléments, la finesse et surtout l'unicité des composants… Limite je préfère que tu te rebases sur un style
+moderne de composant comme Vercel AI, comme on avait fait au début pour Jarvis ». Fait : les primitives shadcn d'avant
+le bureau reviennent (354582a2^), Carbon devient le seul jeu d'icônes, les jetons de l'OS pointent sur ceux de
+l'app, chaque écran passe sur les utilitaires de l'app (plus une couleur ni une taille à la main), la conversation
+prend les codes des harness (voir langage.md, « La conversation »), et l'habit XP est retiré avec ses polices, ses
+icônes et son fond (commits ee9c09a6, 649a11d1 et le suivant). La structure de Windows 10 reste.

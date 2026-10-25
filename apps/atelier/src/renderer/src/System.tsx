@@ -175,8 +175,8 @@ export default function System(): React.JSX.Element {
               <span className="bureau-zone flex h-full items-center px-3 text-note">12:48</span>
             </span>
             <span className="flex w-[260px] flex-col gap-2">
-              <Progress variant="xp" value={62} />
-              <Progress variant="xp" value={null} />
+              <Progress value={62} />
+              <Progress value={null} />
               <JarvisWorking />
             </span>
             <span className="w-[400px] overflow-hidden rounded-none border border-border bg-surface-panneau">

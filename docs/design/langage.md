@@ -29,9 +29,11 @@ page + le bureau, ça c'est sûr ». Consigne : « être rigoureux sur la gestio
   On ne réécrit pas un composant : on lui pose la peau.
 - **La couche OS** (`components/bureau/`) : la fenêtre et sa barre de titre, la barre des tâches, le menu Démarrer, le
   centre de notifications, les icônes du bureau, les images de mission. Chaque pièce n'emploie que des jetons.
-- **La peau** (`jarvis.css`, `data-os='jarvis'`) : les quelque 370 jetons `--bureau-*` de `bureau.css`, redéfinis
-  en gris-noir, verre et filets. XP reste au choix dans Réglages › Apparence ; une peau ne change que l'habit, jamais la
-  structure (règle « Thème = même structure »).
+- **Les jetons de l'OS** (`bureau.css`) : les quelque 330 jetons `--bureau-*` dont les pièces de l'OS se servent.
+  Depuis le soir du 25 octobre, une seule peau, et ces jetons pointent sur ceux de l'app (`index.css`, valeurs sombres)
+  pour les polices, les surfaces, les encres, les tons d'état, le filet et le focus ; les écrans emploient directement
+  les utilitaires de l'app (`text-muted-foreground`, `bg-surface-panneau`, `border-border`, l'échelle `text-ui`…),
+  jamais une couleur ni une taille à la main. L'habit XP est parti avec ses polices et ses icônes.
 - **La page Système** montre chaque pièce avec les vrais styles : une pièce neuve y entre d'abord.
 
 | Jeton | Jarvis |
@@ -100,6 +102,18 @@ ferme) : **T'attend** en tête, une ligne par chose avec son verbe en capitales 
 mission, le projet et la phrase du cerveau ; puis **Au travail** (l'étape en cours, les tickets livrés) ; puis **Au
 repos** ; en pied quatre actions rapides en tuiles. Un clic sur une ligne ouvre la mission. Il remplace la boîte
 « Missions en cours » du bureau.
+
+### La conversation (les codes des harness IA)
+
+Theo, le 25 octobre au soir : « le visuel de la conversation doit être complètement adapté aux codes des harness IA
+d'aujourd'hui… un style moderne de composant comme Vercel AI, comme au début pour Jarvis ». Donc, comme Vercel AI
+Elements, Claude Code et Cursor : ton message en bloc discret à droite (fond `muted`, filet), collant en haut pendant
+que la réponse défile ; la prose de Jarvis nue, sans carte ni « Jarvis dit », « Copier » et l'heure au survol ; son
+travail en lignes d'outils (icône Carbon, verbe, cible en mono, état, chevron) repliables, les lectures groupées en
+une ligne, la réflexion repliée, un diff en carte avec ses comptes, une commande qui dit en mots comment ça s'est
+passé ; les agents en lignes ; les questions et la liste de tâches en cartes sobres ; « Jarvis travaille… » qui
+scintille avec le temps ; la boîte de saisie en un bloc cadré avec sa barre d'outils (joindre, la consommation, ⏎,
+le bouton flèche, un carré pour arrêter). Rien de Messenger ne reste.
 
 ### Ce qui reste à passer
 
@@ -206,11 +220,8 @@ l'original ; un thème sombre (« le bureau la nuit ») viendra s'il est voulu, 
 
 ### Typographie
 
-**Selawik** pour l'interface : la police libre (OFL) que Microsoft a dessinée pour remplacer Segoe UI,
-aux mêmes mesures — l'époque sans dépendre d'une police qu'on ne peut pas embarquer. **Cascadia Mono**
-(libre aussi) pour la machine. Les tailles de l'échelle restent ; le corps passe à 12 px dans les
-listes de contacts, comme Messenger, 13 px dans une conversation, 14 px pour ce qu'on lit vraiment.
-Le nom d'un contact en gras, son message perso en italique gris.
+*(Remplacé le 2026-10-25 au soir : Geist et Google Sans Code, l'échelle d'`index.css` — micro 11, note 12, ui 13,
+lecture 14, page 15 —, partout, le bureau compris. Selawik et Cascadia sont partis avec XP.)*
 
 ### Les fenêtres
 
@@ -382,11 +393,10 @@ Tirée de la recherche sur les logiciels de l'époque (`docs/design/recherche-hi
 
 ### Les icônes
 
-**Fugue Icons** (Yusuke Kamiyamane, CC BY 3.0), en 2x (fugue-2x-icons) pour le Retina, posées par
-`components/bureau/og.tsx` ; licence et crédit dans `assets/icons/fugue/LICENSE.md` et sur la page
-Système. Seules les icônes utilisées sont copiées ; une neuve vient du jeu complet, sous son nom. Les
-états restent des pastilles dessinées (`StateIcon`) : brillantes, un signe blanc dedans (▶ ! ✓ × –)
-pour se lire sans couleur.
+*(Remplacé le 2026-10-25 au soir : un seul jeu d'icônes, Carbon (`components/design/icons.tsx`), monochrome, à la
+couleur du texte ; `og.tsx` garde les noms appris par les écrans du bureau et rend Carbon. Les bitmaps Fugue sont
+partis avec XP.)* Les états restent des pastilles dessinées (`StateIcon`), un signe dedans (▶ ! ✓ × –) pour se lire
+sans couleur.
 
 ### Formes
 
