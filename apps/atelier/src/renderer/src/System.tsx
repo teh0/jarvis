@@ -37,6 +37,8 @@ import PlanView from './PlanView'
 import { Prose } from '@/components/design/prose'
 import { Facts, Ident, Shortcut } from '@/components/design/misc'
 import * as Icons from '@/components/design/icons'
+import { Grid, Notification, Plus, Screen, Search } from '@/components/design/icons'
+import { MENU_PANEL, MENU_ROW, MENU_SEPARATOR, MenuHead, MenuLabel } from '@/components/bureau/menu'
 
 /** The page's sections, in the order the column lists them: each one a piece of the language, shown on sample data. */
 type Section = 'bureau' | 'window' | 'conversation' | 'question' | 'mission' | 'project' | 'installer' | 'settings' | 'lists' | 'buttons' | 'states' | 'icons' | 'typography'
@@ -111,10 +113,18 @@ function Label({ children }: { children: React.ReactNode }): React.JSX.Element {
 }
 
 /**
- * The desktop: two windows' chrome, one with the focus; a bar with a button in each of its three states, the player,
- * the gauge in its four states; a toast; a project's square counting what waits, and the trash.
+ * The desktop: two windows' chrome, one with the focus; the « Jarvis » menu as it opens, still; a bar with a tab in
+ * each of its three states, the desks, the player, the gauge; the gauge in its four states; a toast that waits on you;
+ * a project's square counting what waits, « Ajouter un projet », and the trash.
  */
 function BureauSection(): React.JSX.Element {
+  const row = (icon: React.ReactNode, label: string, keys?: string, lit = false): React.JSX.Element => (
+    <div className={cn(MENU_ROW, lit && 'bg-[var(--bureau-highlight)]')} data-highlighted={lit ? '' : undefined}>
+      {icon}
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {keys && <Shortcut keys={keys} className="ml-auto pl-4" />}
+    </div>
+  )
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap gap-4">
@@ -132,59 +142,101 @@ function BureauSection(): React.JSX.Element {
           </div>
         ))}
       </div>
-      <div className="bureau-taches flex h-10 w-[760px] max-w-full items-center gap-1 px-2">
-        <span className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
-          <span className="bureau-carre grid size-5 place-items-center" data-logo="" aria-hidden>
-            <TitleMark />
-          </span>
+      <div className="flex flex-wrap items-start gap-6">
+        {/* The « Jarvis » menu, still: its head, three groups, a project's row under the pointer with its « + ». */}
+        <div className={cn(MENU_PANEL, 'w-[320px]')}>
+          <MenuHead version="v0.1.0" />
+          <div className={MENU_SEPARATOR} />
+          <MenuLabel>{t('bureau.projects')}</MenuLabel>
+          <div className={cn(MENU_ROW, 'bg-[var(--bureau-highlight)] pr-1.5')} data-highlighted="">
+            <ProjectSquare project="" name="Basta" size={20} />
+            <span className="min-w-0 flex-1 truncate">Basta</span>
+            <span className="shrink-0 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: 2 })}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-douce)]">
+              <Plus className="size-4" />
+            </span>
+          </div>
+          {row(<ProjectSquare project="" name="Ritmo" size={20} />, 'Ritmo')}
+          {row(<Plus />, t('bureau.addProject'))}
+          <div className={MENU_SEPARATOR} />
+          <MenuLabel>{t('bureau.tools')}</MenuLabel>
+          {row(<Search />, t('bureau.search'), '⌘K')}
+          {row(<AppIcon app="browser" />, t('bureau.app.browser'))}
+          {row(<AppIcon app="tasks" />, t('bureau.app.tasks'), '⌘⇧⎋')}
+          <div className={MENU_SEPARATOR} />
+          <MenuLabel>{t('bureau.windows')}</MenuLabel>
+          {row(<Grid />, t('bureau.overview'), 'F3')}
+          {row(<Screen />, t('bureau.showDesktop'), '⌘D')}
+        </div>
+        <div className="flex flex-col gap-6">
+          <DesktopToast square={<ProjectSquare project="" name="Basta" size={28} />} title={`${t('bureau.verb.question')} · Onboarding`} line={t('system.bureauToastLine')} tone="attention" onOpen={() => undefined} onClose={() => undefined} />
+          <div className="flex items-start gap-2">
+            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center" data-selected="">
+              <ProjectSquare project="" name="Basta" count={2} />
+              <span className="text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">Basta</span>
+            </span>
+            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-encre-douce)]">
+              <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
+                <Plus className="size-5" />
+              </span>
+              <span className="text-ui font-medium leading-tight">{t('bureau.addProject')}</span>
+            </span>
+            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center">
+              <TrashIcon full />
+              <span className="text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{t('trash.name')}</span>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div className="bureau-taches flex h-11 w-[860px] max-w-full items-center gap-2.5 px-2.5">
+        <span className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-ui font-medium text-[var(--bureau-encre-forte)]">
+          <TitleMark size={18} />
           Jarvis
         </span>
-        <span className="bureau-onglets flex px-1">
+        <span className="bureau-onglets flex gap-0.5">
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-on="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-on="">
               <AppIcon app="settings" className="size-4" />
               {t('system.bureauBarIdle')}
             </span>
           </span>
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-live="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-live="">
               <ProjectSquare project="" name="Basta" size={16} />
               {t('system.bureauBarRunning')}
             </span>
           </span>
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-flash="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-flash="">
               <ProjectSquare project="" name="Basta" size={16} />
               {t('system.bureauBarWaits')}
             </span>
           </span>
         </span>
         <span className="flex-1" />
+        <span className="flex items-center gap-1">
+          <span className="bureau-touche relative h-[22px] min-w-[22px]" data-on="">
+            1<span className="absolute right-[3px] bottom-[3px] size-[3px] rounded-full bg-current opacity-70" />
+          </span>
+          <span className="bureau-touche h-[22px] min-w-[22px]">2</span>
+        </span>
         <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
-        <span className="bureau-zone flex h-full items-center gap-2 pl-2 text-note text-[var(--bureau-encre-douce)]">
+        <span className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-note text-[var(--bureau-encre-douce)]">
+          <span className="grid size-7 place-items-center">
+            <Notification className="size-4" />
+          </span>
           <AiGaugeView plan={[{ kind: 'weekly_all', label: '', percent: 28, resetsAt: null, severity: 'ok' }]} />
-          <span className="px-1 font-mono text-note tabular-nums">12:48</span>
+          <span className="px-1.5 font-mono text-ui tabular-nums text-[var(--bureau-encre)]">12:48</span>
         </span>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>{t('system.bureauGauge')}</Label>
-        <div className="bureau-taches flex h-10 w-[560px] max-w-full items-center justify-end gap-3 px-2 text-note text-[var(--bureau-encre-douce)]">
+        <div className="bureau-taches flex h-11 w-[560px] max-w-full items-center justify-end gap-3 px-2.5 text-note text-[var(--bureau-encre-douce)]">
           {[72, 14, 3].map((left) => (
             <AiGaugeView key={left} plan={[{ kind: 'weekly_all', label: '', percent: 100 - left, resetsAt: null, severity: 'ok' }]} />
           ))}
           <AiGaugeView plan={[]} />
         </div>
-      </div>
-      <div className="flex flex-wrap items-start gap-6">
-        <DesktopToast square={<ProjectSquare project="" name="Basta" size={32} />} title={`${t('bureau.verb.question')} · Onboarding`} line={t('system.bureauToastLine')} onOpen={() => undefined} onClose={() => undefined} />
-        <span className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center">
-          <ProjectSquare project="" name="Basta" count={2} />
-          <span className="text-ui leading-none">Basta</span>
-        </span>
-        <span className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center">
-          <TrashIcon full />
-          <span className="text-ui leading-none">{t('trash.name')}</span>
-        </span>
       </div>
     </div>
   )
