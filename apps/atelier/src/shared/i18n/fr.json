@@ -899,6 +899,34 @@
       "branch": "feat/jauge-ia",
       "worktree": "…/worktrees/basta/jauge-ia"
     },
+    "mission": "La mission",
+    "missionLead": "Les pièces d'une fenêtre de mission sur un échantillon : sa tête (le titre, l'état en un mot, les faits), ses tickets en listes — un à venir, un en cours, un qui t'attend, un livré —, un extrait du journal des agents, les fichiers changés, les livraisons, le plan.",
+    "missionSample": {
+      "title": "Jauge de l'IA dans la barre",
+      "branch": "feat/jauge-ia",
+      "folder": "/Users/theo/.jarvis/worktrees/basta/jauge-ia",
+      "brief": "Theo veut voir ce qui reste du forfait d'un coup d'œil, dans la barre, comme une batterie.\n\nUne jauge de 28 px remplie depuis la gauche, une carte au survol pour le détail, rien dans le processus principal : le forfait est déjà lu toutes les minutes.",
+      "t1": "Lire le forfait dans le renderer",
+      "t2": "La jauge dans la barre",
+      "t3": "La carte au survol dit le forfait",
+      "t4": "Sans forfait connu, un creux en pointillés",
+      "t3wait": "La carte au survol est prête : lance Jarvis et passe le pointeur sur la jauge, puis dis si c'est bon.",
+      "run1": "Construit la jauge",
+      "run1now": "Lance pnpm test -- aiGauge",
+      "run2": "Relit la jauge",
+      "run3": "Écrit le plan de la carte au survol",
+      "run4": "Joue la démo de la carte",
+      "run5": "Lit le forfait dans preload",
+      "decision1": "Le pourcentage reste à côté de la jauge : lisible sans survol.",
+      "learned1": "Theo lit un creux vide comme un bug : sans donnée, dire pourquoi.",
+      "followup1": "Mesurer le coût de la jauge sur le Mac au repos.",
+      "stageStaging": "Staging",
+      "stageProd": "Prod",
+      "partApp": "App",
+      "proof1": "la jauge visible sur staging.basta.app",
+      "proof2": "build 412 déployé, jauge à 72 %",
+      "plan": "# Plan\n\n## Tâches\n\n### Tâche 1 : Lire le forfait dans le renderer\n**Tu verras :** la barre connaît le forfait dès l'ouverture.\n- [x] **Lu** : `window.atelier.plan()` relu toutes les minutes\n- [x] **Committed**\n\n### Tâche 2 : La jauge dans la barre\n**Tu verras :** un creux de 28 px à droite de l'heure, rempli de ce qui reste.\n- [x] **Creux** : 28 × 10 px au filet de 1 px\n- [ ] **Rempli** depuis la gauche de ce qui reste\n- [ ] **Ambre** sous 20 %, rouge sous 5 %\n\n### Tâche 3 : La carte au survol dit le forfait\n- [ ] Chaque fenêtre du forfait, ce qui est consommé, quand ça repart\n\n### Tâche 4 : Sans forfait connu, un creux en pointillés\n- [ ] Le creux seul, rien à côté\n"
+    },
     "console": "La console",
     "consoleLine1": "relit le ticket LAR-6",
     "consoleFail": "2 tests échouent",
@@ -1436,6 +1464,7 @@
     "talk": {
       "title": "Conversation"
     },
+    "state": { "discussion": "En discussion", "running": "Au travail", "paused": "En pause", "done": "Terminée", "waiting": "T'attend" },
     "stopAll": {
       "button": "Tout arrêter",
       "why": "M'arrêter, moi et tous mes agents, maintenant",

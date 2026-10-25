@@ -559,7 +559,7 @@
 /* Quiet text tabs (langage.md, « Jarvis OS », 2026-10-25): on one rule, each a word, grey, lit under the pointer in
    120 ms; the active one in the strong ink with a 1 px underline that sits on the rule (ui/tabs.tsx, the mission's
    explorer, a ticket's sheet). */
-.bureau-onglets-texte { border-bottom: 1px solid var(--bureau-filet); }
+.bureau-onglets-texte { background: var(--bureau-entete); border-bottom: 1px solid var(--bureau-filet); }
 .bureau-onglet-texte { position: relative; color: var(--bureau-encre-douce); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color 120ms ease, border-color 120ms ease; }
 .bureau-onglet-texte:hover { color: var(--bureau-encre); }
 .bureau-onglet-texte[aria-selected='true'], .bureau-onglet-texte[data-state='active'] { color: var(--bureau-encre-forte); border-bottom-color: var(--bureau-onglet-souligne); }

@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import type { Ask, MissionView } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
-import { StateIcon } from '@/components/design/state'
+import { Dot } from './ChatThread'
 import ChatThread, { ConversationHeader } from './ChatThread'
 import { desktopSurface } from '@/components/bureau/windows'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -11,7 +11,7 @@ import { useGroupRef } from 'react-resizable-panels'
 import { MissionDashboard } from './MissionDashboard'
 import { claimTickets } from './ticketClaims'
 import { useTrail } from './LiveTrail'
-import { JarvisBand, MissionBand } from '@/components/bureau/missionBand'
+import { MissionHeader } from '@/components/bureau/missionHeader'
 import { MissionExplorer, type Place } from './MissionExplorer'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
@@ -43,7 +43,6 @@ export default function Chat({
   const project = projects.find((p) => p.path === target?.project) ?? projects[0] ?? null
   const [d, setD] = useState<SessionState | null>(null)
   const [failure, setFailure] = useState('')
-  const [title, setTitle] = useState('')
 
   useEffect(() => {
     setD(null)
@@ -69,14 +68,6 @@ export default function Chat({
   }, [project?.path, target?.n])
 
   useEffect(() => onSession(d?.session || null), [d?.session])
-  // Its title, Claude Code's own, once it has one.
-  useEffect(() => {
-    if (!d?.session || typeof window.atelier.discussions !== 'function') return setTitle('')
-    const read = (): void => void window.atelier.discussions().then((l) => setTitle(l.find((x) => x.session === d.session)?.title ?? ''))
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [d?.session])
 
   // The links it gives open in a browser window of the desktop.
   const openInside = (u: string): void => desktopSurface.current?.openUrl(u, target?.project)
@@ -168,6 +159,11 @@ export default function Chat({
   // An agent's line in the conversation opens it « En direct »: which one, and a count so the same one opens again.
   const [agentFocus, setAgentFocus] = useState<{ id: string; n: number } | null>(null)
 
+  // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git every fifteen
+  // seconds (langage.md: « les faits à côté des affirmations »).
+  const where = useBranch(mission ? '' : project?.path ?? '')
+  const diff = useBranchDiff(mission ? mission.folder || d?.cwd || '' : '')
+
   // Its questions arrive through its folder, as cards.
   const [asks, setAsks] = useState<Ask[]>([])
   const folder = d?.folder ?? ''
@@ -194,23 +190,17 @@ export default function Chat({
 
   return (
     <div className="flex h-full flex-col bg-surface-travail">
-      {/* A mission's top is Messenger's scene (MissionBand); a discussion's, Jarvis's. */}
-      {mission && d && (
-        <div className="@container">
-          <MissionBand mission={mission} projectName={project.name} project={project.path} asking={!!pendingAsk} onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined} />
-        </div>
-      )}
-      {!mission && (
-        <JarvisBand
-          message={title || t('chatView.scene.greeting', { project: project.name })}
-          busy={false}
-          onMakeMission={title && d?.alive ? () => void window.atelier.chat.send(d.key, t('mission.makeIt')) : undefined}
-        />
+      {/* The window's head (langage.md, « Jarvis OS »): a discussion is its title bar, one line of facts, the stream and
+          the box; a mission adds its title, its state in one word and its facts — said here, once. */}
+      {mission && d ? (
+        <MissionHeader mission={mission} asking={!!pendingAsk} diff={diff} onStopAll={d.alive ? () => void window.atelier.chat.halt(d.key) : undefined} />
+      ) : (
+        <ConversationHeader facts={[project.name, where]} />
       )}
       {failure && (
-        <div className="flex min-h-10 shrink-0 items-center gap-2.5 border-b px-4 py-2 text-ui">
-          <StateIcon state="error" />
-          <span className="text-muted-foreground">{failure}</span>
+        <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+          <Dot state="danger" />
+          <span className="min-w-0 truncate">{failure}</span>
         </div>
       )}
       <div className="relative min-h-0 flex-1">
@@ -221,7 +211,6 @@ export default function Chat({
           <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
             <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '380px'} className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden">
-                <MissionFacts mission={mission} cwd={mission.folder || d.cwd} />
                 <div className="relative min-h-0 flex-1">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
                 </div>
@@ -257,12 +246,30 @@ export default function Chat({
 }
 
 
-/**
- * The head of a mission's conversation: its facts (ChatThread's ConversationHeader) — the branch, the worktree, the
- * count of the diff read from git every fifteen seconds —, as high as the explorer's address and tabs across, so both
- * columns start on one line. The state in words left: the live line and the question bar say it, once.
- */
-function MissionFacts({ mission, cwd }: { mission: MissionView; cwd: string }): React.JSX.Element {
+/** The branch a folder is on, read once a minute; '' until known or when the folder has none. */
+function useBranch(cwd: string): string {
+  const [branch, setBranch] = useState('')
+  useEffect(() => {
+    setBranch('')
+    if (!cwd || typeof window.atelier.mission?.where !== 'function') return
+    let alive = true
+    const read = (): void =>
+      void window.atelier.mission
+        .where(cwd)
+        .then((w) => alive && setBranch(w?.branch ?? ''))
+        .catch(() => undefined)
+    read()
+    const timer = setInterval(read, 60_000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [cwd])
+  return branch
+}
+
+/** The count of a folder's diff against its base, committed and not, read from git every fifteen seconds. */
+function useBranchDiff(cwd: string): { plus: number; minus: number } | null {
   const [diff, setDiff] = useState<{ plus: number; minus: number } | null>(null)
   useEffect(() => {
     setDiff(null)
@@ -284,7 +291,5 @@ function MissionFacts({ mission, cwd }: { mission: MissionView; cwd: string }): 
       clearInterval(timer)
     }
   }, [cwd])
-  // The worktree, short: its last two folders.
-  const worktree = mission.folder ? `…/${mission.folder.split('/').filter(Boolean).slice(-2).join('/')}` : ''
-  return <ConversationHeader branch={mission.branch ?? ''} worktree={worktree} diff={diff} />
+  return diff
 }
