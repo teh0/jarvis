@@ -28,46 +28,46 @@ export default function System(): React.JSX.Element {
   const statuts: Statut[] = ['disponible', 'actif', 'attention', 'danger', 'termine']
   return (
     <div className="flex flex-col">
-      <header className="bureau-bandeau flex items-center gap-3 px-4 py-3">
+      <header className="border-b flex items-center gap-3 px-4 py-3">
         <MissionPicture logo statut="disponible" size={48} />
         <span className="flex flex-col">
-          <b className="text-[15px] font-semibold">{t('system.title')}</b>
-          <span className="text-[12px] text-[var(--bureau-encre-douce)]">{t('system.lead')}</span>
+          <b className="text-page font-semibold">{t('system.title')}</b>
+          <span className="text-note text-muted-foreground">{t('system.lead')}</span>
         </span>
       </header>
       <div className="flex flex-col gap-6 px-5 py-5">
         <SettingsSection title={t('system.window')}>
           <div className="bureau-fenetre flex w-[420px] flex-col overflow-hidden">
-            <div className="bureau-titre flex h-7 items-center gap-2 pr-1.5 pl-2.5">
+            <div className="border-b bg-surface-panneau flex h-7 items-center gap-2 pr-1.5 pl-2.5">
               <TitleMark />
-              <span className="flex-1 text-[12px] font-semibold">{t('system.windowTitle')}</span>
+              <span className="flex-1 text-note font-semibold">{t('system.windowTitle')}</span>
               <span className="flex gap-0.5">
-                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]">–</span>
-                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]">□</span>
-                <span className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]">×</span>
+                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-micro">–</span>
+                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-micro">□</span>
+                <span className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-micro">×</span>
               </span>
             </div>
-            <div className="bureau-outils flex h-8 items-center gap-0.5 px-1.5">
-              <button type="button" aria-pressed className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]">
+            <div className="border-b bg-surface-panneau flex h-8 items-center gap-0.5 px-1.5">
+              <button type="button" aria-pressed className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-6 items-center gap-1.5 px-2 text-note">
                 <Og name="ticket" /> Tickets
               </button>
-              <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]">
+              <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-6 items-center gap-1.5 px-2 text-note">
                 <Og name="terminal" /> Flux
               </button>
             </div>
-            <div className="bg-[var(--bureau-fenetre)] px-3 py-4 text-[13px]">{t('system.windowBody')}</div>
-            <div className="bureau-statut flex h-[22px] items-center px-3 text-[11px] text-[var(--bureau-encre-douce)]">{t('system.windowStatus')}</div>
+            <div className="bg-surface-travail px-3 py-4 text-ui">{t('system.windowBody')}</div>
+            <div className="bureau-statut flex h-[22px] items-center px-3 text-micro text-muted-foreground">{t('system.windowStatus')}</div>
           </div>
         </SettingsSection>
 
         <SettingsSection title={t('system.buttons')}>
           <div className="flex flex-wrap items-center gap-3">
             <Button size="sm" className="h-7">{t('system.main')}</Button>
-            <Button variant="gel" size="sm" className="h-7 text-[12px]">{t('system.gel')}</Button>
+            <Button variant="outline" size="sm" className="h-7 text-note">{t('system.gel')}</Button>
             <Button variant="destructive" size="sm" className="h-7">{t('system.destroy')}</Button>
-            <Button variant="gel-vert" size="sm" className="h-7 gap-1.5 text-[12px]"><Og name="tick" size={14} />{t('round.send')}</Button>
-            <button type="button" className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]"><Og name="bell" />Wizz</button>
-            <button type="button" className="bureau-nav-rond grid size-7 place-items-center text-[13px]">←</button>
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-note"><Og name="tick" size={14} />{t('round.send')}</Button>
+            <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-6 items-center gap-1.5 px-2 text-note"><Og name="bell" />Wizz</button>
+            <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-40 grid size-7 place-items-center text-ui">←</button>
             <Segments value={seg} onChoose={setSeg} label="segments" options={[{ id: 'a', name: 'Clair' }, { id: 'b', name: 'Bureau' }, { id: 'c', name: 'Système' }]} />
           </div>
         </SettingsSection>
@@ -98,7 +98,7 @@ export default function System(): React.JSX.Element {
         <SettingsSection title={t('system.pictures')}>
           <div className="flex flex-wrap items-end gap-4">
             {statuts.map((s) => (
-              <span key={s} className="flex flex-col items-center gap-1 text-[11px] text-[var(--bureau-encre-douce)]">
+              <span key={s} className="flex flex-col items-center gap-1 text-micro text-muted-foreground">
                 <MissionPicture statut={s} cells={['livre', 'livre', 'actif', 'attention', 'avenir', 'avenir']} size={48} />
                 {t(`messenger.statut.${s}`)}
               </span>
@@ -108,19 +108,19 @@ export default function System(): React.JSX.Element {
 
         <SettingsSection title={t('system.conversation')}>
           <div className="flex max-w-[620px] flex-col gap-3">
-            <div className="bureau-invitation flex flex-col overflow-hidden">
-              <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12px] font-semibold"><Og name="balloon" />{t('round.asks')}</span>
-              <div className="bg-[var(--bureau-fenetre)] px-4 py-3 text-[14px] font-semibold">{t('system.question')}</div>
+            <div className="border bg-surface-panneau/50 flex flex-col overflow-hidden">
+              <span className="border-b flex h-8 items-center gap-2 px-3 text-note font-semibold"><Og name="balloon" />{t('round.asks')}</span>
+              <div className="bg-surface-travail px-4 py-3 text-lecture font-semibold">{t('system.question')}</div>
             </div>
-            <div className="bureau-invite flex items-center gap-2.5 px-2.5 py-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
+            <div className="border bg-surface-panneau/50 flex items-center gap-2.5 px-2.5 py-1.5 text-note text-muted-foreground">
               <Og name="user" size={20} />
-              <span><b className="font-semibold text-[var(--bureau-encre)]">Code LAR-6</b> <i>— {t('system.agentNow')}</i></span>
+              <span><b className="font-semibold text-foreground">Code LAR-6</b> <i>— {t('system.agentNow')}</i></span>
             </div>
-            <div className="flex items-start gap-2 text-[12.5px] text-[var(--bureau-encre-douce)]">
+            <div className="flex items-start gap-2 text-note text-muted-foreground">
               <Og name="brain" size={14} className="mt-[2px]" />
-              <span><b className="font-semibold text-[var(--bureau-encre)]">{t('chatView.remembered')}</b> {t('system.memory')}</span>
+              <span><b className="font-semibold text-foreground">{t('chatView.remembered')}</b> {t('system.memory')}</span>
             </div>
-            <div className="flex items-center gap-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
+            <div className="flex items-center gap-1.5 text-note text-muted-foreground">
               <span className="bureau-plus">+</span>
               <Og name="documents-stack" size={14} />
               {t('system.fold')}
@@ -129,16 +129,16 @@ export default function System(): React.JSX.Element {
         </SettingsSection>
 
         <SettingsSection title={t('system.console')}>
-          <div className="bureau-console max-w-[620px] rounded-[var(--bureau-r-controle)] px-3 py-2.5 font-mono text-[12px]">
-            <div><span className="text-[var(--bureau-console-temps)]">22:04:12</span> <span className="text-[var(--bureau-console-cerveau)]">cerveau</span> {t('system.consoleLine1')}</div>
-            <div><span className="text-[var(--bureau-console-temps)]">22:04:15</span> <span className="text-[var(--bureau-console-code)]">code</span> npm test</div>
-            <div><span className="text-[var(--bureau-console-temps)]">22:04:21</span> <span className="text-[var(--bureau-console-code)]">code</span> <span className="text-[var(--bureau-console-echec)]">{t('system.consoleFail')}</span></div>
+          <div className="bg-surface-cadre max-w-[620px] rounded-none px-3 py-2.5 font-mono text-note">
+            <div><span className="text-[var(--bg-surface-cadre-temps)]">22:04:12</span> <span className="text-[var(--bg-surface-cadre-cerveau)]">cerveau</span> {t('system.consoleLine1')}</div>
+            <div><span className="text-[var(--bg-surface-cadre-temps)]">22:04:15</span> <span className="text-[var(--bg-surface-cadre-code)]">code</span> npm test</div>
+            <div><span className="text-[var(--bg-surface-cadre-temps)]">22:04:21</span> <span className="text-[var(--bg-surface-cadre-code)]">code</span> <span className="text-[var(--bg-surface-cadre-echec)]">{t('system.consoleFail')}</span></div>
           </div>
         </SettingsSection>
 
         <SettingsSection title={t('system.sticky')}>
           <div className="flex flex-wrap gap-4">
-            <div className="bureau-postit w-[210px] px-3 pt-3 pb-4 text-[13px]" style={{ fontFamily: 'var(--bureau-manuscrit)' }}>
+            <div className="border border-etat-attention/30 bg-etat-attention-fond/50 w-[210px] px-3 pt-3 pb-4 text-ui" style={{ fontFamily: 'var(--bureau-manuscrit)' }}>
               {t('system.stickyText')}
             </div>
           </div>
@@ -148,13 +148,13 @@ export default function System(): React.JSX.Element {
             the progress bar in green blocks, known and running. */}
         <SettingsSection title={t('system.xp')}>
           <div className="flex flex-wrap items-end gap-8">
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-none bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
               <TrashIcon full={false} />
-              <span className="text-[12px]">{t('trash.name')}</span>
+              <span className="text-note">{t('trash.name')}</span>
             </span>
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
+            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-none bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
               <TrashIcon full />
-              <span className="text-[12px]">{t('trash.name')}</span>
+              <span className="text-note">{t('trash.name')}</span>
             </span>
             <Balloon icon={<Og name="bin-full" size={16} />} title={t('bureau.trashBalloon')} onOpen={() => undefined} onClose={() => undefined}>
               {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
@@ -164,7 +164,7 @@ export default function System(): React.JSX.Element {
               {t('app.updateLine', { version: 'v0.2.0' })} {t('app.updateBalloon')}
             </Balloon>
             {/* XP's error box (components/bureau/errorDialog.tsx), opened on demand: it is modal. */}
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" onClick={() => setError(true)}>
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 text-note" onClick={() => setError(true)}>
               <Og name="cross-circle" size={14} />
               {t('system.showError')}
             </Button>
@@ -172,14 +172,14 @@ export default function System(): React.JSX.Element {
             {/* Windows Media Player's mini mode, docked in the taskbar (TaskbarPlayer.tsx). */}
             <span className="bureau-taches flex h-[34px] w-[360px] items-center justify-end">
               <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
-              <span className="bureau-zone flex h-full items-center px-3 text-[12px]">12:48</span>
+              <span className="bureau-zone flex h-full items-center px-3 text-note">12:48</span>
             </span>
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />
               <JarvisWorking />
             </span>
-            <span className="w-[400px] overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-xp)] bg-[var(--bureau-ombrage)]">
+            <span className="w-[400px] overflow-hidden rounded-none border border-border bg-surface-panneau">
               <UsageBreakdown
                 main={127_000}
                 usage={{
@@ -204,13 +204,13 @@ export default function System(): React.JSX.Element {
         <SettingsSection title={t('system.icons', { count: OG_NAMES.length })}>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1">
             {OG_NAMES.map((n) => (
-              <span key={n} className="flex items-center gap-2 rounded-[var(--bureau-r-item)] px-1.5 py-1 text-[11.5px] text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)]">
+              <span key={n} className="flex items-center gap-2 rounded-none px-1.5 py-1 text-micro text-muted-foreground hover:bg-accent/60">
                 <Og name={n} />
                 {n}
               </span>
             ))}
           </div>
-          <p className="mt-2 text-[11.5px] text-[var(--bureau-encre-pale)]">{t('system.iconsCredit')}</p>
+          <p className="mt-2 text-micro text-muted-foreground">{t('system.iconsCredit')}</p>
         </SettingsSection>
       </div>
     </div>

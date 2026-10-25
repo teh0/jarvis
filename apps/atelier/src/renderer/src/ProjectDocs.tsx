@@ -54,7 +54,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           </button>
         ))}
       </RowGroup>
-      <article className={cn(cardClass, 'doc min-w-0 px-6 py-5 text-[14px] leading-[23px]')}>
+      <article className={cn(cardClass, 'doc min-w-0 px-6 py-5 text-lecture leading-[23px]')}>
         <div className="mb-3 font-mono text-note text-muted-foreground">{shown.file}</div>
         <ReactMarkdown>{shown.body}</ReactMarkdown>
       </article>
@@ -77,7 +77,7 @@ export function ProjectGlossary({ project }: { project: Project }): React.JSX.El
       </RowGroup>
     )
   return (
-    <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-[14px] leading-[23px]')}>
+    <article className={cn(cardClass, 'doc max-w-[820px] px-6 py-5 text-lecture leading-[23px]')}>
       <div className="mb-3 font-mono text-note text-muted-foreground">{g.file}</div>
       <ReactMarkdown>{g.text}</ReactMarkdown>
     </article>
@@ -198,7 +198,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
           </div>
           {editing === null ? (
             <>
-              {shown.description && <h3 className="mb-3 text-[15px] leading-[22px] font-semibold">{shown.description}</h3>}
+              {shown.description && <h3 className="mb-3 text-page leading-[22px] font-semibold">{shown.description}</h3>}
               {/* Sessions wrap their remarks by hand: the breaks join, as Markdown says. */}
               <Prose text={shown.body} wrapped />
             </>

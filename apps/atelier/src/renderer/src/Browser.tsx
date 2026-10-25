@@ -122,14 +122,14 @@ export default function Browser({
     <div className="flex h-full min-h-0 w-full flex-col">
       {/* Internet Explorer 7's bar (langage.md, « Le bureau »): round glossy back and forward, the address in a white box
           with its globe, reload at its end; the page in the system's browser on the right. */}
-      <div className="bureau-outils flex shrink-0 items-center gap-1.5 px-2 py-1.5">
-        <button type="button" className="bureau-nav-rond grid size-7 place-items-center" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
+      <div className="border-b bg-surface-panneau flex shrink-0 items-center gap-1.5 px-2 py-1.5">
+        <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-40 grid size-7 place-items-center" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>
           <ArrowLeft className="size-4" />
         </button>
-        <button type="button" className="bureau-nav-rond grid size-6 place-items-center" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
+        <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-40 grid size-6 place-items-center" disabled={!canGoForward} onClick={() => webviewRef.current?.goForward()} title={t('browser.forward')} aria-label={t('browser.forward')}>
           <ArrowRight className="size-3.5" />
         </button>
-        <span className="bureau-saisie ml-1 flex h-7 min-w-0 flex-1 items-center gap-1.5 pl-2">
+        <span className="border bg-surface-travail focus-within:border-ring/60 ml-1 flex h-7 min-w-0 flex-1 items-center gap-1.5 pl-2">
           <Og name="globe" size={14} />
           <input
             autoFocus={!mounted}
@@ -141,22 +141,22 @@ export default function Browser({
             }}
             spellCheck={false}
             aria-label={t('browser.address')}
-            className="h-full min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--bureau-encre)] outline-none placeholder:text-[var(--bureau-encre-pale)]"
+            className="h-full min-w-0 flex-1 bg-transparent text-note text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <button type="button" className="grid h-full w-7 place-items-center border-l border-[var(--bureau-filet-doux)] text-[var(--bureau-lien)] hover:bg-[var(--bureau-survol)]" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+          <button type="button" className="grid h-full w-7 place-items-center border-l border-border text-etat-actif-texte hover:bg-accent/60" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : <RotateCw className="size-3.5" />}
           </button>
         </span>
-        <button type="button" className="bureau-outil flex h-7 items-center gap-1.5 px-2 text-[12px] disabled:opacity-40" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
+        <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-7 items-center gap-1.5 px-2 text-note disabled:opacity-40" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
           <Og name="application-export" size={14} />
         </button>
       </div>
 
-      <div className="relative min-h-0 flex-1 bg-[var(--bureau-fenetre)] dark:bg-neutral-900">
+      <div className="relative min-h-0 flex-1 bg-surface-travail dark:bg-neutral-900">
         {!mounted && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--bureau-fenetre)]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-travail">
             <Og name="globe" size={24} className="opacity-60" />
-            <p className="text-[12.5px] text-[var(--bureau-encre-douce)]">{t('browser.noPage')}</p>
+            <p className="text-note text-muted-foreground">{t('browser.noPage')}</p>
           </div>
         )}
         {mounted && <webview

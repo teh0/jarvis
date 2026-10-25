@@ -29,18 +29,18 @@ export function ErrorDialog({
         <div className="flex items-start gap-3">
           <Og name="cross-circle" size={32} />
           <div className="flex min-w-0 flex-col gap-1.5">
-            <AlertDialogTitle className="text-[13px] font-semibold">{title}</AlertDialogTitle>
-            <AlertDialogDescription className="text-[12px] text-[var(--bureau-encre)]">{line}</AlertDialogDescription>
-            {detail && <code className="block max-h-32 overflow-auto font-mono text-[11.5px] break-words whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{detail}</code>}
+            <AlertDialogTitle className="text-ui font-semibold">{title}</AlertDialogTitle>
+            <AlertDialogDescription className="text-note text-foreground">{line}</AlertDialogDescription>
+            {detail && <code className="block max-h-32 overflow-auto font-mono text-micro break-words whitespace-pre-wrap text-muted-foreground">{detail}</code>}
           </div>
         </div>
         <AlertDialogFooter>
           {onRetry && (
-            <AlertDialogAction variant="gel" className="h-6 min-w-[75px] text-[12px]" onClick={onRetry}>
+            <AlertDialogAction variant="outline" className="h-6 min-w-[75px] text-note" onClick={onRetry}>
               {t('app.retry')}
             </AlertDialogAction>
           )}
-          <AlertDialogCancel variant="gel" className="h-6 min-w-[75px] text-[12px]">
+          <AlertDialogCancel variant="outline" className="h-6 min-w-[75px] text-note">
             {t('common.ok')}
           </AlertDialogCancel>
         </AlertDialogFooter>

@@ -130,7 +130,7 @@ export function Canvas({
       >
         {children}
       </div>
-      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-md border bg-surface-elevee p-0.5 shadow-sm">
+      <div className="absolute right-3 bottom-3 flex items-center gap-0.5 rounded-none border bg-surface-elevee p-0.5 shadow-sm">
         <Button variant="ghost" size="icon" className="size-6" onClick={() => zoomBy(1 / 1.2)} aria-label={t('canvas.zoomOut')}>
           <Minus className="size-3" />
         </Button>

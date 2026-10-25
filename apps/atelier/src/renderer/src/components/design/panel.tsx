@@ -32,31 +32,31 @@ export function PanelHead({
 }): React.JSX.Element {
   const counted = parts?.reduce((n, p) => n + (p.tone === 'done' ? p.n : 0), 0) ?? 0
   return (
-    <div className="bureau-bandeau flex shrink-0 flex-col gap-2 px-4 py-3">
+    <div className="border-b flex shrink-0 flex-col gap-2 px-4 py-3">
       <div className="flex min-h-7 items-center gap-2.5">
-        <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[var(--bureau-encre,var(--texte-fort))]">{title}</span>
+        <span className="min-w-0 flex-1 text-ui font-semibold text-[var(--bureau-encre,var(--texte-fort))]">{title}</span>
         {action}
       </div>
       {parts && total ? (
         <div className="flex items-center gap-3">
-          <div className="bureau-progres flex h-2.5 flex-1 overflow-hidden">
+          <div className="bg-foreground/10 flex h-2.5 flex-1 overflow-hidden">
             {parts.map((p, k) =>
               p.n > 0 ? (
                 <span
                   key={k}
-                  className={cn('h-full', p.tone === 'done' ? 'bg-[image:var(--bureau-brillant-succes)]' : p.tone === 'active' ? 'bg-[image:var(--bureau-brillant-actif)]' : p.tone === 'attention' ? 'bg-[image:var(--bureau-brillant-attention)]' : 'bg-[image:var(--bureau-brillant-danger)]')}
+                  className={cn('h-full', p.tone === 'done' ? 'bg-etat-succes' : p.tone === 'active' ? 'bg-etat-actif' : p.tone === 'attention' ? 'bg-etat-attention' : 'bg-etat-danger')}
                   style={{ width: `${(p.n / total) * 100}%` }}
                 />
               ) : null,
             )}
           </div>
-          <span className="shrink-0 text-[12px] font-semibold text-[var(--bureau-encre-douce,inherit)] tabular-nums">
+          <span className="shrink-0 text-note font-semibold text-[var(--bureau-encre-douce,inherit)] tabular-nums">
             {counted}/{total}
           </span>
         </div>
       ) : null}
       {steps && steps.length > 0 && <Steps steps={steps} />}
-      {meta && <div className="flex items-center gap-2 text-[12px] text-[var(--bureau-encre-douce,inherit)]">{meta}</div>}
+      {meta && <div className="flex items-center gap-2 text-note text-[var(--bureau-encre-douce,inherit)]">{meta}</div>}
     </div>
   )
 }
@@ -66,7 +66,7 @@ const STEP_FILL: Record<Step['state'], string> = {
   active: 'animate-pulse bg-etat-actif',
   attention: 'bg-etat-attention/80',
   danger: 'bg-etat-danger/85',
-  todo: 'bg-[var(--bureau-etape-vide)]',
+  todo: 'bg-foreground/10',
 }
 
 /**

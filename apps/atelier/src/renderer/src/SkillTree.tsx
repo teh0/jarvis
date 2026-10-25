@@ -120,7 +120,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
                 title={p.node.description}
                 style={{ left: p.x, top: p.y, width: NODE.w, height: NODE.h }}
                 className={cn(
-                  'absolute flex items-center rounded-md border px-3 text-left text-ui transition-colors hover:border-foreground/40',
+                  'absolute flex items-center rounded-none border px-3 text-left text-ui transition-colors hover:border-foreground/40',
                   p.depth === 0 && 'bg-foreground font-semibold text-background',
                   p.depth === 1 && (p.node.children.length ? 'bg-card font-semibold' : 'bg-card font-medium'),
                   p.depth === 2 && 'bg-surface-travail text-foreground/85',

@@ -47,7 +47,7 @@ export function TaskbarPlayerView({
 }): React.JSX.Element {
   return (
     <div className="bureau-lecteur flex h-full shrink-0 items-center gap-1 pr-1.5 pl-2" role="group" aria-label={t('miniPlayer.title')}>
-      <button type="button" className="bureau-nav-rond grid size-[22px] place-items-center" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+      <button type="button" className="text-muted-foreground hover:bg-accent/60 hover:text-foreground disabled:opacity-40 grid size-[22px] place-items-center" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
         <Og name={playing ? 'control-pause' : 'control'} size={12} />
       </button>
       <button type="button" className="bureau-lecteur-bouton grid h-[18px] w-5 place-items-center" onClick={() => onCommand('previous')} aria-label={t('miniPlayer.previous')} title={t('miniPlayer.previous')}>
@@ -56,7 +56,7 @@ export function TaskbarPlayerView({
       <button type="button" className="bureau-lecteur-bouton grid h-[18px] w-5 place-items-center" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
         <Og name="control-skip" size={12} />
       </button>
-      <button type="button" className="bureau-lecteur-ecran flex h-[20px] items-center px-1.5 text-left text-[11px]" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+      <button type="button" className="bureau-lecteur-ecran flex h-[20px] items-center px-1.5 text-left text-micro" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
         <Scrolling playing={playing} width={140}>
           <b className="font-semibold">{track}</b> — {artist}
         </Scrolling>

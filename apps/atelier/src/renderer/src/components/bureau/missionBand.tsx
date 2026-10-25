@@ -132,13 +132,13 @@ export function JarvisBand({ message, busy, onMakeMission }: { message: string; 
       <MissionPicture logo statut={busy ? 'actif' : 'disponible'} size={48} />
       <span className="min-w-0">
         <span className="flex min-w-0 items-baseline gap-1.5">
-          <b className="truncate text-[14px] font-semibold">Jarvis</b>
-          <span className="shrink-0 text-[12px] text-[var(--bureau-encre-pale)]">({t(busy ? 'messenger.statut.actif' : 'messenger.statut.disponible')})</span>
+          <b className="truncate text-lecture font-semibold">Jarvis</b>
+          <span className="shrink-0 text-note text-muted-foreground">({t(busy ? 'messenger.statut.actif' : 'messenger.statut.disponible')})</span>
         </span>
-        <span className="block truncate text-[12px] text-[var(--bureau-encre-douce)] italic">{message}</span>
+        <span className="block truncate text-note text-muted-foreground italic">{message}</span>
       </span>
       {onMakeMission && (
-        <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" onClick={onMakeMission}>
+        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-note" onClick={onMakeMission}>
           <Og name="balloon--plus" size={14} />
           {t('mission.makeItButton')}
         </Button>

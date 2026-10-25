@@ -52,7 +52,7 @@ export function StickyNote({ note, onPatch, onRemove }: { note: Sticky; onPatch:
         <button
           type="button"
           onClick={onRemove}
-          className="grid size-4 place-items-center text-[12px] text-[var(--bureau-ambre-encre-douce)] opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--bureau-postit-encre)]"
+          className="grid size-4 place-items-center text-note text-etat-attention-texte opacity-0 transition-opacity group-hover:opacity-100 hover:text-[var(--bureau-postit-encre)]"
           aria-label={t('bureau.stickyRemove')}
           title={t('bureau.stickyRemove')}
         >
@@ -64,7 +64,7 @@ export function StickyNote({ note, onPatch, onRemove }: { note: Sticky; onPatch:
         value={note.text}
         onChange={(e) => onPatch({ text: e.target.value })}
         placeholder={t('bureau.stickyPlaceholder')}
-        className="min-h-0 flex-1 resize-none bg-transparent px-3 pb-3 text-[13px] leading-snug text-[var(--bureau-postit-encre)] outline-none placeholder:text-[var(--bureau-postit-encre-pale)]"
+        className="min-h-0 flex-1 resize-none bg-transparent px-3 pb-3 text-ui leading-snug text-[var(--bureau-postit-encre)] outline-none placeholder:text-[var(--bureau-postit-encre-pale)]"
         style={{ fontFamily: 'var(--bureau-manuscrit)' }}
       />
     </Rnd>

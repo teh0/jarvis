@@ -94,7 +94,7 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
         </HoverCardTrigger>
-        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-[var(--bureau-ombrage)] p-0">
+        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-surface-panneau p-0">
           <UsageBreakdown usage={usage} main={fresh(usage.main)} />
         </HoverCardContent>
       </HoverCard>
@@ -126,8 +126,8 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
     <span className="size-3 shrink-0 border border-black/40" style={{ background: PIE_COLOURS[k % PIE_COLOURS.length] }} />
   )
   return (
-    <div className="flex flex-col text-[12px] text-[var(--bureau-encre)]">
-      <span className="bureau-bandeau flex items-center gap-2 px-3 py-2 font-semibold">
+    <div className="flex flex-col text-note text-foreground">
+      <span className="border-b flex items-center gap-2 px-3 py-2 font-semibold">
         <Og name="chart" size={16} />
         {t('sessionUsage.breakdown')}
       </span>
@@ -138,20 +138,20 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
             {swatch(0)}
             <span className="min-w-0 flex-1 truncate">{t('sessionUsage.conversation')}</span>
             <span className="tabular-nums">{formatTokens(main)}</span>
-            <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(main)}</span>
+            <span className="w-9 text-right text-muted-foreground tabular-nums">{share(main)}</span>
           </div>
           {rows.map(([role], k) => (
             <div key={role} className="flex items-center gap-2">
               {swatch(k + 1)}
               <span className="min-w-0 flex-1 truncate">{role}</span>
               <span className="tabular-nums">{formatTokens(rows[k][1].tokens)}</span>
-              <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(rows[k][1].tokens)}</span>
+              <span className="w-9 text-right text-muted-foreground tabular-nums">{share(rows[k][1].tokens)}</span>
             </div>
           ))}
         </div>
       </div>
       {rows.some(([, r]) => r.agents.length > 0) && (
-        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)] px-2 py-1.5">
+        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-border bg-surface-travail px-2 py-1.5">
           {rows.map(([role, r], k) => (
             <div key={role} className="flex flex-col py-0.5">
               <span className="flex items-center gap-1.5 font-semibold">
@@ -161,7 +161,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
               {r.agents
                 .sort((a, b) => b.tokens - a.tokens)
                 .map((a, i) => (
-                  <div key={i} className="flex items-center gap-2 pl-[18px] text-[var(--bureau-encre-douce)]">
+                  <div key={i} className="flex items-center gap-2 pl-[18px] text-muted-foreground">
                     <span className="min-w-0 flex-1 truncate">{a.description || role}</span>
                     <span className="tabular-nums">{formatTokens(a.tokens)}</span>
                     <span className="w-9 text-right tabular-nums">{share(a.tokens)}</span>
@@ -171,12 +171,12 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
           ))}
         </div>
       )}
-      <div className="mx-3 border-t border-[var(--bureau-bord-gris-bleu)] pt-2 pb-2.5">
+      <div className="mx-3 border-t border-border pt-2 pb-2.5">
         <div className="flex items-center gap-2 font-semibold">
           <span className="flex-1">{t('sessionUsage.total')}</span>
           <span className="tabular-nums">{formatTokens(usage.total)}</span>
         </div>
-        <span className="text-[11.5px] text-[var(--bureau-encre-douce)]">
+        <span className="text-micro text-muted-foreground">
           {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
         </span>
       </div>

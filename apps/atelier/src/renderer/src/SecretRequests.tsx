@@ -38,15 +38,15 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
     // shadcn's dialog: the keyboard and the focus come with it; Escape refuses, as « Ne pas donner ».
     <Dialog open onOpenChange={(open) => !open && answer(null)}>
       <DialogContent bar={t('secretRequest.bar', { project })} barIcon={<Og name="key" size={16} />} className="w-[440px]" bodyClassName="gap-0 p-0">
-        <div className="bureau-bandeau flex items-center gap-3 px-4 py-3">
+        <div className="border-b flex items-center gap-3 px-4 py-3">
           <Og name="key" size={32} />
-          <DialogTitle className="text-[12.5px] font-normal">{t('secretRequest.from', { project })}</DialogTitle>
+          <DialogTitle className="text-note font-normal">{t('secretRequest.from', { project })}</DialogTitle>
         </div>
-        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 text-[12px]">
-          <DialogDescription className={r.why ? 'text-[12px] leading-snug text-[var(--bureau-encre)]' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 text-note">
+          <DialogDescription className={r.why ? 'text-note leading-snug text-foreground' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
             <span>{t('secretRequest.name')}</span>
-            <code className="truncate font-[family-name:var(--bureau-mono)] text-[12px]">{r.name}</code>
+            <code className="truncate text-note">{r.name}</code>
             <label htmlFor="secret-value">{t('secretRequest.value')}</label>
             <Input
               id="secret-value"
@@ -56,7 +56,7 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && value && answer(value)}
               placeholder={t('secretRequest.paste')}
-              className="h-7 text-[12px]"
+              className="h-7 text-note"
             />
           </div>
           {r.inEnv.length > 0 && (
@@ -66,19 +66,19 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
               </p>
               <div className="flex flex-wrap gap-2">
                 {r.inEnv.map((file) => (
-                  <Button key={file} variant="gel" size="xs" onClick={() => fromEnv(file)}>
+                  <Button key={file} variant="outline" size="xs" onClick={() => fromEnv(file)}>
                     {t('secretRequest.fromEnv', { file })}
                   </Button>
                 ))}
               </div>
             </GroupBox>
           )}
-          <p className="text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t('secretRequest.never')}</p>
+          <p className="text-micro leading-snug text-muted-foreground">{t('secretRequest.never')}</p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button className="h-6 min-w-[75px] text-[12px]" disabled={!value} onClick={() => answer(value)}>
+            <Button className="h-6 min-w-[75px] text-note" disabled={!value} onClick={() => answer(value)}>
               {t('secretRequest.store')}
             </Button>
-            <Button variant="gel" className="h-6 min-w-[75px] text-[12px]" onClick={() => answer(null)}>
+            <Button variant="outline" className="h-6 min-w-[75px] text-note" onClick={() => answer(null)}>
               {t('secretRequest.refuse')}
             </Button>
           </div>

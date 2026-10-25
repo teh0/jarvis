@@ -62,7 +62,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           ]}
           onChoose={setFilter}
         />
-        <label className="flex h-6 w-56 items-center gap-1.5 rounded-md border px-2 text-note text-muted-foreground focus-within:ring-2 focus-within:ring-ring/50">
+        <label className="flex h-6 w-56 items-center gap-1.5 rounded-none border px-2 text-note text-muted-foreground focus-within:ring-2 focus-within:ring-ring/50">
           <Search className="size-3 shrink-0" />
           <Input
             variant="bare"

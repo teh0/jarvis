@@ -15,7 +15,7 @@ export function TitleBar({ icon, title, children, className, ...props }: { icon:
   return (
     <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-2 pl-2.5 select-none', className)} {...props}>
       {icon}
-      <span className="min-w-0 flex-1 truncate text-[12px]">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-note">{title}</span>
       <span className="flex h-full">{children}</span>
     </div>
   )
@@ -125,12 +125,12 @@ export function DesktopWindow({
         <ContextMenuTrigger asChild>
         <TitleBar icon={icon ?? <TitleMark />} title={title} onDoubleClick={onToggleMax}>
             {/* The caption buttons, Windows 10's: 46 px wide, the height of the bar, thin glyphs, lit under the pointer. */}
-            <button type="button" className="bureau-ctl grid h-full w-[46px] place-items-center text-[14px] leading-none" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
+            <button type="button" className="bureau-ctl grid h-full w-[46px] place-items-center text-lecture leading-none" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
               <span aria-hidden className="block h-px w-2.5 bg-current" />
             </button>
             <button
               type="button"
-              className="bureau-ctl grid h-full w-[46px] place-items-center text-[14px] leading-none"
+              className="bureau-ctl grid h-full w-[46px] place-items-center text-lecture leading-none"
               onClick={onToggleMax}
               aria-label={snapped ? t('bureau.restore') : t('bureau.maximise')}
               title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`}
@@ -144,14 +144,14 @@ export function DesktopWindow({
                 <span aria-hidden className="block size-2.5 border border-current" />
               )}
             </button>
-            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-full w-[46px] place-items-center text-[16px] leading-none" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
+            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-full w-[46px] place-items-center text-page leading-none" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
               <span aria-hidden className="block -translate-y-px font-light">✕</span>
             </button>
         </TitleBar>
         </ContextMenuTrigger>
-        {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}
+        {menu && <ContextMenuContent className="w-56 text-note">{menu}</ContextMenuContent>}
         </ContextMenu>
-        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col bg-surface-travail">{children}</div>
       </section>
     </Rnd>
   )

@@ -13,7 +13,7 @@ export function MissionIcon({ project, name, statut, size }: { project: string; 
   return (
     <span className="relative inline-flex shrink-0" style={{ width: size, height: size }}>
       <ProjectIcon project={project} name={name} size={size} />
-      <span className="absolute grid place-items-center rounded-full bg-[var(--bureau-fenetre)] shadow-[0_0_0_1.5px_var(--bureau-fenetre)]" style={{ right: -jewel / 3, bottom: -jewel / 3 }}>
+      <span className="absolute grid place-items-center rounded-full bg-surface-travail shadow-[0_0_0_1.5px_var(--bureau-fenetre)]" style={{ right: -jewel / 3, bottom: -jewel / 3 }}>
         <StateIcon state={state} size={jewel} />
       </span>
     </span>

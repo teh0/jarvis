@@ -216,7 +216,7 @@ export default function ChatThread({
           {exchangesOf(messagesOf(stepsOf(s.items))).map((x, k) => (
             <section key={x.you?.id ?? `debut-${k}`} className="flex min-w-0 flex-col gap-5">
               {x.you && x.you.kind === 'item' && x.you.item.kind === 'you' && (
-                <div className={cn('sticky top-0 z-10 -mx-6 flex flex-col px-6 pt-1 pb-2', !known.has(x.you.id) && 'anim-arrive')} style={{ background: 'color-mix(in oklab, var(--surface-travail) 92%, transparent)', backdropFilter: 'blur(6px)' }}>
+                <div className={cn('sticky top-0 z-10 -mx-6 flex flex-col bg-surface-travail px-6 pt-1 pb-2', !known.has(x.you.id) && 'anim-arrive')}>
                   <UserMessage item={x.you.item} ctx={ctx} clamp />
                 </div>
               )}
@@ -431,7 +431,7 @@ const Prose = memo(function Prose({ text, links, refs = null }: { text: string; 
     // A readable measure (about 72 characters), air between paragraphs, a slightly taller line: a
     // long answer reads as paragraphs, not as a block (Theo, 2026-10-14). 15 px, as Claude and ChatGPT read
     // (Theo, 2026-10-22: « la police un peu petite »).
-    <div className="prose prose-sm min-w-0 max-w-none text-[length:var(--texte-conversation)] leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-[1em] prose-h3:text-[1em] prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-md prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
+    <div className="prose prose-sm min-w-0 max-w-none text-[length:var(--texte-conversation)] leading-[1.65] [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 prose-pre:max-w-none prose-pre:overflow-x-auto prose-pre:max-w-full [&_pre_code]:bg-transparent [&_pre_code]:p-0 text-foreground prose-headings:font-semibold prose-h1:text-page prose-h2:text-[1em] prose-h3:text-[1em] prose-p:my-3 prose-li:my-1 prose-ul:my-3 prose-ol:my-3 prose-pre:my-2 prose-pre:rounded-none prose-pre:border prose-pre:bg-muted prose-pre:text-note prose-pre:text-foreground prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-table:text-ui prose-a:text-foreground prose-a:underline-offset-2 dark:prose-invert">
       <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
@@ -735,7 +735,7 @@ export function ChangeCard({
         <span className="min-w-0 flex-1 truncate font-mono text-micro text-muted-foreground" title={file}>{where}</span>
       </div>
       {shown.length > 0 && (
-        <div className="ml-[13px] overflow-x-auto border bg-muted/40 py-1 font-mono text-[12px] leading-5">
+        <div className="ml-[13px] overflow-x-auto border bg-muted/40 py-1 font-mono text-note leading-5">
           {shown.map((l, n) => (
             <div
               key={n}

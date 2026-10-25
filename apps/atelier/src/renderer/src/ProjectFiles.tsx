@@ -417,7 +417,7 @@ export function FileReader({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] text-note', onBack ? 'pr-4 pl-2' : 'px-4')}>
         {onBack && (
-          <button type="button" onClick={onBack} className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title={t('files.back')} aria-label={t('files.back')}>
+          <button type="button" onClick={onBack} className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-none text-muted-foreground hover:bg-accent hover:text-foreground" title={t('files.back')} aria-label={t('files.back')}>
             <ArrowLeft className="size-3.5" />
           </button>
         )}

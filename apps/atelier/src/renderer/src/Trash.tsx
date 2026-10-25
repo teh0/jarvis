@@ -89,22 +89,22 @@ export default function Trash(): React.JSX.Element {
   const toggle = (path: string): void => setPicked((s) => (s.has(path) ? new Set([...s].filter((x) => x !== path)) : new Set([...s, path])))
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)] text-[12px] text-[var(--bureau-encre)]">
-      <div className="bureau-outils flex h-8 shrink-0 items-center gap-1 px-2">
-        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-[12px]" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
+    <div className="flex h-full min-h-0 flex-col bg-surface-travail text-note text-foreground">
+      <div className="border-b bg-surface-panneau flex h-8 shrink-0 items-center gap-1 px-2">
+        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-note" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
           <Og name="bin" size={14} />
           {t('trash.empty')}
         </Button>
-        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-[12px]" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
+        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-note" disabled={chosen.length === 0 || running} onClick={() => setConfirm(chosen)}>
           <Og name="cross" size={14} />
           {t('trash.remove')}
         </Button>
-        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-[12px]" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
+        <Button variant="ghost" size="sm" className="h-6 gap-1.5 px-2 text-note" disabled={chosen.length !== 1} onClick={() => chosen[0] && window.atelier.revealInFinder(chosen[0].path)}>
           <Og name="folder-open" size={14} />
           {t('trash.finder')}
         </Button>
       </div>
-      <div className="grid h-[22px] shrink-0 grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 border-b border-[var(--bureau-bord-gris)] bg-[image:var(--bureau-entete-liste)] px-2 text-[11.5px] text-[var(--bureau-encre-douce)]">
+      <div className="grid h-[22px] shrink-0 grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 border-b border-border bg-surface-panneau px-2 text-micro text-muted-foreground">
         <span />
         <span>{t('trash.col.name')}</span>
         <span>{t('trash.col.project')}</span>
@@ -113,9 +113,9 @@ export default function Trash(): React.JSX.Element {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {items === null ? (
-          <p className="px-3 py-3 text-[var(--bureau-encre-douce)]">{t('trash.reading')}</p>
+          <p className="px-3 py-3 text-muted-foreground">{t('trash.reading')}</p>
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-[var(--bureau-encre-douce)]">
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-muted-foreground">
             <TrashIcon full={false} size={56} />
             <span>{t('trash.nothing')}</span>
           </div>
@@ -126,19 +126,19 @@ export default function Trash(): React.JSX.Element {
               <label
                 key={x.path}
                 title={x.path}
-                className={cn('bureau-liste-ligne mx-1 grid h-[26px] grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 px-1', locked ? 'opacity-60' : 'cursor-pointer', picked.has(x.path) && 'border-[var(--bureau-liste-choisie-bord)] bg-[image:var(--bureau-liste-choisie)]')}
+                className={cn('hover:bg-accent/60 mx-1 grid h-[26px] grid-cols-[24px_minmax(0,1.6fr)_minmax(0,0.8fr)_80px_minmax(0,1.2fr)] items-center gap-2 px-1', locked ? 'opacity-60' : 'cursor-pointer', picked.has(x.path) && 'border-ring bg-accent/60')}
               >
                 <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="flex min-w-0 items-center gap-2">
                   <Og name="folder" size={14} />
                   <span className="truncate">
                     <b className="font-semibold">{x.label}</b>
-                    {x.title && <span className="text-[var(--bureau-encre-douce)]"> — {x.title}</span>}
+                    {x.title && <span className="text-muted-foreground"> — {x.title}</span>}
                   </span>
                 </span>
                 <span className="truncate">{x.projectName}</span>
                 <span className="tabular-nums">{gigabytes(x.bytes)}</span>
-                <span className={cn('truncate', locked ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
+                <span className={cn('truncate', locked ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
                   {locked ? t('trash.uncommitted', { count: x.uncommitted }) : x.localCommits > 0 ? t('trash.localCommits', { count: x.localCommits }) : t(`purge.reason.${x.reason}`)}
                 </span>
               </label>
@@ -146,7 +146,7 @@ export default function Trash(): React.JSX.Element {
           })
         )}
       </div>
-      <div className="bureau-outils flex h-6 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-3 text-[11.5px] text-[var(--bureau-encre-douce)]">
+      <div className="border-b bg-surface-panneau flex h-6 shrink-0 items-center gap-3 border-t border-border px-3 text-micro text-muted-foreground">
         {running ? (
           <span>{t('trash.removing')}</span>
         ) : last ? (

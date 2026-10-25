@@ -99,14 +99,14 @@ export default function MissionReleases({
         openUrl={ctx.openInside}
       />
       <section className="flex flex-col gap-2 px-4 pt-2 pb-5">
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
-        <div className="flex flex-col overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]">
+        <span className="flex items-center gap-1.5 text-note font-semibold text-foreground"><Og name="clock-history" size={14} />{t('mission.releases.history')}</span>
+        <div className="flex flex-col overflow-hidden rounded-none border border-border bg-surface-travail">
           {shown.map((x) => (
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
         </div>
         {shipments.length > 5 && (
-          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground text-[var(--bureau-lien)] hover:underline">
+          <button type="button" onClick={() => setAll((a) => !a)} className="self-start text-note text-muted-foreground text-etat-actif-texte hover:underline">
             {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
           </button>
         )}
@@ -332,20 +332,20 @@ function Path({
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <span className="min-w-0 flex-1 truncate text-ui font-medium">{st.label}</span>
-                        {st.irreversible === 1 && <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)]">{t('mission.releases.irreversible')}</span>}
+                        {st.irreversible === 1 && <span className="shrink-0 text-micro text-muted-foreground">{t('mission.releases.irreversible')}</span>}
                         {st.gate !== 'auto' && (
-                          <span className="shrink-0 text-[11px] text-[var(--bureau-encre-pale)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>
+                          <span className="shrink-0 text-micro text-muted-foreground">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>
                         )}
                       </span>
                       <span className="flex min-w-0 items-center gap-2 overflow-hidden whitespace-nowrap">
                         <StateLabel state={state} label={rollout != null ? `${word} · ${rollout} %` : word} muted={s === 'todo'} />
                         {here.map(({ x, standing }) => (
-                          <span key={x.id} className={cn('text-[12px] font-semibold', standing ? 'text-foreground' : 'text-muted-foreground/60')}>
+                          <span key={x.id} className={cn('text-note font-semibold', standing ? 'text-foreground' : 'text-muted-foreground/60')}>
                             {x.label}
                           </span>
                         ))}
                       </span>
-                      <span className="truncate text-[11px] text-[var(--bureau-encre-pale)]">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
+                      <span className="truncate text-micro text-muted-foreground">{last ? [time(last.updated_at), last.proof].filter(Boolean).join(' · ') : ' '}</span>
                       {/* What the release agent declared about it (the PR, the CI run, the deployment, the build…): one click away. */}
                       {last && last.links.length > 0 && <Links links={last.links} openUrl={openUrl} />}
                       {s === 'running' && (
@@ -372,7 +372,7 @@ function LinkButton({ icon, label, title, onClick, shrink = false }: { icon: OgN
       type="button"
       title={title}
       onClick={onClick}
-      className={cn('bureau-outil flex h-5 items-center gap-1 px-1.5 text-[11px] text-[var(--bureau-lien)]', shrink ? 'min-w-0' : 'shrink-0')}
+      className={cn('text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-5 items-center gap-1 px-1.5 text-micro text-etat-actif-texte', shrink ? 'min-w-0' : 'shrink-0')}
     >
       <Og name={icon} size={12} className="shrink-0" />
       <span className="truncate">{label}</span>
@@ -405,7 +405,7 @@ function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: strin
       {links.length > shown.length && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" title={t('mission.releases.allLinks')} className="bureau-outil flex h-5 shrink-0 items-center px-1.5 text-[11px] text-[var(--bureau-lien)]">
+            <button type="button" title={t('mission.releases.allLinks')} className="text-muted-foreground hover:bg-accent/60 hover:text-foreground flex h-5 shrink-0 items-center px-1.5 text-micro text-etat-actif-texte">
               +{links.length - shown.length}
             </button>
           </DropdownMenuTrigger>
@@ -436,14 +436,14 @@ function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: Rele
   const { state, word } = stateOf(s.state)
   return (
     <div className="grid grid-cols-[52px_minmax(0,1fr)_auto] items-baseline gap-3 border-t px-3 py-2 first:border-t-0">
-      <span className="text-[11px] text-[var(--bureau-encre-pale)] tabular-nums">{time(s.updated_at)}</span>
+      <span className="text-micro text-muted-foreground tabular-nums">{time(s.updated_at)}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="truncate text-ui">
           {s.part} · {stage?.label ?? s.stage}
-          <span className="text-[12px] text-[var(--bureau-encre-douce)]"> {s.tickets.map(idOf).join(', ')}</span>
+          <span className="text-note text-muted-foreground"> {s.tickets.map(idOf).join(', ')}</span>
           {s.rollout != null && <span className="text-muted-foreground"> · {s.rollout} %</span>}
         </span>
-        <span className="text-[11px] break-words text-[var(--bureau-encre-pale)]">
+        <span className="text-micro break-words text-muted-foreground">
           {[s.ref, s.proof].filter(Boolean).join(' · ')}
           {s.retries && ` · ${t('mission.releases.retry')}`}
         </span>

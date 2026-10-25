@@ -93,26 +93,26 @@ function Installer({
   buttons: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-gris)] text-[var(--bureau-encre)]">
+    <div className="flex h-full min-h-0 flex-col bg-surface-panneau text-foreground">
       <div className="flex min-h-0 flex-1">
         <nav className="bureau-installeur-volet flex w-[196px] shrink-0 flex-col overflow-y-auto py-4 pr-2 pl-4" aria-label={t('assistant.steps')}>
-          <ol className="flex flex-col gap-[7px] text-[12px]">
+          <ol className="flex flex-col gap-[7px] text-note">
             {steps.map((s) => (
               <li key={s.name} data-etat={s.state} className="flex flex-col" aria-current={s.state === 'actif' ? 'step' : undefined}>
                 <span className="flex items-center gap-2">
                   {s.state === 'fait' ? <Og name="tick" size={12} /> : s.state === 'actif' ? <span className="fleche" aria-hidden>▶</span> : <span className="puce" aria-hidden />}
                   <span className="truncate">{s.name}</span>
                 </span>
-                {s.sub && <span className="pl-5 text-[11px] font-normal text-[var(--bureau-encre-douce)]">{s.sub}</span>}
+                {s.sub && <span className="pl-5 text-micro font-normal text-muted-foreground">{s.sub}</span>}
               </li>
             ))}
           </ol>
         </nav>
-        <div className="flex min-w-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">
+        <div className="flex min-w-0 flex-1 flex-col bg-surface-travail">
           <header className="bureau-installeur-tete flex shrink-0 items-center gap-4 py-3 pr-4 pl-6">
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <h2 className="text-[13px] font-bold">{title}</h2>
-              {sub && <span className="pl-4 text-[12px] text-[var(--bureau-encre-douce)]">{sub}</span>}
+              <h2 className="text-ui font-bold">{title}</h2>
+              {sub && <span className="pl-4 text-note text-muted-foreground">{sub}</span>}
             </span>
             <Og name="wand-magic" size={32} />
           </header>
@@ -132,16 +132,16 @@ function Installer({
 /** The welcome and finish pages: the setup's picture on the left, the words on the white. */
 function Cover({ children, buttons, left }: { children: React.ReactNode; buttons: React.ReactNode; left?: React.ReactNode }): React.JSX.Element {
   return (
-    <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-gris)] text-[var(--bureau-encre)]">
+    <div className="flex h-full min-h-0 flex-col bg-surface-panneau text-foreground">
       <div className="flex min-h-0 flex-1">
         <div className="bureau-installeur-image flex w-[196px] shrink-0 flex-col items-center justify-between py-8">
           <MissionPicture logo statut="disponible" size={84} />
-          <span className="flex flex-col items-center gap-1 text-[var(--bureau-sur-couleur)] [text-shadow:var(--bureau-ombre-texte-image)]">
+          <span className="flex flex-col items-center gap-1 text-foreground">
             <b className="text-[18px] italic">jarvis</b>
-            <span className="text-[11px] opacity-85">{t('assistant.name')}</span>
+            <span className="text-micro opacity-85">{t('assistant.name')}</span>
           </span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto bg-[var(--bureau-fenetre)] px-8 py-8 text-[12.5px] leading-relaxed">{children}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto bg-surface-travail px-8 py-8 text-note leading-relaxed">{children}</div>
       </div>
       <footer className="bureau-installeur-pied flex h-[46px] shrink-0 items-center gap-2 px-4">
         {left}
@@ -154,7 +154,7 @@ function Cover({ children, buttons, left }: { children: React.ReactNode; buttons
 
 /** A setup's button: the era's light gel, at least 75 px as Windows set them. */
 function SetupButton({ main = false, className, ...props }: React.ComponentProps<typeof Button> & { main?: boolean }): React.JSX.Element {
-  return <Button variant={main ? 'gel' : 'outline'} size="sm" className={cn('h-[23px] min-w-[80px] px-3 text-[12px]', main && 'font-semibold', className)} {...props} />
+  return <Button variant={main ? 'gel' : 'outline'} size="sm" className={cn('h-[23px] min-w-[80px] px-3 text-note', main && 'font-semibold', className)} {...props} />
 }
 
 /** The setup's bar: shadcn's progress in XP's look; with no value, its blocks run through it. */
@@ -175,8 +175,8 @@ function Log({ items, cwd }: { items: ChatItem[]; cwd: string }): React.JSX.Elem
     box.current?.scrollTo({ top: box.current.scrollHeight })
   }, [lines.length])
   return (
-    <div ref={box} className="bureau-liste h-[132px] overflow-y-auto px-2 py-1 font-mono text-[11px] leading-[17px] text-[var(--bureau-encre-douce)]">
-      {lines.length === 0 ? <span className="italic">{t('assistant.logEmpty')}</span> : lines.map((l) => <div key={l.id} className={cn('truncate', l.running && 'text-[var(--bureau-encre)]')}>{l.text}</div>)}
+    <div ref={box} className="border bg-surface-travail h-[132px] overflow-y-auto px-2 py-1 font-mono text-micro leading-[17px] text-muted-foreground">
+      {lines.length === 0 ? <span className="italic">{t('assistant.logEmpty')}</span> : lines.map((l) => <div key={l.id} className={cn('truncate', l.running && 'text-foreground')}>{l.text}</div>)}
     </div>
   )
 }
@@ -257,7 +257,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           </>
         }
       >
-        <h2 className="text-[17px] leading-snug font-bold text-[var(--bureau-encre-xp)]">{t('assistant.welcome.title')}</h2>
+        <h2 className="text-page leading-snug font-bold text-foreground">{t('assistant.welcome.title')}</h2>
         <p>{t('assistant.welcome.what')}</p>
         <ol className="flex list-decimal flex-col gap-1 pl-5">
           <li>{t('assistant.welcome.one')}</li>
@@ -265,7 +265,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <li>{t('assistant.welcome.three')}</li>
           <li>{t('assistant.welcome.four')}</li>
         </ol>
-        <p className="text-[var(--bureau-encre-douce)]">{t('assistant.welcome.safe')}</p>
+        <p className="text-muted-foreground">{t('assistant.welcome.safe')}</p>
         <p className="mt-auto">{t('assistant.welcome.go')}</p>
       </Cover>
     )
@@ -291,38 +291,38 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           </>
         }
       >
-        <div className="flex flex-col gap-4 text-[12px]">
+        <div className="flex flex-col gap-4 text-note">
           {chosen.length > 0 && (
             <GroupBox title={t('assistant.chosen')}>
               <div className="flex flex-col">
                 {chosen.map((c, i) => (
-                  <div key={c.path} className="group/row flex min-h-8 items-center gap-2.5 border-b border-[var(--bureau-ligne-grise)] py-1 last:border-b-0">
+                  <div key={c.path} className="group/row flex min-h-8 items-center gap-2.5 border-b border-border py-1 last:border-b-0">
                     <Og name="folder" size={16} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="flex items-center gap-2">
                         <span className="truncate font-semibold">{c.name}</span>
-                        {i === 0 && <span className="text-[11px] text-[var(--bureau-encre-douce)]">({t('tunnel.code.primary').toLowerCase()})</span>}
+                        {i === 0 && <span className="text-micro text-muted-foreground">({t('tunnel.code.primary').toLowerCase()})</span>}
                         {c.stacks.map((st) => (
-                          <span key={st} className="flex items-center gap-1 text-[11px] text-[var(--bureau-encre-douce)]">
+                          <span key={st} className="flex items-center gap-1 text-micro text-muted-foreground">
                             <StackLogo stack={st} size={12} />
                             {st}
                           </span>
                         ))}
                       </span>
-                      <span className="truncate font-mono text-[11px] text-[var(--bureau-encre-douce)]">{home(c.path)}</span>
+                      <span className="truncate font-mono text-micro text-muted-foreground">{home(c.path)}</span>
                     </span>
                     {i > 0 && (
-                      <button type="button" className="text-[12px] text-[var(--bureau-lien)] opacity-0 group-hover/row:opacity-100 hover:underline" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
+                      <button type="button" className="text-note text-etat-actif-texte opacity-0 group-hover/row:opacity-100 hover:underline" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                         {t('tunnel.code.makePrimary')}
                       </button>
                     )}
-                    <button type="button" className="bureau-ctl grid size-5 place-items-center text-[11px]" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
+                    <button type="button" className="bureau-ctl grid size-5 place-items-center text-micro" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
                       ✕
                     </button>
                   </div>
                 ))}
               </div>
-              {chosen.length > 1 && <p className="text-[11.5px] text-[var(--bureau-encre-douce)]">{t('tunnel.code.roles')}</p>}
+              {chosen.length > 1 && <p className="text-micro text-muted-foreground">{t('tunnel.code.roles')}</p>}
             </GroupBox>
           )}
 
@@ -330,22 +330,22 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
             <span className="flex items-center gap-3">
               <span>{t('assistant.onThisMac')}</span>
               <span className="flex-1" />
-              <span className="bureau-saisie flex h-[22px] w-[200px] items-center gap-1.5 px-1.5">
+              <span className="border bg-surface-travail focus-within:border-ring/60 flex h-[22px] w-[200px] items-center gap-1.5 px-1.5">
                 <Og name="magnifier" size={12} />
-                <Input variant="bare" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('tunnel.code.search')} className="h-auto min-w-0 flex-1 p-0 text-[12px]" />
+                <Input variant="bare" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('tunnel.code.search')} className="h-auto min-w-0 flex-1 p-0 text-note" />
               </span>
             </span>
-            <div className="bureau-liste flex flex-col">
-              <div className="bureau-outils grid h-[22px] grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_96px] items-center gap-3 px-2 text-[11.5px] text-[var(--bureau-encre-douce)]">
+            <div className="border bg-surface-travail flex flex-col">
+              <div className="border-b bg-surface-panneau grid h-[22px] grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_96px] items-center gap-3 px-2 text-micro text-muted-foreground">
                 <span>{t('assistant.col.name')}</span>
                 <span>{t('assistant.col.where')}</span>
                 <span>{t('assistant.col.touched')}</span>
               </div>
               <div className="flex max-h-[220px] flex-col overflow-y-auto" role="listbox">
                 {repos === null ? (
-                  <span className="px-2 py-3 text-[var(--bureau-encre-douce)]">{t('tunnel.code.looking')}</span>
+                  <span className="px-2 py-3 text-muted-foreground">{t('tunnel.code.looking')}</span>
                 ) : shown.length === 0 ? (
-                  <span className="px-2 py-3 text-[var(--bureau-encre-douce)] italic">{t('tunnel.code.none')}</span>
+                  <span className="px-2 py-3 text-muted-foreground italic">{t('tunnel.code.none')}</span>
                 ) : (
                   shown.slice(0, 60).map((r) => (
                     <button
@@ -356,16 +356,16 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                       disabled={r.inJarvis !== null}
                       onClick={() => choose(r.path)}
                       title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
-                      className={cn('bureau-liste-ligne grid h-[22px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_96px] items-center gap-3 px-2 text-left', r.inJarvis && 'opacity-50')}
+                      className={cn('hover:bg-accent/60 grid h-[22px] shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_96px] items-center gap-3 px-2 text-left', r.inJarvis && 'opacity-50')}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <Og name="folder" size={14} />
                         <span className="truncate">{r.name}</span>
                       </span>
-                      <span className="truncate text-[11px] text-[var(--bureau-encre-douce)]">
+                      <span className="truncate text-micro text-muted-foreground">
                         {r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path.slice(0, r.path.lastIndexOf('/') + 1))}
                       </span>
-                      <span className="text-[11px] text-[var(--bureau-encre-douce)]">{r.touchedAt > 0 ? <RelativeTime date={new Date(r.touchedAt).toISOString()} /> : ''}</span>
+                      <span className="text-micro text-muted-foreground">{r.touchedAt > 0 ? <RelativeTime date={new Date(r.touchedAt).toISOString()} /> : ''}</span>
                     </button>
                   ))
                 )}
@@ -387,7 +387,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                       if (e.key === 'Escape') setNaming(false)
                     }}
                     placeholder={t('tunnel.code.newName')}
-                    className="h-[23px] w-[200px] px-2 text-[12px]"
+                    className="h-[23px] w-[200px] px-2 text-note"
                   />
                   <SetupButton className="min-w-0" disabled={!name.trim()} onClick={() => void createFolder()}>
                     {t('tunnel.code.create')}
@@ -446,16 +446,16 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
   const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
   const [talk, setTalk] = useState<'conversation' | 'changes' | null>(null)
   const aside = session && talk && (
-    <aside className="flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-bord-gris-bleu)] bg-[var(--bureau-panneau-gris)]" aria-label={t('assistant.talk')}>
-      <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist">
+    <aside className="flex w-[360px] shrink-0 flex-col border-l border-border bg-surface-panneau" aria-label={t('assistant.talk')}>
+      <nav className="border-b flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist">
         {(['conversation', 'changes'] as const).map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="bureau-onglet flex h-7 items-center gap-1.5 px-2.5 text-[12px]">
+          <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="border-b-2 border-transparent text-muted-foreground hover:text-foreground aria-selected:border-foreground aria-selected:text-foreground flex h-7 items-center gap-1.5 px-2.5 text-note">
             <Og name={v === 'conversation' ? 'balloons' : 'document--pencil'} size={14} />
             {v === 'conversation' ? t('assistant.conversation') : t('assistant.changes', { count: changed })}
           </button>
         ))}
       </nav>
-      <div className="min-h-0 flex-1 overflow-hidden border-t border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)]">
+      <div className="min-h-0 flex-1 overflow-hidden border-t border-border bg-surface-travail">
         {talk === 'conversation' ? (
           <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
         ) : (
@@ -465,7 +465,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     </aside>
   )
   const left = session && (
-    <button type="button" aria-expanded={talk !== null} onClick={() => setTalk((v) => (v ? null : 'conversation'))} className="flex items-center gap-1.5 text-[12px] text-[var(--bureau-lien)] hover:underline">
+    <button type="button" aria-expanded={talk !== null} onClick={() => setTalk((v) => (v ? null : 'conversation'))} className="flex items-center gap-1.5 text-note text-etat-actif-texte hover:underline">
       <Og name="balloons" size={14} />
       {talk ? t('assistant.hideTalk') : t('assistant.talk')}
     </button>
@@ -498,12 +498,12 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
           buttons={<SetupButton onClick={onClose}>{t('common.close')}</SetupButton>}
         >
           {failure ? (
-            <p className="flex items-center gap-2 text-[12px] text-etat-danger-texte">
+            <p className="flex items-center gap-2 text-note text-etat-danger-texte">
               <Og name="exclamation" size={14} />
               {failure}
             </p>
           ) : (
-            <div className="flex flex-col gap-2 text-[12px]">
+            <div className="flex flex-col gap-2 text-note">
               <span>{t('assistant.starting')}</span>
               <Bar />
             </div>
@@ -667,7 +667,7 @@ function Journey({
           </>
         }
       >
-        <h2 className="text-[17px] leading-snug font-bold text-[var(--bureau-encre-xp)]">{t('assistant.end.title')}</h2>
+        <h2 className="text-page leading-snug font-bold text-foreground">{t('assistant.end.title')}</h2>
         <p>{t('setupView.readyTitle', { name: project.name })}</p>
         <ul className="flex flex-col gap-1.5">
           {chapters
@@ -677,7 +677,7 @@ function Journey({
                 <Og name="tick" size={14} className="mt-[2px]" />
                 <span className="flex min-w-0 flex-col">
                   <span className="font-semibold">{c.name}</span>
-                  {c.note && <span className="text-[var(--bureau-encre-douce)]">{c.note}</span>}
+                  {c.note && <span className="text-muted-foreground">{c.note}</span>}
                 </span>
               </li>
             ))}
@@ -719,11 +719,11 @@ function Journey({
   if (page === 'reading')
     return (
       <Installer steps={steps} title={t('assistant.step.reading')} sub={t('assistant.reading.sub', { name: project.name })} aside={aside} left={left} buttons={buttons}>
-        <div className="flex flex-col gap-3 text-[12px]">
+        <div className="flex flex-col gap-3 text-note">
           <span>{read ? t('assistant.reading.done') : t('assistant.reading.now')}</span>
           {read ? <Bar value={1} of={1} /> : <Bar />}
           {!read && (
-            <span className="truncate text-[var(--bureau-encre-douce)]" title={helpers || doing}>
+            <span className="truncate text-muted-foreground" title={helpers || doing}>
               {helpers ? `${t('setupView.helpers')} ${helpers}` : doing || t('setupView.reading')}
             </span>
           )}
@@ -740,13 +740,13 @@ function Journey({
     const unknown = (sketch.boxes ?? []).filter((b) => b.state === 'open' || b.state === 'todo')
     return (
       <Installer steps={steps} title={t('assistant.step.understood')} sub={t('assistant.understood.sub')} aside={aside} left={left} buttons={buttons}>
-        <div className="flex flex-col gap-4 text-[12px]">
+        <div className="flex flex-col gap-4 text-note">
           {(sketch.product.name || sketch.product.pitch) && (
             <GroupBox title={t('assistant.understood.product')}>
-              <span className="text-[13px] font-semibold">{sketch.product.name || project.name}</span>
+              <span className="text-ui font-semibold">{sketch.product.name || project.name}</span>
               {sketch.product.pitch && <Inline text={sketch.product.pitch} />}
               {sketch.product.audience && (
-                <span className="text-[var(--bureau-encre-douce)]">
+                <span className="text-muted-foreground">
                   {t('assistant.understood.for')} <Inline text={sketch.product.audience} />
                 </span>
               )}
@@ -756,15 +756,15 @@ function Journey({
             <GroupBox title={t('assistant.understood.parts')}>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-2">
                 {sketch.parts.map((p) => (
-                  <div key={p.name} className="flex flex-col gap-1 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-bord-gris)] bg-[image:var(--bureau-encart)] px-2.5 py-2">
+                  <div key={p.name} className="flex flex-col gap-1 rounded-none border border-border bg-surface-panneau px-2.5 py-2">
                     <span className="flex items-center gap-1.5 font-semibold">
                       {p.stacks.filter(hasLogo).map((st) => (
                         <StackLogo key={st} stack={st} size={14} />
                       ))}
                       {p.name}
                     </span>
-                    {p.role && <span className="text-[11.5px] text-[var(--bureau-encre-douce)]">{p.role}</span>}
-                    <span className="text-[11px] text-[var(--bureau-encre-pale)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
+                    {p.role && <span className="text-micro text-muted-foreground">{p.role}</span>}
+                    <span className="text-micro text-muted-foreground">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
                   </div>
                 ))}
               </div>
@@ -772,7 +772,7 @@ function Journey({
           )}
           <GroupBox title={t('assistant.understood.read', { count: readBoxes.length })}>
             {readBoxes.length === 0 ? (
-              <span className="text-[var(--bureau-encre-douce)] italic">{t('assistant.understood.nothingRead')}</span>
+              <span className="text-muted-foreground italic">{t('assistant.understood.nothingRead')}</span>
             ) : (
               readBoxes.map((b) => <Point key={`${b.chapter}:${b.label}`} b={b} />)
             )}
@@ -783,7 +783,7 @@ function Journey({
               {t('assistant.understood.asks', { count: unknown.length })}
             </p>
           )}
-          <p className="text-[var(--bureau-encre-douce)]">{t('assistant.understood.wrong')}</p>
+          <p className="text-muted-foreground">{t('assistant.understood.wrong')}</p>
         </div>
       </Installer>
     )
@@ -800,7 +800,7 @@ function Journey({
   return (
     <Installer steps={steps} title={chapter || t('assistant.step.chapters')} sub={sub} aside={aside} left={left} buttons={buttons}>
       <div
-        className="flex max-w-[620px] flex-col gap-4 text-[12px]"
+        className="flex max-w-[620px] flex-col gap-4 text-note"
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && canNext) {
             e.preventDefault()
@@ -810,7 +810,7 @@ function Journey({
       >
         {looked ? (
           <>
-            <span className="text-[13px] font-semibold">
+            <span className="text-ui font-semibold">
               <Inline text={looked.question} />
             </span>
             <GroupBox title={t('assistant.yourAnswer')}>
@@ -820,25 +820,25 @@ function Journey({
                 </span>
               ))}
             </GroupBox>
-            <p className="text-[var(--bureau-encre-douce)]">{t('assistant.sentHow')}</p>
+            <p className="text-muted-foreground">{t('assistant.sentHow')}</p>
           </>
         ) : q && parts ? (
           <div key={`${ask?.qid}:${i}`} className="anim-arrive flex flex-col gap-3">
-            <span className="text-[13px] leading-snug font-semibold">
+            <span className="text-ui leading-snug font-semibold">
               <Inline text={parts.question} />
             </span>
             {qLead && (
-              <span className="leading-relaxed text-[var(--bureau-encre-douce)]">
+              <span className="leading-relaxed text-muted-foreground">
                 <Inline text={qLead} />
               </span>
             )}
             {qRest && (
               <div className="flex flex-col gap-2">
-                <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="flex items-center gap-1.5 self-start text-[var(--bureau-lien)] hover:underline">
+                <button type="button" aria-expanded={more} onClick={() => setMore((m) => !m)} className="flex items-center gap-1.5 self-start text-etat-actif-texte hover:underline">
                   <span className="bureau-plus">{more ? '−' : '+'}</span>
                   {more ? t('round.lessDetail') : t('round.moreDetail')}
                 </button>
-                {more && <Prose text={qRest} className="text-[12px]" />}
+                {more && <Prose text={qRest} className="text-note" />}
               </div>
             )}
             {/* A piece of information asked (a link): its field first, the way in; the options after, the ways out. */}
@@ -878,15 +878,15 @@ function Journey({
                             <StackLogo key={st} stack={st} size={13} />
                           ))}
                           <Inline text={name} />
-                          {o.recommended && <span className="font-normal text-[var(--bureau-encre-douce)]">({t('assistant.recommended')})</span>}
+                          {o.recommended && <span className="font-normal text-muted-foreground">({t('assistant.recommended')})</span>}
                         </span>
                         {why && (
-                          <span className="text-[11.5px] leading-relaxed text-[var(--bureau-encre-douce)]">
+                          <span className="text-micro leading-relaxed text-muted-foreground">
                             <Inline text={why} />
                           </span>
                         )}
                         {cost && (
-                          <span className="text-[11.5px] leading-relaxed text-[var(--bureau-encre-douce)]">
+                          <span className="text-micro leading-relaxed text-muted-foreground">
                             <span className="text-etat-attention-texte">{t('questionDialog.cost')}</span> <Inline text={cost} />
                           </span>
                         )}
@@ -897,7 +897,7 @@ function Journey({
               </RadioGroup>
             )}
             {!q.input && <OwnField label={q.options.length ? t('assistant.own') : t('round.own')} value={own} onChange={setOwn} autoFocus={q.options.length === 0} />}
-            <button type="button" onClick={() => answer(skippedAnswer(q))} className="flex items-center gap-1.5 self-start text-[var(--bureau-lien)] hover:underline">
+            <button type="button" onClick={() => answer(skippedAnswer(q))} className="flex items-center gap-1.5 self-start text-etat-actif-texte hover:underline">
               <Og name="information" size={14} />
               {t('assistant.skip')}
             </button>
@@ -911,19 +911,19 @@ function Journey({
                 <>
                   <span>{counted ? t('assistant.create.count', { laid, total: sketch.tree.length }) : t('setupView.skeleton.title')}</span>
                   <Bar value={counted ? laid : undefined} of={counted ? sketch.tree.length : undefined} />
-                  <span className="truncate text-[var(--bureau-encre-douce)]">{s.busy ? doing : ''}</span>
+                  <span className="truncate text-muted-foreground">{s.busy ? doing : ''}</span>
                 </>
               )
             })()}
             <div className="flex items-start gap-3">
-              <div className="bureau-liste h-[300px] w-[300px] shrink-0 overflow-hidden">
+              <div className="border bg-surface-travail h-[300px] w-[300px] shrink-0 overflow-hidden">
                 <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
               </div>
               {file && (
-                <div className="bureau-liste flex h-[300px] min-w-0 flex-1 flex-col overflow-hidden">
-                  <div className="bureau-outils flex h-6 shrink-0 items-center gap-2 px-2">
-                    <span className="min-w-0 flex-1 truncate font-mono text-[11px]">{file}</span>
-                    <button type="button" className="bureau-ctl grid size-5 place-items-center text-[11px]" onClick={() => setFile(null)} aria-label={t('common.close')}>
+                <div className="border bg-surface-travail flex h-[300px] min-w-0 flex-1 flex-col overflow-hidden">
+                  <div className="border-b bg-surface-panneau flex h-6 shrink-0 items-center gap-2 px-2">
+                    <span className="min-w-0 flex-1 truncate font-mono text-micro">{file}</span>
+                    <button type="button" className="bureau-ctl grid size-5 place-items-center text-micro" onClick={() => setFile(null)} aria-label={t('common.close')}>
                       ✕
                     </button>
                   </div>
@@ -938,7 +938,7 @@ function Journey({
             <span>{working ? t('assistant.writing', { name: chapter || project.name }) : first ? <Inline text={first} /> : t('assistant.yourTurn')}</span>
             {alive ? working && <Bar /> : <Stopped onResume={onResume} />}
             {working && (
-              <span className="truncate text-[var(--bureau-encre-douce)]" title={helpers || doing}>
+              <span className="truncate text-muted-foreground" title={helpers || doing}>
                 {helpers ? `${t('setupView.helpers')} ${helpers}` : doing || t('chatView.working')}
               </span>
             )}
@@ -967,20 +967,20 @@ function Point({ b, current = false }: { b: SketchBox; current?: boolean }): Rea
       {known ? (
         <Og name="tick" size={12} className="mt-[2px]" />
       ) : current ? (
-        <span className="mt-[1px] w-3 shrink-0 text-center text-[10px] text-[var(--bureau-encre-xp)]">▶</span>
+        <span className="mt-[1px] w-3 shrink-0 text-center text-micro text-foreground">▶</span>
       ) : (
         <span className="mx-[3px] mt-[5px] size-[6px] shrink-0 rounded-full bg-[var(--bureau-bord-gris-bleu)]" />
       )}
       <span className="flex min-w-0 flex-col">
-        <span className={cn(current && 'font-semibold', !known && !current && 'text-[var(--bureau-encre-douce)]')}>
+        <span className={cn(current && 'font-semibold', !known && !current && 'text-muted-foreground')}>
           {b.label}
           {b.state === 'todo' && <span className="ml-1.5 text-etat-attention-texte">{t('setupView.phase.todo')}</span>}
-          {current && <span className="ml-1.5 font-normal text-[var(--bureau-encre-douce)]">{t('assistant.thisQuestion')}</span>}
+          {current && <span className="ml-1.5 font-normal text-muted-foreground">{t('assistant.thisQuestion')}</span>}
         </span>
         {known && b.value && (
-          <span className="text-[var(--bureau-encre-douce)]">
+          <span className="text-muted-foreground">
             <Inline text={readable(b.value)} />
-            <span className="text-[var(--bureau-encre-pale)]"> — {b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}</span>
+            <span className="text-muted-foreground"> — {b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}</span>
           </span>
         )}
       </span>
@@ -991,8 +991,8 @@ function Point({ b, current = false }: { b: SketchBox; current?: boolean }): Rea
 function OwnField({ label, value, onChange, autoFocus }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean }): React.JSX.Element {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-[var(--bureau-encre-douce)]">{label}</span>
-      <Input value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className="h-[23px] max-w-[460px] px-2 text-[12px]" />
+      <span className="text-muted-foreground">{label}</span>
+      <Input value={value} autoFocus={autoFocus} onChange={(e) => onChange(e.target.value)} className="h-[23px] max-w-[460px] px-2 text-note" />
     </label>
   )
 }
@@ -1000,7 +1000,7 @@ function OwnField({ label, value, onChange, autoFocus }: { label: string; value:
 function Stopped({ onResume }: { onResume: () => void }): React.JSX.Element {
   return (
     <span className="flex items-center gap-3">
-      <span className="text-[var(--bureau-encre-douce)]">{t('setupView.stopped')}</span>
+      <span className="text-muted-foreground">{t('setupView.stopped')}</span>
       <SetupButton className="min-w-0" onClick={onResume}>
         {t('setupView.resume')}
       </SetupButton>
@@ -1028,15 +1028,15 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         <>
           <span>{t('setupView.publishTitle')}</span>
           <RadioGroup value={a.owner} onValueChange={a.setOwner} className="flex flex-wrap items-center gap-3">
-            <span className="text-[var(--bureau-encre-douce)]">{t('setupView.publishOwner')}</span>
+            <span className="text-muted-foreground">{t('setupView.publishOwner')}</span>
             {a.owners.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
                 <RadioGroupItem value={o} />
-                <span className="font-mono text-[12px]">{o}</span>
+                <span className="font-mono text-note">{o}</span>
               </label>
             ))}
           </RadioGroup>
-          <span className="font-mono text-[12px] text-[var(--bureau-encre-douce)]">
+          <span className="font-mono text-note text-muted-foreground">
             github.com/{a.owner}/{a.name}
           </span>
           <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">

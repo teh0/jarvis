@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, Circle } from '@/components/design/icons'
+import { ChevronDown, Circle, ChevronRight } from '@/components/design/icons'
 import { Inline } from './AskView'
 import { cn } from 'cn'
 import { Og } from '@/components/bureau/og'
@@ -168,8 +168,8 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0) && (
-          <div className="border-b border-[var(--bureau-filet-doux)] px-4 py-3 text-[13px] leading-relaxed text-[var(--bureau-encre-douce)]">
-            {a.summary && <p className="text-[var(--bureau-encre)]">{a.summary}</p>}
+          <div className="border-b border-border px-4 py-3 text-ui leading-relaxed text-muted-foreground">
+            {a.summary && <p className="text-foreground">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
                 {todo.map((line, i) => (
@@ -190,37 +190,37 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
             <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare>
               {g.steps.map((x) =>
                 x.id === step?.id && opened ? (
-                  <li key={x.id} className="mx-2 my-1 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau-bleu)] px-3 py-3">
+                  <li key={x.id} className="mx-2 my-1 rounded-none border border-border bg-surface-panneau px-3 py-3">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 text-[12px] font-semibold text-[var(--bureau-encre-section)] tabular-nums">{numberOf.get(x.id)}.</span>
-                      <span className="min-w-0 flex-1 text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
+                      <span className="w-5 shrink-0 text-note font-semibold text-foreground tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="min-w-0 flex-1 text-lecture leading-snug font-semibold text-foreground">
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
-                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-[13px] leading-[1.55]">
+                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-ui leading-[1.55]">
                       {x.title && !plain && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.toTest.do')}</span>
+                          <span className="text-micro font-semibold text-foreground">{tr('demo.toTest.do')}</span>
                           <p className="text-[var(--texte-lecture)]">
                             <Inline text={g.label(x)} />
                           </p>
                         </div>
                       )}
                       <div className="flex flex-col gap-1">
-                        <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.toTest.see')}</span>
+                        <span className="text-micro font-semibold text-foreground">{tr('demo.toTest.see')}</span>
                         <p className="text-[var(--texte-lecture)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
                       {x.note && (
                         <div className="flex flex-col gap-1">
-                          <span className="text-[11.5px] font-semibold text-[var(--bureau-encre-section)]">{tr('demo.seen')}</span>
-                          <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-[var(--bureau-danger)]' : 'text-[var(--bureau-encre)]')}>{x.note}</p>
+                          <span className="text-micro font-semibold text-foreground">{tr('demo.seen')}</span>
+                          <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-foreground')}>{x.note}</p>
                         </div>
                       )}
                       {x.screenshot && (
-                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] p-1 shadow-[var(--bureau-ombre-vignette)] hover:border-[var(--bureau-focus)]" title={tr('demo.enlarge')}>
+                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-none border border-border bg-surface-travail p-1 hover:border-ring" title={tr('demo.enlarge')}>
                           <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-[300px] w-auto object-contain" />
                         </button>
                       )}
@@ -234,12 +234,12 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                         setSelected(x.id)
                         setOpened(true)
                       }}
-                      className="flex w-full items-start gap-3 px-4 py-2 text-left hover:bg-[var(--bureau-survol)]"
+                      className="flex w-full items-start gap-3 px-4 py-2 text-left hover:bg-accent/60"
                     >
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 pt-px text-[12px] text-[var(--bureau-encre-pale)] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="w-5 shrink-0 pt-px text-note text-muted-foreground tabular-nums">{numberOf.get(x.id)}.</span>
                       {/* Its name; a step written before names has its gesture, cut to two lines. */}
-                      <span className={cn('min-w-0 flex-1 text-[13px] leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre)]')}>
+                      <span className={cn('min-w-0 flex-1 text-ui leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-muted-foreground' : 'text-foreground')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
@@ -311,18 +311,18 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   useEffect(() => {
     if (current) setOpen(true)
   }, [current])
-  if (bare) return <ol className="bg-[var(--bureau-fenetre)] py-1.5">{children}</ol>
+  if (bare) return <ol className="bg-surface-travail py-1.5">{children}</ol>
   return (
-    <section className="border-b border-[var(--bureau-filet-doux)]">
-      <button type="button" onClick={() => setOpen(!open)} className="bureau-groupe flex h-8 w-full items-center gap-2 px-3 text-left text-[12.5px]">
-        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+    <section className="border-b border-border">
+      <button type="button" onClick={() => setOpen(!open)} className="bg-surface-panneau flex h-8 w-full items-center gap-2 px-3 text-left text-note">
+        <ChevronRight className={cn('size-3 shrink-0 opacity-50 transition-transform', open && 'rotate-90')} />
         <Og name="desktop" size={14} />
         <span className="font-semibold">{tr('demo.playedIn', { where: name })}</span>
-        <span className={cn('text-[12px] font-normal', failed ? 'text-[var(--bureau-danger)]' : waiting ? 'text-[var(--bureau-attention)]' : 'text-[var(--bureau-encre-douce)]')}>
+        <span className={cn('text-note font-normal', failed ? 'text-etat-danger-texte' : waiting ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </button>
-      {open && <ol className="bg-[var(--bureau-fenetre)] py-1.5">{children}</ol>}
+      {open && <ol className="bg-surface-travail py-1.5">{children}</ol>}
     </section>
   )
 }

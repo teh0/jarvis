@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChevronRight } from '@/components/design/icons'
 import { cn } from 'cn'
 import type { MissionView } from '../../shared/entities'
 import type { TrailEvent } from '../../shared/trail'
@@ -91,7 +92,7 @@ export function MissionExplorer({
     }
   }
   const viewBody = (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--bureau-fenetre)]">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-travail">
       <div className="min-h-0 flex-1 overflow-hidden">
       {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} now={now} onOpen={(id, tab) => go({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
       {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
@@ -99,13 +100,13 @@ export function MissionExplorer({
         (ticket ? (
           <div className="flex h-full min-h-0 flex-col">
             {/* The way back to the list, in words: the tabs name the place, no address bar any more. */}
-            <button type="button" onClick={() => go({ kind: 'home' })} className="bureau-bandeau flex shrink-0 items-center gap-1.5 border-b-0 px-4 pt-2.5 text-left text-[12px] text-[var(--bureau-lien)] hover:underline">
+            <button type="button" onClick={() => go({ kind: 'home' })} className="border-b flex shrink-0 items-center gap-1.5 border-b-0 px-4 pt-2.5 text-left text-note text-etat-actif-texte hover:underline">
               ← {t('mission.allTickets')}
             </button>
             <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
           </div>
         ) : (
-          <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
+          <p className="p-4 text-note text-muted-foreground">{t('mission.ticketGone')}</p>
         ))}
       </div>
     </div>
@@ -148,14 +149,14 @@ export function MissionExplorer({
               <LiveHeader mission={m} events={events} open onToggle={() => setLive(false)} />
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(200px,38%)]">
                 <div className="flex min-h-0 flex-col overflow-hidden">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
+                  <div className="border-b bg-surface-panneau flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-note font-semibold text-foreground">
                     <Og name="user" size={14} />
                     {t('mission.live.agents')}
                   </div>
                   <div className="min-h-0 flex-1">{view('feed')}</div>
                 </div>
-                <div className="flex min-h-0 flex-col overflow-hidden border-l border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
+                <div className="flex min-h-0 flex-col overflow-hidden border-l border-border bg-surface-travail">
+                  <div className="border-b bg-surface-panneau flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-note font-semibold text-foreground">
                     <Og name="document--pencil" size={14} />
                     {t('mission.live.files')}
                   </div>
@@ -203,11 +204,11 @@ function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; c
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 items-baseline gap-3 px-4 pt-3.5 pb-2.5">
-        <h2 className="text-[15px] font-semibold text-[var(--bureau-encre)]">{t('mission.home.title')}</h2>
-        <span className="text-[12px] text-[var(--bureau-encre-douce)]">{summary}</span>
+        <h2 className="text-page font-semibold text-foreground">{t('mission.home.title')}</h2>
+        <span className="text-note text-muted-foreground">{summary}</span>
       </header>
       {m.tickets.length === 0 ? (
-        <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
+        <p className="px-4 text-note text-muted-foreground">{t('mission.noTickets')}</p>
       ) : (
         // Each column wide enough to read a card (Theo, 2026-10-24: « fixe la width des tickets et la taille des colonnes »):
         // the board scrolls sideways when the window is narrower, as a kanban does, rather than crushing the titles.
@@ -215,14 +216,14 @@ function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; c
           {COLUMNS.map((c) => {
             const list = of(c.id)
             return (
-              <section key={c.id} className="bureau-colonne flex min-h-0 flex-col" data-col={c.id}>
-                <header className="bureau-colonne-tete flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12.5px] font-semibold">
+              <section key={c.id} className="border bg-surface-panneau/50 flex min-h-0 flex-col" data-col={c.id}>
+                <header className="border-b flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-note font-semibold">
                   <Og name={c.icon} size={14} />
                   {t(`mission.home.group.${c.id}` as Parameters<typeof t>[0])}
-                  <span className="ml-auto font-normal text-[var(--bureau-encre-pale)] tabular-nums">{list.length}</span>
+                  <span className="ml-auto font-normal text-muted-foreground tabular-nums">{list.length}</span>
                 </header>
                 <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
-                  {list.length === 0 && <p className="px-1 py-2 text-center text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.home.emptyColumn')}</p>}
+                  {list.length === 0 && <p className="px-1 py-2 text-center text-micro text-muted-foreground">{t('mission.home.emptyColumn')}</p>}
                   {list.map((x) => (
                     <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
                   ))}
@@ -248,44 +249,44 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
   // To come, shipped or dropped: one line, the contact of a group that asks for nothing.
   if (tone === 'livre' || tone === 'avenir')
     return (
-      <button type="button" onClick={() => onOpen()} className="bureau-carte flex min-w-0 flex-col gap-1 px-3 py-2 text-left text-[13px]" data-ton={tone}>
+      <button type="button" onClick={() => onOpen()} className="border bg-surface-travail data-[ton=attention]:border-etat-attention/50 data-[ton=attention]:bg-etat-attention-fond/40 data-[ton=actif]:border-etat-actif/40 hover:border-foreground/30 flex min-w-0 flex-col gap-1 px-3 py-2 text-left text-ui" data-ton={tone}>
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
-          <span className="font-semibold text-[var(--bureau-encre-section)]">{id}</span>
+          <span className="font-semibold text-foreground">{id}</span>
         </span>
-        <span className={cn('leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
+        <span className={cn('leading-snug', x.status === 'dropped' ? 'text-muted-foreground line-through' : 'text-foreground')}>{x.title}</span>
       </button>
     )
   return (
-    <article className="bureau-carte flex min-w-0 flex-col" data-ton={tone}>
+    <article className="border bg-surface-travail data-[ton=attention]:border-etat-attention/50 data-[ton=attention]:bg-etat-attention-fond/40 data-[ton=actif]:border-etat-actif/40 hover:border-foreground/30 flex min-w-0 flex-col" data-ton={tone}>
       <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3 text-left">
         <span className="flex items-center gap-2">
           <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
-          <span className="text-[12.5px] font-semibold text-[var(--bureau-encre-section)]">{id}</span>
-          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}</span>
+          <span className="text-note font-semibold text-foreground">{id}</span>
+          <span className="text-muted-foreground ml-auto text-micro font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}</span>
         </span>
-        <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
+        <span className="text-lecture leading-snug font-semibold text-foreground">{x.title}</span>
         <StepBar ticket={x} />
         {run && <AgentNow run={run} ctx={ctx} now={now} />}
-        {x.status === 'waiting' && x.wait_text && <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{plainText(x.wait_text)}</span>}
+        {x.status === 'waiting' && x.wait_text && <span className="text-ui leading-snug text-foreground">{plainText(x.wait_text)}</span>}
         {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
       </button>
       {x.status === 'waiting' && (
         // One button, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état ») — the decision itself
         // is made where you look: the Démo tab carries « Valider » and « Signaler un problème ».
-        <div className="border-t border-[var(--bureau-ambre-filet)] px-3 py-2.5">
+        <div className="border-t border-etat-attention/40 px-3 py-2.5">
           {kind === 'test' ? (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('demo')}>
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-note font-semibold" onClick={() => onOpen('demo')}>
               <Og name="traffic-light" size={14} />
               {t('mission.action.demo')}
             </Button>
           ) : kind === 'release' ? (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('release')}>
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-note font-semibold" onClick={() => onOpen('release')}>
               <Og name="rocket" size={14} />
               {t('mission.action.release')}
             </Button>
           ) : (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={write}>
+            <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-note font-semibold" onClick={write}>
               <Og name="balloon" size={14} />
               {t('mission.action.answer')}
             </Button>
@@ -300,11 +301,11 @@ function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: Missi
 function AgentNow({ run, ctx, now }: { run: MissionView['runs'][number]; ctx: Ctx; now: number }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   return (
-    <span className="flex min-w-0 items-center gap-2 text-[12.5px]">
+    <span className="flex min-w-0 items-center gap-2 text-note">
       <Og name="user" size={14} />
-      <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{run.agent}</b>
-      <span className="bureau-points min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{doing.text || run.description}</span>
-      <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
+      <b className="shrink-0 font-semibold text-foreground">{run.agent}</b>
+      <span className="bureau-points min-w-0 flex-1 truncate text-muted-foreground italic">{doing.text || run.description}</span>
+      <span className="shrink-0 text-micro text-muted-foreground tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
     </span>
   )
 }
@@ -321,20 +322,20 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="bureau-groupe flex h-7 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-2 text-left text-[12.5px]">
-      <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+    <button type="button" onClick={onToggle} className="bg-surface-panneau flex h-7 w-full shrink-0 items-center gap-2 border-t border-border px-2 text-left text-note">
+      <ChevronRight className={cn('size-3 shrink-0 opacity-50 transition-transform', open && 'rotate-90')} />
       <Og name="terminal" size={14} />
       <b className="shrink-0 font-semibold">{t('mission.live.title')}</b>
       {running.length > 0 ? (
         <>
-          <i className="size-1.5 shrink-0 animate-pulse rounded-full bg-[var(--bureau-disponible)]" />
-          <span className="min-w-0 truncate font-normal text-[var(--bureau-encre-douce)]">
-            <b className="font-semibold text-[var(--bureau-encre)]">{running[0].agent}</b> · {doing ? (doing.kind === 'edit' ? `${t('mission.feedEdit')} ${doing.file.split('/').pop()}` : doing.description || running[0].description) : running[0].description}
+          <i className="size-1.5 shrink-0 animate-pulse rounded-full bg-etat-succes" />
+          <span className="min-w-0 truncate font-normal text-muted-foreground">
+            <b className="font-semibold text-foreground">{running[0].agent}</b> · {doing ? (doing.kind === 'edit' ? `${t('mission.feedEdit')} ${doing.file.split('/').pop()}` : doing.description || running[0].description) : running[0].description}
             {running.length > 1 && ` · ${t('mission.live.more', { count: running.length - 1 })}`}
           </span>
         </>
       ) : (
-        <span className="min-w-0 truncate font-normal text-[var(--bureau-encre-pale)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
+        <span className="min-w-0 truncate font-normal text-muted-foreground">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
       )}
     </button>
   )

@@ -118,7 +118,7 @@ export default function ProjectPage({
     <div className="flex min-h-full flex-col">
       {/* The page's band, as every window's top (langage.md, « Le bureau »): the project's icon — a click or a drop
           changes it —, its name and the section, the facts on one line; the page's gestures on the right. */}
-      <header className="bureau-bandeau flex shrink-0 items-center gap-3 px-4 py-3">
+      <header className="border-b flex shrink-0 items-center gap-3 px-4 py-3">
         <button
           type="button"
           onClick={() => fileInput.current?.click()}
@@ -128,7 +128,7 @@ export default function ProjectPage({
             void uploadIcon(e.dataTransfer.files[0])
           }}
           title={t('projectPage.chooseImage')}
-          className="shrink-0 rounded-[var(--bureau-r-popup)] outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+          className="shrink-0 rounded-none outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
         >
           <ProjectIcon project={project.path} name={project.name} size={40} />
         </button>
@@ -144,10 +144,10 @@ export default function ProjectPage({
         />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-baseline gap-1.5">
-            <b className="truncate text-[15px] font-semibold text-[var(--bureau-encre)]">{project.name}</b>
-            <span className="shrink-0 text-[12px] text-[var(--bureau-encre-pale)]">({t(`appSidebar.${section}`)}{project.monorepo ? ` · ${t('projects.monorepo')}` : ''})</span>
+            <b className="truncate text-page font-semibold text-foreground">{project.name}</b>
+            <span className="shrink-0 text-note text-muted-foreground">({t(`appSidebar.${section}`)}{project.monorepo ? ` · ${t('projects.monorepo')}` : ''})</span>
           </span>
-          <span className="flex min-w-0 items-center gap-3 overflow-hidden text-[12px] whitespace-nowrap text-[var(--bureau-encre-douce)]">
+          <span className="flex min-w-0 items-center gap-3 overflow-hidden text-note whitespace-nowrap text-muted-foreground">
             <span className="shrink-0">{project.slug}</span>
             <span className="flex min-w-0 items-center gap-1">
               <GitBranch className="size-3 shrink-0" aria-hidden />
@@ -158,18 +158,18 @@ export default function ProjectPage({
           </span>
         </span>
         {inRepo && section === 'foundation' && (
-          <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
+          <Button variant="outline" size="sm" className="h-7 gap-1.5 text-note" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
             <Box className="size-3.5" />
             {t('projectBanner.revise')}
           </Button>
         )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="gel" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
+            <Button variant="outline" size="icon" className="size-7" aria-label={t('projectPage.actions')}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="bureau-tokens w-60 rounded-[var(--bureau-r-controle)] text-[12px]">
+          <DropdownMenuContent align="end" className="w-60 rounded-none text-note">
             <DropdownMenuItem onSelect={() => fileInput.current?.click()}>
               <ImageIcon />
               {t('projectPage.chooseImage')}
@@ -202,13 +202,13 @@ export default function ProjectPage({
         </DropdownMenu>
       </header>
       {iconRejection !== '' && (
-        <p className="flex items-center gap-2 px-4 pt-2 text-[12px] text-[var(--bureau-danger)]">
+        <p className="flex items-center gap-2 px-4 pt-2 text-note text-etat-danger-texte">
           <StateIcon state="error" />
           {iconRejection}
         </p>
       )}
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-4 mt-3 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-ambre-bord)]">
+        <div className="mx-4 mt-3 overflow-hidden rounded-none border border-etat-attention/40">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
@@ -238,7 +238,7 @@ export default function ProjectPage({
           ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
             <TabsTrigger key={id} value={id}>
               {label}
-              {n !== null && <span className="font-normal text-[var(--bureau-encre-pale)]">({n})</span>}
+              {n !== null && <span className="font-normal text-muted-foreground">({n})</span>}
             </TabsTrigger>
           ))}
         </TabsList>

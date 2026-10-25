@@ -40,8 +40,8 @@ export default function Palette({
   const desk = desktopSurface.current
   const app = (a: AppId): void => desk?.openApp(a)
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
-  const item = 'h-8 gap-2.5 rounded-[var(--bureau-r-item)] py-0 text-[12.5px] data-[selected=true]:bg-[var(--bureau-highlight)] data-[selected=true]:text-[var(--bureau-sur-couleur)]'
-  const heading = '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[11.5px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[var(--bureau-encre-section)]'
+  const item = 'h-8 gap-2.5 rounded-none py-0 text-note data-[selected=true]:bg-accent data-[selected=true]:text-foreground'
+  const heading = '[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-foreground'
   const apps: [OgName, AppId | 'browser', string][] = [
     ['globe', 'browser', tr('bureau.app.browser')],
     ['mobile-phone', 'device', tr('bureau.app.device')],
@@ -53,22 +53,22 @@ export default function Palette({
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
     // through descendant selectors that no class can undo.
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent showCloseButton={false} className="sans-tete top-[16%] translate-y-0 gap-0 overflow-hidden rounded-[var(--bureau-r-grand)] p-0 font-[family-name:var(--bureau-ui)] sm:max-w-[560px]">
+      <DialogContent showCloseButton={false} className="top-[16%] translate-y-0 gap-0 overflow-hidden rounded-none p-0 sm:max-w-[560px]">
         <DialogTitle className="sr-only">{tr('palette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{tr('palette.description')}</DialogDescription>
-        <div className="bureau-titre flex h-7 items-center gap-2 px-2.5 text-[12px] font-semibold">
+        <div className="border-b bg-surface-panneau flex h-7 items-center gap-2 px-2.5 text-note font-semibold">
           <TitleMark />
           {tr('palette.title')}
         </div>
-        <Command className={`bg-[var(--bureau-fenetre)] ${heading}`}>
-          <div className="bureau-outils px-2 py-2">
-            <div className="bureau-saisie flex h-8 items-center gap-2 px-2 [&_[data-slot=command-input-wrapper]]:h-full [&_[data-slot=command-input-wrapper]]:flex-1 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
+        <Command className={`bg-surface-travail ${heading}`}>
+          <div className="border-b bg-surface-panneau px-2 py-2">
+            <div className="border bg-surface-travail focus-within:border-ring/60 flex h-8 items-center gap-2 px-2 [&_[data-slot=command-input-wrapper]]:h-full [&_[data-slot=command-input-wrapper]]:flex-1 [&_[data-slot=command-input-wrapper]]:border-0 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]_svg]:hidden">
               <Og name="magnifier" size={16} />
-              <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} className="h-full text-[13px]" />
+              <CommandInput value={search} onValueChange={setSearch} placeholder={tr('palette.placeholder')} className="h-full text-ui" />
             </div>
           </div>
           <CommandList className="max-h-[380px] px-1 pb-1">
-            <CommandEmpty className="py-6 text-center text-[12.5px] text-[var(--bureau-encre-douce)]">{tr('palette.noResults')}</CommandEmpty>
+            <CommandEmpty className="py-6 text-center text-note text-muted-foreground">{tr('palette.noResults')}</CommandEmpty>
             {projects.length > 0 && (
               <CommandGroup heading={tr('bureau.projects')}>
                 {projects.map((p) => (
@@ -85,7 +85,7 @@ export default function Palette({
                   <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))} className={item}>
                     <Og name="balloons" />
                     <span className="min-w-0 flex-1 truncate">{m.title || tr('bureau.discussion')}</span>
-                    <span className="shrink-0 text-[11px] opacity-70">{m.projectName}</span>
+                    <span className="shrink-0 text-micro opacity-70">{m.projectName}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>

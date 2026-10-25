@@ -117,10 +117,10 @@ export default function Settings({
     <div className="flex min-h-0 flex-1">
       {/* The settings as XP's Control Panel (langage.md, « Le bureau »): a blue task pane, each group a box with its
           title, each section a link with its icon; the build it runs at the bottom. */}
-      <nav className="bureau-volet-taches flex w-[210px] shrink-0 flex-col gap-3 overflow-y-auto p-2.5" aria-label={t('settings.nav')}>
+      <nav className="border-r bg-surface-panneau flex w-[210px] shrink-0 flex-col gap-3 overflow-y-auto p-2.5" aria-label={t('settings.nav')}>
         {groups.map((g) => (
-          <div key={g} className="bureau-boite flex flex-col overflow-hidden">
-            <span className="bureau-boite-tete flex h-6 items-center px-2.5 text-[12px]">{g}</span>
+          <div key={g} className="flex flex-col overflow-hidden">
+            <span className="text-micro font-medium tracking-wide text-muted-foreground uppercase flex h-6 items-center px-2.5 text-note">{g}</span>
             <div className="flex flex-col py-1">
               {SECTIONS.filter((x) => x.group === g).map((x) => (
                 <button
@@ -129,8 +129,8 @@ export default function Settings({
                   aria-current={x.id === section}
                   onClick={() => setSection(x.id)}
                   className={cn(
-                    'flex h-6 items-center gap-2 px-2.5 text-left text-[12px] outline-none hover:underline focus-visible:underline',
-                    x.id === section ? 'font-bold text-[var(--bureau-encre-vous)]' : 'text-[var(--bureau-encre-volet)]',
+                    'flex h-6 items-center gap-2 px-2.5 text-left text-note outline-none hover:underline focus-visible:underline',
+                    x.id === section ? 'font-bold text-foreground' : 'text-muted-foreground',
                   )}
                 >
                   <Og name={SECTION_ICON[x.id]} size={16} />
@@ -142,9 +142,9 @@ export default function Settings({
         ))}
         {/* Which Jarvis runs, and the commit it is built from (it left the footer, Theo 2026-10-18). */}
         {build && (
-          <span className="mt-auto flex flex-col px-1 text-[11px] text-[var(--bureau-sur-couleur)]/85 tabular-nums" title={t('footer.versionTitle')}>
+          <span className="mt-auto flex flex-col px-1 text-micro text-foreground tabular-nums" title={t('footer.versionTitle')}>
             <span className="truncate">Jarvis {build.version}</span>
-            {build.commit && <span className="truncate text-[var(--bureau-sur-couleur)]/60">{build.commit.slice(0, 7)}</span>}
+            {build.commit && <span className="truncate text-foreground">{build.commit.slice(0, 7)}</span>}
           </span>
         )}
       </nav>
@@ -205,28 +205,28 @@ function AppearanceSection(): React.JSX.Element {
   ]
   return (
     <SettingsSection title={t('settings.sections.appearance')}>
-      <div className="rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-3">
-        <div className="mb-2 text-[13px] font-semibold text-[var(--bureau-encre)]">{t('settings.appearance.os')}</div>
+      <div className="rounded-none border border-border bg-surface-travail p-3">
+        <div className="mb-2 text-ui font-semibold text-foreground">{t('settings.appearance.os')}</div>
         <RadioGroup value={skin} onValueChange={(v) => persist(v as Skin)} aria-label={t('settings.appearance.os')} className="grid max-w-[460px] grid-cols-2 gap-4">
           {skins.map(({ id, thumb }) => (
             <label key={id} className="grid cursor-pointer gap-1.5">
               <span
                 className={cn(
-                  'block overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] outline-offset-2',
-                  skin === id && 'outline-2 outline-[var(--bureau-focus)]',
+                  'block overflow-hidden rounded-none border border-border outline-offset-2',
+                  skin === id && 'outline-2 outline-ring',
                 )}
               >
                 {thumb}
               </span>
-              <span className="flex items-center gap-2 text-[12.5px] font-semibold">
+              <span className="flex items-center gap-2 text-note font-semibold">
                 <RadioGroupItem value={id} />
                 {t(`settings.appearance.skin.${id}`)}
               </span>
-              <span className="pl-[22px] text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t(`settings.appearance.skin.${id}Help`)}</span>
+              <span className="pl-[22px] text-micro leading-snug text-muted-foreground">{t(`settings.appearance.skin.${id}Help`)}</span>
             </label>
           ))}
         </RadioGroup>
-        <p className="mt-3 border-t border-[var(--bureau-filet-pale)] pt-2.5 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.appearance.osHelp')}</p>
+        <p className="mt-3 border-t border-border pt-2.5 text-note text-muted-foreground">{t('settings.appearance.osHelp')}</p>
       </div>
     </SettingsSection>
   )
@@ -594,7 +594,7 @@ function PhoneSection(): React.JSX.Element {
   return (
     <>
       <SettingsSection title={t('settings.sections.phone')}>
-        <p className="mb-3 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.phone.intro')}</p>
+        <p className="mb-3 text-note text-muted-foreground">{t('settings.phone.intro')}</p>
         <RowGroup>
           <SettingsRow label={t('settings.phone.token')} description={s.hasToken && !changing ? t('settings.phone.tokenStored', { bot: s.bot }) : t('settings.phone.tokenHelp')}>
             {s.hasToken && !changing && (
@@ -654,7 +654,7 @@ function PhoneSection(): React.JSX.Element {
           </SettingsRow>
           {!s.paired && s.hasToken && s.on && s.code && (
             <div className="flex items-center gap-2 px-3 pb-2.5">
-              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-7 min-w-0 flex-1 font-mono text-[13px] tracking-wider" />
+              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-7 min-w-0 flex-1 font-mono text-ui tracking-wider" />
               <Button variant="outline" size="sm" className="h-7 text-ui" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}
               </Button>
@@ -672,7 +672,7 @@ function PhoneSection(): React.JSX.Element {
       </SettingsSection>
       <SettingsSection title={t('settings.phone.steps')}>
         <RowGroup>
-          <ol className="flex list-decimal flex-col gap-1.5 py-2.5 pr-3 pl-8 text-[12px] text-[var(--bureau-encre)]">
+          <ol className="flex list-decimal flex-col gap-1.5 py-2.5 pr-3 pl-8 text-note text-foreground">
             {(['step1', 'step2', 'step3', 'step4'] as const).map((k) => (
               <li key={k}>{t(`settings.phone.${k}`)}</li>
             ))}

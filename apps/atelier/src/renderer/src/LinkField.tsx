@@ -75,7 +75,7 @@ export default function LinkField({
             onChange={(e) => set(k, { name: e.target.value })}
             placeholder={t('questionDialog.linkName')}
             variant="bare"
-            className={cn(LINE, 'w-[190px] shrink-0', large ? 'text-[16px]' : 'text-ui')}
+            className={cn(LINE, 'w-[190px] shrink-0', large ? 'text-page' : 'text-ui')}
           />
           <Input
             value={l.url}

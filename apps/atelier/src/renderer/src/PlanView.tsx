@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { ChevronRight } from '@/components/design/icons'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
@@ -125,14 +126,14 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible asChild open={briefOpen} onOpenChange={setBriefOpen}>
-              <section className="mx-4 mt-2 mb-4 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
-                <CollapsibleTrigger className="bureau-groupe flex h-8 w-full items-center gap-2 px-2.5 text-left text-[12.5px] font-semibold">
-                  <span className="bureau-plus" aria-hidden>{briefOpen ? '−' : '+'}</span>
+              <section className="mx-4 mt-2 mb-4 overflow-hidden rounded-none border border-border">
+                <CollapsibleTrigger className="bg-surface-panneau flex h-8 w-full items-center gap-2 px-2.5 text-left text-note font-semibold">
+                  <ChevronRight className={cn('size-3 shrink-0 opacity-50 transition-transform', briefOpen && 'rotate-90')} />
                   <Og name="notebook" size={14} />
                   {t('planView.brief')}
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <Md text={plan.brief} className="bg-[var(--bureau-fenetre)] px-4 pb-3" />
+                  <Md text={plan.brief} className="bg-surface-travail px-4 pb-3" />
                 </CollapsibleContent>
               </section>
             </Collapsible>
@@ -168,29 +169,29 @@ function TaskCard({
   return (
     // The same row as the Démo's (Theo, 2026-10-21: « uniformiser »): a small square, a quiet number, its title
     // in reading text — the one at work brighter, the done ones grey —, its count on the right.
-    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 border-b border-[var(--bureau-filet-pale)] last:border-b-0', current && 'bg-[var(--bureau-plan-courant)]', glow && 'anim-tache-faite')}>
+    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 border-b border-border last:border-b-0', current && 'bg-surface-panneau', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
-        <CollapsibleTrigger className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-[var(--bureau-survol)]">
+        <CollapsibleTrigger className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-accent/60">
           <RowCell state={done ? 'done' : current ? 'active' : 'todo'} className="mt-[3px]" />
-          <span className="w-5 shrink-0 pt-px text-[12px] font-semibold text-[var(--bureau-encre-section)] tabular-nums">{x.n}.</span>
-          <span className={cn('min-w-0 flex-1 text-[13.5px] leading-[1.5]', done ? 'text-[var(--bureau-encre-douce)]' : current ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
+          <span className="w-5 shrink-0 pt-px text-note font-semibold text-foreground tabular-nums">{x.n}.</span>
+          <span className={cn('min-w-0 flex-1 text-ui leading-[1.5]', done ? 'text-muted-foreground' : current ? 'font-semibold text-foreground' : 'text-foreground')}>
             {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
-          <span className="shrink-0 pt-px text-[12px] text-[var(--bureau-encre-pale)] tabular-nums">
+          <span className="shrink-0 pt-px text-note text-muted-foreground tabular-nums">
             {x.done}/{x.total}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-2.5 pr-4 pb-3 pl-[64px] text-[13px]">
+          <div className="flex flex-col gap-2.5 pr-4 pb-3 pl-[64px] text-ui">
             {x.shows && (
-              <p className="flex gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-doux)] bg-[var(--bureau-panneau-bleu)] px-2.5 py-1.5 text-[var(--bureau-encre)]">
+              <p className="flex gap-2 rounded-none border border-border bg-surface-panneau px-2.5 py-1.5 text-foreground">
                 <Og name="magnifier" size={14} className="mt-[2px]" />
                 <Md text={x.shows} className="plat min-w-0 [&_p]:my-0" />
               </p>
             )}
-            {blocked && <p className="text-[12px] text-[var(--bureau-attention)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-            {x.files && <p className="font-mono text-[11.5px] text-[var(--bureau-encre-pale)]">{x.files.replace(/`/g, '')}</p>}
-            {x.notes && <Md text={x.notes} className="plat text-[12.5px] text-[var(--bureau-encre-douce)] [&_p]:my-0.5" />}
+            {blocked && <p className="text-note text-etat-attention-texte">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+            {x.files && <p className="font-mono text-micro text-muted-foreground">{x.files.replace(/`/g, '')}</p>}
+            {x.notes && <Md text={x.notes} className="plat text-note text-muted-foreground [&_p]:my-0.5" />}
             {x.steps.length > 0 && (
               <ul className="flex flex-col gap-1.5">
                 {x.steps.map((step, k) => (
@@ -209,7 +210,7 @@ function TaskCard({
 /** The plan's subagent is at work: the next part is on its way. */
 function Writing(): React.JSX.Element {
   return (
-    <p className="flex items-center gap-2 px-4 py-2 text-[12.5px] text-[var(--bureau-encre-douce)] italic">
+    <p className="flex items-center gap-2 px-4 py-2 text-note text-muted-foreground italic">
       <Og name="pencil" size={14} />
       {t('planView.writing')}
     </p>
@@ -221,13 +222,13 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex h-7 items-center gap-1.5 text-[12px] text-[var(--bureau-lien)] hover:underline">
-        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
+      <CollapsibleTrigger className="flex h-7 items-center gap-1.5 text-note text-etat-actif-texte hover:underline">
+        <ChevronRight className={cn('size-3 shrink-0 opacity-50 transition-transform', open && 'rotate-90')} />
         <Og name="hammer-screwdriver" size={14} />
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="bureau-branche ml-[5px] pl-3 text-[12.5px] text-[var(--bureau-encre-douce)] [&_pre]:my-1.5" />
+        <Md text={text} className="border-l ml-[5px] pl-3 text-note text-muted-foreground [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )
@@ -242,12 +243,12 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
       <span
         role="img"
         aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}
-        className={cn('bureau-choix mt-[3px] grid size-[14px] place-items-center rounded-[var(--bureau-r-item)]', step.checked && 'anim-coche')}
+        className={cn('border border-foreground/35 bg-transparent data-[on]:border-foreground mt-[3px] grid size-[14px] place-items-center rounded-none', step.checked && 'anim-coche')}
         key={step.checked ? 'on' : 'off'}
       >
-        {step.checked && <span className="text-[10px] leading-none font-bold text-[var(--bureau-coche)]">✓</span>}
+        {step.checked && <span className="text-micro leading-none font-bold text-etat-succes-texte">✓</span>}
       </span>
-      <Md text={text} className={cn('plat text-[13px] text-[var(--bureau-encre)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-encre-douce)] line-through decoration-[var(--bureau-encre-pale)]')} />
+      <Md text={text} className={cn('plat text-ui text-foreground [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-muted-foreground line-through decoration-muted-foreground')} />
     </li>
   )
 }

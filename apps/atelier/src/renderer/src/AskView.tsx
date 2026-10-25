@@ -233,7 +233,7 @@ export function AskView({
             </span>
           )}
         </span>
-        <h2 className="text-[17px] leading-[24px] font-semibold text-foreground">
+        <h2 className="text-page leading-[24px] font-semibold text-foreground">
           <Inline text={question} />
         </h2>
       </div>
@@ -253,7 +253,7 @@ export function AskView({
                     key={o.label}
                     type="button"
                     onClick={() => onAnswer(optionLabel(o.label))}
-                    className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-foreground/15 bg-foreground/[0.03] px-3.5 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/40 hover:bg-foreground/[0.06]"
+                    className="flex min-w-0 flex-col gap-1.5 rounded-none border border-foreground/15 bg-foreground/[0.03] px-3.5 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/40 hover:bg-foreground/[0.06]"
                   >
                     <span className="flex items-start gap-2">
                       <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
@@ -275,7 +275,7 @@ export function AskView({
           {field.kind === 'link' ? (
             <LinkField placeholder={field.placeholder || t('questionDialog.freeText')} onChange={setOwn} onEnter={() => own.trim() && onAnswer(own.trim())} />
           ) : (
-          <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
+          <div className="flex items-center gap-2 rounded-none border bg-surface-travail px-3 focus-within:border-foreground/40">
             <PenLine className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               variant="bare"
@@ -319,14 +319,14 @@ export function AskView({
                 aria-checked={picked}
                 onClick={pick}
                 className={cn(
-                  'flex min-w-0 flex-col gap-2.5 rounded-lg border p-3.5 text-left transition-colors',
+                  'flex min-w-0 flex-col gap-2.5 rounded-none border p-3.5 text-left transition-colors',
                   picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
                 )}
               >
                 <span className="flex items-center justify-between gap-2">
                   <span className="flex items-center -space-x-1.5">
                     {(o.stacks ?? []).map((st) => (
-                      <span key={st} className="flex size-10 items-center justify-center rounded-md border bg-background">
+                      <span key={st} className="flex size-10 items-center justify-center rounded-none border bg-background">
                         <StackLogo stack={st} size={22} />
                       </span>
                     ))}
@@ -360,7 +360,7 @@ export function AskView({
               aria-checked={picked}
               onClick={pick}
               className={cn(
-                'flex min-w-0 flex-col gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors',
+                'flex min-w-0 flex-col gap-1 rounded-none border px-3 py-2.5 text-left transition-colors',
                 picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
               )}
             >
@@ -405,7 +405,7 @@ export function AskView({
 
       {/* The context: its first paragraph says why it's asked; the rest is there to check. */}
       {lead && !bare && (
-        <div className="rounded-lg border bg-muted/20 px-3 py-2.5">
+        <div className="rounded-none border bg-muted/20 px-3 py-2.5">
           <div className={PROSE}>
             <Markdown remarkPlugins={[remarkGfm]} components={codeComponents}>{detail ? (q.lead?.trim() ? `${lead}\n\n${rest}` : context) : lead}</Markdown>
           </div>
@@ -508,7 +508,7 @@ function Catalogue({
                     onClick={() => pick(name)}
                     title={o.why ?? ''}
                     className={cn(
-                      'flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-2 text-left transition-colors',
+                      'flex min-w-0 items-center gap-2 rounded-none border px-2.5 py-2 text-left transition-colors',
                       picked ? 'border-foreground/70 bg-accent ring-1 ring-foreground/40' : 'hover:border-foreground/30 hover:bg-accent/40',
                     )}
                   >

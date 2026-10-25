@@ -9,8 +9,8 @@ export type Cell = 'livre' | 'actif' | 'attention' | 'avenir'
 
 const CELL: Record<Cell, string> = {
   livre: 'bg-[image:var(--bureau-vignette-livre)]',
-  actif: 'bg-[image:var(--bureau-vignette-actif)]',
-  attention: 'bg-[image:var(--bureau-pastille)]',
+  actif: 'bg-etat-actif',
+  attention: 'bg-etat-attention',
   avenir: 'bg-[var(--bureau-vignette-avenir)]',
 }
 
@@ -50,11 +50,11 @@ export function MissionPicture({
     logo ? (LOGO.some(([r, c]) => r * 3 + c === i) ? 'logo' : null) : i < track.length ? track[i] : null,
   )
   return (
-    <Avatar className={cn('bureau-dp shrink-0 overflow-visible rounded-[var(--bureau-r-carte)]', className)} style={{ width: size, height: size, padding: Math.max(2, Math.round(size / 11)) }} data-statut={statut} aria-label={label}>
-      <AvatarFallback className="rounded-[var(--bureau-r-item)] bg-[image:var(--bureau-avatar)]">
+    <Avatar className={cn('bureau-dp shrink-0 overflow-visible rounded-none', className)} style={{ width: size, height: size, padding: Math.max(2, Math.round(size / 11)) }} data-statut={statut} aria-label={label}>
+      <AvatarFallback className="rounded-none bg-[image:var(--bureau-avatar)]">
         <span className={cn('grid aspect-square gap-[8%]', side === 1 ? 'w-[62%]' : 'w-[78%]')} style={{ gridTemplateColumns: `repeat(${side}, minmax(0, 1fr))` }} aria-hidden>
           {nine.map((c, i) => (
-            <i key={i} className={cn('rounded-[var(--bureau-r-icone-projet)]', c === 'logo' ? CELL.livre : c ? CELL[c] : 'bg-transparent')} />
+            <i key={i} className={cn('rounded-none', c === 'logo' ? CELL.livre : c ? CELL[c] : 'bg-transparent')} />
           ))}
         </span>
       </AvatarFallback>

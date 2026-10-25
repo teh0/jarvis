@@ -79,7 +79,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
   const a = useClaudeAccounts(true)
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[12px] text-[var(--bureau-encre-douce)]">{t('footer.accounts.note')}</p>
+      <p className="text-note text-muted-foreground">{t('footer.accounts.note')}</p>
       <RowGroup>
         {a.list === null && <EmptyRow>{t('settings.reading')}</EmptyRow>}
         {a.list?.length === 0 && <EmptyRow>{t('claudeAccounts.none')}</EmptyRow>}
@@ -94,22 +94,22 @@ export default function ClaudeAccounts(): React.JSX.Element {
             ) : x.active ? (
               <StateLabel state="done" label={t('claudeAccounts.inUse')} />
             ) : (
-              <Button variant="gel" size="sm" className="h-7 text-[12px]" onClick={() => a.use(x.slug)}>
+              <Button variant="outline" size="sm" className="h-7 text-note" onClick={() => a.use(x.slug)}>
                 {t('claudeAccounts.use')}
               </Button>
             )}
             {x.slug && (
-              <Button variant="ghost" size="sm" className="h-7 text-[12px]" onClick={() => a.remove(x.slug)}>
+              <Button variant="ghost" size="sm" className="h-7 text-note" onClick={() => a.remove(x.slug)}>
                 {t('claudeAccounts.forget')}
               </Button>
             )}
           </SettingsRow>
         ))}
         {a.adding ? (
-          <div className="flex flex-col gap-2 px-3 py-2 text-[12px]">
+          <div className="flex flex-col gap-2 px-3 py-2 text-note">
             <span>{t('footer.accounts.waiting')}</span>
             {a.login?.link && (
-              <a href={a.login.link} target="_blank" rel="noreferrer" className="text-[var(--bureau-lien)] underline">
+              <a href={a.login.link} target="_blank" rel="noreferrer" className="text-etat-actif-texte underline">
                 {t('footer.accounts.openLink')}
               </a>
             )}
@@ -125,12 +125,12 @@ export default function ClaudeAccounts(): React.JSX.Element {
                 onChange={(e) => a.setCode(e.target.value)}
                 placeholder={t('footer.accounts.codePlaceholder')}
                 aria-label={t('footer.accounts.codePlaceholder')}
-                className="h-7 min-w-0 flex-1 text-[12px] md:text-[12px]"
+                className="h-7 min-w-0 flex-1 text-note md:text-note"
               />
-              <Button type="submit" variant="gel" size="sm" className="h-7 text-[12px]" disabled={!a.code.trim()}>
+              <Button type="submit" variant="outline" size="sm" className="h-7 text-note" disabled={!a.code.trim()}>
                 {t('footer.accounts.send')}
               </Button>
-              <Button type="button" variant="ghost" size="sm" className="h-7 text-[12px]" onClick={a.cancel}>
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-note" onClick={a.cancel}>
                 {t('footer.accounts.cancel')}
               </Button>
             </form>
@@ -138,7 +138,7 @@ export default function ClaudeAccounts(): React.JSX.Element {
         ) : (
           <EmptyRow
             action={
-              <Button variant="gel" size="sm" className="h-7 text-[12px]" onClick={a.add}>
+              <Button variant="outline" size="sm" className="h-7 text-note" onClick={a.add}>
                 {t('footer.accounts.add')}
               </Button>
             }

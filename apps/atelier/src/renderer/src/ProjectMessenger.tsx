@@ -47,34 +47,34 @@ export default function ProjectMessenger({
   const waiting = (missions ?? []).filter((m) => groupOf(m) === 'waiting').length
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-[12px] text-[var(--bureau-encre)]">
+    <div className="flex min-h-0 flex-1 flex-col text-note text-foreground">
       {/* The project, as Messenger's own band. */}
-      <div className="bureau-bandeau grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2.5 p-2.5">
+      <div className="border-b grid grid-cols-[52px_minmax(0,1fr)] items-center gap-2.5 p-2.5">
         {icon ? (
           // A project has no status of its own (Theo, 2026-10-24: « le fond vert sur ce projet, bizarre »): a silver frame,
           // amber only when one of its missions waits on you; white under a logo with see-through corners.
-          <span className="bureau-dp size-[52px] rounded-[var(--bureau-r-popup)] p-1" data-statut={waiting ? 'attention' : 'neutre'}>
-            <img src={icon.url} alt="" draggable={false} className="size-full rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fenetre)] object-cover" />
+          <span className="bureau-dp size-[52px] rounded-none p-1" data-statut={waiting ? 'attention' : 'neutre'}>
+            <img src={icon.url} alt="" draggable={false} className="size-full rounded-none bg-surface-travail object-cover" />
           </span>
         ) : (
           <MissionPicture logo size={52} statut={waiting ? 'attention' : 'disponible'} />
         )}
         <span className="min-w-0">
           <span className="flex items-baseline gap-1.5">
-            <b className="truncate text-[13px] font-semibold">{project.name}</b>
-            <span className="shrink-0 text-[11px] text-[var(--bureau-encre-douce)]">{t('messenger.count', { count: missions?.length ?? 0 })}</span>
+            <b className="truncate text-ui font-semibold">{project.name}</b>
+            <span className="shrink-0 text-micro text-muted-foreground">{t('messenger.count', { count: missions?.length ?? 0 })}</span>
           </span>
-          <span className={cn('block truncate text-[11px]', waiting ? 'font-semibold text-[var(--bureau-attention)]' : 'text-[var(--bureau-lien)]')}>
+          <span className={cn('block truncate text-micro', waiting ? 'font-semibold text-etat-attention-texte' : 'text-etat-actif-texte')}>
             {waiting ? t('messenger.waiting', { count: waiting }) : t('messenger.nothingWaits')}
           </span>
         </span>
       </div>
 
-      <div className="flex gap-1 border-b border-[var(--bureau-groupe-bord)] bg-[image:var(--bureau-outils-messenger)] px-2 py-1.5">
-        <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={onStart}>
+      <div className="flex gap-1 border-b border-border bg-surface-panneau px-2 py-1.5">
+        <Button variant="outline" size="xs" className="h-[22px] px-2 text-micro" onClick={onStart}>
           ＋ {t('missions.start')}
         </Button>
-        <Button variant="gel" size="xs" className="h-[22px] px-2 text-[11px]" onClick={onFoundation}>
+        <Button variant="outline" size="xs" className="h-[22px] px-2 text-micro" onClick={onFoundation}>
           {t('messenger.foundation')}
         </Button>
       </div>
@@ -84,21 +84,21 @@ export default function ProjectMessenger({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('messenger.search')}
-          className="h-6 rounded-[var(--bureau-r-item)] border-[var(--bureau-bord-clair)] bg-[var(--bureau-fenetre)] px-1.5 text-[12px] italic placeholder:text-[var(--bureau-encre-pale)] focus-visible:not-italic"
+          className="h-6 rounded-none border-border bg-surface-travail px-1.5 text-note italic placeholder:text-muted-foreground focus-visible:not-italic"
         />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-2">
-        {missions && missions.length === 0 && <p className="px-3 py-3 text-[var(--bureau-encre-douce)] italic">{t('messenger.empty')}</p>}
+        {missions && missions.length === 0 && <p className="px-3 py-3 text-muted-foreground italic">{t('messenger.empty')}</p>}
         {GROUPS.map((g) => {
           const here = list.filter((m) => groupOf(m) === g)
           if (here.length === 0) return null
           return (
             <Collapsible key={g} defaultOpen={g !== 'done'}>
-              <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-2.5 py-1 text-left font-semibold text-[var(--bureau-encre-bandeau)]">
-                <span className="w-2.5 text-[9px] text-[var(--bureau-encre-triangle)] transition-transform group-data-[state=open]:rotate-90">▶</span>
+              <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-2.5 py-1 text-left font-semibold text-foreground">
+                <span className="w-2.5 text-[9px] text-muted-foreground transition-transform group-data-[state=open]:rotate-90">▶</span>
                 {t(`missions.group.${g}`)}
-                <span className="font-normal text-[var(--bureau-encre-pale)]">({here.length})</span>
+                <span className="font-normal text-muted-foreground">({here.length})</span>
               </CollapsibleTrigger>
               <CollapsibleContent>
                 {here.map((m) => (
@@ -106,15 +106,15 @@ export default function ProjectMessenger({
                     key={m.id}
                     type="button"
                     onClick={() => onOpen(m.session)}
-                    className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-[var(--bureau-r-controle)] border border-transparent py-[3px] pr-2.5 pl-6 text-left hover:border-[var(--bureau-bord-champ-survol)] hover:bg-[var(--bureau-survol)] focus-visible:border-[var(--bureau-bord-champ-focus)] focus-visible:bg-[var(--bureau-selection)] focus-visible:outline-none"
+                    className="grid w-full grid-cols-[32px_minmax(0,1fr)] items-center gap-2 rounded-none border border-transparent py-[3px] pr-2.5 pl-6 text-left hover:border-border hover:bg-accent/60 focus-visible:border-ring focus-visible:bg-accent focus-visible:outline-none"
                   >
                     <MissionIcon project={project.path} name={project.name} statut={STATUT[g]} size={32} />
                     <span className="min-w-0">
                       <span className="flex min-w-0 items-baseline gap-1">
                         <b className="truncate font-semibold">{m.title || t('mission.untitled')}</b>
-                        <span className="shrink-0 text-[var(--bureau-encre-pale)]">({t(`messenger.statut.${STATUT[g]}`)})</span>
+                        <span className="shrink-0 text-muted-foreground">({t(`messenger.statut.${STATUT[g]}`)})</span>
                       </span>
-                      <span className={cn('block truncate italic', g === 'waiting' ? 'text-[var(--bureau-attention)]' : 'text-[var(--bureau-encre-douce)]')}>
+                      <span className={cn('block truncate italic', g === 'waiting' ? 'text-etat-attention-texte' : 'text-muted-foreground')}>
                         <Inline text={nowOf(m, g, project.name)} />
                       </span>
                     </span>

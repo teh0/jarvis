@@ -72,7 +72,7 @@ export function ProjectIcon({
         alt={name}
         title={name}
         style={style}
-        className={cn('shrink-0 rounded-[var(--bureau-r-icone-projet)] object-cover shadow-[var(--bureau-ombre-image)]', className)}
+        className={cn('shrink-0 rounded-none object-cover ', className)}
         draggable={false}
       />
     )
@@ -83,7 +83,7 @@ export function ProjectIcon({
       title={name}
       style={{ ...style, fontSize: Math.max(9, Math.round(size * 0.55)) }}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-[var(--bureau-r-icone-projet)] bg-[image:var(--bureau-lettre-projet)] font-bold uppercase leading-none text-[var(--bureau-lettre-projet-encre)] shadow-[var(--bureau-lettre-projet-ombre)]',
+        'inline-flex shrink-0 items-center justify-center rounded-none bg-[image:var(--bureau-lettre-projet)] font-bold uppercase leading-none text-[var(--bureau-lettre-projet-encre)] ',
         className,
       )}
     >

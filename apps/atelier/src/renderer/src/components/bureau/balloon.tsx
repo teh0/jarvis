@@ -8,13 +8,13 @@ import { t } from '../../../../shared/i18n'
  */
 export function Balloon({ icon, title, children, onOpen, onClose }: { icon: React.ReactNode; title: string; children: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="relative w-[330px] pb-[14px] font-[family-name:var(--bureau-ui)] text-[11.5px] text-[var(--bureau-bulle-encre)]">
+    <div className="relative w-[330px] pb-[14px] text-micro text-[var(--bureau-bulle-encre)]">
       <div
         role="button"
         tabIndex={0}
         onClick={onOpen}
         onKeyDown={(e) => e.key === 'Enter' && onOpen()}
-        className="cursor-pointer rounded-[var(--bureau-r-bulle)] [backdrop-filter:var(--bureau-flou)] border border-[var(--bureau-bulle-bord)] bg-[var(--bureau-bulle)] px-2.5 pt-2 pb-2.5 shadow-[var(--bureau-ombre-bulle)]"
+        className="cursor-pointer rounded-none [backdrop-filter:var(--bureau-flou)] border border-border bg-[var(--bureau-bulle)] px-2.5 pt-2 pb-2.5"
       >
         <div className="mb-1 flex items-center gap-2">
           {icon}
@@ -25,7 +25,7 @@ export function Balloon({ icon, title, children, onOpen, onClose }: { icon: Reac
               e.stopPropagation()
               onClose()
             }}
-            className="grid size-[15px] place-items-center rounded-[var(--bureau-r-item)] border border-[var(--bureau-bulle-fermer-bord)] text-[10px] leading-none text-[var(--bureau-bulle-fermer-encre)] hover:border-[var(--bureau-bulle-fermer-survol)] hover:text-[var(--bureau-bulle-encre)]"
+            className="grid size-[15px] place-items-center rounded-none border border-border text-micro leading-none text-[var(--bureau-bulle-fermer-encre)] hover:border-border hover:text-[var(--bureau-bulle-encre)]"
             aria-label={t('bureau.close')}
           >
             ✕

@@ -33,7 +33,7 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
   }
   return (
     <div
-      className="bureau-invitation flex flex-col overflow-hidden"
+      className="border bg-surface-panneau/50 flex flex-col overflow-hidden"
       onKeyDown={(e) => {
         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
           e.preventDefault()
@@ -41,7 +41,7 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
         }
       }}
     >
-      <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12px] font-semibold">
+      <span className="border-b flex h-8 items-center gap-2 px-3 text-note font-semibold">
         <Og name="balloon" />
         {t('round.asks')}
         {ask.questions.length > 1 && <span className="font-normal opacity-75">{t('round.count', { count: ask.questions.length })}</span>}
@@ -60,14 +60,14 @@ export default function RoundCard({ ask, onAnswer, onDecide }: { ask: Ask; onAns
           first={i === 0}
         />
       ))}
-      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--bureau-ronde-bord)] bg-[var(--bureau-ronde)] px-3 py-2">
-        <button type="button" onClick={onDecide} className="flex items-center gap-1.5 px-1 text-[12px] text-[var(--bureau-lien)] hover:underline">
+      <div className="flex flex-wrap items-center gap-2 border-t border-etat-attention/40 bg-etat-attention-fond px-3 py-2">
+        <button type="button" onClick={onDecide} className="flex items-center gap-1.5 px-1 text-note text-etat-actif-texte hover:underline">
           <Og name="light-bulb" size={14} />
           {t('creation.question.decide')}
         </button>
         <span className="flex-1" />
-        <span className="hidden text-[11px] text-[var(--bureau-encre-pale)] sm:inline">⌘↵</span>
-        <Button variant="gel-vert" size="sm" disabled={!ready} onClick={send} className="h-7 min-w-[120px] gap-1.5 text-[12px] font-semibold">
+        <span className="hidden text-micro text-muted-foreground sm:inline">⌘↵</span>
+        <Button variant="outline" size="sm" disabled={!ready} onClick={send} className="h-7 min-w-[120px] gap-1.5 text-note font-semibold">
           <Og name="tick" size={14} />
           {t('round.send')}
         </Button>
@@ -99,16 +99,16 @@ function Question({
   const lead = q.lead?.trim() || fromContext.lead
   const rest = q.lead?.trim() ? context : fromContext.rest
   return (
-    <div className={cn('flex flex-col gap-1.5 bg-[var(--bureau-fenetre)] px-4 py-3', !first && 'border-t border-[var(--bureau-ronde-filet)]')}>
-      <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">
-        {n > 0 && <span className="mr-1.5 text-[var(--bureau-encre-pale)] tabular-nums">{n}.</span>}
+    <div className={cn('flex flex-col gap-1.5 bg-surface-travail px-4 py-3', !first && 'border-t border-etat-attention/40')}>
+      <span className="text-lecture leading-snug font-semibold text-foreground">
+        {n > 0 && <span className="mr-1.5 text-muted-foreground tabular-nums">{n}.</span>}
         <Inline text={question} />
       </span>
       {lead && (
-        <span className="text-[12.5px] text-[var(--bureau-encre-douce)]">
+        <span className="text-note text-muted-foreground">
           <Inline text={lead} />
           {rest && (
-            <button type="button" onClick={() => setDetail((d) => !d)} className="ml-1.5 text-[var(--bureau-lien)] hover:underline">
+            <button type="button" onClick={() => setDetail((d) => !d)} className="ml-1.5 text-etat-actif-texte hover:underline">
               {detail ? t('round.lessDetail') : t('round.moreDetail')}
             </button>
           )}
@@ -127,19 +127,19 @@ function Question({
               role={q.multiSelect ? 'checkbox' : 'radio'}
               aria-checked={on}
               onClick={() => (onOwn(''), onPick(name))}
-              className={cn('group -mx-2 flex min-w-0 flex-col gap-0.5 rounded-[var(--bureau-r-controle)] border px-2 py-1.5 text-left', on ? 'border-[var(--bureau-bord-clair)] bg-[var(--bureau-selection)]' : 'border-transparent hover:bg-[var(--bureau-survol)]')}
+              className={cn('group -mx-2 flex min-w-0 flex-col gap-0.5 rounded-none border px-2 py-1.5 text-left', on ? 'border-border bg-accent' : 'border-transparent hover:bg-accent/60')}
             >
               <span className="flex items-center gap-2.5">
-                <span className={cn('bureau-choix grid size-[14px] shrink-0 place-items-center', q.multiSelect ? 'rounded-[var(--bureau-r-item)]' : 'rounded-full')} data-on={on ? '' : undefined}>
-                  {on && (q.multiSelect ? <span className="text-[10px] leading-none font-bold text-[var(--bureau-point)]">✓</span> : <span className="size-[6px] rounded-full bg-[image:var(--bureau-point-brillant)]" />)}
+                <span className={cn('border border-foreground/35 bg-transparent data-[on]:border-foreground grid size-[14px] shrink-0 place-items-center', q.multiSelect ? 'rounded-none' : 'rounded-full')} data-on={on ? '' : undefined}>
+                  {on && (q.multiSelect ? <span className="text-micro leading-none font-bold text-foreground">✓</span> : <span className="size-[6px] rounded-full bg-etat-actif" />)}
                 </span>
-                <span className={cn('text-[13px]', on ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
+                <span className={cn('text-ui', on ? 'font-semibold text-foreground' : 'text-foreground')}>
                   <Inline text={name} />
                 </span>
-                {o.recommended && <span className="rounded-[var(--bureau-r-item)] border border-[var(--bureau-vert-bord)] bg-[image:var(--bureau-vert-doux)] px-1.5 text-[10.5px] text-[var(--bureau-succes-texte)]">{t('questionDialog.recommended')}</span>}
+                {o.recommended && <span className="rounded-none border border-etat-succes/40 bg-etat-succes/10 px-1.5 text-micro text-etat-succes-texte">{t('questionDialog.recommended')}</span>}
               </span>
               {on && (why || o.cost || cost) && (
-                <span className="pl-[24px] text-[12px] text-[var(--bureau-encre-douce)]">
+                <span className="pl-[24px] text-note text-muted-foreground">
                   {why && <Inline text={why} />}
                   {(o.cost || cost) && (
                     <>
@@ -160,7 +160,7 @@ function Question({
             value={own}
             onChange={(e) => onOwn(e.target.value)}
             placeholder={q.input?.placeholder ?? t('round.own')}
-            className="bureau-saisie mt-1 h-7 px-2 text-[13px] outline-none placeholder:text-[var(--bureau-encre-pale)]"
+            className="border bg-surface-travail focus-within:border-ring/60 mt-1 h-7 px-2 text-ui outline-none placeholder:text-muted-foreground"
           />
         )}
       </div>
