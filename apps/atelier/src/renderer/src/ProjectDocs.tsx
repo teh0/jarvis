@@ -8,7 +8,8 @@ import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Pencil, Trash2 } from '@/components/design/icons'
+import { Book, Notebook, Pencil, Trash2 } from '@/components/design/icons'
+import { RowIcon } from '@/components/bureau/pane'
 import { cardClass } from '@/components/ui/card'
 
 type Decision = Awaited<ReturnType<typeof window.atelier.decisions>>[number]
@@ -44,13 +45,13 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
           <button
             key={d.file}
             onClick={() => setOpen(d.file)}
-            className="bureau-rang flex w-full items-start gap-3 px-3 py-2 text-left"
+            className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5 text-left"
             data-on={d.file === shown.file ? '' : undefined}
           >
-            <span className="w-8 shrink-0 font-mono text-note text-muted-foreground">{String(d.number).padStart(3, '0')}</span>
+            <RowIcon icon={Book} />
             <span className="min-w-0 flex-1">
-              <span className="block text-ui leading-snug">{d.title}</span>
-              {d.status && <span className="mt-0.5 block truncate text-note text-muted-foreground">{d.status}</span>}
+              <span className="block truncate text-ui font-medium text-[var(--texte-fort)]">{d.title}</span>
+              <span className="block truncate text-note text-muted-foreground"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
             </span>
           </button>
         ))}
@@ -123,19 +124,20 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-note text-muted-foreground">{t('projectDocs.memoryHint')}</p>
+      <p className="text-ui text-muted-foreground">{t('projectDocs.memoryHint')}</p>
       <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
         <RowGroup className="self-start">
           {list.map((m) => (
             <button
               key={m.file}
               onClick={() => pick(m.file)}
-              className="bureau-rang flex w-full flex-col gap-0.5 px-3 py-2 text-left"
+              className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5 text-left"
               data-on={m.file === shown.file ? '' : undefined}
             >
+              <RowIcon icon={Notebook} />
               {/* Its description reads as a sentence; its name is an identifier. */}
-              <span className="flex items-start gap-2">
-                <span className="line-clamp-2 min-w-0 flex-1 text-ui leading-snug">{m.description || m.name}</span>
+              <span className="flex min-w-0 flex-1 items-start gap-2">
+                <span className="line-clamp-2 min-w-0 flex-1 text-ui leading-snug text-[var(--texte-fort)]">{m.description || m.name}</span>
                 <span className="mt-0.5 flex shrink-0 flex-col items-end gap-0.5 text-micro text-muted-foreground">
                   {MEMORY_TYPES[m.type] && <span>{MEMORY_TYPES[m.type]}</span>}
                   {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}

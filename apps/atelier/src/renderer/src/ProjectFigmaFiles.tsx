@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { SquareArrowOutUpRight, X } from '@/components/design/icons'
+import { LogoFigma, Plus, SquareArrowOutUpRight, X } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RelativeTime } from '@/components/design/misc'
@@ -79,6 +79,7 @@ export default function ProjectFigmaFiles({
       {(files ?? []).map((f) => (
         <SettingsRow
           key={f.id}
+          icon={LogoFigma}
           label={f.name}
           description={
             <span className="flex min-w-0 items-center gap-2">
@@ -106,32 +107,33 @@ export default function ProjectFigmaFiles({
           )}
           <Button
             variant="ghost"
-            size="icon"
-            className="size-7"
+            size="icon-sm"
+            className="text-[var(--bureau-encre-douce)]"
             title={t('projectFigmaFiles.open')}
             aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
             onClick={() => window.open(f.link, '_blank')}
           >
-            <SquareArrowOutUpRight className="size-3.5" />
+            <SquareArrowOutUpRight />
           </Button>
           <Button
             variant="ghost"
-            size="icon"
-            className="size-7"
+            size="icon-sm"
+            className="text-[var(--bureau-encre-douce)]"
             title={t('projectFigmaFiles.remove')}
             aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
             onClick={() =>
               void window.atelier.removeFigmaFile(f.id).then(() => showFiles((files ?? []).filter((x) => x.id !== f.id)))
             }
           >
-            <X className="size-3.5" />
+            <X />
           </Button>
         </SettingsRow>
       ))}
       {files && files.length === 0 && <EmptyRow>{t('projectFigmaFiles.none')}</EmptyRow>}
       {!files && <EmptyRow>{t('settings.reading')}</EmptyRow>}
+      {/* The form, after the rows: 36 px fields, the link in mono, « Ajouter » the one filled button. */}
       <form
-        className="flex items-center gap-2 px-3 py-2"
+        className="mt-4 flex items-center gap-3 px-3"
         onSubmit={(e) => {
           e.preventDefault()
           add()
@@ -142,7 +144,7 @@ export default function ProjectFigmaFiles({
           onChange={(e) => setName(e.target.value)}
           placeholder={linkValid ? nameFromLink(link) : t('projectFigmaFiles.name')}
           aria-label={t('projectFigmaFiles.nameLabel')}
-          className="h-7 w-44 text-ui md:text-ui"
+          className="h-9 w-48"
         />
         <Input
           value={link}
@@ -153,17 +155,18 @@ export default function ProjectFigmaFiles({
           placeholder="https://www.figma.com/design/…"
           aria-label={t('projectFigmaFiles.link')}
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
-          className="h-7 min-w-0 flex-1 font-mono text-note md:text-note"
+          className="h-9 min-w-0 flex-1 font-mono text-note"
         />
         {accounts.length > 0 && (
           <AccountPicker accounts={accounts} value={chosen} label={t('projectFigmaFiles.account')} onPick={setAccount} />
         )}
-        <Button type="submit" size="sm" variant="outline" className="h-7 text-ui" disabled={!linkValid || accountMissing}>
+        <Button type="submit" disabled={!linkValid || accountMissing}>
+          <Plus />
           {t('settings.add')}
         </Button>
       </form>
       {(error || (link.trim() !== '' && !linkValid)) && (
-        <p className="px-3 pb-2 text-note text-etat-danger-texte">
+        <p className="mt-2 px-3 text-note text-etat-danger-texte">
           {error || t('projectFigmaFiles.badLink')}
         </p>
       )}
@@ -187,7 +190,7 @@ function AccountPicker({
     <Select value={value === null ? '' : String(value)} onValueChange={(v) => onPick(Number(v))}>
       <SelectTrigger
         size="sm"
-        className="h-7 w-36 gap-1.5 px-2 py-0 text-note shadow-none data-[size=sm]:h-7 [&_svg]:size-3"
+        className="h-8 w-40 gap-1.5 px-2.5 py-0 text-ui shadow-none data-[size=sm]:h-8 [&_svg]:size-3.5"
         aria-label={label}
         title={label}
       >

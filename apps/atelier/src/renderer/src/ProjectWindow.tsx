@@ -3,12 +3,14 @@ import { cn } from 'cn'
 import type { Project, RepoLink } from '../../shared/types'
 import { plainText, shortDate } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { GROUPS, groupOf, nowOf, shippedOf, type Group, type Mission } from './lib/missions'
+import { GROUPS, groupOf, nowOf, type Group, type Mission } from './lib/missions'
 import { Dot } from './ChatThread'
 import { PaneTitle } from './MissionDashboard'
 import { Facts, RelativeTime } from '@/components/design/misc'
+import { CountCap, EmptyState } from '@/components/bureau/pane'
+import { ProgressStrip } from '@/components/bureau/missionHeader'
 import { notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
-import { Book, Brain, ChevronRight, Copy, FolderOpen, ImageIcon, KeyRound, LogoFigma, MoreHorizontal, Plug, RotateCcw, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Book, Brain, ChevronRight, Copy, FolderOpen, ImageIcon, KeyRound, LogoFigma, MoreHorizontal, Plug, Rocket, RotateCcw, Search, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -254,9 +256,10 @@ export function ProjectColumn({ entry, onEntry, open }: { entry: ProjectEntry; o
 }
 
 /**
- * The missions pane: a quiet toolbar — the search, « Nouvelle mission » —, then one list, a row per mission, grouped
- * by what it asks of you in the order the window reads them: what waits on you (the amber ground, once), what is at
- * work, what is talked, what rests, what is done (folded, its count). Without any: one grey line and the button.
+ * The missions pane: a toolbar — the search on a 36 px well with its glass, « Nouvelle mission » the one filled
+ * button with its rocket —, then one list, a row per mission, grouped by what it asks of you in the order the window
+ * reads them: what waits on you (the amber ground, once), what is at work, what is talked, what rests, what is done
+ * (folded, its count on a cap). Without any: a composition in the middle of the pane, the rocket, a sentence, the button.
  */
 export function MissionsPane({
   missions,
@@ -275,44 +278,37 @@ export function MissionsPane({
   if (!missions) return null
   if (missions.length === 0)
     return (
-      <div className="flex flex-col items-start gap-3 px-4 py-3">
-        <p className="text-note text-[var(--bureau-encre-douce)]">{t('projectWindow.empty')}</p>
-        <Button variant="outline" size="xs" onClick={onStart}>
-          {t('missions.start')}
-        </Button>
-      </div>
+      <EmptyState icon={Rocket} action={<NewMissionButton onClick={onStart} />}>
+        {t('projectWindow.empty')}
+      </EmptyState>
     )
   const q = query.trim().toLowerCase()
   const list = missions.filter((m) => !q || m.title.toLowerCase().includes(q))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 px-4 pt-3 pb-2">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t('projectWindow.search')}
-          className="h-7 max-w-[280px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-note shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
-        />
+      <div className="flex shrink-0 items-center gap-3 px-5 pt-4 pb-2">
+        <label className="relative flex h-9 w-full max-w-[320px] items-center">
+          <Search className="pointer-events-none absolute left-3 size-4 text-[var(--bureau-encre-pale)]" aria-hidden />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('projectWindow.search')} aria-label={t('projectWindow.search')} className="h-9 pl-9" />
+        </label>
         <span className="flex-1" />
-        <Button variant="outline" size="xs" onClick={onStart}>
-          {t('missions.start')}
-        </Button>
+        <NewMissionButton onClick={onStart} />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2">
         {GROUPS.map((g) => {
           const here = list.filter((m) => groupOf(m) === g)
           if (here.length === 0) return null
           const folded = g === 'done' && !doneOpen
           return (
-            <section key={g} className="flex flex-col pb-4" data-group={g}>
+            <section key={g} className="flex flex-col pb-3" data-group={g}>
               {g === 'done' ? (
-                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-8 shrink-0 items-center gap-1.5 px-4 text-left text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
-                  <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', doneOpen && 'rotate-90')} />
+                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-9 shrink-0 items-center gap-2 px-3 text-left text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
+                  <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', doneOpen && 'rotate-90')} />
                   <span>{t(`missions.group.${g}`)}</span>
-                  <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{here.length}</span>
+                  <CountCap count={here.length} />
                 </button>
               ) : (
-                <PaneTitle count={here.length}>{t(`missions.group.${g}`)}</PaneTitle>
+                <PaneTitle count={here.length} className="px-3">{t(`missions.group.${g}`)}</PaneTitle>
               )}
               {!folded && here.map((m) => <MissionRow key={m.id} mission={m} group={g} projectName={projectName} onOpen={() => onOpen(m.session)} />)}
             </section>
@@ -323,26 +319,38 @@ export function MissionsPane({
   )
 }
 
+/** « Nouvelle mission », the pane's one filled button, with its rocket. */
+function NewMissionButton({ onClick }: { onClick: () => void }): React.JSX.Element {
+  return (
+    <Button onClick={onClick}>
+      <Rocket />
+      {t('missions.start')}
+    </Button>
+  )
+}
+
 /**
- * One mission, one row: its state dot, its title — in the strong ink when it waits on you —, in grey what it does
- * right now, then at the right in mono grey how many of its tickets shipped and its age. No rule between rows.
+ * One mission, one row of 44 px on two lines: its state dot, its title at 500 in the strong ink, under it in grey
+ * what it does right now; at the right the strip of its tickets (a segment each in its state's colour, then
+ * `n/m livrés`) and its age in mono. No rule between rows; the one that waits on you is on the amber ground.
  */
 function MissionRow({ mission: m, group, projectName, onOpen }: { mission: Mission; group: Group; projectName: string; onOpen: () => void }): React.JSX.Element {
   const waiting = group === 'waiting'
   const dot = waiting ? 'attention' : group === 'working' ? 'active' : group === 'done' ? 'success' : group === 'paused' ? 'neutral' : 'todo'
-  const { shipped, total } = shippedOf(m)
   return (
     <button
       type="button"
       onClick={onOpen}
       data-ton={waiting ? 'attention' : undefined}
-      className={cn('bureau-rang flex h-9 w-full min-w-0 items-center gap-3 px-4 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', waiting && 'my-0.5')}
+      className="bureau-rang flex h-11 w-full min-w-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 text-left outline-none focus-visible:bg-[var(--bureau-survol)]"
     >
       <Dot state={dot} />
-      <span className={cn('max-w-[50%] shrink-0 truncate text-ui', waiting ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{m.title || t('mission.untitled')}</span>
-      <span className="min-w-0 flex-1 truncate text-note text-[var(--bureau-encre-douce)]">{plainText(nowOf(m, group, projectName))}</span>
-      {total > 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{t('projectWindow.tickets', { n: shipped, total })}</span>}
-      <RelativeTime date={m.updated_at} className="text-[var(--bureau-encre-pale)]" />
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{m.title || t('mission.untitled')}</span>
+        <span className="truncate text-note text-[var(--bureau-encre-douce)]">{plainText(nowOf(m, group, projectName))}</span>
+      </span>
+      <ProgressStrip tickets={m.tickets} />
+      <RelativeTime date={m.updated_at} className="w-14 text-right font-mono text-[var(--bureau-encre-pale)]" />
     </button>
   )
 }

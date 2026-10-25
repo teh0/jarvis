@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Plus, Trash2 } from '@/components/design/icons'
+import { KeyRound, Plus, Trash2 } from '@/components/design/icons'
+import { PANE_ROW, RowIcon } from '@/components/bureau/pane'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
@@ -42,13 +43,13 @@ export default function ProjectSecrets({ project }: { project: Project }): React
   const studio = list.filter((s) => s.scope === 'studio')
 
   return (
-    <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-ui font-medium">{t('projectSecrets.project')}</h3>
+    <div className="flex flex-col gap-7">
+      <section className="flex flex-col gap-2">
+        <div className="flex min-h-8 items-center gap-2">
+          <h3 className="text-ui font-medium text-[var(--texte-fort)]">{t('projectSecrets.project')}</h3>
           <span className="flex-1" />
-          <Button size="sm" variant="outline" className="h-7 gap-1.5" onClick={() => setAdding({ scope: 'project', name: '', value: '' })}>
-            <Plus className="size-3.5" />
+          <Button size="sm" onClick={() => setAdding({ scope: 'project', name: '', value: '' })}>
+            <Plus />
             {t('projectSecrets.add')}
           </Button>
         </div>
@@ -60,12 +61,12 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         </div>
       </section>
 
-      <section className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2">
-          <h3 className="text-ui font-medium">{t('projectSecrets.studio')}</h3>
+      <section className="flex flex-col gap-2">
+        <div className="flex min-h-8 items-center gap-2">
+          <h3 className="text-ui font-medium text-[var(--texte-fort)]">{t('projectSecrets.studio')}</h3>
           <span className="flex-1" />
-          <Button size="sm" variant="ghost" className="h-7 gap-1.5" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
-            <Plus className="size-3.5" />
+          <Button size="sm" variant="outline" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
+            <Plus />
             {t('projectSecrets.addStudio')}
           </Button>
         </div>
@@ -85,32 +86,38 @@ export default function ProjectSecrets({ project }: { project: Project }): React
 
       {adding && (
         <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
-          <DialogContent showCloseButton={false} className="w-[420px] gap-0 p-4" aria-describedby={undefined}>
-            <DialogTitle className="mb-3 text-ui font-medium">
+          <DialogContent showCloseButton={false} className="w-[440px] gap-0" aria-describedby={undefined}>
+            <DialogTitle className="mb-4 flex items-center gap-2.5 text-page font-semibold">
+              <KeyRound className="size-5 text-[var(--bureau-encre-douce)]" aria-hidden />
               {adding.scope === 'studio' ? t('projectSecrets.addStudio') : t('projectSecrets.add')}
             </DialogTitle>
-            <Input
-              autoFocus
-              value={adding.name}
-              onChange={(e) => setAdding({ ...adding, name: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_') })}
-              placeholder="TEST_PASSWORD"
-              className="mb-2 h-8 font-mono"
-            />
-            <Input
-              type="password"
-              value={adding.value}
-              onChange={(e) => setAdding({ ...adding, value: e.target.value })}
-              onKeyDown={(e) => e.key === 'Enter' && save()}
-              placeholder={t('projectSecrets.value')}
-              className="h-8"
-            />
-            {error && <p className="mt-2 text-note text-etat-danger-texte">{error}</p>}
-            <p className="mt-2 text-note text-muted-foreground">{t('projectSecrets.never')}</p>
-            <div className="mt-3 flex justify-end gap-2">
-              <Button size="sm" variant="ghost" className="h-7" onClick={() => setAdding(null)}>
+            <label className="mb-4 flex flex-col gap-1.5">
+              <span className="text-ui font-medium text-[var(--texte-fort)]">{t('projectSecrets.nameLabel')}</span>
+              <Input
+                autoFocus
+                value={adding.name}
+                onChange={(e) => setAdding({ ...adding, name: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '_') })}
+                placeholder="TEST_PASSWORD"
+                className="h-9 font-mono"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-ui font-medium text-[var(--texte-fort)]">{t('projectSecrets.value')}</span>
+              <Input
+                type="password"
+                value={adding.value}
+                onChange={(e) => setAdding({ ...adding, value: e.target.value })}
+                onKeyDown={(e) => e.key === 'Enter' && save()}
+                className="h-9"
+              />
+            </label>
+            {error && <p className="mt-3 text-note text-etat-danger-texte">{error}</p>}
+            <p className="mt-3 text-note text-muted-foreground">{t('projectSecrets.never')}</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button size="sm" variant="ghost" onClick={() => setAdding(null)}>
                 {t('common.cancel')}
               </Button>
-              <Button size="sm" className="h-7" onClick={save}>
+              <Button size="sm" onClick={save}>
                 {t('projectSecrets.save')}
               </Button>
             </div>
@@ -133,8 +140,9 @@ function Row({
   onRemove: () => void
 }): React.JSX.Element {
   return (
-    <div className={cn('bureau-rang group flex h-8 items-center gap-3 px-3', linkable && !s.linked && 'opacity-60')}>
-      <span className="font-mono text-note text-[var(--texte-lecture)]">{s.name}</span>
+    <div className={cn(PANE_ROW, 'group', linkable && !s.linked && 'opacity-60')}>
+      <RowIcon icon={KeyRound} />
+      <span className="font-mono text-ui text-[var(--texte-fort)]">{s.name}</span>
       <span className="font-mono text-note tracking-widest text-muted-foreground">••••••••</span>
       {s.leaked_at && (
         <span className="text-note text-etat-danger-texte" title={t('projectSecrets.leakedWhy')}>
@@ -149,8 +157,8 @@ function Row({
           {t('projectSecrets.linked')}
         </label>
       )}
-      <Button variant="ghost" size="icon-xs" onClick={onRemove} className="invisible text-muted-foreground group-hover:visible" aria-label={t('projectSecrets.remove')}>
-        <Trash2 className="size-3.5" />
+      <Button variant="ghost" size="icon-md" onClick={onRemove} className="invisible text-muted-foreground group-hover:visible" aria-label={t('projectSecrets.remove')}>
+        <Trash2 />
       </Button>
     </div>
   )

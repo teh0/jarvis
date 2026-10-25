@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { CountCap } from '@/components/bureau/pane'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
@@ -467,11 +468,11 @@ export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
 }
 
 /** A small grey title over a pane or a group of rows: the word in sans, and its count in mono when there is one. */
-export function PaneTitle({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
+export function PaneTitle({ children, count, className }: { children: React.ReactNode; count?: number; className?: string }): React.JSX.Element {
   return (
-    <h3 className="flex h-8 shrink-0 items-center gap-2 px-4 text-ui text-[var(--bureau-encre-douce)]">
+    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 px-4 text-ui text-[var(--bureau-encre-douce)]', className)}>
       <span>{children}</span>
-      {count !== undefined && <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{count}</span>}
+      {count !== undefined && <CountCap count={count} zero />}
     </h3>
   )
 }

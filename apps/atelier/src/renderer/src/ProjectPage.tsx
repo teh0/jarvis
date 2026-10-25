@@ -14,13 +14,18 @@ import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import { desktopSurface, type ProjectTool } from '@/components/bureau/windows'
 import { EmptyRow } from '@/components/design/settings'
+import { PaneHead, CountCap } from '@/components/bureau/pane'
+import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 /**
- * One of a project's tools, the pane at the right of the project's window (ProjectWindow.tsx): its name in the strong
- * ink and one grey line of what it holds, then a single level of text tabs, then the tool. The project itself — its
- * icon, its facts, its gestures — is said once, in the window's header band, never here.
+ * One of a project's tools, the pane at the right of the project's window (ProjectWindow.tsx): its head — its icon at
+ * 20 px, its name in `text-page`, one grey line of what it holds (`PaneHead`) —, then a single level of text tabs,
+ * then the tool. The project itself — its icon, its facts, its gestures — is said once, in the window's header band,
+ * never here.
  */
+/** The icon of each tool, the column's one, at 20 px in its head. */
+const TOOL_ICON: Record<ProjectTool, LucideIcon> = { foundation: Book, memory: Brain, figma: LogoFigma, secrets: KeyRound, mcp: Plug }
 /** A project's sections, each an entry of the window's column: its tabs are the section's only. */
 export type ProjectSection = ProjectTool
 
@@ -72,20 +77,21 @@ export default function ProjectPage({
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* The pane's head: the tool's name, one grey line of what it holds; « Réviser » when the foundation can be. */}
-      <header className="flex shrink-0 items-start gap-3 px-4 pt-3 pb-2">
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="truncate text-ui font-medium text-[var(--texte-fort)]">{t(`appSidebar.${section}`)}</h2>
-          <p className="max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t(`projectWindow.lead.${section}`)}</p>
-        </span>
-        {inRepo && section === 'foundation' && (
-          <Button variant="outline" size="xs" className="shrink-0" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
-            {t('projectBanner.revise')}
-          </Button>
-        )}
-      </header>
+      {/* The pane's head: the tool's icon and name, one grey line of what it holds; « Réviser » when the foundation can be. */}
+      <PaneHead
+        icon={TOOL_ICON[section]}
+        title={t(`appSidebar.${section}`)}
+        lead={t(`projectWindow.lead.${section}`)}
+        right={
+          inRepo && section === 'foundation' ? (
+            <Button variant="outline" size="sm" title={t('projectBanner.reviseHint')} onClick={() => setUp(true)}>
+              {t('projectBanner.revise')}
+            </Button>
+          ) : undefined
+        }
+      />
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-4 mt-3 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-ambre-bord)]">
+        <div className="mx-5 mt-1 mb-3 overflow-hidden rounded-[var(--bureau-r-entree)] border border-[var(--bureau-ambre-bord)]">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
@@ -99,7 +105,7 @@ export default function ProjectPage({
       )}
       {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="">
         {/* On the window's surface, under the pane's head: the band's surface belongs to the window's header alone. */}
-        <TabsList className="bg-transparent">
+        <TabsList className="bg-transparent px-5">
           {(
             [
               ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
@@ -115,19 +121,19 @@ export default function ProjectPage({
           ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
             <TabsTrigger key={id} value={id}>
               {label}
-              {n !== null && <span className="font-normal text-[var(--bureau-encre-pale)]">({n})</span>}
+              {n !== null && <CountCap count={n} />}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>}
-      <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col px-5 py-4">
 
       {/* The parts as the repo shows them today: detected, never kept in a config; rows without a rule between them. */}
       {tab === 'scopes' && (
-        <div className="-mx-4 flex flex-col">
-          {project.scopes.length === 0 && <EmptyRow className="px-4">{t('projectPage.noScopes')}</EmptyRow>}
+        <div className="-mx-2 flex flex-col">
+          {project.scopes.length === 0 && <EmptyRow className="px-3">{t('projectPage.noScopes')}</EmptyRow>}
           {project.scopes.map((x) => (
-            <div key={x.path} className={cn('bureau-rang flex h-8 items-center gap-3 px-4', x.kind !== 'app' && 'opacity-60')}>
+            <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">
                 <span className="truncate font-mono text-note">{x.path}</span>
                 {x.kind !== 'app' && (

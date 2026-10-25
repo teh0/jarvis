@@ -140,7 +140,7 @@ export default function McpSection({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex h-7 items-center gap-2">
+      <div className="flex h-8 items-center gap-2">
         <span className="flex-1">
           {risky.length > 0 && (
             <StateLabel
@@ -151,7 +151,7 @@ export default function McpSection({
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" className="h-7 text-ui" disabled={addable.length === 0}>
+            <Button size="sm" disabled={addable.length === 0}>
               <Plus />
               {t('mcpSection.addServer')}
             </Button>
@@ -204,26 +204,26 @@ export default function McpSection({
                 (v.every((x) => env[x]) ? (
                   <StateLabel state="done" label={t('mcpSection.tokenReady')} muted />
                 ) : (
-                  <Button variant="outline" size="sm" className="h-6 gap-1.5 text-note" onClick={() => setAsking(v.filter((x) => !env[x]))}>
-                    <KeyRound className="size-3" />
+                  <Button variant="outline" size="sm" onClick={() => setAsking(v.filter((x) => !env[x]))}>
+                    <KeyRound />
                     {t('mcpSection.pasteToken')}
                   </Button>
                 ))}
               {['inline', 'argv'].includes(secretKind(s)) && (
-                <Button variant="outline" size="sm" className="h-6 text-note" onClick={() => toVariable(name, s)}>
+                <Button variant="outline" size="sm" onClick={() => toVariable(name, s)}>
                   {t('mcpStep.toVariable')}
                 </Button>
               )}
               {['inline', 'argv'].includes(secretKind(s)) && <SecretRisk k={secretKind(s)} />}
               <Button
                 variant="ghost"
-                size="icon"
-                className="size-7"
+                size="icon-sm"
+                className="text-[var(--bureau-encre-douce)]"
                 onClick={() => drop(name)}
                 title={t('mcpSection.remove')}
                 aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
               >
-                <Trash2 className="size-3.5" />
+                <Trash2 />
               </Button>
             </SettingsRow>
           )
@@ -239,12 +239,12 @@ export default function McpSection({
           description={changed ? t('mcpSection.unwritten') : undefined}
         >
           {fileExists && (
-            <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={() => void openAtLine(mcpFile, 1)}>
+            <Button variant="ghost" size="sm" onClick={() => void openAtLine(mcpFile, 1)}>
               {t('mcpSection.editFile')}
             </Button>
           )}
           {changed && (
-            <Button size="sm" className="h-7 text-ui" onClick={writeFile}>
+            <Button size="sm" onClick={writeFile}>
               {t('mcpSection.writeFile')}
             </Button>
           )}
@@ -313,15 +313,18 @@ function TokenDialog({
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onDone()}>
-      <DialogContent showCloseButton={false} className="w-[440px] gap-0 p-4">
-        <DialogTitle className="mb-1 text-ui font-medium">{t('mcpSection.tokenTitle')}</DialogTitle>
-        <DialogDescription className="mb-3 text-note text-muted-foreground">{t('mcpSection.tokenHelp')}</DialogDescription>
+      <DialogContent showCloseButton={false} className="w-[460px] gap-0">
+        <DialogTitle className="mb-1 flex items-center gap-2.5 text-page font-semibold">
+          <KeyRound className="size-5 text-[var(--bureau-encre-douce)]" aria-hidden />
+          {t('mcpSection.tokenTitle')}
+        </DialogTitle>
+        <DialogDescription className="mb-4 text-ui text-muted-foreground">{t('mcpSection.tokenHelp')}</DialogDescription>
         {leaked && <p className="mb-3 text-note text-etat-danger-texte">{t('mcpProposals.inHistory')}</p>}
         {names.map((n, i) => {
           const f = fieldOf(n)
           return (
-          <label key={n} className="mb-2 flex flex-col gap-1">
-            <span className="flex items-center gap-2 text-note">
+          <label key={n} className="mb-4 flex flex-col gap-1.5">
+            <span className="flex items-center gap-2 text-ui font-medium text-[var(--texte-fort)]">
               <span className="min-w-0 flex-1 truncate" title={n}>
                 {f?.label ?? <span className="font-mono text-muted-foreground">{n}</span>}
               </span>
@@ -343,7 +346,7 @@ function TokenDialog({
               onChange={(e) => setValues((v) => ({ ...v, [n]: e.target.value }))}
               onKeyDown={(e) => e.key === 'Enter' && save()}
               className={cn(
-                'h-8',
+                'h-9',
                 f?.detect && 'font-mono',
               )}
             />
@@ -352,11 +355,11 @@ function TokenDialog({
         })}
         {error && <p className="mt-1 text-note text-etat-danger-texte">{error}</p>}
         <p className="mt-1 text-note text-muted-foreground">{t('projectSecrets.never')}</p>
-        <div className="mt-3 flex justify-end gap-2">
-          <Button size="sm" variant="ghost" className="h-7" onClick={onDone}>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button size="sm" variant="ghost" onClick={onDone}>
             {t('mcpSection.later')}
           </Button>
-          <Button size="sm" className="h-7" onClick={save}>
+          <Button size="sm" onClick={save}>
             {t('projectSecrets.save')}
           </Button>
         </div>

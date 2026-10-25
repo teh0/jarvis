@@ -81,6 +81,18 @@ import {
   UserAvatar as CUserAvatar,
   UserMultiple as CUserMultiple,
   WarningAlt as CWarningAlt,
+  Catalog as CCatalog,
+  ChartBar as CChartBar,
+  CheckmarkFilled as CCheckmarkFilled,
+  Link as CLink,
+  Locked as CLocked,
+  Login as CLogin,
+  Logout as CLogout,
+  Meter as CMeter,
+  Recycle as CRecycle,
+  SendAlt as CSendAlt,
+  Terminal as CTerminal,
+  Tree as CTree,
 } from '@carbon/icons-react'
 
 /**
@@ -192,3 +204,16 @@ export const Keyboard = icon(CKeyboard)
 export const Layers = icon(CLayers)
 export const Return = icon(CReturn)
 export const Screen = icon(CScreen)
+// 2026-10-26, the pass on the windows (langage.md, « Les icônes »): a pane's head, a row's kind, a button's verb.
+export const Catalog = icon(CCatalog)
+export const ChartBar = icon(CChartBar)
+export const CheckFilled = icon(CCheckmarkFilled)
+export const Link = icon(CLink)
+export const Locked = icon(CLocked)
+export const Login = icon(CLogin)
+export const Logout = icon(CLogout)
+export const Meter = icon(CMeter)
+export const Recycle = icon(CRecycle)
+export const Send = icon(CSendAlt)
+export const Terminal = icon(CTerminal)
+export const Tree = icon(CTree)
