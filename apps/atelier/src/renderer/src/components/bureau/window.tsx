@@ -1,7 +1,6 @@
 import { Rnd } from 'react-rnd'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { LOGO } from './missionPicture'
 import { MIN_H, MIN_W, type Mode, type WindowPlace } from './windows'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 
@@ -41,6 +40,15 @@ export function WindowButton({ role, label, className, ...props }: { role: 'clos
     </button>
   )
 }
+
+/** The logo's cells on its 3 × 3 grid: the glider that reads as a J. */
+export const LOGO: [number, number][] = [
+  [0, 2],
+  [1, 0],
+  [1, 2],
+  [2, 1],
+  [2, 2],
+]
 
 /** Jarvis's mark at title-bar size: the glider's five cells on the logo's square, in the skin's colour. */
 export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Element {

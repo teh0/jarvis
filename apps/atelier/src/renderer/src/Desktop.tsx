@@ -5,14 +5,14 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
+import { Dot } from './ChatThread'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { SceneBackground } from '@/components/bureau/sceneBackground'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type ProjectEntry, type Win } from '@/components/bureau/windows'
-import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
-import { MissionIcon } from '@/components/bureau/missionIcon'
+import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { useSkin, type Skin } from '@/components/theme'
 import { Notification, NotificationOff } from '@/components/design/icons'
@@ -352,38 +352,64 @@ export default function Desktop({
   // A mission's title for its window and its taskbar button: as Jarvis lists it.
   const missionOf = (session: string): HomeMission | undefined => (home?.missions ?? []).find((m) => m.session === session)
 
-  /** What a window is, in a few words, for the overview and the ⌃Tab switcher: its name, a line, its mission's picture. */
-  const describe = (w: Win): { title: string; sub: string; m?: HomeMission } => {
+  /**
+   * What a window is, in a few words, for the overview and the ⌃Tab switcher: its name, its project, and for a mission
+   * its state in one word of the closed vocabulary — amber only when it waits on you.
+   */
+  const describe = (w: Win): { title: string; sub: string; p?: Project; state?: { word: string; dot: 'attention' | 'active' | 'success' | 'neutral' } } => {
     const c = contentOf(w.id)
     const p = c ? projects.find((x) => x.path === c.project) : undefined
     if (!c) return { title: w.id, sub: '' }
-    if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis' }
-    if (c.kind === 'page') return { title: pageTitle(w.id), sub: pages[w.id]?.url || p?.name || '' }
-    if (c.kind === 'ticket') return { title: pages[w.id]?.title || t('bureau.ticket'), sub: p?.name ?? '' }
-    if (c.kind === 'project') return { title: p?.name ?? '', sub: t('bureau.waitingCount', { count: waitingIn(c.project) }) }
-    if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '' }
+    if (c.kind === 'app') return { title: t(`bureau.app.${c.app}`), sub: p?.name ?? 'Jarvis', p }
+    if (c.kind === 'page') return { title: pageTitle(w.id), sub: pages[w.id]?.url || p?.name || '', p }
+    if (c.kind === 'ticket') return { title: pages[w.id]?.title || t('bureau.ticket'), sub: p?.name ?? '', p }
+    if (c.kind === 'project') return { title: p?.name ?? '', sub: waitingIn(c.project) > 0 ? t('bureau.waitingCount', { count: waitingIn(c.project) }) : '', p }
+    if (c.kind === 'new') return { title: t('bureau.newMissionShort'), sub: p?.name ?? '', p }
     const m = missionOf(c.session)
-    return { title: m?.title || t('bureau.discussion'), sub: `${p?.name ?? ''} · ${m ? t(`messenger.statut.${statutOf(m, isWaiting(m))}`) : ''}`, m }
+    const statut = m ? statutOf(m, isWaiting(m)) : 'disponible'
+    const state =
+      statut === 'attention'
+        ? { word: t('mission.state.waiting'), dot: 'attention' as const }
+        : statut === 'actif'
+          ? { word: t('mission.state.running'), dot: 'active' as const }
+          : statut === 'termine'
+            ? { word: t('mission.state.done'), dot: 'success' as const }
+            : { word: t('mission.state.discussion'), dot: 'neutral' as const }
+    return { title: m?.title || t('bureau.discussion'), sub: p?.name ?? '', p, state }
   }
+  /** A window's card: its title bar, then the project's square (the logo's for Jarvis's own), its name, its state word once. */
   const cardOf = (w: Win, onPick: () => void, picked = false): React.JSX.Element => {
-    const { title, sub, m } = describe(w)
-    const statut = m ? statutOf(m, isWaiting(m)) : undefined
+    const { title, sub, p, state } = describe(w)
     return (
       <button
         key={w.id}
         type="button"
         onClick={onPick}
         className={cn(
-          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-transform hover:-translate-y-0.5 hover:shadow-[var(--bureau-ombre-fenetre-levee)]',
-          picked && 'outline outline-3 outline-offset-2 outline-[var(--bureau-sur-fond)]',
+          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-[transform,box-shadow] duration-120 hover:-translate-y-px hover:shadow-[var(--bureau-ombre-fenetre-levee)]',
+          picked && 'outline outline-2 outline-offset-2 outline-[var(--bureau-filet-focus)]',
         )}
       >
-        <span className="bureau-titre flex h-6 items-center px-2 text-[11px] font-medium">
+        <span className="bureau-titre flex h-7 items-center px-2.5 text-note font-medium">
           <span className="truncate">{title}</span>
         </span>
-        <span className="flex items-center gap-2.5 px-3 py-3">
-          {m && statut ? <MissionIcon project={m.project} name={m.projectName} statut={statut} size={40} /> : <MissionPicture logo size={40} statut="termine" />}
-          <span className="min-w-0 truncate text-[12px] text-[var(--bureau-encre-douce)]">{sub}</span>
+        <span className="flex items-center gap-2.5 bg-[var(--bureau-fenetre)] px-3 py-2.5">
+          {p ? (
+            <ProjectSquare project={p.path} name={p.name} size={24} />
+          ) : (
+            <span className="bureau-carre grid size-6 place-items-center" data-logo="" aria-hidden>
+              <TitleMark />
+            </span>
+          )}
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-ui text-[var(--texte-lecture)]">{sub || title}</span>
+            {state && (
+              <span className={cn('flex items-center gap-1.5 font-mono text-note', state.dot === 'attention' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
+                <Dot state={state.dot} />
+                {state.word}
+              </span>
+            )}
+          </span>
         </span>
       </button>
     )
@@ -556,19 +582,10 @@ export default function Desktop({
           e.target.value = ''
         }}
       />
-      {/* The top bar (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
-          trois boutons d'Apple »): the Mac's buttons on its left, Jarvis in the middle, nothing else (the search lives in the
-          « jarvis » menu, as Vista's lived in its Start menu: Theo, 2026-10-24). It
-          drags the app's window; windows stop under it. */}
-      <header
-        className="bureau-haut absolute inset-x-0 top-0 z-[950] flex items-center justify-center"
-        style={{ height: TOP, WebkitAppRegion: 'drag' } as React.CSSProperties}
-      >
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--bureau-encre-haut)]">
-          <TitleMark />
-          Jarvis
-        </span>
-      </header>
+      {/* The top strip (Theo, 2026-10-23: « un header pour que les fenêtres agrandies n'aillent pas au-delà, sous les
+          trois boutons d'Apple »): the Mac's buttons on its left, nothing else — the logo lives in the bar's « Jarvis »
+          button. It drags the app's window; windows stop under it. */}
+      <header className="bureau-haut absolute inset-x-0 top-0 z-[950]" style={{ height: TOP, WebkitAppRegion: 'drag' } as React.CSSProperties} />
 
       {/* The desktop's own right click, on its background (behind the icons, the gadget and the windows). */}
       <ContextMenu>
@@ -808,10 +825,10 @@ export default function Desktop({
                 <section key={n} className="flex flex-col gap-3">
                   <h2 className="flex items-center gap-2 text-ui font-medium text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
                     {t('bureau.deskName', { n })}
-                    {n === desk && <span className="text-[11px] font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
+                    {n === desk && <span className="font-mono text-note font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
                   </h2>
                   {here.length === 0 ? (
-                    <p className="text-[12px] text-[var(--bureau-sur-fond)]/75 italic">{t('bureau.deskEmpty')}</p>
+                    <p className="text-note text-[var(--bureau-sur-fond)]/75">{t('bureau.deskEmpty')}</p>
                   ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
                       {here.map((w) =>
@@ -832,7 +849,7 @@ export default function Desktop({
       {/* The ⌃Tab switcher: the desktop's windows, the picked one framed in white. */}
       {switching !== null && (
         <div className="pointer-events-none absolute inset-0 z-[970] grid place-items-center">
-          <div className="bureau-gadget flex max-w-[90%] gap-3 p-4">
+          <div className="flex max-w-[90%] gap-3 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-panneau)] p-3 shadow-[var(--bureau-ombre-menu)]">
             {[...wins]
               .sort((a, b) => b.z - a.z)
               .map((w, k) => (

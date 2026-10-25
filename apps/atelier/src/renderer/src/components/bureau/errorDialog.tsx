@@ -1,11 +1,10 @@
 import { t } from '../../../../shared/i18n'
-import { Og } from './og'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 
 /**
- * XP's error box, on the bureau's dialog (components/ui/alert-dialog.tsx): the red circle and its ✕ on the left, the
- * title in bold and what went wrong beside it, what the machine answered in mono; « Réessayer » when it can be tried
- * again, « OK » to close.
+ * The error box (components/ui/alert-dialog.tsx): the title in the header band, what went wrong in grey under it,
+ * what the machine answered in mono on the well; « Réessayer » when it can be tried again, « OK » to close. No icon:
+ * the words say it.
  */
 export function ErrorDialog({
   open,
@@ -26,23 +25,16 @@ export function ErrorDialog({
   return (
     <AlertDialog open={open} onOpenChange={(o) => !o && onClose()}>
       <AlertDialogContent>
-        <div className="flex items-start gap-3">
-          <Og name="cross-circle" size={32} />
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <AlertDialogTitle className="text-[13px] font-semibold">{title}</AlertDialogTitle>
-            <AlertDialogDescription className="text-[12px] text-[var(--bureau-encre)]">{line}</AlertDialogDescription>
-            {detail && <code className="block max-h-32 overflow-auto font-mono text-[11.5px] break-words whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{detail}</code>}
-          </div>
-        </div>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{line}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {detail && (
+          <code className="block max-h-32 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-2.5 py-2 font-mono text-note break-words whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{detail}</code>
+        )}
         <AlertDialogFooter>
-          {onRetry && (
-            <AlertDialogAction variant="gel" className="h-6 min-w-[75px] text-[12px]" onClick={onRetry}>
-              {t('app.retry')}
-            </AlertDialogAction>
-          )}
-          <AlertDialogCancel variant="gel" className="h-6 min-w-[75px] text-[12px]">
-            {t('common.ok')}
-          </AlertDialogCancel>
+          <AlertDialogCancel>{t('common.ok')}</AlertDialogCancel>
+          {onRetry && <AlertDialogAction onClick={onRetry}>{t('app.retry')}</AlertDialogAction>}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

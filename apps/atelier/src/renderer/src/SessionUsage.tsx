@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { Og } from '@/components/bureau/og'
-import { Pie3D, PIE_COLOURS } from '@/components/bureau/pie'
+import { cn } from 'cn'
+import { PaneTitle } from './MissionDashboard'
 
 /**
  * A session's context window, numbers first.
@@ -94,7 +94,7 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
         <HoverCardTrigger asChild>
           <span className="cursor-default underline decoration-border decoration-dotted underline-offset-4">{t('sessionUsage.tokens', { tokens: formatTokens(usage.total) })}</span>
         </HoverCardTrigger>
-        <HoverCardContent align="end" className="w-[400px] overflow-hidden bg-[var(--bureau-ombrage)] p-0">
+        <HoverCardContent align="end" className="w-[400px] overflow-hidden p-0">
           <UsageBreakdown usage={usage} main={fresh(usage.main)} />
         </HoverCardContent>
       </HoverCard>
@@ -105,10 +105,9 @@ export function DiscussionUsage({ session }: { session: string }): React.JSX.Ele
 
 /**
  * Where the tokens went (Theo, 2026-10-23: « le détail de la consommation par agent et session principale, la
- * proportion »; 2026-10-24: « il y a moyen de se faire plaisir sur ce panneau »), as a disk's « Propriétés » in XP
- * (docs/design/references-xp.md): the pie, a slice for the conversation and one for each role its agents played,
- * heaviest first; the list beside it, each with its colour square, its tokens and its share, the agents of a role under
- * it; the total under a rule. Cache reads aside, as in the total.
+ * proportion »), as the bureau's lists: a small title, one row for the conversation and one for each role its agents
+ * played, heaviest first — its name, its tokens and its share in mono, a thin bar of that share under the words —, the
+ * agents of a role in grey rows under it, the total under a rule. Cache reads aside, as in the total.
  */
 export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: number }): React.JSX.Element {
   const total = Math.max(1, usage.total)
@@ -121,62 +120,40 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   }
   const rows = [...roles.entries()].sort((a, b) => b[1].tokens - a[1].tokens)
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
-  const shares = [main, ...rows.map(([, r]) => r.tokens)]
-  const swatch = (k: number): React.JSX.Element => (
-    <span className="size-3 shrink-0 border border-black/40" style={{ background: PIE_COLOURS[k % PIE_COLOURS.length] }} />
+  const Row = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
+    <div className={cn('flex flex-col gap-1 px-4', sub ? 'py-0.5' : 'py-1')}>
+      <span className="flex items-center gap-3">
+        <span className={cn('min-w-0 flex-1 truncate', sub ? 'pl-4 text-note text-[var(--bureau-encre-douce)]' : 'text-ui text-[var(--texte-lecture)]')}>{name}</span>
+        <span className="font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(tokens)}</span>
+        <span className="w-9 text-right font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{share(tokens)}</span>
+      </span>
+      {!sub && (
+        <span className="bureau-jauge !h-1 !w-full !border-0" aria-hidden>
+          <i style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
+        </span>
+      )}
+    </div>
   )
   return (
-    <div className="flex flex-col text-[12px] text-[var(--bureau-encre)]">
-      <span className="bureau-bandeau flex items-center gap-2 px-3 py-2 font-semibold">
-        <Og name="chart" size={16} />
-        {t('sessionUsage.breakdown')}
-      </span>
-      <div className="flex items-start gap-3 px-3 pt-3 pb-2">
-        <Pie3D values={shares} width={120} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
-            {swatch(0)}
-            <span className="min-w-0 flex-1 truncate">{t('sessionUsage.conversation')}</span>
-            <span className="tabular-nums">{formatTokens(main)}</span>
-            <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(main)}</span>
-          </div>
-          {rows.map(([role], k) => (
-            <div key={role} className="flex items-center gap-2">
-              {swatch(k + 1)}
-              <span className="min-w-0 flex-1 truncate">{role}</span>
-              <span className="tabular-nums">{formatTokens(rows[k][1].tokens)}</span>
-              <span className="w-9 text-right text-[var(--bureau-encre-douce)] tabular-nums">{share(rows[k][1].tokens)}</span>
-            </div>
-          ))}
+    <div className="flex flex-col py-1 text-[var(--bureau-encre)]">
+      <PaneTitle>{t('sessionUsage.breakdown')}</PaneTitle>
+      <Row name={t('sessionUsage.conversation')} tokens={main} />
+      {rows.map(([role, r]) => (
+        <div key={role} className="flex flex-col">
+          <Row name={role} tokens={r.tokens} />
+          {[...r.agents]
+            .sort((a, b) => b.tokens - a.tokens)
+            .map((a, i) => (
+              <Row key={i} name={a.description || role} tokens={a.tokens} sub />
+            ))}
         </div>
-      </div>
-      {rows.some(([, r]) => r.agents.length > 0) && (
-        <div className="mx-3 mb-2 max-h-[200px] overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)] px-2 py-1.5">
-          {rows.map(([role, r], k) => (
-            <div key={role} className="flex flex-col py-0.5">
-              <span className="flex items-center gap-1.5 font-semibold">
-                {swatch(k + 1)}
-                {role}
-              </span>
-              {r.agents
-                .sort((a, b) => b.tokens - a.tokens)
-                .map((a, i) => (
-                  <div key={i} className="flex items-center gap-2 pl-[18px] text-[var(--bureau-encre-douce)]">
-                    <span className="min-w-0 flex-1 truncate">{a.description || role}</span>
-                    <span className="tabular-nums">{formatTokens(a.tokens)}</span>
-                    <span className="w-9 text-right tabular-nums">{share(a.tokens)}</span>
-                  </div>
-                ))}
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="mx-3 border-t border-[var(--bureau-bord-gris-bleu)] pt-2 pb-2.5">
-        <div className="flex items-center gap-2 font-semibold">
+      ))}
+      <div className="mx-4 mt-1.5 flex flex-col gap-0.5 border-t border-[var(--bureau-filet)] pt-2">
+        <div className="flex items-center gap-2 text-ui text-[var(--texte-fort)]">
           <span className="flex-1">{t('sessionUsage.total')}</span>
-          <span className="tabular-nums">{formatTokens(usage.total)}</span>
+          <span className="font-mono text-note tabular-nums">{formatTokens(usage.total)}</span>
         </div>
-        <span className="text-[11.5px] text-[var(--bureau-encre-douce)]">
+        <span className="text-note text-[var(--bureau-encre-douce)]">
           {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
         </span>
       </div>

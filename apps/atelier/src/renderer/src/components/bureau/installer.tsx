@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Check } from '@/components/design/icons'
 import { Dot, targetOf, verbOf } from '../../ChatThread'
-import { LOGO } from './missionPicture'
+import { LOGO } from './window'
 
 /**
  * The installer's frame (langage.md, « Jarvis OS », slice 4 of the redesign; Theo kept the setup program's structure

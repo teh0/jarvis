@@ -78,7 +78,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
         <button
           type="button"
           onClick={() => open(target)}
-          className="rounded-none bg-muted px-1 py-0.5 font-mono text-note text-foreground underline decoration-muted-foreground/60 decoration-dotted underline-offset-2 hover:decoration-foreground"
+          className="rounded-[var(--bureau-r-item)] bg-[var(--bureau-creux)] px-1 py-0.5 font-mono text-note text-[var(--texte-lecture)] underline decoration-[var(--bureau-encre-pale)] decoration-dotted underline-offset-2 hover:decoration-[var(--bureau-encre)]"
         >
           {said}
         </button>
@@ -92,24 +92,24 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
   return (
     <div className="flex min-h-0 flex-1">
       {/* The skill being read, on the left; ← goes back to the one before. */}
-      <section className="flex w-[min(560px,46%)] shrink-0 flex-col border-r">
-        <div className="flex h-11 shrink-0 items-center gap-2 border-b pr-3 pl-[calc(0.75rem+var(--bar-inset,0px))]">
-          <Button variant="ghost" size="icon" className="size-7 text-muted-foreground" disabled={trail.length < 2} onClick={back} aria-label={t('settings.skills.back')}>
-            <ArrowLeft className="size-4" />
+      <section className="flex w-[min(560px,46%)] shrink-0 flex-col border-r border-[var(--bureau-filet)]">
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
+          <Button variant="ghost" size="icon-md" className="text-[var(--bureau-encre-douce)]" disabled={trail.length < 2} onClick={back} aria-label={t('settings.skills.back')}>
+            <ArrowLeft />
           </Button>
-          <span className="font-mono text-ui font-semibold">{picked.name}</span>
+          <span className="font-mono text-ui text-[var(--texte-fort)]">{picked.name}</span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <p className="mb-4 text-note text-muted-foreground">{picked.description}</p>
+          <p className="mb-4 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{picked.description}</p>
           {text === null ? <p className="text-ui text-muted-foreground">…</p> : <Prose text={text} components={links} wrapped />}
         </div>
       </section>
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface-panneau">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bureau-panneau)]">
         <Canvas width={width} height={height} className="min-h-0 flex-1">
           <div className="relative" style={{ width, height }}>
             <svg width={width} height={height} className="absolute inset-0 overflow-visible">
               {edges.map(([a, b]) => (
-                <path key={`${a.node.name}>${b.node.name}`} d={curve(a, b)} fill="none" className="stroke-border" strokeWidth={1.5} />
+                <path key={`${a.node.name}>${b.node.name}`} d={curve(a, b)} fill="none" className="stroke-[var(--bureau-filet-fort)]" strokeWidth={1} />
               ))}
             </svg>
             {placed.map((p) => (
@@ -120,15 +120,15 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
                 title={p.node.description}
                 style={{ left: p.x, top: p.y, width: NODE.w, height: NODE.h }}
                 className={cn(
-                  'absolute flex items-center rounded-md border px-3 text-left text-ui transition-colors hover:border-foreground/40',
-                  p.depth === 0 && 'bg-foreground font-semibold text-background',
-                  p.depth === 1 && (p.node.children.length ? 'bg-card font-semibold' : 'bg-card font-medium'),
-                  p.depth === 2 && 'bg-surface-travail text-foreground/85',
-                  picked.name === p.node.name && 'ring-2 ring-foreground/40',
+                  'absolute flex items-center rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] px-3 text-left font-mono text-note transition-colors duration-120 hover:border-[var(--bureau-filet-fort)]',
+                  p.depth === 0 && 'text-[var(--texte-fort)]',
+                  p.depth === 1 && 'text-[var(--texte-lecture)]',
+                  p.depth === 2 && 'text-[var(--bureau-encre-douce)]',
+                  picked.name === p.node.name && 'border-[var(--bureau-filet-focus)] bg-[image:var(--bureau-liste-choisie)] text-[var(--texte-fort)]',
                 )}
               >
                 <span className="truncate">{p.node.name}</span>
-                {p.node.children.length > 0 && p.depth === 1 && <span className="ml-auto font-mono text-note text-muted-foreground">{p.node.children.length}</span>}
+                {p.node.children.length > 0 && p.depth === 1 && <span className="ml-auto font-mono text-note text-[var(--bureau-encre-pale)]">{p.node.children.length}</span>}
               </button>
             ))}
           </div>

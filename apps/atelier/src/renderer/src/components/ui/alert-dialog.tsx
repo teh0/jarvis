@@ -75,7 +75,7 @@ function AlertDialogHeader({
     <div
       data-slot="alert-dialog-header"
       className={cn(
-        "flex flex-col gap-1 text-left",
+        "-mx-4 -mt-4 flex flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 py-2.5 text-left",
         className
       )}
       {...props}
@@ -107,7 +107,7 @@ function AlertDialogTitle({
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
       className={cn(
-        "text-page font-semibold",
+        "text-ui font-medium text-[var(--texte-fort)]",
         className
       )}
       {...props}
@@ -122,7 +122,7 @@ function AlertDialogDescription({
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
-      className={cn("text-ui text-muted-foreground", className)}
+      className={cn("text-note text-[var(--bureau-encre-douce)]", className)}
       {...props}
     />
   )
@@ -147,7 +147,7 @@ function AlertDialogMedia({
 function AlertDialogAction({
   className,
   variant = "default",
-  size = "sm",
+  size = "xs",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -155,7 +155,7 @@ function AlertDialogAction({
     <Button variant={variant} size={size} asChild>
       <AlertDialogPrimitive.Action
         data-slot="alert-dialog-action"
-        className={cn(className)}
+        className={cn("h-7 px-3", className)}
         {...props}
       />
     </Button>
@@ -165,7 +165,7 @@ function AlertDialogAction({
 function AlertDialogCancel({
   className,
   variant = "ghost",
-  size = "sm",
+  size = "xs",
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
@@ -173,7 +173,7 @@ function AlertDialogCancel({
     <Button variant={variant} size={size} asChild>
       <AlertDialogPrimitive.Cancel
         data-slot="alert-dialog-cancel"
-        className={cn(className)}
+        className={cn("h-7 px-2.5", className)}
         {...props}
       />
     </Button>

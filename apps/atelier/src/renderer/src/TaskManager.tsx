@@ -4,6 +4,8 @@ import { t } from '../../shared/i18n'
 import { formatDuration, formatTokens } from '../../shared/format'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Dot } from './ChatThread'
+import { PaneTitle } from './MissionDashboard'
 import { nameOf, resetIn } from './lib/plan'
 
 type Tasks = Awaited<ReturnType<Window['atelier']['tasks']>>
@@ -17,11 +19,20 @@ const dollars = (n: number): string => `${n.toLocaleString('fr-FR', { minimumFra
 /** How many readings the graph keeps: two minutes, one every two seconds. */
 const HISTORY = 60
 
+const MISSION_COLS = 'grid-cols-[minmax(0,1.6fr)_100px_80px_72px_72px]'
+const AGENT_COLS = 'grid-cols-[120px_minmax(0,1.4fr)_minmax(0,1fr)_64px]'
+
+/** A head row over a list: the columns' names in mono grey. */
+function HeadRow({ cols, children }: { cols: string; children: React.ReactNode }): React.JSX.Element {
+  return <div className={cn('grid h-7 shrink-0 items-center gap-3 px-4 font-mono text-note text-[var(--bureau-encre-pale)]', cols)}>{children}</div>
+}
+
 /**
  * Jarvis's task manager (Theo, 2026-10-23: « un gestionnaire de tâches à l'ancienne pour voir la consommation de RAM et
- * un détail par mission »), as Windows XP's: « Missions » — every open conversation, its state, its memory, its tokens
- * and cost, « Fin de tâche » to stop it (reopened, it resumes); « Agents » — those at work, their step and time;
- * « Performances » — the memory over two minutes, green on black, and the AI plan's windows. Read every two seconds.
+ * un détail par mission »), in the bureau's language: « Missions » — every open conversation as a row, its state in a
+ * word with its dot, its memory, its tokens and cost in mono, « Fin de tâche » to stop it (reopened, it resumes);
+ * « Agents » — those at work, their step and time; « Performances » — the memory over two minutes and the AI plan's
+ * windows. Read every two seconds.
  */
 export default function TaskManager({ onOpen }: { onOpen: (project: string, session: string) => void }): React.JSX.Element {
   const [d, setD] = useState<Tasks | null>(null)
@@ -52,64 +63,71 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
   const now = Date.now()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-gris-chaud)]/40 text-[12px]">
-      <Tabs defaultValue="missions" className="min-h-0 flex-1 px-2 pt-2">
-        <TabsList className="h-7 border-[var(--bureau-bord-gris-fonce)]">
+    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-ui text-[var(--bureau-encre)]">
+      <Tabs defaultValue="missions" className="min-h-0 flex-1">
+        <TabsList>
           <TabsTrigger value="missions">{t('taskManager.missions')}</TabsTrigger>
           <TabsTrigger value="agents">{t('taskManager.agents')}</TabsTrigger>
           <TabsTrigger value="perf">{t('taskManager.performance')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="missions" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
-          <div className="min-h-0 flex-1 overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)]">
-            <table className="w-full border-collapse text-left tabular-nums">
-              <thead className="sticky top-0 bg-[image:var(--bureau-entete-table)] text-[11.5px] text-[var(--bureau-encre-bandeau)]">
-                <tr>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colTask')}</th>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colState')}</th>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colMemory')}</th>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colTokens')}</th>
-                  <th className="border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colCost')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="text-[var(--bureau-encre-douce)]">
-                  <td className="px-2 py-0.5">Jarvis</td>
-                  <td className="px-2 py-0.5">{t('taskManager.system')}</td>
-                  <td className="px-2 py-0.5 text-right">{size(d?.jarvisBytes ?? 0)}</td>
-                  <td className="px-2 py-0.5 text-right">—</td>
-                  <td className="px-2 py-0.5 text-right">—</td>
-                </tr>
-                {sessions.map((s) => (
-                  <tr
-                    key={s.key}
-                    onClick={() => setSelected(s.key)}
-                    onDoubleClick={() => onOpen(s.project, s.session)}
-                    className={cn('cursor-default', selected === s.key ? 'bg-[var(--bureau-highlight)] text-[var(--bureau-sur-couleur)]' : 'hover:bg-[var(--bureau-survol)]')}
-                  >
-                    <td className="max-w-0 truncate px-2 py-0.5">
-                      {s.title || t('bureau.discussion')} <span className={selected === s.key ? 'text-[var(--bureau-sur-couleur)]/75' : 'text-[var(--bureau-encre-pale)]'}>· {s.projectName}</span>
-                    </td>
-                    <td className="px-2 py-0.5 whitespace-nowrap">{s.state === 'asks' ? t('taskManager.waits') : s.busy || s.agents.length ? t('taskManager.working') : t('taskManager.idle')}</td>
-                    <td className="px-2 py-0.5 text-right whitespace-nowrap" title={s.bytes ? undefined : t('taskManager.asleepTitle')}>
-                      {s.bytes ? size(s.bytes) : t('taskManager.asleep')}
-                    </td>
-                    <td className="px-2 py-0.5 text-right whitespace-nowrap">{formatTokens(s.tokens)}</td>
-                    <td className="px-2 py-0.5 text-right whitespace-nowrap">{dollars(s.cost)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {sessions.length === 0 && <p className="px-2 py-3 text-[var(--bureau-encre-douce)] italic">{t('taskManager.none')}</p>}
+        <TabsContent value="missions" className="flex min-h-0 flex-1 flex-col">
+          <HeadRow cols={MISSION_COLS}>
+            <span>{t('taskManager.colTask')}</span>
+            <span>{t('taskManager.colState')}</span>
+            <span className="text-right">{t('taskManager.colMemory')}</span>
+            <span className="text-right">{t('taskManager.colTokens')}</span>
+            <span className="text-right">{t('taskManager.colCost')}</span>
+          </HeadRow>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-1.5">
+            <div className={cn('grid h-8 items-center gap-3 px-4 text-[var(--bureau-encre-douce)]', MISSION_COLS)}>
+              <span>Jarvis</span>
+              <span className="flex items-center gap-2 font-mono text-note">
+                <Dot state="neutral" />
+                {t('taskManager.system')}
+              </span>
+              <span className="text-right font-mono text-note tabular-nums">{size(d?.jarvisBytes ?? 0)}</span>
+              <span className="text-right font-mono text-note">—</span>
+              <span className="text-right font-mono text-note">—</span>
+            </div>
+            {sessions.map((s) => {
+              const waits = s.state === 'asks'
+              const works = !waits && (s.busy || s.agents.length > 0)
+              return (
+                <button
+                  key={s.key}
+                  type="button"
+                  onClick={() => setSelected(s.key)}
+                  onDoubleClick={() => onOpen(s.project, s.session)}
+                  data-on={selected === s.key ? '' : undefined}
+                  className={cn('bureau-rang grid h-8 w-full items-center gap-3 px-4 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', MISSION_COLS)}
+                >
+                  <span className="min-w-0 truncate">
+                    <span className={selected === s.key ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]'}>{s.title || t('bureau.discussion')}</span>
+                    <span className="font-mono text-note text-[var(--bureau-encre-pale)]"> · {s.projectName}</span>
+                  </span>
+                  <span className="flex min-w-0 items-center gap-2 font-mono text-note">
+                    <Dot state={waits ? 'attention' : works ? 'active' : 'neutral'} />
+                    <span className={cn('truncate', waits ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{waits ? t('taskManager.waits') : works ? t('taskManager.working') : t('taskManager.idle')}</span>
+                  </span>
+                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums" title={s.bytes ? undefined : t('taskManager.asleepTitle')}>
+                    {s.bytes ? size(s.bytes) : t('taskManager.asleep')}
+                  </span>
+                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(s.tokens)}</span>
+                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{dollars(s.cost)}</span>
+                </button>
+              )
+            })}
+            {sessions.length === 0 && <p className="px-4 py-2 text-note text-[var(--bureau-encre-douce)]">{t('taskManager.none')}</p>}
           </div>
-          <div className="flex justify-end gap-1.5 pb-2">
-            <Button variant="gel" size="xs" className="h-[23px] px-3 text-[11.5px]" disabled={!picked} onClick={() => picked && onOpen(picked.project, picked.session)}>
+          <div className="flex shrink-0 items-center justify-end gap-1.5 border-t border-[var(--bureau-filet)] px-4 py-2">
+            <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui" disabled={!picked} onClick={() => picked && onOpen(picked.project, picked.session)}>
               {t('taskManager.switchTo')}
             </Button>
             <Button
-              variant="gel"
+              variant="outline"
               size="xs"
-              className="h-[23px] px-3 text-[11.5px]"
+              className="h-7 px-2.5 text-ui"
               disabled={!picked}
               title={t('taskManager.endTitle')}
               onClick={() => {
@@ -122,60 +140,59 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
           </div>
         </TabsContent>
 
-        <TabsContent value="agents" className="flex min-h-0 flex-1 flex-col pt-2 pb-2">
-          <div className="min-h-0 flex-1 overflow-y-auto border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)]">
-            <table className="w-full border-collapse text-left tabular-nums">
-              <thead className="sticky top-0 bg-[image:var(--bureau-entete-table)] text-[11.5px] text-[var(--bureau-encre-bandeau)]">
-                <tr>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colAgent')}</th>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colWork')}</th>
-                  <th className="border-r border-b border-[var(--bureau-filet)] px-2 py-1 font-normal">{t('taskManager.colMission')}</th>
-                  <th className="border-b border-[var(--bureau-filet)] px-2 py-1 text-right font-normal">{t('taskManager.colTime')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {agents.map((a) => (
-                  <tr key={a.id} className="hover:bg-[var(--bureau-survol)]">
-                    <td className="px-2 py-0.5 font-mono whitespace-nowrap">{a.agent || 'agent'}</td>
-                    <td className="max-w-0 truncate px-2 py-0.5">{a.description}</td>
-                    <td className="max-w-0 truncate px-2 py-0.5 text-[var(--bureau-encre-douce)]">{a.mission} · {a.project}</td>
-                    <td className="px-2 py-0.5 text-right font-mono whitespace-nowrap">{formatDuration(Math.max(0, now - Date.parse(a.startedAt)))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {agents.length === 0 && <p className="px-2 py-3 text-[var(--bureau-encre-douce)] italic">{t('taskManager.noAgent')}</p>}
+        <TabsContent value="agents" className="flex min-h-0 flex-1 flex-col">
+          <HeadRow cols={AGENT_COLS}>
+            <span>{t('taskManager.colAgent')}</span>
+            <span>{t('taskManager.colWork')}</span>
+            <span>{t('taskManager.colMission')}</span>
+            <span className="text-right">{t('taskManager.colTime')}</span>
+          </HeadRow>
+          <div className="min-h-0 flex-1 overflow-y-auto pb-1.5">
+            {agents.map((a) => (
+              <div key={a.id} className={cn('bureau-rang grid h-8 items-center gap-3 px-4', AGENT_COLS)}>
+                <span className="flex min-w-0 items-center gap-2 font-mono text-note">
+                  <Dot state="active" />
+                  <span className="truncate">{a.agent || 'agent'}</span>
+                </span>
+                <span className="truncate text-[var(--texte-lecture)]">{a.description}</span>
+                <span className="truncate font-mono text-note text-[var(--bureau-encre-douce)]">
+                  {a.mission} · {a.project}
+                </span>
+                <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(a.startedAt)))}</span>
+              </div>
+            ))}
+            {agents.length === 0 && <p className="px-4 py-2 text-note text-[var(--bureau-encre-douce)]">{t('taskManager.noAgent')}</p>}
           </div>
         </TabsContent>
 
-        <TabsContent value="perf" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-2 pb-2">
-          <fieldset className="border border-[var(--bureau-filet)] px-2 pb-2">
-            <legend className="px-1 text-[var(--bureau-encre-bandeau)]">{t('taskManager.memoryHistory')}</legend>
-            <MemoryGraph values={history.current} />
-            <span className="mt-1 block text-right font-mono text-[11px] text-[var(--bureau-encre-douce)]">{size(d?.totalBytes ?? 0)}</span>
-          </fieldset>
-          <fieldset className="border border-[var(--bureau-filet)] px-2 pb-2">
-            <legend className="px-1 text-[var(--bureau-encre-bandeau)]">{t('taskManager.plan')}</legend>
-            <div className="grid gap-2">
+        <TabsContent value="perf" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-3">
+          <section className="flex flex-col">
+            <PaneTitle>{t('taskManager.memoryHistory')}</PaneTitle>
+            <div className="px-4">
+              <MemoryGraph values={history.current} />
+              <span className="mt-1 block text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{size(d?.totalBytes ?? 0)}</span>
+            </div>
+          </section>
+          <section className="flex flex-col">
+            <PaneTitle>{t('taskManager.plan')}</PaneTitle>
+            <div className="flex flex-col gap-1.5 px-4">
               {plan.map((w) => (
-                <div key={`${w.kind}:${w.label}`} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-2">
-                  <span>{nameOf(w)}</span>
-                  <span className="h-3 overflow-hidden border border-[var(--bureau-bord-xp)] bg-[var(--bureau-fenetre)] p-px">
-                    <span
-                      className={cn('block h-full', w.severity === 'critical' ? 'bg-[image:var(--bureau-jauge-danger)]' : w.severity === 'warning' ? 'bg-[image:var(--bureau-jauge-attention)]' : 'bg-[image:var(--bureau-jauge-ok)]')}
-                      style={{ width: `${Math.min(100, w.percent)}%` }}
-                    />
+                <div key={`${w.kind}:${w.label}`} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
+                  <span className="truncate text-[var(--texte-lecture)]">{nameOf(w)}</span>
+                  <span className="bureau-jauge !w-full" data-ton={w.severity === 'critical' ? 'danger' : w.severity === 'warning' ? 'attention' : undefined}>
+                    <i style={{ width: `${Math.min(100, w.percent)}%` }} />
                   </span>
-                  <span className="font-mono text-[11px] whitespace-nowrap">
+                  <span className="font-mono text-note text-[var(--bureau-encre-douce)] whitespace-nowrap tabular-nums">
                     {w.percent} % · {resetIn(w.resetsAt)}
                   </span>
                 </div>
               ))}
+              {plan.length === 0 && <span className="text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiNone')}</span>}
             </div>
-          </fieldset>
+          </section>
         </TabsContent>
       </Tabs>
-      <div className="flex shrink-0 gap-4 border-t border-[var(--bureau-filet)] bg-[image:var(--bureau-statut-taches)] px-2 py-0.5 text-[11px] text-[var(--bureau-encre-douce)]">
+      <div className="flex h-7 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
         <span>{t('taskManager.statusMissions', { count: sessions.length })}</span>
         <span>{t('taskManager.statusAgents', { count: agents.length })}</span>
         <span>{t('taskManager.statusMemory', { size: size(d?.totalBytes ?? 0) })}</span>
@@ -184,7 +201,7 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
   )
 }
 
-/** The memory over two minutes, Windows XP's graph: a green line on a black grid that scrolls. */
+/** The memory over two minutes: one line in the active hue on a well, a faint grid behind it, scrolling as it reads. */
 function MemoryGraph({ values }: { values: number[] }): React.JSX.Element {
   const W = 400
   const H = 110
@@ -193,14 +210,14 @@ function MemoryGraph({ values }: { values: number[] }): React.JSX.Element {
   const offset = HISTORY - values.length
   const points = values.map((v, i) => `${((offset + i) * step).toFixed(1)},${(H - (v / max) * H).toFixed(1)}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[120px] w-full bg-[var(--bureau-graphe)]" role="img" aria-label={t('taskManager.memoryHistory')}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[120px] w-full rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)]" role="img" aria-label={t('taskManager.memoryHistory')}>
       {Array.from({ length: 9 }, (_, i) => (
-        <line key={`v${i}`} x1={(i + 1) * (W / 10)} x2={(i + 1) * (W / 10)} y1={0} y2={H} className="stroke-[var(--bureau-graphe-grille)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line key={`v${i}`} x1={(i + 1) * (W / 10)} x2={(i + 1) * (W / 10)} y1={0} y2={H} className="stroke-[var(--bureau-filet-pale)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
       {Array.from({ length: 4 }, (_, i) => (
-        <line key={`h${i}`} x1={0} x2={W} y1={(i + 1) * (H / 5)} y2={(i + 1) * (H / 5)} className="stroke-[var(--bureau-graphe-grille)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line key={`h${i}`} x1={0} x2={W} y1={(i + 1) * (H / 5)} y2={(i + 1) * (H / 5)} className="stroke-[var(--bureau-filet-pale)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
-      {values.length > 1 && <polyline points={points} fill="none" className="stroke-[var(--bureau-graphe-trait)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+      {values.length > 1 && <polyline points={points} fill="none" className="stroke-[var(--etat-actif)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
     </svg>
   )
 }

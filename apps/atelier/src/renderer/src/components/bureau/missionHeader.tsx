@@ -5,7 +5,9 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Facts } from '@/components/design/misc'
-import type { Statut } from './missionPicture'
+
+/** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
+export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
 
 /** What a mission's window can show beside its conversation: one view at a time. */
 export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
