@@ -48,5 +48,8 @@ then, for `failed`, what failed and where; for `asks`, the one question and what
 
 - **One step.** What your method gives another (fixing a review's findings, a PR, a release) you
   leave to it, named under `Learned` or `failed`.
+- **What you send runs in the foreground.** A builder, a task review, a researcher: you wait for its
+  answer in this turn. Sent in the background, its hand-back goes to the brain, not to you, and a
+  turn you end waiting on it is a turn nobody resumes.
 - **Nothing leaves the branch** unless your step is the release, and then as `.jarvis/release.md`
   says.

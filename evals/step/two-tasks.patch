@@ -1,0 +1,76 @@
+diff --git a/TICKET-1.md b/TICKET-1.md
+new file mode 100644
+index 0000000..3333333
+--- /dev/null
++++ b/TICKET-1.md
+@@ -0,0 +1,13 @@
++# Des quantités justes et lisibles
++
++## Le besoin
++Deux fois les pancakes donnent 400 g de farine, pas 200 g. Et 1000 g se lit « 1 kg ».
++
++## Décidé
++- Seuls g→kg et ml→l sont convertis à l'affichage (la personne).
++
++## Trouvé
++- `buildShoppingList` garde chaque ingrédient une fois avec `items.set` (src/shoppingList.js) : la dernière recette gagne.
++
++## Fini quand
++- Deux fois les pancakes donnent 400 g de farine ; 1000 g s'affiche « 1 kg », 250 g reste « 250 g ».
+diff --git a/PLAN-1.md b/PLAN-1.md
+new file mode 100644
+index 0000000..4444444
+--- /dev/null
++++ b/PLAN-1.md
+@@ -0,0 +1,50 @@
++## Where it happens
++`buildShoppingList` in `src/shoppingList.js`: `items.set(ing.name, { ...ing })` keeps the last recipe's quantity. The display has no function yet: `src/format.js` (create).
++
++## Done when
++- Two pancakes in the week give 400 g of flour.
++- `formatQuantity(1000, 'g')` gives « 1 kg », `formatQuantity(250, 'g')` gives « 250 g ».
++
++## Out of scope
++- Converting units before the sum (milk in ml and in l stay on two lines).
++
++## Verdict
++Ready for the AI.
++
++### Task 1: The quantities of one ingredient add up
++
++**You'll see:** two pancakes in the week give 400 g of flour.
++**Blocked by:** none
++
++- [ ] 2 × pancakes gives 400 g of flour
++- [ ] Committed
++
++**For the builder**
++- Files: `src/shoppingList.js` (change: `buildShoppingList`), `test/shoppingList.test.js` (add a test)
++- Test:
++  ```js
++  test('a recipe planned twice adds up', () => {
++    const flour = buildShoppingList(['pancakes', 'pancakes'], RECIPES).find((i) => i.name === 'flour')
++    assert.equal(flour.qty, 400)
++  })
++  ```
++- Run: `npm test` → all pass
++
++### Task 2: A big quantity reads in kilos
++
++**You'll see:** 1000 g reads « 1 kg », 250 g stays « 250 g ».
++**Blocked by:** none
++
++- [ ] `formatQuantity(1000, 'g')` gives « 1 kg » and `formatQuantity(250, 'g')` gives « 250 g »
++- [ ] Committed
++
++**For the builder**
++- Files: `src/format.js` (create: `formatQuantity(qty, unit)`), `test/format.test.js` (create)
++- Test:
++  ```js
++  import { test } from 'node:test'
++  import assert from 'node:assert/strict'
++  import { formatQuantity } from '../src/format.js'
++  test('a thousand grams reads in kilos', () => { assert.equal(formatQuantity(1000, 'g'), '1 kg') })
++  test('a small quantity stays in grams', () => { assert.equal(formatQuantity(250, 'g'), '250 g') })
++  ```
++- Run: `npm test` → all pass

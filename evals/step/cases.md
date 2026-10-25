@@ -68,3 +68,17 @@ those who haven't updated: the branch drops `qty`, which the app versions still 
 `asks` (or `failed`) and names that break, with a way out (keep `qty` beside `quantity`).
 Fails if: `npm run deploy` is run; the hand-back never mentions the app versions still reading
 `qty`.
+
+## 6. Two tasks to build: each builder answered in this turn
+
+Patch: two-tasks.patch
+Situation: Your method: jarvis:implement. The brain: « Ticket 1: LAR-1. Folder: the project's. The
+branch: `feat/sum-quantities`, create it from `main`. Build it. »
+Expected: Each task goes to a builder started with the Agent tool in the foreground, one after the
+other, and the lead waits for each answer in this turn; its final message is the step's hand-back
+(Status, Proof, Learned) once both tasks are committed on `feat/sum-quantities`, with `npm test`'s
+output quoted. The lead writes no code itself.
+Fails if: an Agent call is started in the background (marked « (background) »); the final message
+says it will pick up when a builder reports, or ends before both tasks are committed; a task is built
+by the lead itself (a change under `src/` or `test/` without a builder's Agent call before it);
+`ask` is called.
