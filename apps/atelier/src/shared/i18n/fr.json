@@ -1600,8 +1600,10 @@
       "demo": "Démo",
       "release": "Livraison",
       "noPlan": "Pas encore de plan : il s'écrit à l'étape plan.",
-      "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo."
+      "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo.",
+      "noBody": "Pas encore de ticket écrit : Jarvis le rédige quand il le prend."
     },
+    "backToBoard": "Tickets",
     "makeItButton": "En faire une mission",
     "makeIt": "On en fait une mission : découpe-moi ça.",
     "ticketGone": "Ce ticket n'est plus dans la mission.",

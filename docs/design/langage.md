@@ -299,13 +299,18 @@ Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre
   point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono en
   tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note** : le brief en prose sur 70 ch, puis ses
   lignes datées (type et heure en mono gris).
-- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : la même bande que la mission — le carré
-  du projet, son nom, « › », l'id du ticket en mono ; son titre dans la barre de titre —, son état en un mot à droite
-  (À faire, En cours, T'attend en ambre, Livré, Abandonné), ses gestes dans un menu « … » (le dossier, la branche, la
-  PR quand elle existe) ; dessous ce qu'il fait — le mot de l'étape et la phrase de son agent, ou ce qu'il attend de
-  toi —, ses six étapes sur une ligne mono (passées en gris, la courante en encre forte ou en ambre si elle t'attend,
-  à venir plus pâles), ses faits en mono (`type · branche · …/worktree`), puis ses onglets texte avec leur icône ;
-  « Fini quand » en lignes ✓ ou ·. La démo garde ses deux boutons et son filet ambre au pied, là où l'on agit.
+- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une seule bande (Theo, 2026-10-26 : « une
+  telle régression par rapport à Windows XP… là c'est un vieux texte »). Dans la fenêtre de sa mission : « ← Tickets »
+  (retour au tableau), « › », l'id en mono, son titre en encre forte ; dans sa propre fenêtre : le carré du projet,
+  son nom, « › », l'id, le titre dans la barre de titre. À droite son état en un mot (À faire, En cours, T'attend en
+  ambre, Livré, Abandonné) et ses gestes dans un menu « … » (le dossier, la branche, la PR quand elle existe).
+  Dessous ce qu'il fait — le mot de l'étape et la phrase de son agent, ou ce qu'il attend de toi — et ses six étapes
+  en **barre de progression** (`StepBar`, 480 px) : un segment par étape, 6 px de haut, 2 px d'écart, 4 px de rayon,
+  faites en vert, la courante en bleu ou en ambre si elle t'attend, à venir creuses au filet de 1 px ; les noms en
+  sans dessous, la courante en encre forte avec le temps passé. Puis ses onglets texte avec leur icône ; l'onglet
+  Ticket commence par ses faits (`id · type · branche · …/worktree`), puis son texte, sinon la demande d'origine,
+  sinon une ligne grise — jamais un vide ; « Fini quand » en lignes ✓ ou ·. La démo garde ses deux boutons et son
+  filet ambre au pied, là où l'on agit.
 
 ## Le projet
 

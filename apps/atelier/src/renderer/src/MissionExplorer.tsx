@@ -98,13 +98,8 @@ export function MissionExplorer({
         {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
         {place.kind === 'ticket' &&
           (ticket ? (
-            <div className="flex h-full min-h-0 flex-col">
-              {/* The way back to the list, in words. */}
-              <button type="button" onClick={() => go({ kind: 'home' })} className="flex h-8 shrink-0 items-center gap-1.5 px-4 text-left text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
-                ← {t('mission.allTickets')}
-              </button>
-              <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} />
-            </div>
+            // One band only (Theo, 2026-10-26): its head carries « ← Tickets », the way back to the board.
+            <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} onBack={() => go({ kind: 'home' })} events={events} />
           ) : (
             <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
           ))}

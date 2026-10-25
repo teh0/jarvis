@@ -331,9 +331,9 @@ function MissionSection(): React.JSX.Element {
       <div className="border-t border-[var(--bureau-filet)]">
         <PlanView text={mission.plan} document={<div className="px-4 py-3"><Prose text={mission.plan} /></div>} />
       </div>
-      {/* A ticket's own head (TicketHead): the same band as the mission's, the ticket's id, its state once, what it waits for, its steps, its facts. */}
+      {/* A ticket's own head (TicketHead), as the mission's window shows it: « ← Tickets › BAS-3 · its title », its state once, what it waits for, its steps as a bar. */}
       <div className="border-t border-[var(--bureau-filet)]">
-        <TicketHead ticket={mission.mission.tickets[2]} mission={mission.mission} ctx={mission.ctx} />
+        <TicketHead ticket={mission.mission.tickets[2]} mission={mission.mission} ctx={mission.ctx} onBack={() => undefined} />
       </div>
     </Sample>
   )

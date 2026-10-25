@@ -4,7 +4,7 @@ import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
 import { Inline } from './AskView'
 import type { Activity } from '@/components/bureau/missionHeader'
-import { formatDuration, plainText, shortId } from '../../shared/format'
+import { formatDuration, plainText, relativeTime, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { Prose } from '@/components/design/prose'
 import { outcomeOf } from './LiveTrail'
@@ -15,7 +15,7 @@ import { ChangeCard, Dot, readableCommand, SubagentWork, useAgentNow } from './C
 import { Facts } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
+import { ArrowLeft, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { shortFolder } from '@/components/bureau/missionHeader'
 import { TextTabs } from '@/components/bureau/textTabs'
@@ -75,13 +75,14 @@ function ticketState(x: TicketRow): { word: string; attention: boolean } {
 }
 
 /**
- * A ticket's head (Theo, 2026-10-26: the same band as the mission's): the identity row — the project's square, its
- * name, « › » and the ticket's id in mono; its title is in the window's title bar —, its state in one word at the
+ * A ticket's head (Theo, 2026-10-26: the same band as the mission's, and one band only): the identity row — in its
+ * own window the project's square, its name, « › » and the ticket's id in mono, its title in the title bar; in its
+ * mission's window « ← Tickets » (back to the board), « › », its id and its title —, its state in one word at the
  * right (amber only when it waits on you) and its gestures in a « … » menu; then what it is doing — the step and the
- * agent's own words, or what it waits for —, its six steps on a mono line, and its facts (the kind, the branch which
- * copies on a click, the worktree). The window's title bar carries its title; the diff of its branch is not read.
+ * agent's own words, or what it waits for — and its steps as a progress bar (`StepBar`). Its facts (the kind, the
+ * branch, the worktree) are on its Ticket tab; the diff of its branch is not read.
  */
-export function TicketHead({ ticket: x, mission: m, ctx, tools }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; /** buttons of its own, at the right */ tools?: React.ReactNode }): React.JSX.Element {
+export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools, onBack }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now?: number; /** buttons of its own, at the right */ tools?: React.ReactNode; /** in its mission's window: « ← Tickets », back to the board */ onBack?: () => void }): React.JSX.Element {
   const state = ticketState(x)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
@@ -109,11 +110,27 @@ export function TicketHead({ ticket: x, mission: m, ctx, tools }: { ticket: Tick
       <span className="min-w-0 truncate">{plainText(x.drop_reason)}</span>
     ) : null
   const pr = x.prs.find((p) => p.own) ?? x.prs[0]
+  const id = shortId(ctx.projectName, x.number) || t('bureau.ticket')
   return (
     <IdentityBand
       project={x.project}
-      name={ctx.projectName}
-      crumb={shortId(ctx.projectName, x.number) || t('bureau.ticket')}
+      name={onBack ? t('mission.backToBoard') : ctx.projectName}
+      square={
+        onBack ? (
+          <Button variant="ghost" size="icon-xs" className="-ml-1 text-[var(--bureau-encre-douce)]" onClick={onBack} aria-label={t('mission.allTickets')} title={t('mission.allTickets')}>
+            <ArrowLeft />
+          </Button>
+        ) : undefined
+      }
+      crumb={id}
+      inline={
+        onBack && (
+          <>
+            <span aria-hidden className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">·</span>
+            <span className="min-w-0 truncate text-ui font-medium text-[var(--texte-fort)]" title={x.title}>{x.title}</span>
+          </>
+        )
+      }
       right={
         <>
           <span className={cn('shrink-0 font-mono text-note', state.attention ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{state.word}</span>
@@ -150,12 +167,9 @@ export function TicketHead({ ticket: x, mission: m, ctx, tools }: { ticket: Tick
         </>
       }
     >
-      <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 @min-[900px]:flex-nowrap">
-        {phrase && <span className="flex min-w-[240px] flex-1 items-center gap-2 text-ui text-[var(--texte-lecture)]">{phrase}</span>}
-        <span className="flex min-w-0 items-center gap-5">
-          <StepsLine ticket={x} />
-          <Facts items={[model(x.type).name, x.branch && { text: x.branch, copy: x.branch, title: t('mission.menu.copyBranch') }, shortFolder(x.worktree)]} />
-        </span>
+      <span className="flex min-w-0 flex-wrap items-start gap-x-6 gap-y-2 pt-0.5 @min-[900px]:flex-nowrap">
+        {phrase && <span className="flex min-w-[240px] flex-1 items-center gap-2 text-ui leading-[22px] text-[var(--texte-lecture)]">{phrase}</span>}
+        <StepBar ticket={x} runs={m.runs} now={now} />
       </span>
     </IdentityBand>
   )
@@ -174,6 +188,7 @@ export function TicketSheet({
   tab,
   onTab,
   tools,
+  onBack,
   events: _events,
 }: {
   /** the trail: given, an « En direct » tab shows this ticket's work as it happens */
@@ -186,11 +201,13 @@ export function TicketSheet({
   onTab: (t: PeekTab) => void
   /** buttons of its own, top right */
   tools?: React.ReactNode
+  /** in its mission's window: « ← Tickets », back to the board */
+  onBack?: () => void
 }): React.JSX.Element {
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: PEEK_ICON[id] }))
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)]">
-      <TicketHead ticket={x} mission={m} ctx={ctx} tools={tools} />
+      <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
       <TextTabs tabs={tabs} current={tab} onPick={onTab} />
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} />}
@@ -571,10 +588,13 @@ function TicketDetail({ ticket: x, runs, now, ctx }: { ticket: TicketRow; runs: 
   const done = mine.filter((r) => r.ended_at && !r.parent)
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-3">
-        {/* The ticket first (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »):
-            its text, then its steps one row each — an agent's work is watched in the journal, not here. */}
-        {x.body?.trim() && <TicketBody body={x.body} done={x.status === 'shipped'} />}
+      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-4">
+        {/* Its facts first: the id, the kind, the branch (copied on a click), the worktree. */}
+        <Facts items={[shortId(ctx.projectName, x.number), model(x.type).name, x.branch && { text: x.branch, copy: x.branch, title: t('mission.menu.copyBranch') }, shortFolder(x.worktree)]} />
+        {/* The ticket (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »): its text,
+            else the request it came from, else one grey line — never a void (Theo, 2026-10-26) —, then its steps
+            one row each; an agent's work is watched in the journal, not here. */}
+        {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} className="max-w-[70ch]" /> : <p className="text-note text-[var(--bureau-encre-douce)]">{t('mission.peek.noBody')}</p>}
         {(active.length > 0 || done.length > 0) && (
           <section className="-mx-4 flex flex-col">
             <PaneTitle>{t('mission.stepsDone')}</PaneTitle>
@@ -670,23 +690,43 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
 }
 
 /**
- * The six steps of a ticket on one mono line (langage.md, « Jarvis OS »: a word rather than a drawing): the ones
- * passed in grey, the one it is at in the strong ink — amber when it waits on you —, the ones to come paler.
+ * The six steps of a ticket as a progress bar (Theo, 2026-10-26: « avant on avait une progress bar avec des barres pour
+ * chaque step… là c'est un vieux texte », what the XP band did well): one segment per step, 6 px high, 2 px apart,
+ * 4 px of radius — the ones done filled green, the one it is at blue (amber when it waits on you), the ones to come
+ * hollow with a 1 px rule —, and under them the step names in sans, the current one in the strong ink with the
+ * time spent on it. 480 px wide at most, as wide as its row allows.
  */
-export function StepsLine({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
+export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: { ticket: TicketRow; runs?: RunRow[]; now?: number; className?: string }): React.JSX.Element {
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
+  const shipped = x.status === 'shipped'
+  const waiting = x.status === 'waiting'
+  // How long the current step has run: its live agent's start, else since the ticket last moved (it waits on you).
+  const live = runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
+  const since = live ? live.started_at : waiting ? x.updated_at : ''
+  // Short (« 48 min », « 2 h »): it sits under a 80 px segment.
+  const elapsed = since && (x.status === 'running' || waiting) ? relativeTime(since, now) : ''
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-x-2 font-mono text-note">
-      {TICKET_STEPS.map((s, i) => {
-        const passed = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
-        const current = i === at && (x.status === 'running' || x.status === 'waiting')
-        return (
-          <span key={s} className="flex items-center gap-x-2">
-            {i > 0 && <span className="text-[var(--bureau-encre-pale)]">›</span>}
-            <span className={cn(current ? (x.status === 'waiting' ? 'text-etat-attention-texte' : 'text-[var(--texte-fort)]') : passed ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')}>{t(`mission.step.${s}`)}</span>
-          </span>
-        )
-      })}
+    <span className={cn('flex w-[480px] max-w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
+      <span className="flex gap-0.5" aria-hidden>
+        {TICKET_STEPS.map((s, i) => {
+          const done = shipped || (i < at && x.status !== 'upcoming')
+          const current = !shipped && i === at && (x.status === 'running' || waiting)
+          return <i key={s} className={cn('h-1.5 flex-1 rounded-[var(--bureau-r-controle)] transition-colors duration-120', done && 'bg-[var(--etat-succes)]', current && (waiting ? 'bg-[var(--etat-attention)]' : 'bg-[var(--etat-actif)]'), !done && !current && 'border border-[var(--etat-neutre)] opacity-60')} />
+        })}
+      </span>
+      <span className="grid grid-cols-6 gap-0.5 text-note leading-tight">
+        {TICKET_STEPS.map((s, i) => {
+          const done = shipped || (i < at && x.status !== 'upcoming')
+          const current = !shipped && i === at && (x.status === 'running' || waiting)
+          return (
+            <span key={s} className={cn('flex min-w-0 flex-col', current ? 'text-[var(--texte-fort)]' : done ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')} title={t(`mission.step.${s}`)}>
+              <span className="truncate">{t(`mission.step.${s}`)}</span>
+              {/* The time on the step, under its name: the cells stay as wide as their segments. */}
+              {current && elapsed && <span className="truncate font-mono text-[var(--bureau-encre-pale)] tabular-nums">{elapsed}</span>}
+            </span>
+          )
+        })}
+      </span>
     </span>
   )
 }
