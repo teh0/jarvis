@@ -499,15 +499,21 @@ de… » ; il tutoie.
 ## Raccourcis
 
 Un raccourci s'affiche à côté de l'action qu'il déclenche — entrée de menu, recherche — pour qu'on
-l'apprenne en le voyant [14][34] (`Shortcut`, `components/design/misc.tsx`). Jamais quand on écrit
-dans un champ.
+l'apprenne en le voyant [14][34] (`Shortcut`, `components/design/misc.tsx`), et la liste entière vit
+dans le menu « Jarvis », sous « Raccourcis ». Jamais quand on écrit dans un champ. Une fenêtre que le
+clavier amène devant (`` ⌘` ``, Ctrl+Tab) montre un filet de 1 px (`--bureau-filet-focus`) pendant
+600 ms, le temps que l'œil la trouve ; jamais au clic. L'ancrage par glisser : à 24 px d'un bord, un
+aperçu (1 px `--etat-actif`, fond léger, 120 ms) montre la moitié, le tout ou le quart qu'elle prendra.
 
 | Touches | Action |
 |---|---|
 | `⌘K` | la recherche : projets, missions, applications, commandes |
 | `⌘↑` / `⌘↓` | agrandir ou restaurer la fenêtre devant / la réduire |
 | `⌘←` `⌘→` | l'ancrer à la moitié gauche ou droite |
-| `Ctrl+Tab` | la fenêtre suivante (maintenu : le panneau des fenêtres) |
+| `⌘M` | réduire la fenêtre devant |
+| `⌘W` | fermer la fenêtre devant |
+| `` ⌘` `` / `` ⇧⌘` `` | la fenêtre suivante / la précédente, tour à tour (celle devant passe derrière) |
+| `Ctrl+Tab` | le panneau des fenêtres (maintenu : Tab avance, lâcher Ctrl ramène) |
 | `⌃1`…`⌃4`, `⌃←` `⌃→` | passer d'un bureau à l'autre |
 | `F3` | la vue d'ensemble de toutes les fenêtres |
 | `⌘D` | afficher le bureau, puis ramener les fenêtres |

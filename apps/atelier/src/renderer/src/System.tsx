@@ -190,22 +190,54 @@ function BureauSection(): React.JSX.Element {
   )
 }
 
-/** The window every screen shares: its title bar, its header band with the facts, its column, its page. */
+/**
+ * The window every screen shares: its title bar, its header band with the facts, its column, its page; then the rules
+ * of the windowing (windows.ts) in five lines, and the snap preview on a small scene — a window dragged against the
+ * right edge, the right half it will take drawn before it is let go.
+ */
 function WindowSection(): React.JSX.Element {
   const [entry, setEntry] = useState<'a' | 'b' | 'c'>('a')
   return (
-    <Sample title={t('system.windowSample.name')} width={560} height={300}>
-      <WindowBand icon={<ProjectSquare project="" name="Basta" size={20} />} title={t('system.windowSample.name')} right={<span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}>
-        <Facts items={['main', t('projectWindow.count', { count: 4 }), t('projects.issues', { count: 4 })]} />
-      </WindowBand>
-      <div className="flex min-h-0 flex-1">
-        <WindowColumn label={t('system.window')} width={160} entry={entry} onEntry={setEntry} groups={[{ entries: [{ id: 'a', name: t('system.windowSample.a'), count: 4 }] }, { entries: [{ id: 'b', name: t('system.windowSample.b') }, { id: 'c', name: t('system.windowSample.c') }] }]} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1 px-5 py-4">
-          <h3 className="text-ui font-medium text-[var(--texte-fort)]">{t(`system.windowSample.${entry}`)}</h3>
-          <p className="text-note text-[var(--bureau-encre-douce)]">{t('system.windowSample.body')}</p>
+    <div className="flex flex-col gap-5">
+      <Sample title={t('system.windowSample.name')} width={560} height={300}>
+        <WindowBand icon={<ProjectSquare project="" name="Basta" size={20} />} title={t('system.windowSample.name')} right={<span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}>
+          <Facts items={['main', t('projectWindow.count', { count: 4 }), t('projects.issues', { count: 4 })]} />
+        </WindowBand>
+        <div className="flex min-h-0 flex-1">
+          <WindowColumn label={t('system.window')} width={160} entry={entry} onEntry={setEntry} groups={[{ entries: [{ id: 'a', name: t('system.windowSample.a'), count: 4 }] }, { entries: [{ id: 'b', name: t('system.windowSample.b') }, { id: 'c', name: t('system.windowSample.c') }] }]} />
+          <div className="flex min-w-0 flex-1 flex-col gap-1 px-5 py-4">
+            <h3 className="text-ui font-medium text-[var(--texte-fort)]">{t(`system.windowSample.${entry}`)}</h3>
+            <p className="text-note text-[var(--bureau-encre-douce)]">{t('system.windowSample.body')}</p>
+          </div>
+        </div>
+      </Sample>
+      <div className="flex flex-col gap-1.5">
+        <Label>{t('system.windowRules')}</Label>
+        <ul className="flex max-w-[70ch] flex-col gap-1 text-ui text-[var(--bureau-encre)]">
+          {(['area', 'snap', 'release', 'memory', 'keys'] as const).map((k) => (
+            <li key={k} className="flex gap-2">
+              <span className="shrink-0 text-[var(--bureau-encre-pale)]">–</span>
+              <span>{t(`system.windowRule.${k}`)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <Label>{t('system.windowSnap')}</Label>
+        <div className="relative h-[220px] w-[480px] max-w-full overflow-hidden bg-[var(--bureau-fond-uni)]">
+          {/* The preview first: under the dragged window, as on the desktop. */}
+          <div className="bureau-aimant" style={{ left: 240, top: 0, width: 240, height: 220 }} />
+          <div className="bureau-fenetre absolute flex w-[220px] flex-col overflow-hidden" style={{ left: 252, top: 56 }}>
+            <TitleBar title={t('system.windowSample.name')}>
+              <WindowButton role="minimise" label={t('bureau.minimise')} />
+              <WindowButton role="maximise" label={t('bureau.maximise')} />
+              <WindowButton role="close" label={t('bureau.close')} />
+            </TitleBar>
+            <div className="h-20 bg-[var(--bureau-fenetre)]" />
+          </div>
         </div>
       </div>
-    </Sample>
+    </div>
   )
 }
 
