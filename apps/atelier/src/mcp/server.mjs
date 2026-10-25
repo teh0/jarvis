@@ -25,6 +25,7 @@ import { join, dirname } from 'node:path'
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { baseBranchOf } from '../shared/foundationBase.mjs'
 import { linkEnvs } from '../shared/envLinks.mjs'
+import { committedAfterCode, tickBox } from '../shared/planBoxes.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -39,23 +40,6 @@ const DB_PATH = arg('db')
 /** A discussion's project (its repo path). */
 const PROJECT = arg('project')
 
-/**
- * A plan once its code step ended: every task whose other boxes are all ticked gets « Committed » ticked, noted
- * as such. A task left with an open box of its own stays as it is: it wasn't built whole.
- */
-export function committedAfterCode(plan) {
-  const lines = plan.split('\n')
-  const heads = lines.map((l, i) => (/^#{2,4}\s+\S+\s+\d+\s*[:\-–—]/.test(l.trim()) ? i : -1)).filter((i) => i >= 0)
-  for (const [k, start] of heads.entries()) {
-    const end = heads[k + 1] ?? lines.length
-    const boxes = lines.slice(start, end).map((l, j) => ({ j: start + j, l })).filter((x) => /^\s*- \[[ xX]\]/.test(x.l))
-    const committed = boxes.find((x) => /^\s*- \[ \]\s*committed\b/i.test(x.l))
-    if (!committed) continue
-    const others = boxes.filter((x) => x !== committed)
-    if (others.length && others.every((x) => /^\s*- \[[xX]\]/.test(x.l))) lines[committed.j] = committed.l.replace('- [ ]', '- [x]').replace(/\s*$/, '') + ' : the code step ended'
-  }
-  return lines.join('\n')
-}
 const WORKTREES = arg('worktrees')
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
@@ -536,7 +520,7 @@ const TOOLS = [
       properties: {
         title: { type: 'string', description: 'a few words: "Des quantités justes"' },
         brief: { type: 'string', description: "Markdown, whole: what the person will have at the end and why, what's in, what's out, when it's done; rewritten whenever the scope moves" },
-        status: { type: 'string', enum: ['discussion', 'running', 'done'], description: "discussion until the person's go, running after it, done once every ticket shipped" },
+        status: { type: 'string', enum: ['discussion', 'running', 'paused', 'done'], description: "discussion until the person's go, running after it, paused when they ask you to stop (nothing is sent until they say go again), done once every ticket shipped" },
         decisions: { type: 'string', description: 'Markdown list, whole: each choice and who settled it (the person, or you, accepted)' },
         learned: { type: 'string', description: 'Markdown list, whole: what each ticket taught, one line each — nothing else goes here' },
         followups: { type: 'string', description: "Markdown list, whole: what you come back to later, each with its moment — a check due at a date, a step for after the launch, a folder to remove; a line done leaves the list" },
@@ -912,26 +896,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const T = missionTicketOf(a.ticket).id
       const plan = String(db.prepare('select plan from ticket where id = ?').get(T)?.plan ?? '')
       if (!plan.trim()) return textResult('No plan yet: plan_write writes it.', true)
-      const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[*_`]/g, '').trim().toLowerCase()
       const n = String(a.task ?? '').trim().replace(/^\D*/, '')
-      const box = fold(a.box ?? '')
-      if (!n || !box) return textResult('Refused: a task number and a box.', true)
-      const lines = plan.split('\n')
-      // The task's own heading (« ### Tâche 3 : … »), not a part that only names it (« Après la revue (tâche 3) »).
-      const own = (l) => /^#{2,4}\s/.test(l) && new RegExp(`^#{2,4}\\s+\\S+\\s+${n}\\s*[:\\-–—]`).test(l.trim())
-      const named = (l) => /^#{2,4}\s/.test(l) && new RegExp(`\\b(task|tache)\\s*${n}\\b`).test(fold(l))
-      const heading = lines.findIndex(own) >= 0 ? lines.findIndex(own) : lines.findIndex(named)
-      if (heading < 0) return textResult(`No task ${n} in the plan.`, true)
-      let end = lines.findIndex((l, i) => i > heading && /^#{1,4}\s/.test(l))
-      if (end < 0) end = lines.length
-      const i = lines.findIndex((l, k) => k > heading && k < end && /^\s*- \[[ xX]\]/.test(l) && fold(l.replace(/^\s*- \[[ xX]\]\s*/, '')).startsWith(box))
-      if (i < 0) return textResult(`No box « ${a.box} » under task ${n}.`, true)
-      if (/^\s*- \[[xX]\]/.test(lines[i])) return textResult('Already ticked.')
-      const note = String(a.note ?? '').trim()
-      lines[i] = lines[i].replace('- [ ]', '- [x]').replace(/\s*:\s*$/, '') + (note ? ` : ${note}` : '')
-      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(lines.join('\n'), now(), T)
-      const left = lines.slice(heading, end).filter((l) => /^\s*- \[ \]/.test(l)).length
-      return textResult(left ? `Ticked. ${left} box(es) left in task ${n}.` : `Ticked. Task ${n} has every box ticked.`)
+      if (!n || !String(a.box ?? '').trim()) return textResult('Refused: a task number and a box.', true)
+      const r = tickBox(plan, n, a.box, String(a.note ?? '').trim())
+      if (r.result === 'no-task') return textResult(`No task ${n} in the plan.`, true)
+      if (r.result === 'no-box') return textResult(`No box « ${a.box} » under task ${n}.`, true)
+      if (r.result === 'already') return textResult('Already ticked.')
+      db.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(r.plan, now(), T)
+      return textResult(r.left ? `Ticked. ${r.left} box(es) left in task ${n}.` : `Ticked. Task ${n} has every box ticked.`)
     }
 
     case 'plan_write': {
@@ -1011,7 +983,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         row = db.prepare('select * from mission where session = ?').get(SESSION)
       }
       const fields = ['title', 'brief', 'status', 'decisions', 'learned', 'followups', 'pending'].filter((k) => typeof a[k] === 'string')
-      if (a.status && !['discussion', 'running', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
+      if (a.status && !['discussion', 'running', 'paused', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
       for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
       // Each line of the note, dated the first time it appears; a line rewritten is a new entry, one gone leaves.
       if (['decisions', 'learned', 'followups', 'pending'].some((k) => typeof a[k] === 'string')) {

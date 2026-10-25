@@ -12,6 +12,8 @@ import type {
 import type { ReleaseShipment, ReleaseStage, ShipmentWithTickets } from '../shared/releases.js'
 import { shipmentLinksOf } from '../shared/shipmentLinks.mjs'
 import { handBackOf, parseHandBack } from './handBack.js'
+import { commitKnown } from './gitFacts.js'
+import { tickBox } from '../shared/planBoxes.mjs'
 import { prRepoFromUrl, type PrCheck, type PrCi, type PrState, type TicketPr } from '../shared/pr.js'
 import { accountSlug, isFigmaLink, nameFromLink, type FigmaAccount, type FigmaFile } from '../shared/figma.js'
 
@@ -1466,8 +1468,30 @@ export function closeRunTree(id: string, at: string, outcome: 'done' | 'failed' 
   const text = hb.text.slice(0, 4000)
   if (!row.ended_at) d.prepare('update run set ended_at = ?, outcome = ?, summary = ? where id = ?').run(at, final, text, id)
   else if (!row.summary && text) d.prepare('update run set outcome = ?, summary = ? where id = ?').run(final, text, id)
+  if (text && final === 'done') tickCommittedFrom(id, text)
   const kids = d.prepare('select id from run where parent = ? and ended_at is null').all(id) as { id: string }[]
   for (const k of kids) closeRunTree(k.id, at, final === 'failed' ? 'failed' : 'stopped')
+}
+
+/**
+ * A builder's hand-back names its task and its commit (skills/implement/implementer-prompt.md: « Task: 2 »,
+ * « Commit: b3e1b98 … »): the plan's « Committed » box of that task is ticked on it, the commit checked in the
+ * mission's folder when that is the repository it worked in — the fact, not the lead's memory (Theo, 2026-10-24:
+ * « c'est normal que c'est la tâche 4 qui est toujours en cours ? »).
+ */
+function tickCommittedFrom(runId: string, handBack: string): void {
+  const d = open(dbPath())
+  const r = d.prepare('select agent, ticket, mission, description from run where id = ?').get(runId) as { agent: string; ticket: string; mission: string; description: string } | undefined
+  if (!r || r.agent !== 'builder' || !r.ticket) return
+  const task = /^\s*(?:[-*]\s+)?\**Task\**:\**\s*(\d+)/im.exec(handBack)?.[1] ?? /\btask\s+(\d+)\b/i.exec(r.description)?.[1]
+  const hash = /^\s*(?:[-*]\s+)?\**Commit\**:\**\s*`?([0-9a-f]{7,40})\b/im.exec(handBack)?.[1]
+  if (!task || !hash) return
+  const t = d.prepare('select plan from ticket where id = ?').get(r.ticket) as { plan: string } | undefined
+  if (!t?.plan) return
+  const folder = (d.prepare('select folder from mission where id = ?').get(r.mission) as { folder: string } | undefined)?.folder ?? ''
+  const known = commitKnown(folder, hash)
+  const out = tickBox(t.plan, task, 'committed', known ? hash : `${hash} (said by the builder, not seen in the mission's folder)`)
+  if (out.result === 'ticked') d.prepare('update ticket set plan = ?, updated_at = ? where id = ?').run(out.plan, new Date().toISOString(), r.ticket)
 }
 
 /**

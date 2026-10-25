@@ -49,8 +49,9 @@ green, check) the command and the lines of output that matter. If you're sent re
 later: fix them, re-run the tests that cover the change, append a fix report to the same file.
 
 Then answer with only, under 10 lines:
+- Task: [N]
 - Status: DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
-- Commit: short hash and message
+- Commit: short hash and message (Jarvis ticks the task's « Committed » box on it)
 - Tests: one line (e.g. "4/4 pass, analyzer clean")
 - Concerns or the blocker, if any
 - Seen out of scope: what you noticed and left alone, if anything

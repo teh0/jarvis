@@ -79,3 +79,25 @@ describe('the ticket a mission agent works on', () => {
   })
 })
 
+describe("a builder's commit ticks the task's « Committed » box", () => {
+  it('on the task the hand-back names, with the hash, said unverified when the mission has no folder to check it in', () => {
+    const d = open(dbPath())
+    d.prepare("insert or ignore into mission (id, project, number, session, created_at, updated_at) values ('m3', '/p', 3, 'brain-3', '', '')").run()
+    const plan = ['### Task 1: Les quantités', '', '- [x] 400 g : 4/4', '- [ ] Committed', '', '### Task 2: Les kilos', '', '- [ ] 1 kg', '- [ ] Committed'].join('\n')
+    d.prepare("insert or ignore into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, mission, position, status, step, plan) values ('t-40', '/p', 'p', 'feature', 'x', 'ready', '', '', 40, 'm3', 1, 'running', 'code', ?)").run(plan)
+    d.prepare("insert into run (id, session, mission, ticket, parent, step, agent, description, started_at) values ('lead-40', 'brain-3', 'm3', 't-40', '', 'code', 'implementer', 'Code APP-40', '2026-10-25T08:00:00Z')").run()
+    openRun({ id: 'b-40-1', session: 'brain-3', parent: 'lead-40', agent: 'jarvis:builder', description: 'Build APP-40 Task 1', at: '2026-10-25T08:01:00Z' })
+    closeRunTree('b-40-1', '2026-10-25T08:05:00Z', 'done', '- Task: 1\n- Status: DONE\n- Commit: b3e1b98 feat: les quantités\n- Tests: 4/4')
+    const after = (d.prepare("select plan from ticket where id = 't-40'").get() as { plan: string }).plan
+    expect(after).toContain("- [x] Committed : b3e1b98 (said by the builder, not seen in the mission's folder)\n\n### Task 2")
+    expect(after).toContain('- [ ] 1 kg\n- [ ] Committed')
+  })
+
+  it('does nothing for a builder that names no commit, or a blocked one', () => {
+    const d = open(dbPath())
+    openRun({ id: 'b-40-2', session: 'brain-3', parent: 'lead-40', agent: 'jarvis:builder', description: 'Build APP-40 Task 2', at: '2026-10-25T08:06:00Z' })
+    closeRunTree('b-40-2', '2026-10-25T08:08:00Z', 'done', '- Task: 2\n- Status: BLOCKED\n- Commit: none\n- The cause does not hold')
+    expect((d.prepare("select plan from ticket where id = 't-40'").get() as { plan: string }).plan).toContain('- [ ] 1 kg\n- [ ] Committed')
+  })
+})
+
