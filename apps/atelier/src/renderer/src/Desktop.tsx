@@ -5,7 +5,7 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
-import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, keyMode, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
 import { Og, type OgName } from '@/components/bureau/og'
@@ -164,8 +164,8 @@ export default function Desktop({
       if (!e.metaKey || !active) return
       const w = wins.find((x) => x.id === active)
       if (!w) return
-      const to: Partial<Record<string, Mode | 'min'>> = { ArrowUp: w.mode === 'normal' ? 'max' : 'normal', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'min' }
-      const m = to[e.key]
+      if (!/^Arrow(Up|Down|Left|Right)$/.test(e.key)) return
+      const m = keyMode(w.mode, e.key as Parameters<typeof keyMode>[1])
       if (!m) return
       e.preventDefault()
       patch(w.id, m === 'min' ? { minimised: true } : { mode: m })

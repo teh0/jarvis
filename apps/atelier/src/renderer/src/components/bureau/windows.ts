@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react'
  */
 
 export type WindowPlace = { x: number; y: number; w: number; h: number }
-export type Mode = 'normal' | 'max' | 'left' | 'right'
+/** Its own place, the whole work area, a half, or a quarter (Windows 10's corner snap). */
+export type Mode = 'normal' | 'max' | 'left' | 'right' | 'tl' | 'tr' | 'bl' | 'br'
 /** `desk`: the desktop it lives on, from 1 — several desktops, as macOS's Spaces (langage.md, « Les fenêtres »). */
 export type Win = { id: string; place: WindowPlace; mode: Mode; z: number; minimised: boolean; desk: number }
 /** The work area's size: the desktop between the top strip and the taskbar. Places are counted from its corner. */
@@ -26,10 +27,46 @@ const SNAP = 10
 
 /** Where a window is drawn in the work area, from its mode. */
 export function frameOf(w: Pick<Win, 'mode' | 'place'>, a: Area): WindowPlace {
-  if (w.mode === 'max') return { x: 0, y: 0, w: a.w, h: a.h }
-  if (w.mode === 'left') return { x: 0, y: 0, w: Math.round(a.w / 2), h: a.h }
-  if (w.mode === 'right') return { x: Math.round(a.w / 2), y: 0, w: a.w - Math.round(a.w / 2), h: a.h }
-  return clamp(w.place, a)
+  const hw = Math.round(a.w / 2)
+  const hh = Math.round(a.h / 2)
+  switch (w.mode) {
+    case 'max':
+      return { x: 0, y: 0, w: a.w, h: a.h }
+    case 'left':
+      return { x: 0, y: 0, w: hw, h: a.h }
+    case 'right':
+      return { x: hw, y: 0, w: a.w - hw, h: a.h }
+    case 'tl':
+      return { x: 0, y: 0, w: hw, h: hh }
+    case 'tr':
+      return { x: hw, y: 0, w: a.w - hw, h: hh }
+    case 'bl':
+      return { x: 0, y: hh, w: hw, h: a.h - hh }
+    case 'br':
+      return { x: hw, y: hh, w: a.w - hw, h: a.h - hh }
+    default:
+      return clamp(w.place, a)
+  }
+}
+
+/**
+ * Where ⌘ and an arrow take a window, as Windows 10's Win+arrows: from its own place, up maximises, a side takes its
+ * half, down minimises (`min`); from a half, up or down takes the quarter on that side, the other side gives its place
+ * back; from a quarter, the arrows walk the corners and come back to the half; from the whole area, down gives its
+ * place back. Null when the key means nothing here.
+ */
+export function keyMode(mode: Mode, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): Mode | 'min' | null {
+  const table: Record<Mode, Partial<Record<typeof key, Mode | 'min'>>> = {
+    normal: { ArrowUp: 'max', ArrowDown: 'min', ArrowLeft: 'left', ArrowRight: 'right' },
+    max: { ArrowDown: 'normal', ArrowLeft: 'left', ArrowRight: 'right' },
+    left: { ArrowUp: 'tl', ArrowDown: 'bl', ArrowRight: 'normal' },
+    right: { ArrowUp: 'tr', ArrowDown: 'br', ArrowLeft: 'normal' },
+    tl: { ArrowDown: 'left', ArrowRight: 'tr', ArrowUp: 'max' },
+    tr: { ArrowDown: 'right', ArrowLeft: 'tl', ArrowUp: 'max' },
+    bl: { ArrowUp: 'left', ArrowRight: 'br', ArrowDown: 'min' },
+    br: { ArrowUp: 'right', ArrowLeft: 'bl', ArrowDown: 'min' },
+  }
+  return table[mode][key] ?? null
 }
 
 /** A normal place kept in the work area: whole, its title bar always reachable. */
@@ -42,11 +79,22 @@ export function clamp(p: WindowPlace, a: Area): WindowPlace {
   return { x, y, w, h }
 }
 
-/** The mode a window dropped at this pointer (in the work area) takes: against the top, maximised; a side, its half. */
+/**
+ * The mode a window dropped at this pointer (in the work area) takes, as Windows 10: a corner, its quarter; the top,
+ * the whole area; a side, its half.
+ */
 export function snapAt(px: number, py: number, a: Area): Mode | null {
-  if (py <= SNAP) return 'max'
-  if (px <= SNAP) return 'left'
-  if (px >= a.w - SNAP) return 'right'
+  const left = px <= SNAP
+  const right = px >= a.w - SNAP
+  const top = py <= SNAP
+  const bottom = py >= a.h - SNAP
+  if (left && top) return 'tl'
+  if (right && top) return 'tr'
+  if (left && bottom) return 'bl'
+  if (right && bottom) return 'br'
+  if (top) return 'max'
+  if (left) return 'left'
+  if (right) return 'right'
   return null
 }
 

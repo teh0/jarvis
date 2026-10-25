@@ -13,10 +13,10 @@ export type { WindowPlace } from './windows'
  */
 export function TitleBar({ icon, title, children, className, ...props }: { icon: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-7 shrink-0 cursor-default items-center gap-2 pr-1.5 pl-2.5 select-none', className)} {...props}>
+    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-2 pl-2.5 select-none', className)} {...props}>
       {icon}
-      <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{title}</span>
-      <span className="flex gap-0.5">{children}</span>
+      <span className="min-w-0 flex-1 truncate text-[12px]">{title}</span>
+      <span className="flex h-full">{children}</span>
     </div>
   )
 }
@@ -124,20 +124,28 @@ export function DesktopWindow({
         <ContextMenu>
         <ContextMenuTrigger asChild>
         <TitleBar icon={icon ?? <TitleMark />} title={title} onDoubleClick={onToggleMax}>
-            <button type="button" className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
-              –
+            {/* The caption buttons, Windows 10's: 46 px wide, the height of the bar, thin glyphs, lit under the pointer. */}
+            <button type="button" className="bureau-ctl grid h-full w-[46px] place-items-center text-[14px] leading-none" onClick={onMinimise} aria-label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`}>
+              <span aria-hidden className="block h-px w-2.5 bg-current" />
             </button>
             <button
               type="button"
-              className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]"
+              className="bureau-ctl grid h-full w-[46px] place-items-center text-[14px] leading-none"
               onClick={onToggleMax}
               aria-label={snapped ? t('bureau.restore') : t('bureau.maximise')}
               title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`}
             >
-              {snapped ? '❐' : '□'}
+              {snapped ? (
+                <span aria-hidden className="relative block size-2.5">
+                  <span className="absolute top-0 right-0 size-2 border border-current" />
+                  <span className="absolute bottom-0 left-0 size-2 border border-current bg-[var(--bureau-titre)]" />
+                </span>
+              ) : (
+                <span aria-hidden className="block size-2.5 border border-current" />
+              )}
             </button>
-            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
-              ×
+            <button type="button" className="bureau-ctl bureau-ctl-fermer grid h-full w-[46px] place-items-center text-[16px] leading-none" onClick={onClose} aria-label={t('bureau.close')} title={t('bureau.close')}>
+              <span aria-hidden className="block -translate-y-px font-light">✕</span>
             </button>
         </TitleBar>
         </ContextMenuTrigger>
