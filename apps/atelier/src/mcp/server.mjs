@@ -38,6 +38,24 @@ const SESSION = arg('session')
 const DB_PATH = arg('db')
 /** A discussion's project (its repo path). */
 const PROJECT = arg('project')
+
+/**
+ * A plan once its code step ended: every task whose other boxes are all ticked gets « Committed » ticked, noted
+ * as such. A task left with an open box of its own stays as it is: it wasn't built whole.
+ */
+export function committedAfterCode(plan) {
+  const lines = plan.split('\n')
+  const heads = lines.map((l, i) => (/^#{2,4}\s+\S+\s+\d+\s*[:\-–—]/.test(l.trim()) ? i : -1)).filter((i) => i >= 0)
+  for (const [k, start] of heads.entries()) {
+    const end = heads[k + 1] ?? lines.length
+    const boxes = lines.slice(start, end).map((l, j) => ({ j: start + j, l })).filter((x) => /^\s*- \[[ xX]\]/.test(x.l))
+    const committed = boxes.find((x) => /^\s*- \[ \]\s*committed\b/i.test(x.l))
+    if (!committed) continue
+    const others = boxes.filter((x) => x !== committed)
+    if (others.length && others.every((x) => /^\s*- \[[xX]\]/.test(x.l))) lines[committed.j] = committed.l.replace('- [ ]', '- [x]').replace(/\s*$/, '') + ' : the code step ended'
+  }
+  return lines.join('\n')
+}
 const WORKTREES = arg('worktrees')
 if (!TICKET || !DB_PATH) {
   console.error("atelier-mcp : --ticket et --db sont requis")
@@ -1249,6 +1267,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       for (const k of fields) db.prepare(`update ticket set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, t.id)
       // What it waited for ends with the wait: a new status clears it unless it waits again.
       if (a.status && a.status !== 'waiting') db.prepare("update ticket set wait_kind = '', wait_text = '' where id = ?").run(t.id)
+      // The code step over, a task built whole is committed: its « Committed » box follows the fact, not the lead's
+      // memory (Theo, 2026-10-24, with the review under way: « c'est normal que c'est la tâche 4 qui est toujours en cours ? »).
+      if (t.step === 'code' && a.step && ['review', 'demo', 'test', 'release'].includes(a.step)) {
+        const ticked = committedAfterCode(String(t.plan ?? ''))
+        if (ticked !== t.plan) db.prepare('update ticket set plan = ? where id = ?').run(ticked, t.id)
+      }
       db.prepare('update mission set updated_at = ? where id = ?').run(at, m.id)
       const row = db.prepare('select * from ticket where id = ?').get(t.id)
       return textResult(`On screen: ticket ${position} (${displayIdOf(row)}) — ${row.status}${row.step ? `, ${row.step}` : ''}.`)

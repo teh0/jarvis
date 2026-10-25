@@ -150,6 +150,24 @@ describe('plan_check: one box ticked as its output is seen', () => {
   })
 })
 
+describe('the code step over, « Committed » follows the fact', () => {
+  it('ticks it on every task built whole, and leaves a task with an open box as it is', async () => {
+    const plan = ['### Task 1: Les quantités s’additionnent', '', '- [x] 2 × pancakes donne 400 g : 4/4', '- [ ] Committed', '', '### Task 2: Les kilos', '', '- [ ] 1000 g se lit « 1 kg »', '- [ ] Committed', '', '### Task 3: En prod', '', '- [ ] Committed'].join('\n')
+    await callTool('plan_write', { ticket: 'BAS-1', plan })
+    await callTool('mission_ticket', { position: 1, status: 'running', step: 'code' })
+    await callTool('mission_ticket', { position: 1, step: 'review' })
+    const after = ticket(1)?.plan ?? ''
+    expect(after).toContain('- [x] Committed : the code step ended\n\n### Task 2')
+    expect(after).toContain('- [ ] 1000 g se lit « 1 kg »\n- [ ] Committed\n\n### Task 3')
+    expect(after.endsWith('- [ ] Committed')).toBe(true)
+    // Set once, when the step leaves code: moving on from review changes nothing more.
+    await callTool('mission_ticket', { position: 1, step: 'release' })
+    expect(ticket(1)?.plan).toBe(after)
+    // Back where the ticket stood for the tests that follow.
+    await callTool('mission_ticket', { position: 1, step: 'plan' })
+  })
+})
+
 describe('plan_section: the plan written part by part, as each is settled', () => {
   it('adds parts in order, a task after the last task, and replaces one by its heading or number', async () => {
     const section = (s: string) => callTool('plan_section', { ticket: 'BAS-1', section: s })
