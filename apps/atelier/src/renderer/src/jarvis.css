@@ -158,10 +158,12 @@
   --bureau-ombre-texte-tete: 0 0 #0000;
   --bureau-ombre-texte-image: 0 0 #0000;
 
-  /* ── Title bars, bands and toolbars: the window's own surface, a rule under them ── */
-  --bureau-bandeau-a: oklch(0.22 0.004 260);
-  --bureau-bandeau-b: oklch(0.22 0.004 260);
-  --bureau-titre: linear-gradient(transparent, transparent);
+  /* ── Title bars, bands and toolbars: a header surface one step lighter than the window, a rule under it
+     (Theo, 2026-10-25 : « pas assez de contraste entre le header et le corps de la fenêtre ») ── */
+  --bureau-entete: oklch(0.25 0.004 260);
+  --bureau-bandeau-a: var(--bureau-entete);
+  --bureau-bandeau-b: var(--bureau-entete);
+  --bureau-titre: linear-gradient(var(--bureau-entete), var(--bureau-entete));
   --bureau-titre-inactif: none;
   --bureau-titre-dialogue: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
   --bureau-bandeau: linear-gradient(oklch(0.22 0.004 260), oklch(0.22 0.004 260));
@@ -184,6 +186,7 @@
   --bureau-onglet: linear-gradient(transparent, transparent);
   --bureau-onglet-survol: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
   --bureau-onglet-bord: transparent;
+  --bureau-onglet-souligne: oklch(0.9 0 0);
   --bureau-message-tete: linear-gradient(oklch(0.245 0.015 255), oklch(0.245 0.015 255));
   --bureau-encart: linear-gradient(oklch(0.23 0.004 260), oklch(0.23 0.004 260));
   --bureau-avatar: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));

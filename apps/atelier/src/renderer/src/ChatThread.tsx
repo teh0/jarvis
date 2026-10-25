@@ -14,14 +14,13 @@ import { formatDuration } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { StateIcon } from '@/components/design/state'
 import QuestionCard from './QuestionCard'
 import { DiscussionUsage, useContextWindow } from './SessionUsage'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
-import { Og } from '@/components/bureau/og'
+import { Facts } from '@/components/design/misc'
 
 /**
  * Jarvis in a chat (decision 024), with the codes of Claude Code's desktop app and Codex's (langage.md, « Les pièces de
@@ -351,14 +350,16 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
   }
 }
 
-/** A 6 px state dot at the left of a row: at rest, at work, failed; hollow for what is still to do. */
-function Dot({ state, className }: { state: 'neutral' | 'active' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
+/** A 6 px state dot at the left of a row: at rest, at work, waiting on you, succeeded, failed; hollow for what is still to do. */
+export function Dot({ state, className }: { state: 'neutral' | 'active' | 'attention' | 'success' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
   return (
     <i
       aria-hidden
       className={cn(
         'size-1.5 shrink-0 rounded-full',
         state === 'active' && 'bg-[var(--etat-actif)]',
+        state === 'attention' && 'bg-[var(--etat-attention)]',
+        state === 'success' && 'bg-[var(--etat-succes)]',
         state === 'danger' && 'bg-[var(--etat-danger)]',
         state === 'neutral' && 'bg-[var(--etat-neutre)]',
         state === 'todo' && 'border border-[var(--etat-neutre)]',
@@ -752,8 +753,8 @@ function editLines(before: string, after: string): { sign: ' ' | '-' | '+'; text
 }
 
 /**
- * A change to a file, as a mission's live files show one (Theo, 2026-10-22: « un affichage comme actuellement dans
- * Jarvis »): its name and its count, its first lines coloured, all on a click. Kept for the mission's panels (slice 2b).
+ * A change to a file, as a mission's files show one (langage.md, « Diff »): a mono row — its dot when it runs or
+ * failed, the path, its `+n −m` in the diff's two colours —, then its first lines coloured, all on a click. No icon.
  */
 export function ChangeCard({
   file,
@@ -780,52 +781,43 @@ export function ChangeCard({
   // Coloured as in an editor (Theo, 2026-10-20: « une couleur pour représenter le code »): the lines shown,
   // read together as one piece of their file's language.
   const tokens = useTokens(shown.map((l) => l.text).join('\n'), langOfFile(file))
-  // Where it is, short: its folder in the project, or the end of a path outside it.
-  const dir = file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : ''
-  const where = dir.startsWith('/') ? `…/${dir.split('/').slice(-2).join('/')}` : dir
+  const label = file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex h-7 min-w-0 items-center gap-2 px-1 text-[12.5px]">
-        {state === 'running' ? <StateIcon state="active" size={14} /> : state === 'error' ? <StateIcon state="error" size={14} /> : <Og name="document--pencil" size={16} />}
-        <FileMenu path={path || file} label={file.startsWith('/') ? `…/${file.split('/').slice(-3).join('/')}` : file} className="min-w-0 truncate font-semibold text-[var(--bureau-lien)] outline-none hover:underline">
-          {file.split('/').pop()}
+      <div className={cn(ROW, 'px-0')}>
+        {state !== 'done' && <Dot state={state === 'running' ? 'active' : 'danger'} />}
+        <FileMenu path={path || file} label={label} className="min-w-0 truncate text-[var(--texte-lecture)] outline-none hover:underline">
+          {label}
         </FileMenu>
-        <span className="font-semibold tabular-nums">
-          <span className="text-[var(--bureau-diff-plus)]">+{plus}</span> {minus > 0 && <span className="text-[var(--bureau-danger-texte)]">−{minus}</span>}
+        <span className="shrink-0 tabular-nums">
+          <span className="text-diff-ajout-texte">+{plus}</span> <span className="text-diff-retrait-texte">−{minus}</span>
         </span>
-        <span className="min-w-0 flex-1 truncate text-[11.5px] text-[var(--bureau-encre-pale)]" title={file}>{where}</span>
       </div>
       {shown.length > 0 && (
-        <div className="ml-[24px] overflow-x-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-doux)] bg-[var(--bureau-bloc)] py-1 font-mono text-[12px] leading-5 shadow-[var(--bureau-ombre-creux)]">
+        <div className={cn(WELL, 'my-0.5 px-0 py-1 whitespace-pre')}>
           {shown.map((l, n) => (
             <div
               key={n}
-              className={cn(
-                'whitespace-pre border-l-2 pr-3 pl-2',
-                l.sign === '-' ? 'border-diff-retrait-texte/70 bg-diff-retrait-fond' : l.sign === '+' ? 'border-diff-ajout-texte/70 bg-diff-ajout-fond' : 'border-transparent opacity-60',
-              )}
+              className={cn('px-3', l.sign === '-' ? 'bg-diff-retrait-fond' : l.sign === '+' ? 'bg-diff-ajout-fond' : 'opacity-60')}
             >
               <span className={cn('mr-2 inline-block w-2 select-none', l.sign === '-' ? 'text-diff-retrait-texte' : 'text-diff-ajout-texte')}>{l.sign === ' ' ? ' ' : l.sign}</span>
-              {/* A line that goes keeps its colours, crossed faintly: what it was stays readable. */}
-              <span className={cn(l.sign === '-' && 'line-through decoration-diff-retrait-texte/50')}>
-                {tokens?.[n]
-                  ? tokens[n].map((x, k) => (
-                      <span key={k} className="tok" style={x.style}>
-                        {x.content}
-                      </span>
-                    ))
-                  : l.text || ' '}
-              </span>
+              {tokens?.[n]
+                ? tokens[n].map((x, k) => (
+                    <span key={k} className="tok" style={x.style}>
+                      {x.content}
+                    </span>
+                  ))
+                : l.text || ' '}
             </div>
           ))}
           {near.length > SHOWN && (
-            <button type="button" onClick={() => setAll((x) => !x)} className="pl-2 font-sans text-[12px] text-[var(--bureau-lien)] hover:underline">
+            <button type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
               {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
             </button>
           )}
         </div>
       )}
-      {state === 'error' && <div className="ml-[24px] border-l-2 border-[var(--bureau-danger)] pl-2 text-[12px] text-[var(--bureau-danger)]">{error}</div>}
+      {state === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--etat-danger)] text-[var(--etat-danger-texte)]')}>{error}</div>}
     </div>
   )
 }
@@ -1440,32 +1432,14 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
 // ── The facts in the chrome, and the sample ────────────────────────────────
 
 /**
- * The head of a mission's conversation (langage.md: « les faits à côté des affirmations »): its name, then in mono
- * grey the branch, the worktree and the count of the diff, when the conversation has them.
+ * The thin facts line under a window's title bar (langage.md, « les faits à côté des affirmations »): in mono grey,
+ * the project and the branch of a discussion, the branch, the worktree and the count of the diff of a mission —
+ * when the window has them. One line, 28 px, a rule under it; nothing when there is no fact.
  */
-export function ConversationHeader({ branch = '', worktree = '', diff = null }: { branch?: string; worktree?: string; diff?: { plus: number; minus: number } | null }): React.JSX.Element {
-  const facts = [branch, worktree].filter(Boolean)
-  return (
-    <header className="flex h-[72px] shrink-0 flex-col justify-center gap-0.5 border-b border-[var(--bureau-filet-fort)] px-4">
-      <b className="truncate text-ui font-medium text-[var(--texte-fort)]">{t('mission.talk.title')}</b>
-      <span className="flex min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]">
-        {facts.map((f, k) => (
-          <span key={k} className="flex min-w-0 items-center gap-2">
-            {k > 0 && <span className="text-[var(--bureau-encre-pale)]">·</span>}
-            <span className="truncate" title={f}>{f}</span>
-          </span>
-        ))}
-        {diff && (
-          <>
-            {facts.length > 0 && <span className="text-[var(--bureau-encre-pale)]">·</span>}
-            <span className="shrink-0 tabular-nums">
-              <span className="text-diff-ajout-texte">+{diff.plus}</span> <span className="text-diff-retrait-texte">−{diff.minus}</span>
-            </span>
-          </>
-        )}
-      </span>
-    </header>
-  )
+export function ConversationHeader({ facts = [], diff = null }: { facts?: (string | null | undefined | false)[]; diff?: { plus: number; minus: number } | null }): React.JSX.Element | null {
+  const line = <Facts items={facts} diff={diff} className="min-w-0 flex-1" />
+  if (!line) return null
+  return <header className="flex h-7 shrink-0 items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4">{line}</header>
 }
 
 /**

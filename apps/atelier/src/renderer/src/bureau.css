@@ -162,6 +162,7 @@
   /* ── The title bar, bands and toolbars ── */
   --bureau-bandeau-a: #f4f9ff;
   --bureau-bandeau-b: #cde0f4;
+  --bureau-entete: var(--bureau-bandeau-b);              /* the header surface under a title bar (facts line, toolbar) */
   --bureau-titre: linear-gradient(#fdfeff, #dbe9f8 55%, var(--bureau-bandeau-b));
   --bureau-titre-inactif: saturate(0.4) brightness(1.04);   /* the filter on an inactive window's title bar */
   --bureau-titre-dialogue: var(--bureau-titre);             /* a dialog's title strip: never see-through */
@@ -185,6 +186,7 @@
   --bureau-onglet: linear-gradient(#fbfdff, #e3edf8);
   --bureau-onglet-survol: linear-gradient(#ffffff, #eef5fd);
   --bureau-onglet-bord: #b7cde6;
+  --bureau-onglet-souligne: #316ac5;                        /* the underline of the active text tab (`.bureau-onglet-texte`) */
   --bureau-message-tete: linear-gradient(#f5f9fe, #e8f1fb); /* what you said, pinned over the answer */
   --bureau-encart: linear-gradient(#fff, #f5f8fb);          /* a small box on the grey */
   --bureau-avatar: linear-gradient(160deg, #ffffff, #e7f0f9);
@@ -554,6 +556,19 @@
 .bureau-onglet:hover { background: var(--bureau-onglet-survol); color: var(--bureau-encre); }
 .bureau-onglet[aria-selected='true'] { height: 30px; border-color: var(--bureau-filet-fort); background: var(--bureau-fenetre); color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 var(--bureau-liseret); }
 .bureau-page { background: var(--bureau-fenetre); }
+/* Quiet text tabs (langage.md, « Jarvis OS », 2026-10-25): on one rule, each a word, grey, lit under the pointer in
+   120 ms; the active one in the strong ink with a 1 px underline that sits on the rule (ui/tabs.tsx, the mission's
+   explorer, a ticket's sheet). */
+.bureau-onglets-texte { border-bottom: 1px solid var(--bureau-filet); }
+.bureau-onglet-texte { position: relative; color: var(--bureau-encre-douce); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color 120ms ease, border-color 120ms ease; }
+.bureau-onglet-texte:hover { color: var(--bureau-encre); }
+.bureau-onglet-texte[aria-selected='true'], .bureau-onglet-texte[data-state='active'] { color: var(--bureau-encre-forte); border-bottom-color: var(--bureau-onglet-souligne); }
+/* A row of a list (the tickets, the journal, the files): no rule inside the list, a lift under the pointer, the chosen
+   one on a lifted surface; the one that waits on you on the amber ground with its rule, said once. */
+.bureau-rang { transition: background-color 120ms ease; }
+.bureau-rang:hover { background: var(--bureau-survol); }
+.bureau-rang[data-on] { background: var(--bureau-liste-choisie); }
+.bureau-rang[data-ton='attention'] { background: var(--etat-attention-fond); box-shadow: inset 0 1px 0 var(--bureau-ambre-filet), inset 0 -1px 0 var(--bureau-ambre-filet); }
 .bureau-volet-taches { background: var(--bureau-volet-taches); }
 .bureau-volet-taches .bureau-boite { border-radius: var(--bureau-r-boite); background: var(--bureau-boite); box-shadow: var(--bureau-boite-ombre); }
 .bureau-volet-taches .bureau-boite-tete { border-radius: var(--bureau-r-boite); color: var(--bureau-encre-volet); background: var(--bureau-boite-tete); font-weight: 700; }
