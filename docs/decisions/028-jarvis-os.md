@@ -1,6 +1,8 @@
 # 028 — Jarvis OS : la file, la carte, les faits
 
-Date : 2026-10-25. État : adoptée pour la direction ; les tranches se valident une à une.
+Date : 2026-10-25. État : **renversée le jour même** par [029](029-windows-10-sombre.md) — Theo, après la
+tranche 1 construite : « la directive que je t'ai donnée n'était pas la bonne ». Le code de la tranche 1 a été
+retiré ; la recherche (entretiens, veille) reste valable et nourrit la suite.
 Remplace la forme du bureau XP (langage.md, « Le bureau », 2026-10-23) ; garde ses règles de sens (états,
 couleur d'état, mono, rédaction) et son fenêtrage, réduit.
 

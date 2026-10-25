@@ -6,54 +6,104 @@ Le code vit dans `apps/atelier/src/renderer/src/index.css` et `bureau.css` (les 
 style du bureau), `components/bureau/` (les pièces du bureau), `components/design/` (les composants
 communs) et `src/shared/format.ts` (les formats). La page Système de Jarvis montre chaque pièce.
 
-**En une phrase** : un OS pour devs, angulaire — une file, une carte qui se suffit, des faits (voir
-« Jarvis OS », la direction depuis le 2026-10-25) ; la couleur d'état ne sert qu'à dire un état, et toujours
-avec un mot ; tout ce qui vient de la machine s'écrit en mono.
+**En une phrase** : un bureau façon Windows 10 en sombre, plat, à angles droits, la barre en bas (voir « Jarvis
+OS », la direction depuis le 2026-10-25) ; la couleur d'état ne sert qu'à dire un état, et toujours avec un mot ;
+tout ce qui vient de la machine s'écrit en mono.
 
-## Jarvis OS (direction du 2026-10-25)
+## Jarvis OS : Windows 10, sombre (direction du 2026-10-25)
 
-**En une phrase** : Jarvis est un OS pour devs, pas un bureau grand public miniaturisé. Décision
-[028](../decisions/028-jarvis-os.md), recherche [`ux-os-pour-devs.md`](../recherche/ux-os-pour-devs.md),
-maquette regardée : `Jarvis OS` (https://claude.ai/artifact/SCDe4pC2zcrkr8ydBUq2wh). Theo, le 25 octobre :
-« une interface d'OS novateur très adaptée et spécialisée pour les dev, avec une UI et une UX sans fioriture
-mais sympas… des composants angulaires plutôt que des trucs très modernes en arrondi (on reprend le délire de
-carré du logo)… on ne va jamais dans le pixel perfect ».
+**En une phrase** : Jarvis est un bureau façon Windows 10 en sombre — la barre des tâches en bas, plate et
+noire ; le bureau avec ses icônes ; des fenêtres plates à angles droits et liseré fin ; un centre de notifications à
+droite qui dit ce qui t'attend. Choisi par Theo après le benchmark de treize OS en vraies captures (décision
+[029](../decisions/029-windows-10-sombre.md), recherche [`benchmark des OS`](https://claude.ai/artifact/6Uj92UgYQ777NsqPrT3jxT)
+et [`ux-os-pour-devs.md`](../recherche/ux-os-pour-devs.md)). Acquis avant le choix : « la tab bar qui longe le bas de la
+page + le bureau, ça c'est sûr ». Consigne : « être rigoureux sur la gestion des fenêtres, c'est la base », et
+« entretenir un design system propre : une base shadcn + une UI custom ».
 
-Ce qui tient tout :
+### Le design system
 
-- **La file** (espace 0, « Boîte ») est l'accueil : ce qui t'attend avec son verbe (tester, répondre, prod),
-  ce qui tourne, ce qui est bloqué, ce qui est au repos ; tous projets, Entrée ouvre la carte.
-- **La carte qui attend se suffit** : verbe, phrase du cerveau, branche, worktree, la commande déclarée par
-  le cerveau (`wait_command`), Copier, Terminal ici, Éditeur, et le verdict C'est bon / Pas bon — un fait,
-  transmis au cerveau comme un message. Ses critères « Fini quand » sont ses cases.
-- **Les faits à côté des affirmations** : `branche · head · dans main : oui/non (+n) · PR · prod`, lus dans
-  git et les livraisons ; chaque passage d'agent finit par ce qu'il a trouvé, jamais par « Terminé ».
-- **Un espace par projet** dans la barre d'état, ⌘0…⌘9 ; **des tuiles** (les modes moitié / agrandie
-  d'aujourd'hui, seuls, sans placement libre ni chevauchement), le flottant pour les transitoires ; **un état
-  dit une fois**, là où il est possédé ; **la barre d'état dit des faits** (espaces et comptes, ce qui tourne,
-  ⌘K, quota de la semaine, heure) ; notifications du Mac, sans vol de focus, sans son.
+- **shadcn pour le comportement** (`components/ui/`) : menus, dialogues, onglets, cases, palette, redimensionnement.
+  On ne réécrit pas un composant : on lui pose la peau.
+- **La couche OS** (`components/bureau/`) : la fenêtre et sa barre de titre, la barre des tâches, le menu Démarrer, le
+  centre de notifications, les icônes du bureau, les images de mission. Chaque pièce n'emploie que des jetons.
+- **La peau** (`jarvis.css`, `data-os='jarvis'`) : les quelque 370 jetons `--bureau-*` de `bureau.css`, redéfinis
+  en Windows 10 sombre. XP reste au choix dans Réglages › Apparence ; une peau ne change que l'habit, jamais la
+  structure (règle « Thème = même structure »).
+- **La page Système** montre chaque pièce avec les vrais styles : une pièce neuve y entre d'abord.
 
-La forme, par jetons seulement (règle « Thème = même structure ») :
-
-| Jeton | Jarvis OS |
+| Jeton | Windows 10 sombre |
 |---|---|
-| Rayons | 0 partout ; 2 px au plus sur un champ. Les carrés de la piste et du logo restent nets. |
-| Filets | 1 px, lumière à 9 % ; forts à 16 % ; aucun dégradé, aucune ombre portée sauf sous un flottant |
-| Focus | un liseré de 1 px à l'accent sur la tuile active (Hyprland, Omarchy) ; le halo bleu sur un champ |
-| Fond | scène gris-noir (`--surface-scene`, jamais de noir pur) ; tuile un cran plus claire ; carte encore un cran |
-| Couleurs | un accent (bleu) ; l'ambre à « t'attend » seulement ; vert, rouge, gris aux états ; tout le reste gris |
-| Polices | Geist pour l'interface, Geist Mono pour tout ce qui vient de la machine (ids, hashes, branches, chemins, durées, comptes, verbes de la file) |
-| Icônes | rares et petites (Linear 2026) ; un verbe écrit vaut mieux qu'une icône ; pas d'emoji |
-| Mouvement | le carré qui bat à côté de l'agent qui tourne ; rien d'autre ; rien sous `prefers-reduced-motion` |
+| Rayons | 0 partout |
+| Fonds | fenêtre `#202020`, panneau `#2b2b2b`, bandeau `#262626`, barre des tâches noir acrylique à 90 % |
+| Encre | `#f0f0f0`, douce `#b4b4b4`, pâle `#8a8a8a` ; liens `#4ca3ff` |
+| Accent | `#0078d4` : sélection, focus, bouton principal, cadre de la fenêtre active, tuiles, soulignement d'une tâche |
+| États | bleu au travail, ambre « t'attend » (seul ton qui crie), vert disponible et réussi, rouge danger, gris fini |
+| Filets | 1 px de lumière à 8 % ; forts à 14 % ; le cadre d'une fenêtre inactive à 14 % |
+| Ombres | douces et profondes sous ce qui flotte (fenêtre, menu, panneau) ; rien sous ce qui est plat |
+| Polices | Selawik (le jumeau libre de Segoe UI) ; Cascadia Mono pour ce qui vient de la machine |
+| Fond | une scène bleu nuit, les cases vivantes carrées et atténuées ; « Bleu uni » `#0f2a52` ; une image à soi |
 
-Le carré du logo est le motif : la grille des tuiles, la grille des cases (l'état d'une usine, comme chez
-Warp), les angles droits.
+### Les fenêtres (la fondation)
 
-Ce qui part (le costume, décision 028) : fond d'écran, icônes du bureau, corbeille, lecteur Spotify, menu
-Démarrer (⌘K le contient), wizz, carillon, pense-bêtes, cascade, Aero peek, vue d'ensemble F3, bureaux
-génériques, statuts « Disponible / Au repos », le kanban à quatre colonnes, les dollars.
+Code : `components/bureau/windows.ts` (le modèle, testé dans `windows.test.ts`) et `window.tsx` (la fenêtre, sur
+react-rnd). Une fenêtre qu'on ne sait plus remettre en place, c'est le bureau qui devient un piège.
 
-## Le bureau XP (forme du 2026-10-23, remplacée par Jarvis OS le 2026-10-25)
+- **La zone de travail** : entre la barre du haut (36 px, les trois boutons du Mac, « Jarvis » au centre) et la
+  barre des tâches (40 px). Une fenêtre n'en sort jamais ; sa barre de titre reste toujours atteignable ; jamais
+  sous 280 × 220 px.
+- **Huit modes** : à sa place, agrandie, la moitié gauche ou droite, un des quatre quarts. Elle garde toujours sa
+  place à elle pour y revenir. Les moitiés et les quarts pavent exactement la zone.
+- **L'ancrage à la souris**, comme Windows 10 : glissée contre le haut, elle s'agrandit ; contre un côté, sa
+  moitié ; dans un coin, son quart ; le bas seul ne fait rien, la barre est là. Un aperçu translucide montre où elle
+  se posera. Glisser une fenêtre agrandie ou ancrée la décroche à sa taille, sous le pointeur.
+- **Le clavier**, comme Win + flèches : de sa place, ⌘↑ agrandit, ⌘← ⌘→ une moitié, ⌘↓ réduit ; d'une moitié,
+  ⌘↑ ⌘↓ le quart de ce côté, l'autre côté rend sa place ; d'un quart, les flèches parcourent les coins et
+  reviennent à la moitié ; de l'écran entier, ⌘↓ rend sa place. Ctrl+Tab la fenêtre suivante (maintenu : le
+  panneau des fenêtres). Jamais quand on écrit dans un champ.
+- **La barre de titre** : 32 px, l'icône de l'application puis le titre en graisse normale ; à droite les trois
+  boutons de légende de 46 px sur toute la hauteur, aux glyphes fins (le trait, le carré, les deux carrés quand
+  elle est ancrée, la croix), allumés au survol, le fermer en rouge. Double-clic agrandit ou restaure ; clic droit,
+  le menu de la fenêtre.
+- **Le focus** : la fenêtre active porte le cadre à l'accent, les autres un filet ; une seule est active.
+- **Une fenêtre par chose** : rouvrir un projet ramène sa fenêtre devant, sans en créer une autre.
+- **La mémoire** : les fenêtres ouvertes, leur place, leur mode et leur bureau reviennent au redémarrage.
+- **Les bureaux** : quatre au plus, le pager dans la barre des tâches, ⌃1 à ⌃4, ⌃← ⌃→ ; une fenêtre vit sur un
+  bureau. **La vue des tâches** (F3, ou son bouton dans la barre) : toutes les fenêtres de tous les bureaux en
+  cartes. **Afficher le bureau** (⌘D, ou le liseré tout à droite de la barre).
+- Le flottant reste la règle pour les fenêtres de travail ; le simulateur, le navigateur et une question sont des
+  fenêtres comme les autres.
+
+### La barre des tâches (40 px)
+
+De gauche à droite : **Démarrer** (la marque de Jarvis sur un carré plat), **la recherche** (un champ : un clic ouvre
+la palette, ⌘K), **la vue des tâches**, **les bureaux** en pager, **les fenêtres ouvertes** (icône et titre, soulignées
+quand elles tournent, allumées quand elles sont devant ; un clic réduit ou ramène ; le survol montre l'aperçu ; le
+clic droit, la jump list ; le bouton clignote tant que ce qu'il tient t'attend), puis **la zone de notification** : le
+son, le quota de la semaine, l'horloge sur deux lignes (heure, date), **Notifications**, et le liseré « Afficher le
+bureau ».
+
+### Le menu Démarrer
+
+Un panneau sombre à angles droits, sans bandeau : à gauche la liste — les projets (ce qui t'attend en premier, en
+ambre), puis les missions en cours —, à droite les outils en tuiles accent (navigateur, simulateur, gestionnaire des
+tâches, système, réglages, ajouter un projet) ; en pied, les raccourcis à apprendre. shadcn `DropdownMenu` dessous.
+
+### Le centre de notifications
+
+Le bouton Notifications de la barre ouvre un panneau sur la droite de la zone de travail (Échap ou un clic à côté le
+ferme) : **T'attend** en tête, une ligne par chose avec son verbe en capitales mono (Tester, Répondre, Prod), la
+mission, le projet et la phrase du cerveau ; puis **Au travail** (l'étape en cours, les tickets livrés) ; puis **Au
+repos** ; en pied quatre actions rapides en tuiles. Un clic sur une ligne ouvre la mission. Il remplace la boîte
+« Missions en cours » du bureau.
+
+### Ce qui reste à passer
+
+Les pièces encore à la XP, à redessiner par jetons ou à retirer quand leur fonction est logée ailleurs : la corbeille
+(la purge des dossiers), les pense-bêtes, le wizz et le carillon, les bulles de notification (celles du Mac les
+remplacent), le lecteur Spotify (sorti de la barre, sa fenêtre reste), l'assistant d'ajout de projet, la boîte
+d'erreur.
+
+## Le bureau XP (forme du 2026-10-23, remplacée par Windows 10 sombre le 2026-10-25)
 
 Gardé ici pour l'histoire et pour les règles de sens qui survivent (états, couleurs d'état, mono, formats,
 rédaction, première personne) ; la forme XP n'est plus la cible.

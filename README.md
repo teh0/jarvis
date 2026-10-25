@@ -27,10 +27,10 @@ lui ajoute ce qui lui manque : un écran, tes gestes, et des garde-fous.
 
 ## Ce que tu vois
 
-Aujourd'hui, un vieux bureau façon Windows XP et Messenger, et une peau moderne « Jarvis » dans Réglages ›
-Apparence ([le langage visuel](docs/design/langage.md)). La direction depuis le 25 octobre : **Jarvis OS**, un OS
-pour devs, angulaire — la file, la carte qui se suffit, les faits ([028](docs/decisions/028-jarvis-os.md)) ; le
-costume XP part tranche par tranche. Ce qui suit décrit l'app telle qu'elle est :
+Un bureau façon Windows 10 en sombre ([le langage visuel](docs/design/langage.md), décision
+[029](docs/decisions/029-windows-10-sombre.md)) : la barre des tâches en bas, le bureau et ses icônes, des fenêtres
+plates à angles droits, un centre de notifications qui dit ce qui t'attend. XP reste au choix dans Réglages ›
+Apparence.
 
 - **Un projet, une icône** sur le bureau ; ses missions sont des contacts, chacune avec son état en
   mots (disponible, au travail, t'attend, bloquée, terminée).
