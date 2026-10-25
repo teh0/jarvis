@@ -261,16 +261,18 @@
    * veut de l'air (1,65). C'est là que se gagne la lisibilité, bien avant la
    * taille.
    */
+  /* Remontée d'un cran le 2026-10-26 (Theo : « tout est petit, collé et pas très agréable à regarder… on n'a pas
+     envie de lire ») : la densité de Linear, pas celle d'un terminal. */
   --text-micro: 11px;          /* compteurs, pastilles, touches */
   --text-micro--line-height: 16px;
-  --text-note: 12px;           /* métadonnées : identifiant, temps, branche */
-  --text-note--line-height: 16px;
-  --text-ui: 13px;             /* l'interface : listes, boutons, menus */
-  --text-ui--line-height: 20px;
-  --text-page: 15px;           /* le titre d'une page (Geist label-16 au plus) */
-  --text-page--line-height: 20px;
-  --text-lecture: 14px;        /* ce qu'on lit vraiment : ticket, plan, journal */
-  --text-lecture--line-height: 22px;
+  --text-note: 13px;           /* métadonnées : identifiant, temps, branche */
+  --text-note--line-height: 18px;
+  --text-ui: 14px;             /* l'interface : listes, boutons, menus */
+  --text-ui--line-height: 22px;
+  --text-page: 16px;           /* le titre d'une page */
+  --text-page--line-height: 22px;
+  --text-lecture: 15px;        /* ce qu'on lit vraiment : ticket, plan, journal */
+  --text-lecture--line-height: 24px;
   /* Les deux suivants servent encore à la vue d'un ticket ; la vague 2 les
      ramène dans l'échelle serrée. Ne pas en ajouter d'usage. */
   --text-titre: 20px;
