@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { closeRunTree, open, dbPath, runsOfMission } from './db.js'
+import { closeRunTree, open, dbPath, openRun, runsOfMission } from './db.js'
 
 /**
  * A mission's runs close on whichever event comes first; the hand-back fills in whenever it arrives. The transcript
@@ -53,3 +53,29 @@ describe('closing a mission agent', () => {
     expect(row('r-kid')).toMatchObject({ outcome: 'stopped', ended_at: '2026-10-25T09:00:00Z' })
   })
 })
+
+describe('the ticket a mission agent works on', () => {
+  const seedMission = (): void => {
+    const d = open(dbPath())
+    d.prepare("insert or ignore into mission (id, project, number, session, created_at, updated_at) values ('m2', '/p', 2, 'brain-2', '', '')").run()
+    for (const [id, number, step] of [['t-29', 29, 'release'], ['t-30', 30, 'plan'], ['t-31', 31, 'plan']] as const)
+      d.prepare("insert or ignore into ticket (id, project, slug, type, title, phase, created_at, updated_at, number, mission, position, status, step) values (?, '/p', 'p', 'feature', ?, 'ready', '', '', ?, 'm2', ?, 'running', ?)").run(id, id, number, number - 28, step)
+  }
+
+  it('is the one the brain names in the description, whatever ticket was last moved', () => {
+    seedMission()
+    openRun({ id: 'c-29', session: 'brain-2', parent: '', agent: 'jarvis:planner', description: 'Plan APP-29', at: '2026-10-24T10:59:00Z' })
+    openRun({ id: 'c-31', session: 'brain-2', parent: '', agent: 'jarvis:planner', description: 'Plan APP-31', at: '2026-10-24T10:59:01Z' })
+    const runs = runsOfMission('m2')
+    expect(runs.find((r) => r.id === 'c-29')).toMatchObject({ ticket: 't-29', step: 'plan' })
+    expect(runs.find((r) => r.id === 'c-31')).toMatchObject({ ticket: 't-31', step: 'plan' })
+  })
+
+  it('falls back on the ticket last moved to that step when no id is named', () => {
+    seedMission()
+    open(dbPath()).prepare("update ticket set updated_at = '2026-10-24T11:00:00Z' where id = 't-30'").run()
+    openRun({ id: 'c-x', session: 'brain-2', parent: '', agent: 'jarvis:planner', description: 'Plan the next ticket', at: '2026-10-24T11:01:00Z' })
+    expect(runsOfMission('m2').find((r) => r.id === 'c-x')).toMatchObject({ ticket: 't-30' })
+  })
+})
+

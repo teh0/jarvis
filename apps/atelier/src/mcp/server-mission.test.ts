@@ -277,7 +277,7 @@ describe('mission_read', () => {
     expect(r.isError).toBe(false)
     expect(r.text).toContain('# Mission: Les coupons')
     expect(r.text).toContain('## Brief\nUn coupon retire 10 % du panier.')
-    expect(r.text).toContain('## Decisions\n- Un seul coupon par panier')
+    expect(r.text).toMatch(/## Decisions\n- Un seul coupon par panier _\(\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC\)_/)
     expect(r.text).toContain('### 1. BAS-1 — Le coupon (precise · running · step: plan)')
     expect(r.text).toMatch(/Plan: written, 1\/2 boxes ticked/)
     expect(r.text).toContain('- PR: https://github.com/o/basta/pull/12 (OPEN)')

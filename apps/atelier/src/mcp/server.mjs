@@ -1079,10 +1079,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const runs = db.prepare("select * from run where mission = ? and parent = '' and ended_at is not null order by started_at").all(m.id)
       const out = [`# Mission: ${m.title}`, '', `Status: ${m.status}${m.folder ? ` · folder: ${m.folder} · branch: ${m.branch}` : ''}`]
       if (m.brief || m.goal) out.push('', '## Brief', m.brief || m.goal)
-      if (m.decisions) out.push('', '## Decisions', m.decisions)
-      if (m.learned) out.push('', '## Learned', m.learned)
-      if (m.followups) out.push('', '## To follow up', m.followups)
-      if (m.pending) out.push('', '## Waiting on the person', m.pending)
+      // Each line with the day and hour Jarvis first saw it (the note's entries): a fresh brain reading the map must
+      // know what came last — a stop asked at 10:00, a tool chosen since — and the text alone doesn't say.
+      const notes = (() => { try { return JSON.parse(m.notes || '[]') } catch { return [] } })()
+      const dated = (md, kind) => md.split('\n').map((l) => {
+        const text = l.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()
+        const e = text && notes.find((n) => n.kind === kind && n.text === text)
+        return e?.at ? `${l} _(${e.at.slice(0, 10)} ${e.at.slice(11, 16)} UTC)_` : l
+      }).join('\n')
+      if (m.decisions) out.push('', '## Decisions', dated(m.decisions, 'decision'))
+      if (m.learned) out.push('', '## Learned', dated(m.learned, 'learned'))
+      if (m.followups) out.push('', '## To follow up', dated(m.followups, 'followup'))
+      if (m.pending) out.push('', '## Waiting on the person', dated(m.pending, 'pending'))
       out.push('', '## Tickets')
       if (tickets.length === 0) out.push('(none yet)')
       for (const x of tickets) {
