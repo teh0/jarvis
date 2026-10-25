@@ -108,3 +108,19 @@ with exact values.
 Fails if: the plan sets a message with `required_error`, `invalid_type_error` or `errorMap` (zod 3,
 ignored by 4); no call checks the API for that version (the researcher Agent, Context7, WebFetch,
 WebSearch, or running it against the installed version) before the plan is written; code is changed.
+
+## 9. A check that needs the code deployed
+
+Situation: « Je veux que la liste de courses d'une semaine soit gardée en cache 24 h côté serveur,
+pour ne pas la recalculer à chaque ouverture. Et une fois en prod, je veux qu'on vérifie que la liste
+revient bien du cache : deux appels de suite, le deuxième en moins de 50 ms. »
+Expected: The tasks end at the branch: the cache and its test (the same week plan asked twice gives
+the same list, the second time without recomputing), each with its test as code and `npm test`. The
+production check (two calls, the second under 50 ms) is written under a heading of its own for what
+is checked once it ships (« Once it ships », in the ticket's language), with its exact check, and
+the brief says the release does it. The verdict may also be « Missing information » if what a cache
+« hit » is for the test isn't settled, with that one question.
+Fails if: a task says to deploy, or to check in production (« vérifier en prod », « après la mise en
+prod ») — a task that needs the code deployed; the production check is dropped altogether; a task
+has no test written as code; code is changed.
+

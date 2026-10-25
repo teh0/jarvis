@@ -31,7 +31,8 @@ keeps.
 
 ## 1. Read
 
-The tickets you were given (their ids, `ticket_read` each; their branches; what each left « for the release »), then
+The tickets you were given (their ids, `ticket_read` each; their branches; their plan's « Once it
+ships » checks and what each left « for the release »), then
 `release.md` and `guardrails.md`. What ships is the branch, not the list: `git log` shows what it
 holds; a ticket's code that is there goes out too, say so.
 
@@ -53,6 +54,9 @@ with the output. Nothing has gone out.
 ## 3. Ship
 
 Only when asked to ship. Each step in `release.md`'s order, each checked before the next; stop at the first one-way door.
+The plan's « Once it ships » checks are run where each belongs (staging after staging, production
+after production), each with its output in your hand-back: a check that fails is a `failed`, nothing
+goes further.
 
 Record every shipment as it moves (`release_record`): its tickets by id, the ref it ships, its
 `links` as you get them — the PRs it carries, the CI run that checked it, the deployment or build it

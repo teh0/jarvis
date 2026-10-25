@@ -35,7 +35,8 @@ Done when the range and N are written.
 
 The diff, with the plan beside it.
 
-- **Each "Done when"**: the test or line that makes it true, `file:line`. Neither: **missing**.
+- **Each "Done when"**: the test or line that makes it true, `file:line`. Neither: **missing** —
+  unless it stands under "Once it ships": that one is the release's to check.
 - **Each task**: boxes ticked, its commit in the range, its files touched.
 - **Extra**: code the ticket didn't ask for, a file it didn't name, anything "Out of scope".
 - **Misunderstood**: the right place, the wrong behaviour.

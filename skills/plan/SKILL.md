@@ -17,7 +17,7 @@ as written**: your plan goes in its own place.
 The ticket and every image in it, the project's entry docs (`AGENTS.md`, what it points to), and
 `.jarvis/glossary.md`: name everything in the plan with its words (a word it lacks:
 `domain-modeling`; a new module or seam: `codebase-design`). Find where it happens — the screen, the
-module, the function — searching by concept, not the request's wording. Check it isn't already done
+module, the function — by concept, not the request's wording. Check it isn't already done
 (the code, recent commits). A fact the ticket already located: check it there, one read, and go on
 from what it leaves open.
 
@@ -46,6 +46,8 @@ Short, in the ticket's language, no account of your search:
 - **Done when**: sentences true or false by looking (« 2 × pancakes gives 400 g of flour », not « the
   bug is fixed »).
 - **Out of scope**: what a builder might be tempted to touch.
+- **Once it ships**: what is checked only with the code deployed (a rehearsal on staging, a measure
+  in production), one line each with its check. The release does them; none is a task.
 
 Then the verdict, with its reason in one line:
 

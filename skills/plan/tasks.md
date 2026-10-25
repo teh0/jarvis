@@ -1,7 +1,8 @@
 # The tasks
 
 Read twice: by the person, at a glance, and by `implement`, which gives each task to a fresh session.
-Ask of each task: *what will I see working?* No answer, it's a layer: cut again. A refactor that
+Ask of each task: *what will I see working?* No answer, it's a layer: cut again. A task ends at the
+branch: a check that needs the code deployed is no task, it goes under « Once it ships ». A refactor that
 makes the change easy comes first, alone, changing no behaviour. A wide mechanical change goes
 new-beside-old, callers in batches, old removed. Each task fits one fresh session.
 
