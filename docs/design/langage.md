@@ -1,522 +1,490 @@
 # Le langage visuel de Jarvis
 
-Octobre 2026. Ce document fixe la forme de Jarvis. Chaque règle renvoie à
-[la recherche](../recherche/ux-outils-dev.md) : les numéros entre crochets sont ses sources.
-Le code vit dans `apps/atelier/src/renderer/src/index.css` et `bureau.css` (les tokens et le
-style du bureau), `components/bureau/` (les pièces du bureau), `components/design/` (les composants
-communs) et `src/shared/format.ts` (les formats). La page Système de Jarvis montre chaque pièce.
+Octobre 2026, réécrit à blanc le 25 après la refonte « Toile grise, un accent »
+([029](../decisions/029-toile-grise.md)). Ce document fixe la forme de Jarvis : ce qui est écrit ici existe dans
+le code, et rien d'autre. Le code vit dans `apps/atelier/src/renderer/src/index.css` (l'échelle, les surfaces, les
+tons d'état), `jarvis.css` (les jetons de la peau Jarvis : surfaces, rayons, filets, encre, ombres, barre),
+`bureau.css` (les règles communes aux deux peaux et les jetons de la peau XP), `components/bureau/` (la fenêtre,
+la colonne, la tête d'une mission, l'installeur, le toast, la jauge, le carré, la scène, les règles du fenêtrage),
+`components/design/` (les pièces communes : états, faits, formats, prose, code) et `src/shared/format.ts` (les
+formats). **La page Système** (menu Jarvis › Système) joue chaque pièce avec les vrais composants sur un
+échantillon ; une pièce neuve y vient d'abord.
 
-**En une phrase** : un OS pour devs, angulaire — une file, une carte qui se suffit, des faits (voir
-« Jarvis OS », la direction depuis le 2026-10-25) ; la couleur d'état ne sert qu'à dire un état, et toujours
-avec un mot ; tout ce qui vient de la machine s'écrit en mono.
+**En une phrase** : une toile gris-noir, le texte fait la hiérarchie, un accent, l'ambre à ce qui t'attend ; un
+état se dit une fois, avec un mot ; tout ce qui vient de la machine s'écrit en mono.
 
-## Jarvis OS (direction du 2026-10-25)
+## La direction
 
-**En une phrase** : Jarvis est un OS pour devs, pas un bureau grand public miniaturisé. Décision
-[028](../decisions/028-jarvis-os.md), recherche [`ux-os-pour-devs.md`](../recherche/ux-os-pour-devs.md),
-maquette regardée : `Jarvis OS` (https://claude.ai/artifact/SCDe4pC2zcrkr8ydBUq2wh). Theo, le 25 octobre :
-« une interface d'OS novateur très adaptée et spécialisée pour les dev, avec une UI et une UX sans fioriture
-mais sympas… des composants angulaires plutôt que des trucs très modernes en arrondi (on reprend le délire de
-carré du logo)… on ne va jamais dans le pixel perfect ».
+**Toile grise, un accent.** Jarvis est un OS à l'écran — un bureau, des fenêtres libres, une barre en bas — pour
+des devs qui vivent dans Claude Code et Cursor, sans costume. Les références, regardées en vraies captures avant de
+dessiner : Linear, Raycast, Vercel, l'app de bureau de Claude Code, Codex. Theo, le 25 octobre : « mettre le
+curseur entre le style dev puant et les apps modernes » — ni un terminal déguisé (un carré plein comme bouton, un
+mot nu comme onglet), ni une app à bulles. Ce qui fait la finesse, c'est le détail : un disque qui tourne, une
+jauge, des contrôles doux, un rayon de 4 px. Sombre seul en v1.
 
-Ce qui tient tout :
+## Ce qui tient tout
 
-- **La file** (espace 0, « Boîte ») est l'accueil : ce qui t'attend avec son verbe (tester, répondre, prod),
-  ce qui tourne, ce qui est bloqué, ce qui est au repos ; tous projets, Entrée ouvre la carte.
-- **La carte qui attend se suffit** : verbe, phrase du cerveau, branche, worktree, la commande déclarée par
-  le cerveau (`wait_command`), Copier, Terminal ici, Éditeur, et le verdict C'est bon / Pas bon — un fait,
-  transmis au cerveau comme un message. Ses critères « Fini quand » sont ses cases.
-- **Les faits à côté des affirmations** : `branche · head · dans main : oui/non (+n) · PR · prod`, lus dans
-  git et les livraisons ; chaque passage d'agent finit par ce qu'il a trouvé, jamais par « Terminé ».
-- **Un espace par projet** dans la barre d'état, ⌘0…⌘9 ; **des tuiles** (les modes moitié / agrandie
-  d'aujourd'hui, seuls, sans placement libre ni chevauchement), le flottant pour les transitoires ; **un état
-  dit une fois**, là où il est possédé ; **la barre d'état dit des faits** (espaces et comptes, ce qui tourne,
-  ⌘K, quota de la semaine, heure) ; notifications du Mac, sans vol de focus, sans son.
+- **Le texte fait la hiérarchie.** Blanc (encre forte) pour ce qui compte, gris pour le reste, mono gris pour les
+  faits. Pas de gras pour attirer l'œil, pas d'icône pour dire ce qu'un mot dit.
+- **Un état, dit une fois, là où il est possédé.** La tête d'une mission dit « T'attend » ; sa ligne dans la
+  fenêtre du projet est sur le fond ambre ; son onglet dans la barre a sa ligne ambre ; son carré sur le bureau
+  compte. Chacun le dit une fois, à sa place ; jamais deux fois dans la même fenêtre.
+- **L'ambre à ce qui t'attend, seulement.** Toute autre couleur d'état est un rappel gris, sauf là où l'on agit.
+- **Les faits en mono, dans le chrome.** Branche, worktree, id, compte, durée, `+n −m` : une ligne de faits sous
+  le titre (`Facts`), jamais dans la prose.
+- **Aucun filet dans une liste.** Des lignes de 28 px, le survol éclaire, la ligne choisie est sur une seule
+  surface levée, celle qui t'attend sur le fond ambre (`.bureau-rang`). Un titre de groupe est un petit mot mono
+  gris avec son compte.
+- **Des filets de 1 px, des ombres sous ce qui flotte seulement**, une fenêtre plus claire que la scène, ses
+  creux plus sombres qu'elle.
+- **Des rayons petits** : 4 px sur une commande, 6 px sur un panneau, jamais plus rond. Rien de pixel art, rien de
+  bulle. Le carré à 90° n'est que dans le logo et ses petits carrés.
+- **Une seule chose bouge par écran** : la ligne vivante, le point qui respire, le disque. Rien sous
+  `prefers-reduced-motion`.
+- **shadcn pour le comportement, nos jetons pour l'habit.** On ne réécrit pas un composant ; on lui donne les
+  valeurs du bureau. Sur-mesure seulement sans équivalent (la fenêtre, la colonne, la jauge).
 
-La forme, par jetons seulement (règle « Thème = même structure ») :
+## La forme par jetons
 
-| Jeton | Jarvis OS |
-|---|---|
-| Rayons | 0 partout ; 2 px au plus sur un champ. Les carrés de la piste et du logo restent nets. |
-| Filets | 1 px, lumière à 9 % ; forts à 16 % ; aucun dégradé, aucune ombre portée sauf sous un flottant |
-| Focus | un liseré de 1 px à l'accent sur la tuile active (Hyprland, Omarchy) ; le halo bleu sur un champ |
-| Fond | scène gris-noir (`--surface-scene`, jamais de noir pur) ; tuile un cran plus claire ; carte encore un cran |
-| Couleurs | un accent (bleu) ; l'ambre à « t'attend » seulement ; vert, rouge, gris aux états ; tout le reste gris |
-| Polices | Geist pour l'interface, Geist Mono pour tout ce qui vient de la machine (ids, hashes, branches, chemins, durées, comptes, verbes de la file) |
-| Icônes | rares et petites (Linear 2026) ; un verbe écrit vaut mieux qu'une icône ; pas d'emoji |
-| Mouvement | le carré qui bat à côté de l'agent qui tourne ; rien d'autre ; rien sous `prefers-reduced-motion` |
+Tout est dans `jarvis.css`, sous `[data-os='jarvis']` ; les composants ne nomment que des jetons. Les gris sont des
+`oklch` à teinte 260 à peine, jamais du noir pur.
 
-Le carré du logo est le motif : la grille des tuiles, la grille des cases (l'état d'une usine, comme chez
-Warp), les angles droits.
-
-Ce qui part (le costume, décision 028) : fond d'écran, icônes du bureau, corbeille, lecteur Spotify, menu
-Démarrer (⌘K le contient), wizz, carillon, pense-bêtes, cascade, Aero peek, vue d'ensemble F3, bureaux
-génériques, statuts « Disponible / Au repos », le kanban à quatre colonnes, les dollars.
-
-## Le bureau XP (forme du 2026-10-23, remplacée par Jarvis OS le 2026-10-25)
-
-Gardé ici pour l'histoire et pour les règles de sens qui survivent (états, couleurs d'état, mono, formats,
-rédaction, première personne) ; la forme XP n'est plus la cible.
-
-
-**En une phrase** : Jarvis est un vieux bureau de travail, façon Windows Live Messenger. Chaque projet
-est une icône sur le bureau ; ses missions sont des contacts, chacune avec son statut et son message
-perso ; une conversation par mission, dans sa fenêtre ; une barre des tâches, les missions en cours et des
-notifications qui disent ce qui t'attend (Theo, 2026-10-23 : « une DA comme MSN, en repartant sur
-des composants OG », « un projet = un onglet sur le bureau », « il va falloir être bon sur l'UX et
-l'UI, il ne faut pas se perdre »). Maquette de référence : `Bureau Jarvis`
-(https://claude.ai/artifact/BRnb1kNjT1ouEWGvgJ7sRG).
-
-Le bureau est la seule interface de Jarvis : il a remplacé l'écran d'avant (barre latérale, accueil,
-cases vivantes, zone d'outils, dock), dont l'histoire est dans `git` et dans les décisions. Les
-sections après celle-ci gardent le **sens** qui a survécu au changement de forme : le vocabulaire
-fermé des états et leurs conditions, l'ambre réservé à « t'attend », jamais la couleur seule, deux
-endroits au plus par écran pour une couleur d'état, la mono pour ce qui vient de la machine, les
-formats, la rédaction, et Jarvis qui parle à la première personne.
-
-### Les six règles, avant toute forme
-
-1. **La métaphore sert, elle ne décore pas.** Chaque élément d'époque garde sa fonction : le statut
-   dit l'état de la mission, le message perso ce qu'elle fait, la barre des tâches ce qui est ouvert,
-   la notification ce qui t'attend, le wizz ce qui bloque. Rien de factice : pas de bouton qui ne fait
-   rien (le « □ » d'une fenêtre l'agrandit vraiment), pas d'icône du bureau pour faire joli.
-2. **Ce qui t'attend se voit d'où que tu sois** : les missions en cours, le bouton de la barre des tâches qui
-   clignote, la notification. Jamais besoin de chercher une fenêtre pour le savoir.
-3. **Pas de fouillis de fenêtres.** Jarvis range : la messagerie d'un projet à gauche, la
-   conversation à côté ; une conversation ouverte remplace la précédente, sauf si tu la détaches.
-   Tout se rejoint au clavier : ⌘K partout, un raccourci pour passer d'une conversation à l'autre.
-4. **Une information, un seul endroit, la même partout.** L'état d'une mission vient des mêmes faits
-   dans la liste, les missions en cours, la barre des tâches et la conversation : déduit de ce que Jarvis
-   constate, jamais d'une étiquette à entretenir.
-5. **Le brillant habille le cadre, le contenu reste net.** Dégradés, reflets et arrondis vont aux
-   barres de titre, aux boutons, aux avatars, au volet des missions en cours, à la barre des tâches. Le texte d'une
-   conversation, un plan, du code, un diff : fond blanc, texte sombre, contraste AA, rien autour.
-6. **Le travail sérieux prend la place.** Lire un plan, un diff, une démo : la fenêtre s'agrandit à
-   tout le bureau, sans fioritures ; le bureau revient quand on la réduit.
-
-### Composants : shadcn d'abord, l'époque par-dessus
-
-On ne réécrit pas un composant : on prend celui de shadcn pour son comportement (clavier, focus,
-accessibilité) et on lui pose le style du bureau (Theo, 2026-10-23 : « on reste sur les libs de
-composants, on part des composants shadcn pour appliquer le style par-dessus »). Sur-mesure
-seulement quand shadcn n'a pas d'équivalent, et alors construit sur ses primitives (Radix).
-
-| Élément du bureau | Base | Ce qui change |
+| Jeton | Valeur | Sert à |
 |---|---|---|
-| Fenêtre et sa barre de titre | `Card` (sur-mesure : déplacer, réduire, agrandir) | cadre bleu clair, barre de titre en dégradé, boutons réduire, agrandir, fermer |
-| Bouton « gel » | `Button`, variantes `gel` et `gel-vert` | reflet en haut, dégradé coupé à mi-hauteur, bord plus foncé |
-| Avatar d'une mission | `Avatar` | cadre brillant à la couleur du statut ; dedans, la piste de la mission (un carré par ticket) |
-| Groupes de contacts | `Collapsible` | titre gras, triangle, compte entre parenthèses |
-| Message perso, recherche | `Input` | bord bleu clair, italique gris au repos |
-| Menu « jarvis » | `DropdownMenu` | bandeau bleu en tête, ton nom et ton avatar, pied bleu |
-| Notification | `sonner` (`toast.custom`) portant une `Balloon` | la bulle jaune de XP au-dessus de la zone de notification |
-| Missions en cours | sur-mesure | la boîte du volet de tâches de XP |
-| Onglets d'une fenêtre | `Tabs` | onglets à l'ancienne, l'actif blanc et relié au contenu |
-| Zone de saisie | `Textarea` | bord bleu clair, halo bleu au focus |
-| Menus contextuels, infobulles, ⌘K | `ContextMenu`, `Tooltip`, `Command` | fond blanc, bord bleu clair, survol bleu plein texte blanc |
+| `--bureau-scene` | `oklch(0.185 0.004 260)` | la scène, le sol du bureau |
+| `--bureau-fenetre` | `oklch(0.21 …)` | une fenêtre, un menu, un toast, un dialogue, la barre |
+| `--bureau-entete` | `oklch(0.25 …)` | la barre de titre, la bande d'en-tête, la ligne de faits, les onglets texte |
+| `--bureau-panneau` | `oklch(0.23 …)` | la colonne d'une fenêtre, la carte d'une question, le panneau ⌃Tab |
+| `--bureau-creux` / `--bureau-console` | `oklch(0.17 …)` / `0.16` | un champ, une recherche / le terminal d'une commande |
+| `--bureau-liste-choisie` | blanc à 8 % | la ligne choisie, l'entrée de colonne choisie, la ligne éclairée d'une question |
+| `--bureau-survol` / `--bureau-highlight` | blanc à 5 % / 7 % | le survol d'une ligne, d'un onglet ; une entrée de menu |
+| `--bureau-bord` (= `--bureau-filet`) | blanc à 9 % | LE filet : autour d'une fenêtre, sous une bande, entre deux zones |
+| `--bureau-filet-pale` / `-fort` / `-focus` | blanc à 5 % / 16 % / 28 % | un filet discret / sous des onglets, la jauge / un champ qui a le focus : aucune couleur |
+| `--bureau-carre-bord` / `--bureau-bord-survol` | blanc à 10 % / 24 % | le filet d'un carré au repos / sous le pointeur |
+| `--bureau-r-controle` · `-item` · `-icone-projet` | 4 px | un bouton, un champ, un onglet de la barre, le creux de la jauge, la pastille |
+| `--bureau-r-fenetre` · `-menu` · `-carte` · `-popup` · `-icone` | 6 px | une fenêtre, un menu, une carte, le toast, le carré d'un projet |
+| `--bureau-encre` / `-forte` | `oklch(0.9 0 0)` / `0.97` | le texte d'interface / ce qui compte : un titre, un nom, le titre de la fenêtre active |
+| `--bureau-encre-lecture` | `oklch(0.87 0 0)` | ce qu'on lit longtemps (Lc 80 en APCA : au-delà de 90 le blanc bave) |
+| `--bureau-encre-douce` / `-pale` | `oklch(0.68 …)` / `0.52` | le gris des faits, des amorces / les indices, un titre de groupe |
+| `--bureau-lien` / `--bureau-primaire` | `#6cb0ff` / `#2f81f7` | un lien / le seul bouton plein d'un écran |
+| `--bureau-actif` · `--etat-actif` | `#4493f8` | ça travaille ; le filet de l'aperçu d'ancrage |
+| `--bureau-attention` · `-texte` · `-fond` | `#e3a008` · `#f2c04c` · ambre à 12 % | ce qui t'attend : le point, le mot, le fond de la ligne |
+| `--bureau-succes` · `-texte` | `#3fb950` · `#56d364` | prêt, réussi, une tâche faite |
+| `--bureau-danger` · `-texte` | `#f85149` · `#ff7b72` | échoué ; le fond léger du × au survol |
+| `--bureau-disponible` · `--bureau-termine` | `oklch(0.56 …)` | rien ne bouge : le gris |
+| `--bureau-diff-ajout-*` / `-retrait-*` | vert / rouge à 16 %, texte `#56d364` / `#ff7b72` | une ligne ajoutée, une ligne retirée |
+| `--bureau-ombre-fenetre` | `0 16px 48px` noir à 50 % | la fenêtre qui a le focus seule ; l'inactive n'en a pas |
+| `--bureau-ombre-menu` · `-toast` · `-dialogue` | `0 12px 32px` · `0 16px 40px` · `0 24px 64px` | ce qui flotte |
+| `--bureau-ui` / `--bureau-mono` | Geist Variable / Geist Mono Variable | l'interface / la machine |
+| `--bureau-aurore-a` · `-b` · `-c` | `oklch(0.255 0.045 250)` · `(0.245 0.04 285)` · `(0.235 0.03 230)` | les trois lueurs de la scène |
+| `--bureau-grille` | blanc à 2,5 %, pas de 32 px | la grille du logo sur la scène |
+| `--bureau-aimant` | bleu à 12 % | où une fenêtre glissée va s'ancrer |
+| `--bureau-jauge-creux` · `-vide` | blanc à 4 % · 12 % en pointillés | la jauge de l'IA ; sans forfait connu |
 
-### Les statuts, à la manière de Messenger
+L'échelle (`index.css`) : `text-micro` 11/16 (compteurs, pastilles, touches), `text-note` 12/16 (les faits : id,
+temps, branche), `text-ui` 13/20 (listes, boutons, menus, titres de fenêtre), `text-lecture` 14/22 (ce qu'on lit :
+ticket, plan, journal, la conversation), `text-page` 15/20 (le titre d'une page), `text-titre` 20 (le titre
+d'une étape). Tout ce qui tourne en 120 ms : un survol, une ligne qui change de fond, le filet d'un carré.
 
-Le cadre de l'avatar dit le statut, comme le cadre vert, rouge ou orange de Messenger, mais avec
-**nos** couleurs d'état. Le rouge reste à l'erreur : une mission au travail n'est pas « occupée » en
-rouge.
+## Le bureau
 
-| Statut | Cadre | Mot | Condition |
-|---|---|---|---|
-| Disponible | vert | « Disponible » | en discussion : le cerveau attend que tu lui parles |
-| Au travail | bleu (`--etat-actif`) | « Au travail » | un agent tourne, ou le cerveau réfléchit |
-| T'attend | ambre (`--etat-attention`) | « T'attend » | une question ouverte, ton test, ton oui |
-| Bloquée | rouge (`--etat-danger`) | « Bloquée » | une étape a échoué trois fois, ou une démo cassée |
-| Terminée | gris | « Terminée » | tous ses tickets livrés |
+- **La scène** (`Desktop.tsx`, `sceneBackground.tsx`) : le gris-noir de `--bureau-scene`, et dessus l'**aurore** :
+  trois grandes lueurs douces dans les teintes de la scène, un cran plus claires que le sol, qui dérivent sur un
+  cycle de 90 s ; la grille de 32 px du logo, à peine visible ; sur la grille, trois à six carrés qui s'allument à
+  6 % de blanc et s'éteignent en quatre à six secondes, au hasard. Douze images par seconde au plus, rien quand la
+  fenêtre est cachée, une image fixe si le Mac réduit les animations ; ≈ 2 % du processus de rendu. Calme : Jarvis
+  reste ouvert des heures. Pas de fond d'écran à choisir (XP seul en garde).
+- **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, un filet de 1 px à 10 %, la surface de la
+  fenêtre, son image dedans sinon son initiale en mono ; son nom en gris dessous, sur une colonne de 80 px. Sous le
+  pointeur il se soulève d'un pixel et son filet s'éclaircit. Ce qui t'attend y est compté une fois, en ambre, sur
+  son coin (`.bureau-pastille`). Double-clic : sa fenêtre. « Ajouter un projet » est un carré comme les autres.
+  Le même carré sert dans le menu de la barre, dans un toast, dans la vue d'ensemble.
+- **La corbeille** (`Trash.tsx`) : un carré avec un bac dessiné, gris quand elle est vide, blanc quand un dossier
+  peut partir (une mission finie, un ticket livré, une mise en place faite : `purge.ts`). Sa fenêtre : une barre de
+  mots nus (Vider, Supprimer, Ouvrir dans le Finder), une liste `.bureau-rang` (ce que c'était, le projet, la
+  taille, l'état en un mot — ambre seulement pour ce qui garde du travail non commité, qui ne se coche pas), les
+  faits au pied. Supprimer demande d'abord. **Le clic droit sur le bureau** : ajouter un projet, F3, ⌘D, la
+  cascade, les réglages.
+- **La barre** (40 px, la surface de la fenêtre, un filet dessus), de gauche à droite :
+  - le bouton **« Jarvis »** avec sa marque (les cinq cases du planeur sur la grille 3 × 3, à 90°) et son menu : les
+    projets avec leur carré et ce qui t'attend, les missions en cours, les outils (navigateur, simulateur,
+    gestionnaire des tâches, Système, Réglages), ⌘K, **Raccourcis** (la liste entière), Ajouter un projet ;
+  - **un onglet par fenêtre ouverte** (`TaskButton`) : son icône à 16 px (le carré du projet, sinon l'icône Carbon
+    de l'écran, un globe pour une page), son nom en gris. Celui qui est devant : sur `--bureau-tache-active`
+    (0,255), son filet, son nom en encre forte ; les autres plats, un filet de 1 px à 8 % entre eux ; survol en
+    120 ms. Au pied, **une ligne de 2 px** dit une fois ce qu'il tient : bleue, sa session tourne ; ambre qui
+    respire (2,4 s), ça t'attend — tant que tu n'as pas regardé. Survol : l'aperçu de la fenêtre en carte ; clic
+    droit : sa jump list (les missions en cours d'un projet, « Nouvelle mission », le projet d'une mission, réduire,
+    fermer) ;
+  - **les bureaux** : un numéro par bureau en mono, un point sous ceux qui ont des fenêtres, « + » jusqu'à quatre ;
+  - **le lecteur** (`TaskbarPlayer.tsx`) : un disque de 20 px au filet fin, un trou au centre, la pochette dessus
+    quand Spotify la donne, sinon des sillons ; un tour en quatre secondes pendant la lecture, arrêté sur place en
+    pause ; le titre et l'artiste en mono gris sur 160 px, coupés par des points de suspension (jamais de
+    défilement) ; deux glyphes, lecture/pause et suivant ; un clic sur les mots ramène Spotify. Rien quand rien ne
+    joue ;
+  - **la zone** : la cloche (le carillon pour ce qui se met à t'attendre, coupé ou non, retenu), **la jauge de
+    l'IA**, l'heure en mono ; puis la bande fine « Afficher le bureau ».
+- **La jauge de l'IA** (`aiGauge.tsx`, `.bureau-jauge`) : un creux de 28 × 10 px au filet de 1 px, rempli depuis
+  la gauche de ce qui reste de la semaine du forfait Claude ; gris, ambre sous 20 %, rouge sous 5 % ; le
+  pourcentage en mono à côté. Au survol, une carte détaille chaque fenêtre du forfait (les cinq heures, la
+  semaine, un modèle) avec ce qui est consommé et quand ça repart. Sans forfait connu : le creux seul, en
+  pointillés à 12 %, rien à côté, et la carte dit pourquoi — un état vide se lit comme un état, pas comme une case
+  cassée. Relue toutes les trente secondes.
+- **Le toast** (`toast.tsx`, `.bureau-toast`) : une carte de 320 px en bas à droite, au-dessus de la barre — le
+  carré du projet (sinon celui de Jarvis), le verbe en blanc, une ligne grise (deux au plus), un petit × — ; un
+  filet, l'ombre de ce qui flotte, glisse en 120 ms, reste quelques secondes ; un clic n'importe où fait ce qu'il
+  dit. Un seul carillon, pour ce qui se met à t'attendre ; jamais pour ce qui attendait déjà à l'ouverture. Pas de
+  centre de notifications.
+- **La vue d'ensemble** (F3) et **le panneau ⌃Tab** : chaque fenêtre en carte — sa barre de titre, le carré du
+  projet (le logo pour celles de Jarvis), son nom, l'état d'une mission en un mot.
 
-Toujours le mot avec le cadre, entre parenthèses après le nom : « Des quantités justes (Au travail) ».
-Le wizz est réservé à ce qui bloque un travail en cours : ton oui pour la prod, une démo cassée.
+## Les fenêtres
 
-### Couleurs
+Le fenêtrage est une fondation écrite et testée (`windows.ts`, 21 tests ; Theo, 2026-10-25 : « la gestion des
+fenêtres dans un OS, c'est la base ») ; la fenêtre se dessine depuis ses règles (`window.tsx`, sur react-rnd).
 
-| Token | Rôle | Valeur |
-|---|---|---|
-| `--bureau-ciel` | le fond du bureau | dégradé bleu, `#8ec4f2` → `#2a64b3`, collines vertes en bas |
-| `--fenetre` | le fond d'une fenêtre, et de tout ce qu'on lit | `#ffffff` |
-| `--fenetre-bord` | le cadre d'une fenêtre | `#8fb3d9` |
-| `--bandeau` | barres de titre, bandeaux, barres d'outils | dégradé `#f4f9ff` → `#cde0f4` |
-| `--encre` | le texte | `#1b2b3a` |
-| `--encre-douce` | messages perso, métadonnées | `#5b6b7c` |
-| `--lien` | liens, « ✉ 2 missions t'attendent » | `#1f5fbf` |
-| `--survol` / `--selection` | survol et sélection d'une ligne | `#e8f2fd` / `#cfe4fb` |
-| `--barre-taches` | la barre des tâches | dégradé `#3d84e8` → `#1d5bc6` ; bouton « jarvis » vert `#5cc25a` → `#2f8a2c` |
+**Le chrome.** Une barre de titre de 32 px sur la surface d'en-tête, le titre en `text-ui` : gris, blanc sur la
+fenêtre qui a le focus. À droite, **trois glyphes fins** (−, +, ×) dans des boutons de 24 px en encre douce, plus
+clairs sous le pointeur, le × sur un fond rouge léger, pâles sur une fenêtre inactive ; chacun dit son geste et sa
+touche en info-bulle. Pas de feux colorés : ils doublaient ceux du Mac juste au-dessus. Un filet de 1 px autour ;
+**l'ombre à celle qui a le focus seule**. Double-clic sur la barre : agrandir ou restaurer ; clic droit : le menu
+de la fenêtre (réduire ⌘M, fermer ⌘W, envoyer sur un bureau). Sous la barre, selon la fenêtre : une **bande
+d'en-tête** (`WindowBand` : un titre en encre forte, ce qui se tient à sa droite, une ligne de faits ou une
+amorce grise dessous) ou une **ligne de faits** de 28 px ; puis une **colonne** (`WindowColumn`, 200 px sur la
+surface du panneau, un filet à droite : des mots nus sans icône, l'entrée choisie sur la surface levée en encre
+forte, un petit titre mono gris par groupe, ↑↓ et Entrée) et **la page**. Un dialogue est une petite fenêtre : le
+même filet, le même rayon, l'ombre de ce qui flotte, une bande d'en-tête, son × en glyphe fin.
 
-Les cinq tons d'état restent ceux de « Couleur d'état », plus bas, en version claire. Clair d'abord, comme
-l'original ; un thème sombre (« le bureau la nuit ») viendra s'il est voulu, jamais par défaut.
+**Les cinq règles** (`windows.ts`) :
 
-### Typographie
+1. **La zone de travail.** Une fenêtre vit entre la bande du haut (36 px, celle des boutons du Mac : elle déplace
+   la fenêtre de l'app, rien d'autre n'y est cliquable) et la barre (40 px) : jamais dessous, jamais hors de
+   l'écran. Sa barre de titre reste toujours atteignable (`clampPlace`). Jamais sous 280 × 220 px.
+2. **Normale ou ancrée.** Une fenêtre est à sa place à elle, ou ancrée : tout l'espace, une moitié, un quart
+   (`frameOf`). Ancrée, elle garde sa place pour y revenir ; la glisser la décroche à sa taille, sous le pointeur
+   (`releasedPlace`) ; la redimensionner la décroche aussi.
+3. **L'ancrage au glisser, décidé par le pointeur.** À 24 px d'un côté, la moitié ; du haut, tout ; d'un coin, le
+   quart ; du bas seul, rien — la barre n'est jamais couverte (`snapFor`). Un aperçu (`.bureau-aimant` : un filet de
+   1 px `--etat-actif`, un fond bleu à 12 %, 120 ms) montre la zone avant qu'on lâche.
+4. **La mémoire des places.** Chaque fenêtre ouverte, sa place et son ancrage reviennent au prochain lancement ;
+   pas son état réduit. Une fenêtre fermée garde sa place dans un carnet (`jarvis.bureau.places`, 200 entrées) et
+   rouvre là, ancrée si elle l'était, ramenée dans l'écran ; une fenêtre ouverte pour la première fois prend la
+   place qu'on lui offre.
+5. **Le clavier fait le tour de la pile** (`cycled`) : la suivante vient devant, celle de devant passe derrière.
+   Une fenêtre amenée devant par le clavier (⌘`, ⌃Tab) montre un filet de 1 px (`.bureau-focus-clavier`,
+   `--bureau-filet-focus`) pendant 600 ms, le temps que l'œil la trouve ; jamais au clic.
 
-**Selawik** pour l'interface : la police libre (OFL) que Microsoft a dessinée pour remplacer Segoe UI,
-aux mêmes mesures — l'époque sans dépendre d'une police qu'on ne peut pas embarquer. **Cascadia Mono**
-(libre aussi) pour la machine. Les tailles de l'échelle restent ; le corps passe à 12 px dans les
-listes de contacts, comme Messenger, 13 px dans une conversation, 14 px pour ce qu'on lit vraiment.
-Le nom d'un contact en gras, son message perso en italique gris.
+Et : **une fenêtre par chose** (rouvrir un projet ramène sa fenêtre devant) ; **quatre bureaux** au plus, comme les
+Spaces, ⌃1…⌃4 ; **⌘D** réduit tout puis ramène tout. Les touches sont dans « Raccourcis », plus bas.
 
-### Les fenêtres
+## La conversation
 
-Le fenêtrage est un pilier (Theo, 2026-10-23 : « il faut vraiment penser tout de suite le système de
-fenêtrage de notre faux OS ») : une fenêtre qu'on ne sait plus remettre en place, c'est le bureau qui
-devient un piège. Code : `components/bureau/windows.ts` (les règles) et `window.tsx` (la fenêtre,
-posée sur **react-rnd**, MIT, pour le déplacement et le redimensionnement).
+`ChatThread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix
+seulement**, Jarvis et toi ; un agent est une ligne. La même session que le terminal, lue dans son transcript.
 
-- **La zone de travail** : entre la **barre du haut** (36 px, les trois boutons du Mac à gauche,
-  « Jarvis » au centre, la recherche ⌘K à droite ; elle déplace la fenêtre de l'app, rien d'autre n'y
-  est cliquable) et la **barre des tâches** (34 px, toujours visible). Une fenêtre n'en sort jamais,
-  ni dessous, ni hors de l'écran.
-- **Quatre états** : à sa place, agrandie à la zone de travail, ancrée à la moitié gauche ou droite.
-  Elle garde toujours sa place à elle pour y revenir.
-- **L'ancrage, comme Windows 7** : glissée contre le haut, elle s'agrandit ; contre un côté, elle
-  prend la moitié. Un aperçu bleu montre où elle se posera. Glisser une fenêtre agrandie ou ancrée
-  la décroche à sa taille, sous le pointeur.
-- **Restaurer** : le bouton (□ / ❐), le double-clic sur la barre de titre, ⌘↑, ou son bouton dans
-  la barre des tâches (qui la réduit si elle est déjà devant).
-- **Redimensionner** par les bords et les coins, à sa place seulement ; jamais sous 280 × 220 px.
-- **Le clavier** : ⌘↑ agrandir ou restaurer, ⌘← ⌘→ une moitié, ⌘↓ réduire, Ctrl+Tab la fenêtre
-  suivante. Jamais quand on écrit dans un champ.
-- **Une fenêtre par chose** : rouvrir un projet ramène sa fenêtre devant, sans en créer une autre.
-- **La mémoire** : les fenêtres ouvertes, leur place et leur état reviennent au redémarrage.
-- **Plusieurs bureaux**, comme les Spaces du Mac : quatre au plus, un pager dans la barre des
-  tâches (chaque numéro, ses fenêtres), ⌃1 à ⌃4 ou ⌃← ⌃→ pour passer de l'un à l'autre. Une fenêtre
-  vit sur un bureau ; « Envoyer sur le bureau n » dans son menu. Ouvrir une fenêtre d'un autre
-  bureau y emmène.
-- **La vue d'ensemble** (F3) : toutes les fenêtres de tous les bureaux, en cartes ; un clic y va,
-  Échap la ferme. **Ctrl+Tab maintenu**, comme Alt+Tab : le panneau des fenêtres du bureau, Tab
-  avance, lâcher Ctrl la ramène devant.
-- **⌘D, Afficher le bureau** : toutes les fenêtres réduites, puis ramenées telles quelles. La
-  bande tout à droite de la barre des tâches fait de même.
-- **Les clics droits** : sur le bureau, une mission dans un projet, ajouter un projet, la vue
-  d'ensemble, afficher le bureau, cascade, le gestionnaire des tâches, les réglages et le **fond
-  d'écran** (Colline, Ciel, Aurore, Bleu uni, dessinés, sans image) ; sur une barre de titre, les
-  gestes de la fenêtre ; sur un bouton de la barre des tâches, sa **jump list** (Windows 7) : les
-  missions en cours d'un projet et « Nouvelle mission », le projet d'une mission, réduire, fermer.
-- **Le menu « jarvis »** (le bouton Démarrer) : les projets, le navigateur, le simulateur, le
-  gestionnaire des tâches, le système, les réglages.
-- **Les notifications**, comme Messenger : ce qui se met à t'attendre monte au-dessus de l'horloge,
-  un clic ouvre la mission ; une livraison qui attend ton oui est aussi un **wizz** (sa fenêtre
-  tremble, une fois). Seulement ce qui change, jamais ce qui attendait déjà à l'ouverture.
+- **Tes mots** : le seul bloc. À droite, 70 % de large au plus, un cran plus clair que la fenêtre, 6 px de rayon.
+- **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-lecture` (14 px, 1,65), en encre de lecture ; pas
+  de « Jarvis dit : », pas d'avatar. Sous un message, au survol : copier, et l'heure (« 20 oct. 14:32 » un autre
+  jour).
+- **Un appel d'outil, une ligne** de 22 px, en mono gris : un **point de 6 px** (gris fini, bleu en cours, rouge en
+  échec, creux à faire, ambre s'il t'attend), le verbe au présent (« Lit », « Lance », « Cherche "worktree" »), la
+  cible en quelques caractères, le `+n −m` d'une modification, un chevron vers le détail brut. Pas d'icône.
+- **Une rafale** : trois appels de suite ou plus se replient en une phrase — « A lu 4 fichiers, fait 2 recherches
+  › » — qui s'ouvre sur les lignes ; ce qui a échoué ou tourne encore reste visible dessous.
+- **Le terminal d'une commande**, dans sa ligne : un creux sombre (`--bureau-console`) au filet de 1 px, la commande
+  sur sa ligne `$`, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; un rail rouge de 2 px en échec.
+  Ouvert pendant qu'elle tourne, replié une fois finie, sauf si tu l'as ouvert. **Une modification** : une ligne
+  mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées au clic. **La réflexion** :
+  une ligne grise « A réfléchi › », jamais ouverte seule.
+- **La ligne vivante**, au-dessus de la zone de saisie : ce que je fais en ce moment, à la première personne (« Je
+  lance pnpm test »), le temps écoulé depuis le début du tour, un point qui respire. **La seule chose à l'écran
+  qui dit « ça tourne ».**
+- **Un agent** : une ligne là où il a démarré — son point, son rôle, ce qu'il fait (la même phrase que la carte du
+  ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une discussion elle s'ouvre sur son travail
+  (ses mots en plus petit et plus gris que les miens) ; dans une mission elle mène au journal.
+- **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.
+- **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis les fichiers que j'ai changés avec leurs
+  comptes — lus dans mes modifications, pas dans git. Seulement si j'ai fait quelque chose.
+- **La zone de saisie** : une carte à deux rangs — le texte, puis sa barre : joindre un fichier et le Wizz en
+  icônes Carbon à gauche (le Wizz demande au cerveau où il en est, en deux lignes), un carré d'envoi à droite — ;
+  un filet de 1 px qui **s'éclaircit** au focus, jamais bleu. Dessous, les faits : le modèle, la part du contexte,
+  ce que la conversation a consommé. Ce que tu écris est gardé par conversation, d'un écran à l'autre et après un
+  rechargement. Une capture prise ou une image copiée se pose au-dessus, « Ajouter » la joint.
+- **La ligne de faits** sous la barre de titre : 28 px, mono gris — `projet · branche` pour une discussion ; une
+  mission les dit dans sa tête. Rien quand il n'y a pas de fait.
 
-- **Le menu jarvis** est le menu Démarrer de XP : un bandeau bleu à l'image de Jarvis ; à gauche les
-  projets puis les missions en cours ; à droite les outils ; en bas les raccourcis à apprendre.
-- **L'Aero Peek** : survoler un bouton de la barre des tâches montre l'aperçu de sa fenêtre.
-- **Le logo du projet** est posé dans le coin de l'icône de toute fenêtre qui lui appartient : le
-  repère parmi beaucoup de fenêtres.
-- **Les sons** : un carillon quand quelque chose se met à t'attendre, un bourdonnement pour un wizz,
-  synthétisés (rien d'enregistré de personne) ; le haut-parleur de la zone de notification les coupe.
-- **La conversation** (2026-10-24, d'après MSN Messenger 7.5 et Outlook Express) : tes mots dans un encadré bleu pâle,
-  « Tu dis : », collé en haut tant qu'on lit sa réponse ; chaque réponse de Jarvis en carte de message : un bandeau
-  (son état, son logo, « Jarvis dit (12:14) : », copier au survol), ses mots sur blanc avec des titres bleu XP et de
-  l'air entre les paragraphes, ce qu'il a fait pour elle replié en pied de carte (« 2 commandes ») ; quand il réfléchit,
-  la barre de démarrage de XP sous le dernier message.
-- **Les pense-bêtes** : clic droit sur le bureau ; jaunes, écrits à la main, chacun sur son bureau.
-- **Le fond** (2026-10-24) : « Colline » par défaut, une colline verte sous un ciel bleu profond et ses nuages en
-  traînées, dessinée pour Jarvis dans l'esprit de *Bliss* (la photo de XP appartient à Microsoft : elle n'est pas
-  embarquée) ; « Choisir une image… » prend une image du Mac, ramenée à la taille de l'écran, gardée sur ce Mac.
-- **Les missions en cours** (2026-10-24) : une boîte du volet de tâches de XP posée en haut à droite du bureau (tête
-  blanche à bleu pâle, titre bleu gras avec le compte, chevron rond qui la replie, retenu ; corps bleu pâle), une
-  ligne par mission comme un lien du volet : son icône, son titre, son projet, son état en mots et ses tickets livrés.
-  Elle remplace le gadget de verre sombre, qui était de Vista.
+## La question
 
-Les applications du bureau, chacune une fenêtre :
+`QuestionCard.tsx` ; Theo : « le bloc "Jarvis te demande" n'est pas du tout UX, ça permet d'afficher peu de
+choses ». La question est **une carte dans le flux**, là où je l'ai posée, large comme la prose, sur la surface du
+panneau avec un filet et **un rail ambre de 3 px à gauche** — la seule chose ambre pour cette question. Sa tête :
+« Question » en mono ambre (« Question 1/2 » dans une série), la question en encre forte, pourquoi je demande en
+prose grise, aussi longue qu'il faut, rien de tronqué. Les choix en lignes de 28 px sans filet : un point (une case
+quand plusieurs réponses vont ensemble), les mots, la raison en gris, « recommandé » en mono après celui que je
+prendrais, son numéro à droite ; la ligne éclairée sur la surface levée avec ↩. ↑↓ déplacent, ↩ prend la ligne
+éclairée (la recommandée d'abord), 1–9 choisissent, Esc passe, Espace coche. Tes propres mots vont dans la zone de
+saisie (« Autre… » y met le curseur). Une série tient dans la même carte, une question ouverte à la fois, une
+répondue repliée en une ligne « Question 1 · Jauge seule ✓ » ; la série part entière une fois tout répondu. Une
+question plus riche (stacks, catalogue, un champ) garde son écran (`AskView.tsx`) sous la même tête. Répondue, la
+carte perd son rail et se replie en une ligne grise « Question · Jauge seule », qu'un clic rouvre avec la réponse
+marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
 
-- **La fenêtre d'un projet** : Messenger, ses missions comme des contacts, groupées (t'attend, au
-  travail, en discussion, finies).
-- **La fenêtre d'une mission** : une fenêtre de conversation Messenger 2009. En haut la scène (son
-  image, son nom, son état en mots, son message perso : ce qu'elle fait). À gauche la conversation ;
-  à droite **l'Explorateur de la mission** : une vue à la fois, jamais de panneaux emboîtés (Theo :
-  « je n'aime pas les multi-fenêtres qui s'emboîtent »). Sa barre : précédent et suivant (⌘[ ⌘]),
-  l'adresse (« mission › LAR-6 »), chaque partie un lien ; les vues à un clic (tickets, flux,
-  fichiers, livraisons, note). L'accueil : le brief en pense-bête, puis les tickets ; un ticket
-  s'ouvre à sa place. En bas, **le volet de détails** dit toujours ce qui tourne (l'agent, ce qu'il
-  fait, depuis quand, le dernier fichier modifié) : le direct ne quitte jamais l'écran.
-- **La page d'un ticket** : son titre, ses six étapes en barre d'assistant, des onglets en relief
-  (Ticket, En direct — le travail de ce ticket seul —, Plan, Démo, Livraison). Son texte en groupes
-  repliables avec leur icône : le besoin, l'ouvert et « Fini quand » ouverts, le décidé et le trouvé
-  repliés ; « Fini quand » en cases à cocher, cochées une fois le ticket livré.
-- **Une discussion** s'ouvre sur la scène de Jarvis (son image, « Jarvis (Disponible) », son message
-  perso), « En faire une mission » en bouton gel quand c'est le moment.
-- **La recherche** (⌘K) : celle du menu Démarrer de Windows 7 — projets, missions en cours,
-  applications, commandes ; Entrée ouvre dans sa fenêtre.
-- **Les réglages** : le Panneau de configuration de XP — le volet de tâches bleu, chaque groupe dans
-  sa boîte, chaque section un lien avec son icône ; les sections en cadres de groupe. Les comptes : Claude
-  (basculer, ajouter, oublier), GitHub, Figma. `openSettings(section)` ouvre la fenêtre sur une section.
-- **La page d'un projet** (Fondation, mémoire, Figma, secrets, MCP) : un bandeau bord à bord (son
-  icône à cliquer pour la changer, son nom, ses faits), des onglets en relief.
-- **L'assistant d'ajout de projet** : le programme d'installation de l'époque (Theo, 2026-10-24 : « reprendre le
-  visuel d'installation d'un programme de l'époque, j'adore », « il faut envisager plus d'étapes »). Une fenêtre à la
-  taille d'un installeur, ouverte par l'icône « Ajouter un projet », son clic droit, le menu jarvis ; l'icône d'un
-  projet dont la mise en place n'est pas finie la rouvre là où elle en était. **Bienvenue** et **Terminé** : l'image
-  bleue de Jarvis à gauche, les mots sur le blanc (ce que l'assistant va faire, ce qu'il écrit, que rien ne part sans
-  ton accord ; à la fin, ce qui est posé, ce qui reste à compléter, « Appliquer les changements », « ☑ Ouvrir le
-  projet »). Entre les deux, **toutes les étapes listées à gauche** (✓ faite, ▶ en cours en gras, • à venir) : le
-  code, l'analyse du dossier, ce que j'ai compris, chaque chapitre de la session (son compte de points sous lui),
-  Terminé. La page sous **sa bande blanche** (le nom de l'étape, à quoi elle sert, la baguette) ; en bas, sur le
-  gris, « Parler à Jarvis » à gauche, « < Précédent », « Suivant > », « Fermer » à droite. **L'analyse du dossier** :
-  la barre verte qui défile, ce qu'il lit à l'instant, le journal de ce qu'il a lu (comme les fichiers copiés d'une
-  installation). **Ce que j'ai compris** : le produit, les parties en cartes avec leurs logos, ce qu'il a lu dans le
-  code et où, combien de points il lui reste à demander — à vérifier avant les questions. **Un chapitre, une question
-  par page** : la question, son pourquoi, ses choix en boutons radio comme les options d'une installation (le
-  recommandé coché d'office, « (recommandé) » en mots, son coût dessous), un champ pour tes mots, « Je ne sais pas »,
-  et dessous le cadre des **points du chapitre** : ce qui est su (lu dans le code ou répondu, avec sa source), le
-  point de cette question en gras, ce qui reste. Entre deux questions, « J'écris le chapitre … » avec sa barre et
-  son journal. « Parler à Jarvis » ouvre à droite la conversation et les fichiers modifiés.
-- **La corbeille** (Theo, 2026-10-24) : celle de XP, en bas à droite du bureau, un bac blanc bleuté translucide aux
-  flèches vertes du recyclage, des papiers dedans quand un dossier de travail fini peut partir (mission terminée,
-  ticket livré, mise en place finie : `purge.ts`). Sa fenêtre est l'Explorateur : « Vider la corbeille »,
-  « Supprimer », « Ouvrir dans le Finder » ; les dossiers en colonnes (ce qu'il était, son projet, sa taille, ce qu'il
-  garde d'unique) ; une barre d'état. Supprimer demande d'abord ; un dossier qui tient du travail non commité ne se
-  coche pas. Quand elle se remplit, **une bulle de XP** monte au-dessus de la zone de notification (jaune pâle, fin
-  contour noir, sa pointe, une icône, un titre gras, la case ✕, « Clique sur cette bulle pour ouvrir la Corbeille »).
-  Les pièces de XP sont montrées dans la page Système ; leur source : `docs/design/references-xp.md`.
-- **La barre des tâches, à côté de la zone de notification** (2026-10-24) : la musique de Spotify comme le mini-lecteur
-  de Windows Media Player, derrière un filet gravé — le bouton rond lecture / pause, précédent, suivant, un petit écran
-  creusé où défile le morceau (un clic ramène Spotify) ; rien quand rien ne joue (`TaskbarPlayer.tsx`).
-- **Les bulles de la zone de notification** disent aussi une **nouvelle version de Jarvis** (celle de Windows Update,
-  son bouclier, une fois par version ; un clic ouvre les Réglages sur Jarvis). **Une erreur** qui empêche de lire les
-  projets est la **boîte d'erreur de XP** (`ErrorDialog` : le rond rouge et sa croix, les mots de la machine en mono,
-  « Réessayer », « OK »).
-- **Le gestionnaire des tâches** (⌘⇧Échap) : la mémoire et les tokens par mission, ses agents, un
-  graphe de la mémoire ; « Basculer vers » et « Fin de tâche ».
-- **Le navigateur** : une page par fenêtre, son titre dans la barre des tâches ; une page qu'une
-  session montre ou un lien cliqué dans une conversation s'y ouvre ; la même adresse revient à sa
-  fenêtre. **Le simulateur** : une fenêtre en forme de téléphone, à droite, sur serve-sim.
+## La mission
 
-Références libres lues pour ce système : 7.css (MIT, l'habillage Windows 7, la référence de style
-des barres de titre et des boutons), XP.css et 98.css (MIT), daedalOS et winXP (bureaux complets,
-pour les idées, pas pour le code).
+Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre, « En direct » dessous.
 
-### La hiérarchie d'une fenêtre
+- **Sa tête** (`missionHeader.tsx`) : le titre en encre forte ; à droite **son état en un mot** du vocabulaire
+  fermé — « T'attend » en ambre seulement quand quelque chose t'attend, sinon « Au travail », « En pause »,
+  « Terminée », « En discussion » en gris — et « Tout arrêter » en bouton discret ; dessous la ligne de faits en
+  mono gris : `branche · …/worktree · 3/4 tickets livrés · +81 −3`, le diff lu dans git toutes les quinze secondes.
+  Plus d'image, plus de message perso, plus de second état nulle part dans la fenêtre.
+- **L'explorateur** (`MissionExplorer.tsx`) : une vue à la fois, jamais de panneaux emboîtés ; des **onglets
+  texte** sur la surface d'en-tête (gris, l'actif en encre forte avec un filet de 1 px dessous) : Tickets, Agents,
+  Fichiers, Livraisons, Note ; ⌘[ ⌘] reviennent et avancent ; sous toute vue, **le volet « En direct »** dit en
+  quelques mots ce qui tourne (l'agent, ce qu'il fait, un point qui respire) ou quand la mission a bougé.
+- **Les tickets** : quatre listes planes dans l'ordre d'un ticket — À venir, En cours, T'attend, Livrés —, un titre
+  de groupe mono gris avec son compte, des lignes sans filet : le point de 6 px, l'id en mono gris, le titre, en
+  gris ce que fait son agent (le mot de l'étape, la même phrase que le journal, le temps), l'âge à droite. La ligne
+  qui t'attend sur le fond ambre, une fois, avec son seul bouton (Voir la démo, Voir la livraison, Répondre) ; un
+  ticket abandonné barré sous « À venir » ; le ticket ouvert à côté sur la surface levée.
+- **Le journal** (Agents) : un log en mono 12 px — heure · point · rôle · ticket · tâche · comment ça a fini ·
+  durée ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
+  « échoué », les enfants d'un agent sous un filet fin, les derniers gestes du cerveau en lignes aussi.
+- **Les fichiers** : une ligne mono par fichier — chemin · `+n −m` · heure —, ses lignes colorées au clic.
+- **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe, une
+  ligne par étape (point et mot d'état dans une seule teinte, la dernière preuve et ses liens) ; l'historique des
+  envois ligne par ligne.
+- **Le plan** (`PlanView.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris, un
+  point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono en
+  tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note** : le brief en prose sur 70 ch, puis ses
+  lignes datées (type et heure en mono gris).
+- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : son titre en encre forte, ses faits en
+  mono (`id · type · branche`), ses six étapes sur une ligne mono (passées en gris, la courante en encre forte ou
+  en ambre si elle t'attend, à venir plus pâles), une fois ce qu'elle attend de toi, puis ses onglets texte ;
+  « Fini quand » en lignes ✓ ou ·. La démo garde ses deux boutons et son filet ambre au pied, là où l'on agit.
 
-Tirée de la recherche sur les logiciels de l'époque (`docs/design/recherche-hierarchie-mission.md`) :
+## Le projet
 
-- **Aucune zone sans nom** : chaque section a son titre ou son onglet écrit, jamais une icône seule ; la
-  barre d'adresse nomme toujours où l'on est (« Mission › Tickets »).
-- **Les tickets en kanban** (Theo, 2026-10-24) : une colonne par état dans l'ordre du parcours — À venir, En cours,
-  T'attend, Livrés —, chacune titrée avec son compte ; la colonne dit l'état, la carte dit le ticket. La carte qui
-  t'attend est ambre et porte ses boutons ; celle au travail est bordée de bleu avec son agent en direct.
-- **Un seul point focal** : la carte qui t'attend quand il y en a une ; ce qu'il faut faire n'est dit qu'une
-  fois, sur elle, avec les boutons pour le faire. Le bandeau dit l'état en quelques mots.
-- **Le secondaire en bas, en petit, en gris** : la ligne « En direct ».
-- **L'attention par le clignotement du bouton de la barre des tâches**, sans son par défaut.
+`ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Sa **bande d'en-tête** :
+l'icône à 20 px, le nom en encre forte, ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer),
+« T'attend » en ambre une fois si une de ses missions t'attend, puis la ligne de faits (`main · 4 missions · 4
+issues`). Sa **colonne** : « Missions » avec son compte (ce qui n'est pas terminé), un blanc, puis Fondation,
+Mémoire, Figma, Secrets, MCP. Le **volet des missions** : une barre discrète (la recherche sur un creux,
+« Nouvelle mission » en outline), puis une liste plate, une ligne par mission — point d'état · titre (en encre
+forte si elle t'attend) · en gris ce qu'elle fait maintenant · `n/m` tickets · l'âge —, groupées dans l'ordre
+T'attend (le fond ambre, une fois), Au travail, En discussion, En pause, Terminées repliées avec leur compte ; sans
+mission, une ligne grise et le bouton. Un clic ouvre la fenêtre de la mission. Un **outil** s'ouvre dans le volet
+de droite avec une tête réduite (son nom en encre forte, une ligne grise, « Réviser la fondation »), ses onglets
+texte, ses listes en lignes `.bureau-rang` sans cadre ni icône. `openApp('memory', projet)` ouvre la fenêtre du
+projet sur cette entrée.
 
-### Les pièces de la conversation
+## L'installeur
 
-- **Messenger, lisible d'abord** : « Tu dis : » / « Jarvis dit : » une fois par suite de messages,
-  aligné à gauche, sans bulles.
-- **Une question** de Jarvis est une **invitation** : tête ambre « Jarvis te demande », de vrais
-  boutons radio, « recommandé » en badge vert, « Répondre » en bouton gel vert. Réglée, elle dit ce
-  que tu as répondu, ou qu'elle est restée sans réponse — jamais l'erreur technique.
-- **Un agent** est un invité : il « a rejoint la conversation » pendant qu'il travaille, il « l'a
-  quittée » avec son issue ; un clic ouvre son travail au Flux.
-- **Ce qui arrive sans que personne parle** (mémoire, interruption, erreur) : une petite ligne
-  d'événement, son icône d'abord.
-- **Le travail de Jarvis** se replie en arbre de l'Explorateur : la case +/−, l'icône, les mots, la
-  branche en pointillé ; une commande dit son issue d'une coche ou d'une croix.
-- **La zone de saisie** : sa barre (Wizz, Joindre, les touches), la boîte blanche, « Envoyer » à
-  côté ; la **barre d'état** de la fenêtre dit « Dernier message reçu à… » ou « Jarvis est en train
-  d'écrire… », et ce que la conversation a consommé.
-- **Le flux** est une console d'époque : Cascadia Mono sur gris-noir (jamais du noir pur), l'invite
-  qui clignote en attendant, les agents en bleu, le cerveau en or, les échecs en rouge.
-- **La note** : le brief en pense-bête jaune, l'historique en journal (un drapeau par décision, une
-  ampoule par apprentissage).
-- **Une activité vide** montre une icône et ce qui viendra, comme un dossier vide de l'Explorateur.
+`SetupWizard.tsx`, `installer.tsx` : la structure du programme d'installation d'époque, gardée (Theo : « il faut
+envisager plus d'étapes »), dans les habits du bureau. Une fenêtre de 880 × 600 : sa **tête** — « Nouveau projet »
+ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » — ; une **colonne** de 220 px où chaque
+étape est un mot nu numéroté en mono (01 Bienvenue, 02 Le code, 03 Analyse du dossier, 04 Ce que j'ai compris, un
+chapitre par étape, Terminé) : l'étape en cours sur la surface levée en encre forte, les faites en gris avec une
+coche fine (un clic y revient), les suivantes pâles, **un point ambre sur le chapitre où une question attend** ; la
+**page** : le titre de l'étape en encre forte, une amorce grise, puis les faits lus en lignes mono (dossier,
+branche, stack, scripts, remote), « Ce que j'ai compris » en prose, les points d'un chapitre en lignes (coche,
+mot, valeur, d'où ça vient) ; là où je travaille, la ligne vivante et le journal de ce que je lis en lignes mono ;
+une question vient **dans la carte de la conversation**, sous ce que je sais, jamais seule. Le **pied** sous un
+filet : à gauche en gris ce qui vient (« Je lis le dossier ») et « Parler à Jarvis » (la conversation de côté) ; à
+droite « Fermer », « Précédent » discret, « Suivant » le seul bouton plein, ↩. ↩ hors d'un champ avance, Échap
+ferme. Bienvenue : le carré du logo à 48 px, un titre, trois lignes grises numérotées. Terminé : une coche verte,
+« Le projet est prêt », ce qui est écrit, ce qui reste à compléter, « Ouvrir le projet » plein.
 
-### Les icônes
+## Les réglages
 
-**Fugue Icons** (Yusuke Kamiyamane, CC BY 3.0), en 2x (fugue-2x-icons) pour le Retina, posées par
-`components/bureau/og.tsx` ; licence et crédit dans `assets/icons/fugue/LICENSE.md` et sur la page
-Système. Seules les icônes utilisées sont copiées ; une neuve vient du jeu complet, sous son nom. Les
-états restent des pastilles dessinées (`StateIcon`) : brillantes, un signe blanc dedans (▶ ! ✓ × –)
-pour se lire sans couleur.
+`Settings.tsx` : le cadre de la fenêtre d'un projet. Une bande « Réglages » avec, en mono gris, le Jarvis qui tourne
+et son commit ; une colonne de 200 px groupée sous de petits titres mono (Jarvis, Comptes, Agents, Machine) ; la
+section à droite sur 760 px au plus : son titre en encre forte, une amorce grise, ses champs et ses listes en lignes
+de 36 px sans cadre ni filet (`components/design/settings.tsx`), des segments texte sur un creux pour un choix.
+**Apparence** est une ligne discrète, « Le bureau : Jarvis » ; XP n'y est proposé que s'il est déjà allumé à la
+main (`atelier:os` = `xp`). L'inventaire MCP et l'organigramme des skills prennent toute la place.
+`openSettings(section)` ouvre la fenêtre sur une section.
 
-### Formes
-
-- **Arrondis** : 8 px en haut des fenêtres, 6 px en bas ; 3 px aux boutons gel, 4 px aux avatars ;
-  Les **carrés de la piste** d'une mission restent nets : c'est le logo.
-- **Ombres** : une fenêtre flotte (`0 14px 36px` bleu nuit à 45 %) ; une fenêtre inactive se
-  désature un peu. Rien d'autre n'a d'ombre.
-- **Mouvement** : le wizz (la fenêtre tremble 0,7 s, une fois) ; la notification qui monte ; le
-  bouton de la barre des tâches qui clignote tant qu'une mission t'attend ; le crayon « est en train
-  d'écrire » quand un agent travaille. Rien d'autre ne bouge, et rien sous `prefers-reduced-motion`.
+**Les petites fenêtres** suivent les mêmes pièces : le gestionnaire des tâches (⌘⇧Échap : onglets texte, lignes
+avec le mot d'état et son point, mémoire et tokens en mono) ; la consommation (une ligne par rôle, sa part, une fine
+barre, le total sous un filet) ; la demande de secret (« Ranger » plein, « Ne pas donner » discret) ; la palette ⌘K
+(un creux de recherche, les projets avec leur carré, les missions avec leur point, la ligne éclairée sur la surface
+levée) ; le navigateur (l'adresse en mono sur un creux) ; la boîte d'erreur (`errorDialog.tsx` : le titre en bande,
+le mot de la machine en mono sur un creux, « Réessayer », « OK », pas d'icône).
 
 ## Couleur d'état
 
-La forme est celle du bureau (« Couleurs », plus haut) ; le sens des couleurs d'état ne change pas.
+**Cinq tons d'état, un sens chacun** (rôles fonctionnels de Primer) :
 
-**Cinq tons d'état, un sens chacun** (rôles fonctionnels de Primer [8][12]) :
-
-| Ton | Token | Sens | Exemple |
+| Ton | Jeton | Sens | Exemple |
 |---|---|---|---|
-| neutre | `--etat-neutre` | rien ne bouge : à faire, en attente, arrêté | à faire |
-| actif | `--etat-actif` | ça travaille, ou c'est sélectionné (focus) | au travail |
+| neutre | `--etat-neutre` | rien ne bouge : à faire, en attente, arrêté, terminé | à faire |
+| actif | `--etat-actif` | ça travaille, ou c'est sélectionné | au travail |
 | attention | `--etat-attention` | **toi**, tu dois faire quelque chose | t'attend |
 | succès | `--etat-succes` | c'est prêt ou c'est réussi | à vérifier, fini |
-| danger | `--etat-danger` | ça a échoué | erreur, bloquée |
+| danger | `--etat-danger` | ça a échoué | erreur, échoué |
 
-Chaque ton a une variante `-texte` (contraste 4,5:1) pour le mot qui l'accompagne. L'ambre est le
-seul ton qui crie, et il ne sert qu'à « t'attend » (Linear : ne pas réclamer une attention qu'on
-n'a pas méritée [2]).
+Chaque ton a une variante `-texte` (contraste 4,5:1) pour le mot qui l'accompagne. L'ambre est le seul ton qui
+crie, et il ne sert qu'à « t'attend » (Linear : ne pas réclamer une attention qu'on n'a pas méritée).
 
-**Une couleur d'état crie à deux endroits au plus par écran : là où l'on lit l'état, et là où
-l'on agit.** Sur BAS-1, une seule chose t'attendait et l'écran la disait sept fois en ambre ; quand
-tout clignote, plus rien n'alerte. Dans une fenêtre de mission : l'état dans son bandeau (où l'on
-lit), la carte qui t'attend avec ses boutons (où l'on agit). Partout ailleurs — onglets, étapes,
-lignes du journal — l'état est un **rappel** : même icône, même mot, en gris. Le rouge et le bleu
-suivent la même règle. Un message d'échec qui demande une décision garde son rouge.
+**Une couleur d'état crie à deux endroits au plus par écran : là où l'on lit l'état, et là où l'on agit.** Dans
+une fenêtre de mission : le mot « T'attend » dans sa tête (où l'on lit), la ligne du ticket sur le fond ambre avec
+son bouton (où l'on agit). Partout ailleurs — onglets, étapes, lignes du journal — l'état est un rappel : même
+point, même mot, en gris. Le rouge et le bleu suivent la même règle. Quand tout clignote, plus rien n'alerte.
 
-**Le diff, seule exception sémantique.** Le vert et le rouge d'un diff (`--diff-ajout-*`,
-`--diff-retrait-*`) disent « ligne ajoutée » et « ligne retirée », comme sur GitHub et Zed [22] ;
-toujours doublés du signe `+` ou `−`, sur un fond discret.
+**Le diff, seule exception.** Le vert et le rouge d'un diff (`--diff-ajout-*`, `--diff-retrait-*`) disent « ligne
+ajoutée » et « ligne retirée », comme sur GitHub et Zed ; toujours doublés du signe `+` ou `−`, sur un fond discret.
 
-**Les phases d'un ticket** (`--phase-plan`, `--phase-implement`, `--phase-review`, `--phase-demo`) :
-violet, sarcelle, mauve, olive, sourdes et loin des cinq tons d'état. Elles disent « ce morceau-là
-appartient à telle phase », jamais un état, et toujours avec le nom de la phase à côté.
-
-**Jamais la couleur seule** [12][15][24][32] : un état s'affiche avec son icône **et** son mot.
-L'icône seule n'est permise que dans une ligne dense dont le mot est déjà lu juste au-dessus ; elle
-garde alors son mot en info-bulle et pour les lecteurs d'écran. Le type d'un ticket n'a pas de
-couleur : un bug n'est pas une erreur de l'outil (`TicketTypeLabel`, `components/design/type.tsx`).
+**Jamais la couleur seule** : un état s'affiche avec son point **et** son mot. Le point seul n'est permis que dans
+une ligne dense dont le mot est lu juste à côté (une ligne d'outil, une ligne de ticket) ; il garde alors son mot
+en info-bulle. Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur de l'outil (`TicketTypeLabel`,
+`components/design/type.tsx`).
 
 ## États : un vocabulaire fermé
 
-Composants : `StateLabel` et `StateIcon` (`components/design/state.tsx`). Un état qui n'est pas dans
-cette liste n'existe pas ; en ajouter un est une décision, pas un détail d'écran (Sentry, Linear :
-chaque état a une condition testable [38][7]). Les statuts d'une mission (« Les statuts, à la
-manière de Messenger ») en sont la lecture au niveau de la mission.
+Composants : `Dot` (le point de 6 px des lignes, `ChatThread.tsx`), `StateLabel` et `StateIcon`
+(`components/design/state.tsx`, le mot avec son signe, lisible sans couleur). Un état qui n'est pas dans ces listes
+n'existe pas ; en ajouter un est une décision, pas un détail d'écran (chaque état a une condition testable).
 
-**Gestion d'un ticket** — ce que *toi* tu as à faire, dans cet ordre fixe
-([010](../decisions/010-deux-etats-par-ticket.md), catégories ordonnées de Linear [5]) :
+**Une mission** (`missionState`, `missionHeader.tsx`) — le mot de sa tête, de sa ligne, de son onglet :
 
-| État | Ton | Condition |
+| Mot | Ton | Condition |
 |---|---|---|
-| À faire | neutre | pas de session de travail |
-| En cours | actif | un agent travaille sur lui |
-| T'attend | attention | une question attend, ou ton test, ou ton oui |
-| À vérifier | succès | son travail est fini, sa démo passée |
+| T'attend | attention | une question ouverte, ou un ticket qui attend ton test ou ton oui |
+| Au travail | actif | un agent tourne, ou le cerveau réfléchit |
+| En discussion | neutre | rien ne tourne : le cerveau attend que tu lui parles |
+| En pause | neutre | mise en pause |
+| Terminée | neutre | tous ses tickets livrés |
 
-**Session, étape ou agent** — calqué sur les six états de session de Linear [7] : En attente
-(neutre), Actif (actif), T'attend (attention), Erreur (danger), Fini (succès), Arrêté (neutre).
-**Seul « Actif » s'anime**, et à un seul endroit par écran : là où le travail se fait ; ailleurs il
-reste immobile (`StillMotion`). Rien ne bouge sous `prefers-reduced-motion`.
+**Un ticket** — ce que *toi* tu as à faire, dans cet ordre fixe ([010](../decisions/010-deux-etats-par-ticket.md)) :
+À faire (neutre, pas de session), En cours (actif, un agent travaille), T'attend (attention : une question, ton
+test, ton oui), À vérifier (succès : son travail est fini, sa démo passée) ; Livré ferme la liste.
+
+**Une session, une étape, un agent** — les six états de session de Linear : En attente (neutre), Actif (actif),
+T'attend (attention), Erreur (danger), Fini (succès), Arrêté (neutre). **Seul « Actif » bouge**, et à un seul
+endroit par écran : là où le travail se fait (la ligne vivante, le point du journal) ; ailleurs il reste immobile
+(`StillMotion`). Rien sous `prefers-reduced-motion`.
 
 ## Typographie de la machine
 
-**Mono pour tout ce qui vient de la machine** (Cascadia Mono) : identifiant, branche, chemin, hash,
-commande, durée, compteur, progression [31]. Chiffres tabulaires partout où l'on compare des
-nombres [32]. Les jetons de taille de `index.css` restent (`text-micro` 11, `text-note` 12,
-`text-ui` 13, `text-lecture` 14, `text-page` 15) : `cn` les connaît (`lib/cn.ts`).
+**Mono pour tout ce qui vient de la machine** (Geist Mono) : identifiant, branche, chemin, hash, commande, durée,
+compteur, part, verbe d'un outil, titre d'un groupe. Chiffres tabulaires partout où l'on compare des nombres
+(`.font-mono`, `kbd`, `time`). Les jetons de taille de `index.css` : `text-micro` 11, `text-note` 12, `text-ui` 13,
+`text-lecture` 14, `text-page` 15, `text-titre` 20 ; `cn` les connaît (`lib/cn.ts`). Pas d'« antialiased » : sur
+macOS il amincit le texte clair sur sombre.
 
 ## Formats
 
-`src/shared/format.ts`, testés. Composants : `Ident`, `RelativeTime` (`components/design/misc.tsx`).
+`src/shared/format.ts`, testés. Composants : `Ident`, `RelativeTime`, `Facts` (`components/design/misc.tsx`).
 
 | Donnée | Format | Source |
 |---|---|---|
-| Identifiant de ticket | `BAS-12` : préfixe de 3 lettres tiré du nom du projet + numéro séquentiel par projet, en mono | Linear ENG-123 [4] |
-| Temps relatif | `à l'instant`, `4 min`, `2 h`, `3 j`, date absolue au-delà de 30 j ; date complète en info-bulle | Primer RelativeTime [25] |
-| Durée | `53 s`, `2 min 13 s`, `1 h 04` | GitHub Actions [9] |
-| Jetons | `812`, `42 k`, `1,2 M` | Zed, Copilot [22][17] |
-| Diff | `+81 −3` (vrai signe moins) | GitHub, Zed [22] |
+| Identifiant de ticket | `BAS-12` : préfixe de 3 lettres tiré du nom du projet + numéro séquentiel par projet, en mono | Linear ENG-123 |
+| Temps relatif | `à l'instant`, `4 min`, `2 h`, `3 j`, date absolue au-delà de 30 j ; date complète en info-bulle | Primer RelativeTime |
+| Durée | `53 s`, `2 min 13 s`, `1 h 04` | GitHub Actions |
+| Jetons | `812`, `42 k`, `1,2 M` | Zed, Copilot |
+| Diff | `+81 −3` (vrai signe moins), vert et rouge | GitHub, Zed |
+| Place d'un dossier | `8,2 Go`, `340 Mo` | la corbeille |
+| Git | `3 modifiés · 2 à pousser · 18 à tirer` : trois choses différentes | `gitMoves` |
+| Faits | `branche · …/worktree · 3/4 tickets livrés · +81 −3`, un point médian entre chaque | `Facts` |
 
-Le numéro d'un ticket est posé à sa création et ne change jamais ; le préfixe se dérive du nom du
-projet à l'affichage. Pas de prose quand un chiffre suffit : « 3 t'attendent », pas « 3 tickets
-ont besoin de ton attention » [12][28].
-
-**Jetons** : ce qu'une conversation a consommé, sous-agents compris — entrée neuve, mise en cache et
-sortie, chaque message compté une fois (`main/transcript.ts`). Les relectures du cache restent à
-part : chaque tour relit tout le contexte, et les compter ferait d'une heure de travail des millions
-qui ne disent rien.
+Le numéro d'un ticket est posé à sa création et ne change jamais ; le préfixe se dérive du nom du projet à
+l'affichage. Pas de prose quand un chiffre suffit : « 3 t'attendent », pas « 3 tickets ont besoin de ton
+attention ». **Jetons** : ce qu'une conversation a consommé, sous-agents compris — entrée neuve, mise en cache et
+sortie, chaque message compté une fois (`main/transcript.ts`) ; les relectures du cache restent à part. **La part
+du forfait** : ce qui reste de la semaine, en pour cent ; plus de dollars.
 
 ## Ce qu'on lit dans une fenêtre
 
-Ces règles valent dans toute fenêtre du bureau, sur le blanc du contenu (règle 5 du bureau).
+**Lire un message** — une mesure de 70 ch, 14 px, une ligne de 1,65 et de l'air entre les paragraphes, en encre de
+lecture (0,87 : ni le blanc de l'interface, qui fatigue, ni un gris qui s'efface). Jarvis écrit pour être survolé :
+l'essentiel d'abord, des listes, des titres quand c'est long.
 
-**Lire un message** — une mesure d'environ 72 caractères, une ligne de 1,65 et de l'air entre les
-paragraphes : une longue réponse se lit en paragraphes, pas en pavé. Et Jarvis écrit pour être
-survolé (son rôle) : l'essentiel d'abord, des listes, des titres quand c'est long.
+**Code dans une phrase** — `calc.js`, `divide` : une pastille mono, un fond doux (l'encre à 8 %), sans bordure —
+vingt dans un paragraphe ne font pas un damier (`.prose code`).
 
-**Code dans une phrase** — `calc.js`, `divide` : une pastille mono, un fond doux (l'encre à 8 %),
-sans bordure — vingt dans un paragraphe ne font pas un damier. Une règle pour la conversation et les
-documents (`.prose code`).
+**Bloc de code** — `CodeBlock` (`components/design/code.tsx`), dans tout le Markdown que Jarvis affiche : coloré par
+Shiki (grammaires de VS Code, couleurs sombres), dans notre cadre, mono 12 px ; une ligne trop longue défile dans
+le bloc, jamais la fenêtre. **Un document** (ticket, plan, note : `.doc`) prend la typographie dense de GitHub :
+des titres à 18 / 15 / 14 px semi-gras, un corps à 14 px.
 
-**Bloc de code** — `CodeBlock` (`components/design/code.tsx`), dans tout le Markdown que Jarvis
-affiche : coloré par Shiki (grammaires de VS Code), dans notre cadre, mono 12 px ; une ligne trop
-longue défile dans le bloc, jamais la fenêtre. Sans langage nommé, le bloc reste en mono sans
-couleur.
+**Diff** — les fichiers modifiés d'une mission ou d'une mise en place, sur le modèle de « Files changed » d'une PR :
+une ligne mono par fichier avec son `+n −m`, son diff unifié à la demande. Au-delà de 1 500 lignes, un diff se
+coupe et le dit. Lu par `git` depuis l'ancêtre commun avec la base distante — le même point qu'une PR.
 
-**Diff** — les fichiers modifiés d'une mission ou de la mise en place, sur le modèle de « Files
-changed » d'une PR GitHub [11][22] : l'arbre des fichiers changés, chaque fichier avec son
-`+N −M` et sa lettre de statut (A, M, D, U), son diff unifié lu à la demande (numéros ancien et
-nouveau, signe, ligne en mono). Au-delà de 1 500 lignes, un diff se coupe et le dit. Le processus
-principal le lit par `git`, depuis l'ancêtre commun avec la base distante — le même point qu'une PR.
+**Question** — la carte (« La question », plus haut) ; une question riche garde son écran (`AskView.tsx`) : la
+question, puis les choix l'un sous l'autre, le recommandé en tête avec « recommandé » en mots, sa raison et son
+coût à part, le contexte replié au-delà de son premier paragraphe.
 
-**Question** — `AskView.tsx`, la même partout où Jarvis demande (l'invitation de la conversation,
-`QuestionCard.tsx`). **Ce qu'on décide d'abord** : la question, puis les choix l'un sous l'autre —
-le recommandé en tête avec « recommandé » en mots, sa raison, et **son coût à part** : c'est ce qui
-tranche. Puis le contexte, replié au-delà de son premier paragraphe. « Répondre autrement » ouvre
-un champ libre.
+**Démo** — une démo bloquée ou ratée ouvre sur son résumé : « Pourquoi », puis « À faire de ton côté », un geste
+par ligne ; dessous le scénario, une étape par ligne, qui s'ouvre sur « Geste », « Attendu », « Vu » et sa capture.
 
-**Plan** — `PlanView.tsx`, lu par `shared/planTasks.ts` : un chemin de tâches, chacune son numéro
-sur un fil, et sa carte — ce qui marche, « Tu verras » (ce qu'une personne verra marcher), ses cases
-de comportement (cochées une fois faites), « Pour l'implémenteur » replié. La tâche au travail est
-cerclée de bleu ; une tâche finie se replie. « Texte » montre le plan tel qu'écrit.
+**Mémoire** — une entrée de la colonne d'un projet : ce que ses sessions ont retenu (une mémoire par projet, dans
+son dépôt) ; « Modifier » ouvre son fichier, « Supprimer » demande une seconde fois. Quand une session retient
+quelque chose, un toast « Mémorisé » ouvre la fenêtre du projet sur Mémoire ; l'index (`MEMORY.md`) ne se montre
+jamais. **Éditeur par défaut** — Réglages › Machine › Éditeurs (`lib/editors.ts`) : partout où l'on ouvre un
+fichier, l'éditeur par défaut est l'action directe, « Ouvrir dans un autre éditeur… » le sous-niveau.
 
-**Démo** — `Demo.tsx` ([015](../decisions/015-la-fin-dun-ticket.md)) : une section par tentative,
-la plus récente d'abord. Une démo bloquée ou ratée ouvre sur son résumé, écrit une fois par la
-session : « Pourquoi », puis « À faire de ton côté », un geste par ligne. Dessous, le scénario
-façon GitHub Actions : une étape par ligne (état en rappel, numéro, geste, durée), qui s'ouvre sur
-« Geste », « Attendu », « Vu » et sa capture.
-
-**Mémoire** — un onglet de la page d'un projet : ce que ses sessions ont retenu en travaillant (une
-mémoire par projet, dans son dépôt). La remarque en titre, son type en rappel ; « Modifier » ouvre
-son fichier, « Supprimer » demande une seconde fois. Quand une session retient quelque chose, une
-bulle « Mémorisé · projet » monte au-dessus de la zone de notification ; l'index (`MEMORY.md`) ne se
-montre jamais.
-
-**Capture proposée** — une capture d'écran que tu viens de prendre, ou une image copiée, se pose
-au-dessus de la zone de saisie : sa miniature, « Ajouter » qui la joint au message, une croix ; sans
-geste, elle part après une minute.
-
-**Éditeur par défaut** — réglé dans Réglages › Éditeurs (sans choix : le premier trouvé), lu par
-`lib/editors.ts`. Partout où l'on ouvre un fichier, l'éditeur par défaut est l'action directe,
-« Ouvrir dans un autre éditeur… » le sous-niveau ; l'ouverture à une ligne passe par le binaire de
-chaque éditeur (`shared/editors.ts`), sinon le fichier s'ouvre seul.
-
-**Une liste vide** dit ce qui viendra, en une ligne grise (`EmptyRow`), jamais un paragraphe :
+**Une liste vide** dit ce qui viendra, en une ligne grise (`EmptyRow`), jamais un paragraphe ni une icône :
 « Aucune mission ici pour l'instant : dis à Jarvis ce que tu veux faire. »
+
+**Les icônes** — IBM Carbon, 16 px (`components/design/icons.tsx`), seulement là où l'icône porte un sens : le
+genre d'un outil dans un menu, l'écran d'une fenêtre dans la barre, joindre et le Wizz dans la zone de saisie. Un
+verbe écrit vaut mieux qu'une icône ; pas d'emoji ; aucune icône dans une liste, une section ou un état.
 
 ## Rédaction
 
-Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, des points de suspension
-pour ce qui ouvre une suite (« Choisir une image… ») [28][32]. **Jarvis parle à la première
-personne** : « Je réfléchis… », « Je n'ai pas pu lire tes projets », jamais « Jarvis est en train
-de… » ; il tutoie.
+Casse de phrase, un verbe en tête des boutons, pas de point d'exclamation, des points de suspension pour ce qui
+ouvre une suite (« Parcourir… »). Un seul bouton plein par écran ; les autres au filet (outline) ou nus (ghost).
+**Jarvis parle à la première personne** : « Je lis le dossier », « Je n'ai pas pu lire tes projets », jamais
+« Jarvis est en train de… » ; il tutoie. Un appel d'outil fini se dit au passé composé en une phrase (« A lu 4
+fichiers »), en cours au présent (« Lit ») ; la ligne vivante à la première personne (« Je lance pnpm test »). Un
+état vide ou inconnu se dit en mots (« Aucun quota connu pour l'instant… »), jamais par un tiret ni une case vide.
 
 ## Raccourcis
 
-Un raccourci s'affiche à côté de l'action qu'il déclenche — entrée de menu, recherche — pour qu'on
-l'apprenne en le voyant [14][34] (`Shortcut`, `components/design/misc.tsx`), et la liste entière vit
-dans le menu « Jarvis », sous « Raccourcis ». Jamais quand on écrit dans un champ. Une fenêtre que le
-clavier amène devant (`` ⌘` ``, Ctrl+Tab) montre un filet de 1 px (`--bureau-filet-focus`) pendant
-600 ms, le temps que l'œil la trouve ; jamais au clic. L'ancrage par glisser : à 24 px d'un bord, un
-aperçu (1 px `--etat-actif`, fond léger, 120 ms) montre la moitié, le tout ou le quart qu'elle prendra.
+Un raccourci s'affiche à côté de l'action qu'il déclenche — entrée de menu, info-bulle d'un contrôle — pour qu'on
+l'apprenne en le voyant (`Shortcut`, `components/design/misc.tsx` ; `Key` dans les menus, en mono pâle), et la liste
+entière vit dans le menu « Jarvis », sous « Raccourcis ». Jamais quand on écrit dans un champ.
 
 | Touches | Action |
 |---|---|
 | `⌘K` | la recherche : projets, missions, applications, commandes |
-| `⌘↑` / `⌘↓` | agrandir ou restaurer la fenêtre devant / la réduire |
+| `⌘↑` | agrandir ou restaurer la fenêtre devant |
 | `⌘←` `⌘→` | l'ancrer à la moitié gauche ou droite |
-| `⌘M` | réduire la fenêtre devant |
-| `⌘W` | fermer la fenêtre devant |
+| `⌘M` / `⌘↓` | la réduire |
+| `⌘W` | la fermer |
 | `` ⌘` `` / `` ⇧⌘` `` | la fenêtre suivante / la précédente, tour à tour (celle devant passe derrière) |
-| `Ctrl+Tab` | le panneau des fenêtres (maintenu : Tab avance, lâcher Ctrl ramène) |
+| `⌃Tab` | le panneau des fenêtres (maintenu : Tab avance, lâcher ⌃ ramène) |
 | `⌃1`…`⌃4`, `⌃←` `⌃→` | passer d'un bureau à l'autre |
 | `F3` | la vue d'ensemble de toutes les fenêtres |
 | `⌘D` | afficher le bureau, puis ramener les fenêtres |
 | `⌘⇧Échap` | le gestionnaire des tâches |
-| `⌘[` `⌘]` | précédent et suivant dans l'Explorateur d'une mission |
-| `Échap` | fermer ce qui est ouvert par-dessus (menu, vue d'ensemble, boîte) |
+| `⌘[` `⌘]` | précédent et suivant dans l'explorateur d'une mission |
+| `↑↓ ↩ 1–9 Esc Espace` | dans une carte de question : déplacer, prendre, choisir, passer, cocher |
+| `↩` / `⌘↩` | dans l'installeur : « Suivant », hors d'un champ / partout |
+| `Échap` | fermer ce qui est ouvert par-dessus (menu, vue d'ensemble, boîte, installeur) |
+
+## Ce qui est parti
+
+Le costume XP et Messenger, le 25 octobre, et pourquoi : les contacts Messenger et leurs statuts (« Disponible »,
+le cadre coloré de l'avatar : un état dit deux fois, une métaphore que les collègues n'ont pas) ; la scène d'une
+discussion et d'une mission (image, message perso) ; les bulles jaunes de XP (le toast dit la même chose en moins
+de place) ; le volet « Missions en cours » (le menu de la barre et les onglets le disent) ; le wizz qui secoue une
+fenêtre (le Wizz reste un bouton de la zone de saisie qui demande au cerveau où il en est) ; les pense-bêtes, le
+fond d'écran et les cases vivantes (la scène est l'aurore) ; le kanban à quatre colonnes (quatre listes planes) ;
+les cartes de message, les boutons gel, les barres de progression XP, le camembert, les icônes Fugue (Carbon, et
+rarement), Selawik et Cascadia (Geist et Geist Mono), le dessin SVG des livraisons, les dollars (la part du
+forfait). La peau XP tout entière reste un easter egg (`atelier:os` = `xp`), jouable, plus rustique.
+
+## Histoire
+
+Jarvis a d'abord été des **cellules** : une grille de cases vivantes, angulaire, rayon 0, jusqu'au 23 octobre
+(`.scratch/da-cellules/`). Le 23, un **bureau façon Windows XP et Messenger** (`references-xp.md`,
+`recherche-hierarchie-mission.md`, `maquettes/`) : un projet par icône, les missions en contacts, les bulles, le
+lecteur, la corbeille ; une peau moderne « Jarvis » dans les réglages le 24. Le 25, **une journée** : une direction
+Windows 10 sombre et « finesse », puis « un seul système » façon Vercel AI, puis la décision 028 (la file, la carte,
+les tuiles) et sa première tranche — tout reverté le soir (« absolument pas satisfait », « mélange foireux », « la
+directive n'était pas la bonne »). Le soir même, un cadrage en entretien, une veille en 29 vraies captures, trois
+directions, et Theo a choisi **« Toile grise, un accent »** : six tranches sur `feat/toile-grise`, une par écran, ce
+document réécrit à blanc à la fin. Les décisions renversées et l'historique git gardent le reste.
