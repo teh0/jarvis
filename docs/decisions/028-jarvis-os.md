@@ -1,5 +1,7 @@
 # 028 — Jarvis OS : la file, la carte, les faits
 
+Remplacée le 2026-10-25 au soir par [029 — Toile grise](029-toile-grise.md) ; gardée pour l'histoire.
+
 Date : 2026-10-25. État : adoptée pour la direction ; les tranches se valident une à une.
 Remplace la forme du bureau XP (langage.md, « Le bureau », 2026-10-23) ; garde ses règles de sens (états,
 couleur d'état, mono, rédaction) et son fenêtrage, réduit.
