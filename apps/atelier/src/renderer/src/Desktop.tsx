@@ -429,8 +429,14 @@ export default function Desktop({
             : { word: t('mission.state.discussion'), dot: 'neutral' as const }
     return { title: m?.title || t('bureau.discussion'), sub: p?.name ?? '', p, state }
   }
-  /** A window's card: its title bar, then the project's square (the logo's for Jarvis's own), its name, its state word once. */
-  const cardOf = (w: Win, onPick: () => void, picked = false): React.JSX.Element => {
+  /**
+   * A window's card (the ⌃Tab switcher, the F3 overview; langage.md « Le bureau »): on the panel surface at 8 px of
+   * radius with 12 px of air, the project's square at 28 px (the logo's for Jarvis's own), the window's title at 500 in
+   * the strong ink, its project in grey under it, its state in a word with its dot once — amber only when it waits.
+   * The picked one of the switcher sits on the lifted surface with a 2 px ring; in the overview a card floats on a
+   * shadow and rises a pixel under the pointer.
+   */
+  const cardOf = (w: Win, onPick: () => void, picked = false, floating = false): React.JSX.Element => {
     const { title, sub, p, state } = describe(w)
     return (
       <button
@@ -438,25 +444,24 @@ export default function Desktop({
         type="button"
         onClick={onPick}
         className={cn(
-          'bureau-fenetre flex w-full min-w-0 flex-col overflow-hidden text-left transition-[transform,box-shadow] duration-120 hover:-translate-y-px hover:shadow-[var(--bureau-ombre-fenetre-levee)]',
-          picked && 'outline outline-2 outline-offset-2 outline-[var(--bureau-filet-focus)]',
+          'flex w-full min-w-0 items-center gap-3 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-panneau)] p-3 text-left transition-[transform,box-shadow,background-color,border-color] duration-120',
+          floating && 'bg-[var(--bureau-fenetre)] shadow-[var(--bureau-ombre-flottant)] hover:-translate-y-px hover:border-[var(--bureau-bord-survol)]',
+          picked && 'bg-[image:var(--bureau-liste-choisie)] outline outline-2 outline-offset-2 outline-[var(--bureau-filet-focus)]',
         )}
       >
-        <span className="bureau-titre flex h-7 items-center px-2.5 text-note font-medium">
-          <span className="truncate">{title}</span>
-        </span>
-        <span className="flex items-center gap-2.5 bg-[var(--bureau-fenetre)] px-3 py-2.5">
-          {p ? (
-            <ProjectSquare project={p.path} name={p.name} size={24} />
-          ) : (
-            <span className="bureau-carre grid size-6 place-items-center" data-logo="" aria-hidden>
-              <TitleMark />
-            </span>
-          )}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate text-ui text-[var(--texte-lecture)]">{sub || title}</span>
+        {p ? (
+          <ProjectSquare project={p.path} name={p.name} size={28} />
+        ) : (
+          <span className="bureau-carre grid size-7 place-items-center" data-logo="" aria-hidden>
+            <TitleMark size={14} />
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{title}</span>
+          <span className="flex min-w-0 items-center gap-2 text-note text-[var(--bureau-encre-douce)]">
+            {sub && sub !== title && <span className="truncate">{sub}</span>}
             {state && (
-              <span className={cn('flex items-center gap-1.5 font-mono text-note', state.dot === 'attention' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
+              <span className={cn('flex shrink-0 items-center gap-1.5 font-mono', state.dot === 'attention' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
                 <Dot state={state.dot} />
                 {state.word}
               </span>
@@ -934,19 +939,24 @@ export default function Desktop({
               const here = all.filter((w) => w.desk === n)
               return (
                 <section key={n} className="flex flex-col gap-3">
-                  <h2 className="flex items-center gap-2 text-ui font-medium text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
+                  <h2 className="flex items-center gap-2.5 text-page font-semibold text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
                     {t('bureau.deskName', { n })}
                     {n === desk && <span className="font-mono text-note font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
                   </h2>
                   {here.length === 0 ? (
                     <p className="text-note text-[var(--bureau-sur-fond)]/75">{t('bureau.deskEmpty')}</p>
                   ) : (
-                    <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-4">
+                    <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
                       {here.map((w) =>
-                        cardOf(w, () => {
-                          raise(w.id)
-                          setOverview(false)
-                        }),
+                        cardOf(
+                          w,
+                          () => {
+                            raise(w.id)
+                            setOverview(false)
+                          },
+                          false,
+                          true,
+                        ),
                       )}
                     </div>
                   )}
@@ -957,14 +967,15 @@ export default function Desktop({
         </div>
       )}
 
-      {/* The ⌃Tab switcher: the desktop's windows, the picked one framed in white. */}
+      {/* The ⌃Tab switcher: a centred panel as a menu (8 px of air, the window's surface, the menu's shadow), the
+          desktop's windows as cards of 224 px, the picked one on the lifted surface with its ring. */}
       {switching !== null && (
         <div className="pointer-events-none absolute inset-0 z-[970] grid place-items-center">
-          <div className="flex max-w-[90%] gap-3 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-panneau)] p-3 shadow-[var(--bureau-ombre-menu)]">
+          <div className="flex max-w-[90%] gap-2 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] p-2 shadow-[var(--bureau-ombre-menu)]">
             {[...wins]
               .sort((a, b) => b.z - a.z)
               .map((w, k) => (
-                <div key={w.id} className="w-48">
+                <div key={w.id} className="w-56">
                   {cardOf(w, () => undefined, k === switching)}
                 </div>
               ))}
