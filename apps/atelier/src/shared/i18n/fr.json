@@ -1282,6 +1282,7 @@
     "agentAsksLine": "{{name}} m'a rendu une question",
     "agentReport": "Son compte rendu",
     "thought": "A réfléchi",
+    "thoughtFor": "A réfléchi {{duration}}",
     "asked": "A demandé",
     "worked": "A travaillé {{duration}}",
     "filesChanged_one": "{{count}} fichier changé",

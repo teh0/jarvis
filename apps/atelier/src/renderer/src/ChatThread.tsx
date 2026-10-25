@@ -366,7 +366,7 @@ function Item({ item, ctx, voice = false }: { item: ChatItem; ctx: Ctx; voice?: 
     case 'ai':
       return <Said text={item.text} at={item.at} ctx={ctx} voice={voice} />
     case 'thinking':
-      return <Thinking text={item.text} />
+      return <Thinking text={item.text} seconds={item.seconds} />
     case 'tools':
       return <Burst calls={item.calls} ctx={ctx} />
     case 'agent':
@@ -579,13 +579,14 @@ const MessageActions = memo(function MessageActions({ text, at, end = false }: {
 })
 
 /** What I thought, folded under one grey line; never open by itself. */
-function Thinking({ text }: { text: string }): React.JSX.Element {
+/** « A réfléchi 3 s › »: a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
+function Thinking({ text, seconds }: { text: string; seconds?: number }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-encre-douce)]')}>
         <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t('chatView.thought')}</span>
+        <span className="min-w-0 flex-1 truncate">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-note leading-[18px] whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{text}</CollapsibleContent>

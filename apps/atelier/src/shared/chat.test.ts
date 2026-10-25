@@ -217,3 +217,53 @@ describe('a subagent moved to the background', () => {
     expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(0)
   })
 })
+
+describe('how long a thought took', () => {
+  const at = (s: number): string => new Date(Date.UTC(2026, 9, 25, 10, 0, s)).toISOString()
+  const stamped = (r: Record<string, unknown>, s: number) => ({ ...r, timestamp: at(s) })
+
+  it('counts from the record before it on a reading of the transcript, each thought from what preceded it', () => {
+    const s = chatOf([
+      stamped(you('Lis le README'), 0),
+      stamped(ai([{ type: 'thinking', thinking: 'Je regarde.' }]), 12),
+      stamped(ai([{ type: 'text', text: 'Voilà.' }]), 15),
+      stamped(ai([{ type: 'thinking', thinking: 'Encore.' }]), 20),
+      stamped(ai([{ type: 'tool_use', id: 'a', name: 'Read', input: {} }]), 21),
+    ])
+    expect(s.items.filter((i) => i.kind === 'thinking').map((i) => i.kind === 'thinking' && i.seconds)).toEqual([12, 5])
+  })
+
+  it('skips a redacted thought and keeps the start for its summary; says nothing under a second, or without times', () => {
+    const s = chatOf([
+      stamped(you('Lis le README'), 0),
+      stamped(ai([{ type: 'thinking', thinking: '', signature: 'x' }]), 9),
+      stamped(ai([{ type: 'thinking', thinking: 'Résumé.' }]), 9),
+      stamped(ai([{ type: 'tool_use', id: 'a', name: 'Read', input: {} }]), 9),
+      stamped(result('a', 'ok'), 10),
+      stamped(ai([{ type: 'thinking', thinking: 'Vite.' }]), 10),
+      you('Et ça ?'),
+      ai([{ type: 'thinking', thinking: 'Sans heure.' }]),
+    ])
+    const thoughts = s.items.filter((i): i is Extract<ChatItem, { kind: 'thinking' }> => i.kind === 'thinking')
+    expect(thoughts.map((i) => i.text)).toEqual(['Résumé.', 'Vite.', 'Sans heure.'])
+    expect(thoughts.map((i) => i.seconds)).toEqual([9, undefined, undefined])
+  })
+
+  it('takes the start the stream gives, live', () => {
+    const s = newChat()
+    reduceChat(s, stamped(you('Lis le README'), 0))
+    reduceChat(s, { type: 'stream_event', timestamp: at(2), event: { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } } })
+    reduceChat(s, stamped(ai([{ type: 'thinking', thinking: 'Je regarde.' }]), 9))
+    expect(s.items.at(-1)).toMatchObject({ kind: 'thinking', seconds: 7 })
+  })
+
+  it("leaves a subagent's thoughts uncounted: its lines interleave with the conversation's", () => {
+    const s = chatOf([
+      stamped(you('Vas-y'), 0),
+      stamped(ai([{ type: 'tool_use', id: 'ag', name: 'Agent', input: { description: 'Relecture' } }]), 1),
+      stamped(ai([{ type: 'thinking', thinking: 'Dans l’agent.' }], 'ag'), 30),
+    ])
+    const agent = s.agents.get('ag')!
+    expect(agent.items[0]).toEqual({ kind: 'thinking', id: expect.any(String), text: 'Dans l’agent.' })
+  })
+})

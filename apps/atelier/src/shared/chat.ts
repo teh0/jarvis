@@ -35,7 +35,8 @@ export type ChatItem =
   /** `images`: what you sent, as data URLs, shown in your message; `at`: when it was said (ISO) */
   | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean; at?: string }
   | { kind: 'ai'; id: string; text: string; at?: string }
-  | { kind: 'thinking'; id: string; text: string }
+  /** `seconds`: how long it took, when the records say it (`thinkingSince`); none when they don't */
+  | { kind: 'thinking'; id: string; text: string; seconds?: number }
   /** tool calls in a row, between two things said */
   | { kind: 'tools'; id: string; calls: ToolCall[] }
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
@@ -66,6 +67,12 @@ export type ChatState = {
   taskCard: Extract<ChatItem, { kind: 'todos' }> | null
   /** the last item id given (`nextId`) */
   seq: number
+  /**
+   * When the thinking under way began, in ms since the epoch (0: unknown). Claude Code writes a block when it ends, so a
+   * thought lasts from the record before it — your words, a tool's answer, my own words — to its own record; live, the
+   * stream says exactly when it began (`content_block_start`). Main conversation only: a subagent's lines interleave.
+   */
+  thinkingSince: number
 }
 
 export const newChat = (): ChatState => ({
@@ -78,6 +85,7 @@ export const newChat = (): ChatState => ({
   tasks: [],
   taskCard: null,
   seq: 0,
+  thinkingSince: 0,
 })
 
 /** A subagent's report, without the frame Claude Code puts around it. */
@@ -250,6 +258,9 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
   if (r.isSidechain === true || r.isMeta === true || r.isCompactSummary === true || r.isSynthetic === true) return s
 
   const at = typeof r.timestamp === 'string' && r.timestamp ? { at: r.timestamp } : {}
+  const ts = at.at ? Date.parse(at.at) : NaN
+  // Whatever isn't a thought ends the thinking that may follow: it begins now.
+  if (Number.isFinite(ts) && !r.parent_tool_use_id && r.type !== 'assistant' && r.type !== 'stream_event') s.thinkingSince = ts
   switch (r.type) {
     case 'jarvis': {
       if (r.event === 'busy') s.busy = true
@@ -266,6 +277,8 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       if (r.parent_tool_use_id) return s
       const e = (r.event as Json) ?? {}
       if (e.type === 'message_start') s.streaming = ''
+      // The stream says when a thought begins: more exact than the record before it.
+      if (e.type === 'content_block_start' && (e.content_block as Json | undefined)?.type === 'thinking' && Number.isFinite(ts)) s.thinkingSince = ts
       const d = e.delta as Json | undefined
       if (e.type === 'content_block_delta' && d?.type === 'text_delta') s.streaming += String(d.text ?? '')
       return s
@@ -274,14 +287,19 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       const into = target(s, r.parent_tool_use_id)
       const content = ((r.message as Json)?.content ?? []) as Json[]
       if (!Array.isArray(content)) return s
+      const main = into === s.items && !r.parent_tool_use_id
+      let thoughtOnly = content.length > 0
       for (const b of content) {
+        if (b.type !== 'thinking') thoughtOnly = false
         if (b.type === 'text' && String(b.text ?? '').trim()) {
           into.push({ kind: 'ai', id: nextId(s), text: String(b.text), ...at })
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
-          into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking) })
+          into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
         else if (b.type === 'tool_use') addCall(s, into, b)
       }
+      // A record that is only thoughts (a redacted one, then its summary) keeps the thinking's start.
+      if (main && !thoughtOnly && Number.isFinite(ts)) s.thinkingSince = ts
       return s
     }
     case 'user': {
@@ -366,6 +384,13 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     default:
       return s
   }
+}
+
+/** How long a thought took, in whole seconds, when both ends are known and a second at least passed. */
+function thoughtFor(since: number, until: number): { seconds?: number } {
+  if (!since || !Number.isFinite(until) || until < since) return {}
+  const seconds = Math.round((until - since) / 1000)
+  return seconds >= 1 ? { seconds } : {}
 }
 
 /** A whole conversation from its records. */

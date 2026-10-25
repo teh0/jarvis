@@ -19,7 +19,8 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
   const uuid = (): string => `apercu-${++n}`
   const user = (text: string, time: string): Record<string, unknown> => ({ type: 'user', uuid: uuid(), timestamp: time, message: { role: 'user', content: text } })
   const said = (text: string, time: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'text', text }] } })
-  const thought = (text: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'thinking', thinking: text }] } })
+  // Stamped like the transcript: the thought lasts from the record before it to its own time (shared/chat.ts).
+  const thought = (text: string, time?: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), ...(time ? { timestamp: time } : {}), message: { role: 'assistant', content: [{ type: 'thinking', thinking: text }] } })
   const call = (id: string, name: string, input: Record<string, unknown>): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } })
   const result = (id: string, content: string, failed = false): Record<string, unknown> => ({ type: 'user', uuid: uuid(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content, is_error: failed }] } })
   const file = (p: string): string => `${cwd}/${p}`
@@ -30,7 +31,7 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
 +const RED_UNDER = 5`
   const first: Record<string, unknown>[] = [
     user(t('system.sample.you'), at(14, 2)),
-    thought(t('system.sample.thinking')),
+    thought(t('system.sample.thinking'), at(14, 2, 6)),
     call('r1', 'Read', { file_path: file('apps/atelier/src/renderer/src/Desktop.tsx') }),
     call('r2', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/window.tsx') }),
     call('g1', 'Grep', { pattern: 'plan()' }),
