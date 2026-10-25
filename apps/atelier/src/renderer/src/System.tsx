@@ -61,9 +61,9 @@ export default function System(): React.JSX.Element {
                   <TitleBar title={t(`system.bureauWindow.${k}`)}>
                     {/* `data-hover` on the group: the glyphs, as under the pointer. */}
                     <span className="bureau-feux contents" data-hover={k === 'hover' ? '' : undefined}>
-                      <WindowButton role="close" label={t('bureau.close')} />
                       <WindowButton role="minimise" label={t('bureau.minimise')} />
                       <WindowButton role="maximise" label={t('bureau.maximise')} />
+                      <WindowButton role="close" label={t('bureau.close')} />
                     </span>
                   </TitleBar>
                   <div className="h-16 bg-[var(--bureau-fenetre)]" />
@@ -126,9 +126,9 @@ export default function System(): React.JSX.Element {
         <SettingsSection title={t('system.window')}>
           <div className="bureau-fenetre flex w-[420px] flex-col overflow-hidden">
             <TitleBar title={t('system.windowTitle')}>
-              <WindowButton role="close" label={t('bureau.close')} />
               <WindowButton role="minimise" label={t('bureau.minimise')} />
               <WindowButton role="maximise" label={t('bureau.maximise')} />
+              <WindowButton role="close" label={t('bureau.close')} />
             </TitleBar>
             <div className="bureau-outils flex h-8 items-center gap-0.5 px-1.5">
               <button type="button" aria-pressed className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]">
@@ -198,9 +198,9 @@ export default function System(): React.JSX.Element {
           <div className="flex flex-wrap items-start gap-6">
             <div className="bureau-fenetre flex h-[640px] w-[760px] flex-col overflow-hidden">
               <TitleBar title={`${t('bureau.discussion')} · Basta`}>
-                <WindowButton role="close" label={t('bureau.close')} />
                 <WindowButton role="minimise" label={t('bureau.minimise')} />
                 <WindowButton role="maximise" label={t('bureau.maximise')} />
+                <WindowButton role="close" label={t('bureau.close')} />
               </TitleBar>
               <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
                 <ConversationPreview
@@ -220,9 +220,9 @@ export default function System(): React.JSX.Element {
             </div>
             <div className="bureau-fenetre flex h-[400px] w-[760px] flex-col overflow-hidden">
               <TitleBar title={`${t('bureau.discussion')} · Basta`}>
-                <WindowButton role="close" label={t('bureau.close')} />
                 <WindowButton role="minimise" label={t('bureau.minimise')} />
                 <WindowButton role="maximise" label={t('bureau.maximise')} />
+                <WindowButton role="close" label={t('bureau.close')} />
               </TitleBar>
               <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
                 <ConversationPreview s={sample.asking} ask={sample.ask} cwd={sample.cwd} onReply={() => undefined} />
@@ -238,9 +238,9 @@ export default function System(): React.JSX.Element {
           <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.missionLead')}</p>
           <div className="bureau-fenetre flex w-[760px] flex-col overflow-hidden">
             <TitleBar title={`${mission.mission.title} - Basta`}>
-              <WindowButton role="close" label={t('bureau.close')} />
               <WindowButton role="minimise" label={t('bureau.minimise')} />
               <WindowButton role="maximise" label={t('bureau.maximise')} />
+              <WindowButton role="close" label={t('bureau.close')} />
             </TitleBar>
             <div className="flex flex-col bg-[var(--bureau-fenetre)]">
               <MissionHeader mission={mission.mission} asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} />

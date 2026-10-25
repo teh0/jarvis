@@ -8,30 +8,31 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 export type { WindowPlace } from './windows'
 
 /**
- * A title bar, the same for a window and a dialog (langage.md, « Jarvis OS »): 32 px, its lights on the LEFT as the
- * Mac puts them, 18 px from the edge (`children`: close, minimise, maximise, each a `WindowButton`; the group is
- * `.bureau-feux`, so the glyphs show on all three under the pointer), then its title, grey, white on the focused
- * window; an optional mark before the title. Props go to the bar itself, so a context menu can take it as its trigger.
+ * A title bar, the same for a window and a dialog: 32 px, an optional mark, the title (grey, white on the focused
+ * window), and the three controls at the RIGHT as a group (`children`: minimise, maximise, close, each a
+ * `WindowButton`; the group is `.bureau-feux`). Jarvis's windows live inside a Mac window that already has its own
+ * three lights at the top left; a second set of lights right under them read tone on tone (Theo, 2026-10-25), so the
+ * Jarvis skin draws its controls as thin glyphs at the other end of the bar — the XP skin keeps its lights at the left
+ * (bureau.css, `order`). Props go to the bar itself, so a context menu can take it as its trigger.
  */
 export function TitleBar({ icon, title, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 pr-3 pl-4.5 select-none', className)} {...props}>
-      <span className="bureau-feux flex items-center gap-2">{children}</span>
+    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 pr-1.5 pl-4 select-none', className)} {...props}>
       {icon}
       <span className="min-w-0 flex-1 truncate text-ui font-medium">{title}</span>
+      <span className="bureau-feux flex items-center gap-0.5">{children}</span>
     </div>
   )
 }
 
 /**
- * One of a window's three lights (Theo, 2026-10-25: « reprendre les codes de Mac »): a 12 px dot, the one round thing
- * in the chrome, in our state colours softened toward the surface — red closes, amber reduces, green enlarges —, grey
- * on the window without the focus; a thin glyph in dark ink shows on the three while the pointer is on the group
- * (bureau.css, `.bureau-feu`). Its meaning is in its label and its tooltip too.
+ * One of a window's three controls: in the Jarvis skin a 24 px quiet button with a thin 12 px glyph (−, +, ×) in soft
+ * ink, lighter under the pointer, the close one on a faint red fond under the pointer, paler on the window without the
+ * focus; in the XP skin a 12 px coloured light (bureau.css, `.bureau-feu`). Its meaning is in its label and tooltip too.
  */
 export function WindowButton({ role, label, className, ...props }: { role: 'close' | 'minimise' | 'maximise'; label: string } & Omit<React.ComponentProps<'button'>, 'role'>): React.JSX.Element {
   return (
-    <button type="button" className={cn('bureau-feu grid size-3 shrink-0 place-items-center rounded-full', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props}>
+    <button type="button" className={cn('bureau-feu grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)]', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props}>
       <svg viewBox="0 0 12 12" className="size-3" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
         {role === 'close' && <path d="M3.8 3.8 8.2 8.2M8.2 3.8 3.8 8.2" />}
         {role === 'minimise' && <path d="M3.2 6h5.6" />}
@@ -139,9 +140,9 @@ export function DesktopWindow({
         <ContextMenu>
         <ContextMenuTrigger asChild>
         <TitleBar title={title} onDoubleClick={onToggleMax}>
-            <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
             <WindowButton role="minimise" label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`} onClick={onMinimise} />
             <WindowButton role="maximise" label={snapped ? t('bureau.restore') : t('bureau.maximise')} title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`} onClick={onToggleMax} />
+            <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
         </TitleBar>
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}

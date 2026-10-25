@@ -631,6 +631,8 @@
    the Mac's convention; each in its state's colour on the focused window, all grey on the other; the glyphs show on
    the three together while the pointer is on the group (`.bureau-feux`), in dark ink. The one round thing in the
    chrome. `.bureau-ctl` is the small square × of a list's line (SetupWizard.tsx). */
+html:not([data-os='jarvis']) .bureau-feux { order: -1; gap: 8px; margin-right: 4px; }   /* XP keeps its lights at the left */
+html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-radius: 999px; }
 .bureau-feu { color: transparent; background: var(--bureau-feu-inactif); box-shadow: inset 0 0 0 1px var(--bureau-feu-bord); transition: color 120ms ease, background-color 120ms ease; }
 .bureau-feu[data-ctl='close'] { background: var(--bureau-feu-fermer); }
 .bureau-feu[data-ctl='minimise'] { background: var(--bureau-feu-reduire); }

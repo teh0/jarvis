@@ -450,3 +450,11 @@
 [data-os='jarvis'] .bureau .code-shiki .shiki span,
 [data-os='jarvis'] .bureau-tokens .tok,
 [data-os='jarvis'] .bureau-tokens .code-shiki .shiki span { color: var(--shiki-dark); }
+
+/* The window controls as thin glyphs at the right of the title (window.tsx): no coloured lights, which would echo the
+   Mac's own three at the top left of the app (Theo, 2026-10-25 : « ça fait ton sur ton »). Soft ink, lighter under the
+   pointer, the close one on a faint red fond, paler on the window without the focus. */
+[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux:hover .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux[data-hover] .bureau-feu[data-ctl] { background: transparent; box-shadow: none; color: var(--bureau-encre-douce); }
+[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:hover, [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:focus-visible { background: var(--bureau-survol); color: var(--bureau-encre); }
+[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--bureau-danger) 32%, transparent); }
+[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-encre-pale); }
