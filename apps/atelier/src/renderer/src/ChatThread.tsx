@@ -1346,7 +1346,7 @@ function Composer({
         </div>
       )}
       <div
-        className="flex min-w-0 flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] transition-colors duration-120 focus-within:border-[var(--etat-actif)]"
+        className="flex min-w-0 flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()

@@ -115,6 +115,7 @@
   --bureau-filet-pale: #e3edf7;
   --bureau-filet-message: #dbe6f2;       /* between two exchanges */
   --bureau-filet-fort: #9fbbd9;          /* under a tab strip, a plain button */
+  --bureau-filet-focus: var(--bureau-focus);
   --bureau-bord-clair: #a9c6e6;          /* a hovered tool, under a title bar */
   --bureau-bord-survol: #6f9fd4;         /* a hovered button */
   --bureau-bord-xp: #7f9db9;             /* XP's control border: menus, list boxes, choices */

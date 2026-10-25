@@ -115,6 +115,7 @@
   --bureau-filet-pale: rgb(255 255 255 / 0.05);
   --bureau-filet-message: rgb(255 255 255 / 0.07);
   --bureau-filet-fort: rgb(255 255 255 / 0.16);
+  --bureau-filet-focus: rgb(255 255 255 / 0.28);  /* a field that has the focus: the rule brightens, no colour (Theo, 2026-10-25: the blue outline looked like a bug) */
   --bureau-bord-clair: var(--bureau-bord);
   --bureau-bord-survol: rgb(255 255 255 / 0.24);
   --bureau-bord-xp: var(--bureau-bord);
