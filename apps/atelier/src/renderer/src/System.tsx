@@ -19,7 +19,11 @@ import { UsageBreakdown } from './SessionUsage'
 import { ConversationPreview, ConversationHeader } from './ChatThread'
 import { sampleConversation } from '@/components/design/conversationSample'
 import { sampleMission } from '@/components/design/missionSample'
+import { sampleProject } from '@/components/design/projectSample'
+import { ProjectFrame, MissionsPane } from './ProjectWindow'
+import { ProjectIcon } from '@/components/design/projectIcon'
 import { MissionHeader } from '@/components/bureau/missionHeader'
+import type { ProjectEntry } from '@/components/bureau/windows'
 import { TicketList } from './MissionExplorer'
 import { AgentsLive, FileRows, PaneTitle, StepsLine } from './MissionDashboard'
 import { ReleaseList } from './MissionReleases'
@@ -41,6 +45,8 @@ export default function System(): React.JSX.Element {
   const statuts: Statut[] = ['disponible', 'actif', 'attention', 'danger', 'termine']
   const [sample] = useState(sampleConversation)
   const [mission] = useState(sampleMission)
+  const [sampleProj] = useState(sampleProject)
+  const [entry, setEntry] = useState<ProjectEntry>('missions')
   return (
     <div className="flex flex-col">
       <header className="bureau-bandeau flex items-center gap-3 px-4 py-3">
@@ -227,6 +233,37 @@ export default function System(): React.JSX.Element {
               <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
                 <ConversationPreview s={sample.asking} ask={sample.ask} cwd={sample.cwd} onReply={() => undefined} />
               </div>
+            </div>
+          </div>
+        </SettingsSection>
+
+        {/* The project's window (langage.md, « Jarvis OS », slice 3), on a sample read as a real list: its header band
+            — the icon, the name, the facts, « T'attend » once —, its column with one entry chosen, its missions in one
+            list, a row in each of the five states, the done ones folded. */}
+        <SettingsSection title={t('system.project')}>
+          <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.projectLead')}</p>
+          <div className="bureau-fenetre flex h-[470px] w-[760px] flex-col overflow-hidden">
+            <TitleBar title={sampleProj.name}>
+              <WindowButton role="close" label={t('bureau.close')} />
+              <WindowButton role="minimise" label={t('bureau.minimise')} />
+              <WindowButton role="maximise" label={t('bureau.maximise')} />
+            </TitleBar>
+            <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">
+              <ProjectFrame
+                icon={<ProjectIcon project="/Users/theo/Sites/basta" name={sampleProj.name} size={20} />}
+                name={sampleProj.name}
+                facts={[sampleProj.branch, t('projectWindow.count', { count: sampleProj.missions.filter((m) => m.status !== 'done').length }), t('projects.issues', { count: 4 })]}
+                waiting
+                entry={entry}
+                onEntry={setEntry}
+                open={sampleProj.missions.filter((m) => m.status !== 'done').length}
+              >
+                {entry === 'missions' ? (
+                  <MissionsPane missions={sampleProj.missions} projectName={sampleProj.name} onOpen={() => undefined} onStart={() => undefined} />
+                ) : (
+                  <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t(`projectWindow.lead.${entry}`)}</p>
+                )}
+              </ProjectFrame>
             </div>
           </div>
         </SettingsSection>

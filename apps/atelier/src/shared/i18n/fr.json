@@ -898,6 +898,20 @@
       "branch": "feat/jauge-ia",
       "worktree": "…/worktrees/basta/jauge-ia"
     },
+    "project": "Le projet",
+    "projectLead": "La fenêtre d'un projet sur un échantillon : sa tête (l'icône, le nom, les faits, « T'attend » une fois), sa colonne — Missions avec son compte, puis ses outils —, et ses missions en une liste, une par état : celle qui t'attend, une au travail, une en discussion, une en pause, une terminée repliée.",
+    "projectSample": {
+      "branch": "main",
+      "m1": "Onboarding en trois écrans",
+      "m1wait": "Le parcours tient en trois écrans, à toi de le tester.",
+      "m2": "Jauge de l'IA dans la barre",
+      "m2run": "Écrit la jauge et son test",
+      "m3": "Export des courses en PDF",
+      "m3brief": "Theo veut qu'une liste de courses s'exporte en PDF pour l'imprimer ; on en discute, rien n'est lancé.",
+      "m4": "Recettes partagées entre comptes",
+      "m4brief": "Mise en pause le temps de choisir la base : Supabase ou Firebase.",
+      "m5": "Refonte du paiement"
+    },
     "mission": "La mission",
     "missionLead": "Les pièces d'une fenêtre de mission sur un échantillon : sa tête (le titre, l'état en un mot, les faits), ses tickets en listes — un à venir, un en cours, un qui t'attend, un livré —, un extrait du journal des agents, les fichiers changés, les livraisons, le plan.",
     "missionSample": {
