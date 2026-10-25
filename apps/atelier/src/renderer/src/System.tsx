@@ -16,10 +16,12 @@ import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
-import { ConversationPreview, ConversationHeader } from './ChatThread'
+import { ConversationPreview, ConversationHeader, NowLine } from './ChatThread'
 import { sampleConversation } from '@/components/design/conversationSample'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleProject } from '@/components/design/projectSample'
+import { sampleSetup } from '@/components/design/setupSample'
+import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ToolRows } from '@/components/bureau/installer'
 import { ProjectFrame, MissionsPane } from './ProjectWindow'
 import { ProjectIcon } from '@/components/design/projectIcon'
 import { MissionHeader } from '@/components/bureau/missionHeader'
@@ -46,6 +48,7 @@ export default function System(): React.JSX.Element {
   const [sample] = useState(sampleConversation)
   const [mission] = useState(sampleMission)
   const [sampleProj] = useState(sampleProject)
+  const [setup] = useState(sampleSetup)
   const [entry, setEntry] = useState<ProjectEntry>('missions')
   return (
     <div className="flex flex-col">
@@ -288,6 +291,38 @@ export default function System(): React.JSX.Element {
                 )}
               </ProjectFrame>
             </div>
+          </div>
+        </SettingsSection>
+
+        {/* The installer (langage.md, « Jarvis OS », slice 4), on a sample: the title and « étape 3 / 8 » in its band, the
+            steps in the column — two done, the current one lit, the one where a question waits with its amber dot —, the
+            reading page with its facts, what Jarvis understood, its live line and the rows of what it reads, the footer. */}
+        <SettingsSection title={t('system.installer')}>
+          <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.installerLead')}</p>
+          <div className="bureau-fenetre flex h-[600px] w-[880px] flex-col overflow-hidden">
+            <TitleBar title={`${t('bureau.app.setup')} - ${t('system.setupSample.name')}`}>
+              <WindowButton role="minimise" label={t('bureau.minimise')} />
+              <WindowButton role="maximise" label={t('bureau.maximise')} />
+              <WindowButton role="close" label={t('bureau.close')} />
+            </TitleBar>
+            <InstallerFrame
+              title={setup.title}
+              steps={setup.steps}
+              heading={t('assistant.step.reading')}
+              lead={t('assistant.reading.sub', { name: t('system.setupSample.name') })}
+              hint={t('assistant.hint.reading')}
+              buttons={<InstallerButtons onClose={() => undefined} closeLabel={t('common.close')} onBack={() => undefined} onNext={() => undefined} />}
+            >
+              <FactRows rows={setup.facts} />
+              <section className="flex max-w-[70ch] flex-col gap-1">
+                <PageTitle>{t('assistant.step.understood')}</PageTitle>
+                <Prose text={setup.understood} className="text-ui text-[var(--bureau-encre-douce)]" />
+              </section>
+              <section className="flex flex-col gap-1">
+                <NowLine s={setup.reading} since={setup.since} cwd={setup.cwd} className="mx-0 max-w-none px-0 pt-0 pb-0" />
+                <ToolRows items={setup.reading.items} cwd={setup.cwd} />
+              </section>
+            </InstallerFrame>
           </div>
         </SettingsSection>
 
