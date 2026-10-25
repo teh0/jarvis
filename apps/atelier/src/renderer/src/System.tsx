@@ -198,7 +198,7 @@ export default function System(): React.JSX.Element {
         {/* The conversation (langage.md, « Les pièces de la conversation », 2026-10-25), on a sample played through the chat's
             own reducer: a window at work — your block, the prose, a burst folded, the rows, a command failed with its
             terminal, an agent, the run's divider and its files, the live line, the box with its facts —, then the same
-            window when a question waits. */}
+            window when a question waits, a round of two, and the question once answered. */}
         <SettingsSection title={t('system.conversation')}>
           <p className="mb-3 max-w-[70ch] text-note text-[var(--bureau-encre-douce)]">{t('system.conversationLead')}</p>
           <div className="flex flex-wrap items-start gap-6">
@@ -224,7 +224,8 @@ export default function System(): React.JSX.Element {
                 />
               </div>
             </div>
-            <div className="bureau-fenetre flex h-[400px] w-[760px] flex-col overflow-hidden">
+            {/* A question waiting: the card with its rail, three choices, why I ask. */}
+            <div className="bureau-fenetre flex h-[640px] w-[760px] flex-col overflow-hidden">
               <TitleBar title={`${t('bureau.discussion')} · Basta`}>
                 <WindowButton role="minimise" label={t('bureau.minimise')} />
                 <WindowButton role="maximise" label={t('bureau.maximise')} />
@@ -232,6 +233,28 @@ export default function System(): React.JSX.Element {
               </TitleBar>
               <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
                 <ConversationPreview s={sample.asking} ask={sample.ask} cwd={sample.cwd} onReply={() => undefined} />
+              </div>
+            </div>
+            {/* A round of two: the first folded on its answer, the second open with several answers to tick. */}
+            <div className="bureau-fenetre flex h-[560px] w-[760px] flex-col overflow-hidden">
+              <TitleBar title={`${t('bureau.discussion')} · Basta`}>
+                <WindowButton role="minimise" label={t('bureau.minimise')} />
+                <WindowButton role="maximise" label={t('bureau.maximise')} />
+                <WindowButton role="close" label={t('bureau.close')} />
+              </TitleBar>
+              <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
+                <ConversationPreview s={sample.asking} ask={sample.round} answered={{ 0: t('system.sample.optionA') }} cwd={sample.cwd} onReply={() => undefined} />
+              </div>
+            </div>
+            {/* The question answered: its card folded to one grey line, the turn gone on. */}
+            <div className="bureau-fenetre flex h-[400px] w-[760px] flex-col overflow-hidden">
+              <TitleBar title={`${t('bureau.discussion')} · Basta`}>
+                <WindowButton role="minimise" label={t('bureau.minimise')} />
+                <WindowButton role="maximise" label={t('bureau.maximise')} />
+                <WindowButton role="close" label={t('bureau.close')} />
+              </TitleBar>
+              <div className="min-h-0 flex-1 bg-[var(--bureau-fenetre)]">
+                <ConversationPreview s={sample.answered} cwd={sample.cwd} />
               </div>
             </div>
           </div>

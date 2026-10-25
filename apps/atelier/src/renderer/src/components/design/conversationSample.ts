@@ -1,13 +1,16 @@
 import { chatOf, type ChatState } from '../../../../shared/chat'
 import type { Ask } from '../../../../shared/entities'
+import { formatReply } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 
 /**
  * A conversation for the System page, played through the chat's own reducer (shared/chat.ts) from transcript records
  * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
- * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting.
+ * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting
+ * (`ask`, three choices); `round`: two questions in one card, the first already answered; `answered`: the same question
+ * once answered, folded in the stream.
  */
-export function sampleConversation(): { working: ChatState; asking: ChatState; ask: Ask; since: number; cwd: string } {
+export function sampleConversation(): { working: ChatState; asking: ChatState; answered: ChatState; ask: Ask; round: Ask; since: number; cwd: string } {
   const cwd = '/Users/theo/worktrees/basta/jauge-ia'
   const day = new Date()
   const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
@@ -58,22 +61,47 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
     { type: 'jarvis', uuid: uuid(), event: 'busy' },
   ]
   const working = chatOf([...first, ...second])
-  // The same conversation, its last turn done, a question waiting on you.
-  const asking = chatOf([...first, user(t('system.sample.youAgain'), at(14, 9)), call('q1', 'mcp__atelier__ask', { questions: [{ header: '', question: t('system.sample.question') }] })])
-  const ask: Ask = {
-    qid: 'apercu',
+  // The same conversation, its last turn done, a question waiting on you: three choices, the one I'd take marked, why I ask.
+  const question: Ask['questions'][number] = {
+    header: '',
+    question: t('system.sample.question'),
+    lead: t('system.sample.questionLead'),
+    context: t('system.sample.questionContext'),
+    options: [
+      { label: t('system.sample.optionA'), why: t('system.sample.optionAWhy'), recommended: true },
+      { label: t('system.sample.optionB'), why: t('system.sample.optionBWhy') },
+      { label: t('system.sample.optionC'), why: t('system.sample.optionCWhy') },
+    ],
+  }
+  const askCall = call('q1', 'mcp__atelier__ask', { questions: [question] })
+  const asking = chatOf([...first, user(t('system.sample.youAgain'), at(14, 9)), askCall])
+  const ask: Ask = { qid: 'apercu', session: '', questions: [question] }
+  // Two questions in one round: the first answered, the second — several answers go — open.
+  const round: Ask = {
+    qid: 'apercu-round',
     session: '',
     questions: [
+      question,
       {
         header: '',
-        question: t('system.sample.question'),
-        lead: t('system.sample.questionLead'),
+        question: t('system.sample.question2'),
+        lead: t('system.sample.question2Lead'),
+        multiSelect: true,
         options: [
-          { label: t('system.sample.optionA'), why: t('system.sample.optionAWhy'), recommended: true },
-          { label: t('system.sample.optionB'), why: t('system.sample.optionBWhy') },
+          { label: t('system.sample.option2A'), why: t('system.sample.option2AWhy'), recommended: true },
+          { label: t('system.sample.option2B'), why: t('system.sample.option2BWhy'), recommended: true },
+          { label: t('system.sample.option2C'), why: t('system.sample.option2CWhy') },
         ],
       },
     ],
   }
-  return { working, asking, ask, since: Date.now() - 83_000, cwd }
+  // The question answered: its card folded in the stream, the turn gone on.
+  const answered = chatOf([
+    ...first,
+    user(t('system.sample.youAgain'), at(14, 9)),
+    askCall,
+    result('q1', formatReply([question], [t('system.sample.optionA')])),
+    said(t('system.sample.proseAnswered'), at(14, 12)),
+  ])
+  return { working, asking, answered, ask, round, since: Date.now() - 83_000, cwd }
 }
