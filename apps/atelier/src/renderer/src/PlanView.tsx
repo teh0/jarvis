@@ -2,10 +2,9 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
-import { Og } from '@/components/bureau/og'
 import { cn } from 'cn'
 import { Segments } from '@/components/design/settings'
-import { PanelHead, RowCell } from '@/components/design/panel'
+import { Dot } from './ChatThread'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -23,10 +22,10 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 }
 
 /**
- * The Plan tab: the tasks as a path, one card each — what works when it's done, what you'll see,
- * its boxes ticking as the builder goes. The task at work stands out; a finished one folds into a
- * green line, once with a small glow. Above, the brief, folded; « Texte » shows the plan as written.
- * A plan without tasks (a verdict, missing information) stays a document.
+ * The Plan tab (langage.md, « Jarvis OS »): the tasks as a numbered plain list — the one at work in the strong ink,
+ * a done one grey with a check glyph, the rest in the reading ink —, each opening on a click on what it shows, its
+ * boxes ticking as the builder goes, and what only the builder needs. One mono line on top says where it stands;
+ * « Texte » shows the plan as written. A plan without tasks (a verdict, missing information) stays a document.
  */
 export default function PlanView({
   text,
@@ -82,62 +81,52 @@ export default function PlanView({
   const current = plan.tasks.findIndex((x) => x.state !== 'done')
 
   return (
-    <div className="flex flex-col">
-      {/* The head every panel has (PanelHead): where it stands, one bar, the view. */}
-      <PanelHead
-        title={done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
-        action={
-          <Segments
-            label={t('planView.view')}
-            value={mode}
-            onChoose={setMode}
-            options={[
-              { id: 'tasks', name: t('planView.tasks') },
-              { id: 'text', name: t('planView.asText') },
-            ]}
-          />
-        }
-        parts={[
-          { n: done, tone: 'done' },
-          { n: plan.tasks.filter((x) => x.state === 'inProgress').length, tone: 'active' },
-        ]}
-        total={plan.tasks.length}
-        meta={current >= 0 ? <span className="truncate">{t('planView.now', { n: plan.tasks[current].n, title: plan.tasks[current].title })}</span> : undefined}
-      />
+    <div className="flex flex-col py-1">
+      <div className="flex h-8 shrink-0 items-center gap-3 px-4">
+        <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]">
+          {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
+        </span>
+        <Segments
+          label={t('planView.view')}
+          value={mode}
+          onChoose={setMode}
+          options={[
+            { id: 'tasks', name: t('planView.tasks') },
+            { id: 'text', name: t('planView.asText') },
+          ]}
+        />
+      </div>
 
       {mode === 'text' ? (
-        <div className="px-4 py-4">{document}</div>
+        <div className="px-4 py-2">{document}</div>
       ) : (
         <>
-          <ol className="flex flex-col py-1.5">
+          <ol className="flex flex-col">
             {plan.tasks.map((x, i) => (
-              <TaskCard
+              <TaskRow
                 key={x.n}
                 x={x}
                 current={i === current}
                 glow={justDone.has(x.n) || x.n === lit}
-                open={open[x.n] ?? x.state !== 'done'}
-                toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? x.state !== 'done') }))}
+                open={open[x.n] ?? i === current}
+                toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? i === current) }))}
               />
             ))}
           </ol>
           {writing && <Writing />}
 
           {plan.brief && (
-            <Collapsible asChild open={briefOpen} onOpenChange={setBriefOpen}>
-              <section className="mx-4 mt-2 mb-4 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
-                <CollapsibleTrigger className="bureau-groupe flex h-8 w-full items-center gap-2 px-2.5 text-left text-[12.5px] font-semibold">
-                  <span className="bureau-plus" aria-hidden>{briefOpen ? '−' : '+'}</span>
-                  <Og name="notebook" size={14} />
-                  {t('planView.brief')}
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <Md text={plan.brief} className="bg-[var(--bureau-fenetre)] px-4 pb-3" />
-                </CollapsibleContent>
-              </section>
+            <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-2">
+              <CollapsibleTrigger className="flex h-7 items-center gap-2 self-start font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+                <span className="w-2 text-[var(--bureau-encre-pale)]" aria-hidden>{briefOpen ? '−' : '+'}</span>
+                {t('planView.brief')}
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <Md text={plan.brief} className="max-w-[70ch] pb-3" />
+              </CollapsibleContent>
             </Collapsible>
           )}
-          {plan.after && <Md text={plan.after} className="px-4 pb-4" />}
+          {plan.after && <Md text={plan.after} className="max-w-[70ch] px-4 pb-4" />}
         </>
       )}
     </div>
@@ -145,10 +134,10 @@ export default function PlanView({
 }
 
 /**
- * A task on the path: its number on the line (a check once done), then its card — the title says
- * what works, « Tu verras » what you'll see, then its boxes, then what only the builder needs.
+ * A task of the list: its number in mono, its glyph — a check once done, a dot while at work, nothing before —, its
+ * title; its count at the right. Opened, under it: what you'll see, its boxes, what only the builder needs.
  */
-function TaskCard({
+function TaskRow({
   x,
   current,
   glow,
@@ -163,36 +152,29 @@ function TaskCard({
 }): React.JSX.Element {
   const done = x.state === 'done'
   const blocked = x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
-  // One layer only (Theo, 2026-10-17: « trop de couches qui s'emboîtent »): no card, no boxed
-  // number, no path line — a task is a section, its state an icon, its boxes plain lines.
   return (
-    // The same row as the Démo's (Theo, 2026-10-21: « uniformiser »): a small square, a quiet number, its title
-    // in reading text — the one at work brighter, the done ones grey —, its count on the right.
-    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4 border-b border-[var(--bureau-filet-pale)] last:border-b-0', current && 'bg-[var(--bureau-plan-courant)]', glow && 'anim-tache-faite')}>
+    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
-        <CollapsibleTrigger className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-[var(--bureau-survol)]">
-          <RowCell state={done ? 'done' : current ? 'active' : 'todo'} className="mt-[3px]" />
-          <span className="w-5 shrink-0 pt-px text-[12px] font-semibold text-[var(--bureau-encre-section)] tabular-nums">{x.n}.</span>
-          <span className={cn('min-w-0 flex-1 text-[13.5px] leading-[1.5]', done ? 'text-[var(--bureau-encre-douce)]' : current ? 'font-semibold text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre)]')}>
+        <CollapsibleTrigger className="bureau-rang flex w-full items-center gap-2.5 px-4 py-1.5 text-left" data-on={current ? '' : undefined}>
+          <span className="w-5 shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{x.n}.</span>
+          <span className="grid w-3 shrink-0 place-items-center font-mono text-note" aria-hidden>
+            {done ? <span className="text-etat-succes-texte">✓</span> : current ? <Dot state="active" /> : null}
+          </span>
+          <span className={cn('min-w-0 flex-1 text-ui', done ? 'text-[var(--bureau-encre-douce)]' : current ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
             {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
-          <span className="shrink-0 pt-px text-[12px] text-[var(--bureau-encre-pale)] tabular-nums">
+          <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">
             {x.done}/{x.total}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex flex-col gap-2.5 pr-4 pb-3 pl-[64px] text-[13px]">
-            {x.shows && (
-              <p className="flex gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-doux)] bg-[var(--bureau-panneau-bleu)] px-2.5 py-1.5 text-[var(--bureau-encre)]">
-                <Og name="magnifier" size={14} className="mt-[2px]" />
-                <Md text={x.shows} className="plat min-w-0 [&_p]:my-0" />
-              </p>
-            )}
-            {blocked && <p className="text-[12px] text-[var(--bureau-attention)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-            {x.files && <p className="font-mono text-[11.5px] text-[var(--bureau-encre-pale)]">{x.files.replace(/`/g, '')}</p>}
-            {x.notes && <Md text={x.notes} className="plat text-[12.5px] text-[var(--bureau-encre-douce)] [&_p]:my-0.5" />}
+          <div className="flex max-w-[70ch] flex-col gap-2 pr-4 pb-3 pl-[56px] text-ui">
+            {x.shows && <Md text={x.shows} className="plat text-ui text-[var(--bureau-encre-douce)] [&_p]:my-0" />}
+            {blocked && <p className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+            {x.files && <p className="font-mono text-note text-[var(--bureau-encre-pale)]">{x.files.replace(/`/g, '')}</p>}
+            {x.notes && <Md text={x.notes} className="plat text-ui text-[var(--bureau-encre-douce)] [&_p]:my-0.5" />}
             {x.steps.length > 0 && (
-              <ul className="flex flex-col gap-1.5">
+              <ul className="flex flex-col gap-1">
                 {x.steps.map((step, k) => (
                   <StepLine key={k} step={step} />
                 ))}
@@ -209,8 +191,8 @@ function TaskCard({
 /** The plan's subagent is at work: the next part is on its way. */
 function Writing(): React.JSX.Element {
   return (
-    <p className="flex items-center gap-2 px-4 py-2 text-[12.5px] text-[var(--bureau-encre-douce)] italic">
-      <Og name="pencil" size={14} />
+    <p className="flex h-7 items-center gap-2 px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+      <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
       {t('planView.writing')}
     </p>
   )
@@ -221,33 +203,26 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex h-7 items-center gap-1.5 text-[12px] text-[var(--bureau-lien)] hover:underline">
-        <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
-        <Og name="hammer-screwdriver" size={14} />
+      <CollapsibleTrigger className="flex h-6 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+        <span className="w-2 text-[var(--bureau-encre-pale)]" aria-hidden>{open ? '−' : '+'}</span>
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="bureau-branche ml-[5px] pl-3 text-[12.5px] text-[var(--bureau-encre-douce)] [&_pre]:my-1.5" />
+        <Md text={text} className="border-l border-[var(--bureau-filet)] pl-3 text-ui text-[var(--bureau-encre-douce)] [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )
 }
 
-/** A step, read-only: its box (it pops when ticked), its text; a code block stays code. */
+/** A step, read-only: its glyph — a check once ticked, a dot before —, its text; a code block stays code. */
 function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
   return (
-    <li className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-2.5">
-      {/* XP's box: ticked green as the builder goes. */}
-      <span
-        role="img"
-        aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}
-        className={cn('bureau-choix mt-[3px] grid size-[14px] place-items-center rounded-[var(--bureau-r-item)]', step.checked && 'anim-coche')}
-        key={step.checked ? 'on' : 'off'}
-      >
-        {step.checked && <span className="text-[10px] leading-none font-bold text-[var(--bureau-coche)]">✓</span>}
+    <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5">
+      <span role="img" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')} className={cn('mt-[3px] font-mono text-note leading-none', step.checked ? 'text-etat-succes-texte' : 'text-[var(--bureau-encre-pale)]', step.checked && 'anim-coche')} key={step.checked ? 'on' : 'off'}>
+        {step.checked ? '✓' : '·'}
       </span>
-      <Md text={text} className={cn('plat text-[13px] text-[var(--bureau-encre)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-encre-douce)] line-through decoration-[var(--bureau-encre-pale)]')} />
+      <Md text={text} className={cn('plat text-ui text-[var(--texte-lecture)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-encre-douce)] line-through decoration-[var(--bureau-encre-pale)]')} />
     </li>
   )
 }

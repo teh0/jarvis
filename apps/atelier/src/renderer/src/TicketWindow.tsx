@@ -8,8 +8,8 @@ import { desktopSurface } from '@/components/bureau/windows'
 import { useNow } from './useSessionThread'
 
 /**
- * A mission's ticket in a desktop window of its own (langage.md, « Les fenêtres »: one window per thing): its property
- * sheet, read live from its mission — the board's state, its steps, its plan, its test, its release.
+ * A mission's ticket in a desktop window of its own (langage.md, « Jarvis OS »: one window per thing): its sheet, read
+ * live from its mission — its title, its facts, its state once, its plan, its test, its release.
  */
 export default function TicketWindow({ project, session, ticket }: { project: Project; session: string; ticket: string }): React.JSX.Element {
   const [mission, setMission] = useState<MissionView | null>(null)
@@ -28,7 +28,7 @@ export default function TicketWindow({ project, session, ticket }: { project: Pr
   }, [project.path, session])
   const now = useNow(!!mission?.runs.some((r) => !r.ended_at))
   const x = mission?.tickets.find((y) => y.id === ticket)
-  if (!mission || !x) return <PaneEmpty icon="ticket" text={mission ? t('mission.ticketGone') : t('common.loading')} />
+  if (!mission || !x) return <PaneEmpty text={mission ? t('mission.ticketGone') : t('common.loading')} />
   const ctx: Ctx = {
     chatKey: d?.key ?? '',
     project: project.path,

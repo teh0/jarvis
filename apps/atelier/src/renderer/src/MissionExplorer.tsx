@@ -1,34 +1,27 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { MissionView } from '../../shared/entities'
+import type { MissionView, TicketRow } from '../../shared/entities'
 import type { TrailEvent } from '../../shared/trail'
-import { plainText, shortId } from '../../shared/format'
+import { formatDuration, plainText, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { DemoBadge, LiveFileList, StepBar, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
-import { StateIcon } from '@/components/design/state'
-import { useAgentNow } from './ChatThread'
-import { formatDuration } from '../../shared/format'
+import { LiveFileList, PaneTitle, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { Dot, useAgentNow } from './ChatThread'
+import { RelativeTime } from '@/components/design/misc'
+import { ChevronRight } from '@/components/design/icons'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { Og, type OgName } from '@/components/bureau/og'
 import { Button } from '@/components/ui/button'
 import { useNow } from './useSessionThread'
-import type { Activity } from '@/components/bureau/missionBand'
+import type { Activity } from '@/components/bureau/missionHeader'
 
 /** Where the explorer stands: the mission's home, one of its views, or a ticket's page. */
 export type Place = { kind: 'home' } | { kind: 'view'; view: Exclude<Activity, 'tickets'> } | { kind: 'ticket'; id: string; tab: PeekTab }
 
-const VIEWS: { view: Exclude<Activity, 'tickets'>; icon: OgName }[] = [
-  { view: 'feed', icon: 'user' },
-  { view: 'files', icon: 'document--pencil' },
-  { view: 'releases', icon: 'rocket' },
-  { view: 'note', icon: 'notebook' },
-]
+const VIEWS: Exclude<Activity, 'tickets'>[] = ['feed', 'files', 'releases', 'note']
 
 /**
- * A mission's side, as the Explorer of the time (langage.md, « Le bureau »; Theo, 2026-10-23: « je n'aime pas les
- * multi-fenêtres qui s'emboîtent »): one view at a time — the mission's tickets, a ticket's page, the feed, the files,
- * the releases, the note — reached by a click and left by « Précédent », its address on top; under every view, the
- * details pane says what runs right now, so the live work never leaves sight.
+ * A mission's side (Theo, 2026-10-23: « je n'aime pas les multi-fenêtres qui s'emboîtent »): one view at a time — the
+ * mission's tickets, a ticket's page, the journal, the files, the releases, the note — reached by a text tab and left
+ * by « Précédent »; under every view, the live pane says what runs right now, so the live work never leaves sight.
  */
 export function MissionExplorer({
   mission: m,
@@ -93,42 +86,32 @@ export function MissionExplorer({
   const viewBody = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--bureau-fenetre)]">
       <div className="min-h-0 flex-1 overflow-hidden">
-      {place.kind === 'home' && <MissionHome mission={m} ctx={ctx} now={now} onOpen={(id, tab) => go({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
-      {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
-      {place.kind === 'ticket' &&
-        (ticket ? (
-          <div className="flex h-full min-h-0 flex-col">
-            {/* The way back to the list, in words: the tabs name the place, no address bar any more. */}
-            <button type="button" onClick={() => go({ kind: 'home' })} className="bureau-bandeau flex shrink-0 items-center gap-1.5 border-b-0 px-4 pt-2.5 text-left text-[12px] text-[var(--bureau-lien)] hover:underline">
-              ← {t('mission.allTickets')}
-            </button>
-            <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} band={false} />
-          </div>
-        ) : (
-          <p className="p-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
-        ))}
+        {place.kind === 'home' && <TicketList mission={m} ctx={ctx} now={now} onOpen={(id, tab) => go({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
+        {place.kind === 'view' && <div className="h-full min-h-0">{view(place.view)}</div>}
+        {place.kind === 'ticket' &&
+          (ticket ? (
+            <div className="flex h-full min-h-0 flex-col">
+              {/* The way back to the list, in words. */}
+              <button type="button" onClick={() => go({ kind: 'home' })} className="flex h-7 shrink-0 items-center gap-1.5 px-4 text-left font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+                ← {t('mission.allTickets')}
+              </button>
+              <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} events={events} />
+            </div>
+          ) : (
+            <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
+          ))}
       </div>
     </div>
   )
   return (
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
-      {/* The mission's sections as written tabs, the ribbon's and the Task Manager's (docs/design/recherche-hierarchie-
-          mission.md: « aucune zone sans nom »): an icon alone said nothing. */}
-      <nav className="bureau-onglets flex h-8 shrink-0 items-end gap-0.5 px-2" role="tablist" aria-label={t('mission.address')}>
-        {([{ view: 'tickets' as const, icon: 'ticket' as const }, ...VIEWS]).map((v) => {
-          const on = v.view === 'tickets' ? place.kind !== 'view' : place.kind === 'view' && place.view === v.view
+      {/* The mission's sections as quiet text tabs, a 1 px underline on the one shown (langage.md, « Jarvis OS »). */}
+      <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 px-2" role="tablist" aria-label={t('mission.address')}>
+        {(['tickets' as const, ...VIEWS]).map((v) => {
+          const on = v === 'tickets' ? place.kind !== 'view' : place.kind === 'view' && place.view === v
           return (
-            <button
-              key={v.view}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              aria-label={t(`bureau.activity.${v.view}`)}
-              onClick={() => go(v.view === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v.view })}
-              className="bureau-onglet flex h-7 items-center gap-1.5 px-3 text-[12px]"
-            >
-              <Og name={v.icon} size={14} />
-              {t(`bureau.tab.${v.view}`)}
+            <button key={v} type="button" role="tab" aria-selected={on} onClick={() => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} className="bureau-onglet-texte flex items-center px-2 text-ui">
+              {t(`bureau.tab.${v}`)}
             </button>
           )
         })}
@@ -148,17 +131,11 @@ export function MissionExplorer({
               <LiveHeader mission={m} events={events} open onToggle={() => setLive(false)} />
               <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_minmax(200px,38%)]">
                 <div className="flex min-h-0 flex-col overflow-hidden">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
-                    <Og name="user" size={14} />
-                    {t('mission.live.agents')}
-                  </div>
+                  <PaneTitle>{t('mission.live.agents')}</PaneTitle>
                   <div className="min-h-0 flex-1">{view('feed')}</div>
                 </div>
                 <div className="flex min-h-0 flex-col overflow-hidden border-l border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)]">
-                  <div className="bureau-outils flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12px] font-semibold text-[var(--bureau-encre-section)]">
-                    <Og name="document--pencil" size={14} />
-                    {t('mission.live.files')}
-                  </div>
+                  <PaneTitle>{t('mission.live.files')}</PaneTitle>
                   <div className="min-h-0 flex-1">
                     <LiveFileList mission={m} cwd={ctx.cwd} events={events} onOpen={() => go({ kind: 'view', view: 'files' })} />
                   </div>
@@ -178,140 +155,97 @@ export function MissionExplorer({
   )
 }
 
-/** The board's columns, in the order a ticket goes through them. */
-const COLUMNS: { id: 'upcoming' | 'running' | 'waiting' | 'shipped'; icon: OgName }[] = [
-  { id: 'upcoming', icon: 'clock-history' },
-  { id: 'running', icon: 'hammer-screwdriver' },
-  { id: 'waiting', icon: 'exclamation' },
-  { id: 'shipped', icon: 'tick' },
-]
+/** The groups of tickets, in the order a ticket goes through them. */
+const GROUPS = ['upcoming', 'running', 'waiting', 'shipped'] as const
 
 /**
- * The mission's tickets as a kanban board (Theo, 2026-10-24: « afficher la vue ticket en tableau kanban, j'ai bien
- * réfléchi »): under a title that names the section, one column per state in the order a ticket goes — to come, at
- * work, waiting on you, shipped —, each titled with its count; the cards in it keep their look by state, the one that
- * waits on you amber with its buttons. Dropped tickets go under « À venir », struck through.
+ * The mission's tickets as plain lists (langage.md, « Jarvis OS », 2026-10-25, in place of the kanban): one group per
+ * state in the order a ticket goes — to come, at work, waiting on you, shipped —, a small grey header with its count,
+ * then rows without a rule between them: a 6 px dot, the id in mono grey, the title, in grey what its agent does right
+ * now (the journal's own words), its age at the right. The row that waits on you is on the amber ground, once, with
+ * its one action at its end. Dropped tickets go under « À venir », struck through.
  */
-function MissionHome({ mission: m, ctx, now, onOpen }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void }): React.JSX.Element {
-  const of = (c: string): MissionView['tickets'] =>
+export function TicketList({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; /** the ticket open beside, on a lifted surface */ selected?: string }): React.JSX.Element {
+  const of = (c: string): TicketRow[] =>
     m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
-  const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  const summary = [
-    t('mission.home.count', { count: kept.length }),
-    ...COLUMNS.filter((c) => of(c.id).length > 0).map((c) => t(`mission.home.short.${c.id}` as Parameters<typeof t>[0], { count: of(c.id).length })),
-  ].join(' · ')
+  if (m.tickets.length === 0) return <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 items-baseline gap-3 px-4 pt-3.5 pb-2.5">
-        <h2 className="text-[15px] font-semibold text-[var(--bureau-encre)]">{t('mission.home.title')}</h2>
-        <span className="text-[12px] text-[var(--bureau-encre-douce)]">{summary}</span>
-      </header>
-      {m.tickets.length === 0 ? (
-        <p className="px-4 text-[12.5px] text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
-      ) : (
-        // Each column wide enough to read a card (Theo, 2026-10-24: « fixe la width des tickets et la taille des colonnes »):
-        // the board scrolls sideways when the window is narrower, as a kanban does, rather than crushing the titles.
-        <div className="grid min-h-0 flex-1 auto-cols-[minmax(260px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
-          {COLUMNS.map((c) => {
-            const list = of(c.id)
-            return (
-              <section key={c.id} className="bureau-colonne flex min-h-0 flex-col" data-col={c.id}>
-                <header className="bureau-colonne-tete flex h-8 shrink-0 items-center gap-1.5 px-2.5 text-[12.5px] font-semibold">
-                  <Og name={c.icon} size={14} />
-                  {t(`mission.home.group.${c.id}` as Parameters<typeof t>[0])}
-                  <span className="ml-auto font-normal text-[var(--bureau-encre-pale)] tabular-nums">{list.length}</span>
-                </header>
-                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
-                  {list.length === 0 && <p className="px-1 py-2 text-center text-[11.5px] text-[var(--bureau-encre-pale)]">{t('mission.home.emptyColumn')}</p>}
-                  {list.map((x) => (
-                    <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} onOpen={(tab) => onOpen(x.id, tab)} />
-                  ))}
-                </div>
-              </section>
-            )
-          })}
-        </div>
-      )}
+    <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1.5">
+      {GROUPS.map((g) => {
+        const list = of(g)
+        return (
+          <section key={g} className="flex flex-col pb-2" data-col={g}>
+            <PaneTitle count={list.length}>{t(`mission.home.group.${g}`)}</PaneTitle>
+            {list.map((x) => (
+              <TicketLine key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
+            ))}
+          </section>
+        )
+      })}
     </div>
   )
 }
 
-function TicketCard({ ticket: x, mission: m, ctx, now, onOpen }: { ticket: MissionView['tickets'][number]; mission: MissionView; ctx: Ctx; now: number; onOpen: (tab?: PeekTab) => void }): React.JSX.Element {
+/** One ticket, one row (see TicketList). */
+function TicketLine({ ticket: x, mission: m, ctx, now, selected, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now: number; selected: boolean; onOpen: (tab?: PeekTab) => void }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
-  const tone = x.status === 'waiting' ? 'attention' : x.status === 'running' ? 'actif' : x.status === 'shipped' ? 'livre' : 'avenir'
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
+  const waiting = x.status === 'waiting'
   const kind = x.wait_kind || 'question'
+  const dot = waiting ? 'attention' : x.status === 'running' ? 'active' : x.status === 'shipped' ? 'success' : x.status === 'dropped' ? 'neutral' : 'todo'
   const write = (e: React.MouseEvent): void => {
     e.stopPropagation()
     ;(e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
   }
-  // To come, shipped or dropped: one line, the contact of a group that asks for nothing.
-  if (tone === 'livre' || tone === 'avenir')
-    return (
-      <button type="button" onClick={() => onOpen()} className="bureau-carte flex min-w-0 flex-col gap-1 px-3 py-2 text-left text-[13px]" data-ton={tone}>
-        <span className="flex items-center gap-2">
-          <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'} size={14} />
-          <span className="font-semibold text-[var(--bureau-encre-section)]">{id}</span>
-        </span>
-        <span className={cn('leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : 'text-[var(--bureau-encre)]')}>{x.title}</span>
-      </button>
-    )
+  // What stands beside the title, in grey: the agent's phrase, what it waits for, or its demo's count.
+  const facts = waiting ? (
+    <span className="min-w-0 truncate">
+      {t(`mission.wait.${kind}`)}
+      {x.wait_text && <span className="text-[var(--bureau-encre-pale)]"> · {plainText(x.wait_text)}</span>}
+    </span>
+  ) : run ? (
+    <AgentNow run={run} ctx={ctx} now={now} step={x.step || run.step} />
+  ) : x.demo ? (
+    <span className="min-w-0 truncate tabular-nums">{t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })}</span>
+  ) : x.status === 'dropped' && x.drop_reason ? (
+    <span className="min-w-0 truncate">{plainText(x.drop_reason)}</span>
+  ) : null
   return (
-    <article className="bureau-carte flex min-w-0 flex-col" data-ton={tone}>
-      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3.5 pt-3 pb-3 text-left">
-        <span className="flex items-center gap-2">
-          <StateIcon state={x.status === 'shipped' ? 'done' : x.status === 'waiting' ? 'waitingOnYou' : x.status === 'running' ? 'active' : 'todo'} size={16} />
-          <span className="text-[12.5px] font-semibold text-[var(--bureau-encre-section)]">{id}</span>
-          <span className="bureau-carte-etat ml-auto text-[11.5px] font-semibold">{x.status === 'running' && x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : ''}</span>
-        </span>
-        <span className="text-[14px] leading-snug font-semibold text-[var(--bureau-encre)]">{x.title}</span>
-        <StepBar ticket={x} />
-        {run && <AgentNow run={run} ctx={ctx} now={now} />}
-        {x.status === 'waiting' && x.wait_text && <span className="text-[13px] leading-snug text-[var(--bureau-encre)]">{plainText(x.wait_text)}</span>}
-        {x.status !== 'waiting' && x.demo && <DemoBadge demo={x.demo} />}
+    <div className={cn('bureau-rang group/rang flex h-8 min-w-0 items-center gap-2.5 px-4', waiting && 'my-0.5')} data-on={selected ? '' : undefined} data-ton={waiting ? 'attention' : undefined}>
+      <button type="button" onClick={() => onOpen()} className="flex h-full min-w-0 flex-1 items-center gap-2.5 text-left">
+        <Dot state={dot} />
+        <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)]">{id}</span>
+        <span className={cn('min-w-0 truncate text-ui', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : selected || waiting ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{x.title}</span>
+        {facts && <span className="flex min-w-0 flex-1 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]">{facts}</span>}
       </button>
-      {x.status === 'waiting' && (
-        // One button, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état ») — the decision itself
-        // is made where you look: the Démo tab carries « Valider » and « Signaler un problème ».
-        <div className="border-t border-[var(--bureau-ambre-filet)] px-3 py-2.5">
-          {kind === 'test' ? (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('demo')}>
-              <Og name="traffic-light" size={14} />
-              {t('mission.action.demo')}
-            </Button>
-          ) : kind === 'release' ? (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={() => onOpen('release')}>
-              <Og name="rocket" size={14} />
-              {t('mission.action.release')}
-            </Button>
-          ) : (
-            <Button variant="gel" size="sm" className="h-7 gap-1.5 px-2.5 text-[12px] font-semibold" onClick={write}>
-              <Og name="balloon" size={14} />
-              {t('mission.action.answer')}
-            </Button>
-          )}
-        </div>
+      {waiting && (
+        // One action, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état »): the decision itself
+        // is made where you look — the Démo tab carries « Valider » and « Signaler un problème ».
+        <Button variant="outline" size="xs" className="shrink-0" onClick={kind === 'test' ? () => onOpen('demo') : kind === 'release' ? () => onOpen('release') : write}>
+          {t(kind === 'test' ? 'mission.action.demo' : kind === 'release' ? 'mission.action.release' : 'mission.action.answer')}
+        </Button>
       )}
-    </article>
+      <RelativeTime date={x.updated_at} className="text-[var(--bureau-encre-pale)]" />
+    </div>
   )
 }
 
-/** The agent at work on a ticket, on its card: who, what it does right now, for how long. */
-function AgentNow({ run, ctx, now }: { run: MissionView['runs'][number]; ctx: Ctx; now: number }): React.JSX.Element {
+/** The agent at work on a ticket, on its row: its step, what it does right now, for how long. */
+function AgentNow({ run, ctx, now, step }: { run: MissionView['runs'][number]; ctx: Ctx; now: number; step: string }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   return (
-    <span className="flex min-w-0 items-center gap-2 text-[12.5px]">
-      <Og name="user" size={14} />
-      <b className="shrink-0 font-semibold text-[var(--bureau-encre)]">{run.agent}</b>
-      <span className="bureau-points min-w-0 flex-1 truncate text-[var(--bureau-encre-douce)] italic">{doing.text || run.description}</span>
-      <span className="shrink-0 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
-    </span>
+    <>
+      {step && <span className="shrink-0">{t(`mission.step.${step}` as Parameters<typeof t>[0])}</span>}
+      {step && <span className="text-[var(--bureau-encre-pale)]">·</span>}
+      <span className="min-w-0 truncate">{doing.text || run.description}</span>
+      <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
+    </>
   )
 }
 
 /**
  * The live pane's head, the window's one line at the bottom: « En direct », and in a few words what runs — the agent at
- * work and what it does —, or when the mission last moved; its box folds or opens the pane.
+ * work and what it does, a dot that breathes —, or when the mission last moved; a click folds or opens the pane.
  */
 function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionView; events: TrailEvent[]; open: boolean; onToggle: () => void }): React.JSX.Element {
   // Every agent at work, an agent's own agents included, the latest first: it is the one actually doing something.
@@ -321,20 +255,19 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="bureau-groupe flex h-7 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-2 text-left text-[12.5px]">
-      <span className="bureau-plus" aria-hidden>{open ? '−' : '+'}</span>
-      <Og name="terminal" size={14} />
-      <b className="shrink-0 font-semibold">{t('mission.live.title')}</b>
+    <button type="button" onClick={onToggle} className="flex h-7 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-3 text-left font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+      <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+      <span className="shrink-0">{t('mission.live.title')}</span>
       {running.length > 0 ? (
         <>
-          <i className="size-1.5 shrink-0 animate-pulse rounded-full bg-[var(--bureau-disponible)]" />
-          <span className="min-w-0 truncate font-normal text-[var(--bureau-encre-douce)]">
-            <b className="font-semibold text-[var(--bureau-encre)]">{running[0].agent}</b> · {doing ? (doing.kind === 'edit' ? `${t('mission.feedEdit')} ${doing.file.split('/').pop()}` : doing.description || running[0].description) : running[0].description}
-            {running.length > 1 && ` · ${t('mission.live.more', { count: running.length - 1 })}`}
+          <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
+          <span className="min-w-0 truncate text-[var(--texte-lecture)]">
+            {running[0].agent} · {doing ? (doing.kind === 'edit' ? `${t('mission.feedEdit')} ${doing.file.split('/').pop()}` : doing.description || running[0].description) : running[0].description}
+            {running.length > 1 && <span className="text-[var(--bureau-encre-douce)]"> · {t('mission.live.more', { count: running.length - 1 })}</span>}
           </span>
         </>
       ) : (
-        <span className="min-w-0 truncate font-normal text-[var(--bureau-encre-pale)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
+        <span className="min-w-0 truncate text-[var(--bureau-encre-pale)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
       )}
     </button>
   )
