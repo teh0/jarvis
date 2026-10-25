@@ -27,7 +27,7 @@ export function DesktopToast({ square, title, line, onOpen, onClose }: { square?
 /** Jarvis's own square, for what comes from Jarvis and not from a project: the mark in a 32 px square. */
 export function LogoSquare({ size = 32 }: { size?: number }): React.JSX.Element {
   return (
-    <span className="bureau-carre grid shrink-0 place-items-center" style={{ width: size, height: size }} aria-hidden>
+    <span className="bureau-carre grid shrink-0 place-items-center" style={{ width: size, height: size }} data-logo="" aria-hidden>
       <TitleMark />
     </span>
   )

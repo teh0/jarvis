@@ -807,7 +807,7 @@ export default function Desktop({
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button type="button" className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
-              <span className="bureau-carre grid size-5 place-items-center" aria-hidden>
+              <span className="bureau-carre grid size-5 place-items-center" data-logo="" aria-hidden>
                 <TitleMark />
               </span>
               Jarvis

@@ -61,7 +61,7 @@ export default function System(): React.JSX.Element {
             </div>
             <div className="bureau-taches flex h-10 w-[560px] items-center gap-1 px-2">
               <span className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
-                <span className="bureau-carre grid size-5 place-items-center" aria-hidden>
+                <span className="bureau-carre grid size-5 place-items-center" data-logo="" aria-hidden>
                   <TitleMark />
                 </span>
                 Jarvis

@@ -653,7 +653,7 @@
 }
 /* The AI gauge (components/bureau/aiGauge.tsx): a 28 × 10 px well with a 1 px rule, what is left filled from the left
    — grey, amber under 20 %, red under 5 %; the same well, wide, in its card. */
-.bureau-jauge { display: inline-block; width: 28px; height: 10px; border: 1px solid var(--bureau-jauge-bord); background: var(--bureau-jauge-creux); }
+.bureau-jauge { display: inline-block; width: 28px; height: 10px; overflow: hidden; border: 1px solid var(--bureau-jauge-bord); border-radius: var(--bureau-r-item); background: var(--bureau-jauge-creux); }
 .bureau-jauge > i { display: block; height: 100%; background: var(--bureau-jauge-ok); transition: width 120ms ease; }
 .bureau-jauge[data-ton='attention'] > i { background: var(--bureau-jauge-attention); }
 .bureau-jauge[data-ton='danger'] > i { background: var(--bureau-jauge-danger); }
@@ -675,9 +675,9 @@
 .bureau-icone { transition: background-color 120ms ease; }
 .bureau-icone:hover .bureau-carre { transform: translateY(-1px); border-color: var(--bureau-bord-survol); }
 /* The toast (components/bureau/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in, in 120 ms. */
-.bureau-toast { background: var(--bureau-fenetre); border: 1px solid var(--bureau-carre-bord); box-shadow: var(--bureau-ombre-toast); }
+.bureau-toast { background: var(--bureau-fenetre); border: 1px solid var(--bureau-carre-bord); border-radius: var(--bureau-r-popup); box-shadow: var(--bureau-ombre-toast); }
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 120ms; }
-.bureau-pastille { background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
+.bureau-pastille { border-radius: var(--bureau-r-item); background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */
 .bureau-taches { background: var(--bureau-taches); border-top: 1px solid var(--bureau-taches-bord); backdrop-filter: var(--bureau-flou); }

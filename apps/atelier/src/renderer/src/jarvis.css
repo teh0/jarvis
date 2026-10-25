@@ -2,8 +2,8 @@
  * The « Jarvis » skin — « Toile grise, un accent » (langage.md, « Jarvis OS », direction chosen on 2026-10-25; decision
  * 028): the same desktop, the same windows, the same bar as the XP skin — only the bureau's tokens take other values,
  * and the few rules at the bottom. Near-black neutral surfaces, a touch of hue 260; the TEXT makes the hierarchy: white
- * for what matters, grey for the rest, mono grey for ids and facts. Radius 0 everywhere, 1 px rules, a shadow only under
- * what floats, one accent (blue), amber for what waits on you alone. Geist and Geist Mono. Set by `data-os='jarvis'` on
+ * for what matters, grey for the rest, mono grey for ids and facts. Small radii (4 px, 6 px), 1 px rules, a shadow only
+ * under what floats, one accent (blue), amber for what waits on you alone. Geist and Geist Mono. Set by `data-os='jarvis'` on
  * <html> (components/theme.tsx): the tokens built on other tokens are redefined here whole, since they resolve where
  * they are declared.
  *
@@ -20,23 +20,26 @@
   --bureau-manuscrit: var(--bureau-ui);
   --bureau-schema: dark;
 
-  /* ── Radii: none; the logo's square is the motif ── */
-  --bureau-r-fenetre: 0;
-  --bureau-r-controle: 0;
-  --bureau-r-menu: 0;
-  --bureau-r-item: 0;
-  --bureau-r-carte: 0;
-  --bureau-r-popup: 0;
-  --bureau-r-onglet: 0;
-  --bureau-r-boite: 0;
-  --bureau-r-boite-xp: 0;
-  --bureau-r-bulle: 0;
-  --bureau-r-gadget: 0;
-  --bureau-r-grand: 0;
-  --bureau-r-icone: 0;
-  --bureau-r-icone-projet: 0;
-  --bureau-r-demarrer: 0;
-  --bureau-r-dossier: 0;
+  /* ── Radii (Theo, 2026-10-25: « ça reste encore très cubique tout ça, non ? »): angular means not bubbly, not all
+     90° — 4 px on a control (a button, a field, a tab in the bar, the gauge's well, a badge), 6 px on what is a panel
+     (a window, a menu, a card, the toast, a square on the desktop), never rounder, as Linear or Raycast draw them. The
+     logo's mark and its small squares alone stay at 90° (the rule at the bottom). ── */
+  --bureau-r-fenetre: 6px;
+  --bureau-r-controle: 4px;
+  --bureau-r-menu: 6px;
+  --bureau-r-item: 4px;
+  --bureau-r-carte: 6px;
+  --bureau-r-popup: 6px;
+  --bureau-r-onglet: 4px 4px 0 0;
+  --bureau-r-boite: 6px 6px 0 0;
+  --bureau-r-boite-xp: 6px 6px 0 0;
+  --bureau-r-bulle: 6px;
+  --bureau-r-gadget: 6px;
+  --bureau-r-grand: 6px;
+  --bureau-r-icone: 6px;
+  --bureau-r-icone-projet: 4px;
+  --bureau-r-demarrer: 4px;
+  --bureau-r-dossier: 4px;
 
   /* ── The scene and its steps: the ground a grey-black, never pure black; what is read a step darker ── */
   --bureau-scene: oklch(0.185 0.004 260);
@@ -424,7 +427,10 @@
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item']:focus,
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-encre-forte); }
-[data-os='jarvis'] .bureau-carre > img { border-radius: 0; }
+/* A project's picture fills its square to the rule: the square's radius, less the rule. The logo's own square (the
+   bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
+[data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--bureau-r-icone) - 1px); }
+[data-os='jarvis'] .bureau-carre[data-logo] { border-radius: 0; }
 /* Code in the dark: Shiki's dark colours, the console's included. */
 [data-os='jarvis'] .bureau .tok,
 [data-os='jarvis'] .bureau .code-shiki .shiki span,
