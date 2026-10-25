@@ -1,10 +1,11 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, mkdirSync, statSync, readFileSync, lstatSync, rmSync, symlinkSync, renameSync, realpathSync } from 'node:fs'
-import { join, dirname } from 'node:path'
+import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync } from 'node:fs'
+import { join } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 import { foundationOf } from './foundation.js'
+import { linkEnvs as linkEnvFiles } from '../shared/envLinks.mjs'
 
 export type { BranchDiff }
 
@@ -405,52 +406,9 @@ export async function removeWorktree(
  */
 export type GraftResult = { files: number; dirs: number; errors: string[] }
 
-/** The repo's own `.env` files, ignored by git, at any depth: what `linkEnvs` points to. */
-async function envFilesOf(cwd: string): Promise<string[]> {
-  const list = await git(cwd, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory'])
-  return list
-    .split('\n')
-    .map((x) => x.trim())
-    .filter((rel) => rel && !rel.endsWith('/') && (rel.split('/').pop() ?? '').startsWith('.env'))
-}
-
-/**
- * A worktree's `.env` files are LINKS to the repo's, not copies: environment variables describe
- * the real world (a key, the backend's address), not a branch — one changed anywhere is changed
- * for every ticket. Run at each session's start, it also links a `.env` added to the repo since,
- * and turns an older ticket's copy into a link when it's still identical; one that differs was
- * edited on purpose, and stays (`kept`).
- */
+/** A working folder's `.env` files, linked to the repo's own: shared with the MCP server (shared/envLinks.mjs). */
 export async function linkEnvs(cwd: string, wt: string): Promise<{ linked: number; kept: string[]; errors: string[] }> {
-  const out = { linked: 0, kept: [] as string[], errors: [] as string[] }
-  let files: string[] = []
-  try {
-    files = await envFilesOf(cwd)
-  } catch (e) {
-    out.errors.push(e instanceof Error ? e.message : String(e))
-    return out
-  }
-  for (const rel of files) {
-    const from = join(cwd, rel)
-    const to = join(wt, rel)
-    try {
-      const there = lstatSync(to, { throwIfNoEntry: false })
-      if (there?.isSymbolicLink()) continue
-      if (there) {
-        if (!there.isFile() || !readFileSync(to).equals(readFileSync(from))) {
-          out.kept.push(rel)
-          continue
-        }
-        rmSync(to)
-      }
-      mkdirSync(dirname(to), { recursive: true })
-      symlinkSync(from, to)
-      out.linked += 1
-    } catch (e) {
-      out.errors.push(`${rel} : ${e instanceof Error ? e.message : String(e)}`)
-    }
-  }
-  return out
+  return linkEnvFiles(cwd, wt)
 }
 
 /** What a ticket's folder gets from the project's own folder that git doesn't carry: its `.env` files. */

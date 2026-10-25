@@ -23,6 +23,8 @@ import { writeFileSync, readFileSync, existsSync, rmSync, mkdirSync, readdirSync
 import { join, dirname } from 'node:path'
 // The one rule for a shipment's links, shared with the screen (bundled with this file by build:mcp).
 import { checkShipmentLinks, shipmentLinksOf } from '../shared/shipmentLinks.mjs'
+import { baseBranchOf } from '../shared/foundationBase.mjs'
+import { linkEnvs } from '../shared/envLinks.mjs'
 
 const arg = (name) => {
   const i = process.argv.indexOf(`--${name}`)
@@ -1018,17 +1020,29 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
           const folder = join(WORKTREES, project?.slug ?? 'project', `mission-${tail}`)
           const branch = `mission/${tail}`
           const g = (...args) => execFileSync('git', ['-C', PROJECT, ...args], { encoding: 'utf8' }).trim()
-          const base = (() => { try { return g('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') } catch { return g('rev-parse', '--abbrev-ref', 'HEAD') } })()
+          // The branch the foundation names (`base:` in jarvis.yaml — « tickets start from dev »), else the repo's
+          // default; brought up to date first. Mission 1 of 2026-10-24 started from a local `main` twenty days old,
+          // without the foundation that lived on `dev`: the brain worked in the person's own folder instead.
+          const base = baseBranchOf(PROJECT) || (() => { try { return g('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').replace(/^origin\//, '') } catch { return g('rev-parse', '--abbrev-ref', 'HEAD') } })()
+          let start = base
+          try { g('fetch', '--quiet', 'origin', base); start = `origin/${base}` } catch { /* no remote, or no network: the local branch */ }
           mkdirSync(dirname(folder), { recursive: true })
           if (!existsSync(folder)) {
-            try { g('worktree', 'add', '-b', branch, folder, base) } catch { g('worktree', 'add', folder, branch) }
+            try { g('worktree', 'add', '-b', branch, folder, start) } catch { g('worktree', 'add', folder, branch) }
           }
+          // A folder without the foundation is no place for a mission: undone, and the go refused with the reason.
+          if (existsSync(join(PROJECT, '.jarvis')) && !existsSync(join(folder, '.jarvis'))) {
+            try { g('worktree', 'remove', '--force', folder); g('branch', '-D', branch) } catch { /* left for the person */ }
+            db.prepare("update mission set status = 'discussion', go_at = null where id = ?").run(row.id)
+            return textResult(`Refused: the mission's folder, made from \`${start}\`, has no \`.jarvis/\`: the foundation lives on another branch. Set \`base: <that branch>\` in .jarvis/jarvis.yaml (jarvis:foundation), then write the go again.`, true)
+          }
+          const env = linkEnvs(PROJECT, folder)
           const common = g('rev-parse', '--git-common-dir')
           const exclude = join(common.startsWith('/') ? common : join(PROJECT, common), 'info', 'exclude')
           const kept = existsSync(exclude) ? readFileSync(exclude, 'utf8') : ''
           if (!kept.includes('/MISSION.md')) writeFileSync(exclude, `${kept.replace(/\n?$/, '\n')}# Jarvis: a mission's files, beside its code\n/MISSION.md\n/TICKET-*.md\n/PLAN-*.md\n/DEMO-*.md\n`)
           db.prepare('update mission set folder = ?, branch = ? where id = ?').run(folder, branch, row.id)
-          folderNote = ` Its folder: ${folder} (branch ${branch}, from ${base}): every step works there, never in the project's own folder — name it in each step's brief.`
+          folderNote = ` Its folder: ${folder} (branch ${branch}, from ${start}${env.linked ? `, ${env.linked} .env file(s) linked` : ''}): every step works there, never in the project's own folder — name it in each step's brief.`
         } catch (e) {
           folderNote = ` Its folder couldn't be made (${String(e.message ?? e).split('\n')[0]}): the steps work in the project's folder.`
         }
