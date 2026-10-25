@@ -44,6 +44,43 @@ export function trailHookFile(folder: string): string {
   return path
 }
 
+/**
+ * The hook that keeps a step's agents in the foreground: an agent sent by a subagent (the payload carries an
+ * `agent_id`) with `run_in_background` is refused, with the reason. The implementer of APP-30 sent a builder in
+ * the background and ended its turn; the builder's hand-back went to the brain, and nothing moved for four hours
+ * (2026-10-24). The skill says it (skills/step); this makes it hold whatever the model remembers. The brain's own
+ * calls carry no `agent_id`: its steps go on running in the background, as the mission skill wants.
+ */
+export function foregroundHookFile(folder: string): string {
+  const path = join(folder, 'hook-foreground.sh')
+  writeFileSync(
+    path,
+    [
+      '#!/usr/bin/env bash',
+      "# Écrit par Jarvis. Un agent d'étape ne lance rien en arrière-plan : le retour irait au cerveau, pas à lui.",
+      'charge="$(cat)"',
+      // grep rather than a JSON tool: a hook must start in a few milliseconds, and the two fields have a known shape.
+      'printf %s "$charge" | grep -Eq \'"agent_id"[[:space:]]*:[[:space:]]*"[^"]\' || exit 0',
+      'printf %s "$charge" | grep -Eq \'"run_in_background"[[:space:]]*:[[:space:]]*true\' || exit 0',
+      "cat <<'JSON'",
+      JSON.stringify({
+        hookSpecificOutput: {
+          hookEventName: 'PreToolUse',
+          permissionDecision: 'deny',
+          permissionDecisionReason:
+            'Jarvis: an agent you send runs in the foreground (skills/step). Send it again without run_in_background and wait for its answer in this turn: in the background its hand-back would go to the brain, not to you, and a turn ended waiting on it is resumed by nobody.',
+        },
+      }),
+      'JSON',
+      'exit 0',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+  chmodSync(path, 0o755)
+  return path
+}
+
 /** The tools whose calls go on the trail: files once done, commands when they start and when they end. */
 export const TRAIL_MATCHER = 'Read|Edit|MultiEdit|Write|NotebookEdit|Bash'
 

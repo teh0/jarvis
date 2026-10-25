@@ -12,7 +12,7 @@ import {
 import { join } from 'node:path'
 
 import type { Ask } from '../shared/entities.js'
-import { TRAIL_MATCHER, trailHookFile } from './trail.js'
+import { TRAIL_MATCHER, foregroundHookFile, trailHookFile } from './trail.js'
 import { splitLiveAsks } from '../shared/questions.js'
 
 
@@ -162,6 +162,8 @@ export function settingsFile(id: string, writes = false, suffix = '', memory = '
           { matcher: 'Bash', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
           // An agent starts: a mission's run opens (main/trail.ts, db.ts openRun).
           { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${trailHookFile(folderOf(id))}"`, timeout: 5 }] },
+          // An agent a subagent sends runs in the foreground, or is refused (main/trail.ts).
+          { matcher: 'Agent|Task', hooks: [{ type: 'command', command: `"${foregroundHookFile(folderOf(id))}"`, timeout: 5 }] },
           {
             matcher: 'AskUserQuestion',
             // The path is QUOTED: a hook's command goes through a shell, and
