@@ -292,6 +292,7 @@
   --bureau-jauge-attention: linear-gradient(#ffe39a, #e08a00);
   --bureau-jauge-danger: linear-gradient(#ff8a7a, #d4472d);
   --bureau-jauge-creux: #dfe8f2;
+  --bureau-jauge-bord: var(--bureau-bord-xp);               /* the AI gauge's rule (aiGauge.tsx) */
   --bureau-pastille: linear-gradient(#ffd27a, #e08a00);    /* a count, a flashing task, a picture that waits */
   --bureau-pastille-encre: #4a2a00;
   --bureau-pastille-ombre: 0 1px 2px rgb(0 0 0 / 0.4);
@@ -649,6 +650,12 @@
   backdrop-filter: blur(6px);
   text-shadow: var(--bureau-gadget-texte-ombre);
 }
+/* The AI gauge (components/bureau/aiGauge.tsx): a 28 × 10 px well with a 1 px rule, what is left filled from the left
+   — grey, amber under 20 %, red under 5 %; the same well, wide, in its card. */
+.bureau-jauge { display: inline-block; width: 28px; height: 10px; border: 1px solid var(--bureau-jauge-bord); background: var(--bureau-jauge-creux); }
+.bureau-jauge > i { display: block; height: 100%; background: var(--bureau-jauge-ok); transition: width 120ms ease; }
+.bureau-jauge[data-ton='attention'] > i { background: var(--bureau-jauge-attention); }
+.bureau-jauge[data-ton='danger'] > i { background: var(--bureau-jauge-danger); }
 .bureau-progres { height: 6px; border-radius: var(--bureau-r-controle); overflow: hidden; background: var(--bureau-progres); box-shadow: var(--bureau-progres-ombre); }
 .bureau-progres > i { display: block; height: 100%; border-radius: var(--bureau-r-controle); background: var(--bureau-brillant-succes); }
 .bureau-progres > i[data-attention] { background: var(--bureau-brillant-attention); }

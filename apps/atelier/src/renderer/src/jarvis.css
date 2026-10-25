@@ -285,10 +285,11 @@
   --bureau-brillant-actif: linear-gradient(#4493f8, #4493f8);
   --bureau-brillant-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-brillant-danger: linear-gradient(#f85149, #f85149);
-  --bureau-jauge-ok: linear-gradient(oklch(0.68 0.005 260), oklch(0.68 0.005 260));
+  --bureau-jauge-ok: linear-gradient(var(--bureau-encre-lecture), var(--bureau-encre-lecture));
   --bureau-jauge-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-jauge-danger: linear-gradient(#f85149, #f85149);
-  --bureau-jauge-creux: rgb(255 255 255 / 0.1);
+  --bureau-jauge-creux: rgb(255 255 255 / 0.04);
+  --bureau-jauge-bord: var(--bureau-filet-fort);
   --bureau-pastille: linear-gradient(#e3a008, #e3a008);
   --bureau-pastille-encre: oklch(0.15 0.02 75);
   --bureau-pastille-ombre: 0 0 #0000;

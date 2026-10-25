@@ -8,6 +8,7 @@ import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
+import { AiGauge } from '@/components/bureau/aiGauge'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
@@ -29,8 +30,6 @@ import TicketWindow from './TicketWindow'
 import Browser from './Browser'
 import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
-import { nameOf, resetIn } from './lib/plan'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 
@@ -924,8 +923,6 @@ export default function Desktop({
   )
 }
 
-type Plan = Awaited<ReturnType<Window['atelier']['footer']>>['plan']
-
 /** A shortcut at the end of a menu line, in mono grey. */
 function Key({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <span className="ml-auto pl-3 font-mono text-note text-[var(--bureau-encre-pale)]">{children}</span>
@@ -949,52 +946,6 @@ function SoundToggle(): React.JSX.Element {
     >
       {muted ? <NotificationOff className="size-3.5" /> : <Notification className="size-3.5" />}
     </button>
-  )
-}
-
-/**
- * The AI's consumption in the bar (Theo, 2026-10-23: « rajouter dès maintenant la consommation IA »): what is left of
- * the week's Claude plan, a fact in mono, amber then red as it runs low; a click details every window — the five
- * hours, the week, Fable — with what is used and when it starts over.
- */
-function AiGauge(): React.JSX.Element | null {
-  const [plan, setPlan] = useState<Plan | null>(null)
-  useEffect(() => {
-    if (typeof window.atelier.footer !== 'function') return
-    const read = (): void => void window.atelier.footer().then((d) => setPlan(d.plan)).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  const week = plan?.find((x) => x.kind === 'weekly_all')
-  if (!plan || !week) return null
-  const tone = (s: string): string => (s === 'critical' ? 'bg-[image:var(--bureau-jauge-danger)]' : s === 'warning' ? 'bg-[image:var(--bureau-jauge-attention)]' : 'bg-[image:var(--bureau-jauge-ok)]')
-  const ink = (s: string): string => (s === 'critical' ? 'text-[var(--bureau-danger-texte)]' : s === 'warning' ? 'text-[var(--bureau-attention-texte)]' : '')
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button type="button" className={cn('h-6 px-1.5 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink(week.severity))} title={t('bureau.aiTitle')}>
-          {t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}
-        </button>
-      </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="light w-72 p-0 font-[family-name:var(--bureau-ui)]">
-        <div className="border-b border-[var(--bureau-bord)] px-3 py-2 text-ui font-medium text-[var(--bureau-encre-forte)]">{t('bureau.aiTitle')}</div>
-        <div className="grid gap-2.5 p-3">
-          {plan.map((w) => (
-            <div key={`${w.kind}:${w.label}`} className="grid gap-1">
-              <span className="flex items-baseline gap-2 text-ui">
-                <b className="font-medium">{nameOf(w)}</b>
-                <span className="ml-auto font-mono text-note tabular-nums text-[var(--bureau-encre-douce)]">{t('footer.used', { percent: w.percent })}</span>
-              </span>
-              <span className="bureau-progres block bg-[var(--bureau-jauge-creux)] shadow-none">
-                <i className={tone(w.severity)} style={{ width: `${Math.min(100, w.percent)}%` }} />
-              </span>
-              {w.resetsAt && <span className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
-            </div>
-          ))}
-        </div>
-      </PopoverContent>
-    </Popover>
   )
 }
 

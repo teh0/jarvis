@@ -10,6 +10,7 @@ import { TitleBar, TitleMark, WindowButton } from '@/components/bureau/window'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { AppIcon } from '@/components/bureau/appIcon'
+import { AiGaugeView } from '@/components/bureau/aiGauge'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
@@ -86,6 +87,16 @@ export default function System(): React.JSX.Element {
                 </span>
               </span>
               <span className="ml-auto px-1.5 font-mono text-note text-[var(--bureau-encre-douce)]">12:48</span>
+            </div>
+            {/* The AI gauge in the bar's zone: wide, amber under 20 %, red under 5 %, and empty with no plan known. */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-note text-[var(--bureau-encre-douce)]">{t('system.bureauGauge')}</span>
+              <div className="bureau-taches flex h-10 w-[560px] items-center justify-end gap-3 px-2 text-note text-[var(--bureau-encre-douce)]">
+                {[72, 14, 3].map((left) => (
+                  <AiGaugeView key={left} plan={[{ kind: 'weekly_all', label: '', percent: 100 - left, resetsAt: null, severity: 'ok' }]} />
+                ))}
+                <AiGaugeView plan={[]} />
+              </div>
             </div>
             <div className="flex flex-wrap items-start gap-6">
               <DesktopToast square={<ProjectSquare project="" name="Basta" size={32} />} title={`${t('bureau.verb.question')} · Onboarding`} line={t('system.bureauToastLine')} onOpen={() => undefined} onClose={() => undefined} />
