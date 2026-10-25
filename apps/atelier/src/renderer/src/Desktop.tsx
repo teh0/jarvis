@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { Dot } from './ChatThread'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { WindowCard } from '@/components/bureau/windowCard'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
@@ -429,47 +430,10 @@ export default function Desktop({
             : { word: t('mission.state.discussion'), dot: 'neutral' as const }
     return { title: m?.title || t('bureau.discussion'), sub: p?.name ?? '', p, state }
   }
-  /**
-   * A window's card (the ⌃Tab switcher, the F3 overview; langage.md « Le bureau »): on the panel surface at 8 px of
-   * radius with 12 px of air, the project's square at 28 px (the logo's for Jarvis's own), the window's title at 500 in
-   * the strong ink, its project in grey under it, its state in a word with its dot once — amber only when it waits.
-   * The picked one of the switcher sits on the lifted surface with a 2 px ring; in the overview a card floats on a
-   * shadow and rises a pixel under the pointer.
-   */
+  /** A window's card (windowCard.tsx), described: the switcher and the overview draw it. */
   const cardOf = (w: Win, onPick: () => void, picked = false, floating = false): React.JSX.Element => {
     const { title, sub, p, state } = describe(w)
-    return (
-      <button
-        key={w.id}
-        type="button"
-        onClick={onPick}
-        className={cn(
-          'flex w-full min-w-0 items-center gap-3 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-panneau)] p-3 text-left transition-[transform,box-shadow,background-color,border-color] duration-120',
-          floating && 'bg-[var(--bureau-fenetre)] shadow-[var(--bureau-ombre-flottant)] hover:-translate-y-px hover:border-[var(--bureau-bord-survol)]',
-          picked && 'bg-[image:var(--bureau-liste-choisie)] outline outline-2 outline-offset-2 outline-[var(--bureau-filet-focus)]',
-        )}
-      >
-        {p ? (
-          <ProjectSquare project={p.path} name={p.name} size={28} />
-        ) : (
-          <span className="bureau-carre grid size-7 place-items-center" data-logo="" aria-hidden>
-            <TitleMark size={14} />
-          </span>
-        )}
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{title}</span>
-          <span className="flex min-w-0 items-center gap-2 text-note text-[var(--bureau-encre-douce)]">
-            {sub && sub !== title && <span className="truncate">{sub}</span>}
-            {state && (
-              <span className={cn('flex shrink-0 items-center gap-1.5 font-mono', state.dot === 'attention' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
-                <Dot state={state.dot} />
-                {state.word}
-              </span>
-            )}
-          </span>
-        </span>
-      </button>
-    )
+    return <WindowCard key={w.id} title={title} sub={sub} project={p ? { path: p.path, name: p.name } : undefined} state={state} picked={picked} floating={floating} onPick={onPick} />
   }
 
   /** Whether a mission's brain, or one of a project's, is at work: the blue line under the window's name. */

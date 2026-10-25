@@ -39,10 +39,29 @@ import { Facts, Ident, Shortcut } from '@/components/design/misc'
 import * as Icons from '@/components/design/icons'
 import { Grid, Notification, Plus, Screen, Search } from '@/components/design/icons'
 import { MENU_PANEL, MENU_ROW, MENU_SEPARATOR, MenuHead, MenuLabel } from '@/components/bureau/menu'
+import { WindowCard } from '@/components/bureau/windowCard'
+import { EmptyState, PaneHead } from '@/components/bureau/pane'
+import { Book, Bot, Code, Folder, FolderOpen, GitBranch, KeyRound, LogoFigma, Plug, Recycle, Trash2, type LucideIcon } from '@/components/design/icons'
 
 /** The page's sections, in the order the column lists them: each one a piece of the language, shown on sample data. */
 type Section = 'bureau' | 'window' | 'conversation' | 'question' | 'mission' | 'project' | 'installer' | 'settings' | 'lists' | 'buttons' | 'states' | 'icons' | 'typography'
 const SECTIONS: Section[] = ['bureau', 'window', 'conversation', 'question', 'mission', 'project', 'installer', 'settings', 'lists', 'buttons', 'states', 'icons', 'typography']
+/** Each section's icon in the column, the Carbon one the piece itself wears where it has one. */
+const SECTION_ICON: Record<Section, LucideIcon> = {
+  bureau: Icons.Screen,
+  window: Icons.Layers,
+  conversation: Icons.Bot,
+  question: Icons.Idea,
+  mission: Icons.Rocket,
+  project: Icons.Folder,
+  installer: Icons.Box,
+  settings: Icons.Settings,
+  lists: Icons.ListChecked,
+  buttons: Icons.Return,
+  states: Icons.Activity,
+  icons: Icons.Grid,
+  typography: Icons.FileText,
+}
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Jarvis OS », direction of 2026-10-25): every piece of the
@@ -58,7 +77,7 @@ export default function System(): React.JSX.Element {
         <span className="truncate text-note text-[var(--bureau-encre-douce)]">{t('system.lead')}</span>
       </WindowBand>
       <div className="flex min-h-0 flex-1">
-        <WindowColumn label={t('system.title')} entry={section} onEntry={setSection} groups={[{ entries: SECTIONS.map((id) => ({ id, name: t(`system.${id}`) })) }]} />
+        <WindowColumn label={t('system.title')} entry={section} onEntry={setSection} groups={[{ entries: SECTIONS.map((id) => ({ id, name: t(`system.${id}`), icon: SECTION_ICON[id] })) }]} />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
           <Page section={section} />
         </div>
@@ -72,8 +91,8 @@ function Page({ section }: { section: Section }): React.JSX.Element {
   const lead = section === 'bureau' ? '' : t(`system.${section}Lead` as 'system.windowLead')
   return (
     <section className="flex flex-col gap-5">
-      <header className="flex flex-col gap-1">
-        <h2 className="text-titre font-medium text-[var(--texte-fort)]">{t(`system.${section}`)}</h2>
+      <header className="flex flex-col gap-1.5">
+        <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t(`system.${section}`)}</h2>
         {lead && <p className="max-w-[70ch] text-ui text-[var(--bureau-encre-douce)]">{lead}</p>}
       </header>
       {section === 'bureau' && <BureauSection />}
@@ -187,6 +206,32 @@ function BureauSection(): React.JSX.Element {
             </span>
           </div>
         </div>
+      </div>
+      {/* The ⌃Tab card, picked, and an F3 card floating; then the trash's window, empty. */}
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex gap-2 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] p-2 shadow-[var(--bureau-ombre-menu)]">
+          <WindowCard className="w-56" title="Onboarding" sub="Basta" project={{ path: '', name: 'Basta' }} state={{ word: t('mission.state.waiting'), dot: 'attention' }} picked />
+          <WindowCard className="w-56" title={t('settings.title')} sub="Jarvis" />
+        </div>
+        <WindowCard className="w-[260px]" title="Onboarding" sub="Basta" project={{ path: '', name: 'Basta' }} state={{ word: t('mission.state.running'), dot: 'active' }} floating />
+        <Sample title={t('trash.name')} width={520} height={240}>
+          <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-3">
+            <Button variant="outline" size="sm" disabled>
+              <Recycle />
+              {t('trash.empty')}
+            </Button>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled>
+              <Trash2 />
+              {t('trash.remove')}
+            </Button>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled>
+              <FolderOpen />
+              {t('trash.finder')}
+            </Button>
+          </div>
+          <EmptyState icon={Recycle} className="py-4">{t('trash.nothing')}</EmptyState>
+          <div className="flex h-8 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5 font-mono text-note text-[var(--bureau-encre-douce)]">{t('trash.status', { count: 0, size: '0 Mo' })}</div>
+        </Sample>
       </div>
       <div className="bureau-taches flex h-11 w-[860px] max-w-full items-center gap-2.5 px-2.5">
         <span className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-ui font-medium text-[var(--bureau-encre-forte)]">
@@ -410,7 +455,7 @@ function ProjectSection(): React.JSX.Element {
         {entry === 'missions' ? (
           <MissionsPane missions={sampleProj.missions} projectName={sampleProj.name} onOpen={() => undefined} onStart={() => undefined} />
         ) : (
-          <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t(`projectWindow.lead.${entry}`)}</p>
+          <PaneHead icon={{ foundation: Book, memory: Icons.Brain, figma: LogoFigma, secrets: KeyRound, mcp: Plug }[entry]} title={t(`appSidebar.${entry}`)} lead={t(`projectWindow.lead.${entry}`)} />
         )}
       </ProjectFrame>
     </Sample>
@@ -430,7 +475,7 @@ function InstallerSection(): React.JSX.Element {
         hint={t('assistant.hint.reading')}
         buttons={<InstallerButtons onClose={() => undefined} closeLabel={t('common.close')} onBack={() => undefined} onNext={() => undefined} />}
       >
-        <FactRows rows={setup.facts} />
+        <FactRows rows={setup.facts.map(([label, value], i) => [label, value, [Folder, GitBranch, Code][i]])} />
         <section className="flex max-w-[70ch] flex-col gap-1">
           <PageTitle>{t('assistant.step.understood')}</PageTitle>
           <Prose text={setup.understood} className="text-ui text-[var(--bureau-encre-douce)]" />
@@ -450,7 +495,7 @@ function SettingsSample(): React.JSX.Element {
   const [language, setLanguage] = useState('fr')
   const [on, setOn] = useState(true)
   return (
-    <Sample title={t('settings.title')} width={720} height={420}>
+    <Sample title={t('settings.title')} width={760} height={460}>
       <WindowBand title={t('settings.title')}>
         <Facts items={['Jarvis 0.1.0', '3e004ad']} />
       </WindowBand>
@@ -460,12 +505,12 @@ function SettingsSample(): React.JSX.Element {
           entry={entry}
           onEntry={setEntry}
           groups={[
-            { title: t('settings.groups.atelier'), entries: [{ id: 'appearance', name: t('settings.sections.appearance') }, { id: 'jarvis', name: t('settings.sections.jarvis') }, { id: 'phone', name: t('settings.sections.phone') }] },
-            { title: t('settings.groups.accounts'), entries: [{ id: 'claude', name: t('settings.sections.claude') }, { id: 'github', name: t('settings.sections.github') }] },
+            { title: t('settings.groups.atelier'), entries: [{ id: 'appearance', name: t('settings.sections.appearance'), icon: Icons.Palette }, { id: 'jarvis', name: t('settings.sections.jarvis'), icon: Bot }, { id: 'phone', name: t('settings.sections.phone'), icon: Icons.Smartphone }] },
+            { title: t('settings.groups.accounts'), entries: [{ id: 'claude', name: t('settings.sections.claude'), icon: Icons.UserAvatar }, { id: 'github', name: t('settings.sections.github'), icon: Icons.LogoGithub }] },
           ]}
         />
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-          <SettingsSection title={t('settings.sections.jarvis')} lead={t('system.settingsSample.lead')}>
+          <SettingsSection icon={Bot} title={t('settings.sections.jarvis')} lead={t('system.settingsSample.lead')}>
             <RowGroup>
               <SettingsRow label={t('system.settingsSample.a')} description={t('system.settingsSample.aHelp')}>
                 <Segments label={t('system.settingsSample.a')} value={language} onChoose={setLanguage} options={[{ id: 'fr', name: 'Français' }, { id: 'en', name: 'English' }]} />
@@ -474,7 +519,7 @@ function SettingsSample(): React.JSX.Element {
                 <Checkbox checked={on} onCheckedChange={(v) => setOn(v === true)} aria-label={t('system.settingsSample.b')} />
               </SettingsRow>
               <SettingsRow label={t('system.settingsSample.c')} description={t('system.settingsSample.cHelp')}>
-                <Button variant="outline" size="xs" className="h-7 px-2.5 text-ui">
+                <Button variant="outline" size="sm">
                   {t('settings.editors.makeDefault')}
                 </Button>
               </SettingsRow>
