@@ -265,11 +265,11 @@ export default function Desktop({
     }
     openWindow(
       appWindow(app, project),
-      // The setup assistant at a setup's size: one page at a time needs no more.
+      // The installer at an installer's size (880 × 600): one page at a time needs no more.
       app === 'trash'
         ? { x: Math.max(0, area.w - 760), y: Math.max(0, area.h - 480), w: 700, h: 420 }
         : app === 'setup' || app === 'revise'
-        ? { x: Math.max(0, area.w / 2 - 460), y: Math.max(0, area.h / 2 - 320), w: 920, h: Math.min(640, area.h) }
+        ? { x: Math.max(0, area.w / 2 - 440), y: Math.max(0, area.h / 2 - 300), w: 880, h: Math.min(600, area.h) }
         : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
     )
   }

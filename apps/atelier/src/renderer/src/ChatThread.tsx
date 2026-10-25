@@ -1041,7 +1041,7 @@ function RunEnd({ durationMs, files }: { durationMs: number; files: ChangedLines
  * The live line (langage.md, « Les pièces de la conversation »): what I do right now, in the first person, how long
  * since this turn began, a dot that breathes. The only thing on screen that says « running ».
  */
-function NowLine({ s, since, cwd }: { s: ChatState; since: number | null; cwd: string }): React.JSX.Element {
+export function NowLine({ s, since, cwd, className }: { s: ChatState; since: number | null; cwd: string; className?: string }): React.JSX.Element {
   const now = useNow(true)
   const calls = [...s.calls.values()]
   const last = calls.reverse().find((c) => c.status === 'running' && !['Agent', 'Task'].includes(c.name) && !/(^AskUserQuestion$|__ask$)/.test(c.name))
@@ -1055,7 +1055,7 @@ function NowLine({ s, since, cwd }: { s: ChatState; since: number | null; cwd: s
         ? t('chatView.now.writing')
         : t('chatView.now.thinking')
   return (
-    <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-note text-[var(--bureau-encre-douce)]')} role="status">
+    <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-note text-[var(--bureau-encre-douce)]', className)} role="status">
       <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
       <span className="min-w-0 truncate">{text}</span>
       {since !== null && <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}

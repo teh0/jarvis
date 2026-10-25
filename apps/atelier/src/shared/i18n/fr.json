@@ -28,13 +28,16 @@
     "confirmYes": "Supprimer"
   },
   "assistant": {
-    "name": "Assistant d’ajout de projet",
     "steps": "Les étapes",
-    "back": "< Précédent",
-    "next": "Suivant >",
+    "back": "Précédent",
+    "next": "Suivant",
     "making": "Ajout…",
-    "finish": "Terminer",
-    "recommended": "recommandé",
+    "done": "fait",
+    "title": {
+      "new": "Nouveau projet",
+      "import": "Importer un projet"
+    },
+    "stepOf": "étape {{n}} / {{total}}",
     "step": {
       "welcome": "Bienvenue",
       "code": "Le code",
@@ -54,30 +57,36 @@
       "tidy": "Ce qui ne colle pas au moule, puis le mode d’emploi du dépôt (AGENTS.md)."
     },
     "welcome": {
-      "title": "Bienvenue dans l’assistant d’ajout de projet",
-      "what": "Cet assistant fait entrer un projet dans Jarvis. Il va :",
-      "one": "trouver le code du projet sur ton Mac ;",
-      "two": "lire le dossier pour comprendre ce qui existe déjà ;",
-      "three": "te poser les questions que le code ne dit pas, chapitre par chapitre ;",
-      "four": "écrire la fondation du projet dans son dépôt (.jarvis/, AGENTS.md).",
-      "safe": "Tout s’écrit sur une branche à part : rien ne part sans ton accord, à la fin.",
-      "go": "Pour continuer, clique sur Suivant."
+      "title": "Bienvenue",
+      "one": "Je trouve le code du projet sur ton Mac et je lis son dossier pour comprendre ce qui existe déjà.",
+      "two": "Je te pose les questions que le code ne dit pas, chapitre par chapitre, avec ce que j’ai lu sous les yeux.",
+      "three": "J’écris la fondation du projet dans son dépôt (.jarvis/, AGENTS.md), sur une branche à part : rien ne part sans ton accord."
+    },
+    "hint": {
+      "welcome": "Puis : où est le code",
+      "code": "Je crée le projet et je lis son dossier",
+      "reading": "Je lis le dossier",
+      "read": "Puis : ce que j’ai compris",
+      "understood": "Puis mes questions, chapitre par chapitre",
+      "question": "Réponds dans la carte pour continuer",
+      "writing": "J’écris le chapitre {{name}}",
+      "create": "Je pose le squelette du projet",
+      "yourTurn": "À toi : dis-moi la suite dans la conversation",
+      "look": "Réponse déjà envoyée",
+      "end": "Tout est écrit sur la branche de la mise en place"
+    },
+    "fact": {
+      "folder": "dossier",
+      "branch": "branche",
+      "stacks": "stack"
     },
     "chosen": "Le code choisi",
-    "onThisMac": "Les dépôts de ton Mac :",
-    "col": {
-      "name": "Nom",
-      "where": "Emplacement",
-      "touched": "Modifié"
-    },
+    "onThisMac": "Les dépôts de ton Mac",
     "browse": "Parcourir…",
     "newFolder": "Nouveau dossier…",
     "starting": "Je prépare la mise en place…",
     "reading": {
-      "sub": "Je lis {{name}} pour comprendre ce qui existe déjà.",
-      "now": "Analyse en cours. Selon la taille du projet, cela peut prendre quelques minutes.",
-      "done": "Analyse terminée.",
-      "next": "Clique sur Suivant pour voir ce que j’ai compris."
+      "sub": "Je lis {{name}} pour comprendre ce qui existe déjà."
     },
     "logEmpty": "Rien de lu pour l’instant.",
     "understood": {
@@ -86,33 +95,27 @@
       "for": "Pour :",
       "parts": "Les parties",
       "toDecide": "à décider",
-      "read_one": "Ce que j’ai lu dans le code ({{count}} point)",
-      "read_other": "Ce que j’ai lu dans le code ({{count}} points)",
+      "read": "Ce que j’ai lu dans le code",
       "nothingRead": "Le dossier ne m’a encore rien appris : nous partirons de tes réponses.",
       "asks_one": "Il me reste {{count}} point à te demander.",
       "asks_other": "Il me reste {{count}} points à te demander.",
-      "wrong": "Quelque chose est faux ? Dis-le-moi avec « Parler à Jarvis », en bas à gauche.",
+      "wrong": "Quelque chose est faux ? Dis-le-moi avec « Parler à Jarvis », en bas.",
       "todo": "À compléter plus tard"
     },
-    "points_one": "{{name}} : {{count}} point sur {{total}}",
-    "points_other": "{{name}} : {{count}} points sur {{total}}",
-    "thisQuestion": "← cette question",
-    "questionOf": "Question {{n}} sur {{total}}.",
-    "own": "Ou réponds avec tes mots :",
-    "skip": "Je ne sais pas : à compléter plus tard",
-    "yourAnswer": "Ta réponse",
-    "sentKicker": "Réponse déjà envoyée.",
+    "known": "Ce que je sais",
+    "noAnswer": "Rien de répondu dans ce chapitre.",
+    "own": "Ou réponds avec tes mots… ↩",
+    "sentKicker": "Ce que tu as répondu",
     "sentHow": "Pour la changer, dis-le-moi avec « Parler à Jarvis ».",
-    "writing": "J’écris le chapitre {{name}}…",
-    "yourTurn": "À toi : dis-moi la suite avec « Parler à Jarvis ».",
     "waitJarvis": "Je n’ai pas encore de question : attends que j’aie fini d’écrire.",
     "create": {
-      "count": "Pose du squelette : {{laid}} éléments sur {{total}}"
+      "title": "Pose du squelette"
     },
     "end": {
-      "title": "Fin de l’assistant d’ajout de projet",
-      "open": "Ouvrir {{name}}"
+      "title": "Le projet est prêt",
+      "written": "Ce qui est écrit"
     },
+    "applying": "J’applique…",
     "talk": "Parler à Jarvis",
     "hideTalk": "Masquer la conversation",
     "conversation": "Conversation",
@@ -923,6 +926,21 @@
       "m4": "Recettes partagées entre comptes",
       "m4brief": "Mise en pause le temps de choisir la base : Supabase ou Firebase.",
       "m5": "Refonte du paiement"
+    },
+    "installer": "L’installeur",
+    "installerLead": "L’installeur d’un projet sur un échantillon : sa tête (le titre, « étape 3 / 8 »), ses étapes en colonne — deux faites, l’en cours sur la surface levée, celle où une question attend avec son point ambre, les suivantes pâles —, la page de l’étape avec les faits lus dans le dossier, « Ce que j’ai compris » en prose, la ligne vivante et le journal ; puis le pied avec « Précédent » et « Suivant ».",
+    "setupSample": {
+      "name": "Basta",
+      "path": "~/Sites/basta",
+      "branch": "main",
+      "stacks": "Next.js · Supabase · Tailwind",
+      "scripts": "dev · build · test · lint",
+      "remote": "github.com/theo/basta",
+      "understood": "Une app de courses partagées : une liste par foyer, des recettes qui remplissent la liste, un abonnement Stripe pour les foyers de plus de deux personnes.\n\nLe code tient en une app Next.js (`apps/web`) et un schéma Supabase (`supabase/`) ; les tests tournent avec Vitest, la prod part par Vercel à chaque merge sur `main`.",
+      "step5": "Produit",
+      "step6": "Mots du métier",
+      "step7": "Règles",
+      "step8": "Terminé"
     },
     "mission": "La mission",
     "missionLead": "Les pièces d'une fenêtre de mission sur un échantillon : sa tête (le titre, l'état en un mot, les faits), ses tickets en listes — un à venir, un en cours, un qui t'attend, un livré —, un extrait du journal des agents, les fichiers changés, les livraisons, le plan.",
