@@ -5,6 +5,7 @@ import {
   ArrowRight as CArrowRight,
   ArrowUp as CArrowUp,
   ArrowDown as CArrowDown,
+  Attachment as CAttachment,
   Box as CBox,
   Branch as CBranch,
   Checkmark as CCheckmark,
@@ -53,6 +54,7 @@ import {
   ServerProxy as CServerProxy,
   Settings as CSettings,
   SkipForward as CSkipForward,
+  Stop as CStop,
   Subtract as CSubtract,
   Sun as CSun,
   Tag as CTag,
@@ -86,6 +88,7 @@ export const ArrowLeft = icon(CArrowLeft)
 export const ArrowRight = icon(CArrowRight)
 export const ArrowUp = icon(CArrowUp)
 export const ArrowDown = icon(CArrowDown)
+export const Attachment = icon(CAttachment)
 export const Box = icon(CBox)
 export const Brain = icon(CMachineLearningModel)
 export const Bug = icon(CDebug)
@@ -140,6 +143,7 @@ export const SearchIcon = icon(CSearch)
 export const Server = icon(CServerProxy)
 export const Settings = icon(CSettings)
 export const SkipForward = icon(CSkipForward)
+export const Stop = icon(CStop)
 export const Smartphone = icon(CMobile)
 export const SquareArrowOutUpRight = icon(CLaunch)
 export const Sun = icon(CSun)

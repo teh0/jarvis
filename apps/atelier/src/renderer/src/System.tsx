@@ -16,7 +16,6 @@ import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { Progress } from '@/components/ui/progress'
 import { UsageBreakdown } from './SessionUsage'
-import { XpThinking } from './ChatThread'
 
 /**
  * Jarvis's design system, in Jarvis itself (langage.md, « Jarvis OS », direction of 2026-10-25): every piece of the
@@ -178,28 +177,6 @@ export default function System(): React.JSX.Element {
           </div>
         </SettingsSection>
 
-        <SettingsSection title={t('system.conversation')}>
-          <div className="flex max-w-[620px] flex-col gap-3">
-            <div className="bureau-invitation flex flex-col overflow-hidden">
-              <span className="bureau-invitation-tete flex h-8 items-center gap-2 px-3 text-[12px] font-semibold"><Og name="balloon" />{t('round.asks')}</span>
-              <div className="bg-[var(--bureau-fenetre)] px-4 py-3 text-[14px] font-semibold">{t('system.question')}</div>
-            </div>
-            <div className="bureau-invite flex items-center gap-2.5 px-2.5 py-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
-              <Og name="user" size={20} />
-              <span><b className="font-semibold text-[var(--bureau-encre)]">Code LAR-6</b> {t('chatView.msnJoined')} <i>— {t('system.agentNow')}</i></span>
-            </div>
-            <div className="flex items-start gap-2 text-[12.5px] text-[var(--bureau-encre-douce)]">
-              <Og name="brain" size={14} className="mt-[2px]" />
-              <span><b className="font-semibold text-[var(--bureau-encre)]">{t('chatView.remembered')}</b> {t('system.memory')}</span>
-            </div>
-            <div className="flex items-center gap-1.5 text-[12.5px] text-[var(--bureau-encre-douce)]">
-              <span className="bureau-plus">+</span>
-              <Og name="documents-stack" size={14} />
-              {t('system.fold')}
-            </div>
-          </div>
-        </SettingsSection>
-
         <SettingsSection title={t('system.console')}>
           <div className="bureau-console max-w-[620px] rounded-[var(--bureau-r-controle)] px-3 py-2.5 font-mono text-[12px]">
             <div><span className="text-[var(--bureau-console-temps)]">22:04:12</span> <span className="text-[var(--bureau-console-cerveau)]">cerveau</span> {t('system.consoleLine1')}</div>
@@ -234,7 +211,6 @@ export default function System(): React.JSX.Element {
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
               <Progress variant="xp" value={null} />
-              <XpThinking />
             </span>
             <span className="w-[400px] overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-bord-xp)] bg-[var(--bureau-ombrage)]">
               <UsageBreakdown
