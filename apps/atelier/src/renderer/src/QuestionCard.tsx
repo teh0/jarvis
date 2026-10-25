@@ -1,69 +1,393 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
-import { formatReply } from '../../shared/reply'
+import type { ChatItem } from '../../shared/chat'
+import { formatReply, readReply, replyInOneLine } from '../../shared/reply'
+import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
-import { AskView, skippedAnswer, splitContext, splitQuestion, type AskQuestion } from './AskView'
-import RoundCard, { QuestionBar } from './RoundCard'
+import { AskView, Inline, optionLabel, skippedAnswer, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import { Prose } from '@/components/design/prose'
+import { Shortcut } from '@/components/design/misc'
+import { Button } from '@/components/ui/button'
+import { Check, ChevronRight } from '@/components/design/icons'
 
 /**
- * The question that waits, in the conversation where you act (the chat): the amber bar (RoundCard) for the usual
- * round — choices in words —, and for a question that needs more (technologies with their logos, a catalogue, a
- * field) the same bar around AskView, one question at a time. The round goes out whole, as for a ticket.
+ * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
+ * te demande" n'est pas du tout UX, ça permet d'afficher peu de choses »): in the stream, where I asked, on the panel
+ * surface with a 3 px amber rail at its left — the one amber thing for this question. Its head: a mono amber eyebrow
+ * (« Question », « Question 1/2 » in a round), the question in the strong ink, then why I ask as grey prose, as long as
+ * it needs. Its choices as rows: a dot (a box when several answers go), the words, the reason in grey, « recommandé »
+ * after the one I'd take. ↑↓ move, ↩ takes the lit row, 1–9 pick straight, Esc passes, Space ticks; your own words go in
+ * the composer under the stream (« Autre… » puts the cursor there). A round folds each answered question to one line
+ * and goes out whole once every question has its answer. A richer question (stacks, a catalogue, a field) keeps its
+ * screen (AskView) under the same head.
  */
 export default function QuestionCard({
   ask,
   folderId,
   onReply,
+  answered: given,
 }: {
   ask: Ask
   folderId: string
   /** where the answer goes; Jarvis's drafts folder when not given */
   onReply?: (text: string) => void
+  /** answers already given in the round (the System page's sample) */
+  answered?: Record<number, string>
 }): React.JSX.Element {
   const reply = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))
-  const [i, setI] = useState(0)
-  const [answers, setAnswers] = useState<Record<number, string>>({})
-  const q = ask.questions[i]
+  const qs = ask.questions.map((q) => withOptions(q as AskQuestion))
+  const [answers, setAnswers] = useState<Record<number, string>>(given ?? {})
+  const firstOpen = (all: Record<number, string>): number => qs.findIndex((_, k) => !all[k])
+  const [open, setOpen] = useState(() => Math.max(0, firstOpen(answers)))
 
-  const answer = (r: string): void => {
+  const answer = (i: number, r: string): void => {
     if (!r) return
     const all = { ...answers, [i]: r }
     setAnswers(all)
-    const next = ask.questions.findIndex((_, k) => !all[k])
-    if (next >= 0) return setI(next)
+    const next = firstOpen(all)
+    if (next >= 0) return setOpen(next)
     reply(formatReply(ask.questions, all))
   }
-
-  if (!q) return <></>
-  const skip = (): void => answer(skippedAnswer(q))
-  // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this question goes to the AI's own judgment.
-  const decide = (): void => answer(t('creation.question.decided'))
-  // The usual round — choices in words —, in one bar: every question at once, one answer (RoundCard).
-  const plain = (rq: typeof q): boolean => !(rq.options ?? []).some((o) => (o.stacks ?? []).length > 0) && !((rq.options ?? []).length > 6 && (rq.options ?? []).some((o) => o.group)) && !rq.input
-  if (ask.questions.every(plain))
-    return (
-      <RoundCard
-        ask={ask}
-        onAnswer={reply}
-        onDecide={() => reply(formatReply(ask.questions, Object.fromEntries(ask.questions.map((_, k) => [k, t('creation.question.decided')]))))}
-      />
-    )
-  const { question, context } = splitQuestion(q as AskQuestion)
-  const lead = q.lead?.trim() || splitContext(context).lead
+  const round = qs.length > 1
   return (
-    <QuestionBar count={ask.questions.length} position={i + 1}>
-      <span className="text-lecture text-[var(--texte-fort)]">{question}</span>
-      {lead && <span className="text-note text-[var(--bureau-encre-douce)]">{lead}</span>}
-      <AskView
-        key={`${ask.qid}:${i}`}
-        q={q}
-        position={i + 1}
-        total={ask.questions.length}
-        onAnswer={answer}
-        secondary={{ label: t('creation.question.skip'), shortcut: 'Esc', run: skip }}
-        onDecide={decide}
-        bare
-      />
-    </QuestionBar>
+    <Card waiting>
+      {qs.map((q, i) =>
+        i === open ? (
+          <Open
+            key={`${ask.qid}:${i}`}
+            q={q}
+            n={round ? i + 1 : 0}
+            count={qs.length}
+            onAnswer={(r) => answer(i, r)}
+            onSkip={() => answer(i, skippedAnswer(q))}
+            // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
+            onDecide={() => answer(i, t('creation.question.decided'))}
+          />
+        ) : answers[i] ? (
+          <Folded key={i} n={i + 1} answer={answers[i]} onClick={() => setOpen(i)} />
+        ) : (
+          <Later key={i} n={i + 1} question={q.question} />
+        ),
+      )}
+    </Card>
+  )
+}
+
+/** The frame: the panel surface, a 1 px rule, and the amber rail while the question waits. */
+function Card({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <section
+      data-question
+      className={cn(
+        'flex min-w-0 flex-col gap-3 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3',
+        waiting && 'border-l-[3px] border-l-[var(--etat-attention)]',
+      )}
+    >
+      {children}
+    </section>
+  )
+}
+
+/** The eyebrow, the question, why I ask: the head of a question, open or answered. */
+function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: number; waiting: boolean }): React.JSX.Element {
+  const { question, context } = splitQuestion(q)
+  // Its lead when I filled it, then the detail; both, whole: nothing is cut (Theo: « ça permet d'afficher peu de choses »).
+  const why = [q.lead?.trim(), context].filter(Boolean).join('\n\n')
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span className={cn('font-mono text-micro', waiting ? 'text-[var(--etat-attention-texte)]' : 'text-[var(--bureau-encre-pale)]')}>
+        {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
+      </span>
+      <span className={cn('text-lecture', waiting ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
+        <Inline text={question} />
+      </span>
+      {why && <Prose text={why} className="text-ui text-[var(--bureau-encre-douce)]" />}
+    </div>
+  )
+}
+
+/** A richer question keeps its screen: technologies with their logos, a catalogue, a field to fill. */
+const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group)) || !!q.input
+
+/** The question open now: its head, its rows, its keys. */
+function Open({
+  q,
+  n,
+  count,
+  onAnswer,
+  onSkip,
+  onDecide,
+}: {
+  q: AskQuestion
+  /** its number in a round, 0 alone */
+  n: number
+  count: number
+  onAnswer: (r: string) => void
+  onSkip: () => void
+  onDecide: () => void
+}): React.JSX.Element {
+  const multi = q.multiSelect === true
+  const names = q.options.map((o) => optionLabel(o.label))
+  const recommended = q.options.findIndex((o) => o.recommended === true)
+  // The lit row: the recommended one first, else the first; past the last row, « Autre… ».
+  const [hi, setHi] = useState(Math.max(0, recommended))
+  const [picked, setPicked] = useState<string[]>(() => names.filter((_, k) => q.options[k].recommended === true))
+  const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
+  const box = useRef<HTMLDivElement>(null)
+  const other = q.options.length
+  const toComposer = (): void => composerOf(box.current)?.focus()
+  const send = (): void => {
+    if (picked.length) onAnswer(picked.join(' · '))
+  }
+  const take = (k: number): void => {
+    if (k === other) return toComposer()
+    if (multi) toggle(names[k])
+    else onAnswer(names[k])
+  }
+  // The keys work at once — caught on the window before the composer hears them (its Esc never stops a turn under a
+  // question) — unless one is typing: a field with words in it keeps every key, an empty one keeps the digits and Space.
+  useEffect(() => {
+    if (rich(q)) return
+    const onKey = (e: KeyboardEvent): void => {
+      const el = e.target as HTMLElement | null
+      const inField = !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')
+      const typing = inField && (el as HTMLInputElement).value.trim() !== ''
+      if (typing || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
+      const digit = Number(e.key)
+      let handled = true
+      if (e.key === 'Escape') onSkip()
+      else if (e.key === 'ArrowDown') setHi((h) => (h + 1) % (other + 1))
+      else if (e.key === 'ArrowUp') setHi((h) => (h + other) % (other + 1))
+      else if (e.key === 'Enter' && !e.shiftKey) {
+        if (hi === other) toComposer()
+        else if (multi) send()
+        else onAnswer(names[hi])
+      } else if (!inField && e.key === ' ' && multi && hi < other) toggle(names[hi])
+      else if (!inField && digit >= 1 && digit <= Math.min(9, other)) take(digit - 1)
+      else handled = false
+      if (!handled) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  })
+  // The card takes the focus when it shows — unless one is already writing somewhere.
+  useEffect(() => {
+    const el = document.activeElement
+    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
+    box.current?.focus()
+  }, [q.question])
+
+  return (
+    <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-3 outline-none">
+      <Head q={q} n={n} count={count} waiting />
+      {rich(q) ? (
+        <AskView q={q} position={n || 1} total={count} onAnswer={onAnswer} secondary={{ label: t('questionCard.skip'), shortcut: 'Esc', run: onSkip }} onDecide={onDecide} bare />
+      ) : (
+        <>
+          <div role={multi ? 'group' : 'radiogroup'} className="-mx-2 flex flex-col">
+            {q.options.map((o, k) => {
+              const parsed = splitCost(o.description ?? '')
+              const why = o.why?.trim() || parsed.why
+              const cost = o.cost?.trim() || parsed.cost
+              return (
+                <Row
+                  key={names[k]}
+                  role={multi ? 'checkbox' : 'radio'}
+                  on={multi ? picked.includes(names[k]) : hi === k}
+                  lit={hi === k}
+                  n={k + 1}
+                  onEnter={() => setHi(k)}
+                  onClick={() => take(k)}
+                >
+                  <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : hi === k} />
+                  <span className="min-w-0 flex-1 text-ui leading-[18px]">
+                    <span className="text-[var(--texte-lecture)]">
+                      <Inline text={names[k]} />
+                    </span>
+                    {why && (
+                      <span className="ml-2 text-note text-[var(--bureau-encre-douce)]">
+                        <Inline text={why} />
+                      </span>
+                    )}
+                    {cost && <span className="ml-2 text-note text-[var(--bureau-encre-douce)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
+                    {o.recommended === true && <span className="ml-2 font-mono text-micro text-[var(--bureau-encre-pale)]">{t('questionDialog.recommended')}</span>}
+                  </span>
+                  {hi === k && !multi && <Shortcut keys="↵" className="text-[var(--bureau-encre-douce)]" />}
+                </Row>
+              )
+            })}
+            {/* Your own words: the composer under the stream answers; this row only puts the cursor there. */}
+            <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
+              <span className="size-2.5 shrink-0" aria-hidden />
+              <span className="min-w-0 flex-1 text-ui leading-[18px] text-[var(--bureau-encre-douce)]">{t('questionCard.other')}</span>
+              {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-encre-douce)]" />}
+            </Row>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
+            <span className="flex-1" />
+            <Quiet onClick={onSkip}>
+              {t('questionCard.skip')}
+              <Shortcut keys="Esc" />
+            </Quiet>
+            {multi && (
+              <Button variant="outline" size="xs" disabled={picked.length === 0} onClick={send}>
+                {t('questionCard.send')}
+                <Shortcut keys="↵" />
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** A choice as a row: 28 px, no rule, lit on a lifted surface, its number at the right for the key. */
+function Row({
+  role,
+  on,
+  lit,
+  n,
+  onEnter,
+  onClick,
+  children,
+}: {
+  role: 'radio' | 'checkbox' | 'button'
+  on?: boolean
+  lit: boolean
+  n?: number
+  onEnter: () => void
+  onClick: () => void
+  children: React.ReactNode
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      role={role}
+      aria-checked={role === 'button' ? undefined : on}
+      data-on={lit || undefined}
+      onMouseEnter={onEnter}
+      onClick={onClick}
+      className="bureau-rang flex w-full min-w-0 items-start gap-2.5 rounded-[var(--bureau-r-item)] px-2 py-[5px] text-left"
+    >
+      {children}
+      <span className="w-3 shrink-0 self-center text-right font-mono text-micro text-[var(--bureau-encre-pale)] tabular-nums">{n ?? ''}</span>
+    </button>
+  )
+}
+
+/** A radio dot, or a box when several answers go: hollow, filled once taken. */
+function Mark({ kind, on }: { kind: 'dot' | 'box'; on: boolean }): React.JSX.Element {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'mt-1 grid size-2.5 shrink-0 place-items-center border transition-colors duration-120',
+        kind === 'dot' ? 'rounded-full' : 'rounded-[2px]',
+        on ? 'border-[var(--texte-fort)] bg-[var(--texte-fort)] text-[var(--bureau-panneau)]' : 'border-[var(--bureau-encre-pale)]',
+      )}
+    >
+      {kind === 'box' && on && <Check className="size-2" strokeWidth={3} />}
+    </span>
+  )
+}
+
+/** A quiet text button: grey, brighter under the pointer. */
+function Quiet({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <button type="button" onClick={onClick} className="flex h-6 items-center gap-1.5 px-1 text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+      {children}
+    </button>
+  )
+}
+
+/** A question of the round already answered: one line, a click reopens it. */
+function Folded({ n, answer, onClick }: { n: number; answer: string; onClick: () => void }): React.JSX.Element {
+  return (
+    <button type="button" onClick={onClick} className="bureau-rang -mx-2 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-note">
+      <span className="shrink-0 text-[var(--bureau-encre-pale)]">{t('questionCard.folded', { n })} ·</span>
+      <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{replyInOneLine(answer)}</span>
+      <Check className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" />
+    </button>
+  )
+}
+
+/** A question of the round still to come: its line, pale. */
+function Later({ n, question }: { n: number; question: string }): React.JSX.Element {
+  return (
+    <span className="flex h-7 min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-pale)]">
+      <span className="shrink-0">{t('questionCard.folded', { n })} ·</span>
+      <span className="min-w-0 truncate">{question}</span>
+    </span>
+  )
+}
+
+/** The composer of the conversation this card is in: the textarea under the stream. */
+const composerOf = (from: HTMLElement | null): HTMLTextAreaElement | null => from?.closest('[data-thread]')?.querySelector<HTMLTextAreaElement>('textarea[data-composer]') ?? null
+
+/**
+ * A question asked earlier and what became of it: the same card without its rail, folded to one grey line —
+ * « Question · Jauge seule » —, opened on a click on the questions and their rows, the answer marked. A question gone
+ * unanswered (the session closed under it) says so in words, never the connection's error.
+ */
+export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const qs = (Array.isArray(item.call.input.questions) ? (item.call.input.questions as AskQuestion[]) : []).map((q) => withOptions({ ...q, options: Array.isArray(q.options) ? q.options : [] }))
+  // A kept question (`ask` with `wait: false`): its result only says the card waits; the answer comes back later.
+  const kept = keptCardOf(item.call.result) !== null
+  const lost = /connection closed|aborted|interrupted/i.test(item.call.result)
+  const reply = kept ? (item.call.answer ?? '') : lost ? '' : item.call.result
+  const each = readReply(reply)
+  const line = reply ? replyInOneLine(reply) : t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')
+  return (
+    <Card waiting={false}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 -my-1 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-note transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+        <span className="shrink-0 text-[var(--bureau-encre-pale)]">{qs.length > 1 ? t('questionCard.eyebrowMany', { count: qs.length }) : t('questionCard.eyebrow')} ·</span>
+        <span className={cn('min-w-0 flex-1 truncate', reply ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')} title={qs.map((q) => q.question).join('\n')}>
+          {line}
+        </span>
+        <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+      </button>
+      {open &&
+        qs.map((q, i) => {
+          const given = each[i] ?? (qs.length === 1 && !each.length ? reply : '')
+          const names = q.options.map((o) => optionLabel(o.label))
+          const picks = given.split(' · ')
+          return (
+            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-[var(--bureau-filet)] pt-3">
+              <Head q={q} n={qs.length > 1 ? i + 1 : 0} count={qs.length} waiting={false} />
+              {q.options.length > 0 && (
+                <div className="-mx-2 flex flex-col">
+                  {q.options.map((o, k) => {
+                    const on = picks.includes(names[k])
+                    const why = o.why?.trim() || splitCost(o.description ?? '').why
+                    return (
+                      <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
+                        <Mark kind={q.multiSelect ? 'box' : 'dot'} on={on} />
+                        <span className={cn('min-w-0 flex-1 text-ui leading-[18px]', on ? 'text-[var(--texte-lecture)]' : 'text-[var(--bureau-encre-douce)]')}>
+                          <Inline text={names[k]} />
+                          {why && (
+                            <span className="ml-2 text-note text-[var(--bureau-encre-pale)]">
+                              <Inline text={why} />
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                    )
+                  })}
+                </div>
+              )}
+              {/* Words of your own, or none: said in one grey line. */}
+              {given && !names.some((x) => picks.includes(x)) && (
+                <span className="text-note text-[var(--bureau-encre-douce)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
+              )}
+            </div>
+          )
+        })}
+    </Card>
   )
 }

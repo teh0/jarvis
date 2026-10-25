@@ -1137,7 +1137,7 @@
     "msnKeptWaiting": "En attente de ta réponse, sans bloquer la suite.",
     "placeholder": "Écris à Jarvis…",
     "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
-    "placeholderAsk": "Ou écris ici : ta réponse, une précision, une question…",
+    "placeholderAsk": "Ou réponds en texte libre…",
     "fromJarvis": "Jarvis a écrit à la session",
     "send": "Envoyer",
     "stop": "Arrêter",
@@ -1673,13 +1673,20 @@
     }
   },
   "round": {
-    "asks": "Jarvis te demande",
-    "count": "{{count}} questions",
     "send": "Répondre",
     "skip": "Passer",
     "moreDetail": "Lire le détail",
     "lessDetail": "Moins",
     "own": "Ta réponse…"
+  },
+  "questionCard": {
+    "eyebrow": "Question",
+    "eyebrowMany": "{{count}} questions",
+    "numbered": "Question {{n}}/{{count}}",
+    "folded": "Question {{n}}",
+    "other": "Autre…",
+    "skip": "Passer",
+    "send": "Répondre"
   },
   "telegram": {
     "untitled": "Discussion",

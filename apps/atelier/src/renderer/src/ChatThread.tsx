@@ -8,13 +8,12 @@ import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Copy, FileText, No
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
-import { replyInOneLine, wroteInstead } from '../../shared/reply'
-import { keptCardOf } from '../../shared/keptAsk'
+import { wroteInstead } from '../../shared/reply'
 import { formatDuration } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import QuestionCard from './QuestionCard'
+import QuestionCard, { AnsweredQuestion } from './QuestionCard'
 import { DiscussionUsage, useContextWindow } from './SessionUsage'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
@@ -27,7 +26,7 @@ import { Facts } from '@/components/design/misc'
  * la conversation », 2026-10-25): two voices only — your words in a quiet block on the right, mine bare on the left —,
  * each tool call one mono line with its state dot, a burst of them folded into one sentence, a command's terminal
  * inside its row, one live line at the bottom that says what I do right now, an agent one line where it started, a
- * question an amber bar. The same session as the terminal, read from its transcript, then live.
+ * question a card with an amber rail. The same session as the terminal, read from its transcript, then live.
  */
 
 export default function ChatThread({
@@ -148,7 +147,7 @@ export default function ChatThread({
 
   return (
     <ShowAgent.Provider value={onShowAgent ?? null}>
-      <div className="flex h-full min-h-0 flex-col">
+      <div data-thread className="flex h-full min-h-0 flex-col">
         <div ref={scroller} onScroll={onScroll} onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto">
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
@@ -979,26 +978,10 @@ function AgentRow({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; c
   )
 }
 
-/** A question asked earlier and what became of it: two grey lines. The one that waits is the amber bar. */
+/** A question asked earlier and what became of it: the folded card. The one that waits is the card with its rail. */
 function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element | null {
   if (item.call.status === 'running') return null
-  // A kept question (`ask` with `wait: false`): its result only says the card waits; the answer comes back later.
-  const kept = keptCardOf(item.call.result) !== null
-  // A question gone unanswered — the session closed under it — says so in words, not the connection's error.
-  const lost = /connection closed|aborted|interrupted/i.test(item.call.result)
-  const reply = kept ? replyInOneLine(item.call.answer ?? '') : lost ? '' : replyInOneLine(item.call.result)
-  return (
-    <div className="flex min-w-0 flex-col px-1 font-mono text-note leading-[22px] text-[var(--texte-lecture)]">
-      <span className="flex min-w-0 items-center gap-2">
-        <Dot state="neutral" />
-        <span className="shrink-0 text-[var(--bureau-encre-douce)]">{t('chatView.asked')}</span>
-        <span className="min-w-0 truncate" title={item.questions.map((q) => q.question).join('\n')}>{item.questions.map((q) => q.question).join(' · ')}</span>
-      </span>
-      <span className={cn('min-w-0 truncate pl-[18px]', reply ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')}>
-        {reply ? t('chatView.msnAnswered', { reply }) : t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')}
-      </span>
-    </div>
-  )
+  return <AnsweredQuestion item={item} />
 }
 
 /** Its list of tasks: a grey heading with the count, one row per step — done, under way, to do. */
@@ -1360,6 +1343,7 @@ function Composer({
         <Textarea
           variant="bare"
           ref={box}
+          data-composer
           rows={1}
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -1449,6 +1433,7 @@ export function ConversationHeader({ facts = [], diff = null }: { facts?: (strin
 export function ConversationPreview({
   s,
   ask = null,
+  answered,
   cwd = '',
   since = null,
   header,
@@ -1457,6 +1442,8 @@ export function ConversationPreview({
 }: {
   s: ChatState
   ask?: Ask | null
+  /** answers already given in the round shown */
+  answered?: Record<number, string>
   cwd?: string
   /** when the turn began, for the live line */
   since?: number | null
@@ -1472,12 +1459,12 @@ export function ConversationPreview({
   }, [])
   return (
     <ShowAgent.Provider value={null}>
-      <div className="flex h-full min-h-0 flex-col">
+      <div data-thread className="flex h-full min-h-0 flex-col">
         {header}
         <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto">
           <div className={COLUMN}>
             <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} />
-            {ask && <QuestionCard ask={ask} folderId="" onReply={onReply} />}
+            {ask && <QuestionCard ask={ask} folderId="" onReply={onReply} answered={answered} />}
           </div>
         </div>
         {s.busy && !ask && <NowLine s={s} since={since} cwd={cwd} />}
