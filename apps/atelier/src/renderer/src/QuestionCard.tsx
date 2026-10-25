@@ -246,7 +246,7 @@ function Open({
   )
 }
 
-/** A choice as a row: 28 px, no rule, lit on a lifted surface, its number at the right for the key. */
+/** A choice as a row: 36 px, no rule, lit on a lifted surface, its digit on a key cap at the right. */
 function Row({
   role,
   on,
@@ -272,10 +272,10 @@ function Row({
       data-on={lit || undefined}
       onMouseEnter={onEnter}
       onClick={onClick}
-      className="bureau-rang flex w-full min-w-0 items-start gap-2.5 rounded-[var(--bureau-r-item)] px-2 py-[5px] text-left"
+      className="bureau-rang flex w-full min-w-0 items-start gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 py-2 text-left"
     >
       {children}
-      <span className="w-3 shrink-0 self-center text-right font-mono text-micro text-[var(--bureau-encre-pale)] tabular-nums">{n ?? ''}</span>
+      {n !== undefined ? <kbd className="bureau-touche shrink-0">{n}</kbd> : <span className="w-5 shrink-0" aria-hidden />}
     </button>
   )
 }
@@ -286,7 +286,7 @@ function Mark({ kind, on }: { kind: 'dot' | 'box'; on: boolean }): React.JSX.Ele
     <span
       aria-hidden
       className={cn(
-        'mt-1 grid size-2.5 shrink-0 place-items-center border transition-colors duration-120',
+        'mt-[5px] grid size-2.5 shrink-0 place-items-center border transition-colors duration-120',
         kind === 'dot' ? 'rounded-full' : 'rounded-[2px]',
         on ? 'border-[var(--texte-fort)] bg-[var(--texte-fort)] text-[var(--bureau-panneau)]' : 'border-[var(--bureau-encre-pale)]',
       )}

@@ -4,7 +4,7 @@ import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
 import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Copy, FileText, Notification, Stop, X } from '@/components/design/icons'
+import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -432,8 +432,8 @@ export function Dot({ state, className }: { state: 'neutral' | 'active' | 'atten
   )
 }
 
-/** A row of the stream: 22 px, mono, grey; the dot, then its words; a chevron at the right when it opens. */
-const ROW = 'flex h-[22px] w-full min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-1 text-left font-mono text-note text-[var(--texte-lecture)]'
+/** A row of the stream: 28 px, mono at `text-note`, grey; the dot, then its words; a chevron at the right when it opens. */
+const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-1.5 text-left font-mono text-note text-[var(--texte-lecture)]'
 const ROW_HOVER = 'transition-colors duration-120 hover:bg-[var(--bureau-survol)]'
 
 function Chevron({ className }: { className?: string }): React.JSX.Element {
@@ -1127,24 +1127,38 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
       </div>
       {files.length > 0 && (
         <div className={cn(fresh && 'bureau-deplie')}>
-          <div className="flex w-fit min-w-[260px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] px-3 py-1.5 font-mono text-note">
-            <span className="h-[22px] leading-[22px] text-[var(--bureau-encre-douce)]">
+          {/* The files, one row of 28 px each with the icon of its kind, on a card of the panel surface. */}
+          <div className="flex w-fit min-w-[280px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 py-2 font-mono text-note">
+            <span className="flex h-7 items-center gap-2 text-[var(--bureau-encre-douce)]">
               {t('chatView.filesChanged', { count: files.length })}
               {source === 'git' && <span className="text-[var(--bureau-encre-pale)]"> · {t('chatView.fromGit')}</span>}
             </span>
-            {files.map((f) => (
-              <span key={f.path} className="flex h-[22px] min-w-0 items-center gap-3">
+            {files.map((f) => {
+              const Icon = fileKindIcon(f.file)
+              return (
+              <span key={f.path} className="flex h-7 min-w-0 items-center gap-2.5">
+                <Icon className="size-4 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />
                 <span className="min-w-0 truncate text-[var(--texte-lecture)]" title={f.path}>{f.file}</span>
-                <span className="ml-auto shrink-0 tabular-nums">
+                <span className="ml-auto shrink-0 pl-3 tabular-nums">
                   <span className="text-diff-ajout-texte">+{f.plus}</span> <span className="text-diff-retrait-texte">−{f.minus}</span>
                 </span>
               </span>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
     </div>
   )
+}
+
+/** The icon of a file's kind, by its extension: an image, JSON, code, else a document. */
+function fileKindIcon(file: string): LucideIcon {
+  const ext = file.toLowerCase().split('.').pop() ?? ''
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico'].includes(ext)) return ImageIcon
+  if (['json', 'jsonc', 'yaml', 'yml', 'toml'].includes(ext)) return FileJson
+  if (['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'css', 'html', 'py', 'rs', 'go', 'sh', 'sql', 'swift', 'kt', 'java', 'rb', 'php'].includes(ext)) return Code
+  return FileText
 }
 
 /**
@@ -1184,8 +1198,8 @@ function nowOf(c: ToolCall, cwd: string): string {
 /** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
 function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   return (
-    <Button variant="ghost" size="icon-xs" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
-      <Notification className="size-3.5" />
+    <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+      <Notification />
     </Button>
   )
 }
@@ -1440,7 +1454,7 @@ function Composer({
         </div>
       )}
       <div
-        className="flex min-w-0 flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]"
+        className="flex min-w-0 flex-col rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-fenetre)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault()
@@ -1483,11 +1497,12 @@ function Composer({
             if (e.key === 'Escape' && busy) onStop()
           }}
           placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-          className="block max-h-[240px] min-h-[44px] px-3 py-2.5 text-lecture text-[var(--texte-fort)] placeholder:text-[var(--bureau-encre-pale)]"
+          className="block max-h-[240px] min-h-[48px] px-4 pt-3 pb-2 text-lecture text-[var(--texte-fort)] placeholder:text-[var(--bureau-encre-pale)]"
         />
-        <div className="flex h-9 items-center gap-0.5 px-1.5 pb-0.5">
-          <Button variant="ghost" size="icon-xs" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
-            <Attachment className="size-3.5" />
+        {/* Its bar: joindre and the Wizz at 32 px with 16 px icons at the left, the send at the right — filled blue once there is something to send, a quiet ghost otherwise. */}
+        <div className="flex h-11 items-center gap-1 px-2 pb-2">
+          <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
+            <Attachment />
           </Button>
           {extra}
           <span className="flex-1" />
@@ -1497,9 +1512,9 @@ function Composer({
               title={`${t('chatView.stop')} (Esc)`}
               aria-label={t('chatView.stop')}
               onClick={onStop}
-              className="grid size-7 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] text-[var(--texte-fort)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
+              className="grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet-fort)] text-[var(--texte-fort)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
             >
-              <Stop className="size-3.5" />
+              <Stop className="size-4" />
             </button>
           ) : (
             <button
@@ -1508,14 +1523,17 @@ function Composer({
               aria-label={t('chatView.send')}
               disabled={!ready}
               onClick={go}
-              className="grid size-7 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] bg-[var(--texte-fort)] text-[var(--bureau-fenetre)] transition-opacity duration-120 disabled:opacity-30"
+              className={cn(
+                'grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] transition-colors duration-120 disabled:pointer-events-none',
+                ready ? 'bg-[var(--etat-actif)] text-[var(--bureau-sur-couleur)] hover:brightness-105' : 'text-[var(--bureau-encre-pale)]',
+              )}
             >
-              <ArrowUp className="size-3.5" />
+              <ArrowUp className="size-4" />
             </button>
           )}
         </div>
       </div>
-      {footer && <div className="@container flex h-5 min-w-0 items-center gap-3 px-1 font-mono text-micro text-[var(--bureau-encre-pale)]">{footer}</div>}
+      {footer && <div className="@container flex h-6 min-w-0 items-center gap-2 px-1.5 font-mono text-micro text-[var(--bureau-encre-pale)]">{footer}</div>}
     </div>
   )
 }
