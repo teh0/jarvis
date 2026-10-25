@@ -21,6 +21,7 @@ import { refsPlugin, useRefs, type Refs } from './refs'
 import { PrHover, TicketHover } from './Peek'
 import { Facts } from '@/components/design/misc'
 import { LOGO } from '@/components/bureau/window'
+import { planFact, usePlan } from './lib/plan'
 
 /**
  * Jarvis in a chat (decision 024), with the codes of Claude Code's desktop app and Codex's (langage.md, « Les pièces de
@@ -1188,14 +1189,18 @@ function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   )
 }
 
-/** The composer's footer: the model and how much of its context is used (left), what the conversation consumed (right). */
+/**
+ * The composer's footer: the model, the plan it runs on (« forfait Max », when the login says it) and how much of the
+ * context is used (left), what the conversation consumed (right).
+ */
 function ComposerFacts({ session }: { session: string }): React.JSX.Element | null {
   const c = useContextWindow(session)
+  const plan = usePlan()
   if (!session) return null
   const percent = c && c.windowSize > 0 ? Math.round((100 * (c.baseline + c.conversation)) / c.windowSize) : null
   return (
     <>
-      <span className="min-w-0 truncate">{c && [c.model, percent !== null ? t('chatView.context', { percent }) : ''].filter(Boolean).join(' · ')}</span>
+      <span className="min-w-0 truncate">{c && [c.model, planFact(plan), percent !== null ? t('chatView.context', { percent }) : ''].filter(Boolean).join(' · ')}</span>
       <span className="flex-1" />
       <DiscussionUsage session={session} />
     </>

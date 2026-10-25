@@ -1,10 +1,10 @@
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { userInfo } from 'node:os'
-import { accountEnv, activeAccount } from './claudeAccounts.js'
+import { accountEnv, activeAccount, knownStatus } from './claudeAccounts.js'
+import type { PlanReading, PlanWindow } from '../shared/types.js'
 
-/** One window of the Claude plan, as the usage endpoint gives it (`/usage`): its share used, when it resets. */
-export type PlanWindow = { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }
+export type { PlanReading, PlanWindow }
 
 /**
  * The Claude plan's windows — the session's five hours, the week, a model's own week (Fable) — for
@@ -20,29 +20,68 @@ const URL = 'https://api.anthropic.com/api/oauth/usage'
 const EVERY = 5 * 60_000
 const FIRST_RETRY = 30_000
 
-type Reading = { list: PlanWindow[]; next: number; failures: number }
-const readings = new Map<string, Reading>()
-const asked = new Map<string, Promise<PlanWindow[]>>()
+/** A login that can't be read, or one that expired, is looked at again after this: a refreshed one shows within the minute. */
+const RECHECK = 60_000
 
-export function planUsage(account = activeAccount()): Promise<PlanWindow[]> {
+type Reading = { reading: PlanReading; next: number; failures: number }
+const readings = new Map<string, Reading>()
+const asked = new Map<string, Promise<PlanReading>>()
+
+/** The plan's windows alone: what the accounts' list draws. */
+export const planUsage = (account = activeAccount()): Promise<PlanWindow[]> => planReading(account).then((r) => r.windows)
+
+/**
+ * The plan as last read, with why there may be nothing (shared/types.ts, `PlanReading`): the gauge and the composer's
+ * footer read this. The same reading between two readings.
+ */
+export function planReading(account = activeAccount()): Promise<PlanReading> {
   const last = readings.get(account)
-  if (last && Date.now() < last.next) return Promise.resolve(last.list)
+  if (last && Date.now() < last.next) return Promise.resolve(last.reading)
   const pending = asked.get(account)
   if (pending) return pending
   const reading = read(account)
-    .then((list) => {
-      readings.set(account, { list, next: Date.now() + EVERY, failures: 0 })
-      return list
+    .then((r) => {
+      // A login that can't be read yet, or an expired one, is looked at again sooner than the endpoint allows.
+      readings.set(account, { reading: r, next: Date.now() + (r.reason === 'ok' ? EVERY : RECHECK), failures: 0 })
+      return r
     })
     .catch((e: unknown) => {
       const failures = (last?.failures ?? 0) + 1
       const wait = e instanceof Refused && e.retryAfter ? e.retryAfter : Math.min(EVERY, FIRST_RETRY * 2 ** (failures - 1))
-      readings.set(account, { list: last?.list ?? [], next: Date.now() + wait, failures })
-      return last?.list ?? []
+      const r = { ...blank(account), windows: last?.reading.windows ?? [], plan: last?.reading.plan ?? '', reason: 'error' as const, error: e instanceof Error ? e.message : String(e) }
+      readings.set(account, { reading: r, next: Date.now() + wait, failures })
+      return r
     })
     .finally(() => asked.delete(account))
   asked.set(account, reading)
   return reading
+}
+
+/** The account changed in Réglages (Theo, 2026-10-25): its plan read now, not at the next minute. */
+export function refreshPlan(account = activeAccount()): Promise<PlanReading> {
+  readings.delete(account)
+  return planReading(account)
+}
+
+/** What the usage endpoint calls the plan, in Jarvis's words: max, pro, team, enterprise; '' for anything else. */
+export function planNameOf(raw: unknown): string {
+  const s = String(raw ?? '').trim().toLowerCase()
+  if (!s) return ''
+  for (const name of ['max', 'pro', 'team', 'enterprise']) if (s === name || s.startsWith(`${name}_`) || s.startsWith(`${name}-`) || s.startsWith(`${name} `)) return name
+  return ''
+}
+
+/** Where a login stands, before asking the endpoint: none to read, expired, or good to use. */
+export function loginState(login: { expiresAt: number | null } | null, now = Date.now()): 'noAccount' | 'expired' | 'ok' {
+  if (!login) return 'noAccount'
+  if (login.expiresAt !== null && login.expiresAt <= now) return 'expired'
+  return 'ok'
+}
+
+/** A reading with nothing in it yet, for this account. */
+function blank(account: string): PlanReading {
+  const { label, plan } = knownStatus(account)
+  return { windows: [], reason: 'ok', plan: planNameOf(plan), account, label, configDir: accountEnv(account).CLAUDE_CONFIG_DIR ?? '', expiredAt: null, error: '' }
 }
 
 class Refused extends Error {
@@ -54,15 +93,24 @@ class Refused extends Error {
   }
 }
 
-async function read(account: string): Promise<PlanWindow[]> {
-  const token = await loginToken(accountEnv(account).CLAUDE_CONFIG_DIR)
-  if (!token) throw new Error('no Claude login')
+/**
+ * One reading: the login first — none, or expired, is said without asking the endpoint (an expired token is refused
+ * anyway, and the refusal would be read as the endpoint's fault) —, then the windows. An endpoint that refuses keeps
+ * the last windows on screen (`planReading`).
+ */
+async function read(account: string): Promise<PlanReading> {
+  const base = blank(account)
+  const login = await loginOf(base.configDir || undefined)
+  const state = loginState(login)
+  const plan = planNameOf(login?.subscriptionType) || base.plan
+  if (state === 'noAccount') return { ...base, reason: 'noAccount' }
+  if (state === 'expired') return { ...base, plan, reason: 'expired', expiredAt: login?.expiresAt ? new Date(login.expiresAt).toISOString() : null }
   const res = await fetch(URL, {
-    headers: { Authorization: `Bearer ${token}`, 'anthropic-beta': 'oauth-2025-04-20', 'User-Agent': 'claude-code/2.1.0' },
+    headers: { Authorization: `Bearer ${login!.accessToken}`, 'anthropic-beta': 'oauth-2025-04-20', 'User-Agent': 'claude-code/2.1.0' },
     signal: AbortSignal.timeout(10_000),
   })
   if (!res.ok) throw new Refused(res.status, retryAfter(res.headers.get('retry-after')))
-  return windowsOf(await res.json())
+  return { ...base, plan, windows: windowsOf(await res.json()) }
 }
 
 /** Retry-After in seconds or as a date; never more than a day. */
@@ -72,13 +120,15 @@ function retryAfter(value: string | null): number | null {
   return Number.isFinite(ms) && ms > 0 ? Math.min(ms, 86_400_000) : null
 }
 
+/** The login Claude Code keeps in the Keychain: its token, when it expires (ms), what plan it says. */
+type Login = { accessToken: string; expiresAt: number | null; subscriptionType: string }
+
 /**
- * The access token of the login Claude Code keeps in the Keychain. An account of its own
- * (`CLAUDE_CONFIG_DIR`) has its item suffixed by the first 8 hex of the folder's sha256.
- * Only the token leaves this function; a stale one is the endpoint's to refuse (Claude refreshes
- * its own login when it next runs: Jarvis never does).
+ * The login Claude Code keeps in the Keychain. An account of its own (`CLAUDE_CONFIG_DIR`) has its item suffixed by
+ * the first 8 hex of the folder's sha256. Only the token, its expiry and the plan's name leave this function; the
+ * refresh token never does — Claude refreshes its own login when it next runs: Jarvis never does, it only says so.
  */
-function loginToken(configDir: string | undefined): Promise<string | null> {
+function loginOf(configDir: string | undefined): Promise<Login | null> {
   const service = configDir
     ? `Claude Code-credentials-${createHash('sha256').update(configDir.normalize('NFC')).digest('hex').slice(0, 8)}`
     : 'Claude Code-credentials'
@@ -94,8 +144,10 @@ function loginToken(configDir: string | undefined): Promise<string | null> {
     execFile('security', ['find-generic-password', '-s', service, '-a', user, '-w'], { timeout: 10_000 }, (err, out) => {
       if (err) return done(null)
       try {
-        const token = (JSON.parse(String(out)) as { claudeAiOauth?: { accessToken?: string } }).claudeAiOauth?.accessToken
-        done(token || null)
+        const o = (JSON.parse(String(out)) as { claudeAiOauth?: { accessToken?: string; expiresAt?: number; subscriptionType?: string } }).claudeAiOauth
+        if (!o?.accessToken) return done(null)
+        const expiresAt = typeof o.expiresAt === 'number' && Number.isFinite(o.expiresAt) ? o.expiresAt : null
+        done({ accessToken: o.accessToken, expiresAt, subscriptionType: String(o.subscriptionType ?? '') })
       } catch {
         done(null)
       }

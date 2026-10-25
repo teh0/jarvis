@@ -101,6 +101,16 @@ function status(slug: string): Promise<Status> {
   })
 }
 
+/**
+ * An account's name on screen, without waiting: its email once `claude auth status` has said it (asked in the
+ * background otherwise), else its slug — '' for the Mac's own login. `plan` the same way.
+ */
+export function knownStatus(slug: string): { label: string; plan: string } {
+  const kept = statuses.get(slug)
+  if (!kept) void status(slug)
+  return { label: kept?.s.email || slug, plan: kept?.s.plan ?? '' }
+}
+
 export async function listAccounts(): Promise<ClaudeAccount[]> {
   const active = activeAccount()
   const all = ['', ...slugs()]

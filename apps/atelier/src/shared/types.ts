@@ -180,6 +180,30 @@ export type FooterSession = {
   busy: boolean
 }
 
+/** One window of the Claude plan (main/planUsage.ts): its share used, when it resets. */
+export type PlanWindow = { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }
+
+/**
+ * The Claude plan as the main process last read it (main/planUsage.ts), for the gauge and the composer's footer: its
+ * windows, and why there may be none — no login read, a token expired (the gauge says it, with the command that
+ * refreshes it), the endpoint refusing (the last windows stay).
+ */
+export type PlanReading = {
+  windows: PlanWindow[]
+  reason: 'ok' | 'noAccount' | 'expired' | 'error'
+  /** « max », « pro », « team », « enterprise » as the login says it; '' when unknown */
+  plan: string
+  /** the account read: its slug ('' for the Mac's own) and how the screen names it (its email when known) */
+  account: string
+  label: string
+  /** the folder Claude Code keeps that login in; '' for ~/.claude */
+  configDir: string
+  /** when the token expired (ISO), with reason `expired` */
+  expiredAt: string | null
+  /** what the endpoint answered, with reason `error` */
+  error: string
+}
+
 /** What the Spotify app of the Mac plays, for the footer's mini player (main/spotify.ts); null: closed or stopped. */
 /** A Claude account in the footer's list: '' is the Mac's own login; its plan's windows when logged in. */
 export type ClaudeAccountView = {

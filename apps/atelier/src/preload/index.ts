@@ -282,8 +282,16 @@ const atelier = {
   /** End a conversation's task: its session stops; reopened, it resumes. */
   endTask: (key: string): Promise<void> => ipcRenderer.invoke('tasks:end', key),
   /** The footer: the Claude plan's windows, the sessions at work, the memory Jarvis holds. */
-  footer: (): Promise<{ plan: { kind: string; label: string; percent: number; resetsAt: string | null; severity: string }[]; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
+  footer: (): Promise<{ plan: import('../shared/types').PlanWindow[]; planReading: import('../shared/types').PlanReading; sessions: number; open: import('../shared/types').FooterSession[]; memoryBytes: number; version: string; commit: string }> =>
     ipcRenderer.invoke('footer:read'),
+  /** The Claude plan as last read, and why there may be nothing (main/planUsage.ts): the gauge, the composer's footer. */
+  plan: (): Promise<import('../shared/types').PlanReading> => ipcRenderer.invoke('plan:read'),
+  /** The account changed in Réglages: its plan was read again. */
+  onPlanChanged: (f: () => void): (() => void) => {
+    const h = (): void => f()
+    ipcRenderer.on('plan:changed', h)
+    return () => ipcRenderer.off('plan:changed', h)
+  },
   /** The Claude accounts, one picked in the footer (main/claudeAccounts.ts). */
   claude: {
     accounts: (): Promise<{ accounts: import('../shared/types').ClaudeAccountView[]; login: { link: string; ended: boolean | null } }> =>

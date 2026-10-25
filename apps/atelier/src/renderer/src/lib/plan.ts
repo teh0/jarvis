@@ -1,7 +1,47 @@
+import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
+import type { PlanReading, PlanWindow } from '../../../shared/types'
 
-/** The Claude plan's windows, as the main process reads them: the session's five hours, the week, a model's own week. */
-export type PlanWindow = Awaited<ReturnType<Window['atelier']['footer']>>['plan'][number]
+export type { PlanReading, PlanWindow }
+
+/**
+ * The Claude plan as the main process last read it (main/planUsage.ts): read every thirty seconds, and at once when
+ * the account changes in Réglages (`plan:changed`). Null before the first answer.
+ */
+export function usePlan(): PlanReading | null {
+  const [reading, setReading] = useState<PlanReading | null>(null)
+  useEffect(() => {
+    if (typeof window.atelier.plan !== 'function') return
+    let alive = true
+    const read = (): void => void window.atelier.plan().then((r) => alive && setReading(r)).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 30_000)
+    const off = typeof window.atelier.onPlanChanged === 'function' ? window.atelier.onPlanChanged(read) : () => undefined
+    return () => {
+      alive = false
+      clearInterval(timer)
+      off()
+    }
+  }, [])
+  return reading
+}
+
+/** « Max », « Pro », « Team », « Enterprise »: the plan's name as it is written; '' when unknown. */
+export function planName(plan: string): string {
+  return plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : ''
+}
+
+/** « forfait Max », or « forfait inconnu » when `always`: the fact beside the model, the gauge's title. */
+export function planFact(reading: PlanReading | null, always = false): string {
+  const name = planName(reading?.plan ?? '')
+  if (name) return t('footer.plan', { name })
+  return always ? t('footer.planUnknown') : ''
+}
+
+/** The command that refreshes an account's login, to copy: Claude Code on that account, once. */
+export function refreshCommand(configDir: string): string {
+  return configDir ? `CLAUDE_CONFIG_DIR=${configDir.replace(/^\/Users\/[^/]+/, '~')} claude` : 'claude'
+}
 
 /** A window's name, as people say it: « Session », « Semaine », or the model it counts (« Fable »). */
 export function nameOf(w: PlanWindow): string {

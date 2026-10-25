@@ -1,24 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { nameOf, resetIn, type PlanWindow } from '../../lib/plan'
+import { shortDate } from '../../../../shared/format'
+import { nameOf, planFact, refreshCommand, resetIn, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 
 /**
  * The AI's consumption in the bar (Theo, 2026-10-23: « rajouter dès maintenant la consommation IA »; 2026-10-25:
  * « il manque la batterie pour montrer l'état de consommation d'IA »): what is left of the week's Claude plan, read
- * every thirty seconds and drawn by `AiGaugeView`.
+ * every thirty seconds and when the account changes (`usePlan`), drawn by `AiGaugeView`.
  */
 export function AiGauge(): React.JSX.Element {
-  const [plan, setPlan] = useState<PlanWindow[] | null>(null)
-  useEffect(() => {
-    if (typeof window.atelier.footer !== 'function') return
-    const read = (): void => void window.atelier.footer().then((d) => setPlan(d.plan)).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  return <AiGaugeView plan={plan} />
+  const reading = usePlan()
+  return <AiGaugeView plan={reading?.windows ?? null} reading={reading} />
 }
 
 /** How much of the week is left, and the tone it is said in: amber under 20 %, red under 5 %. */
@@ -31,27 +25,36 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'o
 
 /**
  * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
- * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card details every window of the plan —
- * the five hours, the week, a model's own — with what is used and when it starts over. With no plan known (no Claude
- * login read yet, or a stale one), the well alone is drawn, dashed and faint, nothing beside it (Theo, 2026-10-25: an
- * empty well with « — » read as a bug), and the card says so. The bar's, and the design system page's sample.
+ * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card — its title names the plan (« forfait
+ * Max ») — details every window of the plan — the five hours, the week, a model's own — with what is used and when it
+ * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
+ * it (Theo, 2026-10-25: an empty well with « — » read as a bug), and the card says so. The account's token expired:
+ * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that
+ * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The bar's, and the
+ * design system page's sample (`plan` alone).
  */
-export function AiGaugeView({ plan }: { plan: PlanWindow[] | null }): React.JSX.Element {
+export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | null; reading?: PlanReading | null }): React.JSX.Element {
   const { left, tone } = remainingOf(plan)
   const ink = tone === 'danger' ? 'text-[var(--bureau-danger-texte)]' : tone === 'attention' ? 'text-[var(--bureau-attention-texte)]' : ''
+  const expired = reading?.reason === 'expired'
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
         <span className={cn('flex h-6 cursor-default items-center gap-1.5 px-1 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
-          <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? '' : undefined} aria-hidden>
+          <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? (expired ? 'expire' : '') : undefined} aria-hidden>
             <i style={{ width: `${left ?? 0}%` }} />
           </span>
           {left !== null && t('bureau.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-72 p-0">
-        <div className="border-b border-[var(--bureau-bord)] px-3 py-2 text-ui font-medium text-[var(--bureau-encre-forte)]">{t('bureau.aiTitle')}</div>
-        {plan && plan.length > 0 ? (
+        <div className="border-b border-[var(--bureau-bord)] px-3 py-2 text-ui font-medium text-[var(--bureau-encre-forte)]">
+          {t('bureau.aiTitle')}
+          {reading && <span className="font-normal text-[var(--bureau-encre-douce)]"> · {planFact(reading, true)}</span>}
+        </div>
+        {expired ? (
+          <Expired reading={reading} />
+        ) : plan && plan.length > 0 ? (
           <div className="grid gap-2.5 p-3">
             {plan.map((w) => {
               const used = Math.max(0, Math.min(100, w.percent))
@@ -69,11 +72,40 @@ export function AiGaugeView({ plan }: { plan: PlanWindow[] | null }): React.JSX.
                 </div>
               )
             })}
+            {reading?.reason === 'error' && <p className="text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiStale', { error: reading.error })}</p>}
           </div>
         ) : (
-          <p className="px-3 py-2.5 text-ui text-[var(--bureau-encre-douce)]">{t('bureau.aiNone')}</p>
+          <p className="px-3 py-2.5 text-ui text-[var(--bureau-encre-douce)]">{reading?.reason === 'error' ? t('bureau.aiStale', { error: reading.error }) : t('bureau.aiNone')}</p>
         )}
       </HoverCardContent>
     </HoverCard>
+  )
+}
+
+/** The token expired: whose, since when, and the command that refreshes it — a mono line, copied on click. */
+function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  const command = refreshCommand(reading.configDir)
+  const account = reading.label || t('bureau.aiThisMac')
+  const copy = (): void => {
+    void navigator.clipboard.writeText(command)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  return (
+    <div className="grid gap-2 p-3">
+      <p className="text-ui text-[var(--bureau-encre-douce)]">
+        {reading.expiredAt ? t('bureau.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('bureau.aiExpiredNoDate', { account })}
+      </p>
+      <button
+        type="button"
+        onClick={copy}
+        title={t('bureau.aiCopy')}
+        className="flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-2 text-left font-mono text-note text-[var(--bureau-encre)] transition-colors duration-120 hover:border-[var(--bureau-filet-fort)]"
+      >
+        <span className="min-w-0 flex-1 truncate select-text">{command}</span>
+        <span className="shrink-0 text-[var(--bureau-encre-pale)]">{copied ? t('bureau.aiCopied') : t('bureau.aiCopy')}</span>
+      </button>
+    </div>
   )
 }

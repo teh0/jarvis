@@ -48,7 +48,14 @@ export function relativeTime(date: string | number | Date, now = Date.now()): st
   if (elapsed < HOUR) return t('format.minutes', { minutes: Math.floor(elapsed / MIN) })
   if (elapsed < DAY) return t('format.hours', { hours: Math.floor(elapsed / HOUR) })
   if (elapsed < 30 * DAY) return t('format.days', { days: Math.floor(elapsed / DAY) })
-  return new Date(time).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
+  return shortDate(time)
+}
+
+/** « 21 oct. »: a date in a line of facts (a project's last shipment, when a token expired). '' when unreadable. */
+export function shortDate(date: string | number | Date): string {
+  const d = new Date(date)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
 /** The full date, for a relative time's tooltip. */

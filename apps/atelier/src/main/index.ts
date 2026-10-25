@@ -23,7 +23,7 @@ import { termTicket, TICKET } from '../shared/entities.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
 import * as chat from './chat.js'
-import { planUsage } from './planUsage.js'
+import { planReading, planUsage, refreshPlan } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
 import { sessionAgentsOf, type SessionAgents } from '../shared/models.js'
@@ -1721,7 +1721,13 @@ app.whenReady().then(() => {
     const withPlans = await Promise.all(list.map(async (a) => ({ ...a, windows: a.loggedIn ? await planUsage(a.slug) : [] })))
     return { accounts: withPlans, login: { link: accounts.loginLink(), ended: loginEnded } }
   })
-  ipcMain.handle('claude:use', (_e, slug: string) => accounts.useAccount(slug))
+  ipcMain.handle('claude:use', (_e, slug: string) => {
+    accounts.useAccount(slug)
+    // The plan of the account picked, read now: the gauge and the footers follow at once.
+    void refreshPlan(accounts.activeAccount()).then(() => toAllWindows('plan:changed'))
+  })
+  /** The plan as last read, with why there may be nothing (main/planUsage.ts): cheap, the reading is kept. */
+  ipcMain.handle('plan:read', () => planReading())
   ipcMain.handle('claude:add', () => {
     loginEnded = null
     accounts.addAccount((ok) => (loginEnded = ok))
@@ -1817,7 +1823,8 @@ app.whenReady().then(() => {
     }
     // Which Jarvis this is: its version, and the commit it was built from when known (a dev build: none).
     const c = updateState.current
-    return { plan: await planUsage(), sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
+    const reading = await planReading()
+    return { plan: reading.windows, planReading: reading, sessions: working, open, memoryBytes: rss, version: c.version, commit: c.commit.slice(0, 7) }
   })
 
   ipcMain.handle('home:read', (): HomeData => {

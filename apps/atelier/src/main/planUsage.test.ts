@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { windowsOf } from './planUsage'
+import { loginState, planNameOf, windowsOf } from './planUsage'
 
 describe('windowsOf', () => {
   it('reads the endpoint rows as the footer draws them', () => {
@@ -26,5 +26,28 @@ describe('windowsOf', () => {
   it('gives nothing for an answer it cannot read', () => {
     expect(windowsOf(null)).toEqual([])
     expect(windowsOf({ limits: [{ kind: 'session' }] })).toEqual([])
+  })
+})
+
+describe('loginState', () => {
+  const now = Date.parse('2026-10-25T10:00:00Z')
+  it('says what there is to read before asking the endpoint: no login, an expired one, a good one', () => {
+    expect(loginState(null, now)).toBe('noAccount')
+    expect(loginState({ expiresAt: now - 1 }, now)).toBe('expired')
+    expect(loginState({ expiresAt: now + 60_000 }, now)).toBe('ok')
+    expect(loginState({ expiresAt: null }, now)).toBe('ok')
+  })
+})
+
+describe('planNameOf', () => {
+  it("keeps the plan's family, whatever the login calls it", () => {
+    expect(planNameOf('max')).toBe('max')
+    expect(planNameOf('Max_5x')).toBe('max')
+    expect(planNameOf('pro')).toBe('pro')
+    expect(planNameOf('team')).toBe('team')
+    expect(planNameOf('enterprise')).toBe('enterprise')
+    expect(planNameOf('')).toBe('')
+    expect(planNameOf(undefined)).toBe('')
+    expect(planNameOf('maximal')).toBe('')
   })
 })
