@@ -11,7 +11,7 @@ import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { SceneBackground } from '@/components/bureau/sceneBackground'
-import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type ProjectEntry, type Win } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { useSkin, type Skin } from '@/components/theme'
@@ -21,6 +21,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import ProjectWindow from './ProjectWindow'
@@ -76,7 +79,7 @@ export default function Desktop({
       clearInterval(timer)
     }
   }, [])
-  const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
+  const { all, wins, active, open: openAt, patch, raise, close, rename, cycle, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
   // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
   const [trash, setTrash] = useState(0)
@@ -100,9 +103,28 @@ export default function Desktop({
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  // Where a dragged window would snap, drawn before it is dropped.
-  const [preview, setPreview] = useState<Mode | null>(null)
-  // The keyboard (rule 3): ⌘↑ maximise or restore, ⌘← ⌘→ a half, ⌘↓ reduce, Ctrl+Tab the next window.
+  // A window opens where it is offered — or where it was left, if it is remembered (windows.ts, rule 4).
+  const openWindow = (id: string, offered: WindowPlace): void => openAt(id, offered, area)
+  // Where the dragged window would snap, drawn before it is dropped, right under it.
+  const [preview, setPreview] = useState<{ id: string; snap: Snap } | null>(null)
+  // The window the keyboard just brought to the front, and the press that did (its key): its frame flashes a rule
+  // for 600 ms so the eye finds it (window.tsx, `flash`). Never on a click: the pointer is already there.
+  const [flash, setFlash] = useState<{ id: string; n: number } | null>(null)
+  useEffect(() => {
+    if (!flash) return
+    const timer = setTimeout(() => setFlash(null), 600)
+    return () => clearTimeout(timer)
+  }, [flash])
+  const focusByKey = (id: string | null): void => {
+    if (id) setFlash({ id, n: Date.now() })
+  }
+  // A window closes: gone from the desktop, its page's address forgotten with it.
+  const closeWindow = (w: Win, c: Content | null = contentOf(w.id)): void => {
+    close(w.id)
+    if (c && (c.kind === 'page' || c.kind === 'ticket')) setPages(({ [w.id]: _, ...rest }) => rest)
+  }
+  // The keyboard (langage.md, « Raccourcis »): ⌘↑ maximise or restore, ⌘← ⌘→ a half, ⌘↓ or ⌘M reduce, ⌘W close,
+  // ⌘` the next window (⇧⌘` the previous), ⌃Tab the switcher.
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return
@@ -144,8 +166,24 @@ export default function Desktop({
         toggleDesktop()
         return
       }
-      if (!e.metaKey || !active) return
-      const w = wins.find((x) => x.id === active)
+      if (!e.metaKey || e.ctrlKey || e.altKey) return
+      // ⌘` goes round the desktop's windows on screen; ⇧⌘` the other way.
+      if (e.code === 'Backquote') {
+        e.preventDefault()
+        focusByKey(cycle(e.shiftKey))
+        return
+      }
+      if (e.shiftKey) return
+      // ⌘W and ⌘M act on the focused window; with none, they do nothing — the Mac's own lights still close and reduce
+      // Jarvis itself. Handled here, Electron's default menu doesn't get them.
+      const w = wins.find((x) => x.id === active && !x.minimised)
+      if (e.key.toLowerCase() === 'w' || e.key.toLowerCase() === 'm') {
+        e.preventDefault()
+        if (!w) return
+        if (e.key.toLowerCase() === 'w') closeWindow(w)
+        else patch(w.id, { minimised: true })
+        return
+      }
       if (!w) return
       const to: Partial<Record<string, Mode | 'min'>> = { ArrowUp: w.mode === 'normal' ? 'max' : 'normal', ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'min' }
       const m = to[e.key]
@@ -159,7 +197,10 @@ export default function Desktop({
         if (k !== null) {
           const order = [...wins].sort((a, b) => b.z - a.z)
           const w = order[k]
-          if (w) raise(w.id)
+          if (w) {
+            raise(w.id)
+            focusByKey(w.id)
+          }
         }
         return null
       })
@@ -344,7 +385,7 @@ export default function Desktop({
     wins
       .filter((w) => !w.minimised)
       .sort((a, b) => a.z - b.z)
-      .forEach((w, i) => patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: 110 + i * 34, y: 8 + i * 30 }, area) }))
+      .forEach((w, i) => patch(w.id, { mode: 'normal', place: clampPlace({ ...w.place, x: 110 + i * 34, y: 8 + i * 30 }, area) }))
   // The overview (F3): every window of every desktop at a glance.
   const [overview, setOverview] = useState(false)
   // The ⌃Tab switcher: which window of the desktop is picked while ⌃ is held, null when closed.
@@ -675,12 +716,15 @@ export default function Desktop({
 
       {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}
       <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
+        {/* Where the dragged window will snap (windows.ts, rule 3): a 1 px rule in the active hue on a faint fond,
+            in 120 ms, moving with the zone the pointer is in — under the windows, as the ground it will take. */}
         {preview && area.w > 0 && (
           <div
-            className="absolute border border-[var(--bureau-focus)] bg-[var(--bureau-aimant)]"
+            className="bureau-aimant"
             style={(() => {
-              const f = frameOf({ mode: preview, place: { x: 0, y: 0, w: 0, h: 0 } }, area)
-              return { left: f.x, top: f.y, width: f.w, height: f.h, zIndex: 800 }
+              const f = frameOf({ mode: preview.snap, place: { x: 0, y: 0, w: 0, h: 0 } }, area)
+              // The dragged window's own z: drawn before it, the preview sits just under it, over the others.
+              return { left: f.x, top: f.y, width: f.w, height: f.h, zIndex: wins.find((w) => w.id === preview.id)?.z ?? 1 }
             })()}
           />
         )}
@@ -714,24 +758,26 @@ export default function Desktop({
                 mode={w.mode}
                 z={w.z}
                 active={active === w.id}
+                flash={flash?.id === w.id ? flash.n : 0}
                 onRaise={() => active !== w.id && raise(w.id)}
-                onDragStart={(px) => {
-                  // A maximised or snapped window lets go: back to its own size, under the pointer.
-                  if (w.mode !== 'normal') patch(w.id, { mode: 'normal', place: clamp({ ...w.place, x: px - w.place.w / 2, y: 0 }, area) })
+                onGrab={(px, py) => {
+                  // A snapped window lets go (rule 2): back to its own size, its title bar under the pointer.
+                  if (w.mode !== 'normal') patch(w.id, { mode: 'normal', place: releasedPlace(w.place, { x: px, y: py }, area) })
                 }}
-                onDrag={(px, py) => setPreview(snapAt(px, py, area))}
+                onDrag={(px, py) => {
+                  const snap = snapFor({ x: px, y: py }, area)
+                  setPreview(snap ? { id: w.id, snap } : null)
+                }}
                 onDragStop={(x, y, px, py) => {
                   setPreview(null)
-                  const m = snapAt(px, py, area)
-                  patch(w.id, m ? { mode: m } : { mode: 'normal', place: clamp({ ...w.place, x, y }, area) })
+                  const m = snapFor({ x: px, y: py }, area)
+                  patch(w.id, m ? { mode: m } : { mode: 'normal', place: clampPlace({ ...w.place, x, y }, area) })
                 }}
-                onResizeStop={(place) => patch(w.id, { place: clamp(place, area) })}
+                // Resized, a snapped window lets go too (rule 2): the size it was given is its own now.
+                onResizeStop={(place) => patch(w.id, { mode: 'normal', place: clampPlace(place, area) })}
                 onMinimise={() => patch(w.id, { minimised: true })}
                 onToggleMax={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}
-                onClose={() => {
-                  close(w.id)
-                  if (c.kind === 'page' || c.kind === 'ticket') setPages(({ [w.id]: _, ...rest }) => rest)
-                }}
+                onClose={() => closeWindow(w, c)}
                 menu={
                   <>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}>
@@ -744,7 +790,7 @@ export default function Desktop({
                       {t('bureau.snapRight')} <Key>⌘→</Key>
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { minimised: true })}>
-                      {t('bureau.minimise')} <Key>⌘↓</Key>
+                      {t('bureau.minimise')} <Key>⌘M</Key>
                     </ContextMenuItem>
                     <ContextMenuSeparator />
                     {Array.from({ length: Math.min(MAX_DESKS, desks + 1) }, (_, i) => i + 1)
@@ -761,7 +807,9 @@ export default function Desktop({
                         </ContextMenuItem>
                       ))}
                     <ContextMenuSeparator />
-                    <ContextMenuItem onSelect={() => close(w.id)}>{t('bureau.close')}</ContextMenuItem>
+                    <ContextMenuItem onSelect={() => closeWindow(w, c)}>
+                      {t('bureau.close')} <Key>⌘W</Key>
+                    </ContextMenuItem>
                   </>
                 }
               >
@@ -917,6 +965,33 @@ export default function Desktop({
             <DropdownMenuItem onSelect={onSearch} className="py-1">
               {t('bureau.search')} <Key>⌘K</Key>
             </DropdownMenuItem>
+            {/* The shortcuts to learn (langage.md, « Raccourcis »): a line each, the keys in mono at the end. */}
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger className="py-1">{t('bureau.shortcuts')}</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="light w-[280px] p-1 text-ui">
+                {(
+                  [
+                    [t('bureau.search'), '⌘K'],
+                    [t('bureau.maximiseOrRestore'), '⌘↑'],
+                    [`${t('bureau.snapLeft')} · ${t('bureau.snapRight')}`, '⌘← ⌘→'],
+                    [t('bureau.minimise'), '⌘M ⌘↓'],
+                    [t('bureau.close'), '⌘W'],
+                    [t('bureau.nextWindow'), '⌘`'],
+                    [t('bureau.previousWindow'), '⇧⌘`'],
+                    [t('bureau.switcher'), '⌃Tab'],
+                    [t('bureau.changeDesk'), '⌃1…⌃4 ⌃← ⌃→'],
+                    [t('bureau.overview'), 'F3'],
+                    [t('bureau.showDesktop'), '⌘D'],
+                    [t('bureau.app.tasks'), '⌘⇧Échap'],
+                  ] as const
+                ).map(([label, keys]) => (
+                  <div key={keys} className="flex h-7 items-center px-2 text-[var(--bureau-encre)]">
+                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    <Key>{keys}</Key>
+                  </div>
+                ))}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
             <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2.5 py-1">
               <AppIcon app="setup" className="size-3.5 text-[var(--bureau-encre-douce)]" />
               {t('bureau.addProject')}

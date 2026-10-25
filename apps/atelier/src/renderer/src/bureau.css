@@ -340,6 +340,26 @@
 }
 .bureau-fenetre[data-inactive] { box-shadow: var(--bureau-ombre-fenetre-inactive); }
 .bureau-fenetre[data-inactive] .bureau-titre { filter: var(--bureau-titre-inactif); }
+/* Where a dragged window will snap (windows.ts, rule 3): a 1 px rule in the active hue on a faint fond, in 120 ms,
+   moving in 120 ms from one zone to the next. */
+.bureau-aimant {
+  position: absolute;
+  border: 1px solid var(--etat-actif);
+  background: var(--bureau-aimant);
+  pointer-events: none;
+  animation: bureau-aimant 120ms ease-out;
+  transition: left 120ms ease-out, top 120ms ease-out, width 120ms ease-out, height 120ms ease-out;
+}
+@keyframes bureau-aimant { from { opacity: 0; } }
+/* A window the keyboard brought to the front: a 1 px rule of the focus hue inside its frame, gone in 600 ms. */
+.bureau-focus-clavier {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--bureau-filet-focus);
+  pointer-events: none;
+  animation: bureau-focus-clavier 600ms ease-out forwards;
+}
+@keyframes bureau-focus-clavier { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
 .bureau-titre {
   background: var(--bureau-titre);
   backdrop-filter: var(--bureau-flou);

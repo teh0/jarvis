@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { Rnd } from 'react-rnd'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
@@ -68,10 +69,11 @@ export function TitleMark({ light = false }: { light?: boolean }): React.JSX.Ele
 }
 
 /**
- * A desktop window (langage.md, « Les fenêtres »): moved by its title bar, resized by its edges and corners
- * (react-rnd, MIT, under it), kept whole inside the work area; maximised or snapped to a half, it doesn't resize, and
- * dragging it lets it go back to its own size under the pointer. Every button does what it says (rule 1). A 1 px
- * rule round it; the focused one alone casts a shadow and reads its title in white (bureau.css, `data-inactive`).
+ * A desktop window (langage.md, « Les fenêtres »; the rules in windows.ts): moved by its title bar, resized by its
+ * edges and corners (react-rnd, MIT, under it), kept whole inside the work area; snapped, dragging or resizing it lets
+ * it go back to its own size. Every button does what it says (rule 1). A 1 px rule round it; the focused one alone
+ * casts a shadow and reads its title in white (bureau.css, `data-inactive`); brought to the front by the keyboard, it
+ * flashes a 1 px rule of the focus hue for 600 ms (`flash`, bureau.css `.bureau-focus-clavier`).
  */
 export function DesktopWindow({
   title,
@@ -79,8 +81,9 @@ export function DesktopWindow({
   mode,
   z,
   active,
+  flash = 0,
   onRaise,
-  onDragStart,
+  onGrab,
   onDrag,
   onDragStop,
   onResizeStop,
@@ -98,9 +101,15 @@ export function DesktopWindow({
   mode: Mode
   z: number
   active: boolean
+  /** the key of the keyboard press that brought it to the front, 0 when none: each one flashes the rule anew */
+  flash?: number
   onRaise: () => void
-  /** the pointer's place in the work area when a drag starts: a snapped window lets go there */
-  onDragStart: (px: number, py: number) => void
+  /**
+   * the pointer's place in the work area as the title bar is grabbed: a snapped window lets go there. Called before
+   * react-rnd starts its drag and flushed, so the drag starts from the released window (its bounds are read once, at
+   * the start, from the window's size in the DOM)
+   */
+  onGrab: (px: number, py: number) => void
   onDrag: (px: number, py: number) => void
   onDragStop: (x: number, y: number, px: number, py: number) => void
   onResizeStop: (place: WindowPlace) => void
@@ -110,9 +119,10 @@ export function DesktopWindow({
   children: React.ReactNode
 }): React.JSX.Element {
   const snapped = mode !== 'normal'
-  // The pointer, in the work area (the parent the window is bounded to).
+  // The pointer, in the work area (the parent the window is bounded to), from any element of the window.
   const pointer = (e: MouseEvent | TouchEvent, node: HTMLElement): { px: number; py: number } => {
-    const r = (node.parentElement ?? node).getBoundingClientRect()
+    const frame = node.closest('.bureau-fenetre') ?? node
+    const r = (frame.parentElement ?? frame).getBoundingClientRect()
     const p = 'touches' in e ? e.touches[0] ?? e.changedTouches[0] : e
     return { px: (p?.clientX ?? 0) - r.left, py: (p?.clientY ?? 0) - r.top }
   }
@@ -123,17 +133,12 @@ export function DesktopWindow({
       size={{ width: frame.w, height: frame.h }}
       minWidth={MIN_W}
       minHeight={MIN_H}
-      enableResizing={!snapped}
       dragHandleClassName="bureau-titre"
       cancel=".bureau-feux"
       style={{ zIndex: z }}
       className="bureau-fenetre pointer-events-auto flex flex-col overflow-hidden"
       data-inactive={active ? undefined : ''}
       onMouseDown={onRaise}
-      onDragStart={(e, d) => {
-        const { px, py } = pointer(e as MouseEvent, d.node)
-        onDragStart(px, py)
-      }}
       onDrag={(e, d) => {
         const { px, py } = pointer(e as MouseEvent, d.node)
         onDrag(px, py)
@@ -147,15 +152,27 @@ export function DesktopWindow({
       <section className="flex h-full min-h-0 flex-col" aria-label={title}>
         <ContextMenu>
         <ContextMenuTrigger asChild>
-        <TitleBar title={title} onDoubleClick={onToggleMax}>
-            <WindowButton role="minimise" label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘↓)`} onClick={onMinimise} />
+        <TitleBar
+          title={title}
+          onDoubleClick={onToggleMax}
+          onMouseDown={(e) => {
+            // The grab, before react-rnd's own mousedown (it listens on the frame, outside): not a control, not a
+            // right click. Flushed: the drag that follows starts from the window as it is now.
+            if (e.button !== 0 || (e.target instanceof Element && e.target.closest('.bureau-feux'))) return
+            const { px, py } = pointer(e.nativeEvent, e.currentTarget)
+            flushSync(() => onGrab(px, py))
+          }}
+        >
+            <WindowButton role="minimise" label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘M)`} onClick={onMinimise} />
             <WindowButton role="maximise" label={snapped ? t('bureau.restore') : t('bureau.maximise')} title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`} onClick={onToggleMax} />
-            <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
+            <WindowButton role="close" label={t('bureau.close')} title={`${t('bureau.close')} (⌘W)`} onClick={onClose} />
         </TitleBar>
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-56 text-[12px]">{menu}</ContextMenuContent>}
         </ContextMenu>
         <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
+        {/* The keyboard's rule: a new element per press, so the fade starts again. */}
+        {flash > 0 && <i key={flash} className="bureau-focus-clavier" aria-hidden />}
       </section>
     </Rnd>
   )
