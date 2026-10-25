@@ -336,6 +336,7 @@
   --bureau-tete-bleue: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
   --bureau-toast-corps: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
   --bureau-apercu: var(--bureau-fenetre);
+  --bureau-carre-bord: rgb(255 255 255 / 0.1);
   --bureau-aimant: rgb(68 147 248 / 0.12);
   --bureau-aimant-ombre: 0 0 #0000;
   --bureau-demarrer-menu-bord: var(--bureau-bord);
@@ -419,6 +420,8 @@
 [data-os='jarvis'] .bureau-demarrer:hover, [data-os='jarvis'] .bureau-tache:not([data-on]):hover { background: var(--bureau-survol); filter: none; }
 [data-os='jarvis'] .bureau-lecteur-bouton { border-color: transparent; }
 [data-os='jarvis'] .bureau-lecteur-bouton:hover, [data-os='jarvis'] .bureau-lecteur-ecran:hover { filter: none; background: var(--bureau-survol); }
+[data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item'],
+[data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item']:focus,
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-encre-forte); }
 [data-os='jarvis'] .bureau-carre > img { border-radius: 0; }
