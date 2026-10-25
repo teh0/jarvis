@@ -365,6 +365,10 @@
   --bureau-progres-ombre: inset 0 1px 1px rgb(0 0 0 / 0.4);
 
   /* ── The taskbar ── */
+.bureau-recherche-barre { background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); color: var(--bureau-encre-pale); }
+.bureau-recherche-barre:hover { border-color: var(--bureau-bord-survol); color: var(--bureau-encre); }
+.bureau-tuile { background: var(--bureau-badge); }
+.bureau-tuile:hover, .bureau-tuile:focus { filter: brightness(1.12); }
   --bureau-taches: linear-gradient(#5a9df0 0%, #3d84e8 10%, #1d5bc6 90%, #174ea8);
   --bureau-taches-bord: #0e3e94;
   --bureau-taches-creux: #000000;        /* a desktop's cell in the pager, at 10 % */

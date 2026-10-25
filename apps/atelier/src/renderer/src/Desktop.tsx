@@ -26,7 +26,6 @@ import TaskManager from './TaskManager'
 import Trash, { TrashIcon } from './Trash'
 import TicketWindow from './TicketWindow'
 import Browser from './Browser'
-import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
 import { nameOf, resetIn } from './lib/plan'
 import { useProjectIcon } from '@/components/design/projectIcon'
@@ -425,7 +424,7 @@ export default function Desktop({
       return (
         <button
           type="button"
-          className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
+          className="bureau-tache flex h-full max-w-48 min-w-0 items-center gap-1.5 px-2.5 text-[12px]"
           data-on={on ? '' : undefined}
           onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
         >
@@ -439,7 +438,7 @@ export default function Desktop({
     return (
       <button
         type="button"
-        className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
+        className="bureau-tache flex h-full max-w-48 min-w-0 items-center gap-1.5 px-2.5 text-[12px]"
         data-on={on ? '' : undefined}
         data-flash={waiting && !on ? '' : undefined}
         onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
@@ -878,30 +877,24 @@ export default function Desktop({
         </div>
       )}
 
-      {/* The taskbar. */}
-      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex h-[34px] items-center gap-1">
+      {/* The taskbar, Windows 10's (langage.md, « Jarvis OS »): the start button, the search field, the task view, the
+          desktops, the open windows underlined, then the tray — sound, the week's AI quota, the clock on two lines, the
+          notifications — and the sliver that shows the desktop. */}
+      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex h-[40px] items-stretch">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="bureau-demarrer flex h-full items-center gap-2 pr-5 pl-3 text-[15px] font-bold italic">
+            <button type="button" className="bureau-demarrer flex h-full w-12 shrink-0 items-center justify-center" title={t('bureau.startButton')} aria-label={t('bureau.startButton')}>
               <TitleMark light />
-              jarvis
             </button>
           </DropdownMenuTrigger>
-          {/* XP's start menu (langage.md, « Le bureau »): a blue band with Jarvis's picture; on the white, the projects
-              and the missions under way, what waits on you first; on the pale blue, the tools; at the bottom, the
-              shortcuts to learn. */}
-          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu light w-[480px] overflow-hidden rounded-t-[var(--bureau-r-grand)] rounded-b-none border-[var(--bureau-demarrer-menu-bord)] p-0 font-[family-name:var(--bureau-ui)]">
-            <div className="flex items-center gap-2.5 bg-[image:var(--bureau-demarrer-menu-tete)] px-3 py-2.5 text-[var(--bureau-sur-couleur)]">
-              <MissionPicture logo statut="disponible" size={40} />
-              <span className="flex flex-col">
-                <b className="text-[15px] font-bold [text-shadow:var(--bureau-ombre-texte-tete)]">Jarvis</b>
-                <span className="text-[11.5px] opacity-85">{t('bureau.menuTitle')}</span>
-              </span>
-            </div>
-            <div className="grid grid-cols-[1fr_190px] border-t-2 border-[var(--bureau-liseret)]">
-              <div className="flex flex-col bg-[var(--bureau-fenetre)] p-1.5">
+          {/* Windows 10's start menu: on the left the list — the projects, what waits on you first, then the missions
+              under way —, on the right the tiles of the tools; at the bottom the shortcuts to learn. */}
+          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu w-[600px] overflow-hidden rounded-none border-[var(--bureau-demarrer-menu-bord)] bg-[var(--bureau-demarrer-menu-droite)] p-0 font-[family-name:var(--bureau-ui)] text-[var(--bureau-encre)]">
+            <div className="grid grid-cols-[1fr_328px]">
+              <div className="flex max-h-[520px] flex-col overflow-y-auto p-1.5">
+                <span className="px-2 pt-1 pb-1 text-[11px] font-semibold text-[var(--bureau-encre-douce)]">{t('bureau.projects')}</span>
                 {projects.map((p) => (
-                  <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
+                  <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 rounded-none py-1.5">
                     <ProjectBadge project={p.path} name={p.name} size={28} inline />
                     <span className="flex min-w-0 flex-col">
                       <b className="truncate text-[12.5px] font-semibold">{p.name}</b>
@@ -914,9 +907,9 @@ export default function Desktop({
                 {live.length > 0 && (
                   <>
                     <DropdownMenuSeparator />
-                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[var(--bureau-encre-section)]">{t('bureau.gadget')}</span>
-                    {live.slice(0, 5).map(({ m, waiting }) => (
-                      <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
+                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[var(--bureau-encre-douce)]">{t('bureau.gadget')}</span>
+                    {live.slice(0, 6).map(({ m, waiting }) => (
+                      <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 rounded-none py-1">
                         <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, waiting)} size={20} />
                         <span className="min-w-0 truncate text-[12px]">{m.title || t('bureau.discussion')}</span>
                       </DropdownMenuItem>
@@ -924,7 +917,7 @@ export default function Desktop({
                   </>
                 )}
               </div>
-              <div className="flex flex-col border-l border-[var(--bureau-demarrer-menu-droite-bord)] bg-[var(--bureau-demarrer-menu-droite)] p-1.5 text-[var(--bureau-demarrer-menu-droite-encre)]">
+              <div className="grid grid-cols-3 content-start gap-1.5 border-l border-[var(--bureau-demarrer-menu-droite-bord)] p-2">
                 {(
                   [
                     ['globe', 'browser', () => openPage('')],
@@ -932,32 +925,57 @@ export default function Desktop({
                     ['system-monitor', 'tasks', () => openTasks()],
                     ['palette', 'system', () => openApp('system')],
                     ['gear', 'settings', () => openApp('settings')],
+                    ['folder--plus', 'setup', () => openApp('setup')],
                   ] as const
                 ).map(([icon, app, run]) => (
-                  <DropdownMenuItem key={app} onSelect={run} className="gap-2 py-1.5 font-semibold">
-                    <Og name={icon} size={20} />
-                    <span className="text-[12px]">{t(`bureau.app.${app}`)}</span>
+                  <DropdownMenuItem key={app} onSelect={run} className="bureau-tuile flex h-[96px] flex-col items-start justify-between rounded-none p-2 text-[var(--bureau-sur-couleur)]">
+                    <Og name={icon} size={28} />
+                    <span className="text-[11.5px] leading-tight">{app === 'setup' ? t('bureau.addProject') : t(`bureau.app.${app}`)}</span>
                   </DropdownMenuItem>
                 ))}
-                <DropdownMenuSeparator className="bg-[var(--bureau-demarrer-menu-droite-bord)]" />
-                {/* XP's « Rechercher »: a line of the right column with its magnifier, not a box (docs/design/references-xp.md). */}
-                <DropdownMenuItem onSelect={onSearch} className="gap-2 py-1.5">
-                  <Og name="magnifier" size={20} />
-                  <span className="text-[12px]">{t('bureau.search')}</span>
-                  <span className="ml-auto text-[10.5px] opacity-60">⌘K</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2 py-1.5">
-                  <Og name="folder--plus" size={20} />
-                  <span className="text-[12px]">{t('bureau.addProject')}</span>
-                </DropdownMenuItem>
               </div>
             </div>
-            <div className="flex items-center gap-3 bg-[image:var(--bureau-demarrer-menu-pied)] px-3 py-1.5 text-[11px] text-[var(--bureau-sur-couleur)]/90">
+            <div className="flex items-center gap-3 border-t border-[var(--bureau-demarrer-menu-droite-bord)] px-3 py-1.5 text-[11px] text-[var(--bureau-encre-pale)]">
               <span>{t('bureau.menuKeys')}</span>
             </div>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
+        {/* The search field, as Windows 10's: a click opens the palette (⌘K). */}
+        <button type="button" onClick={onSearch} className="bureau-recherche-barre my-1.5 flex w-[250px] shrink-0 items-center gap-2 px-3 text-[12px]" title={`${t('bureau.search')} (⌘K)`}>
+          <Og name="magnifier" size={14} />
+          <span className="truncate">{t('bureau.search')}</span>
+          <span className="ml-auto text-[10.5px] opacity-60">⌘K</span>
+        </button>
+        <button type="button" onClick={() => setOverview(true)} className="bureau-tache flex h-full w-12 shrink-0 items-center justify-center" title={`${t('bureau.taskView')} (F3)`} aria-label={t('bureau.taskView')}>
+          <Og name="applications-stack" size={16} />
+        </button>
+        {/* The desktops, as a pager: each one's number and whether it holds windows; ⌃1 to ⌃4. */}
+        <div className="flex items-center gap-0.5 px-1" role="tablist" aria-label={t('bureau.desks')}>
+          {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
+            const count = all.filter((w) => w.desk === n).length
+            return (
+              <button
+                key={n}
+                type="button"
+                role="tab"
+                aria-selected={n === desk}
+                title={t('bureau.deskTitle', { n, count })}
+                onClick={() => goTo(n)}
+                className={cn('bureau-tache relative grid h-full w-7 place-items-center text-[11px] font-semibold', n === desk && 'bureau-tache-on')}
+                data-on={n === desk ? '' : undefined}
+              >
+                {n}
+                {count > 0 && <span className="absolute right-1 bottom-1.5 size-1 bg-[var(--bureau-sur-couleur)]/80" />}
+              </button>
+            )
+          })}
+          {desks < MAX_DESKS && (
+            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="bureau-tache grid h-full w-6 place-items-center text-[13px] text-[var(--bureau-sur-couleur)]/80">
+              +
+            </button>
+          )}
+        </div>
+        <div className="flex min-w-0 flex-1 overflow-hidden">
           {wins.map((w) => (
             <ContextMenu key={w.id}>
               {/* Its preview over it, as Windows 7's Aero Peek: the window in a card, a click brings it up. */}
@@ -977,43 +995,24 @@ export default function Desktop({
             </ContextMenu>
           ))}
         </div>
-        {/* The desktops, as a pager: each one's number and how many windows it holds; ⌃1 to ⌃4. */}
-        <div className="flex h-full items-center gap-0.5 px-1.5" role="tablist" aria-label={t('bureau.desks')}>
-          {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
-            const count = all.filter((w) => w.desk === n).length
-            return (
-              <button
-                key={n}
-                type="button"
-                role="tab"
-                aria-selected={n === desk}
-                title={t('bureau.deskTitle', { n, count })}
-                onClick={() => goTo(n)}
-                className={cn(
-                  'relative grid h-[24px] w-8 place-items-center rounded-[var(--bureau-r-controle)] border text-[11px] font-semibold',
-                  n === desk ? 'border-[var(--bureau-sur-couleur)]/80 bg-[var(--bureau-sur-couleur)]/30 text-[var(--bureau-sur-couleur)]' : 'border-[var(--bureau-sur-couleur)]/30 bg-[var(--bureau-taches-creux)]/10 text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15',
-                )}
-              >
-                {n}
-                {count > 0 && <span className="absolute right-0.5 bottom-0.5 size-1 rounded-full bg-[var(--bureau-sur-couleur)]/80" />}
-              </button>
-            )
-          })}
-          {desks < MAX_DESKS && (
-            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-[24px] w-6 place-items-center rounded-[var(--bureau-r-controle)] text-[13px] text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15">
-              +
-            </button>
-          )}
-        </div>
-        {/* What plays, docked left of the tray as Windows Media Player's mini mode was. */}
-        <TaskbarPlayer />
-        <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
+        <div className="bureau-zone flex h-full items-center gap-1 px-1.5 text-[12px]">
           <SoundToggle />
           <AiGauge />
           <Clock />
+          {/* The notifications: what waits on you, in the box top right of the desktop (tranche 3 makes it the panel). */}
+          <button
+            type="button"
+            className="bureau-tache grid h-full w-9 place-items-center"
+            title={t('bureau.notifications')}
+            aria-label={t('bureau.notifications')}
+            aria-pressed={!folded}
+            onClick={() => setFolded(!folded)}
+          >
+            <Og name="balloon" size={16} />
+          </button>
         </div>
-        {/* « Afficher le bureau », as Windows 7: the thin strip at the very end of the taskbar; ⌘D. */}
-        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-2.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:brightness-125" />
+        {/* « Afficher le bureau »: the sliver at the very end of the taskbar; ⌘D. */}
+        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-1.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:bg-[var(--bureau-sur-couleur)]/20" />
       </footer>
     </div>
   )
@@ -1140,7 +1139,13 @@ function Clock(): React.JSX.Element {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return <time>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+  // Windows 10's: the time over the date, right-aligned.
+  return (
+    <time className="flex flex-col items-end px-1.5 leading-tight tabular-nums">
+      <span>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>
+      <span className="text-[10.5px] opacity-80">{now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })}</span>
+    </time>
+  )
 }
 
 /** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
