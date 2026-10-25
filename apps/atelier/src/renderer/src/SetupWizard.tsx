@@ -11,11 +11,11 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Check, X } from '@/components/design/icons'
+import { Book, Check, CheckFilled, Code, Folder, FolderOpen, GitBranch, Idea, X } from '@/components/design/icons'
 import { RelativeTime } from '@/components/design/misc'
 import { Prose } from '@/components/design/prose'
 import { desktopSurface } from '@/components/bureau/windows'
-import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ToolRows, type InstallerStep, type StepLook } from '@/components/bureau/installer'
+import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, ToolRows, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread, { Dot, NowLine } from './ChatThread'
 import QuestionCard, { AnsweredQuestion } from './QuestionCard'
 import { Inline, type AskQuestion } from './AskView'
@@ -151,14 +151,20 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         onEscape={onClose}
         buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('code')} />}
       >
-        <div className="flex max-w-[56ch] flex-col gap-5 pt-2">
-          <LogoSquare size={48} />
-          <h2 className="text-titre font-medium text-[var(--texte-fort)]">{t('assistant.welcome.title')}</h2>
-          <ol className="flex flex-col gap-2 text-ui text-[var(--bureau-encre-douce)]">
-            {(['one', 'two', 'three'] as const).map((k, i) => (
-              <li key={k} className="flex gap-3">
-                <span className="w-5 shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                <span>{t(`assistant.welcome.${k}`)}</span>
+        <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
+          <LogoSquare size={56} />
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t('assistant.welcome.title')}</h2>
+            <p className="text-ui text-[var(--bureau-encre-douce)]">{t('assistant.welcome.lead')}</p>
+          </div>
+          {/* The three things I do, an icon each: the folder I read, the questions I ask, the foundation I write. */}
+          <ol className="flex flex-col gap-4 text-ui text-[var(--texte-lecture)]">
+            {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
+              <li key={k} className="flex items-start gap-3">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
+                  <Icon className="size-4 text-[var(--bureau-encre-douce)]" aria-hidden />
+                </span>
+                <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
               </li>
             ))}
           </ol>
@@ -513,33 +519,36 @@ function Journey({
         }}
         buttons={
           <>
-            <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui text-[var(--bureau-encre-douce)]" onClick={onClose}>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" onClick={onClose}>
               {t('common.close')}
             </Button>
             <Button
-              size="xs"
-              className="h-7 px-3 text-ui"
+              size="sm"
+              className="pr-2"
               onClick={() => {
                 desktopSurface.current?.openProject(project.path)
                 onClose()
               }}
             >
               {t('setupView.toProject')}
-              <span aria-hidden className="font-mono text-note opacity-70">↩</span>
+              <ReturnCap />
             </Button>
           </>
         }
       >
-        <div className="flex max-w-[64ch] flex-col gap-5 pt-2">
-          <Check className="size-6 text-[var(--etat-succes)]" aria-hidden />
-          <div className="flex flex-col gap-1">
-            <h2 className="text-titre font-medium text-[var(--texte-fort)]">{t('assistant.end.title')}</h2>
+        <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
+          {/* The 48 px check on the success ground: the one piece of colour on the page. */}
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--bureau-r-icone)] bg-[var(--etat-succes)]/15" aria-hidden>
+            <Check className="size-6 text-[var(--etat-succes)]" />
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t('assistant.end.title')}</h2>
             <p className="text-ui text-[var(--bureau-encre-douce)]">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
           {chapters.some((c) => c.state === 'done') && (
             <section className="flex flex-col">
               <PageTitle>{t('assistant.end.written')}</PageTitle>
-              <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done')])} />
+              <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
             </section>
           )}
           {sketch.todo.length > 0 && (
@@ -584,7 +593,7 @@ function Journey({
   if (page === 'reading')
     return (
       <InstallerFrame {...common} heading={t('assistant.step.reading')} lead={t('assistant.reading.sub', { name: project.name })} hint={read ? t('assistant.hint.read') : t('assistant.hint.reading')}>
-        <FactRows rows={[[t('assistant.fact.folder'), home(project.path)], [t('assistant.fact.branch'), project.git.branch], [t('assistant.fact.stacks'), stacks.join(' · ')]]} />
+        <FactRows rows={[[t('assistant.fact.folder'), home(project.path), Folder], [t('assistant.fact.branch'), project.git.branch, GitBranch], [t('assistant.fact.stacks'), stacks.join(' · '), Code]]} />
         {live}
       </InstallerFrame>
     )

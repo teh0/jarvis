@@ -3,17 +3,19 @@ import { cn } from 'cn'
 import type { ChatItem } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { Check } from '@/components/design/icons'
+import { Check, type LucideIcon } from '@/components/design/icons'
+import { CountCap } from './pane'
 import { Dot, targetOf, verbOf } from '../../ChatThread'
 import { LOGO } from './window'
 
 /**
- * The installer's frame (langage.md, « Jarvis OS », slice 4 of the redesign; Theo kept the setup program's structure
- * — « il faut envisager plus d'étapes » — and dropped its era clothes): a header band with the title and one grey fact
- * (« étape 3 / 8 »), every step listed at the left in the project window's column — numbered in mono, the current one
- * on the lifted surface, the done ones grey with a check, the ones to come pale, an amber dot on the step that waits on
- * you —, the page at the right under its title and its lead, and a footer under a rule: what happens next in grey at
- * the left, « Précédent » and « Suivant » at the right. Nothing live behind it: the System page draws it on a sample.
+ * The installer's frame (langage.md, « L'installeur »; Theo kept the setup program's structure — « il faut envisager
+ * plus d'étapes » — and dropped its era clothes): a header band of 44 px with the title and one grey fact (« étape
+ * 3 / 8 »), every step listed at the left in the project window's column — rows of 36 px, the number on a 20 px cap,
+ * the current one on the lifted surface at 500, the done ones grey with a check in the cap's place, the ones to come
+ * pale, an amber dot on the step that waits on you —, the page at the right under its title (`text-titre` 600) and its
+ * lead, and a footer under a rule: what happens next in grey at the left, « Précédent » and « Suivant » (the one
+ * filled button, its ↩ on a cap) at the right. Nothing live behind it: the System page draws it on a sample.
  */
 
 export type StepLook = 'done' | 'current' | 'later'
@@ -75,17 +77,17 @@ export function InstallerFrame({
   }
   return (
     <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-[var(--bureau-encre)]', className)} onKeyDown={onKeyDown}>
-      <header className="flex h-9 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4">
+      <header className="flex h-11 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-5">
         <b className="min-w-0 flex-1 truncate text-ui font-medium text-[var(--texte-fort)]">{title}</b>
         {n > 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{t('assistant.stepOf', { n, total: steps.length })}</span>}
       </header>
       <div className="flex min-h-0 flex-1">
         <InstallerColumn steps={steps} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-5">
+          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
             {(heading || lead) && (
-              <div className="flex flex-col gap-1">
-                {heading && <h2 className="text-titre font-medium text-[var(--texte-fort)]">{heading}</h2>}
+              <div className="flex flex-col gap-1.5">
+                {heading && <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{heading}</h2>}
                 {lead && <p className="max-w-[64ch] text-ui text-[var(--bureau-encre-douce)]">{lead}</p>}
               </div>
             )}
@@ -94,11 +96,11 @@ export function InstallerFrame({
         </div>
         {aside}
       </div>
-      <footer className="flex h-11 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-4">
-        {hint && <span className="min-w-0 truncate text-note text-[var(--bureau-encre-douce)]">{hint}</span>}
+      <footer className="flex h-14 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5">
+        {hint && <span className="min-w-0 truncate text-ui text-[var(--bureau-encre-douce)]">{hint}</span>}
         {left}
         <span className="flex-1" />
-        <span className="flex shrink-0 items-center gap-1.5">{buttons}</span>
+        <span className="flex shrink-0 items-center gap-2">{buttons}</span>
       </footer>
     </div>
   )
@@ -124,12 +126,18 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
         {steps.map((s, k) => {
           const inner = (
             <>
-              <span className="w-5 shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{String(k + 1).padStart(2, '0')}</span>
-              <span className={cn('min-w-0 flex-1 truncate text-ui', s.look === 'current' ? 'text-[var(--texte-fort)]' : s.look === 'done' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')}>{s.name}</span>
-              {s.waiting ? <Dot state="attention" /> : s.look === 'done' ? <Check className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" aria-label={t('assistant.done')} /> : null}
+              {s.look === 'done' ? (
+                <span className="flex size-5 shrink-0 items-center justify-center" aria-label={t('assistant.done')}>
+                  <Check className="size-4 text-[var(--etat-succes)]" aria-hidden />
+                </span>
+              ) : (
+                <CountCap count={k + 1} zero className={cn(s.look === 'current' ? 'text-[var(--texte-fort)]' : 'text-[var(--bureau-encre-pale)]')} />
+              )}
+              <span className={cn('min-w-0 flex-1 truncate text-ui', s.look === 'current' ? 'font-medium text-[var(--texte-fort)]' : s.look === 'done' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')}>{s.name}</span>
+              {s.waiting && <Dot state="attention" />}
             </>
           )
-          const row = 'flex h-7 w-full items-center gap-2 rounded-[var(--bureau-r-controle)] px-2 text-left'
+          const row = 'flex h-9 w-full items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-left'
           return (
             <li key={`${k}:${s.name}`} className="contents" aria-current={s.look === 'current' ? 'step' : undefined}>
               {s.onGo ? (
@@ -149,7 +157,12 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
   )
 }
 
-/** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ as its hint); « Fermer » before them when asked. */
+/** The ↩ on a cap, inside the filled button: a lighter well on the blue, the mono glyph. */
+export function ReturnCap(): React.JSX.Element {
+  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[var(--bureau-sur-couleur)]/15 px-1 font-mono text-micro leading-none text-[var(--bureau-sur-couleur)]">↩</kbd>
+}
+
+/** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ on a cap); « Fermer » before them when asked. */
 export function InstallerButtons({
   onBack,
   onNext,
@@ -172,41 +185,49 @@ export function InstallerButtons({
   return (
     <>
       {onClose && (
-        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui text-[var(--bureau-encre-douce)]" onClick={onClose} title={closeTitle}>
+        <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" onClick={onClose} title={closeTitle}>
           {closeLabel}
         </Button>
       )}
-      <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui text-[var(--bureau-encre-douce)]" disabled={!onBack} onClick={onBack}>
+      <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled={!onBack} onClick={onBack}>
         {t('assistant.back')}
       </Button>
-      <Button size="xs" className="h-7 min-w-[88px] px-3 text-ui" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
+      <Button size="sm" className="min-w-[96px] pr-2" disabled={nextDisabled || !onNext} onClick={onNext} title={nextTitle}>
         {nextLabel}
-        <span aria-hidden className="font-mono text-note opacity-70">↩</span>
+        <ReturnCap />
       </Button>
     </>
   )
 }
 
-/** A section's title on a page: mono, grey, as the panes' titles. */
-export function PageTitle({ children, count }: { children: React.ReactNode; count?: React.ReactNode }): React.JSX.Element {
+/** A section's title on a page: a small uppercase mono word, as a menu's group, its count on a cap (« 3/8 » too). */
+export function PageTitle({ children, count }: { children: React.ReactNode; count?: number | string }): React.JSX.Element {
   return (
-    <span className="flex h-6 shrink-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]">
+    <span className="flex h-7 shrink-0 items-center gap-2 font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]">
       <span>{children}</span>
-      {count !== undefined && <span className="text-[var(--bureau-encre-pale)] tabular-nums">{count}</span>}
+      {typeof count === 'number' && <CountCap count={count} />}
+      {typeof count === 'string' && <span className="normal-case tracking-normal tabular-nums">{count}</span>}
     </span>
   )
 }
 
-/** What Jarvis read, as facts: a mono row per fact — its label pale, its value in the reading ink. Empty values are skipped. */
-export function FactRows({ rows, className }: { rows: [string, string | null | undefined | false][]; className?: string }): React.JSX.Element | null {
-  const kept = rows.filter((r): r is [string, string] => typeof r[1] === 'string' && r[1] !== '')
+/** One fact read: its label, its value, and the icon of its kind (a folder, a branch, the code, a terminal, a link). */
+export type FactRow = [string, string | null | undefined | false, LucideIcon?]
+
+/**
+ * What Jarvis read, as facts: a row of 36 px per fact — the icon of its kind at 16 px in the soft ink, its label in
+ * grey sans, its value in mono in the reading ink. Empty values are skipped.
+ */
+export function FactRows({ rows, className }: { rows: FactRow[]; className?: string }): React.JSX.Element | null {
+  const kept = rows.filter((r): r is [string, string, LucideIcon?] => typeof r[1] === 'string' && r[1] !== '')
   if (kept.length === 0) return null
   return (
     <dl className={cn('flex flex-col', className)}>
-      {kept.map(([label, value]) => (
-        <div key={label} className="flex h-6 min-w-0 items-center gap-3 font-mono text-note">
-          <dt className="w-[108px] shrink-0 truncate text-[var(--bureau-encre-pale)]">{label}</dt>
-          <dd className="min-w-0 flex-1 truncate text-[var(--texte-lecture)]" title={value}>
+      {kept.map(([label, value, Icon]) => (
+        <div key={label} className="flex h-9 min-w-0 items-center gap-3">
+          {Icon ? <Icon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden /> : <span className="size-4 shrink-0" aria-hidden />}
+          <dt className="w-[108px] shrink-0 truncate text-ui text-[var(--bureau-encre-douce)]">{label}</dt>
+          <dd className="min-w-0 flex-1 truncate font-mono text-note text-[var(--texte-lecture)]" title={value}>
             {value}
           </dd>
         </div>

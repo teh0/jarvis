@@ -58,6 +58,7 @@
     },
     "welcome": {
       "title": "Bienvenue",
+      "lead": "Trois choses, dans l’ordre, et ton projet est prêt pour Jarvis.",
       "one": "Je trouve le code du projet sur ton Mac et je lis son dossier pour comprendre ce qui existe déjà.",
       "two": "Je te pose les questions que le code ne dit pas, chapitre par chapitre, avec ce que j’ai lu sous les yeux.",
       "three": "J’écris la fondation du projet dans son dépôt (.jarvis/, AGENTS.md), sur une branche à part : rien ne part sans ton accord."
