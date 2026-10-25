@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SpotifyState } from '../../shared/types'
 import { t } from '../../shared/i18n'
-import { Og } from '@/components/bureau/og'
+import { Pause, Play, SkipForward } from '@/components/design/icons'
 
 /**
- * The Mac's Spotify in the taskbar, as Windows Media Player's mini-mode toolbar sat there on XP: docked left of the
- * notification area behind an etched rule — the round play / pause button, the previous and next ones, and a narrow
- * sunken screen where the track and its artist scroll while it plays; a click on the screen brings Spotify itself up
- * (main/spotify.ts). Nothing shows while nothing plays. Read every five seconds.
+ * The Mac's Spotify in the bar, minimal: the track and its artist in mono grey, scrolling while it plays, then two
+ * glyphs — play / pause, next; a click on the words brings Spotify itself up (main/spotify.ts). Nothing shows while
+ * nothing plays. Read every five seconds.
  */
 export default function TaskbarPlayer(): React.JSX.Element | null {
   const [p, setP] = useState<SpotifyState>(null)
@@ -31,7 +30,7 @@ export default function TaskbarPlayer(): React.JSX.Element | null {
   )
 }
 
-/** The toolbar itself, drawn from what plays: the taskbar's, and the design system page's sample. */
+/** The player itself, drawn from what plays: the bar's, and the design system page's sample. */
 export function TaskbarPlayerView({
   track,
   artist,
@@ -46,20 +45,17 @@ export function TaskbarPlayerView({
   onOpen: () => void
 }): React.JSX.Element {
   return (
-    <div className="bureau-lecteur flex h-full shrink-0 items-center gap-1 pr-1.5 pl-2" role="group" aria-label={t('miniPlayer.title')}>
-      <button type="button" className="bureau-nav-rond grid size-[22px] place-items-center" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
-        <Og name={playing ? 'control-pause' : 'control'} size={12} />
-      </button>
-      <button type="button" className="bureau-lecteur-bouton grid h-[18px] w-5 place-items-center" onClick={() => onCommand('previous')} aria-label={t('miniPlayer.previous')} title={t('miniPlayer.previous')}>
-        <Og name="control-skip-180" size={12} />
-      </button>
-      <button type="button" className="bureau-lecteur-bouton grid h-[18px] w-5 place-items-center" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
-        <Og name="control-skip" size={12} />
-      </button>
-      <button type="button" className="bureau-lecteur-ecran flex h-[20px] items-center px-1.5 text-left text-[11px]" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
-        <Scrolling playing={playing} width={140}>
-          <b className="font-semibold">{track}</b> — {artist}
+    <div className="bureau-lecteur flex h-full shrink-0 items-center gap-0.5 px-1" role="group" aria-label={t('miniPlayer.title')}>
+      <button type="button" className="bureau-lecteur-ecran flex h-6 items-center px-1.5 text-left font-mono text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+        <Scrolling playing={playing} width={160}>
+          {track} — {artist}
         </Scrolling>
+      </button>
+      <button type="button" className="bureau-lecteur-bouton grid size-6 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+        {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+      </button>
+      <button type="button" className="bureau-lecteur-bouton grid size-6 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
+        <SkipForward className="size-3.5" />
       </button>
     </div>
   )

@@ -6,57 +6,20 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Og } from '@/components/bureau/og'
+import { Trash2 } from '@/components/design/icons'
 import { gigabytes } from '../../shared/format'
 
 /**
  * The desktop's trash (Theo, 2026-10-24: « une corbeille sur le bureau pour qu'on puisse voir tous les worktrees de
- * mission finies »), XP's (docs/design/references-xp.md): a wide white-blue bin seen from above, its two green arrows
- * in a circle, sheets sticking out when something can go. What it holds is what Jarvis can free — the folder of a finished
- * mission, of a shipped ticket, of a done setup (purge.ts): nothing in it exists only there.
+ * mission finies »): a square on the desktop with a bin drawn in it, grey while empty, white when something can go.
+ * What it holds is what Jarvis can free — the folder of a finished mission, of a shipped ticket, of a done setup
+ * (purge.ts): nothing in it exists only there.
  */
 export function TrashIcon({ full, size = 48 }: { full: boolean; size?: number }): React.JSX.Element {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden className="drop-shadow-[1px_2px_2px_rgb(0_0_0/0.45)]">
-      <defs>
-        <linearGradient id="corbeille-corps" x1="0" x2="1" y1="0" y2="0.3">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.45" stopColor="#eef5fd" />
-          <stop offset="0.8" stopColor="#a9c9ee" />
-          <stop offset="1" stopColor="#7fa9dc" />
-        </linearGradient>
-        <linearGradient id="corbeille-dedans" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor="#6f9fd8" />
-          <stop offset="1" stopColor="#bcd6f3" />
-        </linearGradient>
-        <linearGradient id="corbeille-vert" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#8ef06e" />
-          <stop offset="0.5" stopColor="#2fb52f" />
-          <stop offset="1" stopColor="#127a17" />
-        </linearGradient>
-      </defs>
-      {/* Full: sheets sticking out, behind the rim. */}
-      {full && (
-        <g>
-          <path d="M17 15 L21 4 L32 6.5 L30 16 Z" fill="#fff6c2" stroke="#b49a3c" strokeWidth="0.7" />
-          <path d="M23 15 L30 5 L38 10 L34 16 Z" fill="#ffffff" stroke="#8c9db0" strokeWidth="0.7" />
-          <path d="M24.5 8.5 l7 2 M23.5 11 l6 1.8" stroke="#9fb3c8" strokeWidth="0.6" />
-        </g>
-      )}
-      <ellipse cx="25" cy="15" rx="16.5" ry="5.2" transform="rotate(-6 25 15)" fill="url(#corbeille-dedans)" stroke="#5f8fc9" strokeWidth="0.9" />
-      <path
-        d="M8.6 16.4 C10 19 14 20.6 20 20.8 C28 21 37 18 41.6 12.6 L37.6 39.6 C37.2 42.6 32.6 44.4 25.6 44.4 C18.2 44.4 13.6 42.8 13.2 39.8 Z"
-        fill="url(#corbeille-corps)"
-        stroke="#5f8fc9"
-        strokeWidth="0.9"
-        strokeLinejoin="round"
-      />
-      <path d="M12 21 C13.2 28 14.2 34 15.2 39" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.9" fill="none" />
-      {/* The recycling arrows: two green arrows around a circle, as XP's. */}
-      <g transform="translate(26 31)" fill="url(#corbeille-vert)" stroke="#0f6a14" strokeWidth="0.55" strokeLinejoin="round">
-        <path d="M-7.2 -1.6 A7.4 7.4 0 0 1 4.6 -5.8 L6.6 -8.2 L7.6 -0.8 L0.4 -2.2 L2.6 -4 A4.4 4.4 0 0 0 -4.2 -0.8 Z" />
-        <path d="M7.2 1.6 A7.4 7.4 0 0 1 -4.6 5.8 L-6.6 8.2 L-7.6 0.8 L-0.4 2.2 L-2.6 4 A4.4 4.4 0 0 0 4.2 0.8 Z" />
-      </g>
-    </svg>
+    <span className={cn('bureau-carre grid shrink-0 place-items-center', full ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)]')} style={{ width: size, height: size }} aria-hidden>
+      <Trash2 style={{ width: size / 2, height: size / 2 }} />
+    </span>
   )
 }
 

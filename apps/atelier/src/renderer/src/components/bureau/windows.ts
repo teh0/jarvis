@@ -18,7 +18,7 @@ export type Area = { w: number; h: number }
 /** The strip under the Mac's buttons: the app window's drag zone, nothing clickable goes there. */
 export const TOP = 36
 /** The taskbar's height. */
-export const BAR = 34
+export const BAR = 40
 export const MIN_W = 280
 export const MIN_H = 220
 /** How close to an edge the pointer snaps a window to it. */

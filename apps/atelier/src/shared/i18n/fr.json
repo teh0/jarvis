@@ -824,11 +824,11 @@
     "remembered": "Mémorisé · {{project}}",
     "versionTitle": "La fondation de {{name}} date d'une ancienne version",
     "versionLine": "Jarvis attend de nouvelles choses depuis. Relance une analyse du projet pour vérifier que tout est en ordre : seul ce qui a changé sera revu.",
-    "versionBalloon": "Clique sur cette bulle pour l’analyser de nouveau.",
+    "versionBalloon": "Clique ici pour l’analyser de nouveau.",
     "updateTitle": "Une nouvelle version de Jarvis est prête",
     "updateLine": "Jarvis {{version}} est sorti : je peux le construire sur ce Mac pendant que tu travailles.",
     "updateReadyLine": "J'ai construit Jarvis {{version}} : il ne reste qu'à redémarrer.",
-    "updateBalloon": "Clique sur cette bulle pour ouvrir la mise à jour.",
+    "updateBalloon": "Clique ici pour ouvrir la mise à jour.",
     "readFailedLine": "Je n'ai pas pu lire tes projets. Voici ce que la machine m'a répondu :",
     "retry": "Réessayer"
   },
@@ -855,6 +855,13 @@
     "missions": "Missions"
   },
 "system": {
+    "bureau": "Le bureau",
+    "bureauWindowFocused": "La fenêtre qui a le focus",
+    "bureauWindowBlurred": "Une autre fenêtre",
+    "bureauBarIdle": "Réglages",
+    "bureauBarRunning": "Refonte du paiement",
+    "bureauBarWaits": "Onboarding",
+    "bureauToastLine": "Je lance la mission avec ce ticket unique ?",
     "xp": "Les pièces de Windows XP",
     "showError": "Voir la boîte d'erreur",
     "sampleTrack": "Bliss",
@@ -1533,9 +1540,10 @@
     "deskName": "Bureau {{n}}",
     "deskCurrent": "· tu es ici",
     "deskEmpty": "Aucune fenêtre sur ce bureau.",
-    "toastQuestion": "t'attend : une question pour toi.",
-    "toastTest": "t'attend : ton test, la démo est passée.",
-    "toastRelease": "t'a envoyé un wizz : {{detail}}",
+    "toastQuestion": "Une question pour toi, dans la conversation.",
+    "toastTest": "La démo est passée : à toi de tester.",
+    "toastRelease": "{{detail}}",
+    "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
     "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
     "missionCount_other": "{{count}} missions en cours",
@@ -1557,8 +1565,8 @@
     "wallImage": "Choisir une image…",
     "shippedOf": "{{n}}/{{total}} livrés",
     "trashBalloon": "La Corbeille est pleine",
-    "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille.",
-    "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique sur cette bulle pour ouvrir la Corbeille."
+    "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille.",
+    "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille."
   },
   "messenger": {
     "count_one": "{{count}} mission",

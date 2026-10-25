@@ -3,8 +3,7 @@ import { claimed } from './ticketClaims'
 import type { Survey, Project, RepoLink, GhState } from '../../shared/types'
 import LinkChooser from './LinkChooser'
 import Desktop from './Desktop'
-import { Balloon } from '@/components/bureau/balloon'
-import { Og } from '@/components/bureau/og'
+import { DesktopToast } from '@/components/bureau/toast'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { desktopSurface } from '@/components/bureau/windows'
 import { gigabytes } from '../../shared/format'
@@ -61,7 +60,7 @@ const rememberUpdate = (version: string): void => {
  * in a window of it, with what floats over it — ⌘K, the balloons, the error box, a session's secret request.
  */
 export default function App(): React.JSX.Element {
-  // A newer Jarvis.app to install: Windows Update's balloon over the notification area (docs/design/references-xp.md),
+  // A newer Jarvis.app to install: a toast over the bar,
   // once per version — its ✕ or a click is remembered for that version; a click opens the settings on Jarvis's update.
   const updateState = useUpdateState()
   const updateDue = !!(updateState?.phase === 'ready' || (updateState?.latest && !updateState.dev && newer(updateState.latest, updateState.current.version)))
@@ -78,17 +77,15 @@ export default function App(): React.JSX.Element {
     }
     toast.custom(
       (id) => (
-        <Balloon
-          icon={<Og name="shield--exclamation" size={16} />}
+        <DesktopToast
           title={t('app.updateTitle')}
+          line={`${u.phase === 'ready' ? t('app.updateReadyLine', { version }) : t('app.updateLine', { version })} ${t('app.updateBalloon')}`}
           onOpen={() => {
             seen(id)
             openSettings('jarvis')
           }}
           onClose={() => seen(id)}
-        >
-          {u.phase === 'ready' ? t('app.updateReadyLine', { version }) : t('app.updateLine', { version })} {t('app.updateBalloon')}
-        </Balloon>
+        />
       ),
       { duration: 30_000, unstyled: true },
     )
@@ -148,9 +145,9 @@ export default function App(): React.JSX.Element {
         if (laterFor(p.path) >= FOUNDATION_VERSION) return
         toast.custom(
           (id) => (
-            <Balloon
-              icon={<Og name="exclamation" size={16} />}
+            <DesktopToast
               title={t('app.versionTitle', { name: p.name })}
+              line={`${t('app.versionLine')} ${t('app.versionBalloon')}`}
               onOpen={() => {
                 toast.dismiss(id)
                 setUp(p, true)
@@ -159,9 +156,7 @@ export default function App(): React.JSX.Element {
                 rememberLater(p.path)
                 toast.dismiss(id)
               }}
-            >
-              {t('app.versionLine')} {t('app.versionBalloon')}
-            </Balloon>
+            />
           ),
           { duration: Infinity, unstyled: true },
         )
@@ -214,47 +209,42 @@ export default function App(): React.JSX.Element {
       }),
     [],
   )
-  // Ticket folders that could go: XP's balloon over the notification area (docs/design/references-xp.md); a click
-  // opens the trash, where what goes is seen before it goes.
+  // Ticket folders that could go: a toast over the bar; a click opens the trash, where what goes is seen before it goes.
   useEffect(
     () =>
       window.atelier.onPurgeOffer?.((o) =>
         toast.custom(
           (id) => (
-            <Balloon
-              icon={<Og name="bin-full" size={16} />}
+            <DesktopToast
               title={t('bureau.trashBalloon')}
+              line={t('bureau.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
               onOpen={() => {
                 toast.dismiss(id)
                 desktopSurface.current?.openApp('trash')
               }}
               onClose={() => toast.dismiss(id)}
-            >
-              {t('bureau.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
-            </Balloon>
+            />
           ),
           { duration: 20_000, unstyled: true },
         ),
       ),
     [],
   )
-  // A session kept a remark in a project's memory: XP's balloon, quietly; a click opens the project's memory.
+  // A session kept a remark in a project's memory: a toast, quietly; a click opens the project's memory.
   useEffect(
     () =>
       window.atelier.onMemoryWritten?.((m) =>
         toast.custom(
           (id) => (
-            <Balloon
-              icon={<Og name="brain" size={16} />}
+            <DesktopToast
               title={t('app.remembered', { project: m.projectName })}
+              line={m.text}
               onOpen={() => {
                 toast.dismiss(id)
                 desktopSurface.current?.openApp('memory', m.project)
               }}
               onClose={() => toast.dismiss(id)}
-            >
-              {m.text}
-            </Balloon>
+            />
           ),
           { duration: 6000, unstyled: true },
         ),
@@ -361,8 +351,8 @@ export default function App(): React.JSX.Element {
       {/* A session asked for a secret: its card, wherever you are. */}
       <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
 
-      {/* Above the taskbar, not over it. */}
-      <Toaster offset={{ bottom: 44, right: 16 }} />
+      {/* Above the bar, not over it. */}
+      <Toaster offset={{ bottom: 48, right: 16 }} />
 
       <Palette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
     </div>

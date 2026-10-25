@@ -5,14 +5,14 @@ import type { HomeData, HomeMission } from '../../shared/home'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
+import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { DesktopToast } from '@/components/bureau/toast'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
-import { Og, type OgName } from '@/components/bureau/og'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
-import { StickyNote, useStickies } from '@/components/bureau/stickies'
-import { WallCells } from '@/components/bureau/wallCells'
 import { useSkin, type Skin } from '@/components/theme'
+import { Notification, NotificationOff } from '@/components/design/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +29,6 @@ import Browser from './Browser'
 import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
 import { nameOf, resetIn } from './lib/plan'
-import { useProjectIcon } from '@/components/design/projectIcon'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
@@ -43,28 +42,11 @@ export function statutOf(m: HomeMission, waiting: boolean): Statut {
   return 'disponible'
 }
 
-/** Each application's icon, in its title bar, its taskbar button, its menu line (Fugue, components/bureau/og.tsx). */
-const APP_ICON: Record<AppId, OgName> = {
-  settings: 'gear',
-  system: 'palette',
-  tasks: 'system-monitor',
-  foundation: 'building',
-  memory: 'brain',
-  figma: 'layers',
-  secrets: 'key',
-  mcp: 'plug',
-  device: 'mobile-phone',
-  setup: 'wand-magic',
-  revise: 'wand-magic',
-  trash: 'bin',
-}
-
 /**
- * Jarvis's desktop (Theo, 2026-10-23: « un vieux bureau de travail, un projet = une icône sur le bureau », « un widget
- * à l'ancienne avec les missions en cours »): every project an icon, double-clicked into its messenger window — its
- * missions as contacts —; the gadget with every mission under way, what waits on you first; a taskbar with the
- * « jarvis » menu, the open windows, the tray and its clock. What waits on you shows wherever you are (rule 2): the
- * icon's badge, the gadget, the window's button blinking.
+ * Jarvis's desktop (langage.md, « Jarvis OS », 2026-10-25: « Toile grise, un accent »): the grey scene, every project
+ * a drawn square at the top left, double-clicked into its window — its missions as contacts —; the trash; the bar at
+ * the bottom with the « Jarvis » menu, a name per open window, the player and the clock. What waits on you is said
+ * once where it is: the amber count on the project's square, the amber line under the window's name, the toast.
  */
 export default function Desktop({
   projects,
@@ -89,22 +71,6 @@ export default function Desktop({
   }, [])
   const { all, wins, active, open: openWindow, patch, raise, close, rename, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
   const [selected, setSelected] = useState<string | null>(null)
-  // The missions' box folded or not, as XP's task pane remembered it.
-  const [folded, setFoldedState] = useState(() => {
-    try {
-      return localStorage.getItem('jarvis.bureau.gadgetFolded') === '1'
-    } catch {
-      return false
-    }
-  })
-  const setFolded = (v: boolean): void => {
-    setFoldedState(v)
-    try {
-      localStorage.setItem('jarvis.bureau.gadgetFolded', v ? '1' : '0')
-    } catch {
-      /* not remembered */
-    }
-  }
   // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
   const [trash, setTrash] = useState(0)
   useEffect(() => {
@@ -117,7 +83,6 @@ export default function Desktop({
       window.removeEventListener('jarvis:trash-changed', read)
     }
   }, [])
-  const stickies = useStickies()
   // The work area, measured: where windows live, between the top strip and the taskbar.
   const work = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState<Area>({ w: 0, h: 0 })
@@ -200,11 +165,10 @@ export default function Desktop({
     }
   })
 
-  // What starts waiting on you, told as Messenger did (rule 2): a notification rises over the clock, a click opens the
-  // mission; a yes for production — work held up — is a wizz too: its window shakes, if open. Not for what already
-  // waited when Jarvis opened: only what changes.
+  // What starts waiting on you, told once: a toast rises over the bar — the project's square, the verb, one line —,
+  // a click opens the mission; one short chime for what arrived together. Not for what already waited when Jarvis
+  // opened: only what changes.
   const told = useRef<Set<string> | null>(null)
-  const [shaking, setShaking] = useState<string | null>(null)
   useEffect(() => {
     if (!home) return
     const key = (w: HomeData['waiting'][number]): string => `${w.mission}:${w.kind}:${w.detail}`
@@ -214,35 +178,36 @@ export default function Desktop({
       return
     }
     const fresh = home.waiting.filter((w) => !told.current?.has(key(w)))
-    // One sound for what arrived together: the wizz when work is held up, else the chime.
-    if (fresh.length) play(fresh.some((w) => w.kind === 'release') ? 'wizz' : 'message')
-    for (const w of fresh) {
-      const m = home.missions.find((x) => x.id === w.mission)
-      toast.custom(
-        (id) => (
-          <MsnToast
-            title={w.label}
-            line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
-            m={m}
-            onOpen={() => {
-              toast.dismiss(id)
-              openMission(w.project, w.session)
-            }}
-            onClose={() => toast.dismiss(id)}
-          />
-        ),
-        { duration: 10_000 },
-      )
-      if (w.kind === 'release') {
-        const win = missionWindow(w.project, w.session)
-        if (all.some((x) => x.id === win)) {
-          setShaking(win)
-          setTimeout(() => setShaking((s) => (s === win ? null : s)), 800)
-        }
-      }
-    }
+    if (fresh.length) play('message')
+    for (const w of fresh) showWaiting(w)
     told.current = now
   }, [home])
+  /** The toast for one thing that waits on you: its verb, its mission, what it is about. */
+  const showWaiting = (w: HomeData['waiting'][number]): void =>
+    void toast.custom(
+      (id) => (
+        <DesktopToast
+          square={<ProjectSquare project={w.project} name={w.projectName} size={32} />}
+          title={`${t(`bureau.verb.${w.kind}`)} · ${w.label}`}
+          line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
+          onOpen={() => {
+            toast.dismiss(id)
+            openMission(w.project, w.session)
+          }}
+          onClose={() => toast.dismiss(id)}
+        />
+      ),
+      { duration: 8000, unstyled: true },
+    )
+  // A handle for a script that drives Jarvis in development (scripts/capture.mjs, `window.jarvisDemo`): a toast on
+  // demand, to look at it. Nothing of the app's own goes through it.
+  useEffect(() => {
+    const w = window as unknown as { jarvisDemo?: { showWaiting: typeof showWaiting } }
+    w.jarvisDemo = { showWaiting }
+    return () => {
+      delete w.jarvisDemo
+    }
+  })
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
@@ -371,27 +336,6 @@ export default function Desktop({
     const m = missionOf(c.session)
     return { title: m?.title || t('bureau.discussion'), sub: `${p?.name ?? ''} · ${m ? t(`messenger.statut.${statutOf(m, isWaiting(m))}`) : ''}`, m }
   }
-  /**
-   * A window's icon: a mission's picture, else its application's; whatever belongs to a project wears the project's
-   * logo in its corner, the landmark among many windows (Theo, 2026-10-23: « par-dessus une icône de mission le logo du
-   * projet, pour qu'on ait un bon repère visuel »).
-   */
-  const iconOf = (w: Win, size = 16): React.ReactNode => {
-    const c = contentOf(w.id)
-    const m = c?.kind === 'mission' ? missionOf(c.session) : undefined
-    const p = c ? projects.find((x) => x.path === c.project) : undefined
-    const statut = m ? statutOf(m, isWaiting(m)) : undefined
-    // A mission is its project's logo with its state in the corner (Theo, 2026-10-24: « le carré, c'est assez abstrait »).
-    if (m && statut && p) return <MissionIcon project={p.path} name={p.name} statut={statut} size={size} />
-    const base = <Og name={c?.kind === 'app' ? APP_ICON[c.app] : c?.kind === 'page' ? 'globe' : c?.kind === 'ticket' ? 'ticket' : c?.kind === 'new' ? 'balloon--plus' : 'balloons'} size={size} />
-    if (!p || c?.kind === 'project') return base
-    return (
-      <span className="relative inline-flex shrink-0 pr-1 pb-1">
-        {base}
-        <ProjectBadge project={p.path} name={p.name} size={Math.round(size * 0.62)} />
-      </span>
-    )
-  }
   const cardOf = (w: Win, onPick: () => void, picked = false): React.JSX.Element => {
     const { title, sub, m } = describe(w)
     const statut = m ? statutOf(m, isWaiting(m)) : undefined
@@ -405,8 +349,7 @@ export default function Desktop({
           picked && 'outline outline-3 outline-offset-2 outline-[var(--bureau-sur-fond)]',
         )}
       >
-        <span className="bureau-titre flex h-6 items-center gap-1.5 px-2 text-[11px] font-semibold">
-          {iconOf(w, 14)}
+        <span className="bureau-titre flex h-6 items-center px-2 text-[11px] font-medium">
           <span className="truncate">{title}</span>
         </span>
         <span className="flex items-center gap-2.5 px-3 py-3">
@@ -417,41 +360,50 @@ export default function Desktop({
     )
   }
 
-  /** A window's button in the taskbar: its picture and name; it blinks while what it holds waits on you. */
+  /** Whether a mission's brain, or one of a project's, is at work: the blue line under the window's name. */
+  const runs = (m: HomeMission | undefined): boolean => !!m && statutOf(m, isWaiting(m)) === 'actif'
+  const runsIn = (project: string): boolean => (home?.missions ?? []).some((m) => m.project === project && runs(m))
+
+  /**
+   * A window's button in the bar: its name alone, lifted while it is up; a 2 px line under it says once what it
+   * holds — blue, a session runs; amber, breathing, it waits on you (bureau.css, `.bureau-tache`).
+   */
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
     const c = contentOf(w.id)
     const p = c ? projects.find((x) => x.path === c.project) : undefined
-    if (c?.kind === 'app' || c?.kind === 'page' || c?.kind === 'ticket')
-      return (
-        <button
-          type="button"
-          className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
-          data-on={on ? '' : undefined}
-          onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
-        >
-          {iconOf(w)}
-          <span className="truncate">{c.kind === 'page' ? pageTitle(w.id) : c.kind === 'ticket' ? pages[w.id]?.title || t('bureau.ticket') : `${t(`bureau.app.${c.app}`)}${p ? ` - ${p.name}` : ''}`}</span>
-        </button>
-      )
-    if (!c || !p) return null
+    if (!c) return null
     const m = c.kind === 'mission' ? missionOf(c.session) : undefined
-    const waiting = c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false
+    const name =
+      c.kind === 'page'
+        ? pageTitle(w.id)
+        : c.kind === 'ticket'
+          ? pages[w.id]?.title || t('bureau.ticket')
+          : c.kind === 'app'
+            ? `${t(`bureau.app.${c.app}`)}${p ? ` · ${p.name}` : ''}`
+            : c.kind === 'project'
+              ? p?.name ?? ''
+              : c.kind === 'mission'
+                ? m?.title || t('bureau.discussion')
+                : t('bureau.newMissionShort')
+    if ((c.kind === 'project' || c.kind === 'mission' || c.kind === 'new') && !p) return null
+    const waiting = p ? (c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false) : false
+    const live = p ? (c.kind === 'project' ? runsIn(p.path) : runs(m)) : false
     return (
       <button
         type="button"
-        className="bureau-tache flex h-[26px] max-w-48 min-w-0 items-center gap-1.5 px-2 text-[12px]"
+        className="bureau-tache flex h-8 max-w-56 min-w-0 items-center px-3 text-ui"
         data-on={on ? '' : undefined}
-        data-flash={waiting && !on ? '' : undefined}
+        data-live={live && !waiting ? '' : undefined}
+        data-flash={waiting ? '' : undefined}
         onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
       >
-        {c.kind === 'project' ? <ProjectBadge project={p.path} name={p.name} size={16} inline /> : iconOf(w)}
-        <span className="truncate">{c.kind === 'project' ? p.name : c.kind === 'mission' ? m?.title || t('bureau.discussion') : t('bureau.newMissionShort')}</span>
+        <span className="truncate">{name}</span>
       </button>
     )
   }
 
-  // The wallpaper, the desktop's right click; remembered for each skin, each with its own by default: the hill for
-  // XP, the living cells for Jarvis.
+  // The wallpaper, the desktop's right click under the XP skin alone, remembered; the Jarvis skin is the scene and its
+  // faint grid (jarvis.css, `--bureau-fond-ecran`), nothing to choose.
   const WALLS = ['colline', 'cases', 'ciel', 'aurore', 'uni'] as const
   const { skin } = useSkin()
   const wallKey = (s: Skin): string => (s === 'jarvis' ? 'jarvis.bureau.wall.jarvis' : 'jarvis.bureau.wall')
@@ -463,7 +415,7 @@ export default function Desktop({
     }
   }
   const [walls, setWalls] = useState<Record<Skin, string>>(() => ({ xp: readWall('xp'), jarvis: readWall('jarvis') }))
-  const wall = walls[skin]
+  const wall = skin === 'jarvis' ? 'scene' : walls[skin]
   const chooseWall = (w: string): void => {
     setWalls((all) => ({ ...all, [skin]: w }))
     try {
@@ -517,18 +469,18 @@ export default function Desktop({
           <>
             {missions.map((m) => (
               <ContextMenuItem key={m.id} onSelect={() => openMission(p.path, m.session)}>
-                <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, isWaiting(m))} size={16} />
                 <span className="truncate">{m.title || t('bureau.discussion')}</span>
+                {isWaiting(m) && <span className="ml-auto text-note text-[var(--bureau-attention-texte)]">{t('bureau.waits')}</span>}
               </ContextMenuItem>
             ))}
             {missions.length > 0 && <ContextMenuSeparator />}
-            <ContextMenuItem onSelect={() => startMission(p.path)}><Og name="balloon--plus" /> {t('bureau.jump.newMission')}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => startMission(p.path)}>{t('bureau.jump.newMission')}</ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
         {(c?.kind === 'mission' || c?.kind === 'new') && p && (
           <>
-            <ContextMenuItem onSelect={() => open(p.path)}><Og name="balloons" /> {t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => open(p.path)}>{t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
@@ -546,11 +498,9 @@ export default function Desktop({
   return (
     <div
       className="bureau light absolute inset-0 z-40 overflow-hidden select-none"
-      data-wall={wall === 'image' && !wallImage ? undefined : wall}
+      data-wall={wall === 'scene' || (wall === 'image' && !wallImage) ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
-      {/* Under everything: the living cells, brightening now and then while an agent works. */}
-      {wall === 'cases' && <WallCells working={live.some(({ m, waiting }) => statutOf(m, waiting) === 'actif')} />}
       <input
         ref={wallInput}
         type="file"
@@ -584,75 +534,74 @@ export default function Desktop({
         <ContextMenuContent className="w-60 text-[12px]">
           {projects.map((p) => (
             <ContextMenuItem key={p.path} onSelect={() => startMission(p.path)}>
-              <Og name="balloon--plus" /> {t('bureau.newMissionIn', { name: p.name })}
+              {t('bureau.newMissionIn', { name: p.name })}
             </ContextMenuItem>
           ))}
-          <ContextMenuItem onSelect={() => openApp('setup')}><Og name="folder--plus" /> {t('bureau.addProject')}</ContextMenuItem>
-          <ContextMenuItem onSelect={() => stickies.add(desk, Math.max(0, area.w / 2 - 105 + stickies.list.length * 18), 40 + stickies.list.length * 18)}>
-            <Og name="sticky-note--plus" /> {t('bureau.stickyNew')}
-          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('setup')}>{t('bureau.addProject')}</ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => openPage('')}><Og name="globe" /> {t('bureau.app.browser')}</ContextMenuItem>
-          <ContextMenuItem onSelect={() => showDevice()}><Og name="mobile-phone" /> {t('bureau.app.device')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openPage('')}>{t('bureau.app.browser')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => showDevice()}>{t('bureau.app.device')}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={() => setOverview(true)}>
-            <Og name="applications-stack" /> {t('bureau.overview')} <span className="ml-auto opacity-60">F3</span>
+            {t('bureau.overview')} <Key>F3</Key>
           </ContextMenuItem>
           <ContextMenuItem onSelect={toggleDesktop}>
-            <Og name="desktop" /> {t('bureau.showDesktop')} <span className="ml-auto opacity-60">⌘D</span>
+            {t('bureau.showDesktop')} <Key>⌘D</Key>
           </ContextMenuItem>
-          <ContextMenuItem onSelect={cascade}><Og name="application-tile-horizontal" /> {t('bureau.cascade')}</ContextMenuItem>
+          <ContextMenuItem onSelect={cascade}>{t('bureau.cascade')}</ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem onSelect={openTasks}>
-            <Og name="system-monitor" /> {t('bureau.app.tasks')} <span className="ml-auto opacity-60">⌘⇧Échap</span>
+            {t('bureau.app.tasks')} <Key>⌘⇧Échap</Key>
           </ContextMenuItem>
-          <ContextMenuItem onSelect={() => openApp('settings')}><Og name="gear" /> {t('bureau.app.settings')}</ContextMenuItem>
-          <ContextMenuSeparator />
-          <div className="px-2 py-1 text-[11px] text-[var(--bureau-encre-pale)]">{t('bureau.wallpaper')}</div>
-          {WALLS.map((x) => (
-            <ContextMenuItem key={x} onSelect={() => chooseWall(x)}>
-              <span className="w-3 text-center">{wall === x ? '●' : ''}</span>
-              {t(`bureau.wall.${x}`)}
-            </ContextMenuItem>
-          ))}
-          {/* An image of one's own (the real Bliss, a photo): it stays on this Mac, Jarvis never ships it. */}
-          <ContextMenuItem onSelect={() => wallInput.current?.click()}>
-            <span className="w-3 text-center">{wall === 'image' ? '●' : ''}</span>
-            {t('bureau.wallImage')}
-          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('settings')}>{t('bureau.app.settings')}</ContextMenuItem>
+          {skin === 'xp' && (
+            <>
+              <ContextMenuSeparator />
+              <div className="px-2 py-1 text-[11px] text-[var(--bureau-encre-pale)]">{t('bureau.wallpaper')}</div>
+              {WALLS.map((x) => (
+                <ContextMenuItem key={x} onSelect={() => chooseWall(x)}>
+                  <span className="w-3 text-center">{wall === x ? '●' : ''}</span>
+                  {t(`bureau.wall.${x}`)}
+                </ContextMenuItem>
+              ))}
+              {/* An image of one's own (the real Bliss, a photo): it stays on this Mac, Jarvis never ships it. */}
+              <ContextMenuItem onSelect={() => wallInput.current?.click()}>
+                <span className="w-3 text-center">{wall === 'image' ? '●' : ''}</span>
+                {t('bureau.wallImage')}
+              </ContextMenuItem>
+            </>
+          )}
         </ContextMenuContent>
       </ContextMenu>
 
-      {/* The projects, one icon each. */}
-      <nav className="absolute top-12 left-3 grid gap-3.5" aria-label={t('bureau.projects')}>
-        {projects.map((p) => {
-          const n = waitingIn(p.path)
-          return (
-            <button
-              key={p.path}
-              type="button"
-              className="bureau-icone relative grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center"
-              data-selected={selected === p.path ? '' : undefined}
-              onClick={() => setSelected(p.path)}
-              onDoubleClick={() => open(p.path)}
-              onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
-            >
-              <DesktopIcon project={p.path} name={p.name} />
-              {n > 0 && <span className="bureau-pastille absolute top-0.5 right-3 z-[2] grid h-[18px] min-w-[18px] place-items-center rounded-full px-1 text-[11px] font-bold">{n}</span>}
-              <span className="text-[12px] leading-tight">{p.name}</span>
-            </button>
-          )
-        })}
-        <button type="button" className="bureau-icone grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center opacity-90" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
-          <span className="grid size-10 place-items-center rounded-[var(--bureau-r-carte)] border-2 border-dashed border-[var(--bureau-sur-fond)]/70 text-[22px] leading-none">+</span>
-          <span className="text-[12px] leading-tight">{t('bureau.addProject')}</span>
+      {/* The projects, a square each, in a column at the top left on the 8 px grid; what waits on you counts itself
+          on the square's corner, once. */}
+      <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>
+        {projects.map((p) => (
+          <button
+            key={p.path}
+            type="button"
+            className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center"
+            data-selected={selected === p.path ? '' : undefined}
+            onClick={() => setSelected(p.path)}
+            onDoubleClick={() => open(p.path)}
+            onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
+          >
+            <ProjectSquare project={p.path} name={p.name} count={waitingIn(p.path)} />
+            <span className="max-w-full truncate text-ui leading-none">{p.name}</span>
+          </button>
+        ))}
+        <button type="button" className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center text-[var(--bureau-encre-douce)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
+          <span className="grid size-12 place-items-center border border-dashed border-[var(--bureau-filet-fort)] text-[20px] leading-none">+</span>
+          <span className="max-w-full truncate text-ui leading-none">{t('bureau.addProject')}</span>
         </button>
       </nav>
 
       {/* The trash, bottom right as people put it: the folders of finished work that can go. */}
       <button
         type="button"
-        className="bureau-icone absolute right-4 bottom-[46px] z-[4] grid w-[88px] justify-items-center gap-1 px-1 py-1.5 text-center"
+        className="bureau-icone absolute right-4 z-[4] grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center"
+        style={{ bottom: BAR + 8 }}
         data-selected={selected === 'trash' ? '' : undefined}
         onClick={() => setSelected('trash')}
         onDoubleClick={() => openApp('trash')}
@@ -660,51 +609,14 @@ export default function Desktop({
         title={trash > 0 ? t('bureau.trashFull', { count: trash }) : t('bureau.trashEmpty')}
       >
         <TrashIcon full={trash > 0} />
-        <span className="text-[12px] leading-tight">{t('trash.name')}</span>
+        <span className="max-w-full truncate text-ui leading-none">{t('trash.name')}</span>
       </button>
 
-      {/* Every mission under way, what waits on you first: a box of XP's task pane (docs/design/references-xp.md; Theo,
-          2026-10-24: « uniformiser cette modale »), its head to fold it, a line per mission as the pane's links. */}
-      <aside className="bureau-boite-xp absolute top-12 right-4 z-[5] w-[248px]" aria-label={t('bureau.gadget')}>
-        <button type="button" className="bureau-boite-xp-tete flex h-[25px] w-full items-center gap-2 pr-1 pl-2.5 text-left text-[12px]" aria-expanded={!folded} onClick={() => setFolded(!folded)}>
-          <span className="min-w-0 flex-1 truncate">
-            {t('bureau.gadget')} ({live.length})
-          </span>
-          <span className="bureau-chevron grid size-[18px] place-items-center rounded-full text-[9px] leading-none" aria-hidden>
-            {folded ? '︾' : '︽'}
-          </span>
-        </button>
-        {!folded && (
-          <div className="flex flex-col gap-1.5 px-2.5 pt-2 pb-2.5 text-[11.5px]">
-            {live.length === 0 && <p className="text-[var(--bureau-encre-volet)]/80">{t('bureau.gadgetEmpty')}</p>}
-            {live.map(({ m, waiting }) => {
-              const statut = statutOf(m, waiting)
-              return (
-                <button key={m.id} type="button" className="group grid w-full grid-cols-[20px_minmax(0,1fr)] items-start gap-2 text-left" onClick={() => openMission(m.project, m.session)}>
-                  <MissionIcon project={m.project} name={m.projectName} statut={statut} size={20} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[var(--bureau-encre-volet)] group-hover:text-[var(--bureau-encre-volet-survol)] group-hover:underline">{m.title || t('mission.untitled')}</span>
-                    <span className={cn('block truncate text-[10.5px]', statut === 'attention' ? 'font-semibold text-[var(--bureau-attention-fonce)]' : 'text-[var(--bureau-encre-volet-douce)]')}>
-                      {m.projectName} · {statut === 'attention' ? t('bureau.waits') : statut === 'actif' ? (m.step ? t(`mission.step.${m.step}` as Parameters<typeof t>[0]) : t('bureau.working')) : t('bureau.available')} · {t('bureau.shippedOf', { n: m.shipped, total: m.total })}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        )}
-      </aside>
-
-      {/* The work area: the open windows live here, between the top strip and the taskbar, bounded to it. */}
+      {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}
       <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
-        {stickies.list
-          .filter((n) => n.desk === desk)
-          .map((n) => (
-            <StickyNote key={n.id} note={n} onPatch={(p) => stickies.patch(n.id, p)} onRemove={() => stickies.remove(n.id)} />
-          ))}
         {preview && area.w > 0 && (
           <div
-            className="absolute rounded-[var(--bureau-r-popup)] border-2 border-[var(--bureau-sur-fond)]/80 bg-[var(--bureau-aimant)] shadow-[var(--bureau-aimant-ombre)]"
+            className="absolute border border-[var(--bureau-focus)] bg-[var(--bureau-aimant)]"
             style={(() => {
               const f = frameOf({ mode: preview, place: { x: 0, y: 0, w: 0, h: 0 } }, area)
               return { left: f.x, top: f.y, width: f.w, height: f.h, zIndex: 800 }
@@ -737,7 +649,6 @@ export default function Desktop({
               <DesktopWindow
                 key={w.id}
                 title={title}
-                icon={iconOf(w)}
                 frame={frameOf(w, area)}
                 mode={w.mode}
                 z={w.z}
@@ -760,20 +671,19 @@ export default function Desktop({
                   close(w.id)
                   if (c.kind === 'page' || c.kind === 'ticket') setPages(({ [w.id]: _, ...rest }) => rest)
                 }}
-                shaking={shaking === w.id}
                 menu={
                   <>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}>
-                      {w.mode === 'normal' ? t('bureau.maximise') : t('bureau.restore')} <span className="ml-auto opacity-60">⌘↑</span>
+                      {w.mode === 'normal' ? t('bureau.maximise') : t('bureau.restore')} <Key>⌘↑</Key>
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: 'left' })}>
-                      {t('bureau.snapLeft')} <span className="ml-auto opacity-60">⌘←</span>
+                      {t('bureau.snapLeft')} <Key>⌘←</Key>
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: 'right' })}>
-                      {t('bureau.snapRight')} <span className="ml-auto opacity-60">⌘→</span>
+                      {t('bureau.snapRight')} <Key>⌘→</Key>
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { minimised: true })}>
-                      {t('bureau.minimise')} <span className="ml-auto opacity-60">⌘↓</span>
+                      {t('bureau.minimise')} <Key>⌘↓</Key>
                     </ContextMenuItem>
                     <ContextMenuSeparator />
                     {Array.from({ length: Math.min(MAX_DESKS, desks + 1) }, (_, i) => i + 1)
@@ -840,7 +750,7 @@ export default function Desktop({
               const here = all.filter((w) => w.desk === n)
               return (
                 <section key={n} className="flex flex-col gap-3">
-                  <h2 className="flex items-center gap-2 text-[13px] font-semibold text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
+                  <h2 className="flex items-center gap-2 text-ui font-medium text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
                     {t('bureau.deskName', { n })}
                     {n === desk && <span className="text-[11px] font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
                   </h2>
@@ -878,89 +788,70 @@ export default function Desktop({
         </div>
       )}
 
-      {/* The taskbar. */}
-      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex h-[34px] items-center gap-1">
+      {/* The bar: 40 px, the window's surface, a rule on top. Left, « Jarvis » and its menu; middle, a name per open
+          window; right, the desktops, the player, the sounds, the week's quota, the clock. */}
+      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex items-center gap-1 px-2" style={{ height: BAR }}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="bureau-demarrer flex h-full items-center gap-2 pr-5 pl-3 text-[15px] font-bold italic">
-              <TitleMark light />
-              jarvis
+            <button type="button" className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
+              <span className="bureau-carre grid size-5 place-items-center" aria-hidden>
+                <TitleMark />
+              </span>
+              Jarvis
             </button>
           </DropdownMenuTrigger>
-          {/* XP's start menu (langage.md, « Le bureau »): a blue band with Jarvis's picture; on the white, the projects
-              and the missions under way, what waits on you first; on the pale blue, the tools; at the bottom, the
-              shortcuts to learn. */}
-          <DropdownMenuContent side="top" align="start" sideOffset={0} className="bureau-demarrer-menu light w-[480px] overflow-hidden rounded-t-[var(--bureau-r-grand)] rounded-b-none border-[var(--bureau-demarrer-menu-bord)] p-0 font-[family-name:var(--bureau-ui)]">
-            <div className="flex items-center gap-2.5 bg-[image:var(--bureau-demarrer-menu-tete)] px-3 py-2.5 text-[var(--bureau-sur-couleur)]">
-              <MissionPicture logo statut="disponible" size={40} />
-              <span className="flex flex-col">
-                <b className="text-[15px] font-bold [text-shadow:var(--bureau-ombre-texte-tete)]">Jarvis</b>
-                <span className="text-[11.5px] opacity-85">{t('bureau.menuTitle')}</span>
-              </span>
-            </div>
-            <div className="grid grid-cols-[1fr_190px] border-t-2 border-[var(--bureau-liseret)]">
-              <div className="flex flex-col bg-[var(--bureau-fenetre)] p-1.5">
-                {projects.map((p) => (
-                  <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
-                    <ProjectBadge project={p.path} name={p.name} size={28} inline />
-                    <span className="flex min-w-0 flex-col">
-                      <b className="truncate text-[12.5px] font-semibold">{p.name}</b>
-                      <span className={cn('truncate text-[11px]', waitingIn(p.path) > 0 ? 'text-[var(--bureau-attention)]' : 'opacity-70')}>
-                        {waitingIn(p.path) > 0 ? t('bureau.waitingCount', { count: waitingIn(p.path) }) : t('bureau.missionCount', { count: (home?.missions ?? []).filter((m) => m.project === p.path && m.status !== 'done').length })}
-                      </span>
-                    </span>
+          {/* The menu: a plain dark panel — the projects, what waits on you in amber; the missions under way; the tools. */}
+          <DropdownMenuContent side="top" align="start" sideOffset={4} className="bureau-demarrer-menu light w-[300px] p-1 text-ui">
+            {projects.map((p) => (
+              <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
+                <ProjectSquare project={p.path} name={p.name} size={24} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate font-medium text-[var(--bureau-encre-forte)]">{p.name}</span>
+                  <span className={cn('truncate text-note', waitingIn(p.path) > 0 ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-douce)]')}>
+                    {waitingIn(p.path) > 0 ? t('bureau.waitingCount', { count: waitingIn(p.path) }) : t('bureau.missionCount', { count: (home?.missions ?? []).filter((m) => m.project === p.path && m.status !== 'done').length })}
+                  </span>
+                </span>
+              </DropdownMenuItem>
+            ))}
+            {live.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                <span className="px-2 pt-1 pb-1 text-note text-[var(--bureau-encre-douce)]">{t('bureau.gadget')}</span>
+                {live.slice(0, 5).map(({ m, waiting }) => (
+                  <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
+                    <span className="min-w-0 flex-1 truncate">{m.title || t('bureau.discussion')}</span>
+                    <span className={cn('shrink-0 text-note', waiting ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-douce)]')}>{waiting ? t('bureau.waits') : m.projectName}</span>
                   </DropdownMenuItem>
                 ))}
-                {live.length > 0 && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <span className="px-2 pt-0.5 pb-1 text-[11px] font-semibold text-[var(--bureau-encre-section)]">{t('bureau.gadget')}</span>
-                    {live.slice(0, 5).map(({ m, waiting }) => (
-                      <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
-                        <MissionIcon project={m.project} name={m.projectName} statut={statutOf(m, waiting)} size={20} />
-                        <span className="min-w-0 truncate text-[12px]">{m.title || t('bureau.discussion')}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </>
-                )}
-              </div>
-              <div className="flex flex-col border-l border-[var(--bureau-demarrer-menu-droite-bord)] bg-[var(--bureau-demarrer-menu-droite)] p-1.5 text-[var(--bureau-demarrer-menu-droite-encre)]">
-                {(
-                  [
-                    ['globe', 'browser', () => openPage('')],
-                    ['mobile-phone', 'device', () => showDevice()],
-                    ['system-monitor', 'tasks', () => openTasks()],
-                    ['palette', 'system', () => openApp('system')],
-                    ['gear', 'settings', () => openApp('settings')],
-                  ] as const
-                ).map(([icon, app, run]) => (
-                  <DropdownMenuItem key={app} onSelect={run} className="gap-2 py-1.5 font-semibold">
-                    <Og name={icon} size={20} />
-                    <span className="text-[12px]">{t(`bureau.app.${app}`)}</span>
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuSeparator className="bg-[var(--bureau-demarrer-menu-droite-bord)]" />
-                {/* XP's « Rechercher »: a line of the right column with its magnifier, not a box (docs/design/references-xp.md). */}
-                <DropdownMenuItem onSelect={onSearch} className="gap-2 py-1.5">
-                  <Og name="magnifier" size={20} />
-                  <span className="text-[12px]">{t('bureau.search')}</span>
-                  <span className="ml-auto text-[10.5px] opacity-60">⌘K</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2 py-1.5">
-                  <Og name="folder--plus" size={20} />
-                  <span className="text-[12px]">{t('bureau.addProject')}</span>
-                </DropdownMenuItem>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 bg-[image:var(--bureau-demarrer-menu-pied)] px-3 py-1.5 text-[11px] text-[var(--bureau-sur-couleur)]/90">
-              <span>{t('bureau.menuKeys')}</span>
-            </div>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            {(
+              [
+                ['browser', () => openPage('')],
+                ['device', () => showDevice()],
+                ['tasks', () => openTasks()],
+                ['system', () => openApp('system')],
+                ['settings', () => openApp('settings')],
+              ] as const
+            ).map(([app, run]) => (
+              <DropdownMenuItem key={app} onSelect={run} className="py-1">
+                {t(`bureau.app.${app}`)}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onSearch} className="py-1">
+              {t('bureau.search')} <Key>⌘K</Key>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openApp('setup')} className="py-1">
+              {t('bureau.addProject')}
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div className="flex min-w-0 flex-1 gap-1 overflow-hidden px-1">
+        <div className="flex min-w-0 flex-1 gap-0.5 overflow-hidden px-1">
           {wins.map((w) => (
             <ContextMenu key={w.id}>
-              {/* Its preview over it, as Windows 7's Aero Peek: the window in a card, a click brings it up. */}
+              {/* Its preview over it: the window in a card, a click brings it up. */}
               <HoverCard openDelay={450} closeDelay={80}>
                 <ContextMenuTrigger asChild>
                   <HoverCardTrigger asChild>
@@ -969,16 +860,16 @@ export default function Desktop({
                     </span>
                   </HoverCardTrigger>
                 </ContextMenuTrigger>
-                <HoverCardContent side="top" sideOffset={8} className="w-60 rounded-[var(--bureau-r-popup)] border-[var(--bureau-bord-bleu)] bg-[var(--bureau-apercu)] p-2">
+                <HoverCardContent side="top" sideOffset={8} className="w-60 border-[var(--bureau-bord)] bg-[var(--bureau-apercu)] p-2">
                   {cardOf(w, () => raise(w.id))}
                 </HoverCardContent>
               </HoverCard>
-              <ContextMenuContent className="w-60 text-[12px]">{jumpList(w)}</ContextMenuContent>
+              <ContextMenuContent className="w-60 text-ui">{jumpList(w)}</ContextMenuContent>
             </ContextMenu>
           ))}
         </div>
-        {/* The desktops, as a pager: each one's number and how many windows it holds; ⌃1 to ⌃4. */}
-        <div className="flex h-full items-center gap-0.5 px-1.5" role="tablist" aria-label={t('bureau.desks')}>
+        {/* The desktops, as a pager: each one's number in mono, a dot under one that holds windows; ⌃1 to ⌃4. */}
+        <div className="flex h-full items-center gap-0.5 px-1" role="tablist" aria-label={t('bureau.desks')}>
           {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
             const count = all.filter((w) => w.desk === n).length
             return (
@@ -990,91 +881,49 @@ export default function Desktop({
                 title={t('bureau.deskTitle', { n, count })}
                 onClick={() => goTo(n)}
                 className={cn(
-                  'relative grid h-[24px] w-8 place-items-center rounded-[var(--bureau-r-controle)] border text-[11px] font-semibold',
-                  n === desk ? 'border-[var(--bureau-sur-couleur)]/80 bg-[var(--bureau-sur-couleur)]/30 text-[var(--bureau-sur-couleur)]' : 'border-[var(--bureau-sur-couleur)]/30 bg-[var(--bureau-taches-creux)]/10 text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15',
+                  'relative grid h-6 w-6 place-items-center font-mono text-note',
+                  n === desk ? 'bg-[image:var(--bureau-tache-active)] text-[var(--bureau-tache-encre-active)]' : 'text-[var(--bureau-tache-encre)] hover:bg-[var(--bureau-survol)]',
                 )}
               >
                 {n}
-                {count > 0 && <span className="absolute right-0.5 bottom-0.5 size-1 rounded-full bg-[var(--bureau-sur-couleur)]/80" />}
+                {count > 0 && <span className="absolute right-1 bottom-1 size-1 bg-[var(--bureau-encre-douce)]" />}
               </button>
             )
           })}
           {desks < MAX_DESKS && (
-            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-[24px] w-6 place-items-center rounded-[var(--bureau-r-controle)] text-[13px] text-[var(--bureau-sur-couleur)]/80 hover:bg-[var(--bureau-sur-couleur)]/15">
+            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-6 w-6 place-items-center font-mono text-note text-[var(--bureau-tache-encre)] hover:bg-[var(--bureau-survol)]">
               +
             </button>
           )}
         </div>
-        {/* What plays, docked left of the tray as Windows Media Player's mini mode was. */}
+        {/* What plays, left of the clock. */}
         <TaskbarPlayer />
-        <div className="bureau-zone flex h-full items-center gap-3 px-3 text-[12px]">
+        <div className="bureau-zone flex h-full items-center gap-2 pl-2 text-note text-[var(--bureau-encre-douce)]">
           <SoundToggle />
           <AiGauge />
           <Clock />
         </div>
-        {/* « Afficher le bureau », as Windows 7: the thin strip at the very end of the taskbar; ⌘D. */}
-        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-full w-2.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:brightness-125" />
+        {/* « Afficher le bureau »: the thin strip at the very end of the bar; ⌘D. */}
+        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="ml-1 h-6 w-1.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:bg-[var(--bureau-survol)]" />
       </footer>
     </div>
   )
 }
 
-/**
- * A project on the desktop (Theo, 2026-10-23: « les icônes de bureau peuvent être les icônes de projet »): its own
- * icon — the image chosen, else the app icon found in its repo — as an application's, rounded and lifted; a folder
- * with its initial when it has none.
- */
-/** A project's logo, small, on a window's icon (or alone, `inline`): its image, else its initial on a folder's yellow. */
-function ProjectBadge({ project, name, size, inline = false }: { project: string; name: string; size: number; inline?: boolean }): React.JSX.Element {
-  const icon = useProjectIcon(project)
-  return (
-    <span
-      className={cn(
-        'grid shrink-0 place-items-center overflow-hidden rounded-[var(--bureau-r-controle)] bg-[image:var(--bureau-badge)] font-bold text-[var(--bureau-lettre-projet-encre)] shadow-[var(--bureau-badge-ombre)]',
-        !inline && 'absolute right-0 bottom-0',
-      )}
-      style={{ width: size, height: size, fontSize: Math.max(7, size * 0.62) }}
-      aria-hidden
-    >
-      {icon ? <img src={icon.url} alt="" draggable={false} className="size-full object-cover" /> : name.slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
-
-function DesktopIcon({ project, name }: { project: string; name: string }): React.JSX.Element {
-  const icon = useProjectIcon(project)
-  if (icon)
-    return (
-      <img
-        src={icon.url}
-        alt=""
-        draggable={false}
-        className="size-12 rounded-[var(--bureau-r-icone)] object-cover shadow-[var(--bureau-ombre-icone)]"
-      />
-    )
-  return (
-    <span className="bureau-dossier">
-      <span className="absolute inset-x-0 top-3 bottom-0 z-[1] grid place-items-center text-[15px] font-bold text-[var(--bureau-dossier-encre)] [text-shadow:none]">
-        {name.slice(0, 1).toUpperCase()}
-      </span>
-    </span>
-  )
-}
-
 type Plan = Awaited<ReturnType<Window['atelier']['footer']>>['plan']
 
-/**
- * The AI's consumption in the tray, as an old laptop's battery (Theo, 2026-10-23: « rajouter dès maintenant la
- * consommation IA »): what is left of the week's Claude plan, amber then red as it runs low; a click details every window —
- * the five hours, the week, Fable — with what is used and when it starts over.
- */
-/** The tray's speaker: the bureau's sounds on or off, remembered; turned on, it plays the chime to say so. */
+/** A shortcut at the end of a menu line, in mono grey. */
+function Key({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return <span className="ml-auto pl-3 font-mono text-note text-[var(--bureau-encre-pale)]">{children}</span>
+}
+
+/** The bar's bell: the one chime for what starts waiting on you, on or off, remembered; turned on, it rings to say so. */
 function SoundToggle(): React.JSX.Element {
   const [muted, setMutedState] = useState(isMuted)
   return (
     <button
       type="button"
-      className="grid size-5 place-items-center rounded-[var(--bureau-r-item)] hover:bg-[var(--bureau-sur-couleur)]/15"
+      className="grid size-6 place-items-center hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]"
       title={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-label={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-pressed={!muted}
@@ -1084,11 +933,16 @@ function SoundToggle(): React.JSX.Element {
         if (muted) play('message')
       }}
     >
-      <Og name={muted ? 'speaker-volume-control-mute' : 'speaker-volume-control'} size={16} />
+      {muted ? <NotificationOff className="size-3.5" /> : <Notification className="size-3.5" />}
     </button>
   )
 }
 
+/**
+ * The AI's consumption in the bar (Theo, 2026-10-23: « rajouter dès maintenant la consommation IA »): what is left of
+ * the week's Claude plan, a fact in mono, amber then red as it runs low; a click details every window — the five
+ * hours, the week, Fable — with what is used and when it starts over.
+ */
 function AiGauge(): React.JSX.Element | null {
   const [plan, setPlan] = useState<Plan | null>(null)
   useEffect(() => {
@@ -1101,30 +955,27 @@ function AiGauge(): React.JSX.Element | null {
   const week = plan?.find((x) => x.kind === 'weekly_all')
   if (!plan || !week) return null
   const tone = (s: string): string => (s === 'critical' ? 'bg-[image:var(--bureau-jauge-danger)]' : s === 'warning' ? 'bg-[image:var(--bureau-jauge-attention)]' : 'bg-[image:var(--bureau-jauge-ok)]')
+  const ink = (s: string): string => (s === 'critical' ? 'text-[var(--bureau-danger-texte)]' : s === 'warning' ? 'text-[var(--bureau-attention-texte)]' : '')
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" className="flex items-center gap-1.5 rounded-[var(--bureau-r-controle)] px-1 py-0.5 hover:bg-[var(--bureau-sur-couleur)]/15" title={t('bureau.aiTitle')}>
-          <span className="relative h-3 w-6 rounded-[var(--bureau-r-item)] border border-[var(--bureau-sur-couleur)]/80 p-px after:absolute after:top-[3px] after:-right-[3px] after:h-1 after:w-[2px] after:rounded-r-[1px] after:bg-[var(--bureau-sur-couleur)]/80">
-            {/* A battery holds what is left: the week's plan, emptying as it is used. */}
-            <span className={cn('block h-full rounded-[1px]', tone(week.severity))} style={{ width: `${Math.max(0, 100 - week.percent)}%` }} />
-          </span>
-          <span className="tabular-nums">{t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}</span>
+        <button type="button" className={cn('h-6 px-1.5 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink(week.severity))} title={t('bureau.aiTitle')}>
+          {t('bureau.aiLeft', { percent: Math.max(0, 100 - week.percent) })}
         </button>
       </PopoverTrigger>
-      <PopoverContent side="top" align="end" className="light w-72 rounded-md border-[var(--bureau-bord-bleu)] p-0 font-[family-name:var(--bureau-ui)]">
-        <div className="rounded-t-md bg-[image:var(--bureau-tete-bleue)] px-3 py-1.5 text-[12px] font-semibold text-[var(--bureau-sur-couleur)]">{t('bureau.aiTitle')}</div>
+      <PopoverContent side="top" align="end" className="light w-72 p-0 font-[family-name:var(--bureau-ui)]">
+        <div className="border-b border-[var(--bureau-bord)] px-3 py-2 text-ui font-medium text-[var(--bureau-encre-forte)]">{t('bureau.aiTitle')}</div>
         <div className="grid gap-2.5 p-3">
           {plan.map((w) => (
             <div key={`${w.kind}:${w.label}`} className="grid gap-1">
-              <span className="flex items-baseline gap-2 text-[12px]">
-                <b className="font-semibold">{nameOf(w)}</b>
-                <span className="ml-auto tabular-nums">{t('footer.used', { percent: w.percent })}</span>
+              <span className="flex items-baseline gap-2 text-ui">
+                <b className="font-medium">{nameOf(w)}</b>
+                <span className="ml-auto font-mono text-note tabular-nums text-[var(--bureau-encre-douce)]">{t('footer.used', { percent: w.percent })}</span>
               </span>
               <span className="bureau-progres block bg-[var(--bureau-jauge-creux)] shadow-none">
                 <i className={tone(w.severity)} style={{ width: `${Math.min(100, w.percent)}%` }} />
               </span>
-              {w.resetsAt && <span className="text-[11px] text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
+              {w.resetsAt && <span className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
             </div>
           ))}
         </div>
@@ -1133,34 +984,12 @@ function AiGauge(): React.JSX.Element | null {
   )
 }
 
-/** The tray's clock. */
+/** The bar's clock, in mono. */
 function Clock(): React.JSX.Element {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return <time>{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
-}
-
-/** A notification as Messenger's: a small window rising over the clock, its title bar blue; a click opens the mission. */
-export function MsnToast({ title, line, m, picture, onOpen, onClose }: { title: string; line: string; m?: HomeMission; /** another picture than a mission's: the trash */ picture?: React.ReactNode; onOpen: () => void; onClose: () => void }): React.JSX.Element {
-  return (
-    <div className="bureau-tokens light w-[290px] overflow-hidden rounded-[var(--bureau-r-popup)] border border-[var(--bureau-bord-bleu)] bg-[var(--bureau-fenetre)] font-[family-name:var(--bureau-ui)] text-[12px] text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-toast)]">
-      <div className="flex h-5 items-center gap-1.5 bg-[image:var(--bureau-tete-bleue)] px-2 text-[11px] text-[var(--bureau-sur-couleur)]">
-        <TitleMark light />
-        Jarvis
-        <button type="button" onClick={onClose} className="ml-auto px-1 text-[var(--bureau-sur-couleur)]/90 hover:text-[var(--bureau-sur-couleur)]" aria-label={t('bureau.close')}>
-          ×
-        </button>
-      </div>
-      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[36px_minmax(0,1fr)] items-center gap-2.5 bg-[image:var(--bureau-toast-corps)] p-2.5 text-left">
-        {picture ?? (m ? <MissionIcon project={m.project} name={m.projectName} statut="attention" size={36} /> : <MissionPicture statut="attention" cells={['attention']} size={36} />)}
-        <span className="min-w-0">
-          <b className="block truncate font-semibold">{title}</b>
-          <span className="line-clamp-2 text-[var(--bureau-encre-douce)]">{line}</span>
-        </span>
-      </button>
-    </div>
-  )
+  return <time className="px-1.5 font-mono text-note tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }
