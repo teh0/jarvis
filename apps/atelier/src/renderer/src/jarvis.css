@@ -395,6 +395,9 @@
   --bureau-lecteur-bouton: linear-gradient(transparent, transparent);
   --bureau-lecteur-ecran: transparent;
   --bureau-lecteur-ecran-encre: oklch(0.68 0.005 260);
+  --bureau-disque: conic-gradient(oklch(0.24 0.004 260), oklch(0.4 0.004 260) 25%, oklch(0.24 0.004 260) 50%, oklch(0.4 0.004 260) 75%, oklch(0.24 0.004 260));
+  --bureau-disque-bord: rgb(255 255 255 / 0.2);
+  --bureau-disque-trou: var(--bureau-fenetre);
   --bureau-lecteur-ecran-ombre: 0 0 #0000;
   --bureau-reflet-haut: 0 0 #0000;
   --bureau-logo: linear-gradient(oklch(0.9 0 0), oklch(0.9 0 0));

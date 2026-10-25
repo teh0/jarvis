@@ -395,6 +395,9 @@
   --bureau-lecteur-bouton: linear-gradient(#a9d0f7, #5f9de8 50%, #2f6fd6 51%, #4a86e0);
   --bureau-lecteur-ecran: #0f3f8f;
   --bureau-lecteur-ecran-encre: #eaf4ff;
+  --bureau-disque: conic-gradient(#2b2b2b, #5a5a5a 25%, #2b2b2b 50%, #5a5a5a 75%, #2b2b2b); /* the record's grooves */
+  --bureau-disque-bord: rgb(255 255 255 / 0.35);
+  --bureau-disque-trou: var(--bureau-taches-bord);
   --bureau-lecteur-ecran-ombre: inset 1px 1px 0 rgb(0 0 0 / 0.45), inset -1px -1px 0 rgb(255 255 255 / 0.2);
   --bureau-reflet-haut: inset 0 1px 0 rgb(255 255 255 / 0.5); /* the light edge on a glossy button */
   --bureau-logo: linear-gradient(#5fbf4a, #2d8a1f);          /* Jarvis's mark in a title bar */
@@ -692,7 +695,14 @@
 .bureau-lecteur-bouton:hover, .bureau-lecteur-ecran:hover { filter: brightness(1.12); }
 .bureau-lecteur-ecran { border-radius: var(--bureau-r-item); color: var(--bureau-lecteur-ecran-encre); background: var(--bureau-lecteur-ecran); box-shadow: var(--bureau-lecteur-ecran-ombre); }
 
-@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash]::after { animation: none; } }
+/* The record in the player (TaskbarPlayer.tsx, `Record`): its grooves, a 1 px rim, the bar showing through its hole;
+   one turn in four seconds while it plays, paused where it is otherwise. `transform` alone: the compositor's. */
+.bureau-disque { background: var(--bureau-disque); box-shadow: inset 0 0 0 1px var(--bureau-disque-bord); animation: bureau-disque 4s linear infinite; animation-play-state: paused; will-change: transform; }
+.bureau-disque[data-playing] { animation-play-state: running; }
+.bureau-disque-trou { background: var(--bureau-disque-trou); box-shadow: 0 0 0 1px var(--bureau-disque-bord); }
+@keyframes bureau-disque { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .bureau-tache[data-flash]::after { animation: none; } .bureau-disque { animation: none; } }
 
 /* Menus open outside the desktop (a portal): they carry its tokens, and the era's hover — blue, white text. */
 .bureau-tokens[data-slot='context-menu-content'],

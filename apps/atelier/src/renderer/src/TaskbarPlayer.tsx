@@ -4,9 +4,10 @@ import { t } from '../../shared/i18n'
 import { Pause, Play, SkipForward } from '@/components/design/icons'
 
 /**
- * The Mac's Spotify in the bar, minimal: the track and its artist in mono grey, scrolling while it plays, then two
- * glyphs — play / pause, next; a click on the words brings Spotify itself up (main/spotify.ts). Nothing shows while
- * nothing plays. Read every five seconds.
+ * The Mac's Spotify in the bar, minimal: a record that turns while it plays and stops where it is on pause (Theo,
+ * 2026-10-25: « sur l'ancienne version il y avait un disque qui tournait, une finesse dans l'UI »), the track and its
+ * artist in mono grey, scrolling while it plays, then two glyphs — play / pause, next; a click on the words brings
+ * Spotify itself up (main/spotify.ts). Nothing shows while nothing plays. Read every five seconds.
  */
 export default function TaskbarPlayer(): React.JSX.Element | null {
   const [p, setP] = useState<SpotifyState>(null)
@@ -23,6 +24,7 @@ export default function TaskbarPlayer(): React.JSX.Element | null {
     <TaskbarPlayerView
       track={p.track}
       artist={p.artist}
+      artwork={p.artwork}
       playing={p.playing}
       onCommand={(c) => void window.atelier.spotify.command(c).then(setP)}
       onOpen={() => void window.atelier.spotify.open()}
@@ -34,19 +36,23 @@ export default function TaskbarPlayer(): React.JSX.Element | null {
 export function TaskbarPlayerView({
   track,
   artist,
+  artwork,
   playing,
   onCommand,
   onOpen,
 }: {
   track: string
   artist: string
+  /** the album's cover, on the record's face when Spotify gives one */
+  artwork?: string | null
   playing: boolean
   onCommand: (c: 'playpause' | 'next' | 'previous') => void
   onOpen: () => void
 }): React.JSX.Element {
   return (
     <div className="bureau-lecteur flex h-full shrink-0 items-center gap-0.5 px-1" role="group" aria-label={t('miniPlayer.title')}>
-      <button type="button" className="bureau-lecteur-ecran flex h-6 items-center px-1.5 text-left font-mono text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+      <button type="button" className="bureau-lecteur-ecran flex h-6 items-center gap-2 px-1.5 text-left font-mono text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+        <Record playing={playing} artwork={artwork} />
         <Scrolling playing={playing} width={160}>
           {track} — {artist}
         </Scrolling>
@@ -58,6 +64,20 @@ export function TaskbarPlayerView({
         <SkipForward className="size-3.5" />
       </button>
     </div>
+  )
+}
+
+/**
+ * The record, 20 px: a disc with a thin rim and a hole in its middle, the cover on its face when there is one, else
+ * grooves drawn by the skin (bureau.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
+ * stopped on pause — still altogether when the Mac asks for less motion.
+ */
+export function Record({ playing, artwork }: { playing: boolean; artwork?: string | null }): React.JSX.Element {
+  return (
+    <span className="bureau-disque relative grid size-5 shrink-0 place-items-center overflow-hidden rounded-full" data-playing={playing ? '' : undefined} aria-hidden>
+      {artwork && <img src={artwork} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
+      <span className="bureau-disque-trou relative size-1.5 rounded-full" />
+    </span>
   )
 }
 
