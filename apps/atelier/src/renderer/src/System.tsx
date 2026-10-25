@@ -6,8 +6,9 @@ import { STATES, StateLabel, type StateName } from '@/components/design/state'
 import { SettingsRow, SettingsSection, RowGroup, Segments } from '@/components/design/settings'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { Og, OG_NAMES } from '@/components/bureau/og'
-import { TitleMark } from '@/components/bureau/window'
-import { Balloon } from '@/components/bureau/balloon'
+import { TitleBar, TitleMark, WindowButton } from '@/components/bureau/window'
+import { DesktopToast } from '@/components/bureau/toast'
+import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
@@ -16,10 +17,11 @@ import { UsageBreakdown } from './SessionUsage'
 import { XpThinking } from './ChatThread'
 
 /**
- * Jarvis's design system, in Jarvis itself (langage.md, « Le bureau », direction of 2026-10-23): every piece of the
- * bureau shown live, with the app's own styles — the window, the buttons, the tabs, the states, the pictures, the
- * icons, the conversation's pieces, the console, the sticky note. The rules are written in docs/design/langage.md;
- * this page shows them. A new piece of the language comes here first.
+ * Jarvis's design system, in Jarvis itself (langage.md, « Jarvis OS », direction of 2026-10-25): every piece of the
+ * bureau shown live, with the app's own styles — the desktop's pieces first (the window's chrome, the bar's button in
+ * its three states, the toast, the square), then the window, the buttons, the tabs, the states, the pictures, the
+ * icons, the conversation's pieces, the console. The rules are written in docs/design/langage.md; this page shows
+ * them. A new piece of the language comes here first.
  */
 export default function System(): React.JSX.Element {
   const [tab, setTab] = useState('a')
@@ -36,17 +38,55 @@ export default function System(): React.JSX.Element {
         </span>
       </header>
       <div className="flex flex-col gap-6 px-5 py-5">
-        <SettingsSection title={t('system.window')}>
-          <div className="bureau-fenetre flex w-[420px] flex-col overflow-hidden">
-            <div className="bureau-titre flex h-7 items-center gap-2 pr-1.5 pl-2.5">
-              <TitleMark />
-              <span className="flex-1 text-[12px] font-semibold">{t('system.windowTitle')}</span>
-              <span className="flex gap-0.5">
-                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]">–</span>
-                <span className="bureau-ctl grid h-[18px] w-6 place-items-center text-[10px]">□</span>
-                <span className="bureau-ctl bureau-ctl-fermer grid h-[18px] w-6 place-items-center text-[11px]">×</span>
+        {/* The desktop (langage.md, « Jarvis OS »): two windows' chrome, one with the focus; a bar with a button in each
+            of its three states; a toast; a project's square, one of them waiting on you, and the trash. */}
+        <SettingsSection title={t('system.bureau')}>
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-4">
+              {(['focused', 'blurred'] as const).map((k) => (
+                <div key={k} className="bureau-fenetre flex w-[280px] flex-col overflow-hidden" data-inactive={k === 'blurred' ? '' : undefined}>
+                  <TitleBar title={k === 'focused' ? t('system.bureauWindowFocused') : t('system.bureauWindowBlurred')}>
+                    <WindowButton role="close" label={t('bureau.close')} />
+                    <WindowButton role="minimise" label={t('bureau.minimise')} />
+                    <WindowButton role="maximise" label={t('bureau.maximise')} />
+                  </TitleBar>
+                  <div className="h-16 bg-[var(--bureau-fenetre)]" />
+                </div>
+              ))}
+            </div>
+            <div className="bureau-taches flex h-10 w-[520px] items-center gap-0.5 px-2">
+              <span className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
+                <span className="bureau-carre grid size-5 place-items-center" aria-hidden>
+                  <TitleMark />
+                </span>
+                Jarvis
+              </span>
+              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-on="">{t('system.bureauBarIdle')}</span>
+              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-live="">{t('system.bureauBarRunning')}</span>
+              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-flash="">{t('system.bureauBarWaits')}</span>
+              <span className="ml-auto px-1.5 font-mono text-note text-[var(--bureau-encre-douce)]">12:48</span>
+            </div>
+            <div className="flex flex-wrap items-start gap-6">
+              <DesktopToast square={<ProjectSquare project="" name="Basta" size={32} />} title={`${t('bureau.verb.question')} · Onboarding`} line={t('system.bureauToastLine')} onOpen={() => undefined} onClose={() => undefined} />
+              <span className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center">
+                <ProjectSquare project="" name="Basta" count={2} />
+                <span className="text-ui leading-none">Basta</span>
+              </span>
+              <span className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center">
+                <TrashIcon full />
+                <span className="text-ui leading-none">{t('trash.name')}</span>
               </span>
             </div>
+          </div>
+        </SettingsSection>
+
+        <SettingsSection title={t('system.window')}>
+          <div className="bureau-fenetre flex w-[420px] flex-col overflow-hidden">
+            <TitleBar title={t('system.windowTitle')}>
+              <WindowButton role="close" label={t('bureau.close')} />
+              <WindowButton role="minimise" label={t('bureau.minimise')} />
+              <WindowButton role="maximise" label={t('bureau.maximise')} />
+            </TitleBar>
             <div className="bureau-outils flex h-8 items-center gap-0.5 px-1.5">
               <button type="button" aria-pressed className="bureau-outil flex h-6 items-center gap-1.5 px-2 text-[12px]">
                 <Og name="ticket" /> Tickets
@@ -144,35 +184,20 @@ export default function System(): React.JSX.Element {
           </div>
         </SettingsSection>
 
-        {/* XP's pieces (docs/design/references-xp.md): the trash empty and full, the balloon over the notification area,
-            the progress bar in green blocks, known and running. */}
+        {/* The pieces of the era that stay (docs/design/references-xp.md): the error box, the progress bar in blocks,
+            known and running, the usage breakdown. */}
         <SettingsSection title={t('system.xp')}>
           <div className="flex flex-wrap items-end gap-8">
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
-              <TrashIcon full={false} />
-              <span className="text-[12px]">{t('trash.name')}</span>
-            </span>
-            <span className="bureau-icone grid w-[88px] justify-items-center gap-1 rounded-[var(--bureau-r-controle)] bg-[var(--bureau-fond-uni)] px-1 py-1.5 text-center">
-              <TrashIcon full />
-              <span className="text-[12px]">{t('trash.name')}</span>
-            </span>
-            <Balloon icon={<Og name="bin-full" size={16} />} title={t('bureau.trashBalloon')} onOpen={() => undefined} onClose={() => undefined}>
-              {t('bureau.trashBalloonLine', { count: 3, size: '10,8 Go' })}
-            </Balloon>
-            {/* Windows Update's: a new Jarvis is ready (App.tsx). */}
-            <Balloon icon={<Og name="shield--exclamation" size={16} />} title={t('app.updateTitle')} onOpen={() => undefined} onClose={() => undefined}>
-              {t('app.updateLine', { version: 'v0.2.0' })} {t('app.updateBalloon')}
-            </Balloon>
             {/* XP's error box (components/bureau/errorDialog.tsx), opened on demand: it is modal. */}
             <Button variant="gel" size="sm" className="h-7 gap-1.5 text-[12px]" onClick={() => setError(true)}>
               <Og name="cross-circle" size={14} />
               {t('system.showError')}
             </Button>
             <ErrorDialog open={error} title={t('app.readFailed')} line={t('app.readFailedLine')} detail="ENOENT: no such file or directory, scandir '~/Sites/projets'" onRetry={() => undefined} onClose={() => setError(false)} />
-            {/* Windows Media Player's mini mode, docked in the taskbar (TaskbarPlayer.tsx). */}
-            <span className="bureau-taches flex h-[34px] w-[360px] items-center justify-end">
+            {/* The player in the bar (TaskbarPlayer.tsx). */}
+            <span className="bureau-taches flex h-10 w-[360px] items-center justify-end px-2">
               <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
-              <span className="bureau-zone flex h-full items-center px-3 text-[12px]">12:48</span>
+              <span className="bureau-zone flex h-full items-center px-1.5 font-mono text-note text-[var(--bureau-encre-douce)]">12:48</span>
             </span>
             <span className="flex w-[260px] flex-col gap-2">
               <Progress variant="xp" value={62} />
