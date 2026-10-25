@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PROJECT_TOOLS, type ProjectEntry, type ProjectTool } from '@/components/bureau/windows'
+import { WindowBand, WindowColumn } from '@/components/bureau/column'
 
 /**
  * A project's window (langage.md, « Jarvis OS », slice 3 of the redesign, decided with Theo on 2026-10-25): one
@@ -186,19 +187,22 @@ export function ProjectFrame({
 }): React.JSX.Element {
   return (
     <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-encre)]">
-      <header className="flex shrink-0 flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 pt-2 pb-2">
-        <span className="flex min-w-0 items-center gap-2.5">
-          {icon}
-          <b className="min-w-0 flex-1 truncate text-ui font-medium text-[var(--texte-fort)]">{name}</b>
-          {waiting && <span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}
-          {menu}
-        </span>
+      <WindowBand
+        icon={icon}
+        title={name}
+        right={
+          <>
+            {waiting && <span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}
+            {menu}
+          </>
+        }
+      >
         <Facts items={facts} />
         {note !== '' && <span className="text-note text-etat-danger-texte">{note}</span>}
-      </header>
-      <div className="grid min-h-0 flex-1 grid-cols-[200px_minmax(0,1fr)]">
+      </WindowBand>
+      <div className="flex min-h-0 flex-1">
         <ProjectColumn entry={entry} onEntry={onEntry} open={open} />
-        <div className="flex min-h-0 flex-col overflow-y-auto">{children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
       </div>
     </div>
   )
@@ -206,37 +210,19 @@ export function ProjectFrame({
 
 /**
  * The column (Things, Linear): plain words, no icon, « Missions » with its count then, after a blank, the project's
- * tools. The chosen entry sits on the lifted surface, the pointer lightens a row; ↑ and ↓ move between them, Enter
- * opens the one under the focus.
+ * tools — the window column every window shares (components/bureau/column.tsx).
  */
 export function ProjectColumn({ entry, onEntry, open }: { entry: ProjectEntry; onEntry: (entry: ProjectEntry) => void; open: number }): React.JSX.Element {
-  const nav = useRef<HTMLElement>(null)
-  const onKeyDown = (e: React.KeyboardEvent): void => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-    e.preventDefault()
-    const items = Array.from(nav.current?.querySelectorAll<HTMLButtonElement>('button') ?? [])
-    const i = items.indexOf(document.activeElement as HTMLButtonElement)
-    const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]
-    next?.focus()
-  }
-  const row = (k: ProjectEntry, count?: number): React.JSX.Element => (
-    <button
-      key={k}
-      type="button"
-      onClick={() => onEntry(k)}
-      data-on={entry === k ? '' : undefined}
-      className={cn('bureau-rang flex h-7 w-full items-center gap-2 rounded-[var(--bureau-r-controle)] px-2 text-left text-ui outline-none focus-visible:bg-[var(--bureau-survol)]', entry === k ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}
-    >
-      <span className="min-w-0 flex-1 truncate">{t(`appSidebar.${k}`)}</span>
-      {count !== undefined && count > 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{count}</span>}
-    </button>
-  )
   return (
-    <nav ref={nav} onKeyDown={onKeyDown} aria-label={t('projectWindow.column')} className="flex min-h-0 flex-col gap-px overflow-y-auto border-r border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] p-2">
-      {row('missions', open)}
-      <span aria-hidden className="h-3 shrink-0" />
-      {PROJECT_TOOLS.map((k) => row(k))}
-    </nav>
+    <WindowColumn
+      label={t('projectWindow.column')}
+      entry={entry}
+      onEntry={onEntry}
+      groups={[
+        { entries: [{ id: 'missions', name: t('appSidebar.missions'), count: open }] },
+        { entries: PROJECT_TOOLS.map((k) => ({ id: k, name: t(`appSidebar.${k}`) })) },
+      ]}
+    />
   )
 }
 

@@ -47,7 +47,7 @@ export default function McpProposals({
       {proposals.map((p) => {
         const on = checked(p.entry.id)
         return (
-          <div key={p.entry.id} className="flex min-h-11 items-center gap-3 px-3 py-2">
+          <div key={p.entry.id} className="bureau-rang flex min-h-9 items-center gap-3 rounded-[var(--bureau-r-controle)] px-3 py-1.5">
             <Checkbox checked={on} onCheckedChange={(v) => onToggle(p, v === true)} aria-label={p.entry.name} />
             <ServiceMark icon={p.entry.icon} tint={p.entry.tint} size={14} />
             <span className="min-w-0 flex-1">
@@ -62,7 +62,7 @@ export default function McpProposals({
                 {p.entry.vars.map((v) => (
                   <span key={v} className="flex items-center gap-2 text-note text-muted-foreground">
                     {/(TOKEN|KEY|SECRET)/.test(v) ? t('mcpProposals.inVariable') : t('mcpProposals.valueIn')}
-                    <code className="rounded-none border bg-muted px-1 font-mono text-note text-foreground">{v}</code>
+                    <code className="font-mono text-note text-[var(--texte-lecture)]">{v}</code>
                     <StateLabel
                       state={env[v] ? 'done' : 'pending'}
                       label={env[v] ? t('mcpProposals.set') : t('mcpProposals.toSet')}

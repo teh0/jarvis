@@ -12,19 +12,18 @@ import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
 import { useSkin, type Skin } from '@/components/theme'
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
-import { PageContainer } from '@/components/design/page'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
-import { Og, type OgName } from '@/components/bureau/og'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
 import { desktopSurface } from '@/components/bureau/windows'
+import { WindowBand, WindowColumn } from '@/components/bureau/column'
+import { Facts } from '@/components/design/misc'
 
 export type SectionId =
   | 'mcp'
@@ -53,30 +52,15 @@ const SECTIONS: { id: SectionId; title: string; group: string }[] = [
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine') },
 ]
 
-/** Data pages: the wide page container. */
-const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp']
-
-/** Each section's icon in the Control Panel (Fugue, components/bureau/og.tsx). */
-const SECTION_ICON: Record<SectionId, OgName> = {
-  appearance: 'palette',
-  jarvis: 'application-blue',
-  phone: 'mobile-phone',
-  claude: 'users',
-  github: 'globe',
-  figma: 'layers',
-  agents: 'user',
-  skills: 'hammer-screwdriver',
-  mcp: 'plug',
-  folders: 'folder',
-  editors: 'pencil',
-}
+/** The sections that take the whole pane: a data table, a board to move around in. */
+const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp', 'skills']
 
 /** The section the next settings window opens on, until it reads it. */
 let asked: SectionId | null = null
 
 /**
- * The settings' window, on one of its sections (a balloon's « Clique sur cette bulle… »): opened, or brought to the
- * front if it is, and turned to that section either way.
+ * The settings' window, on one of its sections (a toast's « Clique ici… »): opened, or brought to the front if it is,
+ * and turned to that section either way.
  */
 export function openSettings(section: SectionId): void {
   asked = section
@@ -84,6 +68,11 @@ export function openSettings(section: SectionId): void {
   desktopSurface.current?.openApp('settings')
 }
 
+/**
+ * The settings (langage.md, « Jarvis OS », slice 5 of the redesign): the project window's frame — a header band
+ * « Réglages » with the build it runs in mono grey, a column of plain words grouped under small titles, the section
+ * at the right with its title in the strong ink, a grey lead, its fields and lists on `.bureau-rang` rows.
+ */
 export default function Settings({
   gh,
   reloadGh,
@@ -112,122 +101,80 @@ export default function Settings({
   }, [])
   const build = useUpdateState()?.current
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
+  const wide = FULL_WIDTH_SECTIONS.includes(section)
 
   return (
-    <div className="flex min-h-0 flex-1">
-      {/* The settings as XP's Control Panel (langage.md, « Le bureau »): a blue task pane, each group a box with its
-          title, each section a link with its icon; the build it runs at the bottom. */}
-      <nav className="bureau-volet-taches flex w-[210px] shrink-0 flex-col gap-3 overflow-y-auto p-2.5" aria-label={t('settings.nav')}>
-        {groups.map((g) => (
-          <div key={g} className="bureau-boite flex flex-col overflow-hidden">
-            <span className="bureau-boite-tete flex h-6 items-center px-2.5 text-[12px]">{g}</span>
-            <div className="flex flex-col py-1">
-              {SECTIONS.filter((x) => x.group === g).map((x) => (
-                <button
-                  key={x.id}
-                  type="button"
-                  aria-current={x.id === section}
-                  onClick={() => setSection(x.id)}
-                  className={cn(
-                    'flex h-6 items-center gap-2 px-2.5 text-left text-[12px] outline-none hover:underline focus-visible:underline',
-                    x.id === section ? 'font-bold text-[var(--bureau-encre-vous)]' : 'text-[var(--bureau-encre-volet)]',
-                  )}
-                >
-                  <Og name={SECTION_ICON[x.id]} size={16} />
-                  {x.title}
-                </button>
-              ))}
+    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-encre)]">
+      <WindowBand title={t('settings.title')}>
+        {/* Which Jarvis runs, and the commit it is built from. */}
+        <Facts items={[build && `Jarvis ${build.version}`, build?.commit?.slice(0, 7)]} />
+      </WindowBand>
+      <div className="flex min-h-0 flex-1">
+        <WindowColumn
+          label={t('settings.nav')}
+          entry={section}
+          onEntry={setSection}
+          groups={groups.map((g) => ({ title: g, entries: SECTIONS.filter((x) => x.group === g).map((x) => ({ id: x.id, name: x.title })) }))}
+        />
+        <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
+          {section === 'skills' ? (
+            <SkillsSection />
+          ) : (
+            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[760px] px-6 py-5')}>
+              {section === 'mcp' &&
+                (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
+              {section === 'appearance' && <AppearanceSection />}
+              {section === 'claude' && (
+                <SettingsSection title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
+                  <ClaudeAccounts />
+                </SettingsSection>
+              )}
+              {section === 'github' && (
+                <SettingsSection title={t('settings.sections.github')}>
+                  <GitHubAccount gh={gh} reload={reloadGh} />
+                </SettingsSection>
+              )}
+              {section === 'figma' && (
+                <SettingsSection title={t('settings.sections.figma')}>
+                  <FigmaAccounts />
+                </SettingsSection>
+              )}
+              {section === 'agents' && <AgentsSection />}
+              {section === 'folders' && (
+                <>
+                  <FoldersSection reloadProjects={reloadProjects} />
+                  <WorktreesSection />
+                </>
+              )}
+              {section === 'editors' && <EditorsSection />}
+              {section === 'jarvis' && <JarvisSection />}
+              {section === 'phone' && <PhoneSection />}
             </div>
-          </div>
-        ))}
-        {/* Which Jarvis runs, and the commit it is built from (it left the footer, Theo 2026-10-18). */}
-        {build && (
-          <span className="mt-auto flex flex-col px-1 text-[11px] text-[var(--bureau-sur-couleur)]/85 tabular-nums" title={t('footer.versionTitle')}>
-            <span className="truncate">Jarvis {build.version}</span>
-            {build.commit && <span className="truncate text-[var(--bureau-sur-couleur)]/60">{build.commit.slice(0, 7)}</span>}
-          </span>
-        )}
-      </nav>
-
-      {/* The skills' organigram takes the whole room: a board to move around in, not a page. */}
-      {section === 'skills' ? (
-        <main className="flex min-h-0 flex-1 flex-col">
-          <SkillsSection />
+          )}
         </main>
-      ) : (
-      <main className="min-h-0 flex-1 overflow-y-auto">
-        {/* The page container every page shares; a data page (the MCP inventory) gets the wide one. */}
-        <PageContainer wide={FULL_WIDTH_SECTIONS.includes(section)}>
-          {section === 'mcp' &&
-            (survey ? <McpInventory inv={survey} /> : <p className="text-ui text-muted-foreground">{t('app.loadingMcp')}</p>)}
-          {section === 'appearance' && <AppearanceSection />}
-          {section === 'claude' && (
-            <SettingsSection title={t('settings.sections.claude')}>
-              <ClaudeAccounts />
-            </SettingsSection>
-          )}
-          {section === 'github' && (
-            <SettingsSection title={t('settings.sections.github')}>
-              <GitHubAccount gh={gh} reload={reloadGh} />
-            </SettingsSection>
-          )}
-          {section === 'figma' && (
-            <SettingsSection title={t('settings.sections.figma')}>
-              <FigmaAccounts />
-            </SettingsSection>
-          )}
-          {section === 'agents' && <AgentsSection />}
-          {section === 'folders' && (
-            <>
-              <FoldersSection reloadProjects={reloadProjects} />
-              <WorktreesSection />
-            </>
-          )}
-          {section === 'editors' && <EditorsSection />}
-          {section === 'jarvis' && <JarvisSection />}
-          {section === 'phone' && <PhoneSection />}
-        </PageContainer>
-      </main>
-      )}
+      </div>
     </div>
   )
 }
 
 /**
- * The desktop's skin: Jarvis, the grey canvas, is the only one offered. Windows XP (2001) is an easter egg, turned on
- * by hand (`atelier:os`): it shows here only while it is on, so whoever chose it can come back; the change shows at once.
+ * The desktop's skin, one quiet row: Jarvis, the grey canvas, is the only one offered. Windows XP (2001) is an easter
+ * egg, turned on by hand (`atelier:os`): it shows here only while it is on, so whoever chose it can come back; the
+ * change shows at once.
  */
 function AppearanceSection(): React.JSX.Element {
   const { skin, persist } = useSkin()
-  const skins: { id: Skin; thumb: React.ReactNode }[] = [
-    { id: 'jarvis', thumb: <span className="bureau-vignette-os" data-os-vignette="jarvis" /> },
-    ...(skin === 'xp' ? [{ id: 'xp' as const, thumb: <span className="bureau-vignette-os" data-os-vignette="xp" /> }] : []),
+  const skins: { id: Skin; name: string }[] = [
+    { id: 'jarvis', name: t('settings.appearance.skin.jarvis') },
+    ...(skin === 'xp' ? [{ id: 'xp' as const, name: t('settings.appearance.skin.xp') }] : []),
   ]
   return (
-    <SettingsSection title={t('settings.sections.appearance')}>
-      <div className="rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-3">
-        <div className="mb-2 text-[13px] font-semibold text-[var(--bureau-encre)]">{t('settings.appearance.os')}</div>
-        <RadioGroup value={skin} onValueChange={(v) => persist(v as Skin)} aria-label={t('settings.appearance.os')} className="grid max-w-[460px] grid-cols-2 gap-4">
-          {skins.map(({ id, thumb }) => (
-            <label key={id} className="grid cursor-pointer gap-1.5">
-              <span
-                className={cn(
-                  'block overflow-hidden rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet-fort)] outline-offset-2',
-                  skin === id && 'outline-2 outline-[var(--bureau-focus)]',
-                )}
-              >
-                {thumb}
-              </span>
-              <span className="flex items-center gap-2 text-[12.5px] font-semibold">
-                <RadioGroupItem value={id} />
-                {t(`settings.appearance.skin.${id}`)}
-              </span>
-              <span className="pl-[22px] text-[11.5px] leading-snug text-[var(--bureau-encre-douce)]">{t(`settings.appearance.skin.${id}Help`)}</span>
-            </label>
-          ))}
-        </RadioGroup>
-        <p className="mt-3 border-t border-[var(--bureau-filet-pale)] pt-2.5 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.appearance.osHelp')}</p>
-      </div>
+    <SettingsSection title={t('settings.sections.appearance')} lead={t('settings.appearance.osHelp')}>
+      <RowGroup>
+        <SettingsRow label={t('settings.appearance.os')} description={t(`settings.appearance.skin.${skin}Help`)}>
+          <Segments label={t('settings.appearance.os')} value={skin} options={skins} onChoose={persist} />
+        </SettingsRow>
+      </RowGroup>
     </SettingsSection>
   )
 }
@@ -244,8 +191,7 @@ function AgentsSection(): React.JSX.Element {
     void window.atelier.models().then(setModels)
   }, [])
   return (
-    <SettingsSection title={t('settings.agents.sessions')}>
-      <p className="mb-3 text-ui text-muted-foreground">{t('settings.agents.sessionsHelp')}</p>
+    <SettingsSection title={t('settings.agents.sessions')} lead={t('settings.agents.sessionsHelp')}>
       <RowGroup>
         {SESSION_KINDS.map((k) => (
           <SettingsRow key={k} label={t(`settings.agents.session.${k}.label`)} description={t(`settings.agents.session.${k}.help`)}>
@@ -335,7 +281,7 @@ function SkillMapSection(): React.JSX.Element {
   }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="flex h-12 shrink-0 items-center border-b px-5 text-page font-semibold">{t('settings.skills.mapTitle')}</h2>
+      <h2 className="flex h-9 shrink-0 items-center border-b border-[var(--bureau-filet)] px-4 text-ui font-medium text-[var(--texte-fort)]">{t('settings.skills.mapTitle')}</h2>
       {map === undefined ? (
         <EmptyRow>{t('settings.reading')}</EmptyRow>
       ) : map === null ? (
@@ -529,7 +475,7 @@ function JarvisSection(): React.JSX.Element {
             </span>
           }
         >
-          <span className="px-2 font-mono text-note">{u.current.version}</span>
+          <span className="px-2 font-mono text-note text-[var(--bureau-encre-douce)]">{u.current.version}</span>
         </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.updates')}
@@ -552,7 +498,7 @@ function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="max-h-48 overflow-auto bg-muted/40 px-3 py-2 font-mono text-note leading-4 text-muted-foreground">
+          <pre className="mx-3 max-h-48 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-3 py-2 font-mono text-note leading-4 text-[var(--bureau-encre-douce)]">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}
@@ -593,8 +539,7 @@ function PhoneSection(): React.JSX.Element {
   const command = `/start ${s.code}`
   return (
     <>
-      <SettingsSection title={t('settings.sections.phone')}>
-        <p className="mb-3 text-[12px] text-[var(--bureau-encre-douce)]">{t('settings.phone.intro')}</p>
+      <SettingsSection title={t('settings.sections.phone')} lead={t('settings.phone.intro')}>
         <RowGroup>
           <SettingsRow label={t('settings.phone.token')} description={s.hasToken && !changing ? t('settings.phone.tokenStored', { bot: s.bot }) : t('settings.phone.tokenHelp')}>
             {s.hasToken && !changing && (
@@ -672,7 +617,7 @@ function PhoneSection(): React.JSX.Element {
       </SettingsSection>
       <SettingsSection title={t('settings.phone.steps')}>
         <RowGroup>
-          <ol className="flex list-decimal flex-col gap-1.5 py-2.5 pr-3 pl-8 text-[12px] text-[var(--bureau-encre)]">
+          <ol className="flex list-decimal flex-col gap-1.5 py-1 pr-3 pl-8 text-note text-[var(--texte-lecture)]">
             {(['step1', 'step2', 'step3', 'step4'] as const).map((k) => (
               <li key={k}>{t(`settings.phone.${k}`)}</li>
             ))}
@@ -715,7 +660,7 @@ function EditorsSection(): React.JSX.Element {
             }
           >
             {e.id === defaultEditor?.id ? (
-              <span className="flex h-7 items-center gap-1.5 px-2 text-ui text-muted-foreground">
+              <span className="flex h-7 items-center gap-1.5 px-2 text-note text-[var(--bureau-encre-douce)]">
                 <Check className="size-3.5" aria-hidden />
                 {t('settings.editors.default')}
               </span>
