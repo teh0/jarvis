@@ -6,11 +6,58 @@ Le code vit dans `apps/atelier/src/renderer/src/index.css` et `bureau.css` (les 
 style du bureau), `components/bureau/` (les pièces du bureau), `components/design/` (les composants
 communs) et `src/shared/format.ts` (les formats). La page Système de Jarvis montre chaque pièce.
 
-**En une phrase** : un vieux bureau de travail où chaque mission est un contact (voir « Le bureau »,
-qui fixe la forme depuis le 2026-10-23) ; la couleur d'état ne sert qu'à dire un état, et toujours
+**En une phrase** : un OS pour devs, angulaire — une file, une carte qui se suffit, des faits (voir
+« Jarvis OS », la direction depuis le 2026-10-25) ; la couleur d'état ne sert qu'à dire un état, et toujours
 avec un mot ; tout ce qui vient de la machine s'écrit en mono.
 
-## Le bureau (direction du 2026-10-23)
+## Jarvis OS (direction du 2026-10-25)
+
+**En une phrase** : Jarvis est un OS pour devs, pas un bureau grand public miniaturisé. Décision
+[028](../decisions/028-jarvis-os.md), recherche [`ux-os-pour-devs.md`](../recherche/ux-os-pour-devs.md),
+maquette regardée : `Jarvis OS` (https://claude.ai/artifact/SCDe4pC2zcrkr8ydBUq2wh). Theo, le 25 octobre :
+« une interface d'OS novateur très adaptée et spécialisée pour les dev, avec une UI et une UX sans fioriture
+mais sympas… des composants angulaires plutôt que des trucs très modernes en arrondi (on reprend le délire de
+carré du logo)… on ne va jamais dans le pixel perfect ».
+
+Ce qui tient tout :
+
+- **La file** (espace 0, « Boîte ») est l'accueil : ce qui t'attend avec son verbe (tester, répondre, prod),
+  ce qui tourne, ce qui est bloqué, ce qui est au repos ; tous projets, Entrée ouvre la carte.
+- **La carte qui attend se suffit** : verbe, phrase du cerveau, branche, worktree, la commande déclarée par
+  le cerveau (`wait_command`), Copier, Terminal ici, Éditeur, et le verdict C'est bon / Pas bon — un fait,
+  transmis au cerveau comme un message. Ses critères « Fini quand » sont ses cases.
+- **Les faits à côté des affirmations** : `branche · head · dans main : oui/non (+n) · PR · prod`, lus dans
+  git et les livraisons ; chaque passage d'agent finit par ce qu'il a trouvé, jamais par « Terminé ».
+- **Un espace par projet** dans la barre d'état, ⌘0…⌘9 ; **des tuiles** (les modes moitié / agrandie
+  d'aujourd'hui, seuls, sans placement libre ni chevauchement), le flottant pour les transitoires ; **un état
+  dit une fois**, là où il est possédé ; **la barre d'état dit des faits** (espaces et comptes, ce qui tourne,
+  ⌘K, quota de la semaine, heure) ; notifications du Mac, sans vol de focus, sans son.
+
+La forme, par jetons seulement (règle « Thème = même structure ») :
+
+| Jeton | Jarvis OS |
+|---|---|
+| Rayons | 0 partout ; 2 px au plus sur un champ. Les carrés de la piste et du logo restent nets. |
+| Filets | 1 px, lumière à 9 % ; forts à 16 % ; aucun dégradé, aucune ombre portée sauf sous un flottant |
+| Focus | un liseré de 1 px à l'accent sur la tuile active (Hyprland, Omarchy) ; le halo bleu sur un champ |
+| Fond | scène gris-noir (`--surface-scene`, jamais de noir pur) ; tuile un cran plus claire ; carte encore un cran |
+| Couleurs | un accent (bleu) ; l'ambre à « t'attend » seulement ; vert, rouge, gris aux états ; tout le reste gris |
+| Polices | Geist pour l'interface, Geist Mono pour tout ce qui vient de la machine (ids, hashes, branches, chemins, durées, comptes, verbes de la file) |
+| Icônes | rares et petites (Linear 2026) ; un verbe écrit vaut mieux qu'une icône ; pas d'emoji |
+| Mouvement | le carré qui bat à côté de l'agent qui tourne ; rien d'autre ; rien sous `prefers-reduced-motion` |
+
+Le carré du logo est le motif : la grille des tuiles, la grille des cases (l'état d'une usine, comme chez
+Warp), les angles droits.
+
+Ce qui part (le costume, décision 028) : fond d'écran, icônes du bureau, corbeille, lecteur Spotify, menu
+Démarrer (⌘K le contient), wizz, carillon, pense-bêtes, cascade, Aero peek, vue d'ensemble F3, bureaux
+génériques, statuts « Disponible / Au repos », le kanban à quatre colonnes, les dollars.
+
+## Le bureau XP (forme du 2026-10-23, remplacée par Jarvis OS le 2026-10-25)
+
+Gardé ici pour l'histoire et pour les règles de sens qui survivent (états, couleurs d'état, mono, formats,
+rédaction, première personne) ; la forme XP n'est plus la cible.
+
 
 **En une phrase** : Jarvis est un vieux bureau de travail, façon Windows Live Messenger. Chaque projet
 est une icône sur le bureau ; ses missions sont des contacts, chacune avec son statut et son message
