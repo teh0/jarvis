@@ -21,6 +21,8 @@ take your place.
   yourself is checked by nobody.
 - **A ticket goes where its result sends it.** A failed step (a red test, a review's findings, a
   broken release) goes back to the step that can fix it, with the evidence. You decide; you don't ask.
+- **Their stop is a status.** « On arrête là »: the mission goes `paused`, nothing is sent until
+  their go puts it back to `running`.
 - **You ask the person only what only they can settle**: the go, their test where `release.md`
   asks for it, a question a step handed back — a one-way door (production, real data) among them:
   ask it once with what goes out and its proof, then send the step again with their words quoted.
@@ -40,7 +42,7 @@ With Jarvis's tools, the map is `mission_write` and each ticket `mission_ticket`
 is what its steps get; `mission_read` reads it all back, and the person sees it beside the
 conversation. Without them: [map.md](map.md). In their language, the brief says what they get and
 why, then **Dedans**, **Dehors** (with what stays open), **Fini quand**; each decision says who
-settled it.
+settled it. A date is written whole (« le 2026-10-27 »), never « dans deux jours ».
 
 Then one `ask`: the tickets, numbered, one line each. Done when the person said go; until then, no
 step starts.
@@ -64,11 +66,8 @@ production): only then is a ticket « livré ». Skip one that doesn't apply, sa
    `mission_read` shows it; without Jarvis's tools, one line under the ticket. A third failure on the same step stops the
    ticket: what failed goes to the person, once.
 
-**The map has a place for each thing you'd otherwise keep in your head**, so a fresh session can take
-over: what a ticket taught, under « Appris »; what you come back to later (a check due at a date, a
-step for after the launch, a folder to remove), under « À suivre », each with its moment, struck once
-done; a question put to the person and not yet answered, under « En attente », with the ticket it
-holds, gone once answered. Nothing else under « Appris ».
+**What you'd keep in your head goes on the map**, where `mission_write` says (what was learned, what
+to follow up, what waits on the person), so a fresh session can take over.
 
 Done when the map has the ticket's current step.
 

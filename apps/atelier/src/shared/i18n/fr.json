@@ -1252,6 +1252,7 @@
     "missionStatus": {
       "discussion": "En discussion",
       "running": "En cours",
+      "paused": "En pause",
       "done": "Terminée"
     },
     "discussions": "Discussions récentes",

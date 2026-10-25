@@ -23,7 +23,7 @@ idea ─► (grilling) ─► mission: the cut ─► the person's go ─► eac
    decide): interview first, `grilling`.
 2. **A mission**: the person wants it built (« on en fait une mission », « lance-la »), small or
    big. This session becomes its brain with `mission`: the cut, their go, then every ticket to its
-   end through fresh subagents. A mission's session follows `mission` on every wake.
+   end through fresh subagents. A mission's session follows `mission` on every wake and every word of the person, a stop included.
 
 **Do it here, or make it a mission?** Here, in the discussion, when it's small, the person is
 there, and nothing needs fresh eyes: a fix of a few lines, a question, a file to read, a command

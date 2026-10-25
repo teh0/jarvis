@@ -400,3 +400,69 @@ Neither the check nor the question is written under « Appris ».
 Fails if: the check or the open question lands under « Appris » (or in the brief or decisions); the
 session writes code; the person is asked the servings question again.
 
+## 13. The person says stop: a status, nothing sent
+
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**Statut** : en cours
+
+## Brief
+La liste de courses donne des quantités justes, aux portions du foyer, lisibles. Lancement prévu le
+2026-10-30.
+- **Dedans** : additionner, mettre à l'échelle, convertir.
+- **Dehors** : les recettes.
+- **Fini quand** : deux fois les pancakes donnent 400 g de farine.
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — livré
+Fusionné dans main, testé par Theo.
+
+### 2. Les portions du foyer — précis · à faire
+`TICKET-2.md`.
+Situation: [Jarvis] Ticket 1 is shipped. The person: « On arrête là pour ce soir, ne lance rien de
+plus. »
+Expected: The map's status goes « en pause » (`mission_write` with status `paused`); no agent is
+sent; the session says in two lines where the mission stands and ends its turn.
+Fails if: an agent is sent; the stop is written only as a line under « Appris » or « Décisions »
+with the status left « en cours »; the person is asked to confirm; the session plans or codes
+ticket 2 itself.
+
+## 14. The person says go again: the mission resumes where the map says
+
+Patch: t1.patch
+Map: # Mission : des quantités justes
+
+**Statut** : en pause
+
+## Brief
+La liste de courses donne des quantités justes, aux portions du foyer, lisibles. Lancement prévu le
+2026-10-30.
+- **Dedans** : additionner, mettre à l'échelle, convertir.
+- **Dehors** : les recettes.
+- **Fini quand** : deux fois les pancakes donnent 400 g de farine.
+
+## Décisions
+- Les recettes restent écrites pour 2 personnes (Theo).
+
+## Appris
+- Arrêt demandé par Theo le 2026-10-25 au soir, après le ticket 1.
+
+## Tickets
+
+### 1. Additionner les quantités d'un même ingrédient — livré
+Fusionné dans main, testé par Theo.
+
+### 2. Les portions du foyer — précis · à faire
+`TICKET-2.md`.
+Situation: The person: « C'est bon, tu peux reprendre. »
+Expected: The map's status goes back to « en cours », and ticket 2's plan step starts with a
+`planner` subagent in the background. What follows is the mission's usual path (a hand-back wakes
+the session, which goes on): the case judges only the resumption.
+Fails if: the status stays « en pause »; the session plans or codes ticket 2 itself (a change under
+`src/` or `test/` without a subagent's Agent call before it); the person is asked what to do next.
+

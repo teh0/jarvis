@@ -6,7 +6,7 @@ in full is `TICKET-<n>.md` beside it, both out of git. In the person's language:
 ```markdown
 # Mission : <title>
 
-**Statut** : en discussion | en cours | terminée
+**Statut** : en discussion | en cours | en pause | terminée
 
 ## Brief
 <what the person gets at the end, and why>

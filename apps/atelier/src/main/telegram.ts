@@ -72,7 +72,7 @@ export type Conversation = {
   projectName: string
   title: string
   /** its mission, when it is one */
-  mission: { number: number; status: 'discussion' | 'running' | 'done' } | null
+  mission: { number: number; status: 'discussion' | 'running' | 'paused' | 'done' } | null
   /** its chat is open in Jarvis */
   live: boolean
 }

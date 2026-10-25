@@ -10,7 +10,8 @@ import type { TicketPr } from './pr'
 import type { TicketType } from './templates.js'
 
 /** Where a mission is: talked through, carried after the person's go, or done. « Waits on you » is derived, never stored. */
-export type MissionStatus = 'discussion' | 'running' | 'done'
+/** paused: the person asked the brain to stop; nothing is sent until they say go again */
+export type MissionStatus = 'discussion' | 'running' | 'paused' | 'done'
 
 /**
  * A mission (2026-10-22): a discussion the person turned into a piece of work, cut into tickets. Its
