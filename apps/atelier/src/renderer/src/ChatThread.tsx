@@ -1200,7 +1200,12 @@ function ComposerFacts({ session }: { session: string }): React.JSX.Element | nu
   const percent = c && c.windowSize > 0 ? Math.round((100 * (c.baseline + c.conversation)) / c.windowSize) : null
   return (
     <>
-      <span className="min-w-0 truncate">{c && [c.model, planFact(plan), percent !== null ? t('chatView.context', { percent }) : ''].filter(Boolean).join(' · ')}</span>
+      <span className="min-w-0 truncate">
+        {c?.model}
+        {/* The plan only when the box is wide enough for the three facts: a cut « 6 % du co… » said less than nothing. */}
+        {c && planFact(plan) && <span className="hidden @min-[600px]:inline"> · {planFact(plan)}</span>}
+        {c && percent !== null && ` · ${t('chatView.context', { percent })}`}
+      </span>
       <span className="flex-1" />
       <DiscussionUsage session={session} />
     </>
@@ -1509,7 +1514,7 @@ function Composer({
           )}
         </div>
       </div>
-      {footer && <div className="flex h-5 min-w-0 items-center gap-3 px-1 font-mono text-micro text-[var(--bureau-encre-pale)]">{footer}</div>}
+      {footer && <div className="@container flex h-5 min-w-0 items-center gap-3 px-1 font-mono text-micro text-[var(--bureau-encre-pale)]">{footer}</div>}
     </div>
   )
 }
