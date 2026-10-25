@@ -243,8 +243,8 @@ function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: strin
   const shown = links.length > 2 ? links.slice(0, 2) : links
   return (
     <span className="flex min-w-0 items-center gap-2">
-      {shown.map((l) => (
-        <LinkText key={l.url} label={l.label} title={l.url} onClick={() => openUrl(l.url)} />
+      {shown.map((l, k) => (
+        <LinkText key={`${k}:${l.url}`} label={l.label} title={l.url} onClick={() => openUrl(l.url)} />
       ))}
       {links.length > shown.length && (
         <DropdownMenu>
@@ -254,8 +254,8 @@ function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: strin
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="max-w-72">
-            {links.map((l) => (
-              <DropdownMenuItem key={l.url} title={l.url} onSelect={() => openUrl(l.url)}>
+            {links.map((l, k) => (
+              <DropdownMenuItem key={`${k}:${l.url}`} title={l.url} onSelect={() => openUrl(l.url)}>
                 <span className="truncate">{l.label}</span>
               </DropdownMenuItem>
             ))}

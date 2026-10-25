@@ -92,7 +92,7 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
   const shipment = (id: string, key: string, more: Partial<ShipmentWithTickets>): ShipmentWithTickets => ({ id, project, part: t('system.missionSample.partApp'), stage: key, state: 'done', ref: 'a41f2c9', rollout: null, proof: '', links: [], retries: null, session: 'apercu', run: null, started_at: at(11, 0), updated_at: at(11, 4), ended_at: at(11, 4), tickets: ['t1'], ...more })
   const shipments = [
     shipment('s2', 'prod', { ref: 'build 412', state: 'done', proof: t('system.missionSample.proof2'), updated_at: at(11, 12), ended_at: at(11, 12), links: [{ kind: 'deploy', label: 'Vercel', url: 'https://vercel.com' }] }),
-    shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com' }, { kind: 'ci', label: 'CI', url: 'https://github.com' }] }),
+    shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com/theo/basta/pull/214' }, { kind: 'ci', label: 'CI', url: 'https://github.com/theo/basta/actions/runs/412' }] }),
   ]
   const releases: MissionReleases = {
     stages,
