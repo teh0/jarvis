@@ -1433,6 +1433,7 @@
       "journal_one": "Journal des agents · {{count}} passage, le plus récent en haut. Clique une ligne pour voir son travail.",
       "journal_other": "Journal des agents · {{count}} passages, le plus récent en haut. Clique une ligne pour voir son travail.",
       "working": "au travail",
+      "silent": "muet depuis {{min}} min",
       "outcome": { "done": "terminé", "failed": "échoué", "asks": "question rendue au cerveau", "stopped": "interrompu" }
     },
     "live": {

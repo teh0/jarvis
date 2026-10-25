@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { transcriptPath } from './transcript.js'
 
@@ -82,6 +82,19 @@ export function handBackOf(session: string, call: string): HandBack | null {
   try {
     const text = lastAssistantText(readFileSync(file, 'utf8'))
     return text ? parseHandBack(text) : null
+  } catch {
+    return null
+  }
+}
+
+/** When the agent a session's `Agent` call started last wrote to its transcript (ms); none yet: null. */
+export function agentLastSeen(session: string, call: string): number | null {
+  const path = transcriptPath(session)
+  if (!path) return null
+  const file = agentTranscriptOf(join(path.replace(/\.jsonl$/, ''), 'subagents'), call)
+  if (!file) return null
+  try {
+    return statSync(file).mtimeMs
   } catch {
     return null
   }

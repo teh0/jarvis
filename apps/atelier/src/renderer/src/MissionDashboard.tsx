@@ -318,7 +318,9 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   // An agent that ended waits on nobody: its question went to the brain, which asks you itself (the mission says so).
   const state: StateName = running ? 'active' : r.outcome === 'failed' ? 'error' : r.outcome === 'stopped' ? 'stopped' : 'done'
   const ms = (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at)
-  const ended = running ? t('mission.agents.working') : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
+  // At work but writing nothing for a quarter of an hour or more: said in amber, the sentinel having told the brain.
+  const silent = running && r.silent_for ? Math.round(r.silent_for / 60_000) : 0
+  const ended = silent ? t('mission.agents.silent', { min: silent }) : running ? t('mission.agents.working') : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
   return (
     <div ref={box} className="flex min-w-0 flex-col">
       <button
@@ -334,7 +336,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
           <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{r.description}</span>
         </span>
         <span className="flex shrink-0 items-center gap-2 text-[11.5px] text-[var(--bureau-encre-pale)] tabular-nums">
-          <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', running && 'text-[var(--bureau-actif)]')}>{ended}</span>
+          <span className={cn(state === 'error' && 'text-[var(--bureau-danger)]', running && !silent && 'text-[var(--bureau-actif)]', silent && 'text-[var(--bureau-ambre-encre)]')}>{ended}</span>
           {formatDuration(Math.max(0, ms))}
         </span>
       </button>

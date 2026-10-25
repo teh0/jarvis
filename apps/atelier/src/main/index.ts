@@ -18,7 +18,7 @@ import {
   recordDiscussion, discussionsAll, markVerdictHandled, pendingScreenRequests, answerRequest,
   takePendingSecrets,
 } from './db.js'
-import type { Ask, TicketRow } from '../shared/entities.js'
+import type { Ask, RunRow, TicketRow } from '../shared/entities.js'
 import { termTicket, TICKET } from '../shared/entities.js'
 import { jarvisRole, jarvisKickoff, revisionKickoff, reposRole, JARVIS_TOOLS, type JarvisJob } from './jarvis.js'
 import { FOUNDATION_VERSION } from '../shared/foundationVersion.js'
@@ -59,6 +59,7 @@ import {
   releasesOfMission,
   ticketsOfMission,
   runsOfMission,
+  runningMissions,
   stopOrphanRuns,
   stopAllOpenRuns,
   repairHandBacks,
@@ -144,6 +145,9 @@ import { startKeptDelivery } from './keptAnswers.js'
 import * as mcp from './mcp.js'
 import * as repo from './repo.js'
 import * as transcript from './transcript.js'
+import { sentinelTick, SILENT_MS, type SentinelMemory } from './sentinel.js'
+import { agentLastSeen } from './handBack.js'
+import { fromJarvis } from '../shared/chat.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
 import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeResult } from './purge.js'
@@ -826,6 +830,15 @@ app.whenReady().then(() => {
     if (pendingAsksOf(DISCUSSION_FOLDER_ID(slug, session)).length > 0) return 'asks'
     return chat.isOpen(key) && chat.isBusy(key) ? 'working' : ''
   }
+  /** An agent at work and silent for a quarter of an hour or more carries how long: the journal says it in amber. */
+  const withSilence = (session: string, runs: RunRow[]): RunRow[] => {
+    const now = Date.now()
+    return runs.map((r) => {
+      if (r.ended_at) return r
+      const quiet = now - (agentLastSeen(session, r.id) ?? Date.parse(r.started_at))
+      return quiet >= SILENT_MS ? { ...r, silent_for: quiet } : r
+    })
+  }
   /** A project's missions for its grid, each with what its brain does right now. */
   ipcMain.handle('mission:list', (_e, project: string) => {
     const p = declaredProjects().find((x) => x.path === project)
@@ -833,7 +846,7 @@ app.whenReady().then(() => {
     digestDiscussion(project)
     const live = new Set(sessions.alive())
     for (const m of missionsOf(project)) closeOrphans(m, live)
-    return missionsOf(project).map((m) => ({ ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: runsOfMission(m.id), state: discussionState(p.slug, m.session, live) }))
+    return missionsOf(project).map((m) => ({ ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)), state: discussionState(p.slug, m.session, live) }))
   })
   ipcMain.handle('discussion:list', () => {
     const live = new Set(sessions.alive())
@@ -1007,7 +1020,7 @@ app.whenReady().then(() => {
       digestDiscussion(m.project)
       closeOrphans(m)
     }
-    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: runsOfMission(m.id) } : null
+    return m ? { ...m, tickets: withFreshPrs(ticketsOfMission(m.id)), runs: withSilence(m.session, runsOfMission(m.id)) } : null
   })
   ipcMain.handle('setupView:sketch', async (_e, project: string) => {
     const s = sketchOf(projectSketch(project))
@@ -1328,6 +1341,32 @@ app.whenReady().then(() => {
     deliver: deliverKept,
     log: (line) => console.log(line),
   })
+
+  // ── The sentinel: facts about a running mission, told to its brain (main/sentinel.ts) ──
+  const sentinelMemory: SentinelMemory = new Map()
+  setInterval(() => {
+    try {
+      sentinelTick(
+        {
+          missions: runningMissions,
+          runs: runsOfMission,
+          lastSeen: agentLastSeen,
+          context: (session) => {
+            const c = transcript.contextUsage(session)
+            return c ? { used: c.baseline + c.conversation, window: c.windowSize } : null
+          },
+          // To the brain while it runs, as a message of Jarvis; a brain not running has no agent to be told of.
+          tell: (session, text) => {
+            const key = chat.keys().find((k) => chat.sessionOf(k) === session && chat.isRunning(k))
+            return key ? chat.send(key, fromJarvis(text)) : false
+          },
+        },
+        sentinelMemory,
+      )
+    } catch (e) {
+      console.log('[atelier] sentinelle :', e instanceof Error ? e.message : String(e))
+    }
+  }, 20_000)
 
   // ── Updating Jarvis.app (« version locale ») ────────────────────────────
 

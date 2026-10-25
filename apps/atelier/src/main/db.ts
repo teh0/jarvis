@@ -1528,6 +1528,11 @@ export function missionsOf(project: string): MissionRow[] {
   return open(dbPath()).prepare('select * from mission where project = ? order by number desc').all(project) as MissionRow[]
 }
 
+/** The missions at work, whatever the project: what the sentinel watches (main/sentinel.ts). */
+export function runningMissions(): { id: string; session: string }[] {
+  return open(dbPath()).prepare("select id, session from mission where status = 'running'").all() as { id: string; session: string }[]
+}
+
 /** The tickets in production: their mission marked them shipped. */
 export function shippedTickets(): string[] {
   return (open(dbPath()).prepare("select id from ticket where status = 'shipped'").all() as { id: string }[]).map((r) => r.id)

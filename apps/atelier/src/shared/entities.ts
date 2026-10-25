@@ -147,6 +147,8 @@ export type RunRow = {
   outcome: '' | 'done' | 'failed' | 'asks' | 'stopped'
   /** its hand-back, as it ended */
   summary: string
+  /** at work and writing nothing for this long (ms): set by Jarvis past a quarter of an hour, from its transcript */
+  silent_for?: number
 }
 
 /** A mission as the screen shows it: its row, its tickets in order, and every agent it ran. */
