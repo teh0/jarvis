@@ -384,6 +384,8 @@
   --bureau-tache-ombre: inset 0 1px 0 rgb(255 255 255 / 0.3);
   --bureau-tache-active: linear-gradient(#1c4fae, #2a62c9);
   --bureau-tache-active-ombre: inset 0 1px 3px rgb(0 0 0 / 0.4);
+  --bureau-tache-active-bord: var(--bureau-tache-bord);     /* the rule round the tab that is up */
+  --bureau-onglet-filet: transparent;                       /* the rule between two tabs (`.bureau-onglets`) */
   --bureau-tache-encre: var(--bureau-sur-couleur);          /* a bar button's name, and the focused window's */
   --bureau-tache-encre-active: var(--bureau-sur-couleur);
   --bureau-zone: linear-gradient(#3fa2f2, #1984e0 50%, #0f6fd0); /* the notification area */
@@ -672,8 +674,11 @@
   box-shadow: var(--bureau-demarrer-ombre);
 }
 .bureau-demarrer:hover { filter: brightness(1.08); }
-.bureau-tache { position: relative; border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-tache-encre); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); }
-.bureau-tache[data-on] { color: var(--bureau-tache-encre-active); background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
+.bureau-tache { position: relative; border: 1px solid var(--bureau-tache-bord); border-radius: var(--bureau-r-controle); color: var(--bureau-tache-encre); background: var(--bureau-tache); box-shadow: var(--bureau-tache-ombre); transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+.bureau-tache[data-on] { color: var(--bureau-tache-encre-active); border-color: var(--bureau-tache-active-bord); background: var(--bureau-tache-active); box-shadow: var(--bureau-tache-active-ombre); }
+/* The tabs side by side (Desktop.tsx): a thin rule between two, none beside the one that is up, which has its own. */
+.bureau-onglets > .bureau-onglet + .bureau-onglet { border-left: 1px solid var(--bureau-onglet-filet); }
+.bureau-onglets > .bureau-onglet:has(> [data-on]), .bureau-onglets > .bureau-onglet:has(> [data-on]) + .bureau-onglet { border-left-color: transparent; }
 /* Under a window's name, a 2 px line says once what it holds: blue, its session runs; amber, slowly breathing, it
    waits on you (Desktop.tsx, `TaskButton`). Opacity alone moves: the compositor's. */
 .bureau-tache::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: transparent; pointer-events: none; }

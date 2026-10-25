@@ -1,0 +1,28 @@
+import { Brain, FileText, Globe, ImageIcon, KeyRound, LayoutDashboard, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
+import type { AppId } from './windows'
+
+/** What a window shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket. */
+export type AppIconId = AppId | 'browser' | 'ticket'
+
+const ICONS: Record<AppIconId, LucideIcon> = {
+  settings: Settings,
+  system: Palette,
+  tasks: LayoutDashboard,
+  foundation: FileText,
+  memory: Brain,
+  figma: ImageIcon,
+  secrets: KeyRound,
+  mcp: Server,
+  device: Smartphone,
+  setup: Plus,
+  revise: RotateCw,
+  trash: Trash2,
+  browser: Globe,
+  ticket: Tag,
+}
+
+/** The same icon in the bar's tab, in the « Jarvis » menu, in a window's title: one per screen (langage.md, « Uniformiser »). */
+export function AppIcon({ app, className }: { app: AppIconId; className?: string }): React.JSX.Element {
+  const Icon = ICONS[app]
+  return <Icon className={className} aria-hidden />
+}

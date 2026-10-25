@@ -9,6 +9,7 @@ import { Og, OG_NAMES } from '@/components/bureau/og'
 import { TitleBar, TitleMark, WindowButton } from '@/components/bureau/window'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { AppIcon } from '@/components/bureau/appIcon'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
@@ -57,16 +58,33 @@ export default function System(): React.JSX.Element {
                 </div>
               ))}
             </div>
-            <div className="bureau-taches flex h-10 w-[520px] items-center gap-0.5 px-2">
+            <div className="bureau-taches flex h-10 w-[560px] items-center gap-1 px-2">
               <span className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
                 <span className="bureau-carre grid size-5 place-items-center" aria-hidden>
                   <TitleMark />
                 </span>
                 Jarvis
               </span>
-              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-on="">{t('system.bureauBarIdle')}</span>
-              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-live="">{t('system.bureauBarRunning')}</span>
-              <span className="bureau-tache flex h-8 items-center px-3 text-ui" data-flash="">{t('system.bureauBarWaits')}</span>
+              <span className="bureau-onglets flex px-1">
+                <span className="bureau-onglet flex">
+                  <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-on="">
+                    <AppIcon app="settings" className="size-4" />
+                    {t('system.bureauBarIdle')}
+                  </span>
+                </span>
+                <span className="bureau-onglet flex">
+                  <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-live="">
+                    <ProjectSquare project="" name="Basta" size={16} />
+                    {t('system.bureauBarRunning')}
+                  </span>
+                </span>
+                <span className="bureau-onglet flex">
+                  <span className="bureau-tache flex h-8 items-center gap-2 px-3 text-ui whitespace-nowrap" data-flash="">
+                    <ProjectSquare project="" name="Basta" size={16} />
+                    {t('system.bureauBarWaits')}
+                  </span>
+                </span>
+              </span>
               <span className="ml-auto px-1.5 font-mono text-note text-[var(--bureau-encre-douce)]">12:48</span>
             </div>
             <div className="flex flex-wrap items-start gap-6">

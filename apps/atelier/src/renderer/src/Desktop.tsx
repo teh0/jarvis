@@ -7,6 +7,7 @@ import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { DesktopToast } from '@/components/bureau/toast'
+import { AppIcon } from '@/components/bureau/appIcon'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
@@ -365,8 +366,10 @@ export default function Desktop({
   const runsIn = (project: string): boolean => (home?.missions ?? []).some((m) => m.project === project && runs(m))
 
   /**
-   * A window's button in the bar: its name alone, lifted while it is up; a 2 px line under it says once what it
-   * holds — blue, a session runs; amber, breathing, it waits on you (bureau.css, `.bureau-tache`).
+   * A window's tab in the bar (Theo, 2026-10-25: « les onglets ne font pas trop onglet »): its icon at 16 px — the
+   * project's square, else the screen's Carbon icon — and its name; the one that is up sits on a lifted surface with
+   * its rule, the others plain, a thin rule between them; a 2 px line at its foot says once what it holds — blue, a
+   * session runs; amber, breathing, it waits on you (bureau.css, `.bureau-tache`).
    */
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
     const c = contentOf(w.id)
@@ -388,15 +391,26 @@ export default function Desktop({
     if ((c.kind === 'project' || c.kind === 'mission' || c.kind === 'new') && !p) return null
     const waiting = p ? (c.kind === 'project' ? waitingIn(p.path) > 0 : m ? isWaiting(m) || m.state === 'asks' : false) : false
     const live = p ? (c.kind === 'project' ? runsIn(p.path) : runs(m)) : false
+    const icon =
+      c.kind === 'app' ? (
+        <AppIcon app={c.app} className="size-4" />
+      ) : c.kind === 'page' ? (
+        <AppIcon app="browser" className="size-4" />
+      ) : c.kind === 'ticket' ? (
+        <AppIcon app="ticket" className="size-4" />
+      ) : p ? (
+        <ProjectSquare project={p.path} name={p.name} size={16} />
+      ) : null
     return (
       <button
         type="button"
-        className="bureau-tache flex h-8 max-w-56 min-w-0 items-center px-3 text-ui"
+        className="bureau-tache flex h-8 max-w-56 min-w-0 items-center gap-2 px-3 text-ui"
         data-on={on ? '' : undefined}
         data-live={live && !waiting ? '' : undefined}
         data-flash={waiting ? '' : undefined}
         onClick={() => (on ? patch(w.id, { minimised: true }) : raise(w.id))}
       >
+        {icon}
         <span className="truncate">{name}</span>
       </button>
     )
@@ -835,7 +849,8 @@ export default function Desktop({
                 ['settings', () => openApp('settings')],
               ] as const
             ).map(([app, run]) => (
-              <DropdownMenuItem key={app} onSelect={run} className="py-1">
+              <DropdownMenuItem key={app} onSelect={run} className="gap-2.5 py-1">
+                <AppIcon app={app} className="size-3.5 text-[var(--bureau-encre-douce)]" />
                 {t(`bureau.app.${app}`)}
               </DropdownMenuItem>
             ))}
@@ -843,19 +858,20 @@ export default function Desktop({
             <DropdownMenuItem onSelect={onSearch} className="py-1">
               {t('bureau.search')} <Key>⌘K</Key>
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => openApp('setup')} className="py-1">
+            <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2.5 py-1">
+              <AppIcon app="setup" className="size-3.5 text-[var(--bureau-encre-douce)]" />
               {t('bureau.addProject')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div className="flex min-w-0 flex-1 gap-0.5 overflow-hidden px-1">
+        <div className="bureau-onglets flex min-w-0 flex-1 overflow-hidden px-1">
           {wins.map((w) => (
             <ContextMenu key={w.id}>
               {/* Its preview over it: the window in a card, a click brings it up. */}
               <HoverCard openDelay={450} closeDelay={80}>
                 <ContextMenuTrigger asChild>
                   <HoverCardTrigger asChild>
-                    <span className="flex min-w-0">
+                    <span className="bureau-onglet flex min-w-0">
                       <TaskButton w={w} on={active === w.id && !w.minimised} />
                     </span>
                   </HoverCardTrigger>
@@ -880,10 +896,8 @@ export default function Desktop({
                 aria-selected={n === desk}
                 title={t('bureau.deskTitle', { n, count })}
                 onClick={() => goTo(n)}
-                className={cn(
-                  'relative grid h-6 w-6 place-items-center font-mono text-note',
-                  n === desk ? 'bg-[image:var(--bureau-tache-active)] text-[var(--bureau-tache-encre-active)]' : 'text-[var(--bureau-tache-encre)] hover:bg-[var(--bureau-survol)]',
-                )}
+                className="bureau-tache relative grid h-6 w-6 place-items-center font-mono text-note"
+                data-on={n === desk ? '' : undefined}
               >
                 {n}
                 {count > 0 && <span className="absolute right-1 bottom-1 size-1 bg-[var(--bureau-encre-douce)]" />}

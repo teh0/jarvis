@@ -382,8 +382,10 @@
   --bureau-tache: linear-gradient(transparent, transparent);
   --bureau-tache-bord: transparent;
   --bureau-tache-ombre: 0 0 #0000;
-  --bureau-tache-active: linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07));
+  --bureau-tache-active: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
   --bureau-tache-active-ombre: 0 0 #0000;
+  --bureau-tache-active-bord: var(--bureau-bord);
+  --bureau-onglet-filet: rgb(255 255 255 / 0.08);
   --bureau-tache-encre: oklch(0.68 0.005 260);
   --bureau-tache-encre-active: oklch(0.97 0 0);
   --bureau-zone: linear-gradient(transparent, transparent);
