@@ -27,18 +27,17 @@ lui ajoute ce qui lui manque : un écran, tes gestes, et des garde-fous.
 
 ## Ce que tu vois
 
-Aujourd'hui, un vieux bureau façon Windows XP et Messenger, et une peau moderne « Jarvis » dans Réglages ›
-Apparence ([le langage visuel](docs/design/langage.md)). La direction depuis le 25 octobre : **Jarvis OS**, un OS
-pour devs, angulaire — la file, la carte qui se suffit, les faits ([028](docs/decisions/028-jarvis-os.md)) ; le
-costume XP part tranche par tranche. Ce qui suit décrit l'app telle qu'elle est :
-
-- **Un projet, une icône** sur le bureau ; ses missions sont des contacts, chacune avec son état en
-  mots (disponible, au travail, t'attend, bloquée, terminée).
-- **La fenêtre d'une mission** : la conversation avec Jarvis à gauche ; à droite ses tickets en
-  colonnes — à faire, en cours, t'attend, livrés ([010](docs/decisions/010-deux-etats-par-ticket.md)) —,
-  le journal des agents, les fichiers modifiés, les livraisons et la note de la mission.
-- **Ce qui t'attend se voit d'où que tu sois** : les missions en cours, le bouton de la barre des
-  tâches qui clignote, une bulle au-dessus de la zone de notification.
+Un OS à l'écran, sans costume : **« Toile grise, un accent »** ([029](docs/decisions/029-toile-grise.md), [le
+langage visuel](docs/design/langage.md)). Une toile gris-noir avec une aurore très sombre ; **un projet, un carré**
+sur le bureau, ce qui t'attend compté en ambre sur son coin ; **la barre en bas** : un onglet par fenêtre ouverte
+(une ligne bleue dessous si ça tourne, ambre qui respire si ça t'attend), le lecteur et son disque, la jauge de
+l'IA, l'heure. **La fenêtre d'un projet** : une colonne de mots nus (Missions, Fondation, Mémoire, Figma, Secrets,
+MCP) et ses missions en une liste, celle qui t'attend sur le fond ambre. **La fenêtre d'une mission** : sa tête dit
+son état en un mot et ses faits lus dans git ; la conversation d'un côté, de l'autre ses tickets en listes, le
+journal des agents, les fichiers, les livraisons, le plan, la note. **La conversation** a deux voix : tes mots dans
+un bloc, la prose de Jarvis nue, chaque outil une ligne, une seule ligne vivante qui dit ce qu'il fait ; une
+question est une carte au rail ambre. **L'installeur** d'un projet liste toutes ses étapes à gauche et dit ce qu'il
+a lu avant de demander. **La page Système** (menu Jarvis) joue chaque pièce du langage sur un échantillon.
 
 ## Un projet, sa fondation
 
