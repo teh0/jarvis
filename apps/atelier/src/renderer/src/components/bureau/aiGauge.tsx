@@ -40,22 +40,22 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={cn('flex h-6 cursor-default items-center gap-1.5 px-1 font-mono text-note tabular-nums hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
+        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-[var(--bureau-r-controle)] px-1.5 font-mono text-note whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
           <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? (expired ? 'expire' : '') : undefined} aria-hidden>
             <i style={{ width: `${left ?? 0}%` }} />
           </span>
           {left !== null && t('bureau.aiShare', { percent: left })}
         </span>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="end" sideOffset={8} className="w-72 p-0">
-        <div className="border-b border-[var(--bureau-bord)] px-3 py-2 text-ui font-medium text-[var(--bureau-encre-forte)]">
+      <HoverCardContent side="top" align="end" sideOffset={8} className="w-80 p-0">
+        <div className="border-b border-[var(--bureau-bord)] px-4 py-3 text-ui font-medium text-[var(--bureau-encre-forte)]">
           {t('bureau.aiTitle')}
           {reading && <span className="font-normal text-[var(--bureau-encre-douce)]"> · {planFact(reading, true)}</span>}
         </div>
         {expired ? (
           <Expired reading={reading} />
         ) : plan && plan.length > 0 ? (
-          <div className="grid gap-2.5 p-3">
+          <div className="grid gap-3 p-4">
             {plan.map((w) => {
               const used = Math.max(0, Math.min(100, w.percent))
               const t2 = 100 - used < 5 ? 'danger' : 100 - used < 20 ? 'attention' : 'ok'
@@ -75,7 +75,7 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
             {reading?.reason === 'error' && <p className="text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiStale', { error: reading.error })}</p>}
           </div>
         ) : (
-          <p className="px-3 py-2.5 text-ui text-[var(--bureau-encre-douce)]">{reading?.reason === 'error' ? t('bureau.aiStale', { error: reading.error }) : t('bureau.aiNone')}</p>
+          <p className="px-4 py-3 text-ui text-[var(--bureau-encre-douce)]">{reading?.reason === 'error' ? t('bureau.aiStale', { error: reading.error }) : t('bureau.aiNone')}</p>
         )}
       </HoverCardContent>
     </HoverCard>
@@ -93,7 +93,7 @@ function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
     setTimeout(() => setCopied(false), 1500)
   }
   return (
-    <div className="grid gap-2 p-3">
+    <div className="grid gap-2.5 p-4">
       <p className="text-ui text-[var(--bureau-encre-douce)]">
         {reading.expiredAt ? t('bureau.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('bureau.aiExpiredNoDate', { account })}
       </p>

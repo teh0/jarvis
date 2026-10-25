@@ -5,7 +5,7 @@ import LinkChooser from './LinkChooser'
 import Desktop from './Desktop'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
-import { desktopSurface } from '@/components/bureau/windows'
+import { BAR, desktopSurface } from '@/components/bureau/windows'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -347,7 +347,7 @@ export default function App(): React.JSX.Element {
       <SecretRequests projectName={(path) => (projects ?? []).find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path} />
 
       {/* Above the bar, not over it. */}
-      <Toaster offset={{ bottom: 48, right: 16 }} />
+      <Toaster offset={{ bottom: BAR + 12, right: 16 }} />
 
       <Palette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
     </div>

@@ -6,7 +6,7 @@ import { Pause, Play, SkipForward } from '@/components/design/icons'
 /**
  * The Mac's Spotify in the bar, minimal: a record that turns while it plays and stops where it is on pause (Theo,
  * 2026-10-25: « sur l'ancienne version il y avait un disque qui tournait, une finesse dans l'UI »), the track and its
- * artist in mono grey on a strip of fixed width, cut with an ellipsis when too long (a scrolling title cut mid-word read
+ * artist in sans on a strip of fixed width (the title in the plain ink, the artist in grey), cut with an ellipsis when too long (a scrolling title cut mid-word read
  * as a glitch: no marquee), then two glyphs — play / pause, next; a click on the words brings Spotify itself up
  * (main/spotify.ts). Nothing shows while nothing plays. Read every five seconds.
  */
@@ -52,30 +52,30 @@ export function TaskbarPlayerView({
 }): React.JSX.Element {
   return (
     <div className="bureau-lecteur flex h-full shrink-0 items-center gap-0.5 px-1" role="group" aria-label={t('miniPlayer.title')}>
-      <button type="button" className="bureau-lecteur-ecran flex h-6 items-center gap-2 px-1.5 text-left font-mono text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+      <button type="button" className="bureau-lecteur-ecran flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-controle)] px-2 text-left text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
         <Record playing={playing} artwork={artwork} />
         <span className="block w-40 truncate">
-          {track} — {artist}
+          <span className="text-[var(--bureau-encre)]">{track}</span> <span className="text-[var(--bureau-encre-douce)]">— {artist}</span>
         </span>
       </button>
-      <button type="button" className="bureau-lecteur-bouton grid size-6 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
-        {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+        {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
       </button>
-      <button type="button" className="bureau-lecteur-bouton grid size-6 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
-        <SkipForward className="size-3.5" />
+      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
+        <SkipForward className="size-4" />
       </button>
     </div>
   )
 }
 
 /**
- * The record, 20 px: a disc with a thin rim and a hole in its middle, the cover on its face when there is one, else
+ * The record, 22 px: a disc with a thin rim and a hole in its middle, the cover on its face when there is one, else
  * grooves drawn by the skin (bureau.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
  * stopped on pause — still altogether when the Mac asks for less motion.
  */
 export function Record({ playing, artwork }: { playing: boolean; artwork?: string | null }): React.JSX.Element {
   return (
-    <span className="bureau-disque relative grid size-5 shrink-0 place-items-center overflow-hidden rounded-full" data-playing={playing ? '' : undefined} aria-hidden>
+    <span className="bureau-disque relative grid size-[22px] shrink-0 place-items-center overflow-hidden rounded-full" data-playing={playing ? '' : undefined} aria-hidden>
       {artwork && <img src={artwork} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
       <span className="bureau-disque-trou relative size-1.5 rounded-full" />
     </span>

@@ -994,9 +994,13 @@
     "apps": "Applications",
     "title": "Rechercher dans Jarvis",
     "description": "Ouvrir un projet, une mission, une application, ou lancer une commande",
-    "placeholder": "Un projet, une mission, une application…",
+    "placeholder": "Tape pour chercher…",
     "noResults": "Aucun résultat",
-    "commands": "Commandes"
+    "commands": "Commandes",
+    "open": "ouvrir",
+    "move": "naviguer",
+    "close": "fermer",
+    "kind": { "project": "projet", "mission": "mission", "app": "application", "command": "commande" }
   },
   "pathChip": {
     "openFolder": "Ouvrir ce dossier",
@@ -1643,6 +1647,9 @@
   },
   "bureau": {
     "projects": "Projets",
+    "tools": "Outils",
+    "windows": "Fenêtres",
+    "systemGroup": "Système",
     "addProject": "Ajouter un projet",
     "gadget": "Missions en cours",
     "waits": "t'attend",

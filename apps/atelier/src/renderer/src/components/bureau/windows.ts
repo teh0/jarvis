@@ -35,8 +35,8 @@ export type Pointer = { x: number; y: number }
 
 /** The strip under the Mac's buttons: the app window's drag zone, nothing clickable goes there. */
 export const TOP = 36
-/** The taskbar's height. */
-export const BAR = 40
+/** The taskbar's height (44 px since 2026-10-26: tabs of 34 px with their 16 px icons, and air around them). */
+export const BAR = 44
 /** A title bar's height: what the pointer holds when a snapped window is let go. */
 export const TITLE = 32
 export const MIN_W = 280

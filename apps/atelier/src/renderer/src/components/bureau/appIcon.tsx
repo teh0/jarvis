@@ -1,4 +1,4 @@
-import { Brain, FileText, Globe, ImageIcon, KeyRound, LayoutDashboard, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Activity, Brain, FileText, Globe, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
 import type { AppId } from './windows'
 
 /** What a window shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket. */
@@ -7,7 +7,7 @@ export type AppIconId = AppId | 'browser' | 'ticket'
 const ICONS: Record<AppIconId, LucideIcon> = {
   settings: Settings,
   system: Palette,
-  tasks: LayoutDashboard,
+  tasks: Activity,
   foundation: FileText,
   memory: Brain,
   figma: ImageIcon,

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Trash2 } from '@/components/design/icons'
+import { squareRadius } from '@/components/bureau/projectSquare'
 import { Dot } from './ChatThread'
 import { gigabytes } from '../../shared/format'
 
@@ -15,10 +16,10 @@ import { gigabytes } from '../../shared/format'
  * What it holds is what Jarvis can free — the folder of a finished mission, of a shipped ticket, of a done setup
  * (purge.ts): nothing in it exists only there.
  */
-export function TrashIcon({ full, size = 48 }: { full: boolean; size?: number }): React.JSX.Element {
+export function TrashIcon({ full, size = 64 }: { full: boolean; size?: number }): React.JSX.Element {
   return (
-    <span className={cn('bureau-carre grid shrink-0 place-items-center', full ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)]')} style={{ width: size, height: size }} aria-hidden>
-      <Trash2 style={{ width: size / 2, height: size / 2 }} />
+    <span className={cn('bureau-carre grid shrink-0 place-items-center', full ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)]')} style={{ width: size, height: size, '--carre-r': squareRadius(size) } as React.CSSProperties} aria-hidden>
+      <Trash2 style={{ width: Math.round(size * 0.44), height: Math.round(size * 0.44) }} />
     </span>
   )
 }

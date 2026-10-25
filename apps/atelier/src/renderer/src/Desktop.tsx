@@ -15,11 +15,14 @@ import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, 
 import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { useSkin, type Skin } from '@/components/theme'
-import { Notification, NotificationOff } from '@/components/design/icons'
+import { ArrowLeft, ArrowRight, Grid, Keyboard, Layers, Maximize2, Minus, Notification, NotificationOff, Plus, Rocket, Screen, Search, X } from '@/components/design/icons'
+import { Shortcut } from '@/components/design/misc'
+import { MenuHead } from '@/components/bureau/menu'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubContent,
@@ -35,7 +38,7 @@ import Browser from './Browser'
 import TaskbarPlayer from './TaskbarPlayer'
 import { DeviceStart } from './DeviceStart'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu'
 
 
 /** A mission's status on the desktop, from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
@@ -80,6 +83,13 @@ export default function Desktop({
     }
   }, [])
   const { all, wins, active, open: openAt, patch, raise, close, rename, cycle, desk, desks, goTo, addDesk, moveTo, toggleDesktop } = useWindows()
+  // Jarvis's version, at the head of its menu: read once, from what the footer knows.
+  const [version, setVersion] = useState('')
+  useEffect(() => {
+    void window.atelier.footer?.().then((f) => setVersion(f.version ? `v${f.version}` : '')).catch(() => undefined)
+  }, [])
+  // The « Jarvis » menu, held open by us: the « + » on a project's row starts a mission and closes it itself.
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   // The trash full or empty (Theo, 2026-10-24): whether some finished work's folder can go, counted without measuring.
   const [trash, setTrash] = useState(0)
@@ -235,8 +245,9 @@ export default function Desktop({
     void toast.custom(
       (id) => (
         <DesktopToast
-          square={<ProjectSquare project={w.project} name={w.projectName} size={32} />}
+          square={<ProjectSquare project={w.project} name={w.projectName} size={28} />}
           title={`${t(`bureau.verb.${w.kind}`)} · ${w.label}`}
+          tone="attention"
           line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
           onOpen={() => {
             toast.dismiss(id)
@@ -461,9 +472,9 @@ export default function Desktop({
   const runsIn = (project: string): boolean => (home?.missions ?? []).some((m) => m.project === project && runs(m))
 
   /**
-   * A window's tab in the bar (Theo, 2026-10-25: « les onglets ne font pas trop onglet »): its icon at 16 px — the
-   * project's square, else the screen's Carbon icon — and its name; the one that is up sits on a lifted surface with
-   * its rule, the others plain, a thin rule between them; a 2 px line at its foot says once what it holds — blue, a
+   * A window's tab in the bar (Theo, 2026-10-25: « les onglets ne font pas trop onglet »): 34 px, its icon at 16 px —
+   * the project's square, else the screen's Carbon icon — and its name; the one that is up sits on a lifted surface
+   * with its rule and 6 px corners, its name at 500, the others plain; a 2 px line at its foot says once what it holds — blue, a
    * session runs; amber, breathing, it waits on you (bureau.css, `.bureau-tache`).
    */
   const TaskButton = ({ w, on }: { w: Win; on: boolean }): React.JSX.Element | null => {
@@ -499,7 +510,7 @@ export default function Desktop({
     return (
       <button
         type="button"
-        className="bureau-tache flex h-8 max-w-56 min-w-0 items-center gap-2 px-3 text-ui"
+        className="bureau-tache flex h-[34px] max-w-60 min-w-0 items-center gap-2 px-3 text-ui"
         data-on={on ? '' : undefined}
         data-live={live && !waiting ? '' : undefined}
         data-flash={waiting ? '' : undefined}
@@ -576,25 +587,39 @@ export default function Desktop({
       <>
         {c?.kind === 'project' && p && (
           <>
+            {missions.length > 0 && <ContextMenuLabel>{t('bureau.gadget')}</ContextMenuLabel>}
             {missions.map((m) => (
               <ContextMenuItem key={m.id} onSelect={() => openMission(p.path, m.session)}>
-                <span className="truncate">{m.title || t('bureau.discussion')}</span>
-                {isWaiting(m) && <span className="ml-auto text-note text-[var(--bureau-attention-texte)]">{t('bureau.waits')}</span>}
+                <Dot state={isWaiting(m) ? 'attention' : runs(m) ? 'active' : 'neutral'} className="mx-[5px]" />
+                <span className="min-w-0 flex-1 truncate">{m.title || t('bureau.discussion')}</span>
+                {isWaiting(m) && <span className="ml-auto shrink-0 pl-4 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waits')}</span>}
               </ContextMenuItem>
             ))}
             {missions.length > 0 && <ContextMenuSeparator />}
-            <ContextMenuItem onSelect={() => startMission(p.path)}>{t('bureau.jump.newMission')}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => startMission(p.path)}>
+              <Rocket />
+              {t('bureau.jump.newMission')}
+            </ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
         {(c?.kind === 'mission' || c?.kind === 'new') && p && (
           <>
-            <ContextMenuItem onSelect={() => open(p.path)}>{t('bureau.jump.missionsOf', { name: p.name })}</ContextMenuItem>
+            <ContextMenuItem onSelect={() => open(p.path)}>
+              <ProjectSquare project={p.path} name={p.name} size={16} />
+              {t('bureau.jump.missionsOf', { name: p.name })}
+            </ContextMenuItem>
             <ContextMenuSeparator />
           </>
         )}
-        <ContextMenuItem onSelect={() => (w.minimised ? raise(w.id) : patch(w.id, { minimised: true }))}>{w.minimised ? t('bureau.jump.restore') : t('bureau.minimise')}</ContextMenuItem>
-        <ContextMenuItem onSelect={() => close(w.id)}>{t('bureau.jump.closeWindow')}</ContextMenuItem>
+        <ContextMenuItem onSelect={() => (w.minimised ? raise(w.id) : patch(w.id, { minimised: true }))}>
+          {w.minimised ? <Maximize2 /> : <Minus />}
+          {w.minimised ? t('bureau.jump.restore') : t('bureau.minimise')}
+        </ContextMenuItem>
+        <ContextMenuItem onSelect={() => close(w.id)}>
+          <X />
+          {t('bureau.jump.closeWindow')}
+        </ContextMenuItem>
       </>
     )
   }
@@ -633,42 +658,67 @@ export default function Desktop({
         <ContextMenuTrigger asChild>
           <div className="absolute inset-x-0" style={{ top: TOP, bottom: BAR }} />
         </ContextMenuTrigger>
-        <ContextMenuContent className="w-60 text-[12px]">
+        <ContextMenuContent className="w-max min-w-[260px]">
+          <ContextMenuLabel>{t('bureau.projects')}</ContextMenuLabel>
           {projects.map((p) => (
             <ContextMenuItem key={p.path} onSelect={() => startMission(p.path)}>
+              <ProjectSquare project={p.path} name={p.name} size={16} />
               {t('bureau.newMissionIn', { name: p.name })}
             </ContextMenuItem>
           ))}
-          <ContextMenuItem onSelect={() => openApp('setup')}>{t('bureau.addProject')}</ContextMenuItem>
+          <ContextMenuItem onSelect={() => openApp('setup')}>
+            <Plus />
+            {t('bureau.addProject')}
+          </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={() => openPage('')}>{t('bureau.app.browser')}</ContextMenuItem>
-          <ContextMenuItem onSelect={() => showDevice()}>{t('bureau.app.device')}</ContextMenuItem>
+          <ContextMenuLabel>{t('bureau.tools')}</ContextMenuLabel>
+          <ContextMenuItem onSelect={() => openPage('')}>
+            <AppIcon app="browser" />
+            {t('bureau.app.browser')}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={() => showDevice()}>
+            <AppIcon app="device" />
+            {t('bureau.app.device')}
+          </ContextMenuItem>
+          <ContextMenuItem onSelect={openTasks}>
+            <AppIcon app="tasks" />
+            {t('bureau.app.tasks')}
+            <Shortcut keys="⌘⇧⎋" className="ml-auto pl-4" />
+          </ContextMenuItem>
           <ContextMenuSeparator />
+          <ContextMenuLabel>{t('bureau.windows')}</ContextMenuLabel>
           <ContextMenuItem onSelect={() => setOverview(true)}>
-            {t('bureau.overview')} <Key>F3</Key>
+            <Grid />
+            {t('bureau.overview')}
+            <Shortcut keys="F3" className="ml-auto pl-4" />
           </ContextMenuItem>
           <ContextMenuItem onSelect={toggleDesktop}>
-            {t('bureau.showDesktop')} <Key>⌘D</Key>
+            <Screen />
+            {t('bureau.showDesktop')}
+            <Shortcut keys="⌘D" className="ml-auto pl-4" />
           </ContextMenuItem>
-          <ContextMenuItem onSelect={cascade}>{t('bureau.cascade')}</ContextMenuItem>
+          <ContextMenuItem onSelect={cascade}>
+            <Layers />
+            {t('bureau.cascade')}
+          </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem onSelect={openTasks}>
-            {t('bureau.app.tasks')} <Key>⌘⇧Échap</Key>
+          <ContextMenuItem onSelect={() => openApp('settings')}>
+            <AppIcon app="settings" />
+            {t('bureau.app.settings')}
           </ContextMenuItem>
-          <ContextMenuItem onSelect={() => openApp('settings')}>{t('bureau.app.settings')}</ContextMenuItem>
           {skin === 'xp' && (
             <>
               <ContextMenuSeparator />
-              <div className="px-2 py-1 text-[11px] text-[var(--bureau-encre-pale)]">{t('bureau.wallpaper')}</div>
+              <ContextMenuLabel>{t('bureau.wallpaper')}</ContextMenuLabel>
               {WALLS.map((x) => (
                 <ContextMenuItem key={x} onSelect={() => chooseWall(x)}>
-                  <span className="w-3 text-center">{wall === x ? '●' : ''}</span>
+                  <span className="w-4 text-center">{wall === x ? '●' : ''}</span>
                   {t(`bureau.wall.${x}`)}
                 </ContextMenuItem>
               ))}
               {/* An image of one's own (the real Bliss, a photo): it stays on this Mac, Jarvis never ships it. */}
               <ContextMenuItem onSelect={() => wallInput.current?.click()}>
-                <span className="w-3 text-center">{wall === 'image' ? '●' : ''}</span>
+                <span className="w-4 text-center">{wall === 'image' ? '●' : ''}</span>
                 {t('bureau.wallImage')}
               </ContextMenuItem>
             </>
@@ -676,33 +726,35 @@ export default function Desktop({
         </ContextMenuContent>
       </ContextMenu>
 
-      {/* The projects, a square each, in a column at the top left on the 8 px grid; what waits on you counts itself
-          on the square's corner, once. */}
+      {/* The projects, a 64 px square each, in a column at the top left; what waits on you counts itself on the
+          square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
       <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>
         {projects.map((p) => (
           <button
             key={p.path}
             type="button"
-            className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center"
+            className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center"
             data-selected={selected === p.path ? '' : undefined}
             onClick={() => setSelected(p.path)}
             onDoubleClick={() => open(p.path)}
             onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
           >
             <ProjectSquare project={p.path} name={p.name} count={waitingIn(p.path)} />
-            <span className="max-w-full truncate text-ui leading-none">{p.name}</span>
+            <span className="max-w-full truncate text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{p.name}</span>
           </button>
         ))}
-        <button type="button" className="bureau-icone grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center text-[var(--bureau-encre-douce)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
-          <span className="grid size-12 place-items-center border border-dashed border-[var(--bureau-filet-fort)] text-[20px] leading-none">+</span>
-          <span className="max-w-full text-ui leading-tight">{t('bureau.addProject')}</span>
+        <button type="button" className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-encre-douce)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
+          <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
+            <Plus className="size-5" />
+          </span>
+          <span className="max-w-full text-ui font-medium leading-tight">{t('bureau.addProject')}</span>
         </button>
       </nav>
 
       {/* The trash, bottom right as people put it: the folders of finished work that can go. */}
       <button
         type="button"
-        className="bureau-icone absolute right-4 z-[4] grid w-20 justify-items-center gap-2 px-1 pt-2 pb-1.5 text-center"
+        className="bureau-icone absolute right-4 z-[4] grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center"
         style={{ bottom: BAR + 8 }}
         data-selected={selected === 'trash' ? '' : undefined}
         onClick={() => setSelected('trash')}
@@ -711,7 +763,7 @@ export default function Desktop({
         title={trash > 0 ? t('bureau.trashFull', { count: trash }) : t('bureau.trashEmpty')}
       >
         <TrashIcon full={trash > 0} />
-        <span className="max-w-full truncate text-ui leading-none">{t('trash.name')}</span>
+        <span className="max-w-full truncate text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{t('trash.name')}</span>
       </button>
 
       {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}
@@ -781,16 +833,24 @@ export default function Desktop({
                 menu={
                   <>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: w.mode === 'normal' ? 'max' : 'normal' })}>
-                      {w.mode === 'normal' ? t('bureau.maximise') : t('bureau.restore')} <Key>⌘↑</Key>
+                      <Maximize2 />
+                      {w.mode === 'normal' ? t('bureau.maximise') : t('bureau.restore')}
+                      <Shortcut keys="⌘↑" className="ml-auto pl-4" />
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: 'left' })}>
-                      {t('bureau.snapLeft')} <Key>⌘←</Key>
+                      <ArrowLeft />
+                      {t('bureau.snapLeft')}
+                      <Shortcut keys="⌘←" className="ml-auto pl-4" />
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { mode: 'right' })}>
-                      {t('bureau.snapRight')} <Key>⌘→</Key>
+                      <ArrowRight />
+                      {t('bureau.snapRight')}
+                      <Shortcut keys="⌘→" className="ml-auto pl-4" />
                     </ContextMenuItem>
                     <ContextMenuItem onSelect={() => patch(w.id, { minimised: true })}>
-                      {t('bureau.minimise')} <Key>⌘M</Key>
+                      <Minus />
+                      {t('bureau.minimise')}
+                      <Shortcut keys="⌘M" className="ml-auto pl-4" />
                     </ContextMenuItem>
                     <ContextMenuSeparator />
                     {Array.from({ length: Math.min(MAX_DESKS, desks + 1) }, (_, i) => i + 1)
@@ -803,12 +863,15 @@ export default function Desktop({
                             moveTo(w.id, n)
                           }}
                         >
+                          <Screen />
                           {n > desks ? t('bureau.sendToNew') : t('bureau.sendTo', { n })}
                         </ContextMenuItem>
                       ))}
                     <ContextMenuSeparator />
                     <ContextMenuItem onSelect={() => closeWindow(w, c)}>
-                      {t('bureau.close')} <Key>⌘W</Key>
+                      <X />
+                      {t('bureau.close')}
+                      <Shortcut keys="⌘W" className="ml-auto pl-4" />
                     </ContextMenuItem>
                   </>
                 }
@@ -909,66 +972,107 @@ export default function Desktop({
         </div>
       )}
 
-      {/* The bar: 40 px, the window's surface, a rule on top. Left, « Jarvis » and its menu; middle, a name per open
-          window; right, the desktops, the player, the sounds, the week's quota, the clock. */}
-      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex items-center gap-1 px-2" style={{ height: BAR }}>
-        <DropdownMenu>
+      {/* The bar: 44 px, the window's surface, a rule on top. Left, « Jarvis » and its menu; middle, a tab per open
+          window; right, the desks as key caps, the player, the bell, the week's quota, the clock. 10 px between. */}
+      <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex items-center gap-2.5 px-2.5" style={{ height: BAR }}>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="bureau-demarrer flex h-8 items-center gap-2 px-2 text-ui font-medium">
-              <span className="bureau-carre grid size-5 place-items-center" data-logo="" aria-hidden>
-                <TitleMark />
-              </span>
+            <button type="button" className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-ui font-medium text-[var(--bureau-encre-forte)]">
+              <TitleMark size={18} />
               Jarvis
             </button>
           </DropdownMenuTrigger>
-          {/* The menu: a plain dark panel — the projects, what waits on you in amber; the missions under way; the tools. */}
-          <DropdownMenuContent side="top" align="start" sideOffset={4} className="bureau-demarrer-menu light w-[300px] p-1 text-ui">
+          {/* The menu (langage.md « Le bureau »; menu.tsx): its head, then the projects with their square, their « + »
+              under the pointer and what waits in them; the missions under way; the tools; the windows; the system. A
+              Carbon icon on every line, the shortcut on a key cap at the right; it widens to its longest line. */}
+          <DropdownMenuContent side="top" align="start" sideOffset={6} className="bureau-demarrer-menu w-max min-w-[320px] max-w-[360px]">
+            <MenuHead version={version} />
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t('bureau.projects')}</DropdownMenuLabel>
             {projects.map((p) => (
-              <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="gap-2.5 py-1.5">
-                <ProjectSquare project={p.path} name={p.name} size={24} />
-                <span className="flex min-w-0 flex-col">
-                  <span className="truncate font-medium text-[var(--bureau-encre-forte)]">{p.name}</span>
-                  <span className={cn('truncate text-note', waitingIn(p.path) > 0 ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-douce)]')}>
-                    {waitingIn(p.path) > 0 ? t('bureau.waitingCount', { count: waitingIn(p.path) }) : t('bureau.missionCount', { count: (home?.missions ?? []).filter((m) => m.project === p.path && m.status !== 'done').length })}
-                  </span>
-                </span>
+              <DropdownMenuItem key={p.path} onSelect={() => open(p.path)} className="group/projet pr-1.5">
+                <ProjectSquare project={p.path} name={p.name} size={20} />
+                <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                {waitingIn(p.path) > 0 && (
+                  <span className="shrink-0 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: waitingIn(p.path) })}</span>
+                )}
+                <button
+                  type="button"
+                  title={t('bureau.newMissionIn', { name: p.name })}
+                  aria-label={t('bureau.newMissionIn', { name: p.name })}
+                  className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-douce)] opacity-0 transition-[opacity,background-color] duration-120 group-focus/projet:opacity-100 group-hover/projet:opacity-100 hover:bg-[var(--bureau-highlight)] hover:text-[var(--bureau-encre-forte)] focus-visible:opacity-100"
+                  onPointerUp={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setMenuOpen(false)
+                    startMission(p.path)
+                  }}
+                >
+                  <Plus className="size-4" />
+                </button>
               </DropdownMenuItem>
             ))}
+            <DropdownMenuItem onSelect={() => openApp('setup')}>
+              <Plus />
+              {t('bureau.addProject')}
+            </DropdownMenuItem>
             {live.length > 0 && (
               <>
                 <DropdownMenuSeparator />
-                <span className="px-2 pt-1 pb-1 text-note text-[var(--bureau-encre-douce)]">{t('bureau.gadget')}</span>
+                <DropdownMenuLabel>{t('bureau.gadget')}</DropdownMenuLabel>
                 {live.slice(0, 5).map(({ m, waiting }) => (
-                  <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)} className="gap-2 py-1">
+                  <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)}>
+                    <Dot state={waiting ? 'attention' : runs(m) ? 'active' : 'neutral'} className="mx-[5px]" />
                     <span className="min-w-0 flex-1 truncate">{m.title || t('bureau.discussion')}</span>
-                    <span className={cn('shrink-0 text-note', waiting ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-douce)]')}>{waiting ? t('bureau.waits') : m.projectName}</span>
+                    <span className={cn('shrink-0 pl-4 font-mono text-note font-normal', waiting ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-pale)]')}>{waiting ? t('bureau.waits') : m.projectName}</span>
                   </DropdownMenuItem>
                 ))}
               </>
             )}
             <DropdownMenuSeparator />
-            {(
-              [
-                ['browser', () => openPage('')],
-                ['device', () => showDevice()],
-                ['tasks', () => openTasks()],
-                ['system', () => openApp('system')],
-                ['settings', () => openApp('settings')],
-              ] as const
-            ).map(([app, run]) => (
-              <DropdownMenuItem key={app} onSelect={run} className="gap-2.5 py-1">
-                <AppIcon app={app} className="size-3.5 text-[var(--bureau-encre-douce)]" />
-                {t(`bureau.app.${app}`)}
-              </DropdownMenuItem>
-            ))}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={onSearch} className="py-1">
-              {t('bureau.search')} <Key>⌘K</Key>
+            <DropdownMenuLabel>{t('bureau.tools')}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={onSearch}>
+              <Search />
+              {t('bureau.search')}
+              <Shortcut keys="⌘K" className="ml-auto pl-4" />
             </DropdownMenuItem>
-            {/* The shortcuts to learn (langage.md, « Raccourcis »): a line each, the keys in mono at the end. */}
+            <DropdownMenuItem onSelect={() => openPage('')}>
+              <AppIcon app="browser" />
+              {t('bureau.app.browser')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => showDevice()}>
+              <AppIcon app="device" />
+              {t('bureau.app.device')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={openTasks}>
+              <AppIcon app="tasks" />
+              {t('bureau.app.tasks')}
+              <Shortcut keys="⌘⇧⎋" className="ml-auto pl-4" />
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t('bureau.windows')}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => setOverview(true)}>
+              <Grid />
+              {t('bureau.overview')}
+              <Shortcut keys="F3" className="ml-auto pl-4" />
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={toggleDesktop}>
+              <Screen />
+              {t('bureau.showDesktop')}
+              <Shortcut keys="⌘D" className="ml-auto pl-4" />
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={cascade}>
+              <Layers />
+              {t('bureau.cascade')}
+            </DropdownMenuItem>
+            {/* The shortcuts to learn (langage.md, « Raccourcis »): a line each, the keys on their caps at the end. */}
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger className="py-1">{t('bureau.shortcuts')}</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="light w-[280px] p-1 text-ui">
+              <DropdownMenuSubTrigger>
+                <Keyboard />
+                {t('bureau.shortcuts')}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent sideOffset={8} className="w-max min-w-[300px]">
+                <DropdownMenuLabel>{t('bureau.shortcuts')}</DropdownMenuLabel>
                 {(
                   [
                     [t('bureau.search'), '⌘K'],
@@ -979,26 +1083,36 @@ export default function Desktop({
                     [t('bureau.nextWindow'), '⌘`'],
                     [t('bureau.previousWindow'), '⇧⌘`'],
                     [t('bureau.switcher'), '⌃Tab'],
-                    [t('bureau.changeDesk'), '⌃1…⌃4 ⌃← ⌃→'],
+                    [t('bureau.changeDesk'), '⌃1…4 ⌃← ⌃→'],
                     [t('bureau.overview'), 'F3'],
                     [t('bureau.showDesktop'), '⌘D'],
-                    [t('bureau.app.tasks'), '⌘⇧Échap'],
+                    [t('bureau.app.tasks'), '⌘⇧⎋'],
                   ] as const
                 ).map(([label, keys]) => (
-                  <div key={keys} className="flex h-7 items-center px-2 text-[var(--bureau-encre)]">
+                  <div key={keys} className="flex h-8 items-center gap-4 px-2.5 text-ui whitespace-nowrap text-[var(--bureau-encre)]">
                     <span className="min-w-0 flex-1 truncate">{label}</span>
-                    <Key>{keys}</Key>
+                    <Shortcut keys={keys} />
                   </div>
                 ))}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
-            <DropdownMenuItem onSelect={() => openApp('setup')} className="gap-2.5 py-1">
-              <AppIcon app="setup" className="size-3.5 text-[var(--bureau-encre-douce)]" />
-              {t('bureau.addProject')}
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>{t('bureau.systemGroup')}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => openApp('settings')}>
+              <AppIcon app="settings" />
+              {t('bureau.app.settings')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openApp('system')}>
+              <AppIcon app="system" />
+              {t('bureau.app.system')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => openApp('trash')}>
+              <AppIcon app="trash" />
+              {t('bureau.app.trash')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-        <div className="bureau-onglets flex min-w-0 flex-1 overflow-hidden px-1">
+        <div className="bureau-onglets flex min-w-0 flex-1 gap-0.5 overflow-hidden">
           {wins.map((w) => (
             <ContextMenu key={w.id}>
               {/* Its preview over it: the window in a card, a click brings it up. */}
@@ -1010,16 +1124,16 @@ export default function Desktop({
                     </span>
                   </HoverCardTrigger>
                 </ContextMenuTrigger>
-                <HoverCardContent side="top" sideOffset={8} className="w-60 border-[var(--bureau-bord)] bg-[var(--bureau-apercu)] p-2">
+                <HoverCardContent side="top" sideOffset={10} className="w-64 bg-[var(--bureau-apercu)] p-2">
                   {cardOf(w, () => raise(w.id))}
                 </HoverCardContent>
               </HoverCard>
-              <ContextMenuContent className="w-60 text-ui">{jumpList(w)}</ContextMenuContent>
+              <ContextMenuContent className="w-max min-w-[240px]">{jumpList(w)}</ContextMenuContent>
             </ContextMenu>
           ))}
         </div>
-        {/* The desktops, as a pager: each one's number in mono, a dot under one that holds windows; ⌃1 to ⌃4. */}
-        <div className="flex h-full items-center gap-0.5 px-1" role="tablist" aria-label={t('bureau.desks')}>
+        {/* The desks, as a pager of key caps: each one's number in mono, a dot under one that holds windows; ⌃1 to ⌃4. */}
+        <div className="flex h-full items-center gap-1" role="tablist" aria-label={t('bureau.desks')}>
           {Array.from({ length: desks }, (_, i) => i + 1).map((n) => {
             const count = all.filter((w) => w.desk === n).length
             return (
@@ -1030,37 +1144,32 @@ export default function Desktop({
                 aria-selected={n === desk}
                 title={t('bureau.deskTitle', { n, count })}
                 onClick={() => goTo(n)}
-                className="bureau-tache relative grid h-6 w-6 place-items-center font-mono text-note"
+                className="bureau-touche relative h-[22px] min-w-[22px] transition-colors duration-120 hover:text-[var(--bureau-encre)]"
                 data-on={n === desk ? '' : undefined}
               >
                 {n}
-                {count > 0 && <span className="absolute right-1 bottom-1 size-1 bg-[var(--bureau-encre-douce)]" />}
+                {count > 0 && <span className="absolute right-[3px] bottom-[3px] size-[3px] rounded-full bg-current opacity-70" />}
               </button>
             )
           })}
           {desks < MAX_DESKS && (
-            <button type="button" title={t('bureau.addDesk')} onClick={addDesk} className="grid h-6 w-6 place-items-center font-mono text-note text-[var(--bureau-tache-encre)] hover:bg-[var(--bureau-survol)]">
-              +
+            <button type="button" title={t('bureau.addDesk')} aria-label={t('bureau.addDesk')} onClick={addDesk} className="grid size-[22px] place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-pale)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]">
+              <Plus className="size-3.5" />
             </button>
           )}
         </div>
         {/* What plays, left of the clock. */}
         <TaskbarPlayer />
-        <div className="bureau-zone flex h-full items-center gap-2 pl-2 text-note text-[var(--bureau-encre-douce)]">
+        <div className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-note text-[var(--bureau-encre-douce)]">
           <SoundToggle />
           <AiGauge />
           <Clock />
         </div>
         {/* « Afficher le bureau »: the thin strip at the very end of the bar; ⌘D. */}
-        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="ml-1 h-6 w-1.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:bg-[var(--bureau-survol)]" />
+        <button type="button" title={`${t('bureau.showDesktop')} (⌘D)`} aria-label={t('bureau.showDesktop')} onClick={toggleDesktop} className="h-7 w-1.5 border-l border-[var(--bureau-taches-bord)] bg-[image:var(--bureau-afficher-bureau)] hover:bg-[var(--bureau-survol)]" />
       </footer>
     </div>
   )
-}
-
-/** A shortcut at the end of a menu line, in mono grey. */
-function Key({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="ml-auto pl-3 font-mono text-note text-[var(--bureau-encre-pale)]">{children}</span>
 }
 
 /** The bar's bell: the one chime for what starts waiting on you, on or off, remembered; turned on, it rings to say so. */
@@ -1069,7 +1178,7 @@ function SoundToggle(): React.JSX.Element {
   return (
     <button
       type="button"
-      className="grid size-6 place-items-center hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]"
+      className="grid size-7 place-items-center rounded-[var(--bureau-r-controle)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]"
       title={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-label={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-pressed={!muted}
@@ -1079,7 +1188,7 @@ function SoundToggle(): React.JSX.Element {
         if (muted) play('message')
       }}
     >
-      {muted ? <NotificationOff className="size-3.5" /> : <Notification className="size-3.5" />}
+      {muted ? <NotificationOff className="size-4" /> : <Notification className="size-4" />}
     </button>
   )
 }
@@ -1091,5 +1200,5 @@ function Clock(): React.JSX.Element {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return <time className="flex h-6 items-center px-1 font-mono text-note tabular-nums">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+  return <time className="flex h-7 items-center px-1.5 font-mono text-ui tabular-nums text-[var(--bureau-encre)]">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }
