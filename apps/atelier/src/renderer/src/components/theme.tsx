@@ -1,8 +1,9 @@
 import { createContext, useContext, useState } from 'react'
 
 /**
- * The desktop's skin (Réglages › Apparence › Le bureau): Windows XP (2001) or Jarvis, the modern one. The same
- * desktop, windows and components; only the bureau's tokens change (bureau.css, jarvis.css), through `data-os` on <html>.
+ * The desktop's skin: Jarvis — the grey canvas with one accent (langage.md, « Jarvis OS », 2026-10-25) — by default;
+ * Windows XP (2001) stays as an easter egg, chosen only by hand (`atelier:os` = `xp`). The same desktop, windows and
+ * components; only the bureau's tokens change (bureau.css, jarvis.css), through `data-os` on <html>.
  */
 export type Skin = 'xp' | 'jarvis'
 
@@ -10,9 +11,9 @@ const KEY = 'atelier:os'
 
 export function readSkin(): Skin {
   try {
-    return localStorage.getItem(KEY) === 'jarvis' ? 'jarvis' : 'xp'
+    return localStorage.getItem(KEY) === 'xp' ? 'xp' : 'jarvis'
   } catch {
-    return 'xp'
+    return 'jarvis'
   }
 }
 
@@ -23,7 +24,7 @@ export function applySkin(skin: Skin): void {
   root.classList.toggle('dark', skin === 'jarvis')
 }
 
-const SkinContext = createContext<{ skin: Skin; persist: (s: Skin) => void }>({ skin: 'xp', persist: () => {} })
+const SkinContext = createContext<{ skin: Skin; persist: (s: Skin) => void }>({ skin: 'jarvis', persist: () => {} })
 
 /** The chosen skin, kept from one launch to the next; a change shows at once, without restarting. */
 export function Theme({ children }: { children: React.ReactNode }): React.JSX.Element {

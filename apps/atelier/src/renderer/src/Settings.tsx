@@ -194,14 +194,14 @@ export default function Settings({
 }
 
 /**
- * The desktop's skin: Windows XP (2001) or Jarvis, each shown by a small picture of its desktop. The same windows and
- * the same shortcuts in both; the change shows at once.
+ * The desktop's skin: Jarvis, the grey canvas, is the only one offered. Windows XP (2001) is an easter egg, turned on
+ * by hand (`atelier:os`): it shows here only while it is on, so whoever chose it can come back; the change shows at once.
  */
 function AppearanceSection(): React.JSX.Element {
   const { skin, persist } = useSkin()
   const skins: { id: Skin; thumb: React.ReactNode }[] = [
-    { id: 'xp', thumb: <span className="bureau-vignette-os" data-os-vignette="xp" /> },
     { id: 'jarvis', thumb: <span className="bureau-vignette-os" data-os-vignette="jarvis" /> },
+    ...(skin === 'xp' ? [{ id: 'xp' as const, thumb: <span className="bureau-vignette-os" data-os-vignette="xp" /> }] : []),
   ]
   return (
     <SettingsSection title={t('settings.sections.appearance')}>
