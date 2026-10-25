@@ -510,3 +510,75 @@
   padding: 0;
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   The conversation's prose (ChatThread `Prose`, langage.md « Les pièces de la conversation »): what Jarvis writes,
+   on a reading measure, with a rhythm — 12 px between paragraphs, a heading never bigger than the interface, a small
+   square for a bullet, code as a chip on the well, a quote as a note on a rail. Its own rules: a document (`.doc`)
+   keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
+   ─────────────────────────────────────────────────────────────────────────── */
+@layer components {
+  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-lecture); line-height: 1.6; color: var(--texte-lecture); overflow-wrap: anywhere; }
+  .bureau-prose > :first-child { margin-top: 0; }
+  .bureau-prose > :last-child { margin-bottom: 0; }
+  .bureau-prose p { margin: 12px 0; }
+  /* A heading inside a reply: one size, a notch over the interface's, semibold in the strong ink; never a poster. */
+  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-size: calc(var(--text-ui) + 1px); line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--texte-fort); margin: 24px 0 8px; }
+  .bureau-prose ul, .bureau-prose ol { margin: 12px 0; padding-left: 20px; }
+  .bureau-prose ul { list-style: none; }
+  .bureau-prose ol { list-style: decimal; }
+  .bureau-prose li { position: relative; margin: 6px 0; }
+  .bureau-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--texte-lecture); opacity: 0.4; }
+  .bureau-prose li::marker { color: var(--bureau-encre-douce); font-variant-numeric: tabular-nums; }
+  .bureau-prose li > p { margin: 0; }
+  .bureau-prose li ul, .bureau-prose li ol { margin: 4px 0; }
+  .bureau-prose li li { margin: 3px 0; }
+  .bureau-prose strong { font-weight: 600; color: var(--texte-fort); }
+  .bureau-prose a { color: var(--etat-actif-texte); text-decoration: none; }
+  .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-note); font-weight: 450; padding: 1px 4px; border-radius: 2px; background: var(--bureau-bloc); color: var(--texte-fort); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bureau-prose a code:not(pre code) { color: inherit; }
+  .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-encre-douce); }
+  .bureau-prose blockquote p { margin: 6px 0; }
+  .bureau-prose hr { border: 0; border-top: 1px solid var(--bureau-filet); margin: 16px 0; }
+  .bureau-prose table { font-size: var(--text-ui); line-height: 20px; border-collapse: collapse; margin: 12px 0; }
+  .bureau-prose th, .bureau-prose td { border: 1px solid var(--bureau-filet); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .bureau-prose th { font-weight: 600; color: var(--texte-fort); }
+  /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
+  .bureau-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-note); text-align: right; }
+  .bureau-prose .code-block { margin: 12px 0; overflow: hidden; border-color: var(--bureau-filet); border-radius: var(--bureau-r-controle); background: var(--bureau-bloc); }
+  /* Its « Copier » waits under the pointer. */
+  .bureau-prose .code-block button { opacity: 0; transition: opacity 120ms; }
+  .bureau-prose .code-block:hover button, .bureau-prose .code-block button:focus-visible, [data-hover] .bureau-prose .code-block button { opacity: 1; }
+  .bureau-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--bureau-filet); border-radius: var(--bureau-r-controle); }
+}
+
+/* Jarvis's voice, said once per turn (ChatThread `VoiceMark`): the logo's mark at 10 px, in the left margin of the
+   turn's first line — like Claude Code's « ● », but ours. On the live line the same mark is alive: its cells light in
+   turn, 40 % to 90 %, 1.2 s a cycle. */
+.bureau-voix { position: absolute; left: -16px; top: calc(0.8em - 5px); width: 10px; height: 10px; color: var(--texte-lecture); }
+.bureau-voix[data-live] { position: static; color: var(--etat-actif); }
+.bureau-voix[data-live] rect { opacity: 0.4; animation: bureau-souffle 1.2s ease-in-out infinite; }
+.bureau-voix[data-live] rect:nth-child(2) { animation-delay: 0.24s; }
+.bureau-voix[data-live] rect:nth-child(3) { animation-delay: 0.48s; }
+.bureau-voix[data-live] rect:nth-child(4) { animation-delay: 0.72s; }
+.bureau-voix[data-live] rect:nth-child(5) { animation-delay: 0.96s; }
+@keyframes bureau-souffle { 0%, 50%, 100% { opacity: 0.4; } 15% { opacity: 0.9; } }
+
+/* While I write, a 2 × 14 px caret in the active hue at the end of the growing paragraph, blinking slowly. */
+.bureau-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
+.bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--etat-actif); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
+@keyframes bureau-clignote { 50% { opacity: 0; } }
+
+/* What arrives in the stream: a fade over 160 ms with a 4 px rise, once, when it appears. A run's divider fades in,
+   the files card under it slides open. */
+@keyframes bureau-arrivee { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.bureau-arrivee { animation: bureau-arrivee 160ms ease-out both; }
+.bureau-fondu { animation: fondu-entre 240ms ease-out both; }
+@keyframes bureau-deplie { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+.bureau-deplie { display: grid; animation: bureau-deplie 240ms ease-out 120ms both; }
+.bureau-deplie > * { min-height: 0; overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie { animation: none; }
+  .bureau-voix[data-live] rect { opacity: 0.9; }
+}

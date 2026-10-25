@@ -1196,7 +1196,7 @@
     "agentEarlier_other": "Voir les {{count}} étapes précédentes",
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
-    "toLast": "Dernier message",
+    "newMessages": "Nouveaux messages",
     "moreLines_one": "{{count}} ligne de plus",
     "moreLines_other": "{{count}} lignes de plus",
     "lessLines": "Réduire",
