@@ -30,20 +30,11 @@ function Progress({
   value,
   tone = "neutral",
   size = "sm",
-  variant = "cells",
   ...props
 }: React.ComponentProps<typeof ProgressPrimitive.Root> & {
   tone?: Tone
   size?: keyof typeof CELLS
-  /** « xp »: Windows XP's bar on the desktop, green blocks in a white well (bureau.css); no value, its blocks run through it */
-  variant?: "cells" | "xp"
 }) {
-  if (variant === "xp")
-    return (
-      <ProgressPrimitive.Root data-slot="progress" data-variant="xp" data-defile={value == null ? "" : undefined} className={cn("bureau-barre w-full", className)} value={value ?? null} {...props}>
-        <ProgressPrimitive.Indicator data-slot="progress-indicator" style={value == null ? undefined : { width: `${Math.min(100, Math.max(0, value))}%` }} />
-      </ProgressPrimitive.Root>
-    )
   return (
     <ProgressPrimitive.Root
       data-slot="progress"

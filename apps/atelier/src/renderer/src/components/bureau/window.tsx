@@ -125,7 +125,7 @@ export function DesktopWindow({
       minHeight={MIN_H}
       enableResizing={!snapped}
       dragHandleClassName="bureau-titre"
-      cancel=".bureau-ctl"
+      cancel=".bureau-feux"
       style={{ zIndex: z }}
       className="bureau-fenetre pointer-events-auto flex flex-col overflow-hidden"
       data-inactive={active ? undefined : ''}
