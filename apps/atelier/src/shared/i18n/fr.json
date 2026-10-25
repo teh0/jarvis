@@ -1287,6 +1287,7 @@
     "worked": "A travaillé {{duration}}",
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",
+    "fromGit": "d'après git",
     "context": "{{percent}} % du contexte",
     "now": {
       "read": "Je lis {{target}}",

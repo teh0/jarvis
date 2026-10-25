@@ -1243,6 +1243,23 @@ const STEPS: { name: string; run: (d: DatabaseSync) => void }[] = [
       addColumn(d, 'mission', 'pending', "text not null default ''")
     },
   },
+  {
+    // What a turn changed, read from git at its end (2026-10-25, decision 029: « les fichiers changés d'un tour lus
+    // dans git plutôt que dans mes propres modifications »): by the message that began it, the HEAD it began on and
+    // each file's counts. Kept so the card says the same thing when the conversation is read again from its transcript.
+    name: 'a turn keeps what git counted',
+    run: (d) =>
+      d.exec(`
+        create table if not exists turn_facts (
+          uuid    text primary key,
+          session text not null,
+          at      text not null,
+          head    text not null default '',
+          files   text not null default '[]'
+        );
+        create index if not exists idx_turn_facts_session on turn_facts(session);
+      `),
+  },
 ]
 
 /** A folder's GitHub repo, `owner/name`, from its `origin`; '' when it has none. */
@@ -1595,6 +1612,30 @@ export function releasesOfMission(mission: string): { tickets: string[]; stages:
     tickets: (carried.all(s.id) as { ticket: string }[]).map((x) => x.ticket),
   }))
   return { tickets, stages, shipments }
+}
+
+/** What a turn changed by git's count (main/repo.ts, `turnChanges`), by the message that began it. */
+export type TurnFacts = { uuid: string; session: string; at: string; head: string; files: { path: string; additions: number; deletions: number }[] }
+
+export function keepTurnFacts(f: TurnFacts): void {
+  open(dbPath())
+    .prepare('insert or replace into turn_facts (uuid, session, at, head, files) values (?, ?, ?, ?, ?)')
+    .run(f.uuid, f.session, f.at, f.head, JSON.stringify(f.files))
+}
+
+/** A conversation's turns as git counted them, oldest first. */
+export function turnFactsOf(session: string): TurnFacts[] {
+  const rows = open(dbPath()).prepare('select uuid, session, at, head, files from turn_facts where session = ? order by at').all(session) as (Omit<TurnFacts, 'files'> & { files: string })[]
+  return rows.map((r) => {
+    let files: TurnFacts['files'] = []
+    try {
+      const parsed = JSON.parse(r.files) as unknown
+      if (Array.isArray(parsed)) files = parsed as TurnFacts['files']
+    } catch {
+      /* an unreadable row: no files */
+    }
+    return { ...r, files }
+  })
 }
 
 /** The mission a session is the brain of, if the person turned its discussion into one. */

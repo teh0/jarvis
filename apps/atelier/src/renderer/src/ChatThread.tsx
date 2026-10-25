@@ -270,22 +270,30 @@ function useLinks(onOpenInside: (url: string) => void): Components {
 type Block =
   | { kind: 'item'; id: string; item: ChatItem; /** the first words of my turn: they carry the voice mark */ voice?: boolean }
   | { kind: 'burst'; id: string; calls: ToolCall[] }
-  | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[] }
+  /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
+  | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits' }
 
 type ChangedLines = { path: string; file: string; plus: number; minus: number }
 
 /**
  * The stream's blocks: tool calls in a row (across my messages) make one burst; a run — from one of your messages to
  * the next, or to the end once I'm done — closes with a divider that says how long I worked and which files I changed.
- * The divider only when I did something: a plain answer needs none.
+ * The divider only when I did something: a plain answer needs none. The files by git's count when the turn has it
+ * (`s.turns`, by your message's uuid), else by my edits.
  */
 function blocksOf(s: ChatState, cwd: string): Block[] {
   const out: Block[] = []
-  let run: { at: number; lastAt: number; tools: number; files: Map<string, ChangedLines> } | null = null
+  let run: { at: number; lastAt: number; tools: number; files: Map<string, ChangedLines>; uuid: string } | null = null
   // The voice mark goes on the first words of each of my turns: said once, until you speak again.
   let voiced = false
   const close = (id: string): void => {
-    if (run && run.tools > 0 && run.lastAt > run.at) out.push({ kind: 'run', id, durationMs: run.lastAt - run.at, files: [...run.files.values()] })
+    if (run && run.tools > 0 && run.lastAt > run.at) {
+      const git = run.uuid ? s.turns.get(run.uuid) : undefined
+      const files = git
+        ? git.files.map((f) => ({ path: cwd ? `${cwd}/${f.path}` : f.path, file: f.path, plus: f.additions, minus: f.deletions }))
+        : [...run.files.values()]
+      out.push({ kind: 'run', id, durationMs: run.lastAt - run.at, files, source: git ? 'git' : 'edits' })
+    }
     run = null
   }
   for (const item of s.items) {
@@ -293,7 +301,7 @@ function blocksOf(s: ChatState, cwd: string): Block[] {
     if (item.kind === 'you') {
       close(`fin-${item.id}`)
       voiced = false
-      if (!item.pending && item.at) run = { at: Date.parse(item.at), lastAt: 0, tools: 0, files: new Map() }
+      if (!item.pending && item.at) run = { at: Date.parse(item.at), lastAt: 0, tools: 0, files: new Map(), uuid: item.uuid ?? '' }
     }
     if (item.kind === 'ai' && !voiced) {
       voiced = true
@@ -351,7 +359,7 @@ function Stream({ s, known, ctx }: { s: ChatState; known: Set<string>; ctx: Ctx 
         const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
         return (
           <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>
-            {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} fresh={fresh} /> : <Item item={b.item} ctx={ctx} voice={b.voice} />}
+            {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} voice={b.voice} />}
           </div>
         )
       })}
@@ -1104,10 +1112,10 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
 }
 
 /**
- * A run closes: a rule with how long I worked, then the files I changed in it with their counts — read from my
- * edits here, not from git.
+ * A run closes: a rule with how long I worked, then the files I changed in it with their counts — git's at the turn's
+ * end when the main process counted it (the grey line says « d'après git »), else read from my edits.
  */
-function RunEnd({ durationMs, files, fresh = false }: { durationMs: number; files: ChangedLines[]; /** just closed: the rule fades in, the card slides open */ fresh?: boolean }): React.JSX.Element {
+function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the rule fades in, the card slides open */ fresh?: boolean }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2 py-1">
       <div className={cn('flex items-center gap-3 font-mono text-note text-[var(--bureau-encre-pale)]', fresh && 'bureau-fondu')}>
@@ -1118,7 +1126,10 @@ function RunEnd({ durationMs, files, fresh = false }: { durationMs: number; file
       {files.length > 0 && (
         <div className={cn(fresh && 'bureau-deplie')}>
           <div className="flex w-fit min-w-[260px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] px-3 py-1.5 font-mono text-note">
-            <span className="h-[22px] leading-[22px] text-[var(--bureau-encre-douce)]">{t('chatView.filesChanged', { count: files.length })}</span>
+            <span className="h-[22px] leading-[22px] text-[var(--bureau-encre-douce)]">
+              {t('chatView.filesChanged', { count: files.length })}
+              {source === 'git' && <span className="text-[var(--bureau-encre-pale)]"> · {t('chatView.fromGit')}</span>}
+            </span>
             {files.map((f) => (
               <span key={f.path} className="flex h-[22px] min-w-0 items-center gap-3">
                 <span className="min-w-0 truncate text-[var(--texte-lecture)]" title={f.path}>{f.file}</span>

@@ -201,6 +201,48 @@ export async function branchDiff(cwd: string, range?: DiffRange, local = false):
   }
 }
 
+// ── What a turn changed, read from git ───────────────────────────────────
+
+export type FileCount = { path: string; additions: number; deletions: number }
+
+/** What lies in a folder against a commit, untracked files included, and where HEAD stands: taken at a turn's start and at its end. */
+export type TreeSnapshot = { head: string; files: FileCount[] }
+
+/**
+ * A snapshot of the working tree: every file changed against `base` (HEAD by default) with its counts, the untracked
+ * ones all additions, and HEAD's hash. Taken when a turn begins; taken again when it ends, against the HEAD it began
+ * on, so what I committed meanwhile still counts. Null outside a repo, or when git fails.
+ */
+export async function treeSnapshot(cwd: string, base = 'HEAD'): Promise<TreeSnapshot | null> {
+  try {
+    const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim()
+    const files: FileCount[] = parseNumstat(await git(cwd, ['diff', '--numstat', '--no-renames', base]))
+    for (const path of (await git(cwd, ['ls-files', '--others', '--exclude-standard'])).split('\n').filter(Boolean))
+      files.push({ path, additions: countLines(join(cwd, path)), deletions: 0 })
+    return { head, files }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * What a turn changed, between two snapshots: each file's counts at the end less what it already had at the start —
+ * exact for a file that was clean, close enough for one I had already touched. A file whose counts didn't move, or
+ * that went back to what it was, isn't a change. Pure: the renderer's « d'après git » card draws this.
+ */
+export function turnChanges(before: readonly FileCount[], after: readonly FileCount[]): FileCount[] {
+  const had = new Map(before.map((f) => [f.path, f]))
+  const out: FileCount[] = []
+  for (const f of after) {
+    const b = had.get(f.path)
+    const additions = Math.max(0, f.additions - (b?.additions ?? 0))
+    const deletions = Math.max(0, f.deletions - (b?.deletions ?? 0))
+    if (additions === 0 && deletions === 0) continue
+    out.push({ path: f.path, additions, deletions })
+  }
+  return out
+}
+
 /** Past this, a file's diff is cut: we don't reread 10,000 lines here. */
 const MAX_DIFF_LINES = 1500
 

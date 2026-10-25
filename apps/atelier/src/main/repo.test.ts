@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, worktree } from './repo.js'
+import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, treeSnapshot, turnChanges, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {
@@ -257,5 +257,57 @@ describe('the base the foundation names (Theo, 2026-10-19: appwin works on dev, 
     // A base that doesn't exist: the default branch, rather than a ticket that can't start.
     writeFileSync(join(d, '.jarvis', 'jarvis.yaml'), 'jarvis: 3\nbase: nowhere\n')
     expect(await defaultBranch(d)).toBe('main')
+  })
+})
+
+describe('turnChanges', () => {
+  it("counts what a turn added to each file over what the file already had, and drops what didn't move", () => {
+    const before = [
+      { path: 'src/a.ts', additions: 3, deletions: 1 },
+      { path: 'src/same.ts', additions: 2, deletions: 2 },
+      { path: 'notes.md', additions: 5, deletions: 0 },
+    ]
+    const after = [
+      { path: 'src/a.ts', additions: 10, deletions: 4 },
+      { path: 'src/same.ts', additions: 2, deletions: 2 },
+      { path: 'src/new.ts', additions: 40, deletions: 0 },
+      { path: 'notes.md', additions: 1, deletions: 0 },
+    ]
+    expect(turnChanges(before, after)).toEqual([
+      { path: 'src/a.ts', additions: 7, deletions: 3 },
+      { path: 'src/new.ts', additions: 40, deletions: 0 },
+    ])
+  })
+  it('finds nothing between two equal snapshots, and everything after a clean start', () => {
+    expect(turnChanges([{ path: 'a', additions: 1, deletions: 1 }], [{ path: 'a', additions: 1, deletions: 1 }])).toEqual([])
+    expect(turnChanges([], [{ path: 'a', additions: 1, deletions: 1 }])).toEqual([{ path: 'a', additions: 1, deletions: 1 }])
+  })
+})
+
+describe('treeSnapshot', () => {
+  it('reads HEAD, the files changed against it and the untracked ones; null outside a repo', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'snapshot-'))
+    const run = (...args: string[]): string => execFileSync('git', args, { cwd: dir, encoding: 'utf8' })
+    run('init', '-q', '-b', 'main')
+    run('config', 'user.email', 't@t')
+    run('config', 'user.name', 't')
+    writeFileSync(join(dir, 'a.txt'), 'un\ndeux\n')
+    run('add', '.')
+    run('commit', '-q', '-m', 'un')
+    const start = (await treeSnapshot(dir))!
+    expect(start.files).toEqual([])
+    expect(start.head).toMatch(/^[0-9a-f]{40}$/)
+    writeFileSync(join(dir, 'a.txt'), 'un\ntrois\nquatre\n')
+    writeFileSync(join(dir, 'b.txt'), 'x\ny\n')
+    run('add', 'a.txt')
+    run('commit', '-q', '-m', 'deux')
+    // Against the HEAD the turn began on: what was committed since still counts.
+    const end = (await treeSnapshot(dir, start.head))!
+    expect(end.files).toEqual([
+      { path: 'a.txt', additions: 2, deletions: 1 },
+      { path: 'b.txt', additions: 2, deletions: 0 },
+    ])
+    expect(end.head).not.toBe(start.head)
+    expect(await treeSnapshot(mkdtempSync(join(tmpdir(), 'norepo-')))).toBeNull()
   })
 })

@@ -9,8 +9,9 @@ import type { ChatRecord } from '../shared/chat.js'
 import type { Effort, ModelChoice } from '../shared/models.js'
 import { transcriptPath } from './transcript.js'
 import { agentTranscriptOf } from './handBack.js'
-import { closeRunTree, stopOrphanRuns } from './db.js'
+import { closeRunTree, keepTurnFacts, stopOrphanRuns, turnFactsOf } from './db.js'
 import { runEndOf } from './runEnds.js'
+import { treeSnapshot, turnChanges, type TreeSnapshot } from './repo.js'
 
 /**
  * Jarvis in a chat (decision 024): the same Claude Code as the terminal, driven through the
@@ -56,6 +57,12 @@ type Live = {
   waitingOn: Set<string>
   /** Each task of its process, by id: the Agent call that started it (main/runEnds.ts). */
   taskCalls: Map<string, string>
+  /**
+   * The turn under way, from your message to its result: the uuid of the message that began it, and the folder as git
+   * saw it then (taken as the message leaves, in the background: my first edit comes seconds later). Its end is
+   * counted against that snapshot and said to the screen as a `jarvis` record `turn` (shared/chat.ts, `turns`).
+   */
+  turn: { uuid: string; at: string; snapshot: TreeSnapshot | null } | null
   onRecord: (r: ChatRecord) => void
   onExit: () => void
 }
@@ -150,7 +157,7 @@ export function availableModels(): Promise<ModelChoice[]> {
 export function open(key: string, spec: ChatSpec, onRecord: (r: ChatRecord) => void, onExit: () => void): void {
   const was = live.get(key)
   if (was?.q) was.q.close()
-  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), onRecord, onExit })
+  live.set(key, { spec, q: null, push: null, busy: false, background: [], waitingOn: new Set(), taskCalls: new Map(), turn: null, onRecord, onExit })
 }
 
 function start(key: string, c: Live): void {
@@ -189,7 +196,13 @@ function start(key: string, c: Live): void {
   void (async () => {
     try {
       for await (const m of q) {
-        if (m.type === 'result') c.busy = false
+        if (m.type === 'result') {
+          c.busy = false
+          // The turn ends: what it changed, by git's count.
+          const turn = c.turn
+          c.turn = null
+          if (turn) void closeTurn(c, turn)
+        }
         // The session's own subagent calls, opened and answered (theirs inside a subagent are its business).
         const msg = m as { type: string; parent_tool_use_id?: string | null; message?: { content?: unknown } }
         if (!msg.parent_tool_use_id && Array.isArray(msg.message?.content))
@@ -238,10 +251,40 @@ function start(key: string, c: Live): void {
         c.background = []
         c.waitingOn.clear()
         c.taskCalls.clear()
+        c.turn = null
         c.onRecord({ type: 'jarvis', event: 'idle' })
       }
     }
   })()
+}
+
+/**
+ * A turn ended: the folder against the HEAD it began on — what I committed meanwhile still counts —, less what the
+ * folder already had, kept in the base and said to the screen. Nothing without a snapshot (no repo, or git too slow).
+ */
+async function closeTurn(c: Live, turn: NonNullable<Live['turn']>): Promise<void> {
+  if (!turn.snapshot) return
+  const after = await treeSnapshot(c.spec.cwd, turn.snapshot.head)
+  if (!after) return
+  const files = turnChanges(turn.snapshot.files, after.files)
+  const facts = { uuid: turn.uuid, session: c.spec.session, at: turn.at, head: turn.snapshot.head, files }
+  try {
+    keepTurnFacts(facts)
+  } catch {
+    /* the screen still gets it */
+  }
+  c.onRecord(turnRecord(facts))
+}
+
+const turnRecord = (f: { uuid: string; at: string; files: unknown }): ChatRecord => ({ type: 'jarvis', event: 'turn', turn: f.uuid, at: f.at, files: f.files })
+
+/** A conversation's turns as git counted them, as records for the reducer: read with its transcript. */
+export function turnRecords(session: string): ChatRecord[] {
+  try {
+    return turnFactsOf(session).map(turnRecord)
+  } catch {
+    return []
+  }
 }
 
 /** Send a message: it starts the process, or joins the running turn. */
@@ -255,6 +298,16 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   ]
   // Sent while it works: queued by the session, read later — the screen says it waits.
   const queued = c.busy
+  const uuid = randomUUID()
+  const at = new Date().toISOString()
+  // A new turn: the folder as git sees it now, read in the background while the message goes.
+  if (!queued) {
+    const turn = { uuid, at, snapshot: null as TreeSnapshot | null }
+    c.turn = turn
+    void treeSnapshot(c.spec.cwd).then((snap) => {
+      if (c.turn === turn) turn.snapshot = snap
+    })
+  }
   // …unless what holds it is a subagent it waits on: that one goes on in the background — the terminal's Ctrl+B,
   // for it alone —, the turn goes on and reads you now (Theo, 2026-10-21: « dans le terminal je peux continuer de
   // discuter pendant qu'un agent tourne en fond »). Only the session's own subagents: never a command, never what a
@@ -263,8 +316,7 @@ export function send(key: string, text: string, images: { mediaType: string; dat
   c.busy = true
   // The SDK doesn't echo what it's sent: the screen gets the message from here, under the uuid
   // the transcript will keep.
-  const uuid = randomUUID()
-  c.onRecord({ type: 'user', uuid, timestamp: new Date().toISOString(), message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
+  c.onRecord({ type: 'user', uuid, timestamp: at, message: { role: 'user', content }, ...(queued ? { queued: true } : {}) })
   c.onRecord({ type: 'jarvis', event: 'busy' })
   c.push?.({ type: 'user', uuid, message: { role: 'user', content }, parent_tool_use_id: null, origin: { kind: 'human' } } as SDKUserMessage)
   return true
@@ -308,6 +360,7 @@ export function halt(key: string): void {
   c.busy = false
   c.background = []
   c.waitingOn.clear()
+  c.turn = null
   stoppedOnScreen(c)
   q.close()
   stopOrphanRuns(c.spec.session, new Date().toISOString())

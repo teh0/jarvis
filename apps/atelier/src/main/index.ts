@@ -945,7 +945,8 @@ app.whenReady().then(() => {
   ipcMain.handle('chat:read', (_e, key: string, project: string, closed = '') => {
     // A closed session (a finished release) is still read: its conversation stays on disk.
     const session = chat.sessionOf(key) || String(closed)
-    return { records: session ? chat.history(session, secretMask(project)) : [], busy: chat.isBusy(key) }
+    // With the transcript, what git counted at each turn's end (the base keeps it: a `jarvis` record `turn`).
+    return { records: session ? [...chat.history(session, secretMask(project)), ...chat.turnRecords(session)] : [], busy: chat.isBusy(key) }
   })
   ipcMain.handle('chat:send', (_e, key: string, text: string, images: { mediaType: string; data: string }[] = []) =>
     chat.send(key, String(text ?? ''), images),

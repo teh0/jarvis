@@ -33,7 +33,8 @@ export type Todo = { content: string; status: 'pending' | 'in_progress' | 'compl
 
 export type ChatItem =
   /** `images`: what you sent, as data URLs, shown in your message; `at`: when it was said (ISO) */
-  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean; at?: string }
+  /** `uuid`: the record's, by which a turn's facts (`turns`) find the message that began it */
+  | { kind: 'you'; id: string; text: string; images: string[]; pending?: boolean; at?: string; uuid?: string }
   | { kind: 'ai'; id: string; text: string; at?: string }
   /** `seconds`: how long it took, when the records say it (`thinkingSince`); none when they don't */
   | { kind: 'thinking'; id: string; text: string; seconds?: number }
@@ -73,7 +74,15 @@ export type ChatState = {
    * stream says exactly when it began (`content_block_start`). Main conversation only: a subagent's lines interleave.
    */
   thinkingSince: number
+  /**
+   * What each turn changed as git counted it at its end (main/chat.ts, a `jarvis` record `turn`), by the uuid of the
+   * message that began the turn: the run's card prefers these to my own edits' count.
+   */
+  turns: Map<string, TurnFiles>
 }
+
+/** A file a turn changed, as git counts it: relative to the folder the conversation works in. */
+export type TurnFiles = { files: { path: string; additions: number; deletions: number }[] }
 
 export const newChat = (): ChatState => ({
   items: [],
@@ -86,6 +95,7 @@ export const newChat = (): ChatState => ({
   taskCard: null,
   seq: 0,
   thinkingSince: 0,
+  turns: new Map(),
 })
 
 /** A subagent's report, without the frame Claude Code puts around it. */
@@ -271,6 +281,9 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       }
       if (r.event === 'error') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'error' })
       if (r.event === 'note') s.items.push({ kind: 'note', id: nextId(s), text: String(r.text ?? ''), tone: 'info' })
+      // A turn's end, counted by git: kept by the message that began it.
+      if (r.event === 'turn' && typeof r.turn === 'string' && r.turn)
+        s.turns.set(r.turn, { files: Array.isArray(r.files) ? (r.files as TurnFiles['files']).filter((f) => f && typeof f.path === 'string') : [] })
       return s
     }
     case 'stream_event': {
@@ -341,7 +354,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       else if ((said.trim() && !NOT_SAID.test(said) && !KICKOFF.test(said)) || images.length > 0)
         // Sent while Jarvis works: it waits in the session's queue, read between two of its actions or at
         // its turn's end — said so, not shown as read (Theo, 2026-10-19).
-        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at })
+        s.items.push({ kind: 'you', id: nextId(s), text: said.trim(), images, pending: r.queued === true, ...at, ...(uuid ? { uuid } : {}) })
       if (/^\s*\[Request interrupted/.test(said)) s.items.push({ kind: 'note', id: nextId(s), text: 'interrupted', tone: 'info' })
       return s
     }
