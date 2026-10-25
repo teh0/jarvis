@@ -23,10 +23,11 @@ lien vers celle qui prend sa place. Se tromper est normal ; perdre la raison du 
 | [020](020-le-developpement-sur-le-ddd.md) | Le développement repose sur le DDD : des domaines, un langage omniprésent | adoptée |
 | [021](021-une-session-par-ticket.md) | Une session par ticket, des sous-agents pour les yeux neufs | adoptée, remplace la session par étape de 017 |
 | [022](022-la-fondation-s-ecrit-les-mains-dans-le-code.md) | La fondation s'écrit les mains dans le code | remplacée en partie par 025 |
-| [023](023-la-session-porte-le-ticket.md) | La session porte le ticket, Jarvis montre et garde tes gestes | adoptée, remplace 017, 019 (orchestre) et la démo de 015 |
+| [023](023-la-session-porte-le-ticket.md) | La session porte le ticket, Jarvis montre et garde tes gestes | remplacée par 027 (la mission) ; les yeux neufs et les gestes gardés tiennent |
 | [024](024-un-seul-jarvis.md) | Un seul Jarvis, le skill fait le métier | adoptée |
 | [025](025-une-piece-un-skill.md) | Une pièce, un skill : la mise en place interroge, chaque pièce a son skill | adoptée, remplace 022 en partie |
 | [026](026-jarvis-apprend.md) | Jarvis apprend : le dépôt est la source, la mémoire retient | adoptée |
+| [027](027-la-mission.md) | La mission : un cerveau qui délègue, une carte, des tickets réécrits au fil de l'eau | adoptée, remplace 023 |
 
 ## Avant la base
 

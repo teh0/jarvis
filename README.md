@@ -7,25 +7,23 @@ Jarvis est une app de bureau pour un studio de dev — du Flutter côté mobile,
 back-offices et back-ends. Il fait tourner Claude Code sur ton Mac, avec son propre jeu de skills, et
 lui ajoute ce qui lui manque : un écran, tes gestes, et des garde-fous.
 
-## Comment un ticket avance
+## Comment une mission avance
 
-1. **Tu crées le ticket**, d'un formulaire ou depuis une discussion avec Claude (« crée un ticket
-   pour ce bug, avec la capture, et lance-le »). Une session le met au propre.
-2. **Une seule session le porte** ([021](docs/decisions/021-une-session-par-ticket.md),
-   [023](docs/decisions/023-la-session-porte-le-ticket.md)), avec le skill
-   [`jarvis:ticket`](skills/ticket/SKILL.md) : plan, code test d'abord, relecture, mise à jour de la
-   fondation, scénario de test. Elle décide elle-même de la suite.
-3. **Des yeux neufs jugent son travail** : la relecture, la fondation, le scénario (écrit sans voir
-   le code) et la démo sont faits par des sous-agents qui n'ont pas écrit le code.
-4. **« À tester »** : la session écrit sa passation (ce qui a changé, les preuves, les choix faits
-   sans toi, ce qui est irréversible) et s'arrête.
-5. **Tu testes**, en cochant chaque étape du scénario sur ton téléphone ou ton navigateur, ou tu
-   lances la démo IA, qui rejoue le scénario sur le simulateur et laisse une capture par étape. Ton
-   résultat lui revient en message ; elle reprend où il faut.
-6. **Tout est vert** : « Valider et ouvrir la PR ». Le corps de la PR vient de la passation.
-
-Si quelque chose bloque, c'est à la session de le lever avec ses outils (te poser une question en
-carte, te demander un compte de test…). Elle ne t'attend que pour un geste que toi seul peux faire.
+1. **Tu en parles avec Jarvis**, dans la discussion du projet : un bug, une fonctionnalité, un
+   chantier. « On en fait une mission » : cette conversation devient le **cerveau** de la mission
+   ([027](docs/decisions/027-la-mission.md), skill [`jarvis:mission`](skills/mission/SKILL.md)).
+2. **Le cerveau découpe** en tickets, le premier écrit en entier, les suivants en gros, et te
+   demande ton go. Sa carte (brief, décisions, appris, à suivre, en attente, tickets) s'affiche à
+   côté de la conversation.
+3. **Chaque étape d'un ticket est un agent neuf** : plan, code (un builder par tâche, test
+   d'abord), relecture, démo, livraison, fondation. Le cerveau n'écrit rien lui-même ; chaque
+   agent lui rend quinze lignes (fait, preuve, appris) et le réveille.
+4. **Entre deux tickets, il recale les suivants** avec ce que le précédent a appris.
+5. **Il ne te demande que ce que toi seul peux trancher**, et les portes à sens unique (la prod,
+   les vraies données) : une carte de question, sans bloquer le reste. Ce qui part sans toi est
+   écrit dans le `release.md` du projet.
+6. **Une sentinelle** (du code, pas un modèle) lui dit ce qu'il ne voit pas de son tour : un agent
+   muet, un agent fini alors que le sien tournait encore, son propre contexte qui déborde.
 
 ## Ce que tu vois
 
@@ -70,8 +68,8 @@ fabriquer et mettre à jour Jarvis.app : [`apps/atelier/README.md`](apps/atelier
 |---|---|
 | `apps/atelier/` | l'app : Electron, React, SQLite (`node:sqlite`) |
 | `apps/atelier/src/mcp/server.mjs` | les outils que Jarvis donne aux sessions (le ticket, son état, les questions, les secrets, la démo…) |
-| `skills/` | les skills de Jarvis : `brain` (la carte), `ticket` (le cycle d'un ticket) et ses étapes, `foundation` (la mise en place) et un skill par pièce de la fondation, `release`… L'organigramme est dans Réglages › Skills |
-| `agents/` | `answerer`, qui répond aux questions des skills à la place de la personne quand il le peut |
+| `skills/` | les skills de Jarvis : `brain` (la carte), `mission` (le cerveau), `step` (ce que partage chaque agent d'étape), `plan`, `implement`, `review`, `demo`, `release`, `foundation` et un skill par pièce de la fondation… L'organigramme est dans Réglages › Skills |
+| `agents/` | un agent par étape (`planner`, `implementer`, `builder`, `reviewer`, `demo`, `release`, `foundation-updater`), plus `investigator` et `researcher` pour ce que le cerveau ne lit pas lui-même |
 | `evals/` | les tests des skills : une vraie session avec puis sans le skill, jugée par une autre |
 | `skills/step/guardrails.md`, `architecture.md` | les garde-fous et l'architecture du studio, pour tous les projets (les garde-fous à côté du skill `step`, que chaque agent d'une mission lit) |
 | `.claude-plugin/` | déclare le plugin ; Jarvis le passe en `--plugin-dir` à chaque session |
