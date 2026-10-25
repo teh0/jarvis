@@ -363,12 +363,18 @@
   --bureau-installeur-image: linear-gradient(oklch(0.17 0.004 260), oklch(0.17 0.004 260));
   --bureau-installeur-image-ombre: inset -1px 0 0 var(--bureau-bord);
 
-  /* ── The desktop: the scene, and the logo's square as a faint grid on it, nothing else ── */
+  /* ── The desktop: the scene, and the logo's square as a faint grid on it; over it, the aurora
+     (components/bureau/sceneBackground.tsx) — three glows in the scene's hues, a step lighter than the ground, and the
+     squares that breathe, white at 6 % at most ── */
   --bureau-grille: rgb(255 255 255 / 0.025);
-  --bureau-fond-ecran:
+  --bureau-grille-calque:
     linear-gradient(var(--bureau-grille), var(--bureau-grille)) 0 0 / 32px 1px repeat,
-    linear-gradient(90deg, var(--bureau-grille), var(--bureau-grille)) 0 0 / 1px 32px repeat,
-    var(--bureau-scene);
+    linear-gradient(90deg, var(--bureau-grille), var(--bureau-grille)) 0 0 / 1px 32px repeat;
+  --bureau-aurore-a: oklch(0.255 0.045 250);
+  --bureau-aurore-b: oklch(0.245 0.04 285);
+  --bureau-aurore-c: oklch(0.235 0.03 230);
+  --bureau-case-lueur: #ffffff;
+  --bureau-fond-ecran: var(--bureau-grille-calque), var(--bureau-scene);
   --bureau-icone-selection: rgb(255 255 255 / 0.06);
   --bureau-icone-selection-bord: transparent;
   --bureau-gadget: var(--bureau-fenetre);
@@ -431,6 +437,9 @@
 /* A project's picture fills its square to the rule: the square's radius, less the rule. The logo's own square (the
    bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
 [data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--bureau-r-icone) - 1px); }
+/* The grid over the aurora (components/bureau/sceneBackground.tsx): the same lines as the still wallpaper, a static
+   layer between the glows and the squares that breathe. */
+[data-os='jarvis'] .bureau-scene-grille { background: var(--bureau-grille-calque); }
 [data-os='jarvis'] .bureau-carre[data-logo] { border-radius: 0; }
 /* Code in the dark: Shiki's dark colours, the console's included. */
 [data-os='jarvis'] .bureau .tok,

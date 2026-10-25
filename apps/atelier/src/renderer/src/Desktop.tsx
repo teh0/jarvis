@@ -9,6 +9,7 @@ import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
+import { SceneBackground } from '@/components/bureau/sceneBackground'
 import { BAR, MAX_DESKS, TOP, appWindow, clamp, contentOf, desktopSurface, frameOf, missionWindow, newWindow, pageWindow, projectWindow, ticketWindow, snapAt, useWindows, type AppId, type Area, type Mode, type Win } from '@/components/bureau/windows'
 import { MissionPicture, type Statut } from '@/components/bureau/missionPicture'
 import { MissionIcon } from '@/components/bureau/missionIcon'
@@ -415,8 +416,8 @@ export default function Desktop({
     )
   }
 
-  // The wallpaper, the desktop's right click under the XP skin alone, remembered; the Jarvis skin is the scene and its
-  // faint grid (jarvis.css, `--bureau-fond-ecran`), nothing to choose.
+  // The wallpaper, the desktop's right click under the XP skin alone, remembered; the Jarvis skin is the scene, its
+  // faint grid (jarvis.css, `--bureau-fond-ecran`) and the aurora drawn over it (sceneBackground.tsx), nothing to choose.
   const WALLS = ['colline', 'cases', 'ciel', 'aurore', 'uni'] as const
   const { skin } = useSkin()
   const wallKey = (s: Skin): string => (s === 'jarvis' ? 'jarvis.bureau.wall.jarvis' : 'jarvis.bureau.wall')
@@ -514,6 +515,8 @@ export default function Desktop({
       data-wall={wall === 'scene' || (wall === 'image' && !wallImage) ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
+      {/* The Jarvis skin's background: the aurora and the squares that breathe, on a canvas under everything. */}
+      {skin === 'jarvis' && <SceneBackground />}
       <input
         ref={wallInput}
         type="file"
