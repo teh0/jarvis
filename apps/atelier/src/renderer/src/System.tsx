@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -21,6 +21,7 @@ import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { ConversationPreview, ConversationHeader, NowLine, Dot } from './ChatThread'
+import type { ChatState } from '../../shared/chat'
 import { sampleConversation } from '@/components/design/conversationSample'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleProject } from '@/components/design/projectSample'
@@ -242,28 +243,48 @@ function WindowSection(): React.JSX.Element {
 }
 
 /**
- * The conversation (langage.md, « Les pièces de la conversation »), on a sample played through the chat's own reducer:
- * a window at work — your block, the prose, a burst folded, the rows, a command failed with its terminal, an agent, the
- * run's divider and its files, the live line, the box with its facts.
+ * The conversation (langage.md, « Les pièces de la conversation »), on two samples played through the chat's own
+ * reducer: a window at work — your block, the prose, a burst folded, the rows, a command failed with its terminal, an
+ * agent, the run's divider and its files, the live line with the mark breathing, the box with its facts —, then a long
+ * reply read at rest, opened at its top: the mark at the turn's start, headings, lists, code, a quote, a table, the
+ * action row as under the pointer (`hover`), the « new messages » pill over the box (`unseen`).
  */
 function ConversationSection(): React.JSX.Element {
   const [sample] = useState(sampleConversation)
+  const footer = (
+    <>
+      <span>claude-opus-5-5 · {t('chatView.context', { percent: 42 })}</span>
+      <span className="flex-1" />
+      <span>{t('sessionUsage.tokens', { tokens: '84 k' })}</span>
+    </>
+  )
   return (
-    <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={640}>
-      <ConversationPreview
-        s={sample.working}
-        since={sample.since}
-        cwd={sample.cwd}
-        header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />}
-        footer={
-          <>
-            <span>claude-opus-5-5 · {t('chatView.context', { percent: 42 })}</span>
-            <span className="flex-1" />
-            <span>{t('sessionUsage.tokens', { tokens: '84 k' })}</span>
-          </>
-        }
-      />
-    </Sample>
+    <div className="flex flex-wrap items-start gap-6">
+      <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={640}>
+        <ConversationPreview s={sample.working} since={sample.since} cwd={sample.cwd} header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />} footer={footer} />
+      </Sample>
+      <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={760}>
+        <LongReply s={sample.reading} cwd={sample.cwd} footer={footer} />
+      </Sample>
+    </div>
+  )
+}
+
+/** The long reply, scrolled to where its turn begins (a frame after the mount: set in the layout effect, the scroll didn't hold): the mark, then the reply down to the pill. */
+function LongReply({ s, cwd, footer }: { s: ChatState; cwd: string; footer: React.ReactNode }): React.JSX.Element {
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const scroller = box.current?.querySelector('.overflow-y-auto')
+      const mark = [...(scroller?.querySelectorAll('.bureau-prose:has(> .bureau-voix)') ?? [])].at(-1)
+      if (scroller && mark) scroller.scrollTop = mark.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 20
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return (
+    <div ref={box} className="flex min-h-0 flex-1 flex-col">
+      <ConversationPreview s={s} cwd={cwd} header={<ConversationHeader facts={['Basta', t('system.sample.branch')]} />} footer={footer} hover unseen atTop />
+    </div>
   )
 }
 

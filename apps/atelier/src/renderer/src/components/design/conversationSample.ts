@@ -8,9 +8,10 @@ import { t } from '../../../../shared/i18n'
  * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
  * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting
  * (`ask`, three choices); `round`: two questions in one card, the first already answered; `answered`: the same question
- * once answered, folded in the stream.
+ * once answered, folded in the stream; `reading`: a long reply read at rest — headings, lists, code, a quote, a table,
+ * a closing proposal — after a run that changed a file.
  */
-export function sampleConversation(): { working: ChatState; asking: ChatState; answered: ChatState; ask: Ask; round: Ask; since: number; cwd: string } {
+export function sampleConversation(): { working: ChatState; asking: ChatState; answered: ChatState; reading: ChatState; ask: Ask; round: Ask; since: number; cwd: string } {
   const cwd = '/Users/theo/worktrees/basta/jauge-ia'
   const day = new Date()
   const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
@@ -103,5 +104,19 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
     result('q1', formatReply([question], [t('system.sample.optionA')])),
     said(t('system.sample.proseAnswered'), at(14, 12)),
   ])
-  return { working, asking, answered, ask, round, since: Date.now() - 83_000, cwd }
+  // A long reply, read at rest: the turn opened at 14:20, read two files, changed one, and answered at 14:23:09.
+  const reading = chatOf([
+    ...first,
+    user(t('system.sample.youLong'), at(14, 20)),
+    call('r5', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx') }),
+    call('r6', 'Read', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.test.tsx') }),
+    call('g3', 'Grep', { pattern: 'plan()' }),
+    result('r5', '1\timport …'),
+    result('r6', '1\timport …'),
+    result('g3', 'apps/atelier/src/renderer/src/Desktop.tsx:212: plan()'),
+    call('e3', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: 'Aucun quota connu', new_string: 'Aucun forfait connu cette semaine' }),
+    result('e3', 'ok'),
+    said(t('system.sample.proseLong'), at(14, 23, 9)),
+  ])
+  return { working, asking, answered, reading, ask, round, since: Date.now() - 83_000, cwd }
 }

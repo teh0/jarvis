@@ -899,7 +899,7 @@
     "typographyLead": "Geist pour l’interface, Geist Mono pour tout ce qui vient de la machine : identifiant, branche, chemin, durée, compteur. Six tailles nommées par ce qu’elles servent, pas par leurs pixels.",
     "type": { "micro": "compteurs, pastilles, touches", "note": "métadonnées : identifiant, temps, branche", "ui": "l’interface : listes, boutons, menus", "lecture": "ce qu’on lit vraiment : ticket, plan, journal", "page": "le titre d’une page", "titre": "le titre d’une étape", "sample": "Je lance la mission avec ce ticket unique ?", "mono": "BAS-12 · feat/jauge-ia · 2 min 13 s · 42 k · +81 −3" },
     "conversation": "La conversation",
-    "conversationLead": "Une discussion jouée pièce par pièce : ton message, la prose, les outils en lignes, une rafale repliée, une commande en échec, un agent, la question, le bilan d'un tour, la zone de saisie.",
+    "conversationLead": "Une discussion jouée pièce par pièce : ton message, la prose, les outils en lignes, une rafale repliée, une commande en échec, un agent, la ligne en direct, le bilan d'un tour, la zone de saisie. Puis une longue réponse lue au repos : la marque de Jarvis au départ du tour, des titres, des listes, du code, une citation, un tableau, la rangée d'actions sous le pointeur, la pastille des nouveaux messages.",
     "sample": {
       "you": "Ajoute une jauge de consommation de l'IA dans la barre, comme une batterie.",
       "youAgain": "Corrige la carte au survol, puis relance les tests.",
@@ -927,6 +927,8 @@
       "option2C": "La file",
       "option2CWhy": "Une ligne de plus sur l'accueil",
       "proseAnswered": "Jauge seule, alors : je retire le pourcentage de la barre et je garde la carte au survol.",
+      "youLong": "Qu'est-ce qui coince dans la jauge, et qu'est-ce que tu proposes ?",
+      "proseLong": "J'ai relu la jauge, son test et la carte au survol. Voilà ce que je vois.\n\n## Ce qui marche\n\n- La jauge se remplit depuis la gauche, dans un creux de 28 × 10 px, et passe en ambre sous 20 % puis en rouge sous 5 %.\n- Le forfait est lu toutes les minutes par `window.atelier.plan()` : rien de plus à demander au processus principal.\n- Deux tests sur trois passent : le remplissage et le seuil ambre.\n\n## Ce qui coince\n\nLe test de la carte au survol attend le mot « semaine » et lit « Aucun quota connu ». La carte ne dit pas de quel forfait elle parle quand il n'y en a pas :\n\n```ts\nconst label = plan ? t('gauge.weekLeft', { percent }) : t('gauge.unknown')\n```\n\n> Theo lit un creux vide comme un bug : sans donnée, dire pourquoi.\n\nTrois endroits lisent le forfait aujourd'hui :\n\n| Endroit | Lecture | Toutes les |\n| --- | --- | --- |\n| La barre | `plan()` | 60 s |\n| Réglages › Comptes | `plan()` | 300 s |\n| La page Système | un échantillon | — |\n\n## Ce que je propose\n\n1. Faire dire à la carte **« Aucun forfait connu cette semaine »** quand `plan` est vide, et relancer le test.\n2. Garder **une seule lecture** du forfait, dans `useSetup`, que la barre et les réglages partagent.\n3. Ne rien changer à la page Système : elle joue un échantillon.\n\nJe fais les deux premiers maintenant si tu me dis oui, ou tu préfères qu'on en parle d'abord ?",
       "branch": "feat/jauge-ia",
       "worktree": "…/worktrees/basta/jauge-ia"
     },
