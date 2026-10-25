@@ -103,10 +103,14 @@ code ; les mots de Theo sont ceux de la journée.
   « C'est bon / Pas bon »), les tuiles à la place des fenêtres libres, un espace par projet dans la barre. Rien de
   cela n'est construit ; le bureau reste des carrés, les fenêtres restent libres. Si un vrai cas le redemande, ce
   sera une décision neuve.
-- **Les faits que l'écran ne sait pas encore lire** : la durée d'une réflexion (« A réfléchi » sans temps), les
-  fichiers changés d'un tour lus dans git plutôt que dans mes propres modifications, le nom d'un plan, la date de la
-  dernière mise en prod d'un projet dans sa tête, et la jauge qui relit le forfait toutes les trente secondes sans
-  qu'un changement de compte la pousse.
+- **Les faits que l'écran ne savait pas encore lire**, faits le 25 au soir, un par un : la durée d'une réflexion
+  (« A réfléchi 3 s › », lue dans les horodatages du transcript, ou dans le flux en direct), les fichiers changés d'un
+  tour lus dans git à la fin du tour (« d'après git », une photo du dossier au départ, une à l'arrivée, gardées dans
+  la base), le nom du forfait (« forfait Max » sous la zone de saisie et en titre de la carte de la jauge), la date de
+  la dernière livraison d'un projet dans sa tête (« dernière livraison 21 oct. », lue dans ce que l'agent de livraison a
+  déclaré), et la jauge relue dès qu'un compte change — qui dit aussi, en ambre, quand le jeton d'un compte a expiré,
+  et la commande qui le rafraîchit. Ce que Jarvis ne fait toujours pas : rafraîchir ce jeton lui-même ; seul Claude
+  Code tient son login.
 
 ## Comment on l'a fait
 
@@ -129,7 +133,10 @@ d'abord.
   révèle « Peau Windows XP (easter egg) », qui devient « Revenir au bureau de Jarvis » une fois dessus (un toast :
   « Bienvenue en 2001. » / « Retour en 2026. ») ; les Réglages ne proposent XP que tant qu'il est allumé, avec le
   même « Revenir ». La peau XP est jouable, plus rustique depuis que ce que plus rien ne dessine est parti.
-- **Les faits manquants** ci-dessus, un par un, quand un vrai cas les demande.
+- **Les faits manquants** ci-dessus sont lus. Ce qui reste autour : le compte d'un tour d'après git est approché pour
+  un fichier que j'avais déjà touché avant le tour (exact pour un fichier propre), et un tour qui repart tout seul
+  (un sous-agent de fond qui revient) n'a pas sa photo du dossier ; le jeton expiré d'un compte se constate, il ne se
+  rafraîchit pas d'ici.
 - **Ce qu'on a vu en construisant** : la page Système indexait deux liens par la même adresse et React le disait 76
   fois au rechargement (corrigé) ; un changement du renderer recharge la fenêtre de Theo pendant qu'il travaille, à
   prévenir avant de toucher aux composants partagés.

@@ -79,7 +79,7 @@ Tout est dans `jarvis.css`, sous `[data-os='jarvis']` ; les composants ne nommen
 | `--bureau-aurore-a` · `-b` · `-c` | `oklch(0.255 0.045 250)` · `(0.245 0.04 285)` · `(0.235 0.03 230)` | les trois lueurs de la scène |
 | `--bureau-grille` | blanc à 2,5 %, pas de 32 px | la grille du logo sur la scène |
 | `--bureau-aimant` | bleu à 12 % | où une fenêtre glissée va s'ancrer |
-| `--bureau-jauge-creux` · `-vide` | blanc à 4 % · 12 % en pointillés | la jauge de l'IA ; sans forfait connu |
+| `--bureau-jauge-creux` · `-vide` · `-expire` | blanc à 4 % · 12 % en pointillés · l'ambre | la jauge de l'IA ; sans forfait connu ; le jeton du compte expiré |
 
 L'échelle (`index.css`) : `text-micro` 11/16 (compteurs, pastilles, touches), `text-note` 12/16 (les faits : id,
 temps, branche), `text-ui` 13/20 (listes, boutons, menus, titres de fenêtre), `text-lecture` 14/22 (ce qu'on lit :
@@ -127,9 +127,13 @@ d'une étape). Tout ce qui tourne en 120 ms : un survol, une ligne qui change de
 - **La jauge de l'IA** (`aiGauge.tsx`, `.bureau-jauge`) : un creux de 28 × 10 px au filet de 1 px, rempli depuis
   la gauche de ce qui reste de la semaine du forfait Claude ; gris, ambre sous 20 %, rouge sous 5 % ; le
   pourcentage en mono à côté. Au survol, une carte détaille chaque fenêtre du forfait (les cinq heures, la
-  semaine, un modèle) avec ce qui est consommé et quand ça repart. Sans forfait connu : le creux seul, en
-  pointillés à 12 %, rien à côté, et la carte dit pourquoi — un état vide se lit comme un état, pas comme une case
-  cassée. Relue toutes les trente secondes.
+  semaine, un modèle) avec ce qui est consommé et quand ça repart ; son titre nomme le forfait (« Consommation de
+  l'IA · forfait Max », « forfait inconnu » sinon). Sans forfait connu : le creux seul, en pointillés à 12 %, rien à
+  côté, et la carte dit pourquoi — un état vide se lit comme un état, pas comme une case cassée. Le jeton du compte
+  a expiré : le même creux, ses pointillés en ambre (`--bureau-jauge-expire`, dit une fois, là), et la carte dit de
+  qui, depuis quand, et la commande qui le rafraîchit (`CLAUDE_CONFIG_DIR=… claude`) en mono, copiée d'un clic ;
+  Jarvis ne rafraîchit jamais un jeton lui-même. Le point d'usage qui refuse : les dernières fenêtres restent, une
+  ligne grise le dit. Relue toutes les trente secondes, et tout de suite quand le compte change dans les Réglages.
 - **Le toast** (`toast.tsx`, `.bureau-toast`) : une carte de 320 px en bas à droite, au-dessus de la barre — le
   carré du projet (sinon celui de Jarvis), le verbe en blanc, une ligne grise (deux au plus), un petit × — ; un
   filet, l'ombre de ce qui flotte, glisse en 120 ms, reste quelques secondes ; un clic n'importe où fait ce qu'il
@@ -195,7 +199,8 @@ seulement**, Jarvis et toi ; un agent est une ligne. La même session que le ter
   sur sa ligne `$`, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; un rail rouge de 2 px en échec.
   Ouvert pendant qu'elle tourne, replié une fois finie, sauf si tu l'as ouvert. **Une modification** : une ligne
   mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées au clic. **La réflexion** :
-  une ligne grise « A réfléchi › », jamais ouverte seule.
+  une ligne grise « A réfléchi 3 s › » — son temps quand les enregistrements le donnent (du précédent au sien ; en
+  direct, depuis le début du bloc), « A réfléchi › » sinon —, jamais ouverte seule.
 - **La ligne vivante**, au-dessus de la zone de saisie : ce que je fais en ce moment, à la première personne (« Je
   lance pnpm test »), le temps écoulé depuis le début du tour, un point qui respire. **La seule chose à l'écran
   qui dit « ça tourne ».**
@@ -204,11 +209,13 @@ seulement**, Jarvis et toi ; un agent est une ligne. La même session que le ter
   (ses mots en plus petit et plus gris que les miens) ; dans une mission elle mène au journal.
 - **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.
 - **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis les fichiers que j'ai changés avec leurs
-  comptes — lus dans mes modifications, pas dans git. Seulement si j'ai fait quelque chose.
+  comptes — lus dans git à la fin du tour quand le dossier est un dépôt (une photo au départ, une à l'arrivée contre
+  le HEAD de départ : ce que j'ai commité compte encore), la ligne grise dit alors « d'après git » ; lus dans mes
+  modifications sinon. Seulement si j'ai fait quelque chose.
 - **La zone de saisie** : une carte à deux rangs — le texte, puis sa barre : joindre un fichier et le Wizz en
   icônes Carbon à gauche (le Wizz demande au cerveau où il en est, en deux lignes), un carré d'envoi à droite — ;
-  un filet de 1 px qui **s'éclaircit** au focus, jamais bleu. Dessous, les faits : le modèle, la part du contexte,
-  ce que la conversation a consommé. Ce que tu écris est gardé par conversation, d'un écran à l'autre et après un
+  un filet de 1 px qui **s'éclaircit** au focus, jamais bleu. Dessous, les faits : le modèle, le forfait (« forfait
+  Max », quand le login le dit), la part du contexte, ce que la conversation a consommé. Ce que tu écris est gardé par conversation, d'un écran à l'autre et après un
   rechargement. Une capture prise ou une image copiée se pose au-dessus, « Ajouter » la joint.
 - **La ligne de faits** sous la barre de titre : 28 px, mono gris — `projet · branche` pour une discussion ; une
   mission les dit dans sa tête. Rien quand il n'y a pas de fait.
@@ -289,7 +296,8 @@ Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre
 `ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Sa **bande d'en-tête** :
 l'icône à 20 px, le nom en encre forte, ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer),
 « T'attend » en ambre une fois si une de ses missions t'attend, puis la ligne de faits (`main · 4 missions · 4
-issues`). Sa **colonne** : « Missions » avec son compte (ce qui n'est pas terminé), un blanc, puis Fondation,
+issues · dernière livraison 21 oct.`, la date lue dans ce que l'agent de livraison a déclaré, rien avant le premier
+envoi). Sa **colonne** : « Missions » avec son compte (ce qui n'est pas terminé), un blanc, puis Fondation,
 Mémoire, Figma, Secrets, MCP. Le **volet des missions** : une barre discrète (la recherche sur un creux,
 « Nouvelle mission » en outline), puis une liste plate, une ligne par mission — point d'état · titre (en encre
 forte si elle t'attend) · en gris ce qu'elle fait maintenant · `n/m` tickets · l'âge —, groupées dans l'ordre
