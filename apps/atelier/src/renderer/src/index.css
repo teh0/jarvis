@@ -104,15 +104,15 @@
   color-scheme: dark;
   /* En sombre, l'ordre se lit en luminosité : le cadre le plus sombre, le
      travail plus clair, les panneaux entre les deux, ce qui flotte au-dessus.
-     Tout près du noir depuis le 2026-10-16, dans l'ambiance de la discussion
-     (fond noir, forme dans la pénombre) : les pas restent, plus serrés. */
-  --surface-cadre: oklch(0.1 0 0);
-  --surface-panneau: oklch(0.125 0 0);
-  --surface-travail: oklch(0.145 0 0);
-  --surface-elevee: oklch(0.2 0 0);
-  /* Le fond de la scène (discussion, ticket) : un noir grisé, pas un noir pur (Theo, 2026-10-21 : « tout est
-     noir, ça rend compliqué la lisibilité ») — les panneaux, plus sombres, s'en détachent. */
-  --surface-scene: oklch(0.185 0 0);
+     Remonté d'un cran le 2026-10-25 (Theo : « c'est très sombre le fond des fenêtres », après « tout est noir »
+     le 21) : une fenêtre est désormais plus claire que la scène, comme dans Linear ou Codex, et ses creux
+     (champs, terminal) restent plus sombres qu'elle. Teinte 260 à peine, jamais le noir pur. */
+  --surface-cadre: oklch(0.16 0.004 260);
+  --surface-panneau: oklch(0.2 0.004 260);
+  --surface-travail: oklch(0.22 0.004 260);
+  --surface-elevee: oklch(0.27 0.004 260);
+  /* Le fond de la scène (le bureau, derrière les fenêtres) : un noir grisé, pas un noir pur. */
+  --surface-scene: oklch(0.185 0.004 260);
 
   --background: var(--surface-travail);
   --foreground: #ececef;
