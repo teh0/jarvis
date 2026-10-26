@@ -184,7 +184,10 @@ function Open({
   const other = q.options.length
   // An answer only you have (`input: text`, Theo, 2026-10-26: « je ne comprends pas ce que je dois faire »): a real field
   // in the card, its « Répondre » beside « Passer » — never a grey line that sends the cursor elsewhere.
-  const field = q.input?.kind === 'text'
+  // « Autre… » opens the same field in the card (Theo, 2026-10-26: « bizarre de l'écrire dans le textarea du chat global »,
+  // « ça a skip les prochaines questions »): the composer answers the whole round, this one answers this question only.
+  const [writing, setWriting] = useState(false)
+  const field = q.input?.kind === 'text' || writing
   const linkField = q.input?.kind === 'link'
   const [links, setLinks] = useState<string[]>([''])
   const linkAnswer = links.map((l) => l.trim()).filter(Boolean).join('\n')
@@ -194,13 +197,20 @@ function Open({
     const said = linkField ? linkAnswer : own.trim()
     if (said) onAnswer(said)
   }
-  // « Autre… » goes to where your words are typed: the card's own field when it has one, else the composer.
-  const toComposer = (): void => (q.input ? box.current?.querySelector<HTMLElement>('textarea, input')?.focus() : composerOf(box.current)?.focus())
+  // « Autre… » goes to where your words are typed: the card's own field, opened when the question has none.
+  const toField = (): void => {
+    if (!q.input) setWriting(true)
+    box.current?.querySelector<HTMLElement>('textarea, input')?.focus()
+  }
+  useEffect(() => {
+    if (writing) area.current?.focus()
+  }, [writing])
   const send = (): void => {
     if (picked.length) onAnswer(picked.join(' · '))
   }
   const take = (k: number): void => {
-    if (k === other) return toComposer()
+    if (k === other) return toField()
+    setWriting(false)
     setHi(k)
     if (multi) toggle(names[k])
     else setChosen(k)
@@ -226,11 +236,12 @@ function Open({
       if (typing || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       const digit = Number(e.key)
       let handled = true
-      if (e.key === 'Escape') onSkip()
+      if (e.key === 'Escape' && writing) setWriting(false)
+      else if (e.key === 'Escape') onSkip()
       else if (e.key === 'ArrowDown') step(1)
       else if (e.key === 'ArrowUp') step(-1)
       else if (e.key === 'Enter' && !e.shiftKey) {
-        if (hi === other) toComposer()
+        if (hi === other) toField()
         else sendChoice()
       } else if (!inField && e.key === ' ' && multi && hi < other) toggle(names[hi])
       else if (!inField && digit >= 1 && digit <= Math.min(9, other)) take(digit - 1)
@@ -340,8 +351,8 @@ function Open({
                 className={cn('w-full resize-none border bg-[var(--bureau-creux)] px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none placeholder:text-[var(--bureau-ink-faint)]', q.options.length > 0 && 'mt-1', 'border-[var(--bureau-filet)] focus:border-[var(--bureau-filet-focus)]')}
               />
             ) : (
-              // Your own words: the composer under the stream answers; this row only puts the cursor there.
-              <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
+              // Your own words: this row opens the card's field, for this question alone.
+              <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toField}>
                 <span className="size-3.5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
                 {/* Always there, shown when lit: appearing, it made the row taller and the card jump under the pointer. */}
@@ -362,7 +373,7 @@ function Open({
                 <Shortcut keys="↵" />
               </Button>
             )}
-            {(field || linkField) && !multi && (
+            {(field || linkField) && (!multi || writing) && (
               <Button size="xs" disabled={linkField ? !linkAnswer : !own.trim()} onClick={sendOwn}>
                 {t('questionCard.send')}
                 <Shortcut keys="↵" />
@@ -443,8 +454,6 @@ function Quiet({ onClick, children }: { onClick: () => void; children: React.Rea
   )
 }
 
-/** The composer of the conversation this card is in: the textarea under the stream. */
-const composerOf = (from: HTMLElement | null): HTMLTextAreaElement | null => from?.closest('[data-thread]')?.querySelector<HTMLTextAreaElement>('textarea[data-composer]') ?? null
 
 /**
  * A question asked earlier and what became of it: the same card without its rail, folded to one grey line —

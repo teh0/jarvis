@@ -488,7 +488,7 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
   ou pris **se lève** : la surface levée (`--bureau-bubble`) et le filet du focus (`--bureau-filet-focus`). Angles droits.
 - **Au clavier** : ↑↓ déplacent, ↩ prend la ligne éclairée (la recommandée d'abord), 1–9 choisissent, Esc passe,
   Espace coche.
-- **Tes propres mots** vont dans la zone de saisie (« Autre… » y met le curseur). **Une question qui attend un texte
+- **Tes propres mots** s'écrivent dans la carte : « Autre… » y ouvre un champ qui ne répond qu'à cette question (la zone de saisie, elle, répond à toute la série). **Une question qui attend un texte
   que toi seul as** (`input: text` : l'idée en tes mots, un nom) a **son champ dans la carte** — trois lignes sur le
   creux, son indication en gris, ↩ répond, ⇧↩ va à la ligne —, et « Répondre ↩ » à côté de « Passer » ; ses
   propositions, s'il en a, au-dessus (Theo, 2026-10-26 : « je ne comprends pas ce que je dois faire » devant une
