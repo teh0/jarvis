@@ -109,7 +109,7 @@ export function MissionHeader({
       {(waiting.length > 0 || asking) && (
         // What waits on you, apart on the amber ground (the only amber of the window but the state word).
         <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--state-attention)]" />
+          <span aria-hidden className="size-1.5 shrink-0 bg-[var(--state-attention)]" />
           <span className="shrink-0 font-medium text-state-attention-text">{waiting[0] ? t(`mission.wait.${waiting[0].wait_kind || 'question'}` as Parameters<typeof t>[0]) : t('mission.wait.question')}</span>
           {waiting[0] && (
             <span className="flex min-w-0 items-baseline gap-2">

@@ -569,3 +569,14 @@
   .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie { animation: none; }
   .bureau-voix[data-live] rect { opacity: 0.9; }
 }
+
+/* The glider of « active » (components/design/state.tsx): four phases, one shown at a time, living on the spot. */
+@keyframes state-glider {
+  0%, 24.99% { opacity: 1; }
+  25%, 100%  { opacity: 0; }
+}
+.state-glider { animation: state-glider 0.72s steps(1, end) infinite; opacity: 0; }
+.state-glider:first-child { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .state-glider { animation: none; }
+}

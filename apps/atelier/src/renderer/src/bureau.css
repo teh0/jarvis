@@ -140,6 +140,7 @@
   --bureau-bouton-principal-texte: var(--bureau-sur-couleur);
   --bureau-bouton-danger: linear-gradient(#f6b7ae, #e0654b 50%, #d4472d 51%, #e05a40);
   --bureau-bouton-danger-bord: #b5402a;
+  --bureau-bouton-danger-texte: var(--bureau-sur-couleur);
   --bureau-feu-fermer: #d4472d;                             /* a window's three lights (window.tsx, `WindowButton`) */
   --bureau-feu-reduire: #e0a000;
   --bureau-feu-agrandir: #3d9a2a;

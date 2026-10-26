@@ -137,8 +137,10 @@
   --bureau-bouton-principal: linear-gradient(#ececef, #ececef);
   --bureau-bouton-principal-bord: #ececef;
   --bureau-bouton-principal-texte: #18181b;
-  --bureau-bouton-danger: linear-gradient(#da3633, #da3633);
-  --bureau-bouton-danger-bord: #da3633;
+  /* Danger as on 2026-10-22: the red in its words and its rule, a faint red fill — never a solid red block. */
+  --bureau-bouton-danger: linear-gradient(rgb(248 81 73 / 0.1), rgb(248 81 73 / 0.1));
+  --bureau-bouton-danger-bord: rgb(248 81 73 / 0.4);
+  --bureau-bouton-danger-texte: #ff7b72;
   /* The three lights: our state colours, mixed toward the surface so they read soft, not candy. */
   --bureau-feu-fermer: color-mix(in oklab, var(--bureau-danger) 72%, var(--bureau-fenetre));
   --bureau-feu-reduire: color-mix(in oklab, var(--bureau-attention) 72%, var(--bureau-fenetre));

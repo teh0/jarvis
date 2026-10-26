@@ -75,53 +75,56 @@ export function StateIcon({
   className?: string
 }): React.JSX.Element {
   const still = useContext(StillMotion)
+  const { shape } = STATES[state]
   const tone: Tone = muted ? 'neutral' : STATES[state].tone
-  const hollow = state === 'todo' || state === 'pending'
-  // Messenger's status jewel (langage.md, « Le bureau »): a glossy dot in the state's tone, a white glyph inside so it
-  // reads without colour — ▶ at work, ! waiting on you, ✓ to review or done, × failed, – stopped; hollow, not begun.
-  const glyph: Partial<Record<StateName, React.JSX.Element>> = {
-    inProgress: <path d="M5.6 4.4 9.6 7 5.6 9.6Z" fill="#fff" />,
-    active: <path d="M5.6 4.4 9.6 7 5.6 9.6Z" fill="#fff" />,
-    waitingOnYou: <path d="M7 3.6v4.2M7 9.6v.6" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />,
-    toReview: <path d="M4.6 7.2 6.4 9l3.2-3.6" stroke="#fff" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
-    done: <path d="M4.6 7.2 6.4 9l3.2-3.6" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
-    error: <path d="M5 5l4 4M9 5 5 9" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />,
-    stopped: <path d="M4.6 7h4.8" stroke="#fff" strokeWidth="1.6" strokeLinecap="round" />,
-  }
+  // The cells of 2026-10-22, back from the bureau's glossy jewel (Theo, 2026-10-26: « il faut vraiment qu'on ait le
+  // même design »).
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 14 14"
-      aria-hidden
-      className={cn('shrink-0 overflow-visible', JEWEL_TONE[tone], state === 'waitingOnYou' && !still && !muted && 'etat-rebond', className)}
-    >
-      {hollow ? (
-        <circle cx="7" cy="7" r="5.4" fill="none" stroke="currentColor" strokeWidth="1.4" />
-      ) : (
-        <>
-          <circle cx="7" cy="7" r="6" fill="currentColor" />
-          <circle cx="7" cy="7" r="5.5" fill="none" stroke="rgb(0 0 0 / 0.18)" strokeWidth="1" />
-          <ellipse cx="7" cy="4.4" rx="4" ry="2.4" fill="#fff" opacity="0.38" />
-          {glyph[state]}
-          {/* At work, a white arc goes round the jewel (Theo, 2026-10-24: « des icônes qui bougent pour montrer une activité »). */}
-          {(state === 'active' || state === 'inProgress') && !still && !muted && (
-            <circle className="etat-tourne" cx="7" cy="7" r="6.6" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeDasharray="10 32" opacity="0.9" />
-          )}
-        </>
-      )}
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], className)}>
+      {shape === 'glider' && still
+        ? grid(GLIDER[0], 'still')
+        : shape === 'glider'
+          ? GLIDER.map((phase, k) => (
+              <g key={k} className="state-glider" style={{ animationDelay: `${k * 0.18}s` }}>
+                {grid(phase, `g${k}`)}
+              </g>
+            ))
+          : grid(CELLS[shape])}
     </svg>
   )
 }
 
-/** The jewel's tones: the bureau's state colours. */
-const JEWEL_TONE: Record<Tone, string> = {
-  neutral: 'text-[var(--bureau-termine)]',
-  active: 'text-[var(--bureau-actif)]',
-  attention: 'text-[var(--bureau-attention)]',
-  success: 'text-[var(--bureau-disponible)]',
-  danger: 'text-[var(--bureau-danger)]',
+const ICON_TONE: Record<Tone, string> = {
+  neutral: 'text-state-neutral',
+  active: 'text-state-active',
+  attention: 'text-state-attention',
+  success: 'text-state-success',
+  danger: 'text-state-danger',
 }
+
+/** The lit cells of each shape, as [row, column]; the glider's four phases, living on the spot. */
+const CELLS: Record<Exclude<Shape, 'glider'>, [number, number][]> = {
+  seed: [[1, 1]],
+  row: [[1, 0], [1, 1], [1, 2]],
+  ring: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]],
+  signal: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]],
+  block: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
+  cross: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
+  slash: [[0, 2], [1, 1], [2, 0]],
+}
+const GLIDER: [number, number][][] = [
+  [[0, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
+  [[0, 0], [0, 2], [1, 1], [1, 2], [2, 1]],
+  [[0, 2], [1, 0], [1, 2], [2, 1], [2, 2]],
+  [[0, 0], [1, 1], [1, 2], [2, 0], [2, 1]],
+]
+
+/** 3 cells of 4 with 1 between: the 14-unit square; the unlit ones barely there. */
+const cell = (r: number, c: number, lit: boolean, key: string): React.JSX.Element => (
+  <rect key={key} x={c * 5} y={r * 5} width="4" height="4" rx="0.8" fill="currentColor" opacity={lit ? 1 : 0.16} />
+)
+const grid = (lit: [number, number][], key = ''): React.JSX.Element[] =>
+  [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => cell(r, c, lit.some(([a, b]) => a === r && b === c), `${key}${r}${c}`)))
 
 /**
  * A state: icon + word. `showWord={false}` keeps only the icon, with the word

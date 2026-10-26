@@ -13,7 +13,7 @@ const buttonVariants = cva(
           "border border-[var(--bureau-bouton-principal-bord)] bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-90",
         // Red, only for what destroys.
         destructive:
-          "border border-[var(--bureau-bouton-danger-bord)] bg-[image:var(--bureau-bouton-danger)] text-[var(--bureau-sur-couleur)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-105 focus-visible:ring-state-danger/30",
+          "border border-[var(--bureau-bouton-danger-bord)] bg-[image:var(--bureau-bouton-danger)] text-[var(--bureau-bouton-danger-texte)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-105 focus-visible:ring-state-danger/30",
         outline:
           "border border-[var(--bureau-filet-fort)] bg-[image:var(--bureau-bouton)] font-normal text-[var(--bureau-ink-button)] hover:border-[var(--bureau-bord-survol)]",
         secondary:
