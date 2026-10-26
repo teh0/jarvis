@@ -221,7 +221,9 @@ sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Tes mots** : le seul bloc. À droite, 75 % de large au plus, sur sa propre surface (`--bureau-bubble`, nettement
   plus claire que la fenêtre — Theo, 2026-10-26 : « gros soucis de contraste entre le fond et le message »), un filet
   fort, 8 px de rayon, 12 × 16 px d'air ; 24 px entre deux blocs d'un tour, 40 avant ton message. Quand le fil a
-  dépassé ton dernier message, **son aperçu reste collé en haut** (« Toi · … » sur une ligne), un clic y ramène.
+  dépassé ton dernier message, **son aperçu reste collé en haut** : une bande pleine largeur de 40 px sur la surface
+  d'en-tête, avec son ombre — jamais une bulle, qu'on prendrait pour un message du fil — « ↑ Ton message · … » ; un
+  clic y ramène.
 - **Pas de marque dans la marge** : le logo de 10 px devant mes mots est parti (« illisible, il ne sert pas à grand
   chose ») ; il ne vit plus que sur la ligne vivante, où il respire.
 - **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-reading` (14 px, 1,65), en encre de lecture ; pas
@@ -350,8 +352,10 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
   avec son compte puis ses lignes datées — le type en sans 13 gris à 500, l'heure en mono 12 dessous, les mots en
   `text-reading` —, un pas `row` entre deux lignes. Les intertitres du Markdown en 14 à 600, encre forte.
 - **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une tête comme celle de sa mission (Theo,
-  2026-10-26). Dans sa propre fenêtre, son identité est dans la barre (le carré, le projet, « › », l'id) ; dans
-  celle de sa mission, une ligne discrète « ← Tickets › LAR-5 » ramène au tableau. Puis **son titre** (24 px seul,
+  2026-10-26). Dans sa propre fenêtre, son identité est dans la barre (le carré, le projet, « › », l'id). Dans celle
+  de sa mission, **une seule rangée d'onglets à la fois** (« on a du mal à comprendre la logique de navigation ») :
+  ouvert, le ticket remplace les onglets de la mission par sa barre de 40 px — « ← Tickets » (Échap y revient),
+  « › », son id en mono à 500, ↑ ↓ vers le ticket voisin dans l'ordre du tableau, un filet, puis ses onglets. Puis **son titre** (24 px seul,
   20 dans la mission, à 500), à droite son état en un mot (À faire, En cours, T'attend en ambre, Livré, Abandonné) et
   ses gestes dans un menu « … » (le dossier, la branche, la PR) ; ce qu'il attend de toi dans l'encadré ambre — une
   ligne simple dans la fenêtre de sa mission, dont la tête le dit déjà — ou ce que fait son agent (son emoji, le mot

@@ -91,6 +91,13 @@ export function MissionExplorer({
       /* not remembered */
     }
   }
+  // The ticket before or after the open one, in the board's order (by column, then by number): ↑ ↓ on its bar.
+  const order = COLUMNS.flatMap((c) => m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0)))
+  const neighbour = (d: number): (() => void) | undefined => {
+    if (place.kind !== 'ticket') return undefined
+    const to = order[order.findIndex((x) => x.id === place.id) + d]
+    return to ? () => go({ kind: 'ticket', id: to.id, tab: place.tab }) : undefined
+  }
   const viewBody = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--bureau-fenetre)]">
       <div className="min-h-0 flex-1 overflow-hidden">
@@ -99,7 +106,18 @@ export function MissionExplorer({
         {place.kind === 'ticket' &&
           (ticket ? (
             // One band only (Theo, 2026-10-26): its head carries « ← Tickets », the way back to the board.
-            <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} onBack={() => go({ kind: 'home' })} events={events} />
+            <TicketSheet
+              mission={m}
+              ticket={ticket}
+              ctx={ctx}
+              now={now}
+              tab={place.tab}
+              onTab={(tab) => go({ ...place, tab })}
+              onBack={() => go({ kind: 'home' })}
+              prev={neighbour(-1)}
+              next={neighbour(1)}
+              events={events}
+            />
           ) : (
             <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{t('mission.ticketGone')}</p>
           ))}
@@ -108,8 +126,9 @@ export function MissionExplorer({
   )
   return (
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
-      {/* The mission's sections as quiet text tabs, a 1 px underline on the one shown (langage.md, « Jarvis OS »). */}
-      <MissionTabs current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />
+      {/* The mission's sections as quiet text tabs, a 1 px underline on the one shown (langage.md, « Jarvis OS »); a
+          ticket open puts its own bar in their place — one row of tabs at a time. */}
+      {place.kind !== 'ticket' && <MissionTabs current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />}
 
       {/* The view on top; under it, always, the live pane at the window's foot: every agent at work and every file
           changed in the session (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents

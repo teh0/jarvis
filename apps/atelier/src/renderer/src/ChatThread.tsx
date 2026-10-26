@@ -170,19 +170,22 @@ export default function ChatThread({
     <ShowAgent.Provider value={onShowAgent ?? null}>
       <div data-thread className="flex h-full min-h-0 flex-col">
         <div ref={scroller} onScroll={onScroll} onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto">
+          {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: « ça prête à confusion car on
+              dirait que c'est un message dans le flux »). */}
           {lastYou && youAbove && (
             <div className="sticky top-0 z-20 h-0">
-              <div className="mx-auto flex w-full max-w-[760px] justify-end px-6 pt-3">
-                <button
-                  type="button"
-                  onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
-                  title={t('chatView.toYourMessage')}
-                  className="bureau-arrivee flex max-w-[75%] min-w-0 items-baseline gap-2 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-bubble)] px-3.5 py-2 text-left shadow-[var(--bureau-ombre-flottant)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
-                >
-                  <span className="shrink-0 text-small text-[var(--bureau-ink-muted)]">{t('chatView.youSaid')}</span>
-                  <span className="min-w-0 truncate text-body text-[var(--strong-foreground)]">{lastYou.text || t('chatView.anImage')}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+                title={t('chatView.toYourMessage')}
+                className="bureau-arrivee flex h-10 w-full items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] text-left shadow-[0_6px_16px_rgb(0_0_0/0.35)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]"
+              >
+                <span className="mx-auto flex w-full max-w-[760px] min-w-0 items-center gap-2.5 px-6">
+                  <ArrowUp className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />
+                  <span className="shrink-0 text-small font-medium text-[var(--bureau-ink-muted)]">{t('chatView.youSaid')}</span>
+                  <span className="min-w-0 truncate text-body text-[var(--bureau-ink)]">{lastYou.text || t('chatView.anImage')}</span>
+                </span>
+              </button>
             </div>
           )}
           <div className={COLUMN}>

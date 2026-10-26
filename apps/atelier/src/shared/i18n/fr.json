@@ -1211,7 +1211,7 @@
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
     "newMessages": "Nouveaux messages",
-    "youSaid": "Toi",
+    "youSaid": "Ton message",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
     "moreLines_one": "{{count}} ligne de plus",
@@ -1552,6 +1552,8 @@
     "address": "Adresse dans la mission",
     "body": { "more": "Voir la partie technique ({{parts}})", "less": "Masquer la partie technique" },
     "allTickets": "Tous les tickets",
+    "previousTicket": "Ticket précédent",
+    "nextTicket": "Ticket suivant",
     "talk": {
       "title": "Conversation"
     },

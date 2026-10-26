@@ -17,7 +17,7 @@ import MissionReleases from './MissionReleases'
 import { ChangeCard, Dot, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ArrowLeft, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, Tag, type LucideIcon } from '@/components/design/icons'
+import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, Tag, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from '@/components/bureau/identityRow'
 import { TitleSlot } from '@/components/bureau/window'
 import { BranchChip, Chip, shortFolder } from '@/components/bureau/missionHeader'
@@ -108,16 +108,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
   const identity = <IdentityRow project={x.project} name={ctx.projectName} crumb={id} />
   return (
     <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-6 pt-4 pb-5">
-      {onBack ? (
-        <nav className="mb-3 flex min-w-0 items-center gap-1.5 text-small text-[var(--bureau-ink-muted)]">
-          <button type="button" onClick={onBack} title={t('mission.allTickets')} className="flex items-center gap-1 rounded-[var(--bureau-r-controle)] transition-colors duration-120 hover:text-[var(--bureau-ink-strong)]">
-            <ArrowLeft className="size-3.5" />
-            {t('mission.backToBoard')}
-          </button>
-          <span aria-hidden>›</span>
-          <span className="font-mono text-caption">{id}</span>
-        </nav>
-      ) : slot ? (
+      {onBack ? null : slot ? (
         createPortal(identity, slot)
       ) : (
         <div className="mb-4">{identity}</div>
@@ -210,6 +201,8 @@ export function TicketSheet({
   onTab,
   tools,
   onBack,
+  prev,
+  next,
   events: _events,
 }: {
   /** the trail: given, an « En direct » tab shows this ticket's work as it happens */
@@ -224,12 +217,43 @@ export function TicketSheet({
   tools?: React.ReactNode
   /** in its mission's window: « ← Tickets », back to the board */
   onBack?: () => void
+  /** in its mission's window: the tickets before and after it on the board */
+  prev?: () => void
+  next?: () => void
 }): React.JSX.Element {
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: PEEK_ICON[id] }))
+  // In its mission's window, one bar only (Theo, 2026-10-26: « on a du mal à comprendre la logique de navigation »):
+  // the way back, the ticket's id with its neighbours, then its own tabs — the mission's tabs step aside. Esc goes back.
+  useEffect(() => {
+    if (!onBack) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape' && !(e.target instanceof HTMLElement && e.target.closest('input, textarea, [role=dialog], [role=menu]'))) onBack()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onBack])
+  const step = 'grid size-7 place-items-center self-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink-strong)] disabled:opacity-40 disabled:hover:bg-transparent'
+  const lead = onBack && (
+    <span className="mr-2 flex items-center gap-1 border-r border-[var(--bureau-filet)] pr-3">
+      <button type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="flex h-7 items-center gap-1.5 self-center rounded-[var(--bureau-r-controle)] px-2 text-body text-[var(--bureau-ink)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink-strong)]">
+        <ArrowLeft className="size-4" />
+        {t('mission.backToBoard')}
+      </button>
+      <span aria-hidden className="mx-1 text-[var(--bureau-ink-muted)]">›</span>
+      <span className="font-mono text-small font-medium text-[var(--bureau-ink-strong)]">{shortId(ctx.projectName, x.number)}</span>
+      <button type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className={cn(step, 'ml-1')}>
+        <ChevronUpIcon className="size-4" />
+      </button>
+      <button type="button" disabled={!next} onClick={next} title={t('mission.nextTicket')} aria-label={t('mission.nextTicket')} className={step}>
+        <ChevronDown className="size-4" />
+      </button>
+    </span>
+  )
   return (
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)]">
+      {onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} lead={lead} />}
       <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
-      <TextTabs tabs={tabs} current={tab} onPick={onTab} />
+      {!onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} />}
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} />}
         {tab === 'plan' &&
