@@ -126,8 +126,8 @@ function BranchFact({ branch, folder }: { branch: string; folder: string }): Rea
 }
 
 /**
- * The mission's progress at a glance: one 10 × 6 px segment per ticket in the ticket's order, in its state's colour —
- * shipped green, at work blue, waiting on you amber, to come hollow, dropped grey —, then « 2/5 livrés » in words.
+ * The mission’s progress at a glance: one 6 px cell per ticket kept, in the ticket’s order, in its state’s colour —
+ * shipped green, at work blue, waiting on you amber, to come unlit; the dropped ones left out —, then « 2/5 livrés ».
  * Nothing before the first ticket.
  */
 export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.Element | null {
@@ -136,9 +136,11 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
   const kept = sorted.filter((x) => x.status !== 'dropped')
   const shipped = kept.filter((x) => x.status === 'shipped').length
   return (
-    <span className="flex shrink-0 items-center gap-2" title={t('bureau.shipped', { shipped, total: kept.length })}>
-      <span className="flex items-center gap-0.5" aria-hidden>
-        {sorted.map((x) => (
+    <span className="flex min-w-0 shrink items-center gap-2" title={t('bureau.shipped', { shipped, total: kept.length })}>
+      {/* A cell per ticket kept: the dropped ones are not part of the count, nor of the strip (twenty dropped made it
+          spill out of a mission's card). */}
+      <span className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden" aria-hidden>
+        {kept.map((x) => (
           <i
             key={x.id}
             className={cn(
@@ -146,13 +148,12 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
               x.status === 'shipped' && 'bg-[var(--state-success)]',
               x.status === 'running' && 'bg-[var(--state-active)]',
               x.status === 'waiting' && 'bg-[var(--state-attention)]',
-              x.status === 'dropped' && 'bg-[var(--state-neutral)] opacity-50',
               (x.status === 'upcoming' || !x.status) && 'bg-[var(--bureau-jauge-vide)]',
             )}
           />
         ))}
       </span>
-      <span className="font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+      <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
   )
 }

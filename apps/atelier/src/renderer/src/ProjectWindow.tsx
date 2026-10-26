@@ -373,10 +373,10 @@ function MissionCard({ mission: m, group, projectName, onOpen }: { mission: Miss
       </span>
       <span className="mt-8 line-clamp-2 text-[17px] leading-6 font-semibold text-[var(--strong-foreground)]">{m.title || t('mission.untitled')}</span>
       <span className="mt-1.5 line-clamp-3 text-body text-[var(--bureau-ink-muted)]">{plainText(nowOf(m, group, projectName))}</span>
-      <span className="mt-auto flex items-center gap-3 pt-4">
+      <span className="mt-auto flex min-w-0 items-center gap-3 pt-4">
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
         <span className="flex-1" />
-        <RelativeTime date={m.updated_at} className="font-mono text-small text-[var(--bureau-ink-muted)]" />
+        <RelativeTime date={m.updated_at} className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)]" />
       </span>
     </button>
   )
