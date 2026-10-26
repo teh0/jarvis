@@ -234,36 +234,39 @@
   /* Square letters for the few big figures and titles that set the tone (Theo, 2026-10-16): never for running text. */
   --font-display: "Martian Mono", ui-monospace, monospace;
 
-  /* ── L'échelle typographique ──────────────────────────────────────────────
+  /* ── The type scale ──────────────────────────────────────────────────────
    *
-   * Six tailles, nommées par ce qu'elles SERVENT et pas par leur nombre de
-   * pixels. L'écran en comptait dix-huit, dont neuf entre 10 et 14 px : on ne
-   * distingue pas 12 de 12,5, mais chacune avait demandé une décision, et aucune
-   * ne pouvait être changée d'un seul endroit.
-   *
-   * L'interlignage fait partie du jeton, parce qu'il ne se choisit pas
-   * séparément : un texte d'interface veut du serré (1,45), un texte qu'on LIT
-   * veut de l'air (1,65). C'est là que se gagne la lisibilité, bien avant la
-   * taille.
+   * Named by what each size serves, not by its pixels. Steps far enough apart
+   * to be seen (Theo, 2026-10-26: « très peu de jeu sur les tailles de polices,
+   * des graisses, les espacements »): 12 / 13 / 14 / 15 / 16 / 20 / 24. A title
+   * is set at 500 with its letters drawn a touch closer, as Geist does; 600 only
+   * for a 14 that must stand out. The line height belongs to the token: an
+   * interface line wants it tight, a text one reads wants air.
    */
-  /* Remontée d'un cran le 2026-10-26 (Theo : « tout est petit, collé et pas très agréable à regarder… on n'a pas
-     envie de lire ») : la densité de Linear, pas celle d'un terminal. */
-  --text-caption: 11px;          /* compteurs, pastilles, touches */
+  --text-caption: 12px;          /* counts, badges, keys, an hour beside a line */
   --text-caption--line-height: 16px;
-  --text-small: 13px;           /* métadonnées : identifiant, temps, branche */
+  --text-small: 13px;            /* a secondary line: facts, what an agent does */
   --text-small--line-height: 18px;
-  --text-body: 14px;             /* l'interface : listes, boutons, menus */
+  --text-body: 14px;             /* the interface: lists, buttons, menus, a pane's title */
   --text-body--line-height: 22px;
-  --text-heading: 16px;           /* le titre d'une page */
-  --text-heading--line-height: 22px;
-  --text-reading: 15px;        /* ce qu'on lit vraiment : ticket, plan, journal */
+  --text-reading: 15px;          /* what one reads: a ticket, a plan, the note, the conversation */
   --text-reading--line-height: 24px;
-  /* Les deux suivants servent encore à la vue d'un ticket ; la vague 2 les
-     ramène dans l'échelle serrée. Ne pas en ajouter d'usage. */
-  --text-title: 20px;
-  --text-title--line-height: 1.25;
-  --text-display: 30px;
-  --text-display--line-height: 1.15;
+  --text-heading: 16px;          /* a section's title */
+  --text-heading--line-height: 24px;
+  --text-heading--letter-spacing: -0.01em;
+  --text-title: 20px;            /* a view's title */
+  --text-title--line-height: 28px;
+  --text-title--letter-spacing: -0.02em;
+  --text-display: 24px;          /* the thing a window is about: a mission's title */
+  --text-display--line-height: 32px;
+  --text-display--letter-spacing: -0.02em;
+
+  /* ── Space, three steps (langage.md, « Ce qui tient tout ») ─────────────────
+   * Inside a line, between two lines, between two sections; a title sits
+   * `inline` from what it names and a `section` away from what came before. */
+  --spacing-inline: 8px;
+  --spacing-row: 12px;
+  --spacing-section: 32px;
 
   /* Every corner square (Theo, 2026-10-16: « unifier les angles, des composants angulaires »): one
      place, so every rounded-* follows. Only rounded-full stays round (avatars, dots). */
