@@ -46,7 +46,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
     <div className="flex flex-col gap-7">
       <section className="flex flex-col gap-2">
         <div className="flex min-h-8 items-center gap-2">
-          <h3 className="text-heading font-medium text-[var(--bureau-ink-strong)]">{t('projectSecrets.project')}</h3>
+          <h3 className="text-heading font-semibold text-[var(--bureau-ink-strong)]">{t('projectSecrets.project')}</h3>
           <span className="flex-1" />
           <Button size="sm" onClick={() => setAdding({ scope: 'project', name: '', value: '' })}>
             <Plus />
@@ -63,7 +63,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
 
       <section className="flex flex-col gap-2">
         <div className="flex min-h-8 items-center gap-2">
-          <h3 className="text-heading font-medium text-[var(--bureau-ink-strong)]">{t('projectSecrets.studio')}</h3>
+          <h3 className="text-heading font-semibold text-[var(--bureau-ink-strong)]">{t('projectSecrets.studio')}</h3>
           <span className="flex-1" />
           <Button size="sm" variant="outline" onClick={() => setAdding({ scope: 'studio', name: '', value: '' })}>
             <Plus />

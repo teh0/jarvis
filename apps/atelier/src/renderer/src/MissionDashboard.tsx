@@ -114,7 +114,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
         <div className="mb-4">{identity}</div>
       )}
       <div className="flex min-w-0 items-start gap-4">
-        <h1 className={cn('min-w-0 flex-1 truncate font-medium text-[var(--bureau-ink-strong)]', onBack ? 'text-title' : 'text-display')} title={x.title}>
+        <h1 className={cn('min-w-0 flex-1 truncate font-semibold text-[var(--strong-foreground)]', onBack ? 'text-title' : 'text-display')} title={x.title}>
           {x.title}
         </h1>
         <div className="flex h-8 shrink-0 items-center gap-2">
@@ -539,7 +539,7 @@ export function PaneTitle({ children, count, className }: { children: React.Reac
 /** The title of a section of a page (the note's brief, what came on the way): 16 px at 500, a section away from what came before. */
 export function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
   return (
-    <h2 className="flex items-center gap-2 text-heading font-medium text-[var(--bureau-ink-strong)]">
+    <h2 className="flex items-center gap-2 text-heading font-semibold text-[var(--bureau-ink-strong)]">
       <span>{children}</span>
       {count !== undefined && <CountCap count={count} zero />}
     </h2>
@@ -659,7 +659,7 @@ function TicketDetail({ ticket: x, runs, now, ctx }: { ticket: TicketRow; runs: 
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* A page to read, as the mission's note: its facts are in the head's chips. */}
-      <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-section overflow-y-auto px-8 py-6">
+      <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
         {/* The ticket (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »): its text,
             else the request it came from, else one grey line — never a void (Theo, 2026-10-26) —, then its steps
             one row each; an agent's work is watched in the journal, not here. */}
@@ -724,7 +724,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
     const items = x.kind?.checks ? x.md.split('\n').filter((l) => /^\s*[-*+]\s+/.test(l)).map((l) => l.replace(/^\s*[-*+]\s+(\[[ xX]\]\s*)?/, '')) : []
     return (
       <section key={x.title} className="flex flex-col gap-inline">
-        <h2 className="flex items-baseline gap-2 text-heading font-medium text-[var(--bureau-ink-strong)]">
+        <h2 className="flex items-baseline gap-2 text-body font-semibold text-[var(--strong-foreground)]">
           {x.title}
           {items.length > 0 && <span className="font-mono text-caption font-normal text-[var(--bureau-ink-muted)] tabular-nums">{done ? items.length : 0}/{items.length}</span>}
         </h2>
@@ -746,11 +746,11 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
     )
   }
   return (
-    <div className="flex flex-col gap-section">
+    <div className="flex flex-col gap-5">
       {intro && <Prose text={intro} />}
       {shown.map(section)}
       {folded.length > 0 && (
-        <div className="flex flex-col gap-section">
+        <div className="flex flex-col gap-5">
           <button type="button" onClick={() => setMore((m) => !m)} className="self-start text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink-strong)]">
             {more ? t('mission.body.less') : t('mission.body.more', { parts: folded.map((x) => x.title).join(', ') })}
           </button>
@@ -766,7 +766,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
  * chaque step… là c'est un vieux texte », what the XP band did well): one segment per step, 6 px high, 2 px apart,
  * 4 px of radius — the ones done filled green, the one it is at blue (amber when it waits on you), the ones to come
  * hollow with a 1 px rule —, and under them the step names in sans, the current one in the strong ink with the
- * time spent on it. 480 px wide at most, as wide as its row allows.
+ * time spent on it. As wide as its row, as on 2026-10-22.
  */
 export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: { ticket: TicketRow; runs?: RunRow[]; now?: number; className?: string }): React.JSX.Element {
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
@@ -778,7 +778,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
   // Short (« 48 min », « 2 h »): it sits under a 80 px segment.
   const elapsed = since && (x.status === 'running' || waiting) ? relativeTime(since, now) : ''
   return (
-    <span className={cn('flex w-[480px] max-w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
+    <span className={cn('flex w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>
       <span className="flex gap-0.5" aria-hidden>
         {TICKET_STEPS.map((s, i) => {
           const done = shipped || (i < at && x.status !== 'upcoming')

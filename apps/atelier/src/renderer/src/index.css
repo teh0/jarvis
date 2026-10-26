@@ -237,8 +237,8 @@
    *
    * Back to the scale of 2026-10-22 (Theo, 2026-10-26: « je voudrais qu'on reparte de la belle UI que j'avais faite
    * à l'époque […] il faut vraiment qu'on ait le même design »): tight, Geist label-13 / copy-13 — the interface at
-   * 13, what one reads at 14, a fact at 12. The titles that set the tone are in Martian Mono (`font-display`, the rule
-   * under `@layer base`): a section at 15, a view at 20, the thing a window is about at 26; never running text.
+   * 13, what one reads at 14, a fact at 12; a section's title at 15 and a view's at 20, Geist at 600. Martian Mono
+   * (`font-display`) only for the big titles and figures that set the tone, `text-display` at 26; never running text.
    */
   --text-caption: 11px;          /* keys, tiny counts */
   --text-caption--line-height: 16px;
@@ -248,12 +248,11 @@
   --text-body--line-height: 20px;
   --text-reading: 14px;          /* what one reads: a ticket, a plan, the note, the conversation */
   --text-reading--line-height: 22px;
-  --text-heading: 15px;          /* a section's title, in Martian Mono */
+  --text-heading: 15px;          /* a section's title, Geist at 600 */
   --text-heading--line-height: 22px;
-  --text-heading--letter-spacing: -0.025em;
-  --text-title: 20px;            /* a view's title, in Martian Mono */
+  --text-title: 20px;            /* a view's title, a ticket's: Geist at 600 */
   --text-title--line-height: 28px;
-  --text-title--letter-spacing: -0.025em;
+  --text-title--letter-spacing: -0.01em;
   --text-display: 26px;          /* the thing a window is about, a big figure: Martian Mono */
   --text-display--line-height: 36px;
   --text-display--letter-spacing: -0.025em;
@@ -284,9 +283,10 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   html, body, #root { height: 100%; }
-  /* The titles that set the tone in Martian Mono (langage.md, « Typographie »): a section, a view, the thing a window
-     is about. Written here because a text token carries no family. */
-  .text-heading, .text-title, .text-display { font-family: var(--font-display); }
+  /* Martian Mono for the few big titles and figures that set the tone (langage.md, « Typographie »): `text-display`
+     only — a section's or a view's title stays in Geist at 600, as on 2026-10-22. Here because a text token carries
+     no family. */
+  .text-display { font-family: var(--font-display); }
   /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {

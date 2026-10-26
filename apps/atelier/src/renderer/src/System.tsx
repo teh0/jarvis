@@ -728,8 +728,8 @@ function TypographySection(): React.JSX.Element {
     { k: 'note', cls: 'text-small', px: '12 / 16' },
     { k: 'ui', cls: 'text-body', px: '13 / 20' },
     { k: 'lecture', cls: 'text-reading', px: '14 / 22' },
-    { k: 'page', cls: 'text-heading font-medium', px: '15 / 20' },
-    { k: 'titre', cls: 'text-title font-medium', px: '20 / 1.25' },
+    { k: 'page', cls: 'text-heading font-semibold', px: '15 / 20' },
+    { k: 'titre', cls: 'text-title font-semibold', px: '20 / 1.25' },
   ] as const
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
