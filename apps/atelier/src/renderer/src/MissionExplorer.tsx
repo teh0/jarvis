@@ -18,14 +18,13 @@ import type { Activity } from '@/components/bureau/missionHeader'
 /** Where the explorer stands: the mission's home, one of its views, or a ticket's page. */
 export type Place = { kind: 'home' } | { kind: 'view'; view: Exclude<Activity, 'tickets'> } | { kind: 'ticket'; id: string; tab: PeekTab }
 
-// The note has its own pane at the window's right (as on 2026-10-22), never a tab as well.
-const VIEWS: Exclude<Activity, 'tickets'>[] = ['feed', 'files', 'releases']
+const VIEWS: Exclude<Activity, 'tickets'>[] = ['feed', 'files', 'releases', 'note']
 /** Each tab's icon, 14 px before its word (Theo, 2026-10-26: « ça manque d'icônes pour illustrer les onglets »). */
 const TAB_ICON: Record<Activity, LucideIcon> = { tickets: Task, feed: ActivityIcon, files: FileText, releases: Rocket, note: Notebook }
 
 /** The mission's sections as quiet text tabs (the explorer's head; the System page draws them still). */
-export function MissionTabs({ current, onPick }: { current: Activity; onPick?: (a: Activity) => void }): React.JSX.Element {
-  return <TextTabs tabs={(['tickets' as const, ...VIEWS]).map((v) => ({ id: v, name: t(`bureau.tab.${v}` as Parameters<typeof t>[0]), icon: TAB_ICON[v] }))} current={current} onPick={onPick} label={t('mission.address')} />
+export function MissionTabs({ current, onPick, notePane = false }: { current: Activity; onPick?: (a: Activity) => void; /** the note has its own pane: never a tab as well */ notePane?: boolean }): React.JSX.Element {
+  return <TextTabs tabs={(['tickets' as const, ...VIEWS.filter((v) => !(notePane && v === 'note'))]).map((v) => ({ id: v, name: t(`bureau.tab.${v}` as Parameters<typeof t>[0]), icon: TAB_ICON[v] }))} current={current} onPick={onPick} label={t('mission.address')} />
 }
 
 /**
@@ -34,6 +33,7 @@ export function MissionTabs({ current, onPick }: { current: Activity; onPick?: (
  * by « Précédent »; under every view, the live pane says what runs right now, so the live work never leaves sight.
  */
 export function MissionExplorer({
+  notePane = false,
   mission: m,
   ctx,
   events,
@@ -45,6 +45,8 @@ export function MissionExplorer({
   canForward,
   view,
 }: {
+  /** the note shows in its own pane beside: its tab leaves the bar */
+  notePane?: boolean
   mission: MissionView
   ctx: Ctx
   events: TrailEvent[]
@@ -130,7 +132,7 @@ export function MissionExplorer({
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
       {/* The mission's sections as quiet text tabs, a 1 px underline on the one shown (langage.md, « Jarvis OS »); a
           ticket open puts its own bar in their place — one row of tabs at a time. */}
-      {place.kind !== 'ticket' && <MissionTabs current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />}
+      {place.kind !== 'ticket' && <MissionTabs notePane={notePane} current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />}
 
       {/* The view on top; under it, always, the live pane at the window's foot: every agent at work and every file
           changed in the session (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents

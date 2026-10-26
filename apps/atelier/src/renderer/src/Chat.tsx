@@ -108,6 +108,17 @@ export default function Chat({
   // The room made: the conversation goes from the whole width to its place, the page's other panels from nothing to
   // theirs, eased, then the panels get their limits back.
   const missionGroup = useGroupRef()
+  // The note takes its own pane at the right only when the window is wide enough for three (as on 2026-10-22, a
+  // full screen); narrower, it is a tab of the explorer again.
+  const body = useRef<HTMLDivElement>(null)
+  const [wide, setWide] = useState(false)
+  useEffect(() => {
+    const el = body.current
+    if (!el) return
+    const observer = new ResizeObserver(() => setWide(el.clientWidth >= 1200))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => {
     if (!born) return
     let frame = 0
@@ -213,7 +224,7 @@ export default function Chat({
           <span className="min-w-0 truncate">{failure}</span>
         </div>
       )}
-      <div className="relative min-h-0 flex-1">
+      <div ref={body} className="relative min-h-0 flex-1">
         {mission && d ? (
           // A mission's window is Messenger's conversation window (Theo, 2026-10-23: « n'hésite pas à partir sur qqch de
           // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
@@ -232,6 +243,7 @@ export default function Chat({
             <ResizablePanel id="work" defaultSize={born ? '0' : '50'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
               <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
                 <MissionExplorer
+                  notePane={wide}
                   mission={mission}
                   events={trail}
                   ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }}
@@ -247,7 +259,7 @@ export default function Chat({
                 />
               </div>
             </ResizablePanel>
-            {!born && (
+            {!born && wide && (
               <>
                 <ResizableHandle />
                 <ResizablePanel id="note" defaultSize="22" minSize="240px" className="min-h-0 overflow-hidden">
