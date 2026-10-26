@@ -176,7 +176,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
           </Chip>
         )}
         {pr && (
-          <button type="button" onClick={() => ctx.openInside(pr.url)} className="rounded-[6px] outline-none hover:[&>span]:border-[var(--bureau-filet-fort)]">
+          <button type="button" onClick={() => ctx.openInside(pr.url)} className="rounded-none outline-none hover:[&>span]:border-[var(--bureau-filet-fort)]">
             <Chip icon={GitPullRequest} mono>
               #{pr.url.split('/').pop()}
             </Chip>

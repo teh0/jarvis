@@ -178,7 +178,7 @@ export default function ChatThread({
                 type="button"
                 onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
                 title={t('chatView.toYourMessage')}
-                className="bureau-arrivee flex h-10 w-full items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] text-left shadow-[0_6px_16px_rgb(0_0_0/0.35)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]"
+                className="bureau-arrivee flex h-10 w-full items-center border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] text-left shadow-[0_6px_16px_rgb(0_0_0/0.35)] transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bureau-entete),white_4%)]"
               >
                 <span className="mx-auto flex w-full max-w-[760px] min-w-0 items-center gap-2.5 px-6">
                   <ArrowUp className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />
@@ -1452,7 +1452,7 @@ function Composer({
       {offer && (
         <div className="anim-apparait flex items-center gap-2 rounded-[var(--bureau-r-carte)] border border-state-attention/50 bg-[var(--state-attention-bg)] px-2 py-1.5 text-small">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
-            <img src={offer.url} alt="" className="h-9 w-14 rounded-[2px] border border-[var(--bureau-filet-fort)] object-cover" />
+            <img src={offer.url} alt="" className="h-9 w-14 rounded-none border border-[var(--bureau-filet-fort)] object-cover" />
           </button>
           <span className="min-w-0 flex-1">
             <b className="font-medium text-[var(--strong-foreground)]">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>

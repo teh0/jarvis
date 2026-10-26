@@ -148,7 +148,7 @@ export function MissionHeader({
 /** One property of the mission's head: a 28 px chip on the well, its icon in grey, its value in the ink. */
 export function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?: string; mono?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
-    <span title={title} className={cn('flex h-7 max-w-[360px] min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 text-small text-[var(--bureau-ink)] tabular-nums', mono && 'font-mono')}>
+    <span title={title} className={cn('flex h-7 max-w-[360px] min-w-0 items-center gap-1.5 rounded-none border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 text-small text-[var(--bureau-ink)] tabular-nums', mono && 'font-mono')}>
       {Icon && <Icon className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />}
       <span className="flex min-w-0 items-center truncate">{children}</span>
     </span>
@@ -171,7 +171,7 @@ export function BranchChip({ branch }: { branch: string }): React.JSX.Element {
         window.atelier.copyToClipboard(branch)
         setCopied(true)
       }}
-      className="rounded-[6px] outline-none transition-colors duration-120 hover:[&>span]:border-[var(--bureau-filet-fort)] focus-visible:[&>span]:border-[var(--bureau-filet-focus)]"
+      className="rounded-none outline-none transition-colors duration-120 hover:[&>span]:border-[var(--bureau-filet-fort)] focus-visible:[&>span]:border-[var(--bureau-filet-focus)]"
     >
       <Chip icon={GitBranch} mono>
         {copied ? t('code.copied') : branch}
@@ -197,7 +197,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
           <i
             key={x.id}
             className={cn(
-              'block h-1.5 w-2.5 rounded-[1px] transition-colors duration-120',
+              'block h-1.5 w-2.5 rounded-none transition-colors duration-120',
               x.status === 'shipped' && 'bg-[var(--state-success)]',
               x.status === 'running' && 'bg-[var(--state-active)]',
               x.status === 'waiting' && 'bg-[var(--state-attention)]',

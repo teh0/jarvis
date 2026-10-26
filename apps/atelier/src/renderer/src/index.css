@@ -104,15 +104,14 @@
   color-scheme: dark;
   /* En sombre, l'ordre se lit en luminosité : le cadre le plus sombre, le
      travail plus clair, les panneaux entre les deux, ce qui flotte au-dessus.
-     Remonté d'un cran le 2026-10-25 (Theo : « c'est très sombre le fond des fenêtres », après « tout est noir »
-     le 21) : une fenêtre est désormais plus claire que la scène, comme dans Linear ou Codex, et ses creux
-     (champs, terminal) restent plus sombres qu'elle. Teinte 260 à peine, jamais le noir pur. */
-  --surface-frame: oklch(0.16 0.004 260);
-  --surface-panel: oklch(0.2 0.004 260);
-  --surface-work: oklch(0.22 0.004 260);
-  --surface-raised: oklch(0.27 0.004 260);
-  /* Le fond de la scène (le bureau, derrière les fenêtres) : un noir grisé, pas un noir pur. */
-  --surface-stage: oklch(0.185 0.004 260);
+     Tout près du noir et sans teinte, comme le 2026-10-22 (Theo, 2026-10-26 : « repartir de la belle UI que
+     j'avais faite à l'époque ») : une fenêtre un cran au-dessus du sol du bureau, ses barres un cran en retrait. */
+  --surface-frame: oklch(0.1 0 0);
+  --surface-panel: oklch(0.125 0 0);
+  --surface-work: oklch(0.145 0 0);
+  --surface-raised: oklch(0.2 0 0);
+  /* Le fond de la scène : un noir grisé, pas un noir pur. */
+  --surface-stage: oklch(0.1 0 0);
 
   --background: var(--surface-work);
   --foreground: #ececef;
@@ -236,30 +235,28 @@
 
   /* ── The type scale ──────────────────────────────────────────────────────
    *
-   * Named by what each size serves, not by its pixels. Steps far enough apart
-   * to be seen (Theo, 2026-10-26: « très peu de jeu sur les tailles de polices,
-   * des graisses, les espacements »): 12 / 13 / 14 / 15 / 16 / 20 / 24. A title
-   * is set at 500 with its letters drawn a touch closer, as Geist does; 600 only
-   * for a 14 that must stand out. The line height belongs to the token: an
-   * interface line wants it tight, a text one reads wants air.
+   * Back to the scale of 2026-10-22 (Theo, 2026-10-26: « je voudrais qu'on reparte de la belle UI que j'avais faite
+   * à l'époque […] il faut vraiment qu'on ait le même design »): tight, Geist label-13 / copy-13 — the interface at
+   * 13, what one reads at 14, a fact at 12. The titles that set the tone are in Martian Mono (`font-display`, the rule
+   * under `@layer base`): a section at 15, a view at 20, the thing a window is about at 26; never running text.
    */
-  --text-caption: 12px;          /* counts, badges, keys, an hour beside a line */
+  --text-caption: 11px;          /* keys, tiny counts */
   --text-caption--line-height: 16px;
-  --text-small: 13px;            /* a secondary line: facts, what an agent does */
-  --text-small--line-height: 18px;
-  --text-body: 14px;             /* the interface: lists, buttons, menus, a pane's title */
-  --text-body--line-height: 22px;
-  --text-reading: 15px;          /* what one reads: a ticket, a plan, the note, the conversation */
-  --text-reading--line-height: 24px;
-  --text-heading: 16px;          /* a section's title */
-  --text-heading--line-height: 24px;
-  --text-heading--letter-spacing: -0.01em;
-  --text-title: 20px;            /* a view's title */
+  --text-small: 12px;            /* metadata: an id, a time, a branch, a progress */
+  --text-small--line-height: 16px;
+  --text-body: 13px;             /* the interface: lists, buttons, menus */
+  --text-body--line-height: 20px;
+  --text-reading: 14px;          /* what one reads: a ticket, a plan, the note, the conversation */
+  --text-reading--line-height: 22px;
+  --text-heading: 15px;          /* a section's title, in Martian Mono */
+  --text-heading--line-height: 22px;
+  --text-heading--letter-spacing: -0.025em;
+  --text-title: 20px;            /* a view's title, in Martian Mono */
   --text-title--line-height: 28px;
-  --text-title--letter-spacing: -0.02em;
-  --text-display: 24px;          /* the thing a window is about: a mission's title */
-  --text-display--line-height: 32px;
-  --text-display--letter-spacing: -0.02em;
+  --text-title--letter-spacing: -0.025em;
+  --text-display: 26px;          /* the thing a window is about, a big figure: Martian Mono */
+  --text-display--line-height: 36px;
+  --text-display--letter-spacing: -0.025em;
 
   /* ── Space, three steps (langage.md, « Ce qui tient tout ») ─────────────────
    * Inside a line, between two lines, between two sections; a title sits
@@ -287,6 +284,9 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   html, body, #root { height: 100%; }
+  /* The titles that set the tone in Martian Mono (langage.md, « Typographie »): a section, a view, the thing a window
+     is about. Written here because a text token carries no family. */
+  .text-heading, .text-title, .text-display { font-family: var(--font-display); }
   /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {
@@ -526,7 +526,7 @@
   .bureau-prose strong { font-weight: 600; color: var(--strong-foreground); }
   .bureau-prose a { color: var(--state-active-text); text-decoration: none; }
   .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-small); font-weight: 450; padding: 1px 4px; border-radius: 2px; background: var(--bureau-bloc); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-small); font-weight: 450; padding: 1px 4px; border-radius: 0; background: var(--bureau-bloc); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .bureau-prose a code:not(pre code) { color: inherit; }
   .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-ink-muted); }
   .bureau-prose blockquote p { margin: 6px 0; }

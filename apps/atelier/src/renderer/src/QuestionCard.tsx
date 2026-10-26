@@ -5,7 +5,7 @@ import type { ChatItem } from '../../shared/chat'
 import { formatReply, readReply, replyInOneLine } from '../../shared/reply'
 import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
-import { AskView, Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import { AskView, Inline, RecommendedPill, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
@@ -101,10 +101,10 @@ function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: numb
   const [detail, setDetail] = useState(false)
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className={cn('font-mono text-caption', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
+      <span className={cn('font-display text-small tracking-tight', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
         {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
       </span>
-      <span className={cn('text-reading font-medium', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
+      <span className={cn('text-[17px] leading-6 font-semibold', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
         <Inline text={question} />
       </span>
       {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className="text-body text-[var(--bureau-ink-muted)]" />}
@@ -200,7 +200,7 @@ function Open({
         <AskView q={q} position={n || 1} total={count} onAnswer={onAnswer} secondary={{ label: t('questionCard.skip'), shortcut: 'Esc', run: onSkip }} onDecide={onDecide} bare />
       ) : (
         <>
-          <div role={multi ? 'group' : 'radiogroup'} className="-mx-2 flex flex-col">
+          <div role={multi ? 'group' : 'radiogroup'} className="flex flex-col gap-2">
             {q.options.map((o, k) => {
               const parsed = splitCost(o.description ?? '')
               const why = o.why?.trim() || parsed.why
@@ -216,20 +216,24 @@ function Open({
                   onClick={() => take(k)}
                 >
                   <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : hi === k} />
-                  {/* Its words, then why and what it costs under them (Theo, 2026-10-26: « en stack plutôt qu'aligné »). */}
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-body leading-[18px] font-medium text-[var(--reading-foreground)]">
+                  {/* Its words, then why and what it costs under them (Theo, 2026-10-26: « en stack plutôt qu'aligné »),
+                      as the question of 2026-10-22 drew them: « recommandé » a green pill, « Coût : » in amber. */}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex flex-wrap items-center gap-2 text-body font-medium text-[var(--strong-foreground)]">
                       <Inline text={names[k]} />
-                      {o.recommended === true && <span className="ml-2 font-mono text-caption font-normal text-[var(--bureau-ink-faint)]">{t('questionDialog.recommended')}</span>}
+                      {o.recommended === true && <RecommendedPill />}
                     </span>
                     {why && (
-                      <span className="text-small text-[var(--bureau-ink-muted)]">
+                      <span className="text-body text-[var(--bureau-ink-muted)]">
                         <Inline text={why} />
                       </span>
                     )}
-                    {cost && <span className="text-small text-[var(--bureau-ink-muted)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
+                    {cost && (
+                      <span className="text-small text-[var(--bureau-ink-muted)]">
+                        <span className="text-[var(--state-attention-text)]">{t('questionDialog.cost')}</span> <Inline text={cost} />
+                      </span>
+                    )}
                   </span>
-                  {hi === k && !multi && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
                 </Row>
               )
             })}
@@ -260,7 +264,10 @@ function Open({
   )
 }
 
-/** A choice as a row: 36 px, no rule, lit on a lifted surface, its digit on a key cap at the right. */
+/**
+ * A choice in its own frame, the frames stacked (the question of 2026-10-22): a 1 px rule, the lit one lifted with the
+ * strong rule; its digit at the right. « Autre… » is a quiet line under them, without a frame.
+ */
 function Row({
   role,
   on,
@@ -278,6 +285,7 @@ function Row({
   onClick: () => void
   children: React.ReactNode
 }): React.JSX.Element {
+  const framed = role !== 'button'
   return (
     <button
       type="button"
@@ -286,26 +294,27 @@ function Row({
       data-on={lit || undefined}
       onMouseEnter={onEnter}
       onClick={onClick}
-      className="bureau-rang flex w-full min-w-0 items-start gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 py-2 text-left"
+      className={cn(
+        'flex w-full min-w-0 items-start gap-3 text-left transition-colors duration-120',
+        framed
+          ? cn('border px-4 py-3', lit ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')
+          : cn('px-4 py-1.5', lit ? 'text-[var(--strong-foreground)]' : ''),
+      )}
     >
       {children}
-      {n !== undefined ? <kbd className="bureau-touche shrink-0">{n}</kbd> : <span className="w-5 shrink-0" aria-hidden />}
+      {n !== undefined ? <span className="shrink-0 pt-0.5 font-mono text-caption text-[var(--bureau-ink-faint)] tabular-nums">{n}</span> : <span className="w-3 shrink-0" aria-hidden />}
     </button>
   )
 }
 
-/** A radio dot, or a box when several answers go: hollow, filled once taken. */
-function Mark({ kind, on }: { kind: 'dot' | 'box'; on: boolean }): React.JSX.Element {
+/** A square to tick, as on 2026-10-22, for one answer or several: hollow, a filled square inside once taken. */
+function Mark({ on }: { kind?: 'dot' | 'box'; on: boolean }): React.JSX.Element {
   return (
     <span
       aria-hidden
-      className={cn(
-        'mt-[5px] grid size-2.5 shrink-0 place-items-center border transition-colors duration-120',
-        kind === 'dot' ? 'rounded-full' : 'rounded-[2px]',
-        on ? 'border-[var(--strong-foreground)] bg-[var(--strong-foreground)] text-[var(--bureau-panneau)]' : 'border-[var(--bureau-ink-faint)]',
-      )}
+      className={cn('mt-[3px] grid size-3.5 shrink-0 place-items-center border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--bureau-ink-faint)]')}
     >
-      {kind === 'box' && on && <Check className="size-2" strokeWidth={3} />}
+      {on && <span className="size-1.5 bg-[var(--strong-foreground)]" />}
     </span>
   )
 }

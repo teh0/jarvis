@@ -1,11 +1,12 @@
 /*
- * The « Jarvis » skin — « Toile grise, un accent » (langage.md, « Jarvis OS », direction chosen on 2026-10-25; decision
- * 028): the same desktop, the same windows, the same bar as the XP skin — only the bureau's tokens take other values,
- * and the few rules at the bottom. Near-black neutral surfaces, a touch of hue 260; the TEXT makes the hierarchy: white
- * for what matters, grey for the rest, mono grey for ids and facts. Small radii (4 px, 6 px), 1 px rules, a shadow only
- * under what floats, one accent (blue), amber for what waits on you alone. Geist and Geist Mono. Set by `data-os='jarvis'` on
- * <html> (components/theme.tsx): the tokens built on other tokens are redefined here whole, since they resolve where
- * they are declared.
+ * The « Jarvis » skin — the look of 2026-10-22 on the desktop (langage.md; Theo, 2026-10-26: « je voudrais qu'on
+ * reparte de la belle UI que j'avais faite à l'époque […] l'appliquer avec cette nouvelle idée de bureau OS »): the
+ * same desktop, the same windows, the same bar as the XP skin — only the bureau's tokens take other values, and the
+ * few rules at the bottom. Neutral greys without hue, close to black: the floor darkest, a window a step above, its
+ * bars and its column a step back; right angles everywhere; a 1 px rule; the main button the ink, the others glass;
+ * colour for a state alone. Geist, Google Sans Code for what comes from the machine, Martian Mono for the titles that
+ * set the tone (index.css). Set by `data-os='jarvis'` on <html> (components/theme.tsx): the tokens built on other
+ * tokens are redefined here whole, since they resolve where they are declared.
  *
  * Gradient tokens stay gradients (`linear-gradient(x, x)` for a flat fill): components paint them as images. A shadow
  * that is « none » is written `0 0 #0000`, because some rules list it with another shadow.
@@ -15,71 +16,63 @@
 
 [data-os='jarvis'] {
   /* ── Fonts ── */
-  --bureau-ui: 'Geist Variable', 'SF Pro Text', system-ui, sans-serif;
-  --bureau-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --bureau-ui: 'Geist', 'Geist Variable', system-ui, sans-serif;
+  --bureau-mono: 'Google Sans Code', 'Geist Mono Variable', ui-monospace, monospace;
   --bureau-schema: dark;
 
-  /* ── Radii (Theo, 2026-10-25: « ça reste encore très cubique tout ça, non ? »): angular means not bubbly, not all
-     90° — 4 px on a control (a button, a field, a tab in the bar, the gauge's well, a badge), 6 px on what is a panel
-     (a window, a menu, a card, the toast, a square on the desktop), never rounder, as Linear or Raycast draw them. The
-     logo's mark and its small squares alone stay at 90° (the rule at the bottom). ── */
-  --bureau-r-fenetre: 6px;
-  --bureau-r-controle: 4px;
-  /* What floats and what lives in it (Theo, 2026-10-26: « rien de soigné… peu d'espace »): a menu, a popover, the ⌘K,
-     a toast at 8 px with 8 px of air inside; an entry of a menu at 6 px so it nests in the panel's corner; a tab of
-     the bar, lifted, at 6 px; a project's square on the desktop at 10 px; the selection round a square at 8 px. */
-  --bureau-r-menu: 8px;
-  --bureau-r-entree: 6px;
-  --bureau-r-item: 4px;
-  --bureau-r-carte: 6px;
-  --bureau-r-popup: 8px;
-  --bureau-r-onglet: 4px 4px 0 0;
-  --bureau-r-icone: 10px;
-  --bureau-r-icone-projet: 4px;
-  --bureau-r-demarrer: 6px;
-  --bureau-r-tache: 6px;
-  --bureau-r-selection: 8px;
+  /* ── Radii: none (2026-10-16, « unifier les angles, des composants angulaires »; back on 2026-10-26) ── */
+  --bureau-r-fenetre: 0px;
+  --bureau-r-controle: 0px;
+  --bureau-r-menu: 0px;
+  --bureau-r-entree: 0px;
+  --bureau-r-item: 0px;
+  --bureau-r-carte: 0px;
+  --bureau-r-popup: 0px;
+  --bureau-r-onglet: 0;
+  --bureau-r-icone: 0px;
+  --bureau-r-icone-projet: 0px;
+  --bureau-r-demarrer: 0px;
+  --bureau-r-tache: 0px;
+  --bureau-r-selection: 0px;
 
-  /* ── The scene and its steps: the ground a grey-black, never pure black; what is read a step darker ── */
-  --bureau-scene: oklch(0.185 0.004 260);
-  --bureau-fenetre: oklch(0.21 0.004 260);
-  --bureau-cadre: oklch(0.17 0.004 260);
-  --bureau-panneau: oklch(0.23 0.004 260);
-  --bureau-panneau-clair: oklch(0.225 0.004 260);
-  --bureau-bubble: oklch(0.29 0.005 260);        /* your message: a clear step above the window, never lost in it */
-  --bureau-creux: oklch(0.17 0.004 260);
-  --bureau-secondaire: oklch(0.275 0.005 260);
-  --bureau-primaire: #2f81f7;
-  --bureau-survol: rgb(255 255 255 / 0.05);
-  --bureau-highlight: rgb(255 255 255 / 0.07);
+  /* ── The floor and its steps: neutral, close to black; a window a step above, its bars and column a step back ── */
+  --bureau-scene: oklch(0.1 0 0);
+  --bureau-fenetre: oklch(0.145 0 0);
+  --bureau-cadre: oklch(0.1 0 0);
+  --bureau-panneau: oklch(0.125 0 0);
+  --bureau-panneau-clair: oklch(0.125 0 0);
+  --bureau-bubble: oklch(0.2 0 0);        /* your message: a clear step above the window, never lost in it */
+  --bureau-creux: oklch(0.12 0 0);
+  --bureau-secondaire: oklch(0.2 0 0);
+  --bureau-primaire: #ececef;
+  --bureau-survol: rgb(255 255 255 / 0.04);
+  --bureau-highlight: rgb(255 255 255 / 0.06);
   --bureau-voile: rgb(0 0 0 / 0.5);
   --bureau-voile-fort: rgb(0 0 0 / 0.66);
-  --bureau-visionneuse: oklch(0.16 0.003 260);
-  --bureau-trait: oklch(0.56 0.005 260);
+  --bureau-visionneuse: oklch(0.1 0 0);
+  --bureau-trait: #63636c;
   --bureau-verre: var(--bureau-fenetre);
   --bureau-flou: none;
   --bureau-fond-uni: var(--bureau-scene);
 
-  /* ── Ink: white for what matters, grey for the rest ── */
-  --bureau-ink: oklch(0.9 0 0);
-  /* Raised on 2026-10-26 (Theo: « peu de contraste ») : the soft ink at 0.72 so a second line reads, the pale at 0.56
-     so a hint is still a hint, the reading ink at 0.9 (Lc ≈ 85, under the 90 where white blooms). */
-  --bureau-ink-muted: oklch(0.72 0.005 260);
-  --bureau-ink-faint: oklch(0.56 0.005 260);
-  --bureau-ink-strong: oklch(0.97 0 0);
-  --bureau-ink-banner: oklch(0.97 0 0);
-  --bureau-ink-xp: oklch(0.9 0 0);
-  --bureau-ink-button: oklch(0.9 0 0);
+  /* ── Ink: the reading ink under white (Lc ≈ 80), white for what matters, grey for the rest ── */
+  --bureau-ink: oklch(0.87 0 0);
+  --bureau-ink-muted: #93939c;
+  --bureau-ink-faint: #63636c;
+  --bureau-ink-strong: #ececef;
+  --bureau-ink-banner: #ececef;
+  --bureau-ink-xp: #ececef;
+  --bureau-ink-button: #ececef;
   --bureau-lien: #6cb0ff;
   --bureau-sur-couleur: #ffffff;
-  --bureau-sur-fond: oklch(0.9 0 0);
+  --bureau-sur-fond: #ececef;
 
   /* ── States: one hue each — blue at work, amber waits on you, green ready, red failed, grey the rest ── */
-  --bureau-disponible: oklch(0.56 0.005 260);
+  --bureau-disponible: #7d7d87;
   --bureau-actif: #4493f8;
   --bureau-attention: #e3a008;
   --bureau-danger: #f85149;
-  --bureau-termine: oklch(0.56 0.005 260);
+  --bureau-termine: #7d7d87;
   --bureau-succes: #3fb950;
   --bureau-succes-texte: #56d364;
   --bureau-coche: #3fb950;
@@ -87,20 +80,20 @@
   --bureau-attention-fonce: #e3a008;
   --bureau-attention-fond: rgb(227 160 8 / 0.12);
   --bureau-danger-texte: #ff7b72;
-  --bureau-diff-ajout-fond: rgb(46 160 67 / 0.16);
+  --bureau-diff-ajout-fond: rgb(63 185 80 / 0.12);
   --bureau-diff-ajout-texte: #56d364;
-  --bureau-diff-retrait-fond: rgb(248 81 73 / 0.16);
+  --bureau-diff-retrait-fond: rgb(248 81 73 / 0.12);
   --bureau-diff-retrait-texte: #ff7b72;
 
-  /* ── Rules: 1 px of light at 9 %, strong at 16 % ── */
-  --bureau-bord: rgb(255 255 255 / 0.09);
+  /* ── Rules: 1 px, opaque greys — the rule, the strong one, the one of a field that has the focus ── */
+  --bureau-bord: oklch(0.22 0 0);
   --bureau-fenetre-bord: var(--bureau-bord);
   --bureau-filet: var(--bureau-bord);
-  --bureau-filet-pale: rgb(255 255 255 / 0.05);
-  --bureau-filet-fort: rgb(255 255 255 / 0.16);
-  --bureau-filet-focus: rgb(255 255 255 / 0.28);  /* a field that has the focus: the rule brightens, no colour (Theo, 2026-10-25: the blue outline looked like a bug) */
+  --bureau-filet-pale: oklch(0.18 0 0);
+  --bureau-filet-fort: oklch(0.28 0 0);
+  --bureau-filet-focus: oklch(0.4 0 0);  /* a field that has the focus: the rule brightens, no colour (Theo, 2026-10-25: the blue outline looked like a bug) */
   --bureau-bord-clair: var(--bureau-bord);
-  --bureau-bord-survol: rgb(255 255 255 / 0.24);
+  --bureau-bord-survol: oklch(0.36 0 0);
   --bureau-bord-xp: var(--bureau-bord);
   --bureau-focus: #4493f8;
   --bureau-liseret: transparent;
@@ -119,15 +112,14 @@
   --bureau-ombre-texte-fond: 0 0 #0000;
   --bureau-ombre-texte-icone: 0 0 #0000;
 
-  /* ── Title bars, bands and toolbars: a header surface one step lighter than the window, a rule under it
-     (Theo, 2026-10-25 : « pas assez de contraste entre le header et le corps de la fenêtre ») ── */
-  --bureau-entete: oklch(0.25 0.004 260);
+  /* ── Title bars, bands and toolbars: a step back from the window they serve, a rule under it ── */
+  --bureau-entete: oklch(0.125 0 0);
   --bureau-bandeau-a: var(--bureau-entete);
   --bureau-bandeau-b: var(--bureau-entete);
   --bureau-titre: linear-gradient(var(--bureau-entete), var(--bureau-entete));
   --bureau-titre-inactif: none;
   --bureau-titre-dialogue: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
-  --bureau-bandeau: linear-gradient(oklch(0.22 0.004 260), oklch(0.22 0.004 260));
+  --bureau-bandeau: linear-gradient(oklch(0.125 0 0), oklch(0.125 0 0));
   --bureau-statut-bord: var(--bureau-bord);
   --bureau-haut: linear-gradient(transparent, transparent);
   --bureau-haut-bord: transparent;
@@ -138,13 +130,13 @@
   --bureau-onglet-bord: transparent;
   --bureau-onglet-souligne: oklch(0.9 0 0);
 
-  /* ── Buttons and controls: flat, a rule; the main one solid blue ── */
-  --bureau-bouton: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
+  /* ── Buttons and controls: glass, a rule; the main one the ink ── */
+  --bureau-bouton: linear-gradient(rgb(255 255 255 / 0.03), rgb(255 255 255 / 0.03));
   /* The main button is the ink, not the blue (Theo, 2026-10-26: « il y a un bouton bleu encore ? »): near white, dark
      words, as Linear and Vercel; the blue stays for focus, links and what runs. */
-  --bureau-bouton-principal: linear-gradient(oklch(0.95 0 0), oklch(0.95 0 0));
-  --bureau-bouton-principal-bord: oklch(0.95 0 0);
-  --bureau-bouton-principal-texte: oklch(0.18 0.004 260);
+  --bureau-bouton-principal: linear-gradient(#ececef, #ececef);
+  --bureau-bouton-principal-bord: #ececef;
+  --bureau-bouton-principal-texte: #18181b;
   --bureau-bouton-danger: linear-gradient(#da3633, #da3633);
   --bureau-bouton-danger-bord: #da3633;
   /* The three lights: our state colours, mixed toward the surface so they read soft, not candy. */
@@ -154,17 +146,17 @@
   --bureau-feu-inactif: rgb(255 255 255 / 0.14);
   --bureau-feu-bord: rgb(0 0 0 / 0.25);
   --bureau-feu-encre: oklch(0.12 0 0 / 0.75);
-  --bureau-case: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
-  --bureau-case-bord: rgb(255 255 255 / 0.24);
+  --bureau-case: linear-gradient(oklch(0.12 0 0), oklch(0.12 0 0));
+  --bureau-case-bord: oklch(0.36 0 0);
   --bureau-point: #4493f8;
 
   /* ── Cards, lists, boards: no rule inside a list, one lifted surface for the chosen row ── */
   --bureau-liste-bord: var(--bureau-bord);
   --bureau-liste-ombre: 0 0 #0000;
-  --bureau-liste-choisie: linear-gradient(rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.08));
-  --bureau-bloc: oklch(0.17 0.004 260);
-  --bureau-puce: oklch(0.56 0.005 260);
-  --bureau-console: oklch(0.16 0.003 260);
+  --bureau-liste-choisie: linear-gradient(oklch(0.2 0 0), oklch(0.2 0 0));
+  --bureau-bloc: oklch(0.18 0 0);
+  --bureau-puce: #63636c;
+  --bureau-console: oklch(0.1 0 0);
   --bureau-console-encre: oklch(0.85 0 0);
   --bureau-console-ombre: inset 0 0 0 1px var(--bureau-bord);
 
@@ -198,29 +190,30 @@
   --bureau-pastille: linear-gradient(#e3a008, #e3a008);
   --bureau-pastille-encre: oklch(0.15 0.02 75);
   --bureau-pastille-ombre: 0 0 #0000;
-  --bureau-lettre-projet: linear-gradient(oklch(0.2 0.004 260), oklch(0.2 0.004 260));
+  --bureau-lettre-projet: linear-gradient(oklch(0.18 0 0), oklch(0.18 0 0));
   --bureau-lettre-projet-encre: oklch(0.9 0 0);
   --bureau-lettre-projet-ombre: 0 0 0 1px var(--bureau-bord);
 
   /* ── Menus, popups, toasts: plain dark panels, a rule, a shadow since they float ── */
   --bureau-apercu: var(--bureau-fenetre);
-  --bureau-carre-bord: rgb(255 255 255 / 0.1);
+  --bureau-carre-bord: oklch(0.24 0 0);
   --bureau-aimant: rgb(68 147 248 / 0.12);
   /* A key cap (`.bureau-touche`): the shortcut at the end of a menu line, the desks' pager — a well a step darker than
      the panel, a 1 px rule, mono grey. */
-  --bureau-touche: var(--bureau-creux);
+  --bureau-touche: oklch(0.12 0 0);
   --bureau-touche-bord: var(--bureau-filet);
 
-  /* ── The desktop: the scene, and the logo's square as a faint grid on it; over it, the aurora
-     (components/bureau/sceneBackground.tsx) — three glows in the scene's hues, a step lighter than the ground, and the
-     squares that breathe, white at 6 % at most ── */
-  --bureau-grille: rgb(255 255 255 / 0.025);
+  /* ── The desktop: the floor, and the cells of 2026-10-22 on it — squares of 6 px with 2 px of gap, barely lit;
+     under them the glows (components/bureau/sceneBackground.tsx), dim greys in the dusk, and over them the squares
+     that breathe, white at 6 % at most ── */
+  --bureau-grille: rgb(255 255 255 / 0.022);
   --bureau-grille-calque:
-    linear-gradient(var(--bureau-grille), var(--bureau-grille)) 0 0 / 32px 1px repeat,
-    linear-gradient(90deg, var(--bureau-grille), var(--bureau-grille)) 0 0 / 1px 32px repeat;
-  --bureau-aurore-a: oklch(0.255 0.045 250);
-  --bureau-aurore-b: oklch(0.245 0.04 285);
-  --bureau-aurore-c: oklch(0.235 0.03 230);
+    linear-gradient(var(--bureau-scene) 2px, transparent 2px) 0 0 / 8px 8px repeat,
+    linear-gradient(90deg, var(--bureau-scene) 2px, transparent 2px) 0 0 / 8px 8px repeat,
+    linear-gradient(var(--bureau-grille), var(--bureau-grille));
+  --bureau-aurore-a: oklch(0.17 0 0);
+  --bureau-aurore-b: oklch(0.155 0 0);
+  --bureau-aurore-c: oklch(0.145 0 0);
   --bureau-case-lueur: #ffffff;
   --bureau-fond-ecran: var(--bureau-grille-calque), var(--bureau-scene);
   --bureau-icone-selection: rgb(255 255 255 / 0.08);
@@ -237,25 +230,25 @@
   --bureau-tache: linear-gradient(transparent, transparent);
   --bureau-tache-bord: transparent;
   --bureau-tache-ombre: 0 0 #0000;
-  --bureau-tache-active: linear-gradient(oklch(0.255 0.004 260), oklch(0.255 0.004 260));
+  --bureau-tache-active: linear-gradient(oklch(0.2 0 0), oklch(0.2 0 0));
   --bureau-tache-active-ombre: 0 0 #0000;
   --bureau-tache-active-bord: var(--bureau-bord);
   --bureau-onglet-filet: rgb(255 255 255 / 0.08);
-  --bureau-tache-encre: oklch(0.72 0.005 260);
-  --bureau-tache-encre-active: oklch(0.97 0 0);
+  --bureau-tache-encre: #93939c;
+  --bureau-tache-encre-active: #ececef;
   --bureau-zone: linear-gradient(transparent, transparent);
   --bureau-zone-ombre: 0 0 #0000;
   --bureau-afficher-bureau: linear-gradient(transparent, transparent);
   --bureau-lecteur-ombre: 0 0 #0000;
   --bureau-lecteur-bouton: linear-gradient(transparent, transparent);
   --bureau-lecteur-ecran: transparent;
-  --bureau-lecteur-ecran-encre: oklch(0.68 0.005 260);
-  --bureau-disque: conic-gradient(oklch(0.24 0.004 260), oklch(0.4 0.004 260) 25%, oklch(0.24 0.004 260) 50%, oklch(0.4 0.004 260) 75%, oklch(0.24 0.004 260));
+  --bureau-lecteur-ecran-encre: #93939c;
+  --bureau-disque: conic-gradient(oklch(0.22 0 0), oklch(0.4 0 0) 25%, oklch(0.22 0 0) 50%, oklch(0.4 0 0) 75%, oklch(0.22 0 0));
   --bureau-disque-bord: rgb(255 255 255 / 0.2);
   --bureau-disque-trou: var(--bureau-fenetre);
   --bureau-lecteur-ecran-ombre: 0 0 #0000;
   --bureau-reflet-haut: 0 0 #0000;
-  --bureau-logo: linear-gradient(oklch(0.9 0 0), oklch(0.9 0 0));
+  --bureau-logo: linear-gradient(#ececef, #ececef);
   --bureau-logo-clair: #ffffff;
 }
 
@@ -275,7 +268,7 @@
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-ink-strong); }
 /* A project's picture fills its square to the rule: the square's radius, less the rule. The logo's own square (the
    bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
-[data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--carre-r, var(--bureau-r-icone)) - 1px); }
+[data-os='jarvis'] .bureau-carre > img { border-radius: max(0px, calc(var(--carre-r, var(--bureau-r-icone)) - 1px)); }
 /* The desktop's icons select on a lifted surface, a solid 8 px corner (XP keeps its dashed frame). */
 [data-os='jarvis'] .bureau-icone { border-style: solid; }
 /* The grid over the aurora (components/bureau/sceneBackground.tsx): the same lines as the still wallpaper, a static
