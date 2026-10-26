@@ -1825,6 +1825,7 @@
     "numbered": "Question {{n}}/{{count}}",
     "folded": "Question {{n}}",
     "other": "Autre…",
+    "yourWords": "Réponds dans tes mots…",
     "skip": "Passer",
     "send": "Répondre"
   },

@@ -488,8 +488,11 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
   ou pris **se lève** : la surface levée (`--bureau-bubble`) et le filet du focus (`--bureau-filet-focus`). Angles droits.
 - **Au clavier** : ↑↓ déplacent, ↩ prend la ligne éclairée (la recommandée d'abord), 1–9 choisissent, Esc passe,
   Espace coche.
-- **Tes propres mots** vont dans la zone de saisie (« Autre… », ou ce que dit le champ de la question, y met le
-  curseur) : une question à champ texte reste une carte de choix comme les autres, jamais une grille de cartes.
+- **Tes propres mots** vont dans la zone de saisie (« Autre… » y met le curseur). **Une question qui attend un texte
+  que toi seul as** (`input: text` : l'idée en tes mots, un nom) a **son champ dans la carte** — trois lignes sur le
+  creux, son indication en gris, ↩ répond, ⇧↩ va à la ligne —, et « Répondre ↩ » à côté de « Passer » ; ses
+  propositions, s'il en a, au-dessus (Theo, 2026-10-26 : « je ne comprends pas ce que je dois faire » devant une
+  ligne grise qui renvoyait le curseur ailleurs). Jamais une grille de cartes.
 - **Une série** tient dans la même carte, une question ouverte à la fois, une répondue repliée en une ligne
   « Question 1 · Jauge seule ✓ » ; la série part entière une fois tout répondu.
 - **Répondue**, la carte perd son rail et se replie en une ligne grise « Question · Jauge seule », qu'un clic

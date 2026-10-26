@@ -149,7 +149,16 @@ function Open({
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
   const other = q.options.length
-  const toComposer = (): void => composerOf(box.current)?.focus()
+  // An answer only you have (`input: text`, Theo, 2026-10-26: « je ne comprends pas ce que je dois faire »): a real field
+  // in the card, its « Répondre » beside « Passer » — never a grey line that sends the cursor elsewhere.
+  const field = q.input?.kind === 'text'
+  const [own, setOwn] = useState('')
+  const area = useRef<HTMLTextAreaElement>(null)
+  const sendOwn = (): void => {
+    if (own.trim()) onAnswer(own.trim())
+  }
+  // « Autre… » goes to where your words are typed: the card's own field when it has one, else the composer.
+  const toComposer = (): void => (q.input?.kind === 'text' ? box.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus() : composerOf(box.current)?.focus())
   const send = (): void => {
     if (picked.length) onAnswer(picked.join(' · '))
   }
@@ -190,7 +199,8 @@ function Open({
   useEffect(() => {
     const el = document.activeElement
     if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
-    box.current?.focus()
+    if (field && q.options.length === 0) area.current?.focus()
+    else box.current?.focus()
   }, [q.question])
 
   return (
@@ -237,12 +247,31 @@ function Open({
                 </Row>
               )
             })}
-            {/* Your own words: the composer under the stream answers; this row only puts the cursor there. */}
-            <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
-              <span className="size-2.5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{q.input?.placeholder?.trim() || t('questionCard.other')}</span>
-              {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
-            </Row>
+            {field ? (
+              // Its field, in the card: ↩ answers, ⇧↩ a new line.
+              <textarea
+                ref={area}
+                value={own}
+                onChange={(e) => setOwn(e.target.value)}
+                onFocus={() => setHi(other)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault()
+                    sendOwn()
+                  }
+                }}
+                rows={3}
+                placeholder={q.input?.placeholder?.trim() || t('questionCard.yourWords')}
+                className={cn('w-full resize-none border bg-[var(--bureau-creux)] px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none placeholder:text-[var(--bureau-ink-faint)]', q.options.length > 0 && 'mt-1', 'border-[var(--bureau-filet)] focus:border-[var(--bureau-filet-focus)]')}
+              />
+            ) : (
+              // Your own words: the composer under the stream answers; this row only puts the cursor there.
+              <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
+                <span className="size-2.5 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
+                {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
+              </Row>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
@@ -253,6 +282,12 @@ function Open({
             </Quiet>
             {multi && (
               <Button variant="outline" size="xs" disabled={picked.length === 0} onClick={send}>
+                {t('questionCard.send')}
+                <Shortcut keys="↵" />
+              </Button>
+            )}
+            {field && !multi && (
+              <Button size="xs" disabled={!own.trim()} onClick={sendOwn}>
                 {t('questionCard.send')}
                 <Shortcut keys="↵" />
               </Button>
