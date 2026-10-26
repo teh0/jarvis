@@ -9,9 +9,9 @@ import type { LucideIcon } from '@/components/design/icons'
  */
 
 /**
- * A pane's head, the page's title (Theo, 2026-10-26: « très peu de jeu sur les tailles »): its icon at 20 px in the
- * soft ink, its name in `text-title` at 500 in the strong ink, what stands at its right (« Réviser la fondation »,
- * « Nouvelle mission »), and under them one grey lead on a reading measure. 32 px at its sides, as the page under it.
+ * A pane's head as on 2026-10-22: a bar of 40 px on its rule — its name at 600 in the strong ink, what stands at its
+ * right (« Réviser la fondation », « Nouvelle mission »). The lead, when given, is the bar's tooltip: the page says
+ * what it holds by what it shows.
  */
 export function PaneHead({
   icon: Icon,
@@ -22,20 +22,17 @@ export function PaneHead({
 }: {
   icon?: LucideIcon
   title: React.ReactNode
-  /** one grey line of what the pane holds */
+  /** one grey line of what the pane holds: said on hover */
   lead?: React.ReactNode
   /** the pane's action, right of the title */
   right?: React.ReactNode
   className?: string
 }): React.JSX.Element {
   return (
-    <header className={cn('flex shrink-0 flex-col gap-2 px-8 pt-7 pb-5', className)}>
-      <span className="flex min-h-8 min-w-0 items-center gap-3">
-        {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
-        <h2 className="min-w-0 flex-1 truncate text-title font-medium text-[var(--bureau-ink-strong)]">{title}</h2>
-        {right && <span className="flex shrink-0 items-center gap-2">{right}</span>}
-      </span>
-      {lead && <p className={cn('max-w-[70ch] text-body text-[var(--bureau-ink-muted)]', Icon && 'pl-8')}>{lead}</p>}
+    <header className={cn('flex h-10 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4', className)} title={typeof lead === 'string' ? lead : undefined}>
+      {Icon && <Icon className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
+      <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-[var(--strong-foreground)]">{title}</h2>
+      {right && <span className="flex shrink-0 items-center gap-2 [&_[data-slot=button]]:h-7 [&_[data-slot=button]]:px-2.5 [&_[data-slot=button]]:text-small">{right}</span>}
     </header>
   )
 }
