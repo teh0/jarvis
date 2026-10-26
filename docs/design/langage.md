@@ -493,12 +493,14 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
   creux, son indication en gris, ↩ répond, ⇧↩ va à la ligne —, et « Répondre ↩ » à côté de « Passer » ; ses
   propositions, s'il en a, au-dessus (Theo, 2026-10-26 : « je ne comprends pas ce que je dois faire » devant une
   ligne grise qui renvoyait le curseur ailleurs). Jamais une grille de cartes.
-- **Une série** tient dans la même carte (Theo, 2026-10-26 : « très compact et pas du tout lisible ») : en tête
-  « Question 3 sur 3 » en Martian Mono ambre et une case par question (répondue verte, ouverte ambre, à venir
-  éteinte) ; une question répondue au-dessus, en clair — sa case cochée, la question en gris, **ta réponse lisible
-  dessous** (un lien dit par son site), « Modifier » au survol, un clic la rouvre — ; la question ouverte ; celles à
-  venir ne se montrent pas d'avance (« on les voit après, comme ça ça n'alourdit pas ») : les cases de la tête
-  disent combien il en reste. Rien en mono tassé. La série part entière une fois tout répondu.
+- **Une série** tient dans la même carte (Theo, 2026-10-26 : « très compact et pas du tout lisible », « ne mets pas
+  en haut la preview de la question précédente ») : en tête « Question 2 sur 3 » en Martian Mono ambre et une case
+  par question (répondue verte, ouverte ambre, à venir éteinte), « ← Précédente » devant pour y revenir ; seule la
+  question ouverte se montre, ni les répondues ni celles à venir. La série part entière une fois tout répondu.
+- **Choisir, puis répondre** (« il a fallu que j'appuie sur la card plutôt que sur le bouton valider ») : un clic
+  coche un choix (la recommandation cochée d'office), « Répondre ↵ » l'envoie, un double-clic aussi ; les flèches
+  déplacent le choix, les chiffres le cochent, ↩ envoie. Le choix coché sur la surface levée et le filet du focus ;
+  sous le pointeur, le filet fort.
 - **Un lien** (`input: link`, une maquette, une doc) : un champ encadré comme celui du texte, en mono, « Ajouter un
   lien » pour un autre ; plus l'ancien écran à champs soulignés. Toute réponse part par **« Répondre ↵ »**, à côté de
   « Passer » — sa touche ↵ prend l'encre du bouton. La carte a 24 px de côté et 16 px entre ses parties.

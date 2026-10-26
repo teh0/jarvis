@@ -9,9 +9,7 @@ import { AskView, Inline, RecommendedPill, optionLabel, skippedAnswer, splitCont
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import { ChevronRight, Plus } from '@/components/design/icons'
-import { CheckBox } from '@/components/design/checkList'
-import { readable } from './LinkField'
+import { ArrowLeft, ChevronRight, Plus } from '@/components/design/icons'
 
 /**
  * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
@@ -57,6 +55,14 @@ export default function QuestionCard({
       {/* A round says where it stands once, at its top: « Question 3 sur 3 » and a cell per question (Theo, 2026-10-26). */}
       {round && (
         <span className="flex items-center gap-3">
+          {/* Back to the one before (Theo, 2026-10-26: « donne la possibilité de revenir en arrière »): its answer is
+              asked again, the round goes out once each has one. */}
+          {open > 0 && (
+            <button type="button" onClick={() => setOpen(open - 1)} className="flex h-6 items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+              <ArrowLeft className="size-3.5" />
+              {t('questionCard.previous')}
+            </button>
+          )}
           <span className="font-display text-small tracking-tight text-[var(--state-attention-text)]">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>
           <span className="flex gap-1" aria-hidden>
             {qs.map((_, k) => (
@@ -78,10 +84,8 @@ export default function QuestionCard({
             // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
             onDecide={() => answer(i, t('creation.question.decided'))}
           />
-        ) : answers[i] ? (
-          <Folded key={i} question={q.question} answer={answers[i]} onClick={() => setOpen(i)} />
-        ) : // The questions to come are not shown ahead (Theo, 2026-10-26: « on les voit après, comme ça ça n'alourdit
-        // pas »): the head's cells say how many remain.
+        ) : // Neither the ones answered nor the ones to come are shown (Theo, 2026-10-26: « ça alourdit pour rien »): the
+        // head's cells say where the round stands, « Précédente » goes back.
         null,
       )}
     </Card>
@@ -165,6 +169,9 @@ function Open({
   // The lit row: the recommended one first, else the first; past the last row, « Autre… ».
   const [hi, setHi] = useState(Math.max(0, recommended))
   const [picked, setPicked] = useState<string[]>(() => names.filter((_, k) => q.options[k].recommended === true))
+  // One answer: a click picks it, « Répondre » sends it (Theo, 2026-10-26: « il a fallu que j'appuie sur la card plutôt
+  // que sur le bouton valider »), the recommended one picked from the start; a double-click sends it at once.
+  const [chosen, setChosen] = useState(recommended)
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
   const other = q.options.length
@@ -187,8 +194,19 @@ function Open({
   }
   const take = (k: number): void => {
     if (k === other) return toComposer()
+    setHi(k)
     if (multi) toggle(names[k])
-    else onAnswer(names[k])
+    else setChosen(k)
+  }
+  const sendChoice = (): void => {
+    if (multi) return send()
+    if (chosen >= 0) onAnswer(names[chosen])
+  }
+  // The arrows move the lit row, and with one answer the pick follows them.
+  const step = (d: number): void => {
+    const next = (hi + d + other + 1) % (other + 1)
+    setHi(next)
+    if (!multi && next < other) setChosen(next)
   }
   // The keys work at once — caught on the window before the composer hears them (its Esc never stops a turn under a
   // question) — unless one is typing: a field with words in it keeps every key, an empty one keeps the digits and Space.
@@ -202,12 +220,11 @@ function Open({
       const digit = Number(e.key)
       let handled = true
       if (e.key === 'Escape') onSkip()
-      else if (e.key === 'ArrowDown') setHi((h) => (h + 1) % (other + 1))
-      else if (e.key === 'ArrowUp') setHi((h) => (h + other) % (other + 1))
+      else if (e.key === 'ArrowDown') step(1)
+      else if (e.key === 'ArrowUp') step(-1)
       else if (e.key === 'Enter' && !e.shiftKey) {
         if (hi === other) toComposer()
-        else if (multi) send()
-        else onAnswer(names[hi])
+        else sendChoice()
       } else if (!inField && e.key === ' ' && multi && hi < other) toggle(names[hi])
       else if (!inField && digit >= 1 && digit <= Math.min(9, other)) take(digit - 1)
       else handled = false
@@ -242,13 +259,14 @@ function Open({
                 <Row
                   key={names[k]}
                   role={multi ? 'checkbox' : 'radio'}
-                  on={multi ? picked.includes(names[k]) : hi === k}
+                  on={multi ? picked.includes(names[k]) : chosen === k}
                   lit={hi === k}
                   n={k + 1}
                   onEnter={() => setHi(k)}
                   onClick={() => take(k)}
+                  onDoubleClick={multi ? undefined : () => onAnswer(names[k])}
                 >
-                  <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : hi === k} />
+                  <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : chosen === k} />
                   {/* Its words, then why and what it costs under them (Theo, 2026-10-26: « en stack plutôt qu'aligné »),
                       as the question of 2026-10-22 drew them: « recommandé » a green pill, « Coût : » in amber. */}
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -330,8 +348,8 @@ function Open({
               {t('questionCard.skip')}
               <Shortcut keys="Esc" />
             </Quiet>
-            {multi && (
-              <Button variant="outline" size="xs" disabled={picked.length === 0} onClick={send}>
+            {!field && !linkField && (
+              <Button size="xs" disabled={multi ? picked.length === 0 : chosen < 0} onClick={sendChoice}>
                 {t('questionCard.send')}
                 <Shortcut keys="↵" />
               </Button>
@@ -360,6 +378,7 @@ function Row({
   n,
   onEnter,
   onClick,
+  onDoubleClick,
   children,
 }: {
   role: 'radio' | 'checkbox' | 'button'
@@ -368,6 +387,7 @@ function Row({
   n?: number
   onEnter: () => void
   onClick: () => void
+  onDoubleClick?: () => void
   children: React.ReactNode
 }): React.JSX.Element {
   const framed = role !== 'button'
@@ -379,10 +399,12 @@ function Row({
       data-on={lit || undefined}
       onMouseEnter={onEnter}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
       className={cn(
         'flex w-full min-w-0 items-start gap-3 text-left transition-colors duration-120',
+        // Picked: the focus rule on the lifted surface; under the pointer or the arrows: the strong rule.
         framed
-          ? cn('border px-4 py-3', lit ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')
+          ? cn('border px-4 py-3', on ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : lit ? 'border-[var(--bureau-filet-fort)]' : 'border-[var(--bureau-filet)]')
           : cn('px-4 py-1.5', lit ? 'text-[var(--strong-foreground)]' : ''),
       )}
     >
@@ -409,20 +431,6 @@ function Quiet({ onClick, children }: { onClick: () => void; children: React.Rea
   return (
     <button type="button" onClick={onClick} className="flex h-6 items-center gap-1.5 px-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
       {children}
-    </button>
-  )
-}
-
-/** A question of the round already answered: the question in grey, your answer under it, readable; a click reopens it. */
-function Folded({ question, answer, onClick }: { question: string; answer: string; onClick: () => void }): React.JSX.Element {
-  return (
-    <button type="button" onClick={onClick} title={t('questionCard.reopen')} className="group/folded -mx-2 flex min-w-0 items-start gap-3 border-b border-[var(--bureau-filet)] px-2 pb-3 text-left">
-      <CheckBox state="done" className="mt-[3px]" />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-small text-[var(--bureau-ink-muted)]">{question}</span>
-        <span className="line-clamp-2 text-body text-[var(--reading-foreground)]">{readable(replyInOneLine(answer))}</span>
-      </span>
-      <span className="shrink-0 pt-0.5 text-small text-[var(--bureau-ink-faint)] opacity-0 transition-opacity duration-120 group-hover/folded:opacity-100">{t('questionCard.change')}</span>
     </button>
   )
 }
