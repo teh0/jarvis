@@ -4,6 +4,7 @@ import { Inline } from './AskView'
 import { cn } from 'cn'
 import { PanelHead } from '@/components/design/panel'
 import { StateIcon, type StateName } from '@/components/design/state'
+import { CheckBox, type CheckState } from '@/components/design/checkList'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
@@ -30,15 +31,15 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 }
 
 /**
- * A step's mark in a list: one small square, as the plan's steps (Theo, 2026-10-17: the 9-cell icon
- * repeated on every row was « trop lourd ») — green passed, red failed, amber blocked, pulsing while
- * it's the one at hand, grey to do.
+ * A step's mark in a list: the box every list of a ticket draws (`CheckBox`, Theo, 2026-10-26: « pas obligé
+ * d'utiliser l'icône de la grille verte 3 × 3, une case cochée ferait l'affaire ») — ticked green passed, a red cross
+ * failed, amber blocked, a blue square that breathes while it's the one at hand, hollow to do.
  */
+const STEP_BOX: Record<DemoStepStatus, CheckState> = { todo: 'todo', ok: 'done', failed: 'failed', blocked: 'blocked' }
 function StepCell({ status, running = false, className }: { status: DemoStepStatus; running?: boolean; className?: string }): React.JSX.Element {
-  // The bureau's jewel, as every state: ✓ passed, × failed, ! blocked, ▶ at hand, hollow to do.
   return (
     <span aria-label={DEMO_STEP_STATE[status].label} className={cn('shrink-0', className)}>
-      <StateIcon state={running && status === 'todo' ? 'active' : DEMO_STEP_STATE[status].state} size={14} />
+      <CheckBox state={running && status === 'todo' ? 'running' : STEP_BOX[status]} />
     </span>
   )
 }

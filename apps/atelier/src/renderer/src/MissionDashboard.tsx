@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
+import { CheckList, CheckRow } from '@/components/design/checkList'
 import { agentEmoji } from '@/components/design/agentEmoji'
 import { CountCap } from '@/components/bureau/pane'
 import type { TrailEvent } from '../../shared/trail'
@@ -17,10 +18,9 @@ import MissionReleases from './MissionReleases'
 import { ChangeCard, Dot, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, Tag, type LucideIcon } from '@/components/design/icons'
+import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from '@/components/bureau/identityRow'
 import { TitleSlot } from '@/components/bureau/window'
-import { BranchChip, Chip, shortFolder } from '@/components/bureau/missionHeader'
 import { TextTabs } from '@/components/bureau/textTabs'
 import { model } from '../../shared/templates'
 
@@ -107,7 +107,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
   ) : null
   const identity = <IdentityRow project={x.project} name={ctx.projectName} crumb={id} />
   return (
-    <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-6 pt-4 pb-5">
+    <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] px-6 pt-4 pb-4">
       {onBack ? null : slot ? (
         createPortal(identity, slot)
       ) : (
@@ -151,38 +151,17 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
           )}
         </div>
       </div>
-      {/* The amber box once a window: inside its mission's, the mission's head already says it waits on you. */}
-      {waiting && onBack ? (
-        <p className="mt-3 flex min-w-0 items-center gap-2 text-body text-[var(--bureau-ink)]">
-          <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
-          {x.wait_text && <span className="min-w-0 truncate" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>}
-        </p>
-      ) : waiting ? (
-        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
+      {/* Alone in its window, what it waits on you for in the amber box; inside its mission's, the mission's head says
+          it already (Theo, 2026-10-26: « tout retirer »): nothing but its title and its steps. */}
+      {waiting && !onBack && (
+        <p className="mt-4 flex min-w-0 items-center gap-2.5 border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
           <span aria-hidden className="size-1.5 shrink-0 bg-[var(--state-attention)]" />
           <span className="shrink-0 font-medium text-state-attention-text">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
           {x.wait_text && <span className="min-w-0 truncate text-[var(--bureau-ink)]" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>}
         </p>
-      ) : (
-        phrase && <p className="mt-3 flex min-w-0 items-center gap-2 text-body text-[var(--bureau-ink)]">{phrase}</p>
       )}
-      <StepBar ticket={x} runs={m.runs} now={now} className="mt-5" />
-      <div className="mt-5 flex min-w-0 flex-wrap items-center gap-2">
-        <Chip icon={Tag}>{model(x.type).name}</Chip>
-        {x.branch && <BranchChip branch={x.branch} />}
-        {x.worktree && (
-          <Chip icon={FolderOpen} title={x.worktree} mono>
-            {shortFolder(x.worktree)}
-          </Chip>
-        )}
-        {pr && (
-          <button type="button" onClick={() => ctx.openInside(pr.url)} className="rounded-none outline-none hover:[&>span]:border-[var(--bureau-filet-fort)]">
-            <Chip icon={GitPullRequest} mono>
-              #{pr.url.split('/').pop()}
-            </Chip>
-          </button>
-        )}
-      </div>
+      {!waiting && !onBack && phrase && <p className="mt-3 flex min-w-0 items-center gap-2 text-body text-[var(--bureau-ink)]">{phrase}</p>}
+      <StepBar ticket={x} runs={m.runs} now={now} className="mt-4" />
     </header>
   )
 }
@@ -241,6 +220,7 @@ export function TicketSheet({
       </button>
       <span aria-hidden className="mx-1 text-[var(--bureau-ink-muted)]">›</span>
       <span className="font-mono text-small font-medium text-[var(--bureau-ink-strong)]">{shortId(ctx.projectName, x.number)}</span>
+      <span className="ml-1 font-mono text-small text-[var(--bureau-ink-muted)]">· {model(x.type).name}</span>
       <button type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className={cn(step, 'ml-1')}>
         <ChevronUpIcon className="size-4" />
       </button>
@@ -253,9 +233,9 @@ export function TicketSheet({
     <div className="flex h-full min-h-0 flex-col bg-[var(--bureau-fenetre)]">
       {onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} lead={lead} />}
       <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
-      {!onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} />}
+      {!onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} lead={<span className="mr-2 self-center border-r border-[var(--bureau-filet)] pr-3 font-mono text-small text-[var(--bureau-ink-muted)]">{model(x.type).name}</span>} />}
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
-        {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} runs={m.runs} now={now} ctx={ctx} />}
+        {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} />}
         {tab === 'plan' &&
           (x.plan?.trim() ? (
             <PlanView text={x.plan} document={<div className="px-6 py-5"><Prose text={x.plan} /></div>} />
@@ -652,42 +632,14 @@ function useGitFiles(cwd: string): LiveFile[] {
  * with its work as it goes — files changed with their lines, commands with their output —, each step
  * that ran with its hand-back, and the ticket's own text.
  */
-function TicketDetail({ ticket: x, runs, now, ctx }: { ticket: TicketRow; runs: RunRow[]; now: number; ctx: Ctx }): React.JSX.Element {
-  const mine = runs.filter((r) => r.ticket === x.id)
-  const active = mine.filter((r) => !r.ended_at)
-  const done = mine.filter((r) => r.ended_at && !r.parent)
+function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
+  // A page to read (Theo, 2026-10-26: « il y a énormément d'information »): its text — the need, « Fini quand » as
+  // boxes, what stays open, the technical part folded —, else the request it came from, else one grey line. Its
+  // steps are the journal's, never repeated here.
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* A page to read, as the mission's note: its facts are in the head's chips. */}
       <div className="flex min-h-0 max-w-[78ch] flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
-        {/* The ticket (Theo, 2026-10-22: « dans l'onglet Ticket, je vois le détail des agents, bizarre »): its text,
-            else the request it came from, else one grey line — never a void (Theo, 2026-10-26) —, then its steps
-            one row each; an agent's work is watched in the journal, not here. */}
         {x.body?.trim() ? <TicketBody body={x.body} done={x.status === 'shipped'} /> : x.request?.trim() ? <Prose text={x.request} /> : <p className="text-small text-[var(--bureau-ink-muted)]">{t('mission.peek.noBody')}</p>}
-        {(active.length > 0 || done.length > 0) && (
-          <section className="flex flex-col gap-inline">
-            <SectionTitle count={active.length + done.length}>{t('mission.stepsDone')}</SectionTitle>
-            <div className="-mx-4 flex flex-col">
-            {active.map((r) => (
-              <div key={r.id} className="flex h-9 min-w-0 items-center gap-2.5 px-4 text-body text-[var(--bureau-ink)]">
-                <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
-                <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
-                <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
-                <span className="min-w-0 flex-1 truncate">{r.description || r.agent}</span>
-                <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(r.started_at)))}</span>
-                {ctx.showAgent && (
-                  <button type="button" onClick={() => ctx.showAgent?.(r.id)} className="shrink-0 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-                    {t('mission.watchLive')}
-                  </button>
-                )}
-              </div>
-            ))}
-            {done.map((r) => (
-              <DoneStep key={r.id} run={r} ctx={ctx} />
-            ))}
-            </div>
-          </section>
-        )}
       </div>
     </div>
   )
@@ -729,16 +681,13 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
           {items.length > 0 && <span className="font-mono text-caption font-normal text-[var(--bureau-ink-muted)] tabular-nums">{done ? items.length : 0}/{items.length}</span>}
         </h2>
         {items.length > 0 ? (
-          <ul className="flex flex-col gap-1.5">
+          <CheckList>
             {items.map((it, k) => (
-              <li key={k} className="flex items-start gap-2.5 text-reading text-[var(--bureau-ink)]">
-                <span className={cn('w-3 shrink-0 font-mono text-small leading-6', done ? 'text-state-success-text' : 'text-[var(--bureau-ink-muted)]')} aria-hidden>{done ? '✓' : '·'}</span>
-                <span className={cn(done && 'text-[var(--bureau-ink-muted)]')}>
-                  <Inline text={it} />
-                </span>
-              </li>
+              <CheckRow key={k} state={done ? 'done' : 'todo'}>
+                <Inline text={it} />
+              </CheckRow>
             ))}
-          </ul>
+          </CheckList>
         ) : (
           <Prose text={x.md} />
         )}

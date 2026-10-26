@@ -519,22 +519,26 @@ elle parle.
   en tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note**, comme le 22 : 20 px de côté, « Brief » en
   étiquette mono grise puis sa prose ; sous un filet, « En route » en étiquette mono avec son compte, puis ses
   lignes — le type et l'heure en mono gris, les mots en `text-reading` —, 12 px entre deux.
-- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une tête comme celle de sa mission.
-  Dans sa propre fenêtre, son identité est dans la barre. Dans celle de sa mission, **une seule rangée d'onglets
-  à la fois** (« on a du mal à comprendre la logique de navigation ») : ouvert, le ticket remplace les onglets de
-  la mission par sa barre de 40 px — « ← Tickets » (Échap y revient), « › », son id en mono à 500, ↑ ↓ vers le
-  ticket voisin, un filet, puis ses onglets. Puis **son titre** en Geist à 600 (`text-display` seul, `text-title` dans la
-  mission), à droite son état en un mot (À faire, En cours, T'attend en ambre, Livré, Abandonné) et ses gestes
-  dans un menu « … » ; ce qu'il attend de toi dans l'encadré ambre — une ligne simple dans la fenêtre de sa
-  mission, dont la tête le dit déjà — ou ce que fait son agent (son emoji, le mot de l'étape à 500, sa phrase) ;
-  ses six étapes en **barre de progression** (`StepBar`, toute la largeur : une case par étape, 6 px de haut, 2 px d'écart,
-  angles droits, faites en vert, la courante en bleu ou en ambre si elle t'attend, à venir creuses ; les noms
-  dessous, la courante à 500 en encre forte avec son temps en mono) ; ses **propriétés en pastilles** — sa sorte,
-  sa branche, son worktree, sa PR. Puis ses onglets texte ; l'onglet Ticket est **une page à lire** (24 px de
-  côté, 78 ch au plus, 20 px entre deux sections) : son texte, sinon la demande d'origine, sinon une ligne grise —
-  jamais un vide —, chaque section titrée en `text-body` à 600, « Fini quand » en lignes ✓ ou · avec son compte en
-  mono ; puis « Ses étapes », une ligne de 36 px par étape (signe, emoji, l'étape à 500, ce qu'a fait l'agent, la
-  durée en mono). La démo garde ses deux boutons et son filet ambre au pied, là où l'on agit.
+- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi), allégée (Theo, 2026-10-26 : « il y a
+  énormément d'information […] on ne voit pas vraiment de clarté dans la liste des éléments ») : dans la fenêtre
+  de sa mission, **une seule barre** — « ← Tickets » (Échap y revient), « › », son id en mono à 500 et sa sorte
+  (`· Feature`), ↑ ↓ vers le ticket voisin, un filet, puis ses onglets Ticket, Plan, Démo, Livraison. Dessous,
+  **sa tête** : son titre en Geist à 600 (`text-title` dans la mission, `text-display` seul) avec à droite son
+  état en un mot et ses gestes dans un menu « … » (dossier, branche, PR), puis ses six étapes en barre de
+  progression (`StepBar`, toute la largeur). Rien d'autre : ni ligne ambre (la tête de la mission dit ce qui
+  t'attend ; seul dans sa fenêtre, l'encadré ambre reste), ni pastilles, ni « Ses étapes » (le journal les a).
+  « En direct » reste replié tant qu'un ticket est ouvert.
+- **Une seule forme de liste** (`checkList.tsx` : `CheckRow`, `CheckBox`) pour tout ce qui se coche dans un
+  ticket — « Fini quand », les tâches du plan et leurs sous-étapes, les scénarios de la démo : **une case carrée**
+  de 14 px (vide à faire, cochée en vert une fois fait, une croix rouge en échec, ambre bloquée, un carré bleu qui
+  respire en cours), les mots en `text-reading`, gris une fois faits, un fait en mono à droite (`6/6`, une durée) ;
+  un clic déplie le détail dessous, sur un fond à peine levé. Plus de grille 3 × 3 ni d'emoji dans ces listes.
+- **L'onglet Ticket** est une page à lire (24 px de côté, 78 ch au plus, 20 px entre deux sections) : le besoin,
+  ce qui reste ouvert, « Fini quand » en cases avec son compte en mono, la partie technique repliée derrière un
+  lien gris. **Le Plan** : une ligne mono de où il en est, le choix Tâches / Texte, puis les tâches en cases. **La
+  démo** : une phrase de où elle en est (sur l'ambre quand elle t'attend), ses scénarios en cases numérotés, celui
+  à la main déplié (« Attendu », « Constaté », la sortie), et au pied « Rejouer la démo » à gauche, « Signaler un
+  problème » et « Valider » à droite.
 
 ## Le projet
 

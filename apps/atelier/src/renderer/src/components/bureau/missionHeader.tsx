@@ -7,7 +7,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket, type LucideIcon } from '@/components/design/icons'
+import { Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket } from '@/components/design/icons'
 import { IdentityRow } from './identityRow'
 import { TitleSlot } from './window'
 
@@ -42,9 +42,6 @@ export function missionState(m: MissionView, asking: boolean): { word: string; a
 export function missionId(projectName: string, number: number | null | undefined): string {
   return number ? `${prefixOf(projectName)}-M${number}` : t('mission.id')
 }
-
-/** A folder, short: its last two parts. */
-export const shortFolder = (folder: string): string => (folder ? `…/${folder.split('/').filter(Boolean).slice(-2).join('/')}` : '')
 
 /**
  * The top of a mission's window as on 2026-10-22 (Theo, 2026-10-26: « il faut vraiment qu'on ait le même design […]
@@ -124,41 +121,6 @@ function BranchFact({ branch, folder }: { branch: string; folder: string }): Rea
       <GitBranch className="size-3.5 shrink-0" />
       <span className="truncate">{copied ? t('code.copied') : branch}</span>
       {tree && tree !== branch && <span className="truncate text-[var(--bureau-ink-faint)]">· {tree}</span>}
-    </button>
-  )
-}
-
-/** One property of the mission's head: a 28 px chip on the well, its icon in grey, its value in the ink. */
-export function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?: string; mono?: boolean; children: React.ReactNode }): React.JSX.Element {
-  return (
-    <span title={title} className={cn('flex h-7 max-w-[360px] min-w-0 items-center gap-1.5 rounded-none border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 text-small text-[var(--bureau-ink)] tabular-nums', mono && 'font-mono')}>
-      {Icon && <Icon className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />}
-      <span className="flex min-w-0 items-center truncate">{children}</span>
-    </span>
-  )
-}
-
-/** The branch's chip copies it on a click; « Copié » for a second and a half. */
-export function BranchChip({ branch }: { branch: string }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
-  return (
-    <button
-      type="button"
-      title={t('mission.menu.copyBranch')}
-      onClick={() => {
-        window.atelier.copyToClipboard(branch)
-        setCopied(true)
-      }}
-      className="rounded-none outline-none transition-colors duration-120 hover:[&>span]:border-[var(--bureau-filet-fort)] focus-visible:[&>span]:border-[var(--bureau-filet-focus)]"
-    >
-      <Chip icon={GitBranch} mono>
-        {copied ? t('code.copied') : branch}
-      </Chip>
     </button>
   )
 }

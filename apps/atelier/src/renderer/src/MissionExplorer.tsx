@@ -76,10 +76,11 @@ export function MissionExplorer({
   }, [hover, canBack, canForward, back, forward])
   // The live pane opens by itself while an agent works and folds to its line when all is quiet; a click overrides it
   // until the work starts or stops again.
+  // A ticket open keeps it folded (Theo, 2026-10-26: « il y a énormément d'information »): the ticket is what is read.
   const working = m.runs.some((r) => !r.ended_at && !r.parent)
   const [override, setOverride] = useState<boolean | null>(null)
-  useEffect(() => setOverride(null), [working])
-  const liveOpen = override ?? working
+  useEffect(() => setOverride(null), [working, place.kind])
+  const liveOpen = override ?? (working && place.kind !== 'ticket')
   const setLive = (o: boolean): void => setOverride(o)
   const [liveSize] = useState(() => {
     try {

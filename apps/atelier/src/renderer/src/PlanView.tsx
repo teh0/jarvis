@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { Segments } from '@/components/design/settings'
 import { Dot } from './ChatThread'
+import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -101,7 +102,7 @@ export default function PlanView({
         <div className="px-4 py-2">{document}</div>
       ) : (
         <>
-          <ol className="flex flex-col">
+          <CheckList className="mx-1">
             {plan.tasks.map((x, i) => (
               <TaskRow
                 key={x.n}
@@ -112,7 +113,7 @@ export default function PlanView({
                 toggle={() => setOpen((o) => ({ ...o, [x.n]: !(o[x.n] ?? i === current) }))}
               />
             ))}
-          </ol>
+          </CheckList>
           {writing && <Writing />}
 
           {plan.brief && (
@@ -134,8 +135,9 @@ export default function PlanView({
 }
 
 /**
- * A task of the list: its number in mono, its glyph — a check once done, a dot while at work, nothing before —, its
- * title; its count at the right. Opened, under it: what you'll see, its boxes, what only the builder needs.
+ * A task of the list, as every list of a ticket (`CheckRow`, Theo, 2026-10-26: « une case cochée ferait l'affaire »):
+ * its box — ticked once done, a blue square at work, hollow before —, its title, its steps' count in mono at the right.
+ * Opened, under it: what you'll see, its steps as smaller boxes, what only the builder needs.
  */
 function TaskRow({
   x,
@@ -153,38 +155,32 @@ function TaskRow({
   const done = x.state === 'done'
   const blocked = x.blockedBy && !/^(none|aucune?|rien)\.?$/i.test(x.blockedBy.trim())
   return (
-    <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', glow && 'anim-tache-faite')}>
-      <Collapsible open={open} onOpenChange={toggle}>
-        <CollapsibleTrigger className="bureau-rang flex w-full items-center gap-2.5 px-4 py-1.5 text-left" data-on={current ? '' : undefined}>
-          <span className="w-5 shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{x.n}.</span>
-          <span className="grid w-3 shrink-0 place-items-center font-mono text-small" aria-hidden>
-            {done ? <span className="text-state-success-text">✓</span> : current ? <Dot state="active" /> : null}
-          </span>
-          <span className={cn('min-w-0 flex-1 text-body', done ? 'text-[var(--bureau-ink-muted)]' : current ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
-            {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
-          </span>
-          <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">
-            {x.done}/{x.total}
-          </span>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="flex max-w-[70ch] flex-col gap-2 pr-4 pb-3 pl-[56px] text-body">
-            {x.shows && <Md text={x.shows} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0" />}
-            {blocked && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-            {x.files && <p className="font-mono text-small text-[var(--bureau-ink-faint)]">{x.files.replace(/`/g, '')}</p>}
-            {x.notes && <Md text={x.notes} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0.5" />}
-            {x.steps.length > 0 && (
-              <ul className="flex flex-col gap-1">
-                {x.steps.map((step, k) => (
-                  <StepLine key={k} step={step} />
-                ))}
-              </ul>
-            )}
-            {x.builder && <Builder text={x.builder} />}
-          </div>
-        </CollapsibleContent>
-      </Collapsible>
-    </li>
+    <CheckRow
+      id={`plan-task-${x.n}`}
+      className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', glow && 'anim-tache-faite')}
+      state={done ? 'done' : current ? 'running' : 'todo'}
+      fact={`${x.done}/${x.total}`}
+      open={open}
+      onToggle={toggle}
+      detail={
+        <>
+          {x.shows && <Md text={x.shows} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0" />}
+          {blocked && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+          {x.files && <p className="font-mono text-small text-[var(--bureau-ink-faint)]">{x.files.replace(/`/g, '')}</p>}
+          {x.notes && <Md text={x.notes} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0.5" />}
+          {x.steps.length > 0 && (
+            <ul className="flex flex-col gap-1.5">
+              {x.steps.map((step, k) => (
+                <StepLine key={k} step={step} />
+              ))}
+            </ul>
+          )}
+          {x.builder && <Builder text={x.builder} />}
+        </>
+      }
+    >
+      {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
+    </CheckRow>
   )
 }
 
@@ -214,15 +210,13 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   )
 }
 
-/** A step, read-only: its glyph — a check once ticked, a dot before —, its text; a code block stays code. */
+/** A step, read-only: a smaller box — ticked once done —, its text; a code block stays code. */
 function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
   return (
-    <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5">
-      <span role="img" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')} className={cn('mt-[3px] font-mono text-small leading-none', step.checked ? 'text-state-success-text' : 'text-[var(--bureau-ink-faint)]', step.checked && 'anim-coche')} key={step.checked ? 'on' : 'off'}>
-        {step.checked ? '✓' : '·'}
-      </span>
-      <Md text={text} className={cn('plat text-body text-[var(--reading-foreground)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-ink-muted)] line-through decoration-[var(--bureau-ink-faint)]')} />
+    <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')}>
+      <CheckBox state={step.checked ? 'done' : 'todo'} size={12} className={cn('mt-[3px]', step.checked && 'anim-coche')} />
+      <Md text={text} className={cn('plat text-body text-[var(--reading-foreground)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-ink-muted)]')} />
     </li>
   )
 }
