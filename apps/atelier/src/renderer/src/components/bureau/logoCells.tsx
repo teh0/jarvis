@@ -43,7 +43,7 @@ export function LogoCells({ busy = false }: { busy?: boolean }): React.JSX.Eleme
             return (
               <i
                 key={`${r}${c}${k}`}
-                className="logo-cell absolute block bg-white"
+                className="logo-cell absolute block rounded-[1.3px] bg-white shadow-[0_0_1px_0.5px_rgb(255_255_255/0.45)]"
                 style={{ left: left + x + (STEP - DRAWN) / 2, top: top + y + (STEP - DRAWN) / 2, width: DRAWN, height: DRAWN, animationDuration: `${period}s`, animationDelay: `${(far * 0.9).toFixed(2)}s` }}
               />
             )

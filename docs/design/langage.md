@@ -231,7 +231,8 @@ sur le sol** :
 
 - **le terrain vivant partout** (`Shade.tsx`, à plat, comme l'accueil du 22 octobre ; Theo, 2026-10-26 : « que Jarvis
   blanc soit parmi un amas de cellules partout sur le bureau, toutes les cellules doivent vivre ») : une cellule
-  tous les 7 px (5,5 px dessinés), un terrain qui dérive lentement dans la pénombre, qui s'écarte sous la souris et
+  tous les 7 px (5,5 px dessinés, **carrée mais douce** : coins arrondis à 1,6 px et un bord flouté d'un demi-pixel,
+  « pas avec autant de sharpness, une délimitation plus organique »), un terrain qui dérive lentement dans la pénombre, qui s'écarte sous la souris et
   bat quand un agent travaille ; jamais ambre, le bureau reste en noir et blanc ;
 - **le logo de Jarvis dedans** (`logoCells.tsx` ; « juste le logo en blanc centré, composé de cellules qui pulsent
   très légèrement et qui mettent en valeur pleinement le logo pendant le pulse ») : au centre, à plat, ses cinq

@@ -16,6 +16,8 @@ import { LOGO } from '@/components/bureau/window'
 export const JARVIS_FIGURE = 'jarvis'
 
 const CELL = 7
+/** The blur round a soft cell, in px: what the sprite spills past the square. */
+const SOFT = 1
 const GAP = 1.5
 
 /**
@@ -652,6 +654,10 @@ export default function Shade({
       g.clearRect(0, 0, w, h)
       const ink = getComputedStyle(canvas).color
       g.fillStyle = ink
+      // A cell square but soft-edged (Theo, 2026-10-26: « carrées, mais pas avec autant de sharpness […] une délimitation
+      // plus organique »): a square with rounded corners and a slight blur at its rim, drawn once per ink and stamped.
+      const sprite = softCell(ink, ratio)
+      const cell = (x: number, y: number): void => g.drawImage(sprite, x + GAP / 2 - SOFT, y + GAP / 2 - SOFT, CELL - GAP + 2 * SOFT, CELL - GAP + 2 * SOFT)
       // On a Retina screen the same cells, drawn finer, read paler (Theo, from an external screen to
       // his Mac's): half as much light again there.
       const dense = ratio >= 2 ? 1.5 : 1
@@ -687,7 +693,7 @@ export default function Shade({
             const v = field(x, y) * top * (trail.length ? parted(x, y, now) : 1) * (1 - 0.92 * (halo[Math.floor(y / CELL) * haloCols + Math.floor(x / CELL)] ?? 0))
             if (v < 0.006) continue
             g.globalAlpha = v
-            g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+            cell(x, y)
           }
       else if (motif === 'leds') {
         // Matter (Theo: « plus de matière »): every cell of the body shows, hollow, faint at its rim; its
@@ -759,7 +765,7 @@ export default function Shade({
               const v = (1 - off / band) * (1 - age) * 0.35 * strength * dense
               if (v < 0.02) continue
               g.globalAlpha = Math.min(0.85, v)
-              g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+              cell(x, y)
             }
         }
       // The figure's cells, as bright as the terrain's (Theo: brighter, they looked pasted on, « une
@@ -769,7 +775,7 @@ export default function Shade({
       // A cell of the body, in the motif of the terrain: a square, or two thin bars as tall as the
       // light there (the « bars » motif of the System page, tried on the body: Theo, 2026-10-16).
       const bodyCell = (x: number, y: number, light: number): void => {
-        if (motif !== 'bars') return g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+        if (motif !== 'bars') return cell(x, y)
         const tall = Math.max(2, (CELL - 1) * Math.min(1, 0.35 + 0.65 * light))
         g.fillRect(x + 2, y + (CELL - tall) / 2, 1.6, tall)
         g.fillRect(x + 6.5, y + (CELL - tall) / 2, 1.6, tall)
@@ -818,7 +824,7 @@ export default function Shade({
         const y = settled ? m.ty : m.y
         const life = still ? 1 : 0.8 + 0.2 * Math.sin(clock * 1.6 + m.seed)
         g.globalAlpha = Math.min(1, top * 1.15 * m.a * life)
-        g.fillRect(x + GAP / 2, y + GAP / 2, CELL - GAP, CELL - GAP)
+        cell(x, y)
       }
       g.globalAlpha = 1
       frame = requestAnimationFrame(draw)
@@ -865,3 +871,25 @@ export default function Shade({
 export type Ripple = { id: string; tone: 'active' | 'success' | 'attention' | 'neutral' }
 const RING_LIFE = 1900
 
+/** One soft cell, drawn once per ink and pixel ratio: a rounded square, its rim blurred a little. */
+const softCells = new Map<string, HTMLCanvasElement>()
+function softCell(ink: string, ratio: number): HTMLCanvasElement {
+  const key = `${ink}:${ratio}`
+  const known = softCells.get(key)
+  if (known) return known
+  const side = CELL - GAP + 2 * SOFT
+  const c = document.createElement('canvas')
+  c.width = Math.ceil(side * ratio)
+  c.height = Math.ceil(side * ratio)
+  const o = c.getContext('2d')
+  if (o) {
+    o.scale(ratio, ratio)
+    o.filter = 'blur(0.45px)'
+    o.fillStyle = ink
+    o.beginPath()
+    o.roundRect(SOFT, SOFT, CELL - GAP, CELL - GAP, 1.6)
+    o.fill()
+  }
+  softCells.set(key, c)
+  return c
+}
