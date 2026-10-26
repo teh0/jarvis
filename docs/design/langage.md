@@ -103,20 +103,22 @@ d'écran. Le type d'un ticket n'a pas de couleur : un bug n'est pas une erreur d
 
 ## Surfaces
 
-**La règle : quatre niveaux, un rôle chacun**, les mêmes que le 22 octobre, posés sur le bureau. En sombre,
-tout près du noir, la profondeur se lit en luminosité : ce qui est devant est plus clair. Des pas réguliers
+**La règle : quatre niveaux, un rôle chacun**, ceux du 22 octobre posés sur le bureau. Le sol presque noir ; le
+corps d'une fenêtre nettement plus clair, pour qu'on y lise bien, et ses barres un cran plus sombres que lui pour
+qu'elles s'en détachent (Theo, 2026-10-26 : « on distingue très mal le header des sections […] il faudrait que le
+fond soit plus clair, même pour la lisibilité des textes »). Des pas réguliers
 (≈ 0,02 à 0,03 de luminosité) : assez pour distinguer les zones, trop peu pour faire patchwork.
 
 | Niveau | Jetons | Valeur | Sur le bureau |
 |---|---|---|---|
 | 0 le sol | `--surface-frame`, `--surface-stage`, `--bureau-scene` | `oklch(0.1 0 0)` | le sol du bureau, sous le terrain vivant ; le terminal d'une commande (`--bureau-console`) |
-| 1 le travail | `--surface-work`, `--bureau-fenetre` | `oklch(0.145 0 0)` | une fenêtre : ce qu'on y lit ; la barre du bas ; un menu, un toast, un dialogue |
-| 2 le cadre de la fenêtre | `--surface-panel`, `--bureau-panneau`, `--bureau-entete` | `oklch(0.125 0 0)` | la colonne d'une fenêtre, sa barre de titre, sa bande d'en-tête, sa ligne de faits, une barre d'onglets |
-| 3 ce qui se lève | `--surface-raised`, `--bureau-bubble`, `--bureau-liste-choisie` | `oklch(0.2 0 0)` | tes mots dans la conversation, la ligne choisie, l'onglet de la barre devant, ce qui flotte au-dessus d'une fenêtre |
+| 1 le travail | `--surface-work`, `--bureau-fenetre` | `oklch(0.19 0 0)` | une fenêtre : ce qu'on y lit ; la barre du bas ; un menu, un toast, un dialogue |
+| 2 le cadre de la fenêtre | `--bureau-entete` (0,14), `--surface-panel`, `--bureau-panneau` (0,17) | `oklch(0.14 / 0.17 0 0)` | sa barre de titre, sa bande d'en-tête, sa ligne de faits, une barre d'onglets |
+| 3 ce qui se lève | `--surface-raised`, `--bureau-bubble`, `--bureau-liste-choisie` | `oklch(0.235 / 0.245 0 0)` | tes mots dans la conversation, la ligne choisie, l'onglet de la barre devant, ce qui flotte au-dessus d'une fenêtre |
 
-- **Les creux** (`--bureau-creux`, `oklch(0.12 0 0)`) : un champ, une recherche, une touche (`--bureau-touche`),
-  un bloc de code (`--bureau-bloc`, 0,18 pour se lire) — un cran sous la fenêtre.
-- **Les filets** : 1 px en `--bureau-bord` (`oklch(0.22 0 0)`), choisi pour se voir contre les deux fonds qu'il
+- **Les creux** (`--bureau-creux`, `oklch(0.16 0 0)`) : un champ, une recherche, une touche (`--bureau-touche`),
+  un bloc de code (`--bureau-bloc`, 0,23 pour se lire) — un cran sous la fenêtre.
+- **Les filets** : 1 px en `--bureau-bord` (`oklch(0.26 0 0)`), choisi pour se voir contre les deux fonds qu'il
   sépare ; `--bureau-filet-fort` (0,28) sous des onglets, autour d'une jauge, autour de tes mots ;
   `--bureau-filet-pale` (0,18) pour un filet discret ; `--bureau-filet-focus` (0,4) pour un champ qui a le focus
   — le filet s'éclaircit, aucune couleur (Theo, 2026-10-25 : le contour bleu avait l'air d'un bug).
