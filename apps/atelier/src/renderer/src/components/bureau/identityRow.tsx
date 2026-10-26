@@ -1,4 +1,7 @@
+import { useContext } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from 'cn'
+import { TitleSlot } from './window'
 import { ProjectSquare } from './projectSquare'
 
 /**
@@ -49,12 +52,16 @@ export function IdentityRow({
 /**
  * A window's header band on the header surface: the identity row, then under it what the window says of its thing
  * — a mission's goal and its facts, a ticket's step, a project's facts. A `@container`: the second row wraps onto
- * a third line only under 900 px (`@min-[900px]:flex-nowrap` on it).
+ * a third line only under 900 px (`@min-[900px]:flex-nowrap` on it). In a desktop window the identity row goes up into
+ * the window's title bar (Theo, 2026-10-26: « on stack un peu trop »), and the band keeps the rest, what stands at the
+ * right beside it; nothing left, no band. `inTitleBar={false}` keeps it here (a ticket inside its mission's window).
  */
 export function IdentityBand({
   inline,
   children,
   className,
+  inTitleBar = true,
+  right,
   ...row
 }: Omit<Parameters<typeof IdentityRow>[0], 'children' | 'className'> & {
   /** what follows the identifier on the identity row itself */
@@ -62,10 +69,27 @@ export function IdentityBand({
   /** the rows under it */
   children?: React.ReactNode
   className?: string
-}): React.JSX.Element {
+  inTitleBar?: boolean
+}): React.JSX.Element | null {
+  const slot = useContext(TitleSlot)
+  if (inTitleBar && slot) {
+    const up = createPortal(<IdentityRow {...row}>{inline}</IdentityRow>, slot)
+    if (!children && !right) return up
+    return (
+      <>
+        {up}
+        <header className={cn('@container flex shrink-0 items-center gap-4 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 py-3', className)}>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">{children}</div>
+          {right && <div className="flex shrink-0 items-center gap-2">{right}</div>}
+        </header>
+      </>
+    )
+  }
   return (
     <header className={cn('@container flex shrink-0 flex-col gap-1.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 py-3', className)}>
-      <IdentityRow {...row}>{inline}</IdentityRow>
+      <IdentityRow {...row} right={right}>
+        {inline}
+      </IdentityRow>
       {children}
     </header>
   )

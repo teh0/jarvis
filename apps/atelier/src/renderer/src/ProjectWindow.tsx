@@ -218,7 +218,7 @@ export function ProjectFrame({
         square={square}
         right={
           <>
-            {waiting && <span className="shrink-0 font-mono text-small text-state-attention-text">{t('mission.state.waiting')}</span>}
+            {waiting && <span className="shrink-0 text-small font-medium text-state-attention-text">{t('mission.state.waiting')}</span>}
             {menu}
           </>
         }

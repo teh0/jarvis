@@ -172,8 +172,11 @@ le titre d'une mission). Les trois derniers à 500, l'interlettrage un peu serr�
 Le fenêtrage est une fondation écrite et testée (`windows.ts`, 21 tests ; Theo, 2026-10-25 : « la gestion des
 fenêtres dans un OS, c'est la base ») ; la fenêtre se dessine depuis ses règles (`window.tsx`, sur react-rnd).
 
-**Le chrome.** Une barre de titre de 32 px sur la surface d'en-tête, le titre en `text-body` : gris, blanc sur la
-fenêtre qui a le focus. À droite, **trois glyphes fins** (−, +, ×) dans des boutons de 24 px en encre douce, plus
+**Le chrome.** Une barre de titre de 44 px sur la surface d'en-tête (Theo, 2026-10-26 : « les headers des fenêtres
+sont tous rikiki »), le titre en `text-reading` 500 : gris, blanc sur la fenêtre qui a le focus. **La barre porte
+l'identité** de ce que la fenêtre montre (`TitleSlot` : le carré du projet, son nom, « › » et l'identifiant —
+`larder › LAR-M3`) à la place du titre texte ; la bande d'en-tête dessous ne la répète pas (« on stack un peu
+trop »). À droite, **trois glyphes fins** (−, +, ×) dans des boutons de 32 px en encre douce, plus
 clairs sous le pointeur, le × sur un fond rouge léger, pâles sur une fenêtre inactive ; chacun dit son geste et sa
 touche en info-bulle. Pas de feux colorés : ils doublaient ceux du Mac juste au-dessus. Un filet de 1 px autour ;
 **l'ombre à celle qui a le focus seule**. Double-clic sur la barre : agrandir ou restaurer ; clic droit : le menu
@@ -298,14 +301,13 @@ marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de 
 Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre. Elle se lit dans l'ordre où l'on
 demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bouge, de quoi elle parle.
 
-- **Sa tête** (`missionHeader.tsx`, la bande d'identité de `identityRow.tsx` que toute fenêtre partage ; Theo,
-  2026-10-26 : « pas de logo du projet ») sur la surface d'en-tête, 24 px de côté. L'identité — le carré du
-  projet à 20 px, son nom en gris, « › », l'identifiant de la mission en mono (`APP-M1`) — ; à droite **son état
-  en un mot** du
+- **Sa tête** (`missionHeader.tsx`) sur la surface d'en-tête, 24 px de côté. L'identité — le carré du projet à
+  20 px, son nom en gris, « › », l'identifiant de la mission en mono (`APP-M1`) — est dans la barre de la fenêtre ;
+  la tête commence par **son titre**, avec à sa droite **son état en un mot** du
   vocabulaire fermé — « T'attend » en ambre seulement quand quelque chose t'attend, sinon « Au travail »,
   « En pause », « Terminée », « En discussion » en gris —, « Tout arrêter » en bouton discret tant que quelque chose
-  tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Puis **son
-  titre**, la plus grande chose de la fenêtre (`text-display` 500, encre forte), son but dessous en gris ; quand
+  tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Le titre
+  est la plus grande chose de la fenêtre (`text-display` 500, encre forte), son but dessous en gris ; quand
   quelque chose t'attend, **une ligne ambre** : le point, ce qu'elle attend à 500 (« À tester »), l'id et le titre du
   ticket, dans **un encadré ambre** (filet ambre, fond ambre à 10 %, 8 px de rayon) ; puis ses **propriétés en
   pastilles** (Theo : « un seul gros bloc monochrome sans contraste ») — chacune 28 px sur le creux, un filet, 6 px

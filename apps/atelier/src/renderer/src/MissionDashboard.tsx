@@ -115,6 +115,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
   const id = shortId(ctx.projectName, x.number) || t('bureau.ticket')
   return (
     <IdentityBand
+      inTitleBar={!onBack}
       project={x.project}
       name={onBack ? t('mission.backToBoard') : ctx.projectName}
       square={

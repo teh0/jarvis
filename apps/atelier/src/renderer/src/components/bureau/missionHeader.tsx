@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { prefixOf, relativeTime, shortId } from '../../../../shared/format'
@@ -7,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Bot, Clock, Code, Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket, type LucideIcon } from '@/components/design/icons'
-import { IdentityBand } from './identityRow'
+import { IdentityRow } from './identityRow'
+import { TitleSlot } from './window'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
 export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
@@ -80,29 +82,29 @@ export function MissionHeader({
   const title = m.title || t('mission.untitled')
   const goal = (m.goal || '').split('\n')[0].trim()
   const waiting = m.tickets.filter((x) => x.status === 'waiting')
+  // Its identity in the window's own title bar when there is one (a desktop window): one band less (Theo, 2026-10-26:
+  // « on stack un peu trop »); alone (the System page), at the head of the band.
+  const slot = useContext(TitleSlot)
+  const identity = <IdentityRow project={m.project} name={projectName} crumb={missionId(projectName, m.number)} />
   return (
-    <IdentityBand
-      project={m.project}
-      name={projectName}
-      crumb={missionId(projectName, m.number)}
-      className="gap-0 px-6 pt-4 pb-6"
-      right={
-        <>
+    <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-6 pt-5 pb-6">
+      {slot ? createPortal(identity, slot) : <div className="mb-4">{identity}</div>}
+      <div className="flex min-w-0 items-start gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="truncate text-display font-medium text-[var(--bureau-ink-strong)]" title={title}>
+            {title}
+          </h1>
+          {goal && goal !== title && (
+            <p className="truncate text-body text-[var(--bureau-ink-muted)]" title={goal}>
+              {goal}
+            </p>
+          )}
+        </div>
+        <div className="flex h-8 shrink-0 items-center gap-2">
           <span className={cn('shrink-0 text-small font-medium', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word}</span>
           {onStopAll && running && <StopAll onStop={onStopAll} />}
           <MissionMenu mission={m} onShowReleases={onShowReleases} />
-        </>
-      }
-    >
-      <div className="mt-4 flex min-w-0 flex-col gap-1">
-        <h1 className="truncate text-display font-medium text-[var(--bureau-ink-strong)]" title={title}>
-          {title}
-        </h1>
-        {goal && goal !== title && (
-          <p className="truncate text-body text-[var(--bureau-ink-muted)]" title={goal}>
-            {goal}
-          </p>
-        )}
+        </div>
       </div>
       {(waiting.length > 0 || asking) && (
         // What waits on you, apart on the amber ground (the only amber of the window but the state word).
@@ -139,7 +141,7 @@ export function MissionHeader({
         {since && <Chip icon={Clock}>{t('mission.since', { time: since })}</Chip>}
         {agents > 0 && <Chip icon={Bot}>{t('mission.agentsWorking', { count: agents })}</Chip>}
       </div>
-    </IdentityBand>
+    </header>
   )
 }
 

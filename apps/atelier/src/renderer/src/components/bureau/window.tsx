@@ -1,3 +1,4 @@
+import { createContext, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Rnd } from 'react-rnd'
 import { cn } from 'cn'
@@ -8,32 +9,40 @@ import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/component
 export type { WindowPlace } from './windows'
 
 /**
- * A title bar, the same for a window and a dialog: 32 px, an optional mark, the title (grey, white on the focused
- * window), and the three controls at the RIGHT as a group (`children`: minimise, maximise, close, each a
- * `WindowButton`; the group is `.bureau-feux`). Jarvis's windows live inside a Mac window that already has its own
+ * Where a window's content may draw its identity in the window's own title bar (a mission's « larder › LAR-M3 »), in
+ * place of the plain title (Theo, 2026-10-26: « entre le header de la fenêtre, celui de la mission et celui du
+ * breadcrumb, on stack un peu trop »): a portal target, null outside a desktop window.
+ */
+export const TitleSlot = createContext<HTMLElement | null>(null)
+
+/**
+ * A title bar, the same for a window and a dialog: 44 px (« les headers des fenêtres sont tous rikiki »), an optional
+ * mark, the title at 15 px (grey, white on the focused window) or what the content drew in its slot, and the three
+ * controls at the RIGHT as a group (`children`: minimise, maximise, close, each a `WindowButton`; the group is `.bureau-feux`). Jarvis's windows live inside a Mac window that already has its own
  * three lights at the top left; a second set of lights right under them read tone on tone (Theo, 2026-10-25), so the
  * Jarvis skin draws its controls as thin glyphs at the other end of the bar — the XP skin keeps its lights at the left
  * (bureau.css, `order`). Props go to the bar itself, so a context menu can take it as its trigger.
  */
-export function TitleBar({ icon, title, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
+export function TitleBar({ icon, title, slotRef, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode; /** the content's own identity goes here, the title hides */ slotRef?: (el: HTMLElement | null) => void } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 pr-1.5 pl-4 select-none', className)} {...props}>
+    <div className={cn('bureau-titre flex h-11 shrink-0 cursor-default items-center gap-3 pr-2 pl-4 select-none', className)} {...props}>
       {icon}
-      <span className="min-w-0 flex-1 truncate text-body font-medium">{title}</span>
+      {slotRef && <span ref={slotRef} className="peer flex min-w-0 flex-1 items-center empty:hidden" />}
+      <span className="min-w-0 flex-1 truncate text-reading font-medium peer-[:not(:empty)]:hidden">{title}</span>
       <span className="bureau-feux flex items-center gap-0.5">{children}</span>
     </div>
   )
 }
 
 /**
- * One of a window's three controls: in the Jarvis skin a 24 px quiet button with a thin 12 px glyph (−, +, ×) in soft
+ * One of a window's three controls: in the Jarvis skin a 32 px quiet button with a thin 14 px glyph (−, +, ×) in soft
  * ink, lighter under the pointer, the close one on a faint red fond under the pointer, paler on the window without the
  * focus; in the XP skin a 12 px coloured light (bureau.css, `.bureau-feu`). Its meaning is in its label and tooltip too.
  */
 export function WindowButton({ role, label, className, ...props }: { role: 'close' | 'minimise' | 'maximise'; label: string } & Omit<React.ComponentProps<'button'>, 'role'>): React.JSX.Element {
   return (
-    <button type="button" className={cn('bureau-feu grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)]', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props}>
-      <svg viewBox="0 0 12 12" className="size-3" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+    <button type="button" className={cn('bureau-feu grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-controle)]', className)} data-ctl={role} aria-label={label} title={props.title ?? label} {...props}>
+      <svg viewBox="0 0 12 12" className="size-3.5" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
         {role === 'close' && <path d="M3.8 3.8 8.2 8.2M8.2 3.8 3.8 8.2" />}
         {role === 'minimise' && <path d="M3.2 6h5.6" />}
         {role === 'maximise' && <path d="M6 3.2v5.6M3.2 6h5.6" />}
@@ -117,6 +126,7 @@ export function DesktopWindow({
   children: React.ReactNode
 }): React.JSX.Element {
   const snapped = mode !== 'normal'
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   // The pointer, in the work area (the parent the window is bounded to), from any element of the window.
   const pointer = (e: MouseEvent | TouchEvent, node: HTMLElement): { px: number; py: number } => {
     const frame = node.closest('.bureau-fenetre') ?? node
@@ -152,6 +162,7 @@ export function DesktopWindow({
         <ContextMenuTrigger asChild>
         <TitleBar
           title={title}
+          slotRef={setSlot}
           onDoubleClick={onToggleMax}
           onMouseDown={(e) => {
             // The grab, before react-rnd's own mousedown (it listens on the frame, outside): not a control, not a
@@ -168,7 +179,9 @@ export function DesktopWindow({
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-60">{menu}</ContextMenuContent>}
         </ContextMenu>
-        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
+        <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">
+          <TitleSlot.Provider value={slot}>{children}</TitleSlot.Provider>
+        </div>
         {/* The keyboard's rule: a new element per press, so the fade starts again. */}
         {flash > 0 && <i key={flash} className="bureau-focus-clavier" aria-hidden />}
       </section>
