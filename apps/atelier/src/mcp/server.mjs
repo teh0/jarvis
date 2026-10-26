@@ -984,6 +984,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       }
       const fields = ['title', 'brief', 'status', 'decisions', 'learned', 'followups', 'pending'].filter((k) => typeof a[k] === 'string')
       if (a.status && !['discussion', 'running', 'paused', 'done'].includes(a.status)) return textResult(`Unknown status: ${a.status}.`, true)
+      // A model sometimes escapes its newlines twice: a text with « \n » and no real line break meant line breaks.
+      for (const k of fields) if (!a[k].includes('\n') && a[k].includes('\\n')) a[k] = a[k].replace(/\\n/g, '\n')
       for (const k of fields) db.prepare(`update mission set ${k} = ?, updated_at = ? where id = ?`).run(String(a[k]).trim(), at, row.id)
       // Each line of the note, dated the first time it appears; a line rewritten is a new entry, one gone leaves.
       if (['decisions', 'learned', 'followups', 'pending'].some((k) => typeof a[k] === 'string')) {

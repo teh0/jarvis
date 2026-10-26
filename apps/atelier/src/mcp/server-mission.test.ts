@@ -61,6 +61,13 @@ describe('a mission and its tickets', () => {
     expect(JSON.parse(m.notes)).toEqual([{ kind: 'decision', text: 'Un seul coupon par panier', at: expect.any(String) }])
   })
 
+  it('reads twice-escaped newlines as line breaks: the brief keeps its paragraphs', async () => {
+    await callTool('mission_write', { brief: 'Un coupon retire 10 % du panier.\\n\\nUn seul à la fois.' })
+    const m = db.prepare("select brief from mission where session = 's1'").get() as { brief: string }
+    expect(m.brief).toBe('Un coupon retire 10 % du panier.\n\nUn seul à la fois.')
+    await callTool('mission_write', { brief: 'Un coupon retire 10 % du panier.' })
+  })
+
   it('keeps what to follow up and what waits on the person, each line dated like a decision', async () => {
     const r = await callTool('mission_write', { followups: '- Vérifier demain que le cache des foyers est à jour', pending: '- Les portions sur l’écran des recettes ? (ticket 2)' })
     expect(r.isError).toBe(false)
