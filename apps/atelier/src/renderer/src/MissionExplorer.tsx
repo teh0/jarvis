@@ -167,16 +167,19 @@ export function TicketBoard({ mission: m, ctx, now, onOpen, selected = '' }: { m
     m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
   if (m.tickets.length === 0) return <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
   return (
-    <div className="grid h-full min-h-0 auto-cols-[minmax(220px,1fr)] grid-flow-col gap-4 overflow-x-auto px-4 py-4">
+    <div className="grid h-full min-h-0 auto-cols-[minmax(240px,1fr)] grid-flow-col gap-3 overflow-x-auto px-4 py-4">
       {COLUMNS.map((g) => {
         const list = of(g)
+        /* Each column is a lane you can see (Theo, 2026-10-26: « il n'y a pas la démarcation des colonnes ») : a well
+           one step darker than the window, a 1 px rule, 8 px of radius, its title and count inside, the cards on the
+           panel surface standing out of it. */
         return (
-          <section key={g} className="flex min-h-0 min-w-0 flex-col" data-col={g} aria-label={t(`mission.home.group.${g}`)}>
-            <h3 className="flex h-8 shrink-0 items-center gap-2 px-1 text-ui text-[var(--bureau-encre-douce)]">
+          <section key={g} className="flex min-h-0 min-w-0 flex-col rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] p-2" data-col={g} aria-label={t(`mission.home.group.${g}`)}>
+            <h3 className="flex h-9 shrink-0 items-center gap-2 px-2 text-ui font-medium text-[var(--bureau-encre-douce)]">
               <span>{t(`mission.home.group.${g}`)}</span>
               <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{list.length}</span>
             </h3>
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-1">
               {list.map((x) => (
                 <TicketCard key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
