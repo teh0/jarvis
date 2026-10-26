@@ -246,8 +246,8 @@
   --text-small--line-height: 16px;
   --text-body: 13px;             /* the interface: lists, buttons, menus */
   --text-body--line-height: 20px;
-  --text-reading: 14px;          /* what one reads: a ticket, a plan, the note, the conversation */
-  --text-reading--line-height: 22px;
+  --text-reading: 15px;          /* what one reads: a ticket, a plan, the note, the conversation (15 since 2026-10-26: « pas aussi agréable à lire que Codex ou Claude ») */
+  --text-reading--line-height: 24px;
   --text-heading: 15px;          /* a section's title, Geist at 600 */
   --text-heading--line-height: 22px;
   --text-title: 20px;            /* a view's title, a ticket's: Geist at 600 */
@@ -508,16 +508,16 @@
    keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-reading); line-height: 1.6; color: var(--reading-foreground); overflow-wrap: anywhere; }
+  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-reading); line-height: 1.7; color: var(--reading-foreground); overflow-wrap: anywhere; }
   .bureau-prose > :first-child { margin-top: 0; }
   .bureau-prose > :last-child { margin-bottom: 0; }
-  .bureau-prose p { margin: 12px 0; }
+  .bureau-prose p { margin: 14px 0; }
   /* A heading inside a reply: one size, a notch over the interface's, semibold in the strong ink; never a poster. */
-  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-size: calc(var(--text-body) + 1px); line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--strong-foreground); margin: 24px 0 8px; }
-  .bureau-prose ul, .bureau-prose ol { margin: 12px 0; padding-left: 20px; }
+  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-size: calc(var(--text-reading) + 1px); line-height: 24px; font-weight: 600; letter-spacing: 0; color: var(--strong-foreground); margin: 24px 0 8px; }
+  .bureau-prose ul, .bureau-prose ol { margin: 14px 0; padding-left: 20px; }
   .bureau-prose ul { list-style: none; }
   .bureau-prose ol { list-style: decimal; }
-  .bureau-prose li { position: relative; margin: 6px 0; }
+  .bureau-prose li { position: relative; margin: 8px 0; }
   .bureau-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--reading-foreground); opacity: 0.4; }
   .bureau-prose li::marker { color: var(--bureau-ink-muted); font-variant-numeric: tabular-nums; }
   .bureau-prose li > p { margin: 0; }

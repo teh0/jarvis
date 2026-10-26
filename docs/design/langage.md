@@ -197,7 +197,7 @@ label-13 / copy-13 [31]) :
 | `text-caption` | 11 / 16 | Geist | touches de clavier, compteurs minuscules, pastilles |
 | `text-small` | 12 / 16 | Geist ou mono | métadonnées : identifiant, heure, branche, progression ; une ligne seconde |
 | `text-body` | 13 / 20 | Geist | **le corps de l'interface** : listes, boutons, menus, colonnes |
-| `text-reading` | 14 / 22 | Geist | ce qu'on lit vraiment : la conversation, un ticket, un plan, la note |
+| `text-reading` | 15 / 24 | Geist | ce qu'on lit vraiment : la conversation, un ticket, un plan, la note ; dans une réponse, interligne 1,7, 14 px entre paragraphes (2026-10-26, « pas aussi agréable à lire que Codex ou Claude ») |
 | `text-heading` | 15 / 22 | Geist 600 | le titre d'une section, le titre d'un dialogue |
 | `text-title` | 20 / 28 | Geist 600 | le titre d'un ticket dans sa mission, d'une section des réglages, d'une étape de l'installeur |
 | `text-display` | 26 / 36 | Martian Mono | le grand titre d'une page qui donne le ton, un grand chiffre, un ticket seul dans sa fenêtre |
