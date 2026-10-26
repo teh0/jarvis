@@ -270,6 +270,12 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
 
 - **Le sol** (`Desktop.tsx`, `Shade.tsx`) : `--bureau-scene`, presque noir, et le terrain vivant qui prend la
   forme du logo (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
+- **Un seul widget, « Cette semaine »** (`weekWidget.tsx` ; Theo, 2026-10-26, entre plusieurs widgets et un seul) :
+  en haut à droite du bureau, sous les fenêtres, ce qu'aucune fenêtre ne montre — tous les projets à la fois : trois
+  grands chiffres en Martian Mono (livrés en sept jours, au travail, t'attendent — en ambre s'il n'est pas nul),
+  ce qui t'attend une ligne chacun, les derniers tickets livrés, et quand j'ai travaillé, une case par heure sur sept
+  jours (l'heure en cours respire), comme l'accueil du 22 octobre. Une ligne ouvre sa mission ou son projet. Une
+  carte au verre, un filet de 1 px, 320 px. Pas de second widget sans un vrai besoin.
 - **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, à angles droits (Theo, le 26 octobre,
   sur les 64 px : « très gros, très grossiers »), un filet de 1 px (`--bureau-carre-bord`), la surface de la
   fenêtre, son image dedans sinon son initiale en mono ; son nom en encre forte, `text-body` à 500, dessous, sur

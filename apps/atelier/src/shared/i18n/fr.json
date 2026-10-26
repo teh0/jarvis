@@ -1720,6 +1720,7 @@
       "welcomeJarvisLine": "La toile grise, un accent."
     },
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
+    "week": { "title": "Cette semaine", "lead": "tous les projets", "shipped": "livrés", "running": "au travail", "waiting": "t'attendent", "lastShipped": "Derniers livrés", "hours": "Quand j'ai travaillé" },
     "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
     "missionCount_other": "{{count}} missions en cours",

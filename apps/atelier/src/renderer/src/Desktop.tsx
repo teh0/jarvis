@@ -12,6 +12,7 @@ import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import Shade, { JARVIS_FIGURE } from './Shade'
+import { WeekWidget } from '@/components/bureau/weekWidget'
 import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
@@ -707,6 +708,8 @@ export default function Desktop({
 
       {/* The projects, a 48 px square each, in a column at the top left; what waits on you counts itself on the
           square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
+      {/* The one widget (Theo, 2026-10-26): this week, every project at once, at the top right, under the windows. */}
+      {skin === 'jarvis' && <WeekWidget home={home} onMission={openMission} onProject={openProject} className="absolute top-12 right-4 z-[3]" />}
       <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>
         {projects.map((p) => (
           <button
