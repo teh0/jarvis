@@ -1,7 +1,7 @@
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
-import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync } from 'node:fs'
-import { join } from 'node:path'
+import { readdirSync, existsSync, statSync, readFileSync, renameSync, realpathSync, mkdirSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import type { Commit, BranchDiff, ChangedFile, DiffRange } from '../shared/types.js'
 import { t } from '../shared/i18n/index.js'
 import { foundationOf } from './foundation.js'
@@ -411,6 +411,40 @@ export async function removeWorktree(
     // Already gone: not a failure, it's the intended result.
     if (/not a working tree|No such file|is not a valid/i.test(m)) return { ok: true, reason: '' }
     return { ok: false, reason: m }
+  }
+}
+
+/**
+ * Free a finished worktree without heating the Mac (Theo, 2026-10-26: « mon Mac s'est mis à chauffer »): what holds
+ * uncommitted work stays, as `git worktree remove` would refuse it; the rest is moved into `bin` at once — the same
+ * disk, a rename —, git forgets it, and its files (node_modules: hundreds of thousands) are deleted behind, at the
+ * lowest priority. A folder that can't be moved (another disk) goes through git as before.
+ */
+export async function freeWorktree(cwd: string, path: string, bin: string): Promise<{ ok: boolean; reason: string }> {
+  if (!existsSync(path)) return removeWorktree(cwd, path)
+  const { uncommitted } = await folderRisk(path)
+  if (uncommitted > 0) return { ok: false, reason: `${uncommitted} uncommitted change(s)` }
+  const moved = join(bin, `${basename(path)}-${Date.now()}`)
+  try {
+    mkdirSync(bin, { recursive: true })
+    renameSync(path, moved)
+  } catch {
+    return removeWorktree(cwd, path)
+  }
+  await git(cwd, ['worktree', 'prune']).catch(() => '')
+  deleteBehind(moved)
+  return { ok: true, reason: '' }
+}
+
+/** Its files deleted behind, at the lowest priority, Jarvis not waiting. */
+const deleteBehind = (path: string): void => spawn('nice', ['-n', '19', 'rm', '-rf', path], { detached: true, stdio: 'ignore' }).unref()
+
+/** What a quit left in `bin`, deleted behind at start. */
+export function emptyBin(bin: string): void {
+  try {
+    for (const name of readdirSync(bin)) deleteBehind(join(bin, name))
+  } catch {
+    /* nothing waits */
   }
 }
 

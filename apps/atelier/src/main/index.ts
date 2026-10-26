@@ -151,7 +151,7 @@ import { agentLastSeen } from './handBack.js'
 import { fromJarvis } from '../shared/chat.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
-import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeResult } from './purge.js'
+import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeProgress, type PurgeResult } from './purge.js'
 import { activityOfFiles, tokensOfFiles } from './home.js'
 import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
@@ -1555,6 +1555,12 @@ app.whenReady().then(() => {
    * suppression, consulter les worktrees à supprimer »): what it belongs to, its room, and what it holds that
    * exists nowhere else.
    */
+  // A folder's size, measured once: `du` walks every file of it, node_modules included — not again at each look.
+  const sizes = new Map<string, number>()
+  const measured = async (path: string): Promise<number> => sizes.get(path) ?? sizes.set(path, await sizeOf(path)).get(path) ?? 0
+  // Where freed folders wait for their files to be deleted, behind (repo.freeWorktree); what a quit left goes at start.
+  const bin = (): string => join(worktreesRoot(), '.removing')
+  repo.emptyBin(bin())
   const purgeDetail = async (): Promise<PurgeItem[]> => {
     const projects = declaredProjects()
     const tickets = localTickets()
@@ -1563,7 +1569,7 @@ app.whenReady().then(() => {
       const projectName = projects.find((p) => p.path === x.project)?.name ?? x.project.split('/').pop() ?? ''
       const ticket = x.reason === 'missionDone' ? undefined : tickets.find((y) => y.id === x.id)
       const mission = x.reason === 'missionDone' ? missionsOf(x.project).find((m) => m.id === x.id) : undefined
-      const [bytes, risk] = await Promise.all([sizeOf(x.path), repo.folderRisk(x.path)])
+      const [bytes, risk] = await Promise.all([measured(x.path), repo.folderRisk(x.path)])
       out.push({
         ...x,
         label: mission ? tr('main.purge.mission', { number: mission.number }) : shortId(projectName, ticket?.number) || x.id,
@@ -1580,20 +1586,23 @@ app.whenReady().then(() => {
    * Remove folders, and say what was freed. Git refuses a folder holding uncommitted work: it stays,
    * counted as not freed — a folder too many beats lost work.
    */
-  const purgeFolders = async (list: Purgeable[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => {
+  const purgeFolders = async (list: Purgeable[], told?: (p: PurgeProgress) => void): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => {
     let count = 0
     let bytes = 0
     const results: PurgeResult[] = []
-    for (const x of list) {
-      const size = await sizeOf(x.path)
-      const r = await repo.removeWorktree(x.project, x.path)
+    for (const [k, x] of list.entries()) {
+      told?.({ path: x.path, freed: results.filter((y) => y.ok).map((y) => y.path), done: k, total: list.length, bytes })
+      const size = await measured(x.path)
+      const r = await repo.freeWorktree(x.project, x.path, bin())
       const ok = r.ok && !existsSync(x.path)
       if (ok) {
         count++
         bytes += size
+        sizes.delete(x.path)
       }
       results.push({ path: x.path, ok, bytes: ok ? size : 0, reason: ok ? '' : r.reason.split('\n').find((l) => l.trim())?.replace(/^fatal:\s*/, '') ?? '' })
     }
+    told?.({ path: '', freed: results.filter((y) => y.ok).map((y) => y.path), done: list.length, total: list.length, bytes })
     return { count, bytes, kept: list.length - count, results }
   }
 
@@ -1606,7 +1615,7 @@ app.whenReady().then(() => {
     const list = purgeableNow()
     if (list.length === 0) return
     let bytes = 0
-    for (const x of list) bytes += await sizeOf(x.path)
+    for (const x of list) bytes += await measured(x.path)
     // Under a few hundred megabytes, it isn't worth a warning.
     if (bytes >= 200 * 1024 ** 2) toAllWindows('purge:offer', { count: list.length, bytes })
   }
@@ -1616,7 +1625,8 @@ app.whenReady().then(() => {
   // How many folders can go, without measuring them: the desktop's trash, full or empty.
   ipcMain.handle('purge:count', () => purgeableNow().length)
   // Only what can still go: a path the screen sends that no longer qualifies (its mission reopened) is left alone.
-  ipcMain.handle('purge:run', (_e, paths?: string[]) => purgeFolders(purgeableNow().filter((x) => !paths || paths.includes(x.path))))
+  // Each folder told as it goes: the trash shows the one being freed and how far it is.
+  ipcMain.handle('purge:run', (e, paths?: string[]) => purgeFolders(purgeableNow().filter((x) => !paths || paths.includes(x.path)), (p) => !e.sender.isDestroyed() && e.sender.send('purge:progress', p)))
   // The Simulateur button: Jarvis starts the device itself, and stops it when it quits.
   ipcMain.handle('device:start', (_e, platform: 'ios' | 'android') => startDevice(platform === 'android' ? 'android' : 'ios'))
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { PurgeItem, PurgeResult } from '../../shared/types'
+import type { PurgeItem, PurgeProgress, PurgeResult } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
+import { Check, FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
 import { EmptyState } from '@/components/bureau/pane'
 import { DESKTOP_SQUARE, squareRadius } from '@/components/bureau/projectSquare'
 import { Dot } from './ChatThread'
@@ -38,6 +38,9 @@ export default function Trash(): React.JSX.Element {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState<PurgeItem[] | null>(null)
   const [running, setRunning] = useState(false)
+  // A freeing as it goes (Theo, 2026-10-26: « on ne voit pas de progression »): the one being freed, those freed.
+  const [progress, setProgress] = useState<PurgeProgress | null>(null)
+  useEffect(() => window.atelier.onPurgeProgress(setProgress), [])
   const [last, setLast] = useState<PurgeResult[] | null>(null)
   const read = (): void => void window.atelier.purgeList().then(setItems)
   useEffect(read, [])
@@ -46,8 +49,10 @@ export default function Trash(): React.JSX.Element {
   const total = (items ?? []).reduce((a, x) => a + x.bytes, 0)
   const remove = (list: PurgeItem[]): void => {
     setRunning(true)
+    setProgress({ path: '', freed: [], done: 0, total: list.length, bytes: 0 })
     void window.atelier.purge(list.map((x) => x.path)).then((r) => {
       setRunning(false)
+      setProgress(null)
       setLast(r.results)
       setPicked(new Set())
       read()
@@ -91,12 +96,15 @@ export default function Trash(): React.JSX.Element {
         ) : (
           items.map((x) => {
             const locked = x.uncommitted > 0
+            // While freeing: the one under way says so, those done before it are ticked and fade, those after wait.
+            const now = running && progress?.path === x.path
+            const freed = running && !!progress?.freed.includes(x.path)
             return (
               <label
                 key={x.path}
                 title={x.path}
                 data-on={picked.has(x.path) ? '' : undefined}
-                className={cn('bureau-rang grid h-10 shrink-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', COLS, locked ? 'cursor-default' : 'cursor-pointer')}
+                className={cn('bureau-rang grid h-10 shrink-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 transition-opacity duration-200', COLS, locked ? 'cursor-default' : 'cursor-pointer', freed && 'opacity-40')}
               >
                 <Checkbox disabled={locked} checked={picked.has(x.path)} onCheckedChange={() => toggle(x.path)} />
                 <span className="min-w-0 truncate">
@@ -105,20 +113,36 @@ export default function Trash(): React.JSX.Element {
                 </span>
                 <span className="truncate text-[var(--bureau-ink-muted)]">{x.projectName}</span>
                 <span className="text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{gigabytes(x.bytes)}</span>
+                {now || freed ? (
+                  <span className={cn('flex min-w-0 items-center gap-2 font-mono text-small', now ? 'text-state-active-text' : 'text-state-success-text')}>
+                    {now ? <Dot state="active" /> : <Check className="size-3.5" />}
+                    <span className="truncate">{t(now ? 'trash.freeing' : 'trash.freed')}</span>
+                  </span>
+                ) : (
                 <span className="flex min-w-0 items-center gap-2 font-mono text-small">
                   <Dot state={locked ? 'attention' : 'neutral'} />
                   <span className={cn('truncate', locked ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>
                     {locked ? t('trash.uncommitted', { count: x.uncommitted }) : x.localCommits > 0 ? t('trash.localCommits', { count: x.localCommits }) : t(`purge.reason.${x.reason}`)}
                   </span>
                 </span>
+                )}
               </label>
             )
           })
         )}
       </div>
       <div className="flex h-8 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5 font-mono text-small text-[var(--bureau-ink-muted)]">
-        {running ? (
-          <span>{t('trash.removing')}</span>
+        {running && progress ? (
+          <>
+            <span className="shrink-0">{t('trash.removingOf', { n: Math.min(progress.done + 1, progress.total), count: progress.total })}</span>
+            {/* A bar of cells, one per folder: done white, the one under way breathing. */}
+            <span className="flex flex-1 gap-[2px]" aria-hidden>
+              {Array.from({ length: progress.total }, (_, k) => (
+                <i key={k} className={cn('block h-1.5 flex-1', k < progress.done ? 'bg-[var(--strong-foreground)]' : k === progress.done ? 'animate-pulse bg-[var(--bureau-ink-muted)] motion-reduce:animate-none' : 'bg-[var(--bureau-survol)]')} />
+              ))}
+            </span>
+            <span className="shrink-0 tabular-nums">{gigabytes(progress.bytes)}</span>
+          </>
         ) : last ? (
           <span>{t('trash.removed', { count: last.filter((r) => r.ok).length, size: gigabytes(last.filter((r) => r.ok).reduce((a, r) => a + r.bytes, 0)) })}</span>
         ) : (

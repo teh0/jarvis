@@ -8,7 +8,7 @@ import { prsState, type TicketPr } from '../shared/pr.js'
  * its plan and demo in Jarvis; opening it again rebuilds the folder from its branch.
  */
 
-export type { Purgeable, PurgeItem, PurgeResult } from '../shared/types.js'
+export type { Purgeable, PurgeItem, PurgeProgress, PurgeResult } from '../shared/types.js'
 import type { Purgeable } from '../shared/types.js'
 
 type TicketLike = { id: string; project: string; worktree: string; prs: readonly TicketPr[] }

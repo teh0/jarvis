@@ -252,3 +252,5 @@ export type PurgeItem = Purgeable & {
 
 /** What became of a folder once freeing was asked. */
 export type PurgeResult = { path: string; ok: boolean; bytes: number; reason: string }
+/** A freeing under way: the folder being freed (none once done), those freed, how many are done of how many, the room freed so far. */
+export type PurgeProgress = { path: string; freed: string[]; done: number; total: number; bytes: number }

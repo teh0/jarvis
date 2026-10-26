@@ -1,6 +1,6 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { UpdateState } from '../shared/update.js'
-import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeResult } from '../shared/types.js'
+import type { Survey, Project, Editor, GhState, RepoLink, BranchDiff, DiffRange, Memory, Usage, ScreenRequest, PurgeItem, PurgeProgress, PurgeResult } from '../shared/types.js'
 import type { TicketRow } from '../shared/entities.js'
 import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
@@ -261,6 +261,12 @@ const atelier = {
   },
   /** Free working folders: those listed, or every one that can go. */
   purge: (paths?: string[]): Promise<{ count: number; bytes: number; kept: number; results: PurgeResult[] }> => ipcRenderer.invoke('purge:run', paths),
+  /** A freeing as it goes: the folder being freed, how far it is. */
+  onPurgeProgress: (f: (p: PurgeProgress) => void): (() => void) => {
+    const h = (_e: unknown, p: PurgeProgress): void => f(p)
+    ipcRenderer.on('purge:progress', h)
+    return () => ipcRenderer.off('purge:progress', h)
+  },
   /** Each folder that can go, with its room and what it holds that exists nowhere else. */
   purgeList: (): Promise<PurgeItem[]> => ipcRenderer.invoke('purge:list'),
   /** how many folders can go, unmeasured: the trash full or empty */

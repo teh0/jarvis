@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
 import { mkdirSync } from 'node:fs'
-import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, setupWorktree, branchDiff, fileDiff, mergeNumstat, treeSnapshot, turnChanges, worktree } from './repo.js'
+import { applyBranch, applyPreview, committed, defaultBranch, folderFiles, freeWorktree, setupWorktree, branchDiff, fileDiff, mergeNumstat, treeSnapshot, turnChanges, worktree } from './repo.js'
 
 describe('mergeNumstat', () => {
   it('joins each file\'s numbers and kind; a binary counts zero', () => {
@@ -309,5 +309,34 @@ describe('treeSnapshot', () => {
     ])
     expect(end.head).not.toBe(start.head)
     expect(await treeSnapshot(mkdtempSync(join(tmpdir(), 'norepo-')))).toBeNull()
+  })
+})
+
+describe('freeWorktree', () => {
+  const setup = (): { dir: string; wt: string; bin: string; git: (...a: string[]) => string } => {
+    const dir = mkdtempSync(join(tmpdir(), 'free-'))
+    const git = (...a: string[]): string => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dir, encoding: 'utf8' })
+    git('init', '-q', '-b', 'main')
+    writeFileSync(join(dir, 'a.txt'), 'a')
+    git('add', '.')
+    git('commit', '-qm', 'a')
+    const wt = join(mkdtempSync(join(tmpdir(), 'free-wt-')), 'ticket')
+    git('worktree', 'add', '-q', '-b', 'ticket', wt)
+    return { dir, wt, bin: join(dirname(wt), '.removing'), git }
+  }
+
+  it('moves a clean worktree out at once and git forgets it, its branch kept', async () => {
+    const { dir, wt, bin, git } = setup()
+    expect(await freeWorktree(dir, wt, bin)).toEqual({ ok: true, reason: '' })
+    expect(existsSync(wt)).toBe(false)
+    expect(git('worktree', 'list')).not.toContain(wt)
+    expect(git('branch', '--list', 'ticket')).toContain('ticket')
+  })
+
+  it('keeps a worktree holding uncommitted work', async () => {
+    const { dir, wt, bin } = setup()
+    writeFileSync(join(wt, 'b.txt'), 'b')
+    expect((await freeWorktree(dir, wt, bin)).ok).toBe(false)
+    expect(existsSync(join(wt, 'b.txt'))).toBe(true)
   })
 })
