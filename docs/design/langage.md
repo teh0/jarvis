@@ -229,12 +229,15 @@ La direction artistique de Jarvis : des **cases carrées**, comme le jeu de la v
 waouh *et* un outil qu'on garde ouvert toute la journée (Theo, 2026-10-16). Sur le bureau, **les cases vivent
 sur le sol** :
 
-- **le logo de Jarvis en cellules** (`logoCells.tsx` ; Theo, 2026-10-26 : « pas forcément un logo en 3D, juste le
-  logo en blanc centré, composé de cellules qui pulsent très légèrement et qui mettent en valeur pleinement le logo
-  pendant le pulse ») : au centre du sol, à plat, ses cinq carrés sur la grille de 3 × 3, chacun fait de 6 × 6
-  cellules blanches de 10 px. Au repos à 26 % ; une pulsation lente part du centre, éclaire tout le logo (88 %)
-  puis le laisse retomber, toutes les 4,8 s, toutes les 2,6 s quand un agent travaille. Rien d'autre autour : ni
-  terrain, ni grille fixe, ni volume ; immobile sous `prefers-reduced-motion`.
+- **le terrain vivant partout** (`Shade.tsx`, à plat, comme l'accueil du 22 octobre ; Theo, 2026-10-26 : « que Jarvis
+  blanc soit parmi un amas de cellules partout sur le bureau, toutes les cellules doivent vivre ») : une cellule
+  tous les 7 px (5,5 px dessinés), un terrain qui dérive lentement dans la pénombre, qui s'écarte sous la souris et
+  bat quand un agent travaille ; jamais ambre, le bureau reste en noir et blanc ;
+- **le logo de Jarvis dedans** (`logoCells.tsx` ; « juste le logo en blanc centré, composé de cellules qui pulsent
+  très légèrement et qui mettent en valeur pleinement le logo pendant le pulse ») : au centre, à plat, ses cinq
+  carrés sur la grille de 3 × 3, chacun 9 × 9 cellules **de la grille même du terrain**, blanches. Au repos à 26 % ;
+  une pulsation lente part du centre, éclaire tout le logo (88 %) puis le laisse retomber, toutes les 4,8 s, toutes
+  les 2,6 s quand un agent travaille. Pas de volume ; immobile sous `prefers-reduced-motion`.
 - **une case dit un état ou reste au fond** : l'icône d'un état, une réglette découpée en cases, la marque de
   Jarvis — ou la texture, jamais derrière un texte à lire ;
 - **en gris, à l'encre du texte** ; la couleur reste aux états ;
@@ -269,8 +272,8 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
 
 ## Le bureau
 
-- **Le sol** (`Desktop.tsx`, `logoCells.tsx`) : `--bureau-scene`, presque noir, et le logo de Jarvis en cellules
-  blanches au centre (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
+- **Le sol** (`Desktop.tsx`, `Shade.tsx`, `logoCells.tsx`) : `--bureau-scene`, presque noir, le terrain de cellules
+  vivantes partout et le logo de Jarvis blanc au centre (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
 - **Un seul widget, « Cette semaine »** (`weekWidget.tsx` ; Theo, 2026-10-26, entre plusieurs widgets et un seul) :
   en haut à droite du bureau, sous les fenêtres, ce qu'aucune fenêtre ne montre — tous les projets à la fois : trois
   grands chiffres en Martian Mono (livrés en sept jours, au travail, t'attendent — en ambre s'il n'est pas nul),

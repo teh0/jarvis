@@ -12,6 +12,7 @@ import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { LogoCells } from '@/components/bureau/logoCells'
+import Shade from './Shade'
 import { WeekWidget } from '@/components/bureau/weekWidget'
 import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
@@ -607,10 +608,13 @@ export default function Desktop({
       data-wall={wall === 'scene' || (wall === 'image' && !wallImage) ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
-      {/* The Jarvis skin's background (Theo, 2026-10-26: « juste le logo en blanc centré, composé de cellules qui
-          pulsent très légèrement »): the mark in white cells at the centre of the floor, nothing else. */}
+      {/* The Jarvis skin's background (Theo, 2026-10-26: « le logo en blanc centré, composé de cellules qui pulsent »,
+          « parmi un amas de cellules partout sur le bureau, toutes les cellules doivent vivre »). */}
       {skin === 'jarvis' && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-0" style={{ bottom: BAR }}>
+          {/* The living terrain everywhere, as the home page of 2026-10-22 (Shade.tsx, flat, no figure); the white mark
+              on its grid at the centre. */}
+          <Shade activity={liveBusy ? 1 : 0} busy={liveBusy} waiting={false} clearCentre={false} />
           <LogoCells busy={liveBusy} />
         </div>
       )}
