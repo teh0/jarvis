@@ -854,25 +854,25 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned], ['followup', m.followups ?? ''], ['pending', m.pending ?? '']] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
-  // A page to read (Linear's project page): the brief, then what came on the way, a section apart; each its title.
+  // As on 2026-10-22: the brief under a mono grey label, then what came on the way under its own, after a rule.
   return (
-    <section className="flex max-w-[78ch] flex-col gap-section px-8 py-6">
+    <section className="flex flex-col gap-5 px-5 py-4">
       {m.brief?.trim() && (
-        <div className="flex flex-col gap-inline">
-          <SectionTitle>{t('mission.brief')}</SectionTitle>
+        <div className="flex flex-col gap-2">
+          <NoteLabel>{t('mission.brief')}</NoteLabel>
           <Prose text={m.brief} />
         </div>
       )}
       {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty text={t('mission.nothing')} />}
       {sorted.length > 0 && (
-        <div className="flex flex-col gap-inline">
-          <SectionTitle count={sorted.length}>{t('mission.history')}</SectionTitle>
-          <ol className="flex flex-col gap-row">
+        <div className={cn('flex flex-col gap-3', m.brief?.trim() && 'border-t border-[var(--bureau-filet)] pt-4')}>
+          <NoteLabel count={sorted.length}>{t('mission.history')}</NoteLabel>
+          <ol className="flex flex-col gap-3">
             {sorted.map((e, i) => (
-              <li key={`${e.kind}:${e.text}`} className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-4">
-                <span className="flex flex-col pt-0.5">
-                  <span className="text-small font-medium text-[var(--bureau-ink-muted)]">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
-                  {e.at && <time className="font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
+              <li key={`${e.kind}:${e.text}`} className="flex flex-col gap-0.5">
+                <span className="flex items-baseline gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+                  {t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}
+                  {e.at && <time className="tabular-nums text-[var(--bureau-ink-faint)]" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
                 </span>
                 <span className="text-reading text-[var(--bureau-ink)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
               </li>
@@ -881,6 +881,16 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
         </div>
       )}
     </section>
+  )
+}
+
+/** A label of the note, as on 2026-10-22: mono, grey, its count beside it. */
+function NoteLabel({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
+  return (
+    <span className="flex items-baseline gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+      {children}
+      {count !== undefined && <span className="tabular-nums text-[var(--bureau-ink-faint)]">{count}</span>}
+    </span>
   )
 }
 

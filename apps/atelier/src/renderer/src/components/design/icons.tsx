@@ -11,6 +11,7 @@ import {
   Bot as CBot,
   Box as CBox,
   Branch as CBranch,
+  Chat as CChat,
   Checkmark as CCheckmark,
   CheckmarkOutline as CCheckmarkOutline,
   ChevronDown as CChevronDown,
@@ -125,6 +126,7 @@ export const ListChecked = icon(CListChecked)
 export const LogoFigma = icon(CLogoFigma)
 export const LogoGithub = icon(CLogoGithub)
 export const Notebook = icon(CNotebook)
+export const Chat = icon(CChat)
 export const Plug = icon(CPlug)
 export const Rocket = icon(CRocket)
 export const Task = icon(CTask)

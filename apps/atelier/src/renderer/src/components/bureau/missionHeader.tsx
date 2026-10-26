@@ -2,12 +2,12 @@ import { useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
-import { prefixOf, relativeTime, shortId } from '../../../../shared/format'
+import { prefixOf } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Bot, Clock, Code, Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket, type LucideIcon } from '@/components/design/icons'
+import { Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from './identityRow'
 import { TitleSlot } from './window'
 
@@ -47,13 +47,12 @@ export function missionId(projectName: string, number: number | null | undefined
 export const shortFolder = (folder: string): string => (folder ? `…/${folder.split('/').filter(Boolean).slice(-2).join('/')}` : '')
 
 /**
- * The top of a mission's window, read in the order one asks (Theo, 2026-10-26): what it is, whether it waits on you,
- * where it stands. The identity row — the project's square, its name, « › », the mission's identifier in mono — with
- * at the right its state in one word (amber only when it waits on you), « Tout arrêter » while something runs, and
- * its gestures in a « … » menu. Then the mission's title, the largest thing in the window (`text-display` at 500), its
- * goal under it in grey; when it waits on you, what for, in amber; and its progress: a strip with a segment per
- * ticket, « 2/5 livrés », the facts in mono (the branch, which copies on a click; the worktree; the diff read from
- * git), since when it runs and how many agents work, in words.
+ * The top of a mission's window as on 2026-10-22 (Theo, 2026-10-26: « il faut vraiment qu'on ait le même design […]
+ * tout ne se joue pas dans le changement micro des composants, mais aussi de leur composition »): one line of 40 px —
+ * the mission's title at 600 in the strong ink, its state in one mono word (amber when it waits on you), its progress
+ * in cells and « 0/1 livrés », its branch and its worktree in mono grey, the diff; at the right « Tout arrêter » while
+ * something runs and its gestures in a « … » menu. The identity goes up into the window's title bar. What waits on you
+ * is told by the state word here and by the ticket's card on the board, not by a banner.
  */
 export function MissionHeader({
   mission: m,
@@ -76,72 +75,56 @@ export function MissionHeader({
   const state = missionState(m, asking)
   // « Tout arrêter » while something runs, whatever the word says: an agent at work also while a ticket waits on you.
   const running = m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')
-  const agents = m.runs.filter((r) => !r.ended_at && !r.parent).length
-  // Since when it runs: nothing in its first minute (« depuis à l'instant » reads wrong).
-  const since = m.go_at && (m.status === 'running' || m.status === 'paused') && Date.now() - Date.parse(m.go_at) >= 60_000 ? relativeTime(m.go_at) : ''
   const title = m.title || t('mission.untitled')
-  const goal = (m.goal || '').split('\n')[0].trim()
-  const waiting = m.tickets.filter((x) => x.status === 'waiting')
-  // Its identity in the window's own title bar when there is one (a desktop window): one band less (Theo, 2026-10-26:
-  // « on stack un peu trop »); alone (the System page), at the head of the band.
   const slot = useContext(TitleSlot)
   const identity = <IdentityRow project={m.project} name={projectName} crumb={missionId(projectName, m.number)} />
   return (
-    <header className="@container flex shrink-0 flex-col border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-6 pt-5 pb-6">
-      {slot ? createPortal(identity, slot) : <div className="mb-4">{identity}</div>}
-      <div className="flex min-w-0 items-start gap-4">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="truncate text-display font-medium text-[var(--bureau-ink-strong)]" title={title}>
-            {title}
-          </h1>
-          {goal && goal !== title && (
-            <p className="truncate text-body text-[var(--bureau-ink-muted)]" title={goal}>
-              {goal}
-            </p>
-          )}
-        </div>
-        <div className="flex h-8 shrink-0 items-center gap-2">
-          <span className={cn('shrink-0 text-small font-medium', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word}</span>
-          {onStopAll && running && <StopAll onStop={onStopAll} />}
-          <MissionMenu mission={m} onShowReleases={onShowReleases} />
-        </div>
-      </div>
-      {(waiting.length > 0 || asking) && (
-        // What waits on you, apart on the amber ground (the only amber of the window but the state word).
-        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
-          <span aria-hidden className="size-1.5 shrink-0 bg-[var(--state-attention)]" />
-          <span className="shrink-0 font-medium text-state-attention-text">{waiting[0] ? t(`mission.wait.${waiting[0].wait_kind || 'question'}` as Parameters<typeof t>[0]) : t('mission.wait.question')}</span>
-          {waiting[0] && (
-            <span className="flex min-w-0 items-baseline gap-2">
-              <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-muted)]">{shortId(projectName, waiting[0].number)}</span>
-              <span className="min-w-0 truncate font-medium text-[var(--bureau-ink-strong)]">{waiting[0].title}</span>
-              {waiting.length > 1 && <span className="shrink-0 text-[var(--bureau-ink-muted)]">{t('mission.live.more', { count: waiting.length - 1 })}</span>}
-            </span>
-          )}
-        </p>
-      )}
-      {/* Its properties, each a chip of its own with its icon (Linear's project page): never one grey line of facts. */}
-      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
-        {m.tickets.length > 0 && (
-          <Chip>
-            <ProgressStrip tickets={m.tickets} />
-          </Chip>
-        )}
-        {m.branch && <BranchChip branch={m.branch} />}
-        {m.folder && (
-          <Chip icon={FolderOpen} title={m.folder} mono>
-            {shortFolder(m.folder)}
-          </Chip>
-        )}
-        {diff && (
-          <Chip icon={Code} mono>
+    <>
+      {slot && createPortal(identity, slot)}
+      <header className="flex h-10 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 whitespace-nowrap">
+        {!slot && identity}
+        <h1 className="min-w-0 shrink truncate text-body font-semibold text-[var(--strong-foreground)]" title={title}>
+          {title}
+        </h1>
+        <span className={cn('shrink-0 font-mono text-small', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word.toLowerCase()}</span>
+        {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
+        {m.branch && <BranchFact branch={m.branch} folder={m.folder ?? ''} />}
+        {diff && (diff.plus > 0 || diff.minus > 0) && (
+          <span className="shrink-0 font-mono text-small tabular-nums">
             <span className="text-diff-add-text">+{diff.plus}</span> <span className="text-diff-remove-text">−{diff.minus}</span>
-          </Chip>
+          </span>
         )}
-        {since && <Chip icon={Clock}>{t('mission.since', { time: since })}</Chip>}
-        {agents > 0 && <Chip icon={Bot}>{t('mission.agentsWorking', { count: agents })}</Chip>}
-      </div>
-    </header>
+        <span className="min-w-0 flex-1" />
+        {onStopAll && running && <StopAll onStop={onStopAll} />}
+        <MissionMenu mission={m} onShowReleases={onShowReleases} />
+      </header>
+    </>
+  )
+}
+
+/** The branch and the worktree in mono grey, as one fact; a click copies the branch, « Copié » for a second and a half. */
+function BranchFact({ branch, folder }: { branch: string; folder: string }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  const tree = folder.split('/').filter(Boolean).pop() ?? ''
+  return (
+    <button
+      type="button"
+      title={`${t('mission.menu.copyBranch')}${folder ? ` — ${folder}` : ''}`}
+      onClick={() => {
+        window.atelier.copyToClipboard(branch)
+        setCopied(true)
+      }}
+      className="flex min-w-0 shrink items-center gap-1.5 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]"
+    >
+      <GitBranch className="size-3.5 shrink-0" />
+      <span className="truncate">{copied ? t('code.copied') : branch}</span>
+      {tree && tree !== branch && <span className="truncate text-[var(--bureau-ink-faint)]">· {tree}</span>}
+    </button>
   )
 }
 
@@ -207,7 +190,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
           />
         ))}
       </span>
-      <span className="text-small text-[var(--bureau-ink)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+      <span className="font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
   )
 }

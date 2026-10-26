@@ -208,7 +208,7 @@
   /* ── The desktop: the floor, and the cells of 2026-10-22 on it — squares of 6 px with 2 px of gap, barely lit;
      under them the glows (components/bureau/sceneBackground.tsx), dim greys in the dusk, and over them the squares
      that breathe, white at 6 % at most ── */
-  --bureau-grille: rgb(255 255 255 / 0.022);
+  --bureau-grille: rgb(255 255 255 / 0.013);
   --bureau-grille-calque:
     linear-gradient(var(--bureau-scene) 2px, transparent 2px) 0 0 / 8px 8px repeat,
     linear-gradient(90deg, var(--bureau-scene) 2px, transparent 2px) 0 0 / 8px 8px repeat,

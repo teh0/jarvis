@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import type { MissionView, TicketRow } from '../../shared/entities'
+import { TICKET_STEPS, type MissionView, type TicketRow } from '../../shared/entities'
 import type { TrailEvent } from '../../shared/trail'
 import { formatDuration, plainText, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { LiveFileList, PaneTitle, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
 import { Dot, useAgentNow } from './ChatThread'
 import { RelativeTime } from '@/components/design/misc'
+import { STATES, StateIcon, type StateName } from '@/components/design/state'
 import { Activity as ActivityIcon, ChevronRight, FileText, Notebook, Rocket, Task, type LucideIcon } from '@/components/design/icons'
 import { TextTabs } from '@/components/bureau/textTabs'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
@@ -17,7 +18,8 @@ import type { Activity } from '@/components/bureau/missionHeader'
 /** Where the explorer stands: the mission's home, one of its views, or a ticket's page. */
 export type Place = { kind: 'home' } | { kind: 'view'; view: Exclude<Activity, 'tickets'> } | { kind: 'ticket'; id: string; tab: PeekTab }
 
-const VIEWS: Exclude<Activity, 'tickets'>[] = ['feed', 'files', 'releases', 'note']
+// The note has its own pane at the window's right (as on 2026-10-22), never a tab as well.
+const VIEWS: Exclude<Activity, 'tickets'>[] = ['feed', 'files', 'releases']
 /** Each tab's icon, 14 px before its word (Theo, 2026-10-26: « ça manque d'icônes pour illustrer les onglets »). */
 const TAB_ICON: Record<Activity, LucideIcon> = { tickets: Task, feed: ActivityIcon, files: FileText, releases: Rocket, note: Notebook }
 
@@ -170,6 +172,8 @@ export function MissionExplorer({
 
 /** The columns of the board, in the order a ticket goes through them. */
 const COLUMNS = ['upcoming', 'running', 'waiting', 'shipped'] as const
+/** Each column's state in cells, before its name (as on 2026-10-22). */
+const COLUMN_STATE: Record<(typeof COLUMNS)[number], StateName> = { upcoming: 'todo', running: 'inProgress', waiting: 'waitingOnYou', shipped: 'done' }
 
 /**
  * The mission's tickets as a board (Theo, 2026-10-26: « pour la vue ticket, laisse-la en mode board kanban », back from
@@ -196,6 +200,7 @@ export function TicketBoard({ mission: m, ctx, now, onOpen, selected = '' }: { m
         return (
           <section key={g} className="flex min-h-0 min-w-0 flex-col rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] p-2" data-col={g} aria-label={t(`mission.home.group.${g}`)}>
             <h3 className="flex h-9 shrink-0 items-center gap-2 px-2 text-body font-medium text-[var(--bureau-ink-strong)]">
+              <StateIcon state={COLUMN_STATE[g]} size={12} />
               <span>{t(`mission.home.group.${g}`)}</span>
               <span className="font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums">{list.length}</span>
             </h3>
@@ -217,7 +222,6 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const waiting = x.status === 'waiting'
   const kind = x.wait_kind || 'question'
-  const dot = waiting ? 'attention' : x.status === 'running' ? 'active' : x.status === 'shipped' ? 'success' : x.status === 'dropped' ? 'neutral' : 'todo'
   const write = (e: React.MouseEvent): void => {
     e.stopPropagation()
     ;(e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
@@ -235,21 +239,39 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   ) : x.status === 'dropped' && x.drop_reason ? (
     <span className="min-w-0 truncate">{plainText(x.drop_reason)}</span>
   ) : null
+  // Its state in cells and a word, at the foot (as on 2026-10-22): what it waits for when it waits on you.
+  const state: StateName = waiting ? 'waitingOnYou' : x.status === 'running' ? 'inProgress' : x.status === 'shipped' ? 'done' : x.status === 'dropped' ? 'stopped' : 'todo'
+  const word = waiting ? t(`mission.wait.${kind}` as Parameters<typeof t>[0]) : STATES[state].word
+  const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   return (
     <article
-      className={cn('bureau-rang flex min-w-0 shrink-0 flex-col gap-2 rounded-[var(--bureau-r-carte)] border bg-[var(--bureau-panneau)] p-3', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
+      className={cn('bureau-rang flex min-w-0 shrink-0 flex-col border bg-[var(--bureau-fenetre)]', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
       data-on={selected ? '' : undefined}
-      data-ton={waiting ? 'attention' : undefined}
     >
-      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-1.5 text-left outline-none">
-        <span className="flex min-w-0 items-center gap-2 font-mono text-caption text-[var(--bureau-ink-muted)]">
-          <Dot state={dot} />
+      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3 pt-2.5 pb-3 text-left outline-none">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
           <span className="truncate">{id}</span>
+          <span className="flex-1" />
+          <RelativeTime date={x.updated_at} className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]" />
         </span>
-        <span className={cn('line-clamp-2 text-body font-medium', x.status === 'dropped' ? 'text-[var(--bureau-ink-muted)] line-through' : 'text-[var(--bureau-ink-strong)]')}>{x.title}</span>
+        <span className={cn('line-clamp-2 text-body', x.status === 'dropped' ? 'text-[var(--bureau-ink-muted)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
         {facts && <span className="flex min-w-0 items-center gap-2 text-small text-[var(--bureau-ink-muted)]">{facts}</span>}
       </button>
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-h-9 min-w-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-3 py-1.5">
+        {/* Its steps in cells: done green, the current one in its state's tone, the rest unlit. */}
+        <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
+          {TICKET_STEPS.map((step, i) => {
+            const done = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
+            const current = x.status !== 'shipped' && i === at && (x.status === 'running' || waiting)
+            return <i key={step} className={cn('block size-1.5', done ? 'bg-[var(--bureau-ink-muted)]' : current ? (waiting ? 'bg-[var(--state-attention)]' : 'bg-[var(--state-active)]') : 'bg-[var(--bureau-jauge-vide)]')} />
+          })}
+        </span>
+        <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-small font-medium', waiting ? 'text-state-attention-text' : x.status === 'running' ? 'text-state-active-text' : x.status === 'shipped' ? 'text-state-success-text' : 'text-[var(--bureau-ink-muted)]')}>
+          <StateIcon state={state} size={12} />
+          {word}
+        </span>
+        {x.demo && !waiting && <span className="shrink-0 font-mono text-small text-state-success-text">{t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })}</span>}
+        <span className="flex-1" />
         {waiting && (
           // One action, the step's own (Theo, 2026-10-24: « affiche le CTA relatif à son état »): the decision itself
           // is made where you look — the Démo tab carries « Valider » and « Signaler un problème ».
@@ -257,8 +279,6 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
             {t(kind === 'test' ? 'mission.action.demo' : kind === 'release' ? 'mission.action.release' : 'mission.action.answer')}
           </Button>
         )}
-        <span className="flex-1" />
-        <RelativeTime date={x.updated_at} className="font-mono text-caption text-[var(--bureau-ink-muted)]" />
       </span>
     </article>
   )

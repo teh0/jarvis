@@ -13,6 +13,8 @@ import { claimTickets } from './ticketClaims'
 import { useTrail } from './LiveTrail'
 import { MissionHeader } from '@/components/bureau/missionHeader'
 import { MissionExplorer, type Place } from './MissionExplorer'
+import { TextTabs } from '@/components/bureau/textTabs'
+import { Chat as ChatIcon, Notebook } from '@/components/design/icons'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -217,15 +219,17 @@ export default function Chat({
           // complètement différent pour la page d'une mission »): the conversation first, wide; beside it, the activity
           // chosen in the toolbar — the tickets, the releases, the note, the feed, the files —, or nothing.
           <ResizablePanelGroup groupRef={missionGroup} orientation="horizontal" className="h-full">
-            <ResizablePanel id="conversation" defaultSize={born ? '100' : '30'} minSize={born ? '0' : '380px'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="conversation" defaultSize={born ? '100' : '28'} minSize={born ? '0' : '340px'} className="min-h-0 overflow-hidden">
               <div id="mission-conversation" className="relative flex h-full min-h-0 flex-col overflow-hidden">
+                {/* Each pane under its titled tab, as on 2026-10-22: « Conversation », « Tickets », « Note de mission ». */}
+                {!born && <TextTabs tabs={[{ id: 'conversation', name: t('mission.talk.title'), icon: ChatIcon }]} current="conversation" label={t('mission.talk.title')} />}
                 <div className="relative min-h-0 flex-1">
                 <ChatThread key={`${d.key}:${d.session}:left`} chatKey={d.key} project={project.path} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} onShowAgent={(id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 })))} />
                 </div>
               </div>
             </ResizablePanel>
             <ResizableHandle />
-            <ResizablePanel id="work" defaultSize={born ? '0' : '70'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
+            <ResizablePanel id="work" defaultSize={born ? '0' : '50'} minSize={born ? '0' : '260px'} className="min-h-0 overflow-hidden">
               <div className={cn('bureau-volet h-full min-h-0', born && 'mission-arrive')}>
                 <MissionExplorer
                   mission={mission}
@@ -243,6 +247,19 @@ export default function Chat({
                 />
               </div>
             </ResizablePanel>
+            {!born && (
+              <>
+                <ResizableHandle />
+                <ResizablePanel id="note" defaultSize="22" minSize="240px" className="min-h-0 overflow-hidden">
+                  <div className="flex h-full min-h-0 flex-col overflow-hidden">
+                    <TextTabs tabs={[{ id: 'note', name: t('bureau.tab.note'), icon: Notebook }]} current="note" label={t('bureau.tab.note')} />
+                    <div className="min-h-0 flex-1 overflow-hidden">
+                      <MissionDashboard view="note" mission={mission} asking={!!pendingAsk} agentFocus={agentFocus} events={trail} ctx={{ chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, showAgent: (id) => (showFeed(), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))), say: (text) => void window.atelier.chat.send(d.key, text) }} />
+                    </div>
+                  </div>
+                </ResizablePanel>
+              </>
+            )}
           </ResizablePanelGroup>
         ) : (
           conversation
