@@ -330,7 +330,8 @@ export default function Desktop({
       app === 'trash'
         ? { x: Math.max(0, area.w - 760), y: Math.max(0, area.h - 480), w: 700, h: 420 }
         : app === 'setup' || app === 'revise'
-        ? { x: Math.max(0, area.w / 2 - 440), y: Math.max(0, area.h / 2 - 300), w: 880, h: Math.min(600, area.h) }
+        ? // Wide enough for its steps, the conversation of the setup and what it has found (Theo, 2026-10-26).
+          { x: Math.max(0, area.w / 2 - Math.min(1240, area.w) / 2), y: Math.max(0, area.h / 2 - Math.min(780, area.h) / 2), w: Math.min(1240, area.w), h: Math.min(780, area.h) }
         : { x: Math.max(0, area.w / 2 - 420), y: 24, w: 840, h: Math.max(420, area.h - 80) },
     )
   }

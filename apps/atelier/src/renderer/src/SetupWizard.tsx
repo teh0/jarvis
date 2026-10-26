@@ -2,27 +2,23 @@ import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import type { Ask } from '../../shared/entities'
-import type { ChatItem } from '../../shared/chat'
 import type { ProjectSketch, SketchBox } from '../../shared/sketch'
 import { SETUP_CHAPTERS } from '../../shared/setupChapters'
-import { wroteInstead } from '../../shared/reply'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import { Book, Check, CheckFilled, Code, Folder, FolderOpen, GitBranch, Idea, X } from '@/components/design/icons'
+import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/components/design/icons'
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { Prose } from '@/components/design/prose'
 import { desktopSurface } from '@/components/bureau/windows'
-import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, ToolRows, type InstallerStep, type StepLook } from '@/components/bureau/installer'
-import ChatThread, { Dot, NowLine } from './ChatThread'
-import QuestionCard, { AnsweredQuestion } from './QuestionCard'
+import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
+import ChatThread, { Dot } from './ChatThread'
 import { Inline, type AskQuestion } from './AskView'
 import { readable } from './LinkField'
-import { ChangesTool, FileReader } from './ProjectFiles'
-import { answersOf, nowOf, useApply, usePhases, useSetup } from './useSetup'
+import { FileReader } from './ProjectFiles'
+import { answersOf, nowOf, useApply, useSetup } from './useSetup'
 import { SetupExplorer } from './SetupExplorer'
 import { useChat } from './useChat'
 
@@ -55,26 +51,19 @@ const EVERY = SETUP_CHAPTERS.filter((c) => c.for === 'every').map((c) => c.name)
 /** A new project's chapters: every one, « Créer » (the skeleton) in its place. */
 const NEW = SETUP_CHAPTERS.filter((c) => c.for !== 'import').map((c) => c.name)
 
-type Stage = 'welcome' | 'code' | 'reading' | 'understood' | 'chapters' | 'end'
-const ORDER: Stage[] = ['welcome', 'code', 'reading', 'understood', 'chapters', 'end']
-
-/** The steps before the interview, then the chapters, then the end; the chapters' looks are given by the caller. */
-function journey(at: Stage, chapters: InstallerStep[], go?: Partial<Record<Stage, () => void>>, created = false): InstallerStep[] {
-  const k = ORDER.indexOf(at)
-  const look = (stage: Stage): StepLook => {
-    const i = ORDER.indexOf(stage)
-    return i < k ? 'done' : i === k ? 'current' : 'later'
-  }
-  const step = (stage: Stage, name: string): InstallerStep => ({ name, look: look(stage), onGo: look(stage) === 'done' ? go?.[stage] : undefined })
+/**
+ * The setup's column once the project exists (Theo, 2026-10-26: « l'installation devrait être une conversation […] Jarvis
+ * mène une véritable enquête »): the installer's pages done — welcome, kind, then the source and the other repos, or
+ * the place —, then the chapters of the inquiry as the session declares them (the reading of the folder first for an
+ * import), each done, current or to come, the amber dot on the one a question waits in, then the end.
+ */
+function journey(chapters: InstallerStep[], created: boolean, ended = false): InstallerStep[] {
+  const pre = created ? ['type', 'name'] : ['type', 'source', 'others']
   return [
-    step('welcome', t('assistant.step.welcome')),
-    // The pages before the project existed (SetupStart): the kind, then the source and the other repos, or the name.
-    step('code', t('tunnel.step.type')),
-    ...(created ? [step('code', t('tunnel.step.name'))] : [step('code', t('tunnel.step.source')), step('code', t('tunnel.step.others'))]),
-    step('reading', t('assistant.step.reading')),
-    step('understood', t('assistant.step.understood')),
-    ...chapters.map((c) => ({ ...c, look: k > 4 ? ('done' as const) : k < 4 ? ('later' as const) : c.look })),
-    step('end', t('assistant.step.end')),
+    { name: t('assistant.step.welcome'), look: 'done' as const },
+    ...pre.map((id) => ({ name: t(`tunnel.step.${id}` as 'tunnel.step.type'), look: 'done' as const })),
+    ...chapters.map((c) => (ended ? { ...c, look: 'done' as const, waiting: false } : c)),
+    { name: t('assistant.step.end'), look: ended ? ('current' as const) : ('later' as const) },
   ]
 }
 
@@ -100,10 +89,10 @@ function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () =
       ? ['welcome', 'type', 'name', ...NEW, 'end']
       : prepared
         ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
-        : ['welcome', 'type', 'source', 'others', 'reading', 'understood', ...EVERY, 'end']
+        : ['welcome', 'type', 'source', 'others', 'reading', ...EVERY, 'end']
   const k = ids.indexOf(at)
   const label = (id: string): string =>
-    id === 'welcome' || id === 'reading' || id === 'understood' || id === 'end' ? t(`assistant.step.${id}`) : ['type', 'source', 'others', 'prepared', 'name'].includes(id) ? t(`tunnel.step.${id}` as 'tunnel.step.type') : id
+    id === 'welcome' || id === 'reading' || id === 'end' ? t(`assistant.step.${id}`) : ['type', 'source', 'others', 'prepared', 'name'].includes(id) ? t(`tunnel.step.${id}` as 'tunnel.step.type') : id
   return ids.map((id, i) => {
     const look: StepLook = i < k ? 'done' : i === k ? 'current' : 'later'
     return { name: label(id), look, onGo: look === 'done' ? go[id as Start] : undefined }
@@ -401,45 +390,8 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
   )
 }
 
-type Page = 'reading' | 'understood' | 'chapters'
 
-/** Where a project's setup stands on screen, kept by project: past the reading, past what Jarvis understood. */
-function usePage(project: string): [Page, (p: Page) => void] {
-  const key = `jarvis.setup.page:${project}`
-  const [page, setPage] = useState<Page>(() => {
-    try {
-      const v = localStorage.getItem(key)
-      return v === 'understood' || v === 'chapters' ? v : 'reading'
-    } catch {
-      return 'reading'
-    }
-  })
-  const set = (p: Page): void => {
-    setPage(p)
-    try {
-      localStorage.setItem(key, p)
-    } catch {
-      // the setup starts again at the reading
-    }
-  }
-  return [page, set]
-}
 
-/** When the turn under way began, for the live line. */
-function useSince(busy: boolean): number | null {
-  const [since, setSince] = useState<number | null>(null)
-  useEffect(() => setSince(busy ? (since ?? Date.now()) : null), [busy])
-  return since
-}
-
-/** The technologies the folder shows (`tunnel.stacks`), read once: a fact of the reading page. */
-function useStacks(path: string): string[] {
-  const [stacks, setStacks] = useState<string[]>([])
-  useEffect(() => {
-    void window.atelier.tunnel.stacks(path).then(setStacks).catch(() => undefined)
-  }, [path])
-  return stacks
-}
 
 /**
  * The installer once the project exists: the reading of the folder (its live line and its log), what Jarvis
@@ -447,39 +399,16 @@ function useStacks(path: string): string[] {
  * page. « Parler à Jarvis » opens the conversation beside the page, for whatever doesn't fit a question.
  */
 export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
-  const { session, failure, asks, setAsks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
-  const [talk, setTalk] = useState<'conversation' | 'changes' | null>(null)
-  const aside = session && talk && (
-    <aside className="flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-filet)]" aria-label={t('assistant.talk')}>
-      <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2" role="tablist">
-        {(['conversation', 'changes'] as const).map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="bureau-onglet-texte flex items-center px-2 text-body">
-            {v === 'conversation' ? t('assistant.conversation') : t('assistant.changes', { count: changed })}
-          </button>
-        ))}
-      </nav>
-      <div className="min-h-0 flex-1 overflow-hidden">
-        {talk === 'conversation' ? (
-          <ChatThread chatKey={session.key} project={project.path} cwd={session.cwd} folder={session.folder} ask={null} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
-        ) : (
-          <ChangesTool cwd={session.cwd} live={session.alive} />
-        )}
-      </div>
-    </aside>
-  )
-  const left = session && (
-    <button type="button" aria-expanded={talk !== null} onClick={() => setTalk((v) => (v ? null : 'conversation'))} className="shrink-0 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
-      {talk ? t('assistant.hideTalk') : t('assistant.talk')}
-    </button>
-  )
+  const { session, failure, asks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
   const title = revision ? t('bureau.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
-  // A project made here (« Créer un projet »): its column says « Nom et emplacement » where an import says its source.
+  // A project made here (« Créer un projet »): its column says « Emplacement » where an import says its source.
   const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
   if (session)
     return (
       <Journey
         project={project}
         title={title}
+        created={created}
         chatKey={session.key}
         cwd={session.cwd}
         folder={session.folder}
@@ -490,17 +419,14 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
         changed={changed}
         applied={applied}
         onApplied={setApplied}
-        onSent={(qid) => setAsks((l) => l.filter((x) => x.qid !== qid))}
         onResume={start}
         onClose={onClose}
-        aside={aside}
-        left={left}
       />
     )
   return (
     <InstallerFrame
       title={title}
-      steps={journey('reading', later(EVERY), undefined, created)}
+      steps={journey([{ name: t('assistant.step.reading'), look: 'current' }, ...later(created ? NEW : EVERY)], created)}
       heading={t('assistant.step.reading')}
       lead={t('assistant.reading.sub', { name: project.name })}
       hint={t('assistant.hint.reading')}
@@ -519,9 +445,17 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
   )
 }
 
+/**
+ * The setup as a conversation (Theo, 2026-10-26: « l'installation devrait être une conversation, et Jarvis mène une
+ * véritable enquête un peu comme grilling »): the installer's frame and column stay, its page becomes the conversation
+ * — what Jarvis read, what it understood, its questions in rounds in their cards, your answers in your words — and at
+ * the right what the inquiry has established (`SetupTracker`). No page to turn: the column follows the chapters as the
+ * session goes; once every chapter is done and nothing waits, the end comes — what is written, applying it, the project.
+ */
 function Journey({
   project,
   title,
+  created,
   chatKey,
   cwd,
   folder,
@@ -532,14 +466,12 @@ function Journey({
   changed,
   applied,
   onApplied,
-  onSent,
   onResume,
   onClose,
-  aside,
-  left,
 }: {
   project: Project
   title: string
+  created: boolean
   chatKey: string
   cwd: string
   folder: string
@@ -550,33 +482,16 @@ function Journey({
   changed: number
   applied: string | null
   onApplied: (url: string) => void
-  onSent: (qid: string) => void
   onResume: () => void
   onClose: () => void
-  aside: React.ReactNode
-  left: React.ReactNode
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project.path)
-  const since = useSince(s.busy)
-  const stacks = useStacks(project.path)
-  const [page, setPage] = usePage(project.path)
-  const chapters = sketch.chapters.filter((c) => c.state !== 'skipped' && c.name !== READING)
-  const active = chapters.find((c) => c.state === 'active')
   const sent = answersOf(s.items)
-  const phases = usePhases(project.path, sent, active?.name ?? '')
-  const { said, helpers } = nowOf(s.items, cwd)
+  const chapters = sketch.chapters.filter((c) => c.state !== 'skipped' && c.name !== READING)
+  const active = sketch.chapters.find((c) => c.state === 'active')
+  const { helpers } = nowOf(s.items, cwd)
   const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
-  const first = said.split(/\n\s*\n/)[0] ?? ''
-  // The reading is over once Jarvis asks, or a chapter past the reading is closed.
-  const read = ask !== null || done || chapters.some((c) => c.state === 'done') || sketch.chapters.some((c) => c.name === READING && c.state === 'done')
-
-  // A done chapter read again (« Précédent », or its step): its answers, as they went.
-  const [look, setLook] = useState<string | null>(null)
-  useEffect(() => setLook(null), [page])
-  const doneChapters = chapters.filter((c) => c.state === 'done').map((c) => c.name)
-
-  const creating = chapters.some((c) => c.name === 'Créer' && c.state === 'active')
-  const [file, setFile] = useState<string | null>(null)
+  const creating = active?.name === 'Créer'
 
   // A chapter's points: what was read in the code, answered, still open.
   const answeredBoxes = new Map(sent.filter((a) => a.box && a.answer).map((a) => [a.box as string, a.answer]))
@@ -585,43 +500,16 @@ function Journey({
       .filter((b) => b.chapter === name)
       .map((b) => (b.state === 'open' && answeredBoxes.has(b.label) ? { ...b, state: 'answered' as const, value: b.value || answeredBoxes.get(b.label)! } : b))
 
-  const finishing = done && !ask && look === null && page === 'chapters'
-  const go = {
-    reading: () => setPage('reading'),
-    understood: () => setPage('understood'),
-  }
-  const chapterSteps: InstallerStep[] = (chapters.length ? chapters : EVERY.map((n) => ({ name: n, state: 'pending' as const, note: '' }))).map((c) => ({
-    name: c.name,
-    look: c.state === 'done' ? (look === c.name ? 'current' : 'done') : c.state === 'active' && look === null ? 'current' : 'later',
+  // The column: the reading of the folder first for an import, then the chapters as the session declared them.
+  const declared = sketch.chapters.filter((c) => c.state !== 'skipped')
+  const listed = declared.length ? declared : (created ? NEW : [READING, ...EVERY]).map((n) => ({ name: n, state: 'pending' as const, note: '' }))
+  const chapterSteps: InstallerStep[] = listed.map((c) => ({
+    name: c.name === READING ? t('assistant.step.reading') : c.name,
+    look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
     waiting: c.state === 'active' && ask !== null,
-    onGo:
-      c.state === 'done'
-        ? () => {
-            setPage('chapters')
-            setLook(c.name)
-          }
-        : undefined,
   }))
-  const steps = journey(finishing ? 'end' : page, chapterSteps, go, title === t('assistant.title.new'))
-
-  // « Précédent »: the chapter before, read again; then what Jarvis understood; then the reading.
-  const back = (): void => {
-    if (page === 'understood') return setPage('reading')
-    if (page !== 'chapters') return
-    const i = look === null ? doneChapters.length : doneChapters.indexOf(look)
-    if (i > 0) return setLook(doneChapters[i - 1])
-    setPage('understood')
-  }
-  const next = (): void => {
-    if (page === 'reading') return read ? setPage('understood') : undefined
-    if (page === 'understood') return setPage('chapters')
-    if (look !== null) {
-      const i = doneChapters.indexOf(look)
-      return setLook(i + 1 < doneChapters.length ? doneChapters[i + 1] : null)
-    }
-  }
-  const canBack = page !== 'reading'
-  const canNext = page === 'reading' ? read : page === 'understood' ? true : look !== null
+  const finishing = done && !ask
+  const steps = journey(chapterSteps, created, finishing)
   const apply = useApply(project.path, onApplied)
 
   // ── The end: what is written, what remains, applying it, opening the project ──
@@ -631,8 +519,6 @@ function Journey({
         title={title}
         steps={steps}
         hint={t('assistant.hint.end')}
-        aside={aside}
-        left={left}
         onEscape={onClose}
         onEnter={() => {
           desktopSurface.current?.openProject(project.path)
@@ -688,160 +574,128 @@ function Journey({
       </InstallerFrame>
     )
 
-  const buttons = (
-    <InstallerButtons
-      onClose={onClose}
-      closeLabel={t('common.close')}
-      closeTitle={t('assistant.closeWhy')}
-      onBack={canBack ? back : undefined}
-      onNext={canNext ? next : undefined}
-      nextTitle={page === 'chapters' && look === null ? (ask ? t('assistant.hint.question') : t('assistant.waitJarvis')) : undefined}
-    />
+  // ── The inquiry: the conversation, what it has established beside it ──
+  const chapter = active && active.name !== READING ? active.name : ''
+  const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') }) : t('assistant.hint.yourTurn')
+  return (
+    <InstallerFrame
+      title={title}
+      steps={steps}
+      bare
+      hint={hint}
+      onEscape={onClose}
+      aside={<SetupTracker project={project} cwd={cwd} sketch={sketch} chapter={chapter} points={chapter ? boxesOf(chapter) : []} current={ask ? (ask.questions[0] as AskQuestion & { box?: string }).box : undefined} creating={creating} changed={changed} alive={alive} onResume={onResume} />}
+      // No page to turn in a conversation: only « Fermer » (the setup goes on where it was when the window comes back).
+      buttons={
+        <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose} title={t('assistant.closeWhy')}>
+          {t('common.close')}
+        </Button>
+      }
+    >
+      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
+    </InstallerFrame>
   )
-  const common = { title, steps, aside, left, buttons, onEscape: onClose, onEnter: canNext ? next : undefined }
-  const live = (
-    <section className="flex flex-col gap-1">
-      {alive ? (
-        working && <NowLine s={s} since={since} cwd={cwd} className="mx-0 max-w-none px-0 pt-0 pb-0" />
-      ) : (
-        <Stopped onResume={onResume} />
-      )}
-      <ToolRows items={s.items} cwd={cwd} />
-    </section>
-  )
+}
 
-  // ── The reading of the folder: its facts, the live line, the log ──
-  if (page === 'reading')
-    return (
-      <InstallerFrame {...common} heading={t('assistant.step.reading')} lead={t('assistant.reading.sub', { name: project.name })} hint={read ? t('assistant.hint.read') : t('assistant.hint.reading')}>
-        <FactRows rows={[[t('assistant.fact.folder'), home(project.path), Folder], [t('assistant.fact.branch'), project.git.branch, GitBranch], [t('assistant.fact.stacks'), stacks.join(' · '), Code]]} />
-        {live}
-      </InstallerFrame>
-    )
-
-  // ── What Jarvis understood: the product, the parts, what it read, what it doesn't know ──
-  if (page === 'understood') {
-    const readBoxes = (sketch.boxes ?? []).filter((b) => b.state === 'read')
-    const unknown = (sketch.boxes ?? []).filter((b) => b.state === 'open' || b.state === 'todo')
-    const product = [sketch.product.pitch, sketch.product.audience && `${t('assistant.understood.for')} ${sketch.product.audience}`].filter(Boolean).join('\n\n')
-    return (
-      <InstallerFrame {...common} heading={t('assistant.step.understood')} lead={t('assistant.understood.sub')} hint={t('assistant.hint.understood')}>
+/**
+ * What the inquiry has established, beside the conversation: the product as Jarvis understands it, its parts, the
+ * chapter at hand with its points — read in the code, answered, still open, the one a question fills lit —, the
+ * skeleton while « Créer » lays it, what stays to complete, the files changed so far. A stopped session says so and
+ * offers to resume.
+ */
+function SetupTracker({
+  project,
+  cwd,
+  sketch,
+  chapter,
+  points,
+  current,
+  creating,
+  changed,
+  alive,
+  onResume,
+}: {
+  project: Project
+  cwd: string
+  sketch: ProjectSketch
+  chapter: string
+  points: SketchBox[]
+  current?: string
+  creating: boolean
+  changed: number
+  alive: boolean
+  onResume: () => void
+}): React.JSX.Element {
+  const [file, setFile] = useState<string | null>(null)
+  const known = points.filter((b) => b.state === 'read' || b.state === 'answered').length
+  const product = [sketch.product.pitch, sketch.product.audience && `${t('assistant.understood.for')} ${sketch.product.audience}`].filter(Boolean).join('\n\n')
+  return (
+    <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-[var(--bureau-filet)] bg-[var(--bureau-panneau)]" aria-label={t('assistant.tracker')}>
+      <div className="flex flex-col gap-5 px-4 py-4">
+        {!alive && <Stopped onResume={onResume} />}
         {(sketch.product.name || product) && (
-          <section className="flex max-w-[70ch] flex-col gap-1">
+          <section className="flex flex-col gap-1">
             <PageTitle>{t('assistant.understood.product')}</PageTitle>
             <span className="text-body font-medium text-[var(--strong-foreground)]">{sketch.product.name || project.name}</span>
-            {product && <Prose text={product} className="text-body text-[var(--bureau-ink-muted)]" />}
+            {product && <Prose text={product} className="text-small text-[var(--bureau-ink-muted)]" />}
           </section>
         )}
         {sketch.parts.length > 0 && (
           <section className="flex flex-col">
             <PageTitle count={sketch.parts.length}>{t('assistant.understood.parts')}</PageTitle>
             {sketch.parts.map((p) => (
-              <span key={p.name} className="flex h-7 min-w-0 items-center gap-3">
-                <span className="w-[160px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{p.name}</span>
-                <span className="min-w-0 flex-1 truncate text-small text-[var(--bureau-ink-muted)]">{p.role}</span>
-                <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
+              <span key={p.name} className="flex min-h-7 min-w-0 flex-col py-0.5">
+                <span className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 truncate text-body text-[var(--reading-foreground)]">{p.name}</span>
+                  <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
+                </span>
+                {p.role && <span className="truncate text-small text-[var(--bureau-ink-muted)]">{p.role}</span>}
               </span>
             ))}
           </section>
         )}
-        <section className="flex flex-col">
-          <PageTitle count={readBoxes.length}>{t('assistant.understood.read')}</PageTitle>
-          {readBoxes.length === 0 ? <span className="text-small text-[var(--bureau-ink-faint)]">{t('assistant.understood.nothingRead')}</span> : readBoxes.map((b) => <Point key={`${b.chapter}:${b.label}`} b={b} />)}
-        </section>
-        <p className="max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">
-          {unknown.length > 0 && `${t('assistant.understood.asks', { count: unknown.length })} `}
-          {t('assistant.understood.wrong')}
-        </p>
-      </InstallerFrame>
-    )
-  }
-
-  // ── A chapter: what is known, then the question in its card, or Jarvis writing its piece ──
-  const chapter = look ?? active?.name ?? doneChapters.at(-1) ?? ''
-  const points = chapter ? boxesOf(chapter) : []
-  const known = points.filter((b) => b.state === 'read' || b.state === 'answered').length
-  const current = ask ? (ask.questions[0] as AskQuestion & { box?: string }).box : undefined
-  const asked = s.items.filter((i): i is Extract<ChatItem, { kind: 'question' }> => i.kind === 'question' && i.call.status !== 'running' && i.questions.some((q) => phases[q.question] === chapter))
-  const hint = look ? t('assistant.hint.look') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? t('assistant.hint.writing', { name: chapter || project.name }) : t('assistant.hint.yourTurn')
-  return (
-    <InstallerFrame {...common} heading={chapter || t('assistant.step.chapters')} lead={purposeOf(chapter) || undefined} hint={hint}>
-      <div data-thread className="flex max-w-[70ch] flex-col gap-4">
-        {points.length > 0 && !creating && (
+        {chapter && points.length > 0 && !creating && (
           <section className="flex flex-col">
-            <PageTitle count={`${known}/${points.length}`}>{t('assistant.known')}</PageTitle>
+            <PageTitle count={`${known}/${points.length}`}>{chapter}</PageTitle>
+            {purposeOf(chapter) && <p className="pb-1 text-small text-[var(--bureau-ink-muted)]">{purposeOf(chapter)}</p>}
             {points.map((b) => (
-              <Point key={b.label} b={b} current={look === null && current === b.label} />
+              <Point key={b.label} b={b} current={current === b.label} />
             ))}
           </section>
         )}
-        {look !== null ? (
+        {creating && (
           <section className="flex flex-col gap-2">
-            <PageTitle>{t('assistant.sentKicker')}</PageTitle>
-            {asked.length === 0 ? <span className="text-small text-[var(--bureau-ink-faint)]">{t('assistant.noAnswer')}</span> : asked.map((item) => <AnsweredQuestion key={item.id} item={item} />)}
-            <p className="text-small text-[var(--bureau-ink-muted)]">{t('assistant.sentHow')}</p>
-          </section>
-        ) : ask ? (
-          <>
-            <QuestionCard
-              key={ask.qid}
-              ask={ask}
-              folderId={folder}
-              onReply={(text) => {
-                void window.atelier.replyAsk(folder, ask.qid, text)
-                onSent(ask.qid)
-              }}
-            />
-            {/* Your own words: the card's « Autre… » puts the cursor here; ↩ sends them in place of a choice. */}
-            <Textarea
-              data-composer
-              variant="bare"
-              rows={1}
-              placeholder={t('assistant.own')}
-              className="min-h-7 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 py-1 text-body focus-visible:border-[var(--bureau-filet-focus)]"
-              onKeyDown={(e) => {
-                const text = (e.target as HTMLTextAreaElement).value.trim()
-                if (e.key !== 'Enter' || e.shiftKey || !text) return
-                e.preventDefault()
-                void window.atelier.replyAsk(folder, ask.qid, wroteInstead(ask.questions, text))
-                onSent(ask.qid)
-              }}
-            />
-          </>
-        ) : creating ? (
-          <section className="flex flex-col gap-2">
-            {(() => {
-              const laid = sketch.tree.filter((l) => l.state === 'done').length
-              const counted = sketch.tree.some((l) => l.state !== 'planned')
-              return <PageTitle count={counted ? `${laid}/${sketch.tree.length}` : undefined}>{counted ? t('assistant.create.title') : t('setupView.skeleton.title')}</PageTitle>
-            })()}
-            {alive ? working && <NowLine s={s} since={since} cwd={cwd} className="mx-0 max-w-none px-0 pt-0 pb-0" /> : <Stopped onResume={onResume} />}
-            <div className="flex items-start gap-3">
-              <div className="h-[300px] w-[280px] shrink-0 overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
-                <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
-              </div>
-              {file && (
-                <div className="flex h-[300px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
-                  <div className="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
-                    <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
-                    <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
-                      <X />
-                    </Button>
-                  </div>
-                  <FileReader cwd={cwd} path={file} />
-                </div>
-              )}
+            <PageTitle>{t('setupView.skeleton.title')}</PageTitle>
+            <div className="h-[260px] overflow-hidden border border-[var(--bureau-filet)]">
+              <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
             </div>
-          </section>
-        ) : (
-          // Between two questions: Jarvis writes the chapter's piece; its last words, its live line, its log.
-          <section className="flex flex-col gap-2">
-            {!working && first && <Prose text={first} className="text-body text-[var(--reading-foreground)]" />}
-            {live}
+            {file && (
+              <div className="flex h-[240px] flex-col overflow-hidden border border-[var(--bureau-filet)]">
+                <div className="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
+                  <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
+                  <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
+                    <X />
+                  </Button>
+                </div>
+                <FileReader cwd={cwd} path={file} />
+              </div>
+            )}
           </section>
         )}
+        {sketch.todo.length > 0 && (
+          <section className="flex flex-col">
+            <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
+            {sketch.todo.map((x) => (
+              <span key={x} className="flex min-h-6 items-start gap-2 py-0.5 text-small text-[var(--reading-foreground)]">
+                <Dot state="todo" className="mt-1.5" />
+                <Inline text={x} />
+              </span>
+            ))}
+          </section>
+        )}
+        {changed > 0 && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('assistant.changes', { count: changed })}</p>}
       </div>
-    </InstallerFrame>
+    </aside>
   )
 }
 

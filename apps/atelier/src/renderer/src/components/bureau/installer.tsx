@@ -40,8 +40,11 @@ export function InstallerFrame({
   buttons,
   onEnter,
   onEscape,
+  bare = false,
   className,
 }: {
+  /** the page is a conversation: no margin, no scroll of its own, it fills the space */
+  bare?: boolean
   /** « Nouveau projet », « Importer un projet » */
   title: string
   steps: InstallerStep[]
@@ -84,6 +87,9 @@ export function InstallerFrame({
       <div className="flex min-h-0 flex-1">
         <InstallerColumn steps={steps} />
         <div className="flex min-w-0 flex-1 flex-col">
+          {bare ? (
+            <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+          ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-7 py-6">
             {(heading || lead) && (
               <div className="flex flex-col gap-1.5">
@@ -93,6 +99,7 @@ export function InstallerFrame({
             )}
             {children}
           </div>
+          )}
         </div>
         {aside}
       </div>

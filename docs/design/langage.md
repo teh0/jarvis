@@ -619,7 +619,18 @@ projet), « Refaire une passe » (au verre, la révision), « Annuler » (retour
 l'analyse, ce que j'ai compris, l'entretien. **Créer** : **Emplacement** — un dossier vide choisi, ou créé depuis la
 fenêtre du Mac (« Nouveau dossier ») ; son nom devient celui du projet ; un dossier qui n'est pas vide est refusé,
 en rouge, avec le chemin vers « Importer » (« c'est bizarre de rentrer un dossier, plutôt importer un dossier
-vide ») —, puis l'entretien, dont le chapitre « Créer », qui décide de tout le reste. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
+vide ») —, puis l'entretien, dont le chapitre « Créer », qui décide de tout le reste.
+
+**Puis l'enquête, en conversation** (Theo, 2026-10-26 : « l'installation devrait être une conversation, et Jarvis mène
+une véritable enquête un peu comme grilling ») : une fois le projet créé, la page de l'installeur devient la
+conversation (la même que celle d'une mission : ce que je lis, ce que je comprends, mes questions par rondes dans
+leur carte, tes réponses dans tes mots) ; plus de pages à tourner ni de « Précédent / Suivant », seulement
+« Fermer ». La colonne suit les chapitres tels que la session les déclare (l'analyse du dossier d'abord pour un
+import), le point ambre sur celui où une question attend. **À droite, ce que l'enquête a établi** (`SetupTracker`,
+320 px sur la surface de la colonne) : le produit tel que je le comprends, ses parties, le chapitre en cours avec ses
+points (lus dans le code, répondus, encore ouverts, celui que la question remplit éclairé), le squelette pendant
+« Créer », ce qui reste à compléter, les fichiers changés ; une session arrêtée le dit et propose de la relancer.
+Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 × 780. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
 
 - **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;
 - **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Bienvenue, 02 Le code, 03 Analyse du

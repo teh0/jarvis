@@ -91,33 +91,6 @@ export function answersOf(items: ChatItem[]): Answered[] {
 }
 
 /**
- * Which phase each answer belongs to: the phase active when the answer first showed, kept by project
- * in the browser's storage — the session declares its chapters, not which question was for which.
- */
-export function usePhases(project: string, answers: Answered[], active: string): Record<string, string> {
-  const key = `jarvis.setup.phases:${project}`
-  const [map, setMap] = useState<Record<string, string>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, string>
-    } catch {
-      return {}
-    }
-  })
-  const missing = active ? answers.filter((a) => !map[a.question]) : []
-  useEffect(() => {
-    if (missing.length === 0) return
-    const next = { ...map, ...Object.fromEntries(missing.map((a) => [a.question, active])) }
-    setMap(next)
-    try {
-      localStorage.setItem(key, JSON.stringify(next))
-    } catch {
-      // the summary falls back to the current phase
-    }
-  }, [missing.length, active])
-  return map
-}
-
-/**
  * Applying the setup's changes, as both its screens offer it: a look at what goes, then the pull request — or, a
  * project with no remote, a new GitHub repository under an owner the person picks, or kept on the Mac.
  */

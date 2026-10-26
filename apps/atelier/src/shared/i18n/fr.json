@@ -38,6 +38,7 @@
       "import": "Importer un projet"
     },
     "stepOf": "étape {{n}} / {{total}}",
+    "tracker": "Ce que j’ai établi",
     "step": {
       "welcome": "Bienvenue",
       "code": "Le code",
@@ -64,6 +65,7 @@
     },
     "hint": {
       "welcome": "Puis : importer ou créer",
+      "stopped": "La session s’est arrêtée : relance-la à droite",
       "code": "Je crée le projet et je lis son dossier",
       "reading": "Je lis le dossier",
       "read": "Puis : ce que j’ai compris",
