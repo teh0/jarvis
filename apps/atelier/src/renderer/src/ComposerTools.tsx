@@ -72,6 +72,8 @@ function ModelMenu({ chatKey }: { chatKey: string }): React.JSX.Element | null {
   const [models, setModels] = useState<ModelChoice[]>([])
   const [now, setNow] = useState<{ model: string; effort: Effort | '' } | null>(null)
   useEffect(() => {
+    // A main process older than this window (Jarvis not restarted since the update) has no model to tell: no menu.
+    if (typeof window.atelier.chat.model !== 'function') return
     listed ??= window.atelier.models()
     void listed.then(setModels)
     void window.atelier.chat.model(chatKey).then(setNow)

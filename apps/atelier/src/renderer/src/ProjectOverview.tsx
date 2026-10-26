@@ -39,7 +39,8 @@ export function ProjectOverview({
   useEffect(() => {
     let alive = true
     const read = (): void => {
-      void window.atelier.projectOverview(project.path).then((o) => alive && setOverview(o)).catch(() => undefined)
+      // A main process older than this window reads no overview: the page goes on without it.
+      if (typeof window.atelier.projectOverview === 'function') void window.atelier.projectOverview(project.path).then((o) => alive && setOverview(o)).catch(() => undefined)
       void window.atelier.home().then((h) => alive && setHome(h)).catch(() => undefined)
       void window.atelier.discussions().then((d) => alive && setDiscussions(d)).catch(() => undefined)
     }
