@@ -106,7 +106,7 @@ export default function ChatThread({
     z.scrollTop = z.scrollHeight
     if (s.items.length > 0) jumped.current = true
   })
-  useEffect(() => {
+  const follow = (): void => {
     const z = scroller.current
     if (!z || !stuck.current || !jumped.current) return
     if (following.current) return
@@ -120,11 +120,23 @@ export default function ChatThread({
       following.current = requestAnimationFrame(step)
     }
     following.current = requestAnimationFrame(step)
-  })
+  }
+  useEffect(follow)
+  // What grows without a render of the thread — the box shrinking back once a long message is sent, a block laid out
+  // late — follows too (Theo, 2026-10-26: « quand je finis d'écrire un message un peu gros, ça ne scrolle pas en bas »).
+  useEffect(() => {
+    const z = scroller.current
+    if (!z) return
+    const seen = new ResizeObserver(() => follow())
+    seen.observe(z)
+    if (z.firstElementChild) for (const c of z.children) seen.observe(c)
+    return () => seen.disconnect()
+  }, [])
   useEffect(() => () => cancelAnimationFrame(following.current), [])
 
   const send = (text: string, images: Pasted[]): void => {
     stuck.current = true
+    setUnseen(false)
     // A question waits: the session hears nothing else until it's answered — a message would wait
     // behind it, read too late. Your words go in its place (Theo, 2026-10-17: « couper la phase de
     // question pour apporter des précisions »): an answer, a precision or a question of yours — never
