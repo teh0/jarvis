@@ -349,18 +349,21 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
   Linear), 32 px de côté, 78 ch au plus : « Brief » en titre de section puis sa prose, un pas `section`, « En route »
   avec son compte puis ses lignes datées — le type en sans 13 gris à 500, l'heure en mono 12 dessous, les mots en
   `text-reading` —, un pas `row` entre deux lignes. Les intertitres du Markdown en 14 à 600, encre forte.
-- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une seule bande (Theo, 2026-10-26 : « une
-  telle régression par rapport à Windows XP… là c'est un vieux texte »). Dans la fenêtre de sa mission : « ← Tickets »
-  (retour au tableau), « › », l'id en mono, son titre en encre forte ; dans sa propre fenêtre : le carré du projet,
-  son nom, « › », l'id, le titre dans la barre de titre. À droite son état en un mot (À faire, En cours, T'attend en
-  ambre, Livré, Abandonné) et ses gestes dans un menu « … » (le dossier, la branche, la PR quand elle existe).
-  Dessous ce qu'il fait — le mot de l'étape et la phrase de son agent, ou ce qu'il attend de toi — et ses six étapes
-  en **barre de progression** (`StepBar`, 480 px) : un segment par étape, 6 px de haut, 2 px d'écart, 4 px de rayon,
-  faites en vert, la courante en bleu ou en ambre si elle t'attend, à venir creuses au filet de 1 px ; les noms en
-  sans dessous, la courante en encre forte avec le temps passé. Puis ses onglets texte avec leur icône ; l'onglet
-  Ticket commence par ses faits (`id · type · branche · …/worktree`), puis son texte, sinon la demande d'origine,
-  sinon une ligne grise — jamais un vide ; « Fini quand » en lignes ✓ ou ·. La démo garde ses deux boutons et son
-  filet ambre au pied, là où l'on agit.
+- **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une tête comme celle de sa mission (Theo,
+  2026-10-26). Dans sa propre fenêtre, son identité est dans la barre (le carré, le projet, « › », l'id) ; dans
+  celle de sa mission, une ligne discrète « ← Tickets › LAR-5 » ramène au tableau. Puis **son titre** (24 px seul,
+  20 dans la mission, à 500), à droite son état en un mot (À faire, En cours, T'attend en ambre, Livré, Abandonné) et
+  ses gestes dans un menu « … » (le dossier, la branche, la PR) ; ce qu'il attend de toi dans l'encadré ambre — une
+  ligne simple dans la fenêtre de sa mission, dont la tête le dit déjà — ou ce que fait son agent (son emoji, le mot
+  de l'étape à 500, sa phrase) ; ses six étapes en **barre de progression** (`StepBar`, 480 px : un segment par
+  étape, 6 px de haut, 2 px d'écart, 4 px de rayon, faites en vert, la courante en bleu ou en ambre si elle
+  t'attend, à venir creuses ; les noms dessous, faits en encre, la courante à 500 en encre forte avec son temps en
+  mono 12, à venir en gris) ; ses **propriétés en pastilles** — sa sorte, sa branche (copiée d'un clic), son
+  worktree, sa PR. Puis ses onglets texte avec leur icône ; l'onglet Ticket est **une page à lire** (32 px de côté,
+  78 ch au plus, 32 px entre deux sections) : son texte, sinon la demande d'origine, sinon une ligne grise — jamais un
+  vide —, chaque section titrée en `text-heading` 500, « Fini quand » en lignes ✓ ou · avec son compte en mono 12 ;
+  puis « Ses étapes » en titre de section, une ligne de 36 px par étape (point, emoji, l'étape à 500, ce qu'a fait
+  l'agent, la durée en mono 12). La démo garde ses deux boutons et son filet ambre au pied, là où l'on agit.
 
 ## Le projet
 

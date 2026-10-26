@@ -146,7 +146,7 @@ export function MissionHeader({
 }
 
 /** One property of the mission's head: a 28 px chip on the well, its icon in grey, its value in the ink. */
-function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?: string; mono?: boolean; children: React.ReactNode }): React.JSX.Element {
+export function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?: string; mono?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <span title={title} className={cn('flex h-7 max-w-[360px] min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 text-small text-[var(--bureau-ink)] tabular-nums', mono && 'font-mono')}>
       {Icon && <Icon className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />}
@@ -156,7 +156,7 @@ function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?
 }
 
 /** The branch's chip copies it on a click; « Copié » for a second and a half. */
-function BranchChip({ branch }: { branch: string }): React.JSX.Element {
+export function BranchChip({ branch }: { branch: string }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   useEffect(() => {
     if (!copied) return
