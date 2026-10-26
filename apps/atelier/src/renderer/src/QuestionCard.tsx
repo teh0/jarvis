@@ -342,9 +342,10 @@ function Open({
             ) : (
               // Your own words: the composer under the stream answers; this row only puts the cursor there.
               <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
-                <span className="size-2.5 shrink-0" aria-hidden />
+                <span className="size-3.5 shrink-0" aria-hidden />
                 <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
-                {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
+                {/* Always there, shown when lit: appearing, it made the row taller and the card jump under the pointer. */}
+                <Shortcut keys="↵" className={cn('text-[var(--bureau-ink-muted)] transition-opacity duration-120', hi === other ? 'opacity-100' : 'opacity-0')} />
               </Row>
             )}
           </div>
