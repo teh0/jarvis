@@ -29,7 +29,7 @@ const snap = (n: number): number => Math.round(n / 8) * 8
 /**
  * A desktop widget's frame (Theo, 2026-10-26: « appliquer un certain niveau de transparence pour les widgets, il ne
  * faut pas qu'ils prennent trop d'attention », « pouvoir les placer comme on veut sur le bureau »): see-through — the
- * window's surface at 45 %, a faint blur, a soft rule, the whole at 72 % until the pointer comes —, its head a 36 px
+ * window's surface at 45 %, a faint blur, a soft rule, never dimmed (« je ne veux pas que tu les obscurcisses ») —, its head a 36 px
  * handle to drag it anywhere on the desktop, kept inside it and set on an 8 px step; where it was put is remembered.
  * Never moved, it stands in its host's column at the desktop's top right; moved, in the layer over the desktop.
  */
@@ -104,8 +104,8 @@ export function WidgetFrame({
       data-widget={id}
       style={place ? { position: 'absolute', left: place.x, top: place.y } : undefined}
       className={cn(
-        'group/widget pointer-events-auto flex w-[320px] flex-col border border-[color-mix(in_oklab,var(--bureau-filet)_70%,transparent)] bg-[color-mix(in_oklab,var(--bureau-fenetre)_45%,transparent)] backdrop-blur-[6px] transition-opacity duration-200',
-        dragging ? 'z-[5] opacity-100 shadow-[var(--bureau-ombre-menu)]' : 'opacity-[0.72] hover:opacity-100',
+        'group/widget pointer-events-auto flex w-[320px] flex-col border border-[color-mix(in_oklab,var(--bureau-filet)_70%,transparent)] bg-[color-mix(in_oklab,var(--bureau-fenetre)_45%,transparent)] backdrop-blur-[6px]',
+        dragging && 'z-[5] shadow-[var(--bureau-ombre-menu)]',
         className,
       )}
     >

@@ -277,8 +277,8 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
   vivantes partout et le logo de Jarvis blanc au centre (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
 - **Les widgets** (`widgetFrame.tsx`, `weekWidget.tsx`, `tokensWidget.tsx` ; Theo, 2026-10-26 : « appliquer un certain
   niveau de transparence, il ne faut pas qu'ils prennent trop d'attention », « pouvoir les placer comme on veut ») :
-  **au verre** — la surface de la fenêtre à 45 %, un flou de 6 px, un filet adouci, le tout à 72 % d'opacité jusqu'à
-  ce que le pointeur vienne —, 320 px de large, une tête de 36 px (icône, nom à 600, amorce grise) qui sert de
+  **au verre** — la surface de la fenêtre à 45 %, un flou de 6 px, un filet adouci, jamais assombris (« je ne veux pas
+  que tu les obscurcisses ») —, 320 px de large, une tête de 36 px (icône, nom à 600, amorce grise) qui sert de
   poignée : on les **pose où l'on veut** sur le bureau, sur un pas de 8 px, gardés dans le bureau, leur place
   retenue ; jamais déplacés, ils s'empilent en haut à droite. Un clic sur la tête n'est pas un déplacement (4 px).
 - **« En cours »** : ce qui vit, tous les projets — les missions pas finies, ce qui t'attend d'abord avec sa raison
