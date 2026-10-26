@@ -350,13 +350,13 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
       ))}
       {brain.length > 0 && (
         <>
-          <PaneTitle>{t('mission.agents.brainLast')}</PaneTitle>
+          <PaneTitle className="mt-row">{t('mission.agents.brainLast')}</PaneTitle>
           {brain.map((e, k) => (
             <span key={`${e.id ?? e.file}:${k}`} className={JOURNAL_ROW}>
-              <span className="text-[var(--bureau-ink-faint)] tabular-nums">{hour(e.at)}</span>
+              <span className={JOURNAL_FACT}>{hour(e.at)}</span>
               <Dot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
-              <span className={cn('min-w-0 truncate', e.kind !== 'command' && 'font-sans')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
-              {e.kind === 'command' && <span className={cn('text-[var(--bureau-ink-faint)]', e.state === 'failed' && 'text-state-danger-text')}>{outcomeOf(e).text}</span>}
+              <span className={cn('min-w-0 truncate', e.kind === 'command' && !e.description && 'font-mono text-small')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
+              {e.kind === 'command' && <span className={cn('text-small text-[var(--bureau-ink-muted)]', e.state === 'failed' && 'text-state-danger-text')}>{outcomeOf(e).text}</span>}
             </span>
           ))}
         </>
@@ -365,8 +365,12 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
   )
 }
 
-/** A row of the journal, 32 px: the hour, the dot, the words — the phrase in sans, the rest in mono —, what ended it. */
-const JOURNAL_ROW = 'grid min-w-0 min-h-8 grid-cols-[42px_6px_minmax(0,1fr)_auto] items-center gap-x-2.5 px-4 py-1 text-left font-mono text-small text-[var(--bureau-ink-muted)]'
+/**
+ * A row of the journal, 36 px: the hour in mono grey, the dot, the words in sans — who at 500, what in the ink —, what
+ * ended it and how long. Mono only for the facts: an hour, an id, a duration, a command.
+ */
+const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[40px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-body text-[var(--bureau-ink)]'
+const JOURNAL_FACT = 'font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums'
 
 /** An agent and, set in under it along a thin rule, the agents it sent, theirs under them. */
 function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }: { run: RunRow; depth: number; childrenOf: (id: string) => RunRow[]; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: (iso: string) => string }): React.JSX.Element {
@@ -409,18 +413,18 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   return (
     <div ref={box} className="flex min-w-0 flex-col">
       <button type="button" onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'bureau-rang w-full')} data-on={open ? '' : undefined}>
-        <span className="text-[var(--bureau-ink-faint)] tabular-nums">{hour}</span>
+        <span className={JOURNAL_FACT}>{hour}</span>
         <Dot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} className={cn(running && 'animate-pulse motion-reduce:animate-none')} />
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="shrink-0 text-[var(--reading-foreground)]">{r.agent}</span>
-          {x && <span className="shrink-0">{shortId(ctx.projectName, x.number)}</span>}
-          <span className="min-w-0 truncate font-sans">{r.description}</span>
+          <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{r.agent}</span>
+          {x && <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-muted)]">{shortId(ctx.projectName, x.number)}</span>}
+          <span className="min-w-0 truncate">{r.description}</span>
         </span>
-        <span className="flex shrink-0 items-center gap-2 text-[var(--bureau-ink-faint)] tabular-nums">
-          {ended && <span className={cn(failed && 'text-state-danger-text', silent && 'text-state-attention-text')}>{ended}</span>}
-          {formatDuration(Math.max(0, ms))}
+        <span className="flex shrink-0 items-baseline gap-2">
+          {ended && <span className={cn('text-small text-[var(--bureau-ink-muted)]', failed && 'text-state-danger-text', silent && 'text-state-attention-text')}>{ended}</span>}
+          <span className={JOURNAL_FACT}>{formatDuration(Math.max(0, ms))}</span>
         </span>
-        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate font-sans text-[var(--reading-foreground)]">{doing.text}</span>}
+        {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-small text-[var(--bureau-ink-muted)]">{doing.text}</span>}
       </button>
       {open && (
         <div className="mb-1.5 ml-[62px] border-l border-[var(--bureau-filet)] pr-4 pl-3">
@@ -467,13 +471,26 @@ export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
   return <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{text}</p>
 }
 
-/** A small grey title over a pane or a group of rows: the word in sans, and its count in mono when there is one. */
+/**
+ * The title over a pane or a group of rows: the word at 500 in the strong ink — a title is never grey —, its count
+ * in mono grey when there is one.
+ */
 export function PaneTitle({ children, count, className }: { children: React.ReactNode; count?: number; className?: string }): React.JSX.Element {
   return (
-    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 px-4 text-body text-[var(--bureau-ink-muted)]', className)}>
+    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 px-4 text-body font-medium text-[var(--bureau-ink-strong)]', className)}>
       <span>{children}</span>
       {count !== undefined && <CountCap count={count} zero />}
     </h3>
+  )
+}
+
+/** The title of a section of a page (the note's brief, what came on the way): 16 px at 500, a section away from what came before. */
+export function SectionTitle({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
+  return (
+    <h2 className="flex items-center gap-2 text-heading font-medium text-[var(--bureau-ink-strong)]">
+      <span>{children}</span>
+      {count !== undefined && <CountCap count={count} zero />}
+    </h2>
   )
 }
 
@@ -782,26 +799,27 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
     for (const [kind, md] of [['decision', m.decisions], ['learned', m.learned], ['followup', m.followups ?? ''], ['pending', m.pending ?? '']] as const)
       for (const l of md.split('\n').map((x) => x.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '').trim()).filter(Boolean)) entries.push({ kind, text: l, at: '' })
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
+  // A page to read (Linear's project page): the brief, then what came on the way, a section apart; each its title.
   return (
-    <section className="flex flex-col gap-4 px-4 py-3">
+    <section className="flex max-w-[78ch] flex-col gap-section px-8 py-6">
       {m.brief?.trim() && (
-        <div className="flex max-w-[70ch] flex-col gap-1.5">
-          <PaneTitle>{t('mission.brief')}</PaneTitle>
-          <Prose text={m.brief} className="px-4" />
+        <div className="flex flex-col gap-inline">
+          <SectionTitle>{t('mission.brief')}</SectionTitle>
+          <Prose text={m.brief} />
         </div>
       )}
       {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty text={t('mission.nothing')} />}
       {sorted.length > 0 && (
-        <div className="-mx-4 flex flex-col">
-          <PaneTitle count={sorted.length}>{t('mission.history')}</PaneTitle>
-          <ol className="flex flex-col">
+        <div className="flex flex-col gap-inline">
+          <SectionTitle count={sorted.length}>{t('mission.history')}</SectionTitle>
+          <ol className="flex flex-col gap-row">
             {sorted.map((e, i) => (
-              <li key={`${e.kind}:${e.text}`} className="grid max-w-[78ch] grid-cols-[88px_minmax(0,1fr)] gap-x-3 px-4 py-1.5">
-                <span className="flex flex-col font-mono text-small leading-[18px] text-[var(--bureau-ink-muted)]">
-                  <span>{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
-                  {e.at && <time className="text-[var(--bureau-ink-faint)]" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
+              <li key={`${e.kind}:${e.text}`} className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-4">
+                <span className="flex flex-col pt-0.5">
+                  <span className="text-small font-medium text-[var(--bureau-ink-muted)]">{t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}</span>
+                  {e.at && <time className="font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
                 </span>
-                <span className="text-reading leading-snug text-[var(--reading-foreground)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
+                <span className="text-reading text-[var(--bureau-ink)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
               </li>
             ))}
           </ol>

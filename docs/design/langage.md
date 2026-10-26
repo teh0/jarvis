@@ -11,7 +11,7 @@ formats). **La page Système** (menu Jarvis › Système) joue chaque pièce ave
 échantillon ; une pièce neuve y vient d'abord.
 
 **En une phrase** : une toile gris-noir, le texte fait la hiérarchie, un accent, l'ambre à ce qui t'attend ; un
-état se dit une fois, avec un mot ; tout ce qui vient de la machine s'écrit en mono.
+état se dit une fois, avec un mot ; un fait de la machine s'écrit en mono, une phrase jamais.
 
 ## La direction
 
@@ -24,18 +24,27 @@ jauge, des contrôles doux, un rayon de 4 px. Sombre seul en v1.
 
 ## Ce qui tient tout
 
-- **Le texte fait la hiérarchie.** Blanc (encre forte) pour ce qui compte, gris pour le reste, mono gris pour les
-  faits. Pas de gras pour attirer l'œil, pas d'icône pour dire ce qu'un mot dit.
+- **Le texte fait la hiérarchie, par la taille, la graisse et l'encre** (Theo, 2026-10-26 : « très peu de jeu sur
+  les tailles de polices, des graisses, les espacements »). Trois encres : forte pour les titres et ce qu'on lit
+  d'abord, l'encre pour le texte, douce pour les faits, les heures, les étiquettes — **un titre n'est jamais gris** ;
+  la pâle seulement pour un désactivé ou un texte d'exemple dans un champ. Trois graisses : 400 le texte, 500 un
+  titre, un nom, ce qui se clique ; 600 pour un 14 qui doit trancher. Le gras pour un titre, jamais dans une phrase
+  pour attirer l'œil ; pas d'icône pour dire ce qu'un mot dit.
+- **Trois pas d'espace** (`--spacing-inline` 8, `-row` 12, `-section` 32) : dans une ligne, entre deux lignes,
+  entre deux sections. Un titre est collé à ce qu'il nomme (`inline`) et loin de ce qui le précède (`section`) ;
+  une marge ne s'ajoute jamais à celle de son parent.
 - **Un état, dit une fois, là où il est possédé.** La tête d'une mission dit « T'attend » ; sa ligne dans la
   fenêtre du projet est sur le fond ambre ; son onglet dans la barre a sa ligne ambre ; son carré sur le bureau
   compte. Chacun le dit une fois, à sa place ; jamais deux fois dans la même fenêtre.
 - **L'ambre à ce qui t'attend, seulement.** Toute autre couleur d'état est un rappel gris, sauf là où l'on agit.
-- **Les faits en mono, dans le chrome.** Branche, worktree, id, compte, durée, `+n −m` : une ligne de faits sous
-  le titre (`Facts`), jamais dans la prose.
+- **Le mono porte un fait, jamais une phrase.** Branche, worktree, chemin, id, heure, durée, compte, commande,
+  `+n −m` : une ligne de faits sous le titre (`Facts`), jamais dans la prose ; « depuis 2 j », « 2/5 livrés »,
+  « Vérifier la branche » sont des mots, en sans (les chiffres tabulaires).
 - **Aucun filet dans une liste.** Des lignes de 36 px (40 dans le volet d'un outil, 44 quand une ligne porte
   deux lignes de texte, 28 pour une ligne du fil d'une conversation), le survol éclaire, la ligne choisie est sur
-  une seule surface levée, celle qui t'attend sur le fond ambre (`.bureau-rang`). Un titre de groupe est un petit
-  mot mono gris en capitales avec son compte sur une touche (`CountCap`). Un volet commence par sa tête
+  une seule surface levée, celle qui t'attend sur le fond ambre (`.bureau-rang`). Un titre de groupe ou de volet
+  (`PaneTitle`) est en `text-body` 500 en encre forte, son compte sur une touche (`CountCap`) ; le titre d'une
+  section d'une page (`SectionTitle`) en `text-heading` 500. Un volet commence par sa tête
   (`PaneHead` : l'icône à 20 px, le nom en `text-heading` 600, une amorce grise) ; une liste vide est une composition
   centrée (`EmptyState` : l'icône à 32 px, une phrase, le geste), jamais une ligne grise en haut à gauche.
 - **Des filets de 1 px, des ombres sous ce qui flotte seulement**, une fenêtre plus claire que la scène, ses
@@ -88,10 +97,12 @@ Tout est dans `jarvis.css`, sous `[data-os='jarvis']` ; les composants ne nommen
 | `--bureau-aimant` | bleu à 12 % | où une fenêtre glissée va s'ancrer |
 | `--bureau-jauge-creux` · `-vide` · `-expire` | blanc à 4 % · 12 % en pointillés · l'ambre | la jauge de l'IA ; sans forfait connu ; le jeton du compte expiré |
 
-L'échelle (`index.css`) : `text-caption` 11/16 (compteurs, pastilles, touches), `text-small` 13/18 (les faits : id,
-temps, branche ; une ligne du fil), `text-body` 14/22 (listes, boutons, menus, titres de fenêtre, amorces),
-`text-reading` 15/24 (ce qu'on lit : ticket, plan, journal, la conversation), `text-heading` 16/22 (la tête d'un
-volet, le titre d'un dialogue, à 600), `text-title` 20 (le titre d'une étape, à 600). Tout ce qui tourne en 120 ms : un survol, une ligne qui change de fond, le filet d'un carré.
+L'échelle (`index.css`, des pas qui se voient, comme celle de Geist chez Vercel) : `text-caption` 12/16
+(compteurs, pastilles, touches, l'heure ou l'id à côté d'une ligne), `text-small` 13/18 (une ligne seconde : les
+faits, ce que fait un agent), `text-body` 14/22 (listes, boutons, menus, titres de volet), `text-reading` 15/24 (ce
+qu'on lit : ticket, plan, note, la conversation), `text-heading` 16/24 (le titre d'une section, la tête d'un volet,
+le titre d'un dialogue), `text-title` 20/28 (le titre d'une vue), `text-display` 24/32 (ce dont parle une fenêtre :
+le titre d'une mission). Les trois derniers à 500, l'interlettrage un peu serré dans le jeton (−0,01 à −0,02 em). Tout ce qui tourne en 120 ms : un survol, une ligne qui change de fond, le filet d'un carré.
 
 ## Le bureau
 
@@ -279,35 +290,41 @@ marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de 
 
 ## La mission
 
-Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre, « En direct » dessous.
+Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre. Elle se lit dans l'ordre où l'on
+demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bouge, de quoi elle parle.
 
 - **Sa tête** (`missionHeader.tsx`, la bande d'identité de `identityRow.tsx` que toute fenêtre partage ; Theo,
-  2026-10-26 : « pas de logo du projet, doublon d'affichage du nom de la mission ») : deux rangs sur la surface
-  d'en-tête. L'identité — le carré du projet à 20 px, son nom en gris, « › », l'identifiant de la mission en mono
-  (`APP-M1`) ; son titre est dans la barre de titre, dit là une fois — ; à droite **son état en un mot** du
+  2026-10-26 : « pas de logo du projet ») sur la surface d'en-tête, 24 px de côté. L'identité — le carré du
+  projet à 20 px, son nom en gris, « › », l'identifiant de la mission en mono (`APP-M1`) — ; à droite **son état
+  en un mot** du
   vocabulaire fermé — « T'attend » en ambre seulement quand quelque chose t'attend, sinon « Au travail »,
   « En pause », « Terminée », « En discussion » en gris —, « Tout arrêter » en bouton discret tant que quelque chose
-  tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Puis le sens
-  et l'avancement : son but sur une ligne, une **réglette** — un segment de 10 × 6 px par ticket dans la couleur de
-  son état (livré vert, en cours bleu, t'attend ambre, à venir creux, abandonné gris) —, « 2/5 livrés », et les
-  faits en mono gris : `branche` (copiée d'un clic) · `…/worktree` · `+81 −3` lu dans git toutes les quinze secondes
-  · `depuis 2 h` · `1 agent au travail`. Sous 900 px les faits passent sur un troisième rang. Plus d'image, plus de
+  tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Puis **son
+  titre**, la plus grande chose de la fenêtre (`text-display` 500, encre forte), son but dessous en gris ; quand
+  quelque chose t'attend, **une ligne ambre** : le point, ce qu'elle attend à 500 (« À tester »), l'id et le titre du
+  ticket ; puis l'avancement : une **réglette** — un segment de 10 × 6 px par ticket dans la couleur de son état
+  (livré vert, en cours bleu, t'attend ambre, à venir creux, abandonné gris) —, « 2/5 livrés » en mots, les faits
+  en mono gris — `branche` (copiée d'un clic) · `…/worktree` · `+81 −3` lu dans git toutes les quinze secondes —,
+  puis « depuis 2 h · 1 agent au travail » en mots. Un pas `row` entre chaque rang. Plus d'image, plus de
   message perso, plus de second état nulle part dans la fenêtre.
 - **L'explorateur** (`MissionExplorer.tsx`) : une vue à la fois, jamais de panneaux emboîtés ; des **onglets
   texte** sur la surface d'en-tête (`textTabs.tsx` : gris, l'actif en encre forte avec un filet de 1 px dessous, une
   icône Carbon de 14 px dans la même encre devant le mot — Theo, 2026-10-26 : « ça manque d'icônes pour illustrer
-  les onglets ») : Tickets, Journal des agents, Fichiers modifiés, Livraisons, Note de mission ; ⌘[ ⌘] reviennent et avancent ; sous toute vue, **le volet « En direct »** dit en
-  quelques mots ce qui tourne (l'agent, ce qu'il fait, un point qui respire) ou quand la mission a bougé.
+  les onglets ») : Tickets, Journal des agents, Fichiers modifiés, Livraisons, Note de mission ; ⌘[ ⌘] reviennent et
+  avancent. **Le volet « En direct »** est au-dessus, juste sous la tête : sa ligne de 40 px dit « En direct » à 500
+  et ce qui tourne (l'agent à 500, ce qu'il fait, un point qui respire) ou quand la mission a bougé ; il s'ouvre
+  seul quand un agent travaille (les agents à gauche, les fichiers à droite) et se replie sur sa ligne au calme.
 - **Les tickets** : un tableau (Theo, 2026-10-26 : « laisse-la en mode board kanban », après un jour de listes
   planes) — quatre colonnes côte à côte dans l'ordre d'un ticket, À venir, En cours, T'attend, Livrés, chacune un
-  petit titre gris avec son compte en mono, 220 px au moins, qui défilent chacune pour soi (le tableau sur le côté
+  titre à 500 en encre forte avec son compte en mono gris, 220 px au moins, qui défilent chacune pour soi (le tableau sur le côté
   sous 900 px). Une **carte** par ticket : la surface de panneau un cran plus claire, un filet de 1 px, 6 px de
-  rayon, 12 px de marge ; le point de 6 px et l'id en mono gris, le titre en `text-reading`, en gris ce que fait son
+  rayon, 12 px de marge ; le point de 6 px et l'id en mono 12 gris, le titre en `text-body` 500 en encre forte, en gris ce que fait son
   agent (le mot de l'étape, la même phrase que le journal, le temps en mono), l'âge en bas à droite en mono. La
   carte qui t'attend sur le fond ambre avec son filet ambre, une fois, et son seul bouton (Voir la démo, Voir la
   livraison, Répondre) ; un ticket abandonné barré sous « À venir » ; le ticket ouvert à côté sur la surface levée.
-- **Le journal** (Agents) : un log en mono 12 px — heure · point · rôle · ticket · tâche · comment ça a fini ·
-  durée ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
+- **Le journal** (Agents) : des lignes de 36 px en sans — l'heure en mono 12 gris · point · le rôle à 500 en encre
+  forte · l'id en mono 12 · la tâche en encre · comment ça a fini en gris · la durée en mono 12 ; une commande sans
+  description reste en mono ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
   « échoué », les enfants d'un agent sous un filet fin, les derniers gestes du cerveau en lignes aussi.
 - **Les fichiers** : une ligne mono par fichier — chemin · `+n −m` · heure —, ses lignes colorées au clic.
 - **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe, une
@@ -315,8 +332,10 @@ Une fenêtre par mission : la conversation d'un côté, l'explorateur de l'autre
   envois ligne par ligne.
 - **Le plan** (`PlanView.tsx`) : une liste numérotée — numéro en mono pâle, ✓ vert pour une tâche faite en gris, un
   point bleu pour la tâche en cours en encre forte sur la surface levée, ses cases en ✓ et · —, une ligne mono en
-  tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note** : le brief en prose sur 70 ch, puis ses
-  lignes datées (type et heure en mono gris).
+  tête (« 1 tâche sur 4 faite »), le choix Tâches / Texte. **La note** : une page qu'on lit (comme un projet
+  Linear), 32 px de côté, 78 ch au plus : « Brief » en titre de section puis sa prose, un pas `section`, « En route »
+  avec son compte puis ses lignes datées — le type en sans 13 gris à 500, l'heure en mono 12 dessous, les mots en
+  `text-reading` —, un pas `row` entre deux lignes. Les intertitres du Markdown en 14 à 600, encre forte.
 - **La fiche d'un ticket** (`TicketSheet`, la fenêtre d'un ticket aussi) : une seule bande (Theo, 2026-10-26 : « une
   telle régression par rapport à Windows XP… là c'est un vieux texte »). Dans la fenêtre de sa mission : « ← Tickets »
   (retour au tableau), « › », l'id en mono, son titre en encre forte ; dans sa propre fenêtre : le carré du projet,
