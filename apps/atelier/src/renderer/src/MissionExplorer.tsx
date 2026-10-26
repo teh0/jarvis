@@ -248,10 +248,10 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   return (
     <article
-      className={cn('bureau-rang flex min-w-0 shrink-0 flex-col border bg-[var(--bureau-fenetre)]', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
+      className={cn('bureau-rang flex h-[148px] min-w-0 shrink-0 flex-col border bg-[var(--bureau-fenetre)]', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
       data-on={selected ? '' : undefined}
     >
-      <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3 pt-2.5 pb-3 text-left outline-none">
+      <button type="button" onClick={() => onOpen()} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-2.5 pb-3 text-left outline-none">
         <span className="flex min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
           <span className="truncate">{id}</span>
           <span className="flex-1" />
@@ -260,6 +260,8 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
         <span className={cn('line-clamp-2 text-body', x.status === 'dropped' ? 'text-[var(--bureau-ink-muted)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
         {facts && <span className="flex min-w-0 items-center gap-2 text-small text-[var(--bureau-ink-muted)]">{facts}</span>}
       </button>
+      {/* Every card the same height (Theo, 2026-10-26: « certaines cards sont plus hautes que d'autres »): two lines of
+          title, one of facts, the foot at the bottom. */}
       <span className="flex min-h-9 min-w-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-3 py-1.5">
         {/* Its steps in cells: done green, the current one in its state's tone, the rest unlit. */}
         <span className="flex shrink-0 items-center gap-0.5" aria-hidden>

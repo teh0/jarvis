@@ -853,6 +853,7 @@
     "home": "Accueil",
     "system": "Système",
     "search": "Rechercher",
+    "discussions": "Discussions",
     "foundation": "Fondation",
     "memory": "Mémoire",
     "figma": "Figma",
@@ -1755,12 +1756,16 @@
       "figma": "Les maquettes Figma que Jarvis peut lire pour ce projet.",
       "secrets": "Ce dont Jarvis a besoin pour travailler ici — le jeton d'un outil, le compte de test — : des noms, jamais les valeurs ; chaque session les reçoit par $NOM. Les variables de l'app restent dans ses .env.",
       "mcp": "Les serveurs MCP que les sessions de ce projet peuvent appeler.",
-      "missions": "Ce que Jarvis construit pour ce projet, une mission à la fois : ce qui t'attend d'abord, puis ce qui avance."
+      "missions": "Ce que Jarvis construit pour ce projet, une mission à la fois : ce qui t'attend d'abord, puis ce qui avance.",
+      "discussions": "Tes conversations avec Jarvis sur ce projet, sans mission : une question, une demande spontanée. Une discussion devient une mission si tu le décides."
     }
   },
   "missions": {
     "start": "Nouvelle mission",
     "card": "Mission {{n}}",
+    "newDiscussion": "Nouvelle discussion",
+    "noDiscussion": "Aucune discussion sur ce projet pour l'instant. Pose une question à Jarvis, demande-lui quelque chose : tu la retrouveras ici.",
+    "untitled": "Discussion sans titre",
     "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "paused": "En pause", "done": "Terminées" },
     "now": {
       "asks": "Une question t'attend dans la conversation.",

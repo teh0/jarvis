@@ -509,7 +509,8 @@ elle parle.
   côte dans l'ordre d'un ticket, À venir, En cours, T'attend, Livrés, chacune un titre à 500 en encre forte avec
   son compte en mono gris, 300 px fixes depuis la gauche (« trop étirées »), qui défilent chacune pour soi (le
   tableau sur le côté quand la fenêtre est plus étroite), **l'icône de leur état en cases devant leur nom**. Une
-  **carte** par ticket, comme le 22 : la surface de la fenêtre, un filet de 1 px, angles droits ; en tête l'id et
+  **carte** par ticket, comme le 22, **toutes de 148 px de haut** (« certaines cards sont plus hautes que
+  d'autres ») : la surface de la fenêtre, un filet de 1 px, angles droits ; en tête l'id et
   l'âge en mono gris, puis le titre en `text-body` en encre forte, en gris ce que fait son agent ou ce qu'il
   attend ; **au pied**, sous un filet, ses six étapes en cases (faites en gris, la courante en bleu ou en ambre),
   son état en cases et en un mot dans son ton (« À tester » en ambre), le compte de sa démo en vert, et l'action
@@ -560,8 +561,14 @@ avant le premier envoi), « T'attend » en ambre une fois si une de ses missions
 et ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer). La page à droite de la colonne a une
 mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 
-- **Sa colonne** (`column.tsx`) : « Missions » avec son compte sur une touche (ce qui n'est pas terminé), un
-  blanc, puis Fondation, Mémoire, Figma, Secrets, MCP.
+- **Sa colonne** (`column.tsx`) : « Missions » avec son compte sur une touche (ce qui n'est pas terminé),
+  « Discussions », un blanc, puis Fondation, Mémoire, Figma, Secrets, MCP.
+- **Le volet des discussions** (Theo, 2026-10-26 : « lancer une conversation pour un projet spécifique en plus de
+  la mission […] une demande spontanée, mais il faut pouvoir retrouver l'historique depuis le projet ») : une barre
+  de 40 px — « Discussions », leur compte, « Nouvelle discussion » au verre —, puis une ligne de 44 px par
+  discussion, la plus récente d'abord : son icône, son titre, ce qu'elle fait (au travail en bleu, t'attend en
+  ambre), son âge en mono. Une discussion devenue mission est dans Missions, jamais ici aussi. Sans discussion : la
+  composition centrée (`EmptyState`).
 - **Le volet des missions**, comme le 22 : une barre de 40 px — « Missions » à 600 et leur compte en mono, la
   recherche sur un creux de 28 px à droite —, puis **une grille de cartes** (220 px au moins) : en tête
   « Mission 3 » en mono gris et son état en cases et en un mot minuscule (« t'attend » en ambre, « en cours »,

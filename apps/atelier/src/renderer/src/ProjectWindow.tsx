@@ -9,7 +9,7 @@ import { StateIcon, type StateName } from '@/components/design/state'
 import { EmptyState } from '@/components/bureau/pane'
 import { ProgressStrip } from '@/components/bureau/missionHeader'
 import { notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
-import { Book, Brain, Copy, FolderOpen, GitBranch, ImageIcon, InfoIcon, KeyRound, LogoFigma, MoreHorizontal, Plug, Plus, Rocket, RotateCcw, Search, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Book, Brain, Copy, FolderOpen, GitBranch, ImageIcon, InfoIcon, KeyRound, LogoFigma, Chat, MoreHorizontal, Plug, Plus, Rocket, RotateCcw, Search, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -168,7 +168,13 @@ export default function ProjectWindow({
         </DropdownMenu>
       }
     >
-      {entry === 'missions' ? <MissionsPane missions={missions} projectName={project.name} onOpen={onOpen} onStart={onStart} /> : renderTool(entry)}
+      {entry === 'missions' ? (
+        <MissionsPane missions={missions} projectName={project.name} onOpen={onOpen} onStart={onStart} />
+      ) : entry === 'discussions' ? (
+        <DiscussionsPane project={project.path} missions={missions} onOpen={onOpen} onStart={onStart} />
+      ) : (
+        renderTool(entry)
+      )}
     </ProjectFrame>
   )
 }
@@ -262,7 +268,7 @@ export function ProjectColumn({ entry, onEntry, open }: { entry: ProjectEntry; o
       entry={entry}
       onEntry={onEntry}
       groups={[
-        { entries: [{ id: 'missions', name: t('appSidebar.missions'), count: open, icon: Task }] },
+        { entries: [{ id: 'missions', name: t('appSidebar.missions'), count: open, icon: Task }, { id: 'discussions', name: t('appSidebar.discussions'), icon: Chat }] },
         { entries: PROJECT_TOOLS.map((k) => ({ id: k, name: t(`appSidebar.${k}`), icon: TOOL_ICON[k] })) },
       ]}
     />
@@ -373,6 +379,61 @@ function MissionCard({ mission: m, group, projectName, onOpen }: { mission: Miss
         <RelativeTime date={m.updated_at} className="font-mono text-small text-[var(--bureau-ink-muted)]" />
       </span>
     </button>
+  )
+}
+
+/**
+ * The project's discussions (Theo, 2026-10-26: « pouvoir lancer une conversation pour un projet spécifique en plus de
+ * la mission […] une demande spontanée, mais il faut pouvoir retrouver l'historique depuis le projet »): a bar of
+ * 40 px — « Discussions », their count, « Nouvelle discussion » —, then one row each, the newest first: its title (Claude
+ * Code's, or its first words), what it does now (at work in blue, a question for you in amber) and when it last moved.
+ * A discussion that became a mission is in Missions, never here too. A click opens its window.
+ */
+function DiscussionsPane({ project, missions, onOpen, onStart }: { project: string; missions: Mission[] | null; onOpen: (session: string) => void; onStart: () => void }): React.JSX.Element | null {
+  const [all, setAll] = useState<Awaited<ReturnType<typeof window.atelier.discussions>> | null>(null)
+  useEffect(() => {
+    const read = (): void => void window.atelier.discussions().then(setAll).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 3000)
+    return () => clearInterval(timer)
+  }, [])
+  if (!all || !missions) return null
+  const ofMission = new Set(missions.map((m) => m.session))
+  const list = all.filter((d) => d.project === project && !ofMission.has(d.session)).sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+  const start = (
+    <Button variant="outline" size="xs" onClick={onStart}>
+      <Chat />
+      {t('missions.newDiscussion')}
+    </Button>
+  )
+  if (list.length === 0)
+    return (
+      <EmptyState icon={Chat} action={start}>
+        {t('missions.noDiscussion')}
+      </EmptyState>
+    )
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4" title={t('projectWindow.lead.discussions')}>
+        <span className="text-body font-semibold text-[var(--strong-foreground)]">{t('appSidebar.discussions')}</span>
+        <span className="font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{list.length}</span>
+        <span className="flex-1" />
+        {start}
+      </div>
+      <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
+        {list.map((d) => (
+          <li key={d.session}>
+            <button type="button" onClick={() => onOpen(d.session)} className="bureau-rang flex h-11 w-full min-w-0 items-center gap-3 px-4 text-left">
+              <Chat className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" />
+              <span className="min-w-0 flex-1 truncate text-body text-[var(--strong-foreground)]">{d.title || t('missions.untitled')}</span>
+              {d.state === 'working' && <span className="shrink-0 text-small font-medium text-state-active-text">{t('mission.state.running').toLowerCase()}</span>}
+              {d.state === 'asks' && <span className="shrink-0 text-small font-medium text-state-attention-text">{t('mission.state.waiting').toLowerCase()}</span>}
+              <RelativeTime date={d.updated_at} className="w-14 shrink-0 text-right font-mono text-small text-[var(--bureau-ink-muted)]" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
