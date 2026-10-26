@@ -1721,6 +1721,7 @@
       "welcomeJarvisLine": "La toile grise, un accent."
     },
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
+    "tokens": { "title": "Consommation", "lead": "7 jours", "unit": "tokens cette semaine", "detail": "Voir le détail", "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
     "week": { "title": "Cette semaine", "lead": "tous les projets", "shipped": "livrés", "running": "au travail", "waiting": "t'attendent", "lastShipped": "Derniers livrés", "hours": "Quand j'ai travaillé" },
     "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
     "missionCount_one": "{{count}} mission en cours",
@@ -1732,7 +1733,7 @@
     "wall": { "colline": "Colline", "cases": "Cases vivantes", "ciel": "Ciel", "aurore": "Aurore", "uni": "Bleu uni" },
     "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
     "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
-    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille" },
+    "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation" },
     "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
     "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
     "trashEmpty": "La corbeille est vide",

@@ -51,4 +51,6 @@ export type HomeData = {
   discussions: { session: string; project: string; projectName: string; title: string; updatedAt: string; alive: boolean }[]
   /** Jarvis's answers by « YYYY-MM-DD|hour », over the last fourteen days */
   activity: Record<string, number>
+  /** what the sessions consumed by « YYYY-MM-DD », subagents included, cache reads aside, over the last fourteen days */
+  tokens: Record<string, number>
 }

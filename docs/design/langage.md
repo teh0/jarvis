@@ -282,7 +282,15 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
   ambre (une question, à tester, une livraison à valider) —, les derniers tickets livrés avec le carré de leur
   projet et leur id, chaque section sous son icône, et quand j'ai travaillé, une case par heure sur sept
   jours (l'heure en cours respire), comme l'accueil du 22 octobre. Une ligne ouvre sa mission ou son projet. Une
-  carte au verre, un filet de 1 px, 320 px. Pas de second widget sans un vrai besoin.
+  carte au verre, un filet de 1 px, 320 px.
+- **Le widget « Consommation »** (`tokensWidget.tsx` ; Theo, 2026-10-26 : « un graph de notre consommation de tokens
+  en fonction du temps, les 7 derniers jours », « plutôt en forme de graph que des barres ») : sous « Cette semaine »,
+  le total de la semaine en Martian Mono, puis **une courbe** sur sept jours — un trait fin blanc à 70 %, une aire
+  très pâle dessous, deux repères discrets, un petit carré par jour (celui d'aujourd'hui blanc plein), le chiffre
+  du jour au survol —, l'initiale de chaque jour dessous. « Voir le détail → » ouvre la page « Consommation », qui
+  n'est pas encore faite et le dit. Les tokens comptés comme le total d'une session : entrée, écritures de cache et
+  sortie, sans les relectures de cache, sous-agents compris (`home.ts`, `tokensOf`). Pas d'autre widget sans un
+  vrai besoin.
 - **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, à angles droits (Theo, le 26 octobre,
   sur les 64 px : « très gros, très grossiers »), un filet de 1 px (`--bureau-carre-bord`), la surface de la
   fenêtre, son image dedans sinon son initiale en mono ; son nom en encre forte, `text-body` à 500, dessous, sur

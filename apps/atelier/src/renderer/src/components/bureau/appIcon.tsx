@@ -1,4 +1,4 @@
-import { Activity, Brain, FileText, Globe, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Activity, Brain, ChartBar, FileText, Globe, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
 import type { AppId } from './windows'
 
 /** What a window shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket. */
@@ -17,6 +17,7 @@ const ICONS: Record<AppIconId, LucideIcon> = {
   setup: Plus,
   revise: RotateCw,
   trash: Trash2,
+  consumption: ChartBar,
   browser: Globe,
   ticket: Tag,
 }

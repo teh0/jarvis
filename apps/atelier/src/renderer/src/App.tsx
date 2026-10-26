@@ -5,7 +5,7 @@ import LinkChooser from './LinkChooser'
 import Desktop from './Desktop'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
-import { BAR, desktopSurface } from '@/components/bureau/windows'
+import { BAR, desktopSurface, isProjectTool } from '@/components/bureau/windows'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
@@ -334,7 +334,7 @@ export default function App(): React.JSX.Element {
             />
           ) : (app === 'setup' || app === 'revise') && p ? (
             <SetupAssistant key={p.path} project={p} revision={app === 'revise'} onClose={close} />
-          ) : p && app !== 'tasks' && app !== 'device' && app !== 'setup' && app !== 'revise' && app !== 'trash' ? (
+          ) : p && isProjectTool(app) ? (
             <ProjectPage key={`${p.path}:${app}`} project={p} section={app} />
           ) : null
         }

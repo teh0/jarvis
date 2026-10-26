@@ -152,7 +152,7 @@ import { fromJarvis } from '../shared/chat.js'
 import * as memory from './memory.js'
 import { watchScreenshots } from './screenshots.js'
 import { purgeableMissions, purgeableTickets, sizeOf, type Purgeable, type PurgeItem, type PurgeResult } from './purge.js'
-import { activityOfFiles } from './home.js'
+import { activityOfFiles, tokensOfFiles } from './home.js'
 import type { BoardState, HomeData, HomeMission, HomeTicket } from '../shared/home.js'
 import { watchClipboardImages } from './clipboardImages.js'
 import { maskable } from '../shared/redact.js'
@@ -1922,16 +1922,16 @@ app.whenReady().then(() => {
     discussions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     const since = new Date(Date.now() - 14 * 24 * 3600_000)
     since.setHours(0, 0, 0, 0)
-    const activity = activityOfFiles(
-      sessionsRead.map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x),
-      since,
-    )
+    const read = sessionsRead.map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x)
+    const activity = activityOfFiles(read, since)
+    const tokens = tokensOfFiles(read, since)
     return {
       tickets,
       missions,
       waiting,
       discussions: discussions.slice(0, 8),
       activity,
+      tokens,
     }
   })
 

@@ -14,11 +14,13 @@ import { AiGauge } from '@/components/bureau/aiGauge'
 import { LogoCells } from '@/components/bureau/logoCells'
 import Shade from './Shade'
 import { WeekWidget } from '@/components/bureau/weekWidget'
+import { TokensWidget } from '@/components/bureau/tokensWidget'
+import { EmptyState } from '@/components/bureau/pane'
 import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { useSkin, type Skin } from '@/components/theme'
-import { ArrowLeft, ArrowRight, Grid, Keyboard, Layers, Maximize2, Minus, Notification, NotificationOff, Plus, Rocket, Screen, Search, X } from '@/components/design/icons'
+import { ArrowLeft, ArrowRight, ChartBar, Grid, Keyboard, Layers, Maximize2, Minus, Notification, NotificationOff, Plus, Rocket, Screen, Search, X } from '@/components/design/icons'
 import { Shortcut } from '@/components/design/misc'
 import { MenuHead } from '@/components/bureau/menu'
 import {
@@ -710,7 +712,12 @@ export default function Desktop({
       {/* The projects, a 48 px square each, in a column at the top left; what waits on you counts itself on the
           square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
       {/* The one widget (Theo, 2026-10-26): this week, every project at once, at the top right, under the windows. */}
-      {skin === 'jarvis' && <WeekWidget home={home} onMission={openMission} onProject={openProject} className="absolute top-12 right-4 z-[3]" />}
+      {skin === 'jarvis' && (
+        <div className="absolute top-12 right-4 z-[3] flex flex-col gap-3">
+          <WeekWidget home={home} onMission={openMission} onProject={openProject} />
+          <TokensWidget home={home} onDetail={() => openApp('consumption')} />
+        </div>
+      )}
       <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>
         {projects.map((p) => (
           <button
@@ -863,6 +870,9 @@ export default function Desktop({
                   <TicketWindow project={p} session={c.session} ticket={c.ticket} />
                 ) : c.kind === 'app' && c.app === 'trash' ? (
                   <Trash />
+                ) : c.kind === 'app' && c.app === 'consumption' ? (
+                  // The detailed page is to come (Theo, 2026-10-26: « ne dev pas cette page tout de suite »): it says so.
+                  <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>
                 ) : c.kind === 'app' && c.app === 'tasks' ? (
                   <TaskManager onOpen={openMission} />
                 ) : c.kind === 'page' || (c.kind === 'app' && c.app === 'device') ? (

@@ -302,7 +302,7 @@ export function useWindows(): {
 
 /** What a window holds, from its id: a project's window, a mission's conversation, or a mission being started. */
 /** A screen of Jarvis opened as an application window: its settings, its design system, one of a project's pages. */
-export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash'
+export type AppId = 'settings' | 'system' | 'tasks' | 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp' | 'device' | 'setup' | 'revise' | 'trash' | 'consumption'
 /**
  * A project's tools, the entries of its window's column after « Missions » (ProjectWindow.tsx): each one was an
  * application window of its own; asked for by its AppId, it now opens the project's window on that entry.
