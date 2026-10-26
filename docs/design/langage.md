@@ -288,13 +288,15 @@ Deuxième passe du 2026-10-25 au soir (Theo, devant une longue réponse : « c'e
 choses ». La question est **une carte dans le flux**, là où je l'ai posée, large comme la prose, sur la surface du
 panneau avec un filet et **un rail ambre de 3 px à gauche** — la seule chose ambre pour cette question. Sa tête :
 « Question » en mono ambre (« Question 1/2 » dans une série), la question en encre forte, pourquoi je demande en
-prose grise, aussi longue qu'il faut, rien de tronqué. Les choix en lignes de 36 px sans filet : un point (une case
-quand plusieurs réponses vont ensemble), les mots, la raison en gris, « recommandé » en mono après celui que je
-prendrais, son chiffre sur une touche à droite ; la ligne éclairée sur la surface levée avec ↩. ↑↓ déplacent, ↩ prend la ligne
+prose grise : son premier paragraphe, le reste derrière « Lire le détail » (Theo, le 26 octobre : « avant il y avait
+l'explication réduite et on pouvait la lire en cliquant pour développer »). Les choix empilés, une ligne sans filet
+chacun : un point (une case quand plusieurs réponses vont ensemble), les mots à 500, « recommandé » en mono après
+celui que je prendrais, la raison et le coût en gris **dessous** (« en stack plutôt qu'aligné »), son chiffre sur une touche à droite ; la ligne éclairée sur la surface levée avec ↩. ↑↓ déplacent, ↩ prend la ligne
 éclairée (la recommandée d'abord), 1–9 choisissent, Esc passe, Espace coche. Tes propres mots vont dans la zone de
-saisie (« Autre… » y met le curseur). Une série tient dans la même carte, une question ouverte à la fois, une
+saisie (« Autre… », ou ce que dit le champ de la question, y met le curseur) : une question à champ texte reste
+une carte comme les autres, jamais une grille de cartes. Une série tient dans la même carte, une question ouverte à la fois, une
 répondue repliée en une ligne « Question 1 · Jauge seule ✓ » ; la série part entière une fois tout répondu. Une
-question plus riche (stacks, catalogue, un champ) garde son écran (`AskView.tsx`) sous la même tête. Répondue, la
+question plus riche (stacks, catalogue, un lien) garde son écran (`AskView.tsx`) sous la même tête. Répondue, la
 carte perd son rail et se replie en une ligne grise « Question · Jauge seule », qu'un clic rouvre avec la réponse
 marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
 

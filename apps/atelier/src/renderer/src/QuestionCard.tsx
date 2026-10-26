@@ -5,7 +5,7 @@ import type { ChatItem } from '../../shared/chat'
 import { formatReply, readReply, replyInOneLine } from '../../shared/reply'
 import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
-import { AskView, Inline, optionLabel, skippedAnswer, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import { AskView, Inline, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
@@ -89,26 +89,39 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
   )
 }
 
-/** The eyebrow, the question, why I ask: the head of a question, open or answered. */
+/**
+ * The eyebrow, the question, why I ask: the head of a question, open or answered. Why I ask shows its first paragraph;
+ * the rest waits behind « Lire le détail » (Theo, 2026-10-26: « avant il y avait l'explication réduite et on pouvait la
+ * lire en cliquant pour développer » — the whole of it at once was indigestible).
+ */
 function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: number; waiting: boolean }): React.JSX.Element {
   const { question, context } = splitQuestion(q)
-  // Its lead when I filled it, then the detail; both, whole: nothing is cut (Theo: « ça permet d'afficher peu de choses »).
-  const why = [q.lead?.trim(), context].filter(Boolean).join('\n\n')
+  const lead = q.lead?.trim() || splitContext(context).lead
+  const rest = q.lead?.trim() ? context : splitContext(context).rest
+  const [detail, setDetail] = useState(false)
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className={cn('font-mono text-caption', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
         {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
       </span>
-      <span className={cn('text-reading', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
+      <span className={cn('text-reading font-medium', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
         <Inline text={question} />
       </span>
-      {why && <Prose text={why} className="text-body text-[var(--bureau-ink-muted)]" />}
+      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className="text-body text-[var(--bureau-ink-muted)]" />}
+      {rest && (
+        <button type="button" onClick={() => setDetail((d) => !d)} className="flex h-6 w-fit items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+          <ChevronRight className={cn('size-3 transition-transform duration-120', detail && 'rotate-90')} />
+          {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
+        </button>
+      )}
     </div>
   )
 }
 
 /** A richer question keeps its screen: technologies with their logos, a catalogue, a field to fill. */
-const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group)) || !!q.input
+// A text field is the composer under the stream, as for any question: its proposals stay rows (Theo, 2026-10-26:
+// « chaque propal était en stack plutôt qu'alignée »). Only a link keeps its field, the named links it knows.
+const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group)) || q.input?.kind === 'link'
 
 /** The question open now: its head, its rows, its keys. */
 function Open({
@@ -203,17 +216,18 @@ function Open({
                   onClick={() => take(k)}
                 >
                   <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : hi === k} />
-                  <span className="min-w-0 flex-1 text-body leading-[18px]">
-                    <span className="text-[var(--reading-foreground)]">
+                  {/* Its words, then why and what it costs under them (Theo, 2026-10-26: « en stack plutôt qu'aligné »). */}
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-body leading-[18px] font-medium text-[var(--reading-foreground)]">
                       <Inline text={names[k]} />
+                      {o.recommended === true && <span className="ml-2 font-mono text-caption font-normal text-[var(--bureau-ink-faint)]">{t('questionDialog.recommended')}</span>}
                     </span>
                     {why && (
-                      <span className="ml-2 text-small text-[var(--bureau-ink-muted)]">
+                      <span className="text-small text-[var(--bureau-ink-muted)]">
                         <Inline text={why} />
                       </span>
                     )}
-                    {cost && <span className="ml-2 text-small text-[var(--bureau-ink-muted)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
-                    {o.recommended === true && <span className="ml-2 font-mono text-caption text-[var(--bureau-ink-faint)]">{t('questionDialog.recommended')}</span>}
+                    {cost && <span className="text-small text-[var(--bureau-ink-muted)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
                   </span>
                   {hi === k && !multi && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
                 </Row>
@@ -222,7 +236,7 @@ function Open({
             {/* Your own words: the composer under the stream answers; this row only puts the cursor there. */}
             <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
               <span className="size-2.5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
+              <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{q.input?.placeholder?.trim() || t('questionCard.other')}</span>
               {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
             </Row>
           </div>

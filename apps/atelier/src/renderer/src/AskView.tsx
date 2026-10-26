@@ -243,9 +243,10 @@ export function AskView({
       {field ? (
         <div className="flex flex-col gap-3">
           {/* The proposals first, as choices to pick (Theo, 2026-10-16: « dommage de ne plus avoir les
-              propositions à choisir »): one click answers; the field below for one's own words. */}
+              propositions à choisir »), one under the other (2026-10-26: « en stack plutôt qu'aligné »): one click
+              answers; the field below for one's own words. */}
           {q.options.length > 0 && (
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5">
+            <div className="flex flex-col gap-1.5">
               {q.options.map((o, k) => {
                 const why = o.why?.trim() || splitCost(o.description ?? '').why
                 return (
