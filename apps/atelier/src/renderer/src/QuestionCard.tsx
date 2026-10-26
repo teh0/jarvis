@@ -14,7 +14,7 @@ import { ArrowLeft, Check, ChevronRight, Minus, Plus } from '@/components/design
 /**
  * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
  * te demande" n'est pas du tout UX, ça permet d'afficher peu de choses »): in the stream, where I asked, on the panel
- * surface with a 3 px amber rail at its left — the one amber thing for this question. Its head: a mono amber eyebrow
+ * surface, its 1 px rule breathing to a faint amber while it waits (`question-waiting`). Its head: a mono amber eyebrow
  * (« Question », « Question 1/2 » in a round), the question in the strong ink, then why I ask as grey prose, as long as
  * it needs. Its choices as rows: a dot (a box when several answers go), the words, the reason in grey, « recommandé »
  * after the one I'd take. ↑↓ move, ↩ takes the lit row, 1–9 pick straight, Esc passes, Space ticks; your own words go in
@@ -99,14 +99,14 @@ export default function QuestionCard({
   )
 }
 
-/** The frame: the panel surface, a 1 px rule, and the amber rail while the question waits. */
+/** The frame: the panel surface, a 1 px rule that breathes to a faint amber while the question waits. */
 function Card({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <section
       data-question
       className={cn(
         'flex min-w-0 flex-col gap-4 overflow-hidden border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
-        waiting && 'border-l-[3px] border-l-[var(--state-attention)]',
+        waiting && 'question-waiting',
       )}
     >
       {children}

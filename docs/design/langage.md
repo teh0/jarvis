@@ -473,7 +473,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 `QuestionCard.tsx`, la même dans le fil d'une conversation, d'une mission et de l'installeur ; une question plus
 riche (stacks, catalogue, un lien) garde son écran (`AskView.tsx`) sous la même tête et les mêmes choix. La
 question est **une carte dans le flux**, là où je l'ai posée, large comme la prose, sur la surface du cadre avec
-un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre pour cette question.
+un filet de 1 px qui **respire vers un ambre pâle** tant qu'elle t'attend (2,4 s, fixe si le Mac réduit les animations) — pas de rail.
 
 - **Sa tête** : « Question » en mono ambre (« Question 1/2 » dans une série), puis la question en encre forte,
   `text-reading` à 500.
@@ -506,8 +506,8 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
 - **Un lien** (`input: link`, une maquette, une doc) : un champ encadré comme celui du texte, en mono, « Ajouter un
   lien » pour un autre ; plus l'ancien écran à champs soulignés. Toute réponse part par **« Répondre ↵ »**, à côté de
   « Passer » — sa touche ↵ prend l'encre du bouton. La carte a 24 px de côté et 16 px entre ses parties.
-- **Répondue**, la carte perd son rail et se replie en une ligne grise « Question · Jauge seule », qu'un clic
-  rouvre avec la réponse marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
+- **Répondue**, le filet cesse de respirer ; la carte dit « 3 questions répondues » sous une coche verte, puis chaque
+  question en court et ta réponse dessous ; « Détail » la rouvre avec la réponse marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
 
 **Proposition de fiche** — un agent ne modifie jamais la fiche d'un projet : il la propose par la même carte
 (`project_sheet_propose`), l'avant et l'après en blocs mono, le pourquoi ; Accepter, Refuser, ou ton propre

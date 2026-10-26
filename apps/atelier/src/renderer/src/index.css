@@ -596,3 +596,15 @@
 @media (prefers-reduced-motion: reduce) {
   .question-in-next, .question-in-back { animation: none; }
 }
+
+/* A question waiting on you (QuestionCard.tsx; Theo, 2026-10-26: « pas le border jaune, plus subtil et animé, le border
+   qui pulse, toujours dans la finesse »): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
+   reduced motion, the faint amber stays. */
+@keyframes question-waiting {
+  0%, 100% { border-color: var(--bureau-filet); }
+  50% { border-color: color-mix(in oklab, var(--state-attention) 55%, var(--bureau-filet)); }
+}
+.question-waiting { animation: question-waiting 2.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .question-waiting { animation: none; border-color: color-mix(in oklab, var(--state-attention) 35%, var(--bureau-filet)); }
+}
