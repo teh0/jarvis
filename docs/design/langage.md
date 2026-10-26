@@ -347,7 +347,8 @@ un OS, c'est la base ») ; la fenêtre se dessine depuis ses règles (`window.ts
 `text-reading` 500 : gris, en encre forte sur la fenêtre qui a le focus. **La barre porte l'identité** de ce que
 la fenêtre montre (`TitleSlot` : le carré du projet, son nom, « › » et l'identifiant en mono —
 `larder › LAR-M3`) à la place du titre texte ; la bande d'en-tête dessous ne la répète pas (« on stack un peu
-trop »). À droite, **trois glyphes fins** (−, +, ×) dans des boutons de 32 px en encre douce, plus clairs sous le
+trop »). **À gauche, comme sur le Mac** (Theo, 2026-10-26 : « je bug trop de voir les boutons tout à droite alors que
+je suis sur Mac »), **trois glyphes fins** dans l'ordre du Mac (×, −, +), devant l'identité, dans des boutons de 32 px en encre douce, plus clairs sous le
 pointeur, le × sur un fond rouge léger, pâles sur une fenêtre inactive ; chacun dit son geste et sa touche en
 info-bulle. Pas de feux colorés : ils doublaient ceux du Mac juste au-dessus (« ça fait ton sur ton »).
 Double-clic sur la barre : agrandir ou restaurer ; clic droit : le menu de la fenêtre (réduire ⌘M, fermer ⌘W,

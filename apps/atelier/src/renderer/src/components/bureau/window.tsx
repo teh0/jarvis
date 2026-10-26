@@ -25,11 +25,13 @@ export const TitleSlot = createContext<HTMLElement | null>(null)
  */
 export function TitleBar({ icon, title, slotRef, children, className, ...props }: { icon?: React.ReactNode; title: React.ReactNode; /** the content's own identity goes here, the title hides */ slotRef?: (el: HTMLElement | null) => void } & Omit<React.ComponentProps<'div'>, 'title'>): React.JSX.Element {
   return (
-    <div className={cn('bureau-titre flex h-11 shrink-0 cursor-default items-center gap-3 pr-2 pl-4 select-none', className)} {...props}>
+    // The controls at the left, as on the Mac (Theo, 2026-10-26: « je bug trop de voir les boutons pour gérer les
+    // fenêtres tout à droite alors que je suis sur Mac »): close, minimise, maximise, then the window's identity.
+    <div className={cn('bureau-titre flex h-11 shrink-0 cursor-default items-center gap-3 pr-4 pl-2 select-none', className)} {...props}>
+      <span className="bureau-feux flex items-center gap-0.5">{children}</span>
       {icon}
       {slotRef && <span ref={slotRef} className="peer flex min-w-0 flex-1 items-center empty:hidden" />}
       <span className="min-w-0 flex-1 truncate text-reading font-medium peer-[:not(:empty)]:hidden">{title}</span>
-      <span className="bureau-feux flex items-center gap-0.5">{children}</span>
     </div>
   )
 }
@@ -172,9 +174,9 @@ export function DesktopWindow({
             flushSync(() => onGrab(px, py))
           }}
         >
+            <WindowButton role="close" label={t('bureau.close')} title={`${t('bureau.close')} (⌘W)`} onClick={onClose} />
             <WindowButton role="minimise" label={t('bureau.minimise')} title={`${t('bureau.minimise')} (⌘M)`} onClick={onMinimise} />
             <WindowButton role="maximise" label={snapped ? t('bureau.restore') : t('bureau.maximise')} title={`${snapped ? t('bureau.restore') : t('bureau.maximise')} (⌘↑)`} onClick={onToggleMax} />
-            <WindowButton role="close" label={t('bureau.close')} title={`${t('bureau.close')} (⌘W)`} onClick={onClose} />
         </TitleBar>
         </ContextMenuTrigger>
         {menu && <ContextMenuContent className="w-60">{menu}</ContextMenuContent>}

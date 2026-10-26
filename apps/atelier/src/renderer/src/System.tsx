@@ -117,9 +117,9 @@ function Sample({ title, width, height, children, className }: { title: string; 
   return (
     <div className={cn('bureau-fenetre flex max-w-full shrink-0 flex-col overflow-hidden', className)} style={{ width, height }}>
       <TitleBar title={title}>
+        <WindowButton role="close" label={t('bureau.close')} />
         <WindowButton role="minimise" label={t('bureau.minimise')} />
         <WindowButton role="maximise" label={t('bureau.maximise')} />
-        <WindowButton role="close" label={t('bureau.close')} />
       </TitleBar>
       <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)]">{children}</div>
     </div>
@@ -152,9 +152,9 @@ function BureauSection(): React.JSX.Element {
             <TitleBar title={t(`system.bureauWindow.${k}`)}>
               {/* `data-hover` on the group: the glyphs, as under the pointer. */}
               <span className="bureau-feux contents" data-hover={k === 'hover' ? '' : undefined}>
+                <WindowButton role="close" label={t('bureau.close')} />
                 <WindowButton role="minimise" label={t('bureau.minimise')} />
                 <WindowButton role="maximise" label={t('bureau.maximise')} />
-                <WindowButton role="close" label={t('bureau.close')} />
               </span>
             </TitleBar>
             <div className="h-16 bg-[var(--bureau-fenetre)]" />
@@ -326,9 +326,9 @@ function WindowSection(): React.JSX.Element {
           <div className="bureau-aimant" style={{ left: 240, top: 0, width: 240, height: 220 }} />
           <div className="bureau-fenetre absolute flex w-[220px] flex-col overflow-hidden" style={{ left: 252, top: 56 }}>
             <TitleBar title={t('system.windowSample.name')}>
+              <WindowButton role="close" label={t('bureau.close')} />
               <WindowButton role="minimise" label={t('bureau.minimise')} />
               <WindowButton role="maximise" label={t('bureau.maximise')} />
-              <WindowButton role="close" label={t('bureau.close')} />
             </TitleBar>
             <div className="h-20 bg-[var(--bureau-fenetre)]" />
           </div>
