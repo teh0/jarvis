@@ -1759,6 +1759,7 @@
   },
   "missions": {
     "start": "Nouvelle mission",
+    "card": "Mission {{n}}",
     "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "paused": "En pause", "done": "Terminées" },
     "now": {
       "asks": "Une question t'attend dans la conversation.",
