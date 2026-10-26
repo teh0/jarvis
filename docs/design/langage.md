@@ -82,7 +82,7 @@ Tout est dans `jarvis.css`, sous `[data-os='jarvis']` ; les composants ne nommen
 | `--bureau-touche` · `--bureau-touche-bord` | un creux sous le panneau, un filet | une touche (`.bureau-touche`), le compte sur une touche (`CountCap`) |
 | `--bureau-ink` / `-strong` | `oklch(0.9 0 0)` / `0.97` | le texte d'interface / ce qui compte : un titre, un nom, le titre de la fenêtre active |
 | `--bureau-ink-muted` / `-faint` | `oklch(0.68 …)` / `0.52` | le gris des faits, des amorces / les indices, un titre de groupe |
-| `--bureau-lien` / `--bureau-primaire` | `#6cb0ff` / `#2f81f7` | un lien / le seul bouton plein d'un écran |
+| `--bureau-lien` / `--bureau-bouton-principal` | `#6cb0ff` / `oklch(0.95 0 0)` | un lien / le seul bouton plein d'un écran : l'encre presque blanche, ses mots sombres (Theo, 2026-10-26 : « il y a un bouton bleu encore ? ») ; le bleu reste au focus, aux liens et à ce qui tourne |
 | `--bureau-actif` · `--state-active` | `#4493f8` | ça travaille ; le filet de l'aperçu d'ancrage |
 | `--bureau-attention` · `-texte` · `-fond` | `#e3a008` · `#f2c04c` · ambre à 12 % | ce qui t'attend : le point, le mot, le fond de la ligne |
 | `--bureau-succes` · `-texte` | `#3fb950` · `#56d364` | prêt, réussi, une tâche faite |
@@ -252,7 +252,7 @@ sur la même ligne sa branche en mono gris ; rien d'autre.
   modifications sinon. Seulement si j'ai fait quelque chose.
 - **La zone de saisie** : une carte à 8 px de rayon et 16 px d'air, à deux rangs — le texte, puis sa barre de
   44 px : joindre un fichier et le Wizz en icônes Carbon de 16 px sur des boutons de 32 px à gauche (le Wizz
-  demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein `--state-active` dès qu'il y a
+  demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre (le bouton principal) dès qu'il y a
   quelque chose à envoyer, fantôme sinon — ; un filet de 1 px qui **s'éclaircit** au focus, jamais bleu. Dessous, les faits : le modèle, le forfait (« forfait
   Max », quand le login le dit), la part du contexte, ce que la conversation a consommé. Ce que tu écris est gardé par conversation, d'un écran à l'autre et après un
   rechargement. Une capture prise ou une image copiée se pose au-dessus, « Ajouter » la joint.

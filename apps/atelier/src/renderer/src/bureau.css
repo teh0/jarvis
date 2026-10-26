@@ -137,6 +137,7 @@
   --bureau-bouton: linear-gradient(#ffffff, #e2edf9 50%, #d2e3f5 51%, #e4eefa);
   --bureau-bouton-principal: linear-gradient(#8cc0f5, #3d84e8 50%, #2a6fd6 51%, #4a8fe8);
   --bureau-bouton-principal-bord: #1d4f99;
+  --bureau-bouton-principal-texte: var(--bureau-sur-couleur);
   --bureau-bouton-danger: linear-gradient(#f6b7ae, #e0654b 50%, #d4472d 51%, #e05a40);
   --bureau-bouton-danger-bord: #b5402a;
   --bureau-feu-fermer: #d4472d;                             /* a window's three lights (window.tsx, `WindowButton`) */

@@ -140,8 +140,11 @@
 
   /* ── Buttons and controls: flat, a rule; the main one solid blue ── */
   --bureau-bouton: linear-gradient(rgb(255 255 255 / 0.05), rgb(255 255 255 / 0.05));
-  --bureau-bouton-principal: linear-gradient(#2f81f7, #2f81f7);
-  --bureau-bouton-principal-bord: #2f81f7;
+  /* The main button is the ink, not the blue (Theo, 2026-10-26: « il y a un bouton bleu encore ? »): near white, dark
+     words, as Linear and Vercel; the blue stays for focus, links and what runs. */
+  --bureau-bouton-principal: linear-gradient(oklch(0.95 0 0), oklch(0.95 0 0));
+  --bureau-bouton-principal-bord: oklch(0.95 0 0);
+  --bureau-bouton-principal-texte: oklch(0.18 0.004 260);
   --bureau-bouton-danger: linear-gradient(#da3633, #da3633);
   --bureau-bouton-danger-bord: #da3633;
   /* The three lights: our state colours, mixed toward the surface so they read soft, not candy. */

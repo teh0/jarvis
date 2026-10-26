@@ -1535,7 +1535,7 @@ function Composer({
               onClick={go}
               className={cn(
                 'grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] transition-colors duration-120 disabled:pointer-events-none',
-                ready ? 'bg-[var(--state-active)] text-[var(--bureau-sur-couleur)] hover:brightness-105' : 'text-[var(--bureau-ink-faint)]',
+                ready ? 'bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] hover:brightness-90' : 'text-[var(--bureau-ink-faint)]',
               )}
             >
               <ArrowUp className="size-4" />

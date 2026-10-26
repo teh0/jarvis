@@ -8,9 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // The bureau's buttons (langage.md, « Jarvis OS »): flat, a rule; the main one solid blue, the only filled one.
+        // The bureau's buttons (langage.md, « Jarvis OS »): flat, a rule; the main one filled with the ink, the only filled one.
         default:
-          "border border-[var(--bureau-bouton-principal-bord)] bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-sur-couleur)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-105",
+          "border border-[var(--bureau-bouton-principal-bord)] bg-[image:var(--bureau-bouton-principal)] text-[var(--bureau-bouton-principal-texte)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-90",
         // Red, only for what destroys.
         destructive:
           "border border-[var(--bureau-bouton-danger-bord)] bg-[image:var(--bureau-bouton-danger)] text-[var(--bureau-sur-couleur)] [text-shadow:var(--bureau-ombre-texte-bouton)] hover:brightness-105 focus-visible:ring-state-danger/30",
@@ -25,7 +25,7 @@ const buttonVariants = cva(
       },
       size: {
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
-        xs: "h-6 gap-1 px-2 text-small has-[>svg]:px-1.5 [&_svg:not([class*='size-'])]:size-3",
+        xs: "h-7 gap-1.5 px-2.5 text-small has-[>svg]:px-2 [&_svg:not([class*='size-'])]:size-3.5",
         sm: "h-8 gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-10 px-6 has-[>svg]:px-4",
         icon: "size-9",
