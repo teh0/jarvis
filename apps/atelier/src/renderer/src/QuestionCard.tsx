@@ -40,13 +40,18 @@ export default function QuestionCard({
   const [answers, setAnswers] = useState<Record<number, string>>(given ?? {})
   const firstOpen = (all: Record<number, string>): number => qs.findIndex((_, k) => !all[k])
   const [open, setOpen] = useState(() => Math.max(0, firstOpen(answers)))
+  // Which way the round went last: the next question slides in from the right, the one before from the left.
+  const [way, setWay] = useState<'next' | 'back' | null>(null)
 
   const answer = (i: number, r: string): void => {
     if (!r) return
     const all = { ...answers, [i]: r }
     setAnswers(all)
     const next = firstOpen(all)
-    if (next >= 0) return setOpen(next)
+    if (next >= 0) {
+      setWay(next > i ? 'next' : 'back')
+      return setOpen(next)
+    }
     reply(formatReply(ask.questions, all))
   }
   const round = qs.length > 1
@@ -58,7 +63,7 @@ export default function QuestionCard({
           {/* Back to the one before (Theo, 2026-10-26: « donne la possibilité de revenir en arrière »): its answer is
               asked again, the round goes out once each has one. */}
           {open > 0 && (
-            <button type="button" onClick={() => setOpen(open - 1)} className="flex h-6 items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+            <button type="button" onClick={() => (setWay('back'), setOpen(open - 1))} className="flex h-6 items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
               <ArrowLeft className="size-3.5" />
               {t('questionCard.previous')}
             </button>
@@ -66,15 +71,16 @@ export default function QuestionCard({
           <span className="font-display text-small tracking-tight text-[var(--state-attention-text)]">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>
           <span className="flex gap-1" aria-hidden>
             {qs.map((_, k) => (
-              <i key={k} className={cn('block size-1.5', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
+              <i key={k} className={cn('block size-1.5 transition-colors duration-300', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
             ))}
           </span>
         </span>
       )}
       {qs.map((q, i) =>
         i === open ? (
+          // A slide between two questions (Theo, 2026-10-26: « montrer qu'on change de question ») — none for the first.
+          <div key={`${ask.qid}:${i}`} className={cn('min-w-0', way === 'next' && 'question-in-next', way === 'back' && 'question-in-back')}>
           <Open
-            key={`${ask.qid}:${i}`}
             q={q}
             n={0}
             inRound={round}
@@ -84,6 +90,7 @@ export default function QuestionCard({
             // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
             onDecide={() => answer(i, t('creation.question.decided'))}
           />
+          </div>
         ) : // Neither the ones answered nor the ones to come are shown (Theo, 2026-10-26: « ça alourdit pour rien »): the
         // head's cells say where the round stands, « Précédente » goes back.
         null,
@@ -98,7 +105,7 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
     <section
       data-question
       className={cn(
-        'flex min-w-0 flex-col gap-4 border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
+        'flex min-w-0 flex-col gap-4 overflow-hidden border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
         waiting && 'border-l-[3px] border-l-[var(--state-attention)]',
       )}
     >

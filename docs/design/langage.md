@@ -496,7 +496,9 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
 - **Une série** tient dans la même carte (Theo, 2026-10-26 : « très compact et pas du tout lisible », « ne mets pas
   en haut la preview de la question précédente ») : en tête « Question 2 sur 3 » en Martian Mono ambre et une case
   par question (répondue verte, ouverte ambre, à venir éteinte), « ← Précédente » devant pour y revenir ; seule la
-  question ouverte se montre, ni les répondues ni celles à venir. La série part entière une fois tout répondu.
+  question ouverte se montre, ni les répondues ni celles à venir. **Elle glisse** en arrivant (« montrer qu'on change de
+  question ») : de la droite quand la série avance, de la gauche avec « Précédente », 240 ms, rien si le Mac réduit
+  les animations ; la case de la question répondue passe au vert. La série part entière une fois tout répondu.
 - **Choisir, puis répondre** (« il a fallu que j'appuie sur la card plutôt que sur le bouton valider ») : un clic
   coche un choix (la recommandation cochée d'office), « Répondre ↵ » l'envoie, un double-clic aussi ; les flèches
   déplacent le choix, les chiffres le cochent, ↩ envoie. Le choix coché sur la surface levée et le filet du focus ;
