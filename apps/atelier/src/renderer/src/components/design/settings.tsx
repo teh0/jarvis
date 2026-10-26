@@ -5,7 +5,8 @@ import type { LucideIcon } from '@/components/design/icons'
  * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
  * it needs one, an action at its right (« Ajouter… »); then its rows. No frame, no coloured title, no rule after it:
  * the text makes the hierarchy. With an icon it is the pane's head — the icon at 20 px in the soft ink, the name in
- * `text-heading` at 600, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`).
+ * `text-title` at 500, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`); without,
+ * a section's title in `text-heading` at 500.
  */
 export function SettingsSection({
   icon: Icon,
@@ -26,11 +27,11 @@ export function SettingsSection({
   className?: string
 }): React.JSX.Element {
   return (
-    <section className={cn('mb-8 flex flex-col last:mb-0', Icon ? 'gap-4' : 'gap-2', className)}>
-      <header className={cn('flex flex-col', Icon ? 'gap-1.5' : 'gap-0.5')}>
+    <section className={cn('mb-section flex flex-col last:mb-0', Icon ? 'gap-5' : 'gap-inline', className)}>
+      <header className={cn('flex flex-col', Icon ? 'gap-2' : 'gap-1')}>
         <span className="flex min-h-7 items-center gap-3">
           {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
-          <h2 className={cn('min-w-0 flex-1 text-[var(--strong-foreground)]', Icon ? 'text-heading font-semibold' : 'text-body font-medium')}>{title}</h2>
+          <h2 className={cn('min-w-0 flex-1 font-medium text-[var(--bureau-ink-strong)]', Icon ? 'text-title' : 'text-heading')}>{title}</h2>
           {action}
         </span>
         {lead && <p className={cn('max-w-[70ch] text-[var(--bureau-ink-muted)]', Icon ? 'pl-8 text-body' : 'text-small')}>{lead}</p>}

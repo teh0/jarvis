@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Plus, RotateCw, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
@@ -23,8 +24,8 @@ import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type S
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
 import { desktopSurface } from '@/components/bureau/windows'
-import { WindowBand, WindowColumn } from '@/components/bureau/column'
-import { Facts } from '@/components/design/misc'
+import { WindowColumn } from '@/components/bureau/column'
+import { TitleSlot } from '@/components/bureau/window'
 import { CountCap } from '@/components/bureau/pane'
 
 export type SectionId =
@@ -103,15 +104,22 @@ export default function Settings({
     return () => window.removeEventListener('jarvis:settings-section', go)
   }, [])
   const build = useUpdateState()?.current
+  const slot = useContext(TitleSlot)
   const groups = [...new Set(SECTIONS.map((s) => s.group))]
   const wide = FULL_WIDTH_SECTIONS.includes(section)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-ink)]">
-      <WindowBand title={t('settings.title')}>
-        {/* Which Jarvis runs, and the commit it is built from. */}
-        <Facts items={[build && `Jarvis ${build.version}`, build?.commit?.slice(0, 7)]} />
-      </WindowBand>
+      {/* In the window's title bar, no band under it (Theo, 2026-10-26: « on stack un peu trop »): « Réglages », and
+          which Jarvis runs with the commit it is built from, in mono grey. */}
+      {slot &&
+        createPortal(
+          <span className="flex min-w-0 items-center gap-3">
+            <span className="shrink-0 text-reading font-medium">{t('settings.title')}</span>
+            {build && <span className="truncate font-mono text-caption text-[var(--bureau-ink-muted)]">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
+          </span>,
+          slot,
+        )}
       <div className="flex min-h-0 flex-1">
         <WindowColumn
           label={t('settings.nav')}
@@ -123,7 +131,7 @@ export default function Settings({
           {section === 'skills' ? (
             <SkillsSection />
           ) : (
-            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[760px] px-6 py-6')}>
+            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[800px] px-8 py-7')}>
               {section === 'mcp' &&
                 (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
               {section === 'appearance' && <AppearanceSection />}

@@ -30,8 +30,8 @@ export const MENU_ROW_LIT =
 /** A separator: 1 px at the rule's 9 %, 6 px of margin, edge to edge of the panel. */
 export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-[var(--bureau-filet)]'
 
-/** A group's label: a small uppercase mono word, letter-spaced, in the pale ink, sat on the row under it. */
-export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]'
+/** A group's label: a small word at 500 in the soft ink, sat on the row under it — a label, not a fact: never mono. */
+export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 text-small font-medium text-[var(--bureau-ink-muted)]'
 
 export function MenuLabel({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
   return <div className={cn(MENU_LABEL, className)}>{children}</div>

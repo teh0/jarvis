@@ -184,7 +184,7 @@ de la fenêtre (réduire ⌘M, fermer ⌘W, envoyer sur un bureau). Sous la barr
 d'en-tête** (`WindowBand` : un titre en encre forte, ce qui se tient à sa droite, une ligne de faits ou une
 amorce grise dessous) ou une **ligne de faits** de 28 px ; puis une **colonne** (`WindowColumn`, 200 px sur la
 surface du panneau, un filet à droite : des entrées de 36 px, un mot avec son icône Carbon de 16 px, l'entrée
-choisie sur la surface levée en encre forte à 500, un compte sur une touche, un petit titre mono en capitales par
+choisie sur la surface levée en encre forte à 500, un compte sur une touche, un petit titre en sans à 500 gris (`MENU_LABEL`, celui des menus aussi) par
 groupe, ↑↓ et Entrée) et **la page**. Un dialogue est une petite fenêtre : le même filet, 8 px de rayon, 20 px
 d'air, l'ombre de ce qui flotte, son titre en `text-heading` 600 avec l'icône de ce qu'il demande, ses champs de
 36 px sous une étiquette à 500, ses boutons de 32 px au pied, son × en glyphe fin.
@@ -416,10 +416,11 @@ est prêt », ce qui est écrit coché en vert, ce qui reste à compléter, « O
 
 ## Les réglages
 
-`Settings.tsx` : le cadre de la fenêtre d'un projet. Une bande « Réglages » avec, en mono gris, le Jarvis qui tourne
-et son commit ; une colonne de 200 px groupée sous de petits titres mono en capitales (Jarvis, Comptes, Agents,
-Machine), une icône par entrée ; la section à droite sur 760 px au plus : sa tête (l'icône de la colonne à 20 px,
-son nom en `text-heading` 600, une amorce grise), ses champs et ses listes en lignes de 40 px — 44 sur deux lignes,
+`Settings.tsx` : le cadre de la fenêtre d'un projet. Pas de bande : la barre de la fenêtre dit « Réglages » et, en
+mono gris, le Jarvis qui tourne et son commit ; une colonne de 200 px groupée sous de petits titres en sans à 500
+gris (Jarvis, Comptes, Agents, Machine), une icône par entrée ; la section à droite sur 800 px au plus, 32 px de
+côté : sa tête (l'icône de la colonne à 20 px, son nom en `text-title` 500 en encre forte, une amorce grise ; une
+sous-section en `text-heading` 500), ses champs et ses listes en lignes de 40 px — 44 sur deux lignes,
 l'étiquette à 500 en encre forte, l'icône de leur sorte — sans cadre ni filet (`components/design/settings.tsx`),
 des segments texte de 28 px sur un creux pour un choix. Un compte (Claude, GitHub, Figma) est une ligne avec son
 carré de 28 px à l'initiale (`AccountSquare`), son nom à 500, son forfait ou son état en gris, et des boutons qui

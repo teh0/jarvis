@@ -10,7 +10,7 @@ import { CountCap } from './pane'
  * éléments »), a count on a cap at its right, on the panel surface with a rule at its right. The chosen entry sits on
  * the lifted surface in the strong ink at 500, the pointer lightens a row; ↑ and ↓ move between the rows, Enter opens
  * the one under the focus. The project's window, the settings and the System page share it; a group of entries can
- * carry a small uppercase mono title, as a menu's group, and a blank separates two groups.
+ * carry a small title, as a menu's group, and a blank separates two groups.
  */
 export type ColumnEntry<T extends string> = {
   id: T
