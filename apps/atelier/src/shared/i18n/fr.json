@@ -1753,7 +1753,8 @@
       "memory": "Ce que les sessions ont retenu en travaillant sur ce projet, et ses décisions d'architecture.",
       "figma": "Les maquettes Figma que Jarvis peut lire pour ce projet.",
       "secrets": "Ce dont Jarvis a besoin pour travailler ici — le jeton d'un outil, le compte de test — : des noms, jamais les valeurs ; chaque session les reçoit par $NOM. Les variables de l'app restent dans ses .env.",
-      "mcp": "Les serveurs MCP que les sessions de ce projet peuvent appeler."
+      "mcp": "Les serveurs MCP que les sessions de ce projet peuvent appeler.",
+      "missions": "Ce que Jarvis construit pour ce projet, une mission à la fois : ce qui t'attend d'abord, puis ce qui avance."
     }
   },
   "missions": {

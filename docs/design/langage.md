@@ -371,21 +371,25 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
 
 ## Le projet
 
-`ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Sa **bande d'en-tête**
-(`identityRow.tsx`, la même que la mission, le ticket et la discussion) : le carré du projet à 20 px, le nom en
-encre forte, ses gestes dans un menu « … » (image, Finder, GitHub, chemin, retirer), « T'attend » en ambre une fois
-si une de ses missions t'attend, puis la ligne de faits (`main · 4 missions · 4 issues · dernière livraison 21
-oct.`, la date lue dans ce que l'agent de livraison a déclaré, rien avant le premier envoi). Sa **colonne**
+`ProjectWindow.tsx` : **une seule fenêtre par projet** (960 × 640), façon Réglages du Mac. Son identité — le carré
+du projet à 20 px, le nom — est dans la barre de la fenêtre ; sa **bande d'en-tête** dessous porte ses
+**propriétés en pastilles** avec leur icône (la branche en mono, « 4 missions », « 4 issues », « dernière livraison
+21 oct. », la date lue dans ce que l'agent de livraison a déclaré, rien avant le premier envoi), « T'attend » en
+ambre une fois si une de ses missions t'attend et ses gestes dans un menu « … » (image, Finder, GitHub, chemin,
+retirer). La page à droite de la colonne a une mesure : 1 200 px au plus, alignée à gauche, ses actions près de son
+titre sur un écran large. Sa **colonne**
 (`column.tsx`, un mot et son icône Carbon de 16 px dans la même encre, 36 px par entrée) : « Missions » avec son
 compte sur une touche (ce qui n'est pas terminé), un blanc, puis Fondation, Mémoire, Figma, Secrets, MCP ; les
-Réglages ont la même colonne, une icône par section. Le **volet des missions** : une barre (la recherche sur un
-creux de 36 px avec sa loupe, « Nouvelle mission » le seul bouton plein, avec sa fusée), puis une liste plate, une
+Réglages ont la même colonne, une icône par section. Le **volet des missions** : sa tête comme celle d'un outil (`PaneHead`, « Missions », une amorce, « Nouvelle
+mission » le seul bouton plein à droite avec sa fusée), la recherche sur un creux de 36 px avec sa loupe, puis une
+liste plate, une
 ligne de 44 px par mission sur deux lignes — point d'état · titre à 500 en encre forte, dessous en gris ce qu'elle
 fait maintenant ; à droite la réglette de ses tickets (`ProgressStrip`, celle de la tête de mission) et l'âge en
 mono —, groupées dans l'ordre T'attend (le fond ambre, une fois), Au travail, En discussion, En pause, Terminées
 repliées avec leur compte ; sans mission, la fusée, la phrase et le bouton au centre du volet. Un clic ouvre la
 fenêtre de la mission. Un **outil** s'ouvre dans le volet de droite avec sa tête (`PaneHead` : son icône à 20 px,
-son nom en `text-heading` 600, une amorce grise, « Réviser la fondation » à droite), ses onglets texte de 36 px avec
+son nom en `text-title` 500 en encre forte, une amorce grise, « Réviser la fondation » à droite, 32 px de côté
+comme la page dessous), ses onglets texte de 36 px avec
 leur compte sur une touche, ses listes en lignes `.bureau-rang` de 40 px avec l'icône de leur sorte (une clé pour
 un secret, le glyphe Figma pour un fichier, un livre pour une décision, un carnet pour une mémoire), ses
 formulaires en champs de 36 px sous une étiquette à 500, son geste principal plein. `openApp('memory', projet)` ouvre la fenêtre du

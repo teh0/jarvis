@@ -9,8 +9,9 @@ import type { LucideIcon } from '@/components/design/icons'
  */
 
 /**
- * A pane's head: its icon at 20 px in the soft ink, its name in `text-heading` at 600, what stands at its right
- * (« Réviser la fondation », « Ajouter… »), and under them one grey lead on a reading measure. 16 px of air.
+ * A pane's head, the page's title (Theo, 2026-10-26: « très peu de jeu sur les tailles »): its icon at 20 px in the
+ * soft ink, its name in `text-title` at 500 in the strong ink, what stands at its right (« Réviser la fondation »,
+ * « Nouvelle mission »), and under them one grey lead on a reading measure. 32 px at its sides, as the page under it.
  */
 export function PaneHead({
   icon: Icon,
@@ -28,10 +29,10 @@ export function PaneHead({
   className?: string
 }): React.JSX.Element {
   return (
-    <header className={cn('flex shrink-0 flex-col gap-1.5 px-5 pt-5 pb-3', className)}>
-      <span className="flex min-h-7 min-w-0 items-center gap-3">
+    <header className={cn('flex shrink-0 flex-col gap-2 px-8 pt-7 pb-5', className)}>
+      <span className="flex min-h-8 min-w-0 items-center gap-3">
         {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
-        <h2 className="min-w-0 flex-1 truncate text-heading font-semibold text-[var(--strong-foreground)]">{title}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-title font-medium text-[var(--bureau-ink-strong)]">{title}</h2>
         {right && <span className="flex shrink-0 items-center gap-2">{right}</span>}
       </span>
       {lead && <p className={cn('max-w-[70ch] text-body text-[var(--bureau-ink-muted)]', Icon && 'pl-8')}>{lead}</p>}

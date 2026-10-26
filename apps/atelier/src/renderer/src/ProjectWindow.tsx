@@ -6,11 +6,11 @@ import { t } from '../../shared/i18n'
 import { GROUPS, groupOf, nowOf, type Group, type Mission } from './lib/missions'
 import { Dot } from './ChatThread'
 import { PaneTitle } from './MissionDashboard'
-import { Facts, RelativeTime } from '@/components/design/misc'
-import { CountCap, EmptyState } from '@/components/bureau/pane'
-import { ProgressStrip } from '@/components/bureau/missionHeader'
+import { RelativeTime } from '@/components/design/misc'
+import { CountCap, EmptyState, PaneHead } from '@/components/bureau/pane'
+import { Chip, ProgressStrip } from '@/components/bureau/missionHeader'
 import { notifyIconChanged, useProjectIcon } from '@/components/design/projectIcon'
-import { Book, Brain, ChevronRight, Copy, FolderOpen, ImageIcon, KeyRound, LogoFigma, MoreHorizontal, Plug, Rocket, RotateCcw, Search, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Book, Brain, ChevronRight, Copy, FolderOpen, GitBranch, ImageIcon, InfoIcon, KeyRound, LogoFigma, MoreHorizontal, Plug, Rocket, RotateCcw, Search, SquareArrowOutUpRight, Task, Trash2, type LucideIcon } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -119,10 +119,10 @@ export default function ProjectWindow({
         </>
       }
       facts={[
-        project.git.branch,
-        missions ? t('projectWindow.count', { count: open }) : '',
-        link?.openIssues != null && t('projects.issues', { count: link.openIssues }),
-        shippedAt !== null && t('projectWindow.lastShipment', { date: shortDate(shippedAt) }),
+        project.git.branch && { icon: GitBranch, text: project.git.branch, mono: true },
+        missions && { icon: Task, text: t('projectWindow.count', { count: open }) },
+        link?.openIssues != null && { icon: InfoIcon, text: t('projects.issues', { count: link.openIssues }) },
+        shippedAt !== null && { icon: Rocket, text: t('projectWindow.lastShipment', { date: shortDate(shippedAt) }) },
       ]}
       note={iconRejection}
       waiting={waiting}
@@ -179,6 +179,8 @@ export default function ProjectWindow({
  * header surface — the identity row (the square, the name in the strong ink), the state word at the right said once,
  * the facts in mono grey under them —, then the column and the content pane.
  */
+type ProjectFact = { icon: LucideIcon; text: string; mono?: boolean }
+
 export function ProjectFrame({
   project,
   square,
@@ -197,7 +199,8 @@ export function ProjectFrame({
   /** the square drawn otherwise: the window's one takes an image */
   square?: React.ReactNode
   name: string
-  facts: (string | false | null | undefined)[]
+  /** its properties, each a chip with its icon */
+  facts: (ProjectFact | false | null | undefined | 0 | '')[]
   /** a line in red under the facts: an image refused */
   note?: string
   /** a mission of the project waits on you: the one amber word */
@@ -223,12 +226,22 @@ export function ProjectFrame({
           </>
         }
       >
-        <Facts items={facts} />
+        {/* Its properties in chips (Linear's project page), never one grey line of mono. */}
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          {facts.filter((f): f is ProjectFact => !!f).map((f) => (
+            <Chip key={f.text} icon={f.icon} mono={f.mono} title={f.text}>
+              {f.text}
+            </Chip>
+          ))}
+        </span>
         {note !== '' && <span className="text-small text-state-danger-text">{note}</span>}
       </IdentityBand>
       <div className="flex min-h-0 flex-1">
         <ProjectColumn entry={entry} onEntry={onEntry} open={open} />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">{children}</div>
+        {/* A page has a measure: on a wide screen its actions stay near its title, not 1 800 px away. */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+          <div className="flex min-h-full w-full max-w-[1200px] flex-col">{children}</div>
+        </div>
       </div>
     </div>
   )
@@ -286,15 +299,14 @@ export function MissionsPane({
   const list = missions.filter((m) => !q || m.title.toLowerCase().includes(q))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-5 pt-4 pb-2">
-        <label className="relative flex h-9 w-full max-w-[320px] items-center">
-          <Search className="pointer-events-none absolute left-3 size-4 text-[var(--bureau-ink-faint)]" aria-hidden />
+      <PaneHead icon={Task} title={t('appSidebar.missions')} lead={t('projectWindow.lead.missions')} right={<NewMissionButton onClick={onStart} />} />
+      <div className="flex shrink-0 items-center gap-3 px-8 pb-3">
+        <label className="relative flex h-9 w-full max-w-[360px] items-center">
+          <Search className="pointer-events-none absolute left-3 size-4 text-[var(--bureau-ink-muted)]" aria-hidden />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('projectWindow.search')} aria-label={t('projectWindow.search')} className="h-9 pl-9" />
         </label>
-        <span className="flex-1" />
-        <NewMissionButton onClick={onStart} />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 py-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-2">
         {GROUPS.map((g) => {
           const here = list.filter((m) => groupOf(m) === g)
           if (here.length === 0) return null
@@ -302,8 +314,8 @@ export function MissionsPane({
           return (
             <section key={g} className="flex flex-col pb-3" data-group={g}>
               {g === 'done' ? (
-                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-9 shrink-0 items-center gap-2 px-3 text-left text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
-                  <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', doneOpen && 'rotate-90')} />
+                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-9 shrink-0 items-center gap-2 px-3 text-left text-body font-medium text-[var(--bureau-ink-strong)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
+                  <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-muted)] transition-transform duration-120', doneOpen && 'rotate-90')} />
                   <span>{t(`missions.group.${g}`)}</span>
                   <CountCap count={here.length} />
                 </button>
@@ -350,7 +362,7 @@ function MissionRow({ mission: m, group, projectName, onOpen }: { mission: Missi
         <span className="truncate text-small text-[var(--bureau-ink-muted)]">{plainText(nowOf(m, group, projectName))}</span>
       </span>
       <ProgressStrip tickets={m.tickets} />
-      <RelativeTime date={m.updated_at} className="w-14 text-right font-mono text-[var(--bureau-ink-faint)]" />
+      <RelativeTime date={m.updated_at} className="w-14 text-right font-mono text-caption text-[var(--bureau-ink-muted)]" />
     </button>
   )
 }

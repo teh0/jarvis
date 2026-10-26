@@ -91,7 +91,7 @@ export default function ProjectPage({
         }
       />
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-5 mt-1 mb-3 overflow-hidden rounded-[var(--bureau-r-entree)] border border-[var(--bureau-ambre-bord)]">
+        <div className="mx-8 mt-1 mb-4 overflow-hidden rounded-[var(--bureau-r-entree)] border border-[var(--bureau-ambre-bord)]">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}
@@ -105,7 +105,7 @@ export default function ProjectPage({
       )}
       {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="">
         {/* On the window's surface, under the pane's head: the band's surface belongs to the window's header alone. */}
-        <TabsList className="bg-transparent px-5">
+        <TabsList className="bg-transparent px-7">
           {(
             [
               ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
@@ -126,7 +126,7 @@ export default function ProjectPage({
           ))}
         </TabsList>
       </Tabs>}
-      <div className="flex min-h-0 flex-1 flex-col px-5 py-4">
+      <div className="flex min-h-0 flex-1 flex-col px-8 py-5">
 
       {/* The parts as the repo shows them today: detected, never kept in a config; rows without a rule between them. */}
       {tab === 'scopes' && (

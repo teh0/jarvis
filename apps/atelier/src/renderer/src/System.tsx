@@ -446,7 +446,7 @@ function ProjectSection(): React.JSX.Element {
       <ProjectFrame
         project="/Users/theo/Sites/basta"
         name={sampleProj.name}
-        facts={[sampleProj.branch, t('projectWindow.count', { count: open }), t('projects.issues', { count: 4 })]}
+        facts={[{ icon: Icons.GitBranch, text: sampleProj.branch, mono: true }, { icon: Icons.Task, text: t('projectWindow.count', { count: open }) }, { icon: Icons.InfoIcon, text: t('projects.issues', { count: 4 }) }]}
         waiting
         entry={entry}
         onEntry={setEntry}
