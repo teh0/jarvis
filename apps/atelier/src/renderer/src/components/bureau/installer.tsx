@@ -159,7 +159,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
 
 /** The ↩ on a cap, inside the filled button: a lighter well on the blue, the mono glyph. */
 export function ReturnCap(): React.JSX.Element {
-  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[var(--bureau-sur-couleur)]/15 px-1 font-mono text-caption leading-none text-[var(--bureau-sur-couleur)]">↩</kbd>
+  return <kbd aria-hidden className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[color-mix(in_oklab,currentColor_12%,transparent)] px-1 font-mono text-caption leading-none text-current">↩</kbd>
 }
 
 /** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ on a cap); « Fermer » before them when asked. */
