@@ -643,10 +643,11 @@ une véritable enquête un peu comme grilling ») : une fois le projet créé, l
 conversation (la même que celle d'une mission : ce que je lis, ce que je comprends, mes questions par rondes dans
 leur carte, tes réponses dans tes mots) ; plus de pages à tourner ni de « Précédent / Suivant », seulement
 « Fermer ». La colonne suit les chapitres tels que la session les déclare (l'analyse du dossier d'abord pour un
-import), le point ambre sur celui où une question attend. **À droite, ce que l'enquête a établi** (`SetupTracker`,
-320 px sur la surface de la colonne) : le produit tel que je le comprends, ses parties, le chapitre en cours avec ses
-points (lus dans le code, répondus, encore ouverts, celui que la question remplit éclairé), le squelette pendant
-« Créer », ce qui reste à compléter, les fichiers changés ; une session arrêtée le dit et propose de la relancer.
+import), le point ambre sur celui où une question attend. **À droite, rien tant que le code n'a pas bougé** (Theo,
+2026-10-26 : « tu crois que ça donne envie de lire ? ») ; dès qu'un fichier change, l'arbre du projet (`SetupFiles`,
+360 px, sur toute la hauteur) avec ce que la mise en place a écrit marqué, un clic ouvre le fichier dessous. Ce que
+l'enquête a appris se dit dans la conversation, jamais une seconde fois ici. Une session arrêtée : « Reprendre » à
+côté de « Fermer ».
 Tout fini et rien n'attend : la fin, comme avant. La fenêtre s'ouvre en 1 240 × 780. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
 
 - **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import type { Ask } from '../../shared/entities'
-import type { ProjectSketch, SketchBox } from '../../shared/sketch'
+import type { ProjectSketch } from '../../shared/sketch'
 import { SETUP_CHAPTERS } from '../../shared/setupChapters'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
@@ -11,14 +11,12 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/components/design/icons'
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
-import { Prose } from '@/components/design/prose'
 import { desktopSurface } from '@/components/bureau/windows'
 import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread, { Dot } from './ChatThread'
-import { Inline, type AskQuestion } from './AskView'
-import { readable } from './LinkField'
+import { Inline } from './AskView'
 import { FileReader } from './ProjectFiles'
-import { answersOf, nowOf, useApply, useSetup } from './useSetup'
+import { nowOf, useApply, useSetup } from './useSetup'
 import { SetupExplorer } from './SetupExplorer'
 import { useChat } from './useChat'
 
@@ -34,17 +32,6 @@ import { useChat } from './useChat'
 /** The import's first chapter: the installer draws it as its own step, « Analyse du dossier ». */
 const READING = 'Lecture du projet'
 
-/** What each chapter is for, under its name: the chapters are the setup's, fixed (setupChapters.ts). */
-const PURPOSE: Record<string, string> = {
-  Produit: 'product',
-  Règles: 'rules',
-  Technique: 'technique',
-  Créer: 'create',
-  'Se connecter': 'signin',
-  Livrer: 'release',
-  Rangement: 'tidy',
-}
-const purposeOf = (name: string): string => (PURPOSE[name] ? t(`assistant.purpose.${PURPOSE[name]}` as 'assistant.purpose.product') : '')
 
 /** The chapters every setup goes through, before the session says its own. */
 const EVERY = SETUP_CHAPTERS.filter((c) => c.for === 'every').map((c) => c.name)
@@ -486,19 +473,12 @@ function Journey({
   onClose: () => void
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project.path)
-  const sent = answersOf(s.items)
   const chapters = sketch.chapters.filter((c) => c.state !== 'skipped' && c.name !== READING)
   const active = sketch.chapters.find((c) => c.state === 'active')
   const { helpers } = nowOf(s.items, cwd)
   const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
   const creating = active?.name === 'Créer'
 
-  // A chapter's points: what was read in the code, answered, still open.
-  const answeredBoxes = new Map(sent.filter((a) => a.box && a.answer).map((a) => [a.box as string, a.answer]))
-  const boxesOf = (name: string): SketchBox[] =>
-    (sketch.boxes ?? [])
-      .filter((b) => b.chapter === name)
-      .map((b) => (b.state === 'open' && answeredBoxes.has(b.label) ? { ...b, state: 'answered' as const, value: b.value || answeredBoxes.get(b.label)! } : b))
 
   // The column: the reading of the folder first for an import, then the chapters as the session declared them.
   const declared = sketch.chapters.filter((c) => c.state !== 'skipped')
@@ -584,12 +564,22 @@ function Journey({
       bare
       hint={hint}
       onEscape={onClose}
-      aside={<SetupTracker project={project} cwd={cwd} sketch={sketch} chapter={chapter} points={chapter ? boxesOf(chapter) : []} current={ask ? (ask.questions[0] as AskQuestion & { box?: string }).box : undefined} creating={creating} changed={changed} alive={alive} onResume={onResume} />}
-      // No page to turn in a conversation: only « Fermer » (the setup goes on where it was when the window comes back).
+      // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
+      // 2026-10-26: « tu crois que ça donne envie de lire ? je ne mettrais rien tant qu'on ne modifie pas le code »).
+      aside={changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
+      // No page to turn in a conversation: « Fermer » (the setup goes on where it was when the window comes back), and
+      // « Reprendre » when the session stopped.
       buttons={
-        <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose} title={t('assistant.closeWhy')}>
-          {t('common.close')}
-        </Button>
+        <>
+          {!alive && (
+            <Button variant="outline" size="sm" onClick={onResume}>
+              {t('setupView.resume')}
+            </Button>
+          )}
+          <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose} title={t('assistant.closeWhy')}>
+            {t('common.close')}
+          </Button>
+        </>
       }
     >
       <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => desktopSurface.current?.openUrl(u, project.path)} />
@@ -598,133 +588,29 @@ function Journey({
 }
 
 /**
- * What the inquiry has established, beside the conversation: the product as Jarvis understands it, its parts, the
- * chapter at hand with its points — read in the code, answered, still open, the one a question fills lit —, the
- * skeleton while « Créer » lays it, what stays to complete, the files changed so far. A stopped session says so and
- * offers to resume.
+ * Beside the conversation once the code changes: the project's tree, each file the setup wrote or changed marked, its
+ * words beside the folders it declared; a click opens the file under it. Only that — what the inquiry learned is said
+ * in the conversation, never a second time here.
  */
-function SetupTracker({
-  project,
-  cwd,
-  sketch,
-  chapter,
-  points,
-  current,
-  creating,
-  changed,
-  alive,
-  onResume,
-}: {
-  project: Project
-  cwd: string
-  sketch: ProjectSketch
-  chapter: string
-  points: SketchBox[]
-  current?: string
-  creating: boolean
-  changed: number
-  alive: boolean
-  onResume: () => void
-}): React.JSX.Element {
+function SetupFiles({ project, cwd, sketch }: { project: Project; cwd: string; sketch: ProjectSketch }): React.JSX.Element {
   const [file, setFile] = useState<string | null>(null)
-  const known = points.filter((b) => b.state === 'read' || b.state === 'answered').length
-  const product = [sketch.product.pitch, sketch.product.audience && `${t('assistant.understood.for')} ${sketch.product.audience}`].filter(Boolean).join('\n\n')
   return (
-    <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-[var(--bureau-filet)] bg-[var(--bureau-panneau)]" aria-label={t('assistant.tracker')}>
-      <div className="flex flex-col gap-5 px-4 py-4">
-        {!alive && <Stopped onResume={onResume} />}
-        {(sketch.product.name || product) && (
-          <section className="flex flex-col gap-1">
-            <PageTitle>{t('assistant.understood.product')}</PageTitle>
-            <span className="text-body font-medium text-[var(--strong-foreground)]">{sketch.product.name || project.name}</span>
-            {product && <Prose text={product} className="text-small text-[var(--bureau-ink-muted)]" />}
-          </section>
-        )}
-        {sketch.parts.length > 0 && (
-          <section className="flex flex-col">
-            <PageTitle count={sketch.parts.length}>{t('assistant.understood.parts')}</PageTitle>
-            {sketch.parts.map((p) => (
-              <span key={p.name} className="flex min-h-7 min-w-0 flex-col py-0.5">
-                <span className="flex items-center gap-2">
-                  <span className="min-w-0 flex-1 truncate text-body text-[var(--reading-foreground)]">{p.name}</span>
-                  <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
-                </span>
-                {p.role && <span className="truncate text-small text-[var(--bureau-ink-muted)]">{p.role}</span>}
-              </span>
-            ))}
-          </section>
-        )}
-        {chapter && points.length > 0 && !creating && (
-          <section className="flex flex-col">
-            <PageTitle count={`${known}/${points.length}`}>{chapter}</PageTitle>
-            {purposeOf(chapter) && <p className="pb-1 text-small text-[var(--bureau-ink-muted)]">{purposeOf(chapter)}</p>}
-            {points.map((b) => (
-              <Point key={b.label} b={b} current={current === b.label} />
-            ))}
-          </section>
-        )}
-        {creating && (
-          <section className="flex flex-col gap-2">
-            <PageTitle>{t('setupView.skeleton.title')}</PageTitle>
-            <div className="h-[260px] overflow-hidden border border-[var(--bureau-filet)]">
-              <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
-            </div>
-            {file && (
-              <div className="flex h-[240px] flex-col overflow-hidden border border-[var(--bureau-filet)]">
-                <div className="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
-                  <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
-                  <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
-                    <X />
-                  </Button>
-                </div>
-                <FileReader cwd={cwd} path={file} />
-              </div>
-            )}
-          </section>
-        )}
-        {sketch.todo.length > 0 && (
-          <section className="flex flex-col">
-            <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
-            {sketch.todo.map((x) => (
-              <span key={x} className="flex min-h-6 items-start gap-2 py-0.5 text-small text-[var(--reading-foreground)]">
-                <Dot state="todo" className="mt-1.5" />
-                <Inline text={x} />
-              </span>
-            ))}
-          </section>
-        )}
-        {changed > 0 && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('assistant.changes', { count: changed })}</p>}
+    <aside className="bureau-arrivee flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-filet)] bg-[var(--bureau-panneau)]" aria-label={t('assistant.tracker')}>
+      <div className={cn('min-h-0 overflow-hidden', file ? 'h-1/2 border-b border-[var(--bureau-filet)]' : 'flex-1')}>
+        <SetupExplorer project={project.path} s={sketch} open={file} onOpen={setFile} />
       </div>
-    </aside>
-  )
-}
-
-/** A chapter's point: its check once read or answered, its dot while open; the value in grey, where it came from in pale mono. */
-function Point({ b, current = false }: { b: SketchBox; current?: boolean }): React.JSX.Element {
-  const known = b.state === 'read' || b.state === 'answered'
-  return (
-    <span className="flex min-h-7 min-w-0 items-center gap-2 text-body" data-current={current ? '' : undefined}>
-      {known ? <Check className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden /> : <Dot state={current ? 'attention' : 'todo'} className="mx-[3px]" />}
-      <span className={cn('shrink-0', current ? 'text-[var(--strong-foreground)]' : known ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-muted)]')}>{b.label}</span>
-      {known && b.value && (
-        <span className="min-w-0 flex-1 truncate text-small text-[var(--bureau-ink-muted)]" title={readable(b.value)}>
-          <Inline text={readable(b.value)} />
-        </span>
+      {file && (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-3">
+            <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
+            <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
+              <X />
+            </Button>
+          </div>
+          <FileReader cwd={cwd} path={file} />
+        </div>
       )}
-      {known && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}</span>}
-      {b.state === 'todo' && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{t('setupView.phase.todo')}</span>}
-    </span>
-  )
-}
-
-function Stopped({ onResume }: { onResume: () => void }): React.JSX.Element {
-  return (
-    <span className="flex min-h-8 items-center gap-3">
-      <span className="text-small text-[var(--bureau-ink-muted)]">{t('setupView.stopped')}</span>
-      <Button variant="outline" size="xs" onClick={onResume}>
-        {t('setupView.resume')}
-      </Button>
-    </span>
+    </aside>
   )
 }
 
