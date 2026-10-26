@@ -19,6 +19,11 @@ describe('one Jarvis for every job', () => {
     expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: true })).not.toMatch(/jarvis:ticket|jarvis:factory|ticket_state|ticket_start/)
   })
 
+  it('tells every job what the screen draws in a message', () => {
+    const r = jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: true })
+    for (const block of ['```mermaid', '```chart', '$$', '[!WARNING]']) expect(r).toContain(block)
+  })
+
   it('without a foundation, says the project has no guardrails yet', () => {
     expect(jarvisRole({ projectName: 'Basta', job: { kind: 'discussion' }, hasFoundation: false })).toMatch(/hasn't written its guardrails yet/)
   })
