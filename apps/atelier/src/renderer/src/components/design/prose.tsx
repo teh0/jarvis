@@ -1,5 +1,6 @@
 import Markdown, { type Components } from 'react-markdown'
 import { codeComponents } from './code'
+import { richComponents, richRehype, richRemark } from './rich'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 
@@ -26,7 +27,7 @@ export function Prose({
         className,
       )}
     >
-      <Markdown remarkPlugins={[remarkGfm]} components={{ ...codeComponents, ...tables, ...components }}>{wrapped ? text : withBreaks(text)}</Markdown>
+      <Markdown remarkPlugins={[remarkGfm, ...richRemark]} rehypePlugins={richRehype} components={{ ...codeComponents, ...richComponents, ...tables, ...components }}>{wrapped ? text : withBreaks(text)}</Markdown>
     </div>
   )
 }

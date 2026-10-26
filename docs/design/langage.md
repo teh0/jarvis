@@ -414,18 +414,31 @@ tête (`ConversationHeader`) est la bande d'identité sur un rang : le carré du
 et sur la même ligne sa branche en mono gris ; rien d'autre.
 
 - **Tes mots** : le seul bloc. À droite, 75 % de large au plus, sur la surface levée (`--bureau-bubble`, nettement
-  plus claire que la fenêtre — Theo, 2026-10-26 : « gros soucis de contraste entre le fond et le message »), un
-  filet fort, à angles droits, 12 × 16 px d'air. Quand le fil a dépassé ton dernier message, **son aperçu reste
+  plus claire que la fenêtre — Theo, 2026-10-26 : « gros soucis de contraste entre le fond et le message »), sans
+  filet (le cran de lumière suffit, comme chez ChatGPT et Codex), à angles droits, 10 × 16 px d'air. Quand le fil a dépassé ton dernier message, **son aperçu reste
   collé en haut** : une bande pleine largeur de 40 px sur la surface du cadre, avec son ombre — jamais une bulle,
   qu'on prendrait pour un message du fil — « ↑ Ton message · … » ; un clic y ramène.
 - **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-reading`, en encre de lecture ; pas de « Jarvis
   dit : », pas d'avatar, pas de marque dans la marge. Sous un message, au survol, sur 20 px qui ne prennent pas
   de place : copier, et l'heure (« 20 oct. 14:32 » un autre jour).
-- **Le rythme de la prose** (`.bureau-prose`) : interligne 1,6, 12 px entre les paragraphes ; une seule taille de
-  titre dans une réponse (`text-body` + 1, à 600, encre forte, 24 px au-dessus, 8 dessous), jamais plus grand
-  que l'interface ; des puces carrées de 4 px à 40 % ; le code en ligne en pastille sur le creux ; les liens au
+- **Le rythme de la prose** (`.bureau-prose`) : interligne 1,7, 14 px entre les paragraphes ; les titres plus bas ; des puces carrées de 4 px à 40 % ; le code en ligne en pastille sur le creux ; les liens au
   bleu de lien, soulignés au survol seulement ; une citation avec un rail de 2 px ; un tableau à filets de 1 px,
   ses nombres en mono à droite ; un bloc de code avec son en-tête (le langage en mono gris, « Copier » au survol).
+- **Le travail se lit d'un bloc** : les lignes qui se suivent sans que je parle (appels, réflexion, agents, mémoire,
+  événements) se serrent à 2 px l'une de l'autre ; 24 px les séparent de la prose. Jamais une ligne d'outil aussi
+  aérée qu'un paragraphe.
+- **Ce que je dessine** (`components/design/rich.tsx`) : un bloc de ma réponse que l'écran dessine, sans outil —
+  ` ```mermaid ` un schéma (angles droits, les couleurs de la fenêtre, Geist), ` ```chart ` un graphique en JSON
+  (barres, courbe, aire ; la palette validée de la skill dataviz, `--viz-1…8`, dans cet ordre ; légende dès deux
+  séries, valeurs au survol, « Tableau » pour les lire), `$…$` une formule (KaTeX), `> [!NOTE]`, `[!TIP]`,
+  `[!WARNING]` un encadré (rail de 2 px et son mot dans le ton de l'état). Schéma et graphique dans le cadre du bloc
+  de code : leur sorte en mono, leurs actions (Code, Agrandir, Copier) au survol. Tant qu'un bloc ne se lit pas (en
+  cours d'écriture), il reste du code. Le rôle commun (`jarvisRole`) dit à l'IA quand dessiner : une structure, un
+  chemin, une suite, une tendance, une comparaison ; jamais pour décorer (Theo, 2026-10-26 : « chat gpt affiche des
+  graph, des schémas »).
+- **Les titres d'une réponse** : trois tailles, 18 (une section), 16 (une partie), la taille de lecture (une étiquette),
+  à 600 en encre forte. **Un tableau** : un seul cadre, sa tête un cran plus claire, ses rangs séparés d'un filet.
+  **Le code dans une phrase** : un voile de 9 % de l'encre, sans fond plein.
 - **Un appel d'outil, une ligne** de 28 px, en mono gris `text-small` : un **point de 6 px** (gris fini, bleu en
   cours, rouge en échec, creux à faire, ambre s'il t'attend), le verbe au présent (« Lit », « Lance »,
   « Cherche "worktree" »), la cible en quelques caractères, le `+n −m` d'une modification, un chevron vers le

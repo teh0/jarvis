@@ -734,6 +734,21 @@
     "copied": "Copié",
     "plain": "texte"
   },
+  "rich": {
+    "diagram": "schéma",
+    "chart": "graphique",
+    "code": "Code",
+    "table": "Tableau",
+    "enlarge": "Agrandir",
+    "value": "Valeur",
+    "callout": {
+      "note": "À noter",
+      "tip": "Astuce",
+      "important": "Important",
+      "warning": "Attention",
+      "caution": "Prudence"
+    }
+  },
   "demo": {
     "v3": {
       "passed_one": "{{count}} étape validée",
@@ -941,6 +956,8 @@
       "option2CWhy": "Une ligne de plus sur l'accueil",
       "proseAnswered": "Jauge seule, alors : je retire le pourcentage de la barre et je garde la carte au survol.",
       "youLong": "Qu'est-ce qui coince dans la jauge, et qu'est-ce que tu proposes ?",
+      "youRich": "Montre-moi comment la jauge lit le forfait, et où j'en suis cette semaine.",
+      "proseRich": "Voici le chemin du forfait jusqu'à la jauge, puis ta semaine.\n\n## Le chemin du forfait\n\n```mermaid\nflowchart LR\n  A[Claude Code] -->|plan toutes les minutes| B(Processus principal)\n  B --> C{Quota connu ?}\n  C -->|oui| D[Jauge : ce qui reste]\n  C -->|non| E[« Aucun forfait connu »]\n```\n\nLa jauge ne demande rien de plus : elle lit ce que le processus principal tient déjà.\n\n## Ta semaine\n\n```chart\n{\"type\":\"bar\",\"title\":\"Usage de la semaine\",\"unit\":\"%\",\"x\":[\"lun.\",\"mar.\",\"mer.\",\"jeu.\",\"ven.\",\"sam.\",\"dim.\"],\"series\":[{\"name\":\"Opus\",\"data\":[12,18,9,22,15,4,2]},{\"name\":\"Sonnet\",\"data\":[6,8,11,7,9,3,1]}]}\n```\n\n```chart\n{\"type\":\"line\",\"title\":\"Ce qui reste du forfait\",\"unit\":\"%\",\"x\":[\"lun.\",\"mar.\",\"mer.\",\"jeu.\",\"ven.\",\"sam.\",\"dim.\"],\"series\":[{\"name\":\"Reste\",\"data\":[100,82,64,55,33,18,14]}]}\n```\n\nLe reste suit $r = 100 - \\sum_{j=1}^{n} u_j$, et le seuil ambre tombe quand :\n\n$$\nr < 20\\,\\%\n$$\n\n> [!WARNING]\n> À ce rythme, tu passes sous 20 % jeudi soir. Garde Opus pour les tickets lourds.\n\n> [!TIP]\n> La jauge passe en rouge sous 5 % : rien à régler, c'est automatique.",
       "proseLong": "J'ai relu la jauge, son test et la carte au survol. Voilà ce que je vois.\n\n## Ce qui marche\n\n- La jauge se remplit depuis la gauche, dans un creux de 28 × 10 px, et passe en ambre sous 20 % puis en rouge sous 5 %.\n- Le forfait est lu toutes les minutes par `window.atelier.plan()` : rien de plus à demander au processus principal.\n- Deux tests sur trois passent : le remplissage et le seuil ambre.\n\n## Ce qui coince\n\nLe test de la carte au survol attend le mot « semaine » et lit « Aucun quota connu ». La carte ne dit pas de quel forfait elle parle quand il n'y en a pas :\n\n```ts\nconst label = plan ? t('gauge.weekLeft', { percent }) : t('gauge.unknown')\n```\n\n> Theo lit un creux vide comme un bug : sans donnée, dire pourquoi.\n\nTrois endroits lisent le forfait aujourd'hui :\n\n| Endroit | Lecture | Toutes les |\n| --- | --- | --- |\n| La barre | `plan()` | 60 s |\n| Réglages › Comptes | `plan()` | 300 s |\n| La page Système | un échantillon | — |\n\n## Ce que je propose\n\n1. Faire dire à la carte **« Aucun forfait connu cette semaine »** quand `plan` est vide, et relancer le test.\n2. Garder **une seule lecture** du forfait, dans `useSetup`, que la barre et les réglages partagent.\n3. Ne rien changer à la page Système : elle joue un échantillon.\n\nJe fais les deux premiers maintenant si tu me dis oui, ou tu préfères qu'on en parle d'abord ?",
       "branch": "feat/jauge-ia",
       "worktree": "…/worktrees/basta/jauge-ia"

@@ -1,6 +1,7 @@
 import { createContext, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import Markdown, { defaultUrlTransform, type Components } from 'react-markdown'
 import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
+import { richComponents, richRehype, richRemark } from '@/components/design/rich'
 import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
@@ -576,7 +577,7 @@ const Prose = memo(function Prose({
     // Bare, on a reading measure (about 70 characters), with a rhythm (index.css `.bureau-prose`): a long answer reads
     // as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: « très brut de décoffrage »).
     <div className={cn('bureau-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
-      <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
+      <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
     </div>

@@ -118,6 +118,8 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
     call('e3', 'Edit', { file_path: file('apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx'), old_string: 'Aucun quota connu', new_string: 'Aucun forfait connu cette semaine' }),
     result('e3', 'ok'),
     said(t('system.sample.proseLong'), at(14, 23, 9)),
+    user(t('system.sample.youRich'), at(14, 30)),
+    said(t('system.sample.proseRich'), at(14, 30, 40)),
   ])
   return { working, asking, answered, reading, ask, round, since: Date.now() - 83_000, cwd }
 }

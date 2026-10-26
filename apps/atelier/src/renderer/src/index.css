@@ -65,6 +65,8 @@
   --state-neutral: #8b8b94;
   --state-neutral-text: #5c5c66;
   --state-active: #0969da;
+  /* A chart's series, in this order, never cycled (dataviz skill, validated palette: CVD-safe on adjacent pairs). */
+  --viz-1: #2a78d6; --viz-2: #eb6834; --viz-3: #1baf7a; --viz-4: #eda100; --viz-5: #e87ba4; --viz-6: #008300; --viz-7: #4a3aa7; --viz-8: #e34948;
   --state-active-text: #0a5cc2;
   --state-attention: #d4880f;
   --state-attention-text: #8a5a00;
@@ -147,6 +149,7 @@
   --state-neutral: #7d7d87;
   --state-neutral-text: #9a9aa3;
   --state-active: #4493f8;
+  --viz-1: #3987e5; --viz-2: #d95926; --viz-3: #199e70; --viz-4: #c98500; --viz-5: #d55181; --viz-6: #008300; --viz-7: #9085e9; --viz-8: #e66767;
   --state-active-text: #6cb0ff;
   --state-attention: #e3a008;
   --state-attention-text: #f2c04c;
@@ -547,7 +550,34 @@
   .bureau-prose .code-block button { opacity: 0; transition: opacity 120ms; }
   .bureau-prose .code-block:hover button, .bureau-prose .code-block button:focus-visible, [data-hover] .bureau-prose .code-block button { opacity: 1; }
   .bureau-prose img { max-width: 100%; margin: 12px 0; border: 1px solid var(--bureau-filet); border-radius: var(--bureau-r-controle); }
+  /* What the AI draws (components/design/rich.tsx): a diagram, a chart in the code block's frame; a formula; a callout. */
+  .bureau-prose .rich-figure { margin: 16px 0; border: 1px solid var(--bureau-filet); }
+  .bureau-prose .katex-display { margin: 16px 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  .bureau-prose .rich-callout { margin: 16px 0; }
 }
+.rich-figure { margin: 8px 0; border: 1px solid var(--border); background: transparent; }
+.rich-figure .code-block { margin: 0; border: 0; }
+.rich-actions > * { opacity: 0; transition: opacity 120ms; }
+.rich-figure:hover .rich-actions > *, .rich-actions > [aria-pressed='true'], .rich-actions > :focus-visible, [data-hover] .rich-actions > * { opacity: 1; }
+.rich-diagram { display: flex; justify-content: center; }
+.rich-diagram svg { max-width: 100%; height: auto; }
+/* Right angles and no shadow, as everything else (langage.md): Mermaid rounds its boxes and drops a shadow under them. */
+.rich-diagram svg rect { rx: 0; ry: 0; }
+.rich-diagram svg :is(rect, polygon, path, circle) { filter: none !important; }
+.rich-enlarged .rich-diagram svg { max-width: none; min-width: min(1100px, 80vw); }
+.rich-axis { font-family: var(--font-mono); font-size: 11px; fill: var(--bureau-ink-muted); font-variant-numeric: tabular-nums; }
+.rich-figure table { width: 100%; }
+.katex { font-size: 1.08em; }
+/* A callout: a 2 px rail and its word in its tone, the text in the reading ink — the tone says what kind, not more. */
+.rich-callout { --tone: var(--state-active); --tone-text: var(--state-active-text); border-left: 2px solid var(--tone); background: color-mix(in oklab, var(--tone) 5%, transparent); padding: 10px 14px; }
+.rich-callout[data-tone='tip'] { --tone: var(--state-success); --tone-text: var(--state-success-text); }
+.rich-callout[data-tone='important'] { --tone: var(--viz-7); --tone-text: var(--viz-7); }
+.rich-callout[data-tone='warning'] { --tone: var(--state-attention); --tone-text: var(--state-attention-text); }
+.rich-callout[data-tone='caution'] { --tone: var(--state-danger); --tone-text: var(--state-danger-text); }
+.rich-callout-head { display: flex; align-items: center; gap: 6px; font-size: var(--text-small); font-weight: 600; line-height: 20px; color: var(--tone-text); margin-bottom: 2px; }
+.rich-callout-body > :first-child { margin-top: 0; }
+.rich-callout-body > :last-child { margin-bottom: 0; }
+.rich-callout-body p { margin: 6px 0; }
 
 /* Jarvis's mark on the live line (ChatThread `VoiceMark`), alive: its cells light in turn, 40 % to 90 %, 1.2 s a cycle. */
 .bureau-voix { width: 10px; height: 10px; color: var(--state-active); }
