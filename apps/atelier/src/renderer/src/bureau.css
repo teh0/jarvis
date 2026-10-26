@@ -476,6 +476,9 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
 /* A key cap (`Shortcut`, the desks' pager): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. */
 .bureau-touche { display: inline-flex; height: 20px; min-width: 20px; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--bureau-touche-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-touche); font-family: var(--bureau-mono); font-size: var(--text-caption); line-height: 1; color: var(--bureau-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* A key cap inside the filled button (« Répondre ↵ », « Suivant ↵ »): it takes the button's ink, a faint fill of it, no
+   rule — a dark cap on the light button read as a hole. */
+[data-slot='button'][data-variant='default'] .bureau-touche { border-color: transparent; background: color-mix(in oklab, currentColor 12%, transparent); color: inherit; }
 .bureau-touche[data-on] { color: var(--bureau-ink-strong); border-color: var(--bureau-filet-fort); background: var(--bureau-highlight); }
 .bureau-pastille { border-radius: var(--bureau-r-item); background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 

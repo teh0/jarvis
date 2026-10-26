@@ -1826,6 +1826,11 @@
     "folded": "Question {{n}}",
     "other": "Autre…",
     "yourWords": "Réponds dans tes mots…",
+    "link": "Colle le lien",
+    "addLink": "Ajouter un lien",
+    "ofRound": "Question {{n}} sur {{count}}",
+    "reopen": "Reprendre cette réponse",
+    "change": "Modifier",
     "skip": "Passer",
     "send": "Répondre"
   },

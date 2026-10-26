@@ -493,8 +493,14 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
   creux, son indication en gris, ↩ répond, ⇧↩ va à la ligne —, et « Répondre ↩ » à côté de « Passer » ; ses
   propositions, s'il en a, au-dessus (Theo, 2026-10-26 : « je ne comprends pas ce que je dois faire » devant une
   ligne grise qui renvoyait le curseur ailleurs). Jamais une grille de cartes.
-- **Une série** tient dans la même carte, une question ouverte à la fois, une répondue repliée en une ligne
-  « Question 1 · Jauge seule ✓ » ; la série part entière une fois tout répondu.
+- **Une série** tient dans la même carte (Theo, 2026-10-26 : « très compact et pas du tout lisible ») : en tête
+  « Question 3 sur 3 » en Martian Mono ambre et une case par question (répondue verte, ouverte ambre, à venir
+  éteinte) ; une question répondue au-dessus, en clair — sa case cochée, la question en gris, **ta réponse lisible
+  dessous** (un lien dit par son site), « Modifier » au survol, un clic la rouvre — ; la question ouverte ; celles à
+  venir en gris pâle, une case vide chacune. Rien en mono tassé. La série part entière une fois tout répondu.
+- **Un lien** (`input: link`, une maquette, une doc) : un champ encadré comme celui du texte, en mono, « Ajouter un
+  lien » pour un autre ; plus l'ancien écran à champs soulignés. Toute réponse part par **« Répondre ↵ »**, à côté de
+  « Passer » — sa touche ↵ prend l'encre du bouton. La carte a 24 px de côté et 16 px entre ses parties.
 - **Répondue**, la carte perd son rail et se replie en une ligne grise « Question · Jauge seule », qu'un clic
   rouvre avec la réponse marquée. Une question restée sans réponse le dit en mots, jamais l'erreur de connexion.
 

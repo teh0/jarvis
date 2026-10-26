@@ -9,7 +9,9 @@ import { AskView, Inline, RecommendedPill, optionLabel, skippedAnswer, splitCont
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import { Check, ChevronRight } from '@/components/design/icons'
+import { ChevronRight, Plus } from '@/components/design/icons'
+import { CheckBox } from '@/components/design/checkList'
+import { readable } from './LinkField'
 
 /**
  * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
@@ -52,12 +54,24 @@ export default function QuestionCard({
   const round = qs.length > 1
   return (
     <Card waiting>
+      {/* A round says where it stands once, at its top: « Question 3 sur 3 » and a cell per question (Theo, 2026-10-26). */}
+      {round && (
+        <span className="flex items-center gap-3">
+          <span className="font-display text-small tracking-tight text-[var(--state-attention-text)]">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>
+          <span className="flex gap-1" aria-hidden>
+            {qs.map((_, k) => (
+              <i key={k} className={cn('block size-1.5', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
+            ))}
+          </span>
+        </span>
+      )}
       {qs.map((q, i) =>
         i === open ? (
           <Open
             key={`${ask.qid}:${i}`}
             q={q}
-            n={round ? i + 1 : 0}
+            n={0}
+            inRound={round}
             count={qs.length}
             onAnswer={(r) => answer(i, r)}
             onSkip={() => answer(i, skippedAnswer(q))}
@@ -65,9 +79,9 @@ export default function QuestionCard({
             onDecide={() => answer(i, t('creation.question.decided'))}
           />
         ) : answers[i] ? (
-          <Folded key={i} n={i + 1} answer={answers[i]} onClick={() => setOpen(i)} />
+          <Folded key={i} question={q.question} answer={answers[i]} onClick={() => setOpen(i)} />
         ) : (
-          <Later key={i} n={i + 1} question={q.question} />
+          <Later key={i} question={q.question} />
         ),
       )}
     </Card>
@@ -80,7 +94,7 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
     <section
       data-question
       className={cn(
-        'flex min-w-0 flex-col gap-3 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3',
+        'flex min-w-0 flex-col gap-4 border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
         waiting && 'border-l-[3px] border-l-[var(--state-attention)]',
       )}
     >
@@ -94,16 +108,18 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
  * the rest waits behind « Lire le détail » (Theo, 2026-10-26: « avant il y avait l'explication réduite et on pouvait la
  * lire en cliquant pour développer » — the whole of it at once was indigestible).
  */
-function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: number; waiting: boolean }): React.JSX.Element {
+function Head({ q, n, count, waiting, eyebrow = true }: { q: AskQuestion; n: number; count: number; waiting: boolean; /** « Question » above: not in a round, whose head says it */ eyebrow?: boolean }): React.JSX.Element {
   const { question, context } = splitQuestion(q)
   const lead = q.lead?.trim() || splitContext(context).lead
   const rest = q.lead?.trim() ? context : splitContext(context).rest
   const [detail, setDetail] = useState(false)
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className={cn('font-display text-small tracking-tight', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
-        {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
-      </span>
+      {eyebrow && (
+        <span className={cn('font-display text-small tracking-tight', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
+          {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
+        </span>
+      )}
       <span className={cn('text-[17px] leading-6 font-semibold', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
         <Inline text={question} />
       </span>
@@ -121,12 +137,13 @@ function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: numb
 /** A richer question keeps its screen: technologies with their logos, a catalogue, a field to fill. */
 // A text field is the composer under the stream, as for any question: its proposals stay rows (Theo, 2026-10-26:
 // « chaque propal était en stack plutôt qu'alignée »). Only a link keeps its field, the named links it knows.
-const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group)) || q.input?.kind === 'link'
+const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group))
 
 /** The question open now: its head, its rows, its keys. */
 function Open({
   q,
   n,
+  inRound = false,
   count,
   onAnswer,
   onSkip,
@@ -135,6 +152,8 @@ function Open({
   q: AskQuestion
   /** its number in a round, 0 alone */
   n: number
+  /** in a round: the card's head says where it stands, the question has no eyebrow of its own */
+  inRound?: boolean
   count: number
   onAnswer: (r: string) => void
   onSkip: () => void
@@ -152,13 +171,17 @@ function Open({
   // An answer only you have (`input: text`, Theo, 2026-10-26: « je ne comprends pas ce que je dois faire »): a real field
   // in the card, its « Répondre » beside « Passer » — never a grey line that sends the cursor elsewhere.
   const field = q.input?.kind === 'text'
+  const linkField = q.input?.kind === 'link'
+  const [links, setLinks] = useState<string[]>([''])
+  const linkAnswer = links.map((l) => l.trim()).filter(Boolean).join('\n')
   const [own, setOwn] = useState('')
   const area = useRef<HTMLTextAreaElement>(null)
   const sendOwn = (): void => {
-    if (own.trim()) onAnswer(own.trim())
+    const said = linkField ? linkAnswer : own.trim()
+    if (said) onAnswer(said)
   }
   // « Autre… » goes to where your words are typed: the card's own field when it has one, else the composer.
-  const toComposer = (): void => (q.input?.kind === 'text' ? box.current?.querySelector<HTMLTextAreaElement>('textarea')?.focus() : composerOf(box.current)?.focus())
+  const toComposer = (): void => (q.input ? box.current?.querySelector<HTMLElement>('textarea, input')?.focus() : composerOf(box.current)?.focus())
   const send = (): void => {
     if (picked.length) onAnswer(picked.join(' · '))
   }
@@ -199,13 +222,13 @@ function Open({
   useEffect(() => {
     const el = document.activeElement
     if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
-    if (field && q.options.length === 0) area.current?.focus()
+    if ((field || linkField) && q.options.length === 0) box.current?.querySelector<HTMLElement>('textarea, input')?.focus()
     else box.current?.focus()
   }, [q.question])
 
   return (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-3 outline-none">
-      <Head q={q} n={n} count={count} waiting />
+      <Head q={q} n={n} count={count} waiting eyebrow={!inRound} />
       {rich(q) ? (
         <AskView q={q} position={n || 1} total={count} onAnswer={onAnswer} secondary={{ label: t('questionCard.skip'), shortcut: 'Esc', run: onSkip }} onDecide={onDecide} bare />
       ) : (
@@ -247,7 +270,34 @@ function Open({
                 </Row>
               )
             })}
-            {field ? (
+            {linkField ? (
+              // A link (a mockup, a doc): boxed fields as the text's, one per link, « Ajouter un lien » for another.
+              <div className={cn('flex flex-col gap-2', q.options.length > 0 && 'mt-1')}>
+                {links.map((l, k) => (
+                  <input
+                    key={k}
+                    autoFocus={k === links.length - 1 && k > 0}
+                    value={l}
+                    onChange={(e) => setLinks((all) => all.map((x, i) => (i === k ? e.target.value : x)))}
+                    onFocus={() => setHi(other)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        e.preventDefault()
+                        sendOwn()
+                      }
+                    }}
+                    placeholder={q.input?.placeholder?.trim() || t('questionCard.link')}
+                    className="h-10 w-full border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 font-mono text-body text-[var(--strong-foreground)] outline-none placeholder:font-sans placeholder:text-[var(--bureau-ink-faint)] focus:border-[var(--bureau-filet-focus)]"
+                  />
+                ))}
+                {links[links.length - 1].trim() && (
+                  <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+                    <Plus className="size-3.5" />
+                    {t('questionCard.addLink')}
+                  </button>
+                )}
+              </div>
+            ) : field ? (
               // Its field, in the card: ↩ answers, ⇧↩ a new line.
               <textarea
                 ref={area}
@@ -286,8 +336,8 @@ function Open({
                 <Shortcut keys="↵" />
               </Button>
             )}
-            {field && !multi && (
-              <Button size="xs" disabled={!own.trim()} onClick={sendOwn}>
+            {(field || linkField) && !multi && (
+              <Button size="xs" disabled={linkField ? !linkAnswer : !own.trim()} onClick={sendOwn}>
                 {t('questionCard.send')}
                 <Shortcut keys="↵" />
               </Button>
@@ -363,22 +413,25 @@ function Quiet({ onClick, children }: { onClick: () => void; children: React.Rea
   )
 }
 
-/** A question of the round already answered: one line, a click reopens it. */
-function Folded({ n, answer, onClick }: { n: number; answer: string; onClick: () => void }): React.JSX.Element {
+/** A question of the round already answered: the question in grey, your answer under it, readable; a click reopens it. */
+function Folded({ question, answer, onClick }: { question: string; answer: string; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="bureau-rang -mx-2 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-small">
-      <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t('questionCard.folded', { n })} ·</span>
-      <span className="min-w-0 truncate text-[var(--bureau-ink-muted)]">{replyInOneLine(answer)}</span>
-      <Check className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" />
+    <button type="button" onClick={onClick} title={t('questionCard.reopen')} className="group/folded -mx-2 flex min-w-0 items-start gap-3 border-b border-[var(--bureau-filet)] px-2 pb-3 text-left">
+      <CheckBox state="done" className="mt-[3px]" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate text-small text-[var(--bureau-ink-muted)]">{question}</span>
+        <span className="line-clamp-2 text-body text-[var(--reading-foreground)]">{readable(replyInOneLine(answer))}</span>
+      </span>
+      <span className="shrink-0 pt-0.5 text-small text-[var(--bureau-ink-faint)] opacity-0 transition-opacity duration-120 group-hover/folded:opacity-100">{t('questionCard.change')}</span>
     </button>
   )
 }
 
-/** A question of the round still to come: its line, pale. */
-function Later({ n, question }: { n: number; question: string }): React.JSX.Element {
+/** A question of the round still to come: « Ensuite », its question, pale. */
+function Later({ question }: { question: string }): React.JSX.Element {
   return (
-    <span className="flex h-7 min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-faint)]">
-      <span className="shrink-0">{t('questionCard.folded', { n })} ·</span>
+    <span className="flex min-w-0 items-start gap-3 text-small text-[var(--bureau-ink-faint)]">
+      <CheckBox state="todo" className="mt-[1px]" />
       <span className="min-w-0 truncate">{question}</span>
     </span>
   )
