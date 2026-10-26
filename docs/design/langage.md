@@ -456,7 +456,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   puis sa barre de 44 px : joindre un fichier et le Wizz en icônes Carbon de 16 px sur des boutons de 32 px à
   gauche (le Wizz demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre dès
   qu'il y a quelque chose à envoyer, fantôme sinon ; un filet de 1 px qui **s'éclaircit** au focus, jamais bleu.
-  Dessous, les faits en mono : le modèle, le forfait, la part du contexte, ce que la conversation a consommé. Ce
+  Dessous, les faits en mono : le modèle, le forfait, la part du contexte, ce que la conversation a consommé, puis l'icône « Exporter » (la conversation en texte brut, `chatExport.ts`). Ce
   que tu écris est gardé par conversation, d'un écran à l'autre et après un rechargement.
 - **Une capture proposée** (une capture d'écran repérée par Spotlight, une image arrivée dans le presse-papier) se
   pose au-dessus de la zone de saisie : sa miniature, « Ajouter » qui la joint comme un ⌘V, une croix ; sans

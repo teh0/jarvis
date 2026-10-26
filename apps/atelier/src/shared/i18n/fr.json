@@ -1215,6 +1215,8 @@
     "agentEarlier_other": "Voir les {{count}} étapes précédentes",
     "agentStop": "Arrêter",
     "agentTokens": "{{count}} tokens",
+    "export": "Exporter la conversation en texte",
+    "conversation": "Conversation",
     "newMessages": "Nouveaux messages",
     "youSaid": "Ton message",
     "toYourMessage": "Revenir à ton message",

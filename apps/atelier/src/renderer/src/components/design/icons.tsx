@@ -94,6 +94,7 @@ import {
   SendAlt as CSendAlt,
   Terminal as CTerminal,
   Tree as CTree,
+  Download as CDownload,
 } from '@carbon/icons-react'
 
 /**
@@ -141,6 +142,7 @@ export const Box = icon(CBox)
 export const Brain = icon(CMachineLearningModel)
 export const Bug = icon(CDebug)
 export const Check = icon(CCheckmark)
+export const Download = icon(CDownload)
 export const CheckIcon = icon(CCheckmark)
 export const ChevronDown = icon(CChevronDown)
 export const ChevronDownIcon = icon(CChevronDown)

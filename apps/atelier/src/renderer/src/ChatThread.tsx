@@ -5,7 +5,7 @@ import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { agentEmoji } from '@/components/design/agentEmoji'
-import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
+import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, Download, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -14,6 +14,7 @@ import { formatDuration } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { chatText, exportName, saveText } from './chatExport'
 import QuestionCard, { AnsweredQuestion } from './QuestionCard'
 import { DiscussionUsage, useContextWindow } from './SessionUsage'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
@@ -153,6 +154,12 @@ export default function ChatThread({
   const links = useLinks(onOpenInside)
   const refs = useRefs(project)
   const ctx: Ctx = { cwd, links, chatKey, project, openInside: onOpenInside, refs }
+  // The whole conversation as plain text, saved where you say (chatExport.ts); named after your first words.
+  const exportConversation = (): void => {
+    const first = s.items.find((x): x is Extract<ChatItem, { kind: 'you' }> => x.kind === 'you')?.text.trim() ?? ''
+    const title = first ? (first.length > 60 ? `${first.slice(0, 60).trimEnd()}…` : first) : t('chatView.conversation')
+    saveText(exportName(title), chatText(s.items, title, (c) => `${verbOf(c.name)} ${targetOf(c, cwd)}`.trim()))
+  }
   const onScroll = (e: React.UIEvent<HTMLDivElement>): void => {
     // Our own glide down isn't the person scrolling: only a move away from the end unsticks.
     if (following.current) return
@@ -221,7 +228,7 @@ export default function ChatThread({
           onStop={() => void window.atelier.chat.stop(chatKey)}
           asking={ask !== null}
           extra={<Wizz chatKey={chatKey} />}
-          footer={<ComposerFacts session={session} />}
+          footer={<ComposerFacts session={session} onExport={exportConversation} />}
         />
       </div>
     </ShowAgent.Provider>
@@ -1246,7 +1253,7 @@ function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
  * The composer's footer: the model, the plan it runs on (« forfait Max », when the login says it) and how much of the
  * context is used (left), what the conversation consumed (right).
  */
-function ComposerFacts({ session }: { session: string }): React.JSX.Element | null {
+function ComposerFacts({ session, onExport }: { session: string; /** « Exporter »: the conversation as a text file */ onExport?: () => void }): React.JSX.Element | null {
   const c = useContextWindow(session)
   const plan = usePlan()
   if (!session) return null
@@ -1261,6 +1268,11 @@ function ComposerFacts({ session }: { session: string }): React.JSX.Element | nu
       </span>
       <span className="flex-1" />
       <DiscussionUsage session={session} />
+      {onExport && (
+        <button type="button" onClick={onExport} title={t('chatView.export')} aria-label={t('chatView.export')} className="-my-1 grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--strong-foreground)]">
+          <Download className="size-3.5" />
+        </button>
+      )}
     </>
   )
 }
