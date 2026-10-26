@@ -291,6 +291,8 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
   const barW = Math.max(3, Math.min(24, (band * 0.72 - 2 * (series.length - 1)) / series.length))
   const groupW = barW * series.length + 2 * (series.length - 1)
   const labelEvery = Math.max(1, Math.ceil((x.length * 64) / w))
+  // Names that don't fit under their bars (files, people, pages): the bars lie down, the names read whole on the left.
+  const across = spec.type === 'bar' && (x.length > 6 || Math.max(...x.map((l) => String(l).length)) * 7 > band * 0.9)
   const path = (data: (number | null)[]): string =>
     data.reduce<string>((d, v, i) => (v === null ? d : `${d}${d === '' || data[i - 1] === null ? 'M' : 'L'}${cx(i).toFixed(1)},${y(v).toFixed(1)}`), '')
   return (
@@ -341,6 +343,7 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
         </div>
       ) : (
         <div ref={box} className="relative px-1 pt-2 pb-1" onMouseLeave={() => setAt(null)}>
+          {across ? <BarsAcross spec={spec} width={width} at={at} setAt={setAt} lo={lo} hi={hi} /> : (
           <svg width={width} height={H} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
             {ticks.map((v) => (
               <g key={v}>
@@ -384,7 +387,8 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
               <rect key={i} x={left + band * i} y={0} width={band} height={H} fill="transparent" onMouseEnter={() => setAt(i)} />
             ))}
           </svg>
-          {at !== null && (
+          )}
+          {at !== null && !across && (
             <div
               className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
               style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
@@ -402,6 +406,73 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
         </div>
       )}
     </Figure>
+  )
+}
+
+/**
+ * Bars lying down, one row per name: the name on the left (whole up to 40 % of the width), the bar from zero, its value
+ * at its tip when there is one series; under the pointer, the row lights and says each value.
+ */
+function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width: number; at: number | null; setAt: (i: number) => void; lo: number; hi: number }): React.JSX.Element {
+  const { x, series, unit } = spec
+  const one = series.length === 1
+  const longest = Math.max(...x.map((l) => String(l).length))
+  const labelW = Math.min(Math.round(width * 0.4), 16 + longest * 7)
+  const values = series.flatMap((s) => s.data.filter((d): d is number => d !== null))
+  const valueW = one ? 16 + 7 * Math.max(...values.map((v) => fmt(v, unit).length)) : 12
+  const thick = one ? 16 : 10
+  const rowH = one ? 28 : thick * series.length + 2 * (series.length - 1) + 14
+  const height = x.length * rowH + 4
+  const sx = (v: number): number => labelW + ((v - lo) / (hi - lo || 1)) * (width - labelW - valueW)
+  const fit = Math.max(4, Math.floor((labelW - 16) / 7))
+  return (
+    <>
+      <svg width={width} height={height} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
+        <line x1={sx(0)} x2={sx(0)} y1={0} y2={height} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />
+        {x.map((label, i) => {
+          const top = i * rowH
+          const name = String(label)
+          return (
+            <g key={i} onMouseEnter={() => setAt(i)}>
+              <rect x={0} y={top} width={width} height={rowH} fill={at === i ? 'var(--bureau-survol)' : 'transparent'} />
+              <text x={labelW - 12} y={top + rowH / 2} dy="0.32em" textAnchor="end" className="rich-label">
+                {name.length > fit ? `…${name.slice(name.length - fit + 1)}` : name}
+                <title>{name}</title>
+              </text>
+              {series.map((s, k) => {
+                const v = s.data[i]
+                if (v === null || v === undefined) return null
+                const by = top + (rowH - (thick * series.length + 2 * (series.length - 1))) / 2 + k * (thick + 2)
+                const x0 = Math.min(sx(0), sx(v))
+                const len = Math.max(1, Math.abs(sx(v) - sx(0)))
+                return (
+                  <g key={k}>
+                    <rect x={x0} y={by} width={len} height={thick} fill={`var(--viz-${k + 1})`} />
+                    {one && (
+                      <text x={x0 + len + 6} y={by + thick / 2} dy="0.32em" className="rich-axis">
+                        {fmt(v, unit)}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+            </g>
+          )
+        })}
+      </svg>
+      {at !== null && !one && (
+        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]" style={{ top: at * rowH + rowH + 8, right: 12 }}>
+          <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
+          {series.map((s, k) => (
+            <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
+              <i aria-hidden className="size-2 shrink-0" style={{ background: `var(--viz-${k + 1})` }} />
+              <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>
+              <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
+            </span>
+          ))}
+        </div>
+      )}
+    </>
   )
 }
 
