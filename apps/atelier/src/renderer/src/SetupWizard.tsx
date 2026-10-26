@@ -13,6 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Book, Check, CheckFilled, Code, Folder, FolderOpen, GitBranch, Idea, X } from '@/components/design/icons'
 import { RelativeTime } from '@/components/design/misc'
+import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { Prose } from '@/components/design/prose'
 import { desktopSurface } from '@/components/bureau/windows'
 import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, ToolRows, type InstallerStep, type StepLook } from '@/components/bureau/installer'
@@ -57,7 +58,7 @@ type Stage = 'welcome' | 'code' | 'reading' | 'understood' | 'chapters' | 'end'
 const ORDER: Stage[] = ['welcome', 'code', 'reading', 'understood', 'chapters', 'end']
 
 /** The steps before the interview, then the chapters, then the end; the chapters' looks are given by the caller. */
-function journey(at: Stage, chapters: InstallerStep[], go?: Partial<Record<Stage, () => void>>): InstallerStep[] {
+function journey(at: Stage, chapters: InstallerStep[], go?: Partial<Record<Stage, () => void>>, created = false): InstallerStep[] {
   const k = ORDER.indexOf(at)
   const look = (stage: Stage): StepLook => {
     const i = ORDER.indexOf(stage)
@@ -66,7 +67,9 @@ function journey(at: Stage, chapters: InstallerStep[], go?: Partial<Record<Stage
   const step = (stage: Stage, name: string): InstallerStep => ({ name, look: look(stage), onGo: look(stage) === 'done' ? go?.[stage] : undefined })
   return [
     step('welcome', t('assistant.step.welcome')),
-    step('code', t('assistant.step.code')),
+    // The pages before the project existed (SetupStart): the kind, then the source and the other repos, or the name.
+    step('code', t('tunnel.step.type')),
+    ...(created ? [step('code', t('tunnel.step.name'))] : [step('code', t('tunnel.step.source')), step('code', t('tunnel.step.others'))]),
     step('reading', t('assistant.step.reading')),
     step('understood', t('assistant.step.understood')),
     ...chapters.map((c) => ({ ...c, look: k > 4 ? ('done' as const) : k < 4 ? ('later' as const) : c.look })),
@@ -81,76 +84,109 @@ type Chosen = { path: string; name: string; stacks: string[] }
 const home = (p: string): string => p.replace(/^\/Users\/[^/]+/, '~')
 const parentOf = (p: string): string => home(p.slice(0, p.lastIndexOf('/') + 1))
 
+/** Where the installer stands before the project exists: welcome, the kind, then the import's or the creation's pages. */
+type Start = 'welcome' | 'type' | 'source' | 'others' | 'prepared' | 'name'
+type Kind = 'import' | 'create'
+
 /**
- * The installer's first two pages, before the project exists: the welcome — the mark, what the installer does in
- * three lines —, then where the code is: the repositories of this Mac in one list, the ones chosen above it, the
- * first the primary. « Suivant » makes the project; the same window goes on to the reading.
+ * The installer's column before the project exists, by kind (Theo, 2026-10-26: « faire étape par étape », the three
+ * paths): to import, the source, the other repos, then the reading, what I understood, the interview and the end; a
+ * repo already prepared, its own page then the end; to create, the name and the place, then the interview and the end.
  */
-export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (p: Project) => void }): React.JSX.Element {
-  const [page, setPage] = useState<'welcome' | 'code'>('welcome')
+function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () => void>>, prepared = false): InstallerStep[] {
+  const ids: string[] =
+    kind === 'create'
+      ? ['welcome', 'type', 'name', ...EVERY, 'end']
+      : prepared
+        ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
+        : ['welcome', 'type', 'source', 'others', 'reading', 'understood', ...EVERY, 'end']
+  const k = ids.indexOf(at)
+  const label = (id: string): string =>
+    id === 'welcome' || id === 'reading' || id === 'understood' || id === 'end' ? t(`assistant.step.${id}`) : ['type', 'source', 'others', 'prepared', 'name'].includes(id) ? t(`tunnel.step.${id}` as 'tunnel.step.type') : id
+  return ids.map((id, i) => {
+    const look: StepLook = i < k ? 'done' : i === k ? 'current' : 'later'
+    return { name: label(id), look, onGo: look === 'done' ? go[id as Start] : undefined }
+  })
+}
+
+/**
+ * The installer's pages before the project exists (Theo, 2026-10-26), one step a page as an OS's installer: the
+ * welcome; the kind — « Importer un projet » or « Créer un projet », two cards —; to import, the repo on this Mac
+ * (one, the primary), then the others it lives in (a front and an API…, optional), then: a repo already set up for
+ * Jarvis (`.jarvis/`) gets its own page — add it as it is, make a pass again, or cancel —, any other goes on to the
+ * reading; to create, the project's name and where its folder goes, then the interview. The project made, the same
+ * window goes on (`onDone` says to what: the setup, the revision, or the project's window).
+ */
+export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (p: Project, then: 'setup' | 'revise' | 'project') => void }): React.JSX.Element {
+  const [page, setPage] = useState<Start>('welcome')
+  const [kind, setKind] = useState<Kind | null>(null)
   const [repos, setRepos] = useState<Repo[] | null>(null)
   const [chosen, setChosen] = useState<Chosen[]>([])
-  // The folders made here: a project that starts from one is new, not imported.
-  const [fresh, setFresh] = useState<string[]>([])
-  const [query, setQuery] = useState('')
-  const [naming, setNaming] = useState(false)
+  const [prepared, setPrepared] = useState<string[] | null>(null)
   const [name, setName] = useState('')
+  const [root, setRoot] = useState('')
   const [error, setError] = useState('')
   const [making, setMaking] = useState(false)
 
   const load = (): void => void window.atelier.tunnel.repos().then(setRepos)
   useEffect(load, [])
+  useEffect(() => void window.atelier.tunnel.root().then(setRoot), [])
 
-  const choose = (path: string): void => {
+  const choose = (path: string, primary = false): void => {
     if (chosen.some((c) => c.path === path)) return
-    setChosen((l) => [...l, { path, name: path.split('/').pop() ?? path, stacks: [] }])
+    const one: Chosen = { path, name: path.split('/').pop() ?? path, stacks: [] }
+    setChosen((l) => (primary ? [one, ...l.slice(1)] : [...l, one]))
     void window.atelier.tunnel.stacks(path).then((stacks) => setChosen((l) => l.map((c) => (c.path === path ? { ...c, stacks } : c))))
   }
-  const pick = async (): Promise<void> => {
+  const pick = async (primary: boolean): Promise<void> => {
     const f = await window.atelier.tunnel.pick()
     if (!f) return
-    if (f.isRepo) return choose(f.path)
-    if (f.inside.length > 0) return f.inside.forEach(choose)
+    if (f.isRepo) return choose(f.path, primary)
+    if (f.inside.length > 0) return f.inside.forEach((p, i) => choose(p, primary && i === 0))
     await window.atelier.tunnel.makeRepo(f.path)
-    choose(f.path)
+    choose(f.path, primary)
   }
-  const createFolder = async (): Promise<void> => {
-    const r = await window.atelier.tunnel.newFolder(name)
-    if (!r.ok) return setError(r.reason)
-    setError('')
-    setNaming(false)
-    setName('')
-    setFresh((l) => [...l, r.path])
-    choose(r.path)
-    load()
-  }
-  const go = async (): Promise<void> => {
+  const make = async (then: 'setup' | 'revise' | 'project'): Promise<void> => {
     if (chosen.length === 0 || making) return
     setMaking(true)
     const p = await window.atelier.tunnel.create(chosen[0].path, chosen.slice(1).map((c) => c.path))
     setMaking(false)
-    if (p) onDone(p)
+    if (p) onDone(p, then)
+    else setError(t('tunnel.failed'))
+  }
+  // After the other repos: a repo already set up gets its page; any other is made and goes on to the reading.
+  const afterOthers = async (): Promise<void> => {
+    if (chosen.length === 0 || making) return
+    setMaking(true)
+    const r = await window.atelier.tunnel.prepared(chosen[0].path)
+    setMaking(false)
+    if (r.prepared) {
+      setPrepared(r.pieces)
+      setPage('prepared')
+    } else void make('setup')
+  }
+  const createNamed = async (): Promise<void> => {
+    if (!name.trim() || making) return
+    setMaking(true)
+    const r = await window.atelier.tunnel.newFolder(name.trim())
+    if (!r.ok) {
+      setMaking(false)
+      return setError(r.reason)
+    }
+    const p = await window.atelier.tunnel.create(r.path, [])
+    setMaking(false)
+    if (p) onDone(p, 'setup')
     else setError(t('tunnel.failed'))
   }
 
-  const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return (repos ?? []).filter((r) => !chosen.some((c) => c.path === r.path) && (!q || r.path.toLowerCase().includes(q)))
-  }, [repos, chosen, query])
-
-  const importing = chosen.length > 0 && !fresh.includes(chosen[0].path)
-  const title = importing ? t('assistant.title.import') : t('assistant.title.new')
+  // Neutral until the kind is chosen; then « Nouveau projet » or « Importer un projet ».
+  const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('bureau.addProject')
+  const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
+  const steps = startSteps(kind, page, go, page === 'prepared')
 
   if (page === 'welcome')
     return (
-      <InstallerFrame
-        title={title}
-        steps={journey('welcome', later(EVERY))}
-        hint={t('assistant.hint.welcome')}
-        onEnter={() => setPage('code')}
-        onEscape={onClose}
-        buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('code')} />}
-      >
+      <InstallerFrame title={title} steps={steps} hint={t('assistant.hint.welcome')} onEnter={() => setPage('type')} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('type')} />}>
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
           <LogoSquare size={56} />
           <div className="flex flex-col gap-1.5">
@@ -161,7 +197,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <ol className="flex flex-col gap-4 text-body text-[var(--reading-foreground)]">
             {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
               <li key={k} className="flex items-start gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
+                <span className="flex size-7 shrink-0 items-center justify-center border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
                   <Icon className="size-4 text-[var(--bureau-ink-muted)]" aria-hidden />
                 </span>
                 <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
@@ -172,29 +208,117 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       </InstallerFrame>
     )
 
+  if (page === 'type') {
+    const next = (): void => {
+      if (kind) setPage(kind === 'create' ? 'name' : 'source')
+    }
+    return (
+      <InstallerFrame title={title} steps={steps} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
+        <div role="radiogroup" className="grid grid-cols-2 gap-3">
+          {([['import', FolderOpen], ['create', Idea]] as const).map(([k, Icon]) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              aria-checked={kind === k}
+              onClick={() => setKind(k)}
+              onDoubleClick={() => (setKind(k), setPage(k === 'create' ? 'name' : 'source'))}
+              className={cn('flex min-h-[180px] flex-col gap-3 border p-5 text-left transition-colors duration-120', kind === k ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')}
+            >
+              <span className="flex items-center justify-between">
+                <span className="flex size-10 items-center justify-center border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
+                  <Icon className="size-5 text-[var(--reading-foreground)]" aria-hidden />
+                </span>
+                <CheckBox state={kind === k ? 'done' : 'todo'} />
+              </span>
+              <span className="text-[17px] leading-6 font-semibold text-[var(--strong-foreground)]">{t(`tunnel.type.${k}`)}</span>
+              <span className="text-body text-[var(--bureau-ink-muted)]">{t(`tunnel.type.${k}Lead`)}</span>
+            </button>
+          ))}
+        </div>
+      </InstallerFrame>
+    )
+  }
+
+  if (page === 'name') {
+    const where = `${home(root)}/${name.trim() || t('tunnel.name.placeholder')}`
+    return (
+      <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createNamed()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createNamed()} nextDisabled={!name.trim() || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
+        <div className="flex max-w-[52ch] flex-col gap-2">
+          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('tunnel.name.placeholder')} className="h-10 text-reading" />
+          <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('tunnel.name.where', { path: where })}</p>
+          {error && <p className="text-small text-state-danger-text">{error}</p>}
+        </div>
+      </InstallerFrame>
+    )
+  }
+
+  if (page === 'prepared')
+    return (
+      <InstallerFrame
+        title={title}
+        steps={steps}
+        heading={t('tunnel.prepared.title')}
+        lead={t('tunnel.prepared.lead')}
+        onEnter={() => void make('project')}
+        onEscape={onClose}
+        buttons={
+          <>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={() => (setPrepared(null), setPage('source'))}>
+              {t('tunnel.prepared.cancel')}
+            </Button>
+            <Button variant="outline" size="sm" disabled={making} onClick={() => void make('revise')}>
+              {t('tunnel.prepared.again')}
+            </Button>
+            <Button size="sm" disabled={making} onClick={() => void make('project')}>
+              {t('tunnel.prepared.asIs')}
+            </Button>
+          </>
+        }
+      >
+        <section className="flex flex-col gap-2">
+          <PageTitle>{t('tunnel.prepared.found')}</PageTitle>
+          <span className="flex items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+            <Folder className="size-3.5" aria-hidden />
+            {home(chosen[0]?.path ?? '')}/.jarvis/
+          </span>
+          <CheckList>
+            {(prepared ?? []).map((piece) => (
+              <CheckRow key={piece} state="done">
+                <span className="font-mono text-body">{piece}</span>
+              </CheckRow>
+            ))}
+          </CheckList>
+        </section>
+        {error && <p className="text-small text-state-danger-text">{error}</p>}
+      </InstallerFrame>
+    )
+
+  // The source (one repo, the primary) and the others (optional): the same list of this Mac's repos.
+  const primary = page === 'source'
+  const next = primary ? (): void => void (chosen.length > 0 && setPage('others')) : (): void => void afterOthers()
   return (
     <InstallerFrame
       title={title}
-      steps={journey('code', later(EVERY), { welcome: () => setPage('welcome') })}
-      heading={t('tunnel.code.title')}
-      lead={t('tunnel.code.lead')}
-      hint={chosen.length > 0 ? t('assistant.hint.code') : undefined}
-      onEnter={() => void go()}
+      steps={steps}
+      heading={t(primary ? 'tunnel.source.title' : 'tunnel.others.title')}
+      lead={t(primary ? 'tunnel.source.lead' : 'tunnel.others.lead')}
+      onEnter={next}
       onEscape={onClose}
-      buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={() => void go()} nextDisabled={chosen.length === 0 || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}
+      buttons={<InstallerButtons onClose={onClose} onBack={() => setPage(primary ? 'type' : 'source')} onNext={next} nextDisabled={chosen.length === 0 || making} nextLabel={making ? t('tunnel.others.checking') : t('assistant.next')} />}
     >
       {chosen.length > 0 && (
         <section className="flex flex-col">
           <PageTitle>{t('assistant.chosen')}</PageTitle>
-          {chosen.map((c, i) => (
-            <div key={c.path} className="group/row bureau-rang -mx-2 flex h-8 min-w-0 items-center gap-3 rounded-[var(--bureau-r-controle)] px-2">
+          {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
+            <div key={c.path} className="group/row bureau-rang -mx-2 flex h-8 min-w-0 items-center gap-3 px-2">
               <span className="shrink-0 text-body text-[var(--strong-foreground)]">{c.name}</span>
               {i === 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{t('tunnel.code.primary').toLowerCase()}</span>}
               {c.stacks.length > 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)]">{c.stacks.join(' · ')}</span>}
               <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={c.path}>
                 {home(c.path)}
               </span>
-              {i > 0 && (
+              {!primary && i > 0 && (
                 <button type="button" className="shrink-0 text-small text-[var(--bureau-ink-muted)] opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-[var(--bureau-ink)]" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                   {t('tunnel.code.makePrimary')}
                 </button>
@@ -204,81 +328,64 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               </Button>
             </div>
           ))}
-          {chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.roles')}</p>}
+          {!primary && chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.roles')}</p>}
         </section>
       )}
-
-      <section className="flex flex-col gap-1">
-        <span className="flex items-center gap-3">
-          <PageTitle>{t('assistant.onThisMac')}</PageTitle>
-          <span className="flex-1" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('tunnel.code.search')}
-            className="h-7 w-[220px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
-          />
-        </span>
-        <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
-          {repos === null ? (
-            <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.looking')}</span>
-          ) : shown.length === 0 ? (
-            <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.none')}</span>
-          ) : (
-            shown.slice(0, 60).map((r) => (
-              <button
-                key={r.path}
-                type="button"
-                role="option"
-                aria-selected={false}
-                disabled={r.inJarvis !== null}
-                onClick={() => choose(r.path)}
-                title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
-                className={cn('bureau-rang flex h-7 shrink-0 items-center gap-3 rounded-[var(--bureau-r-controle)] px-2 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', r.inJarvis && 'opacity-50')}
-              >
-                <span className="w-[180px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{r.name}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
-                {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-[var(--bureau-ink-faint)]" />}
-              </button>
-            ))
-          )}
-        </div>
-        <span className="flex flex-wrap items-center gap-2 pt-2">
-          <Button variant="outline" size="xs" onClick={() => void pick()}>
-            {t('assistant.browse')}
-          </Button>
-          {naming ? (
-            <span className="flex items-center gap-2">
-              <Input
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && name.trim()) {
-                    e.preventDefault()
-                    void createFolder()
-                  }
-                  if (e.key === 'Escape') {
-                    e.preventDefault()
-                    setNaming(false)
-                  }
-                }}
-                placeholder={t('tunnel.code.newName')}
-                className="h-6 w-[200px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
-              />
-              <Button variant="outline" size="xs" disabled={!name.trim()} onClick={() => void createFolder()}>
-                {t('tunnel.code.create')}
-              </Button>
-            </span>
-          ) : (
-            <Button variant="outline" size="xs" onClick={() => setNaming(true)}>
-              {t('assistant.newFolder')}
-            </Button>
-          )}
-        </span>
-      </section>
+      <RepoList repos={repos} chosen={chosen} onChoose={(path) => choose(path, primary)} onBrowse={() => void pick(primary)} browseLabel={primary ? t('assistant.browse') : t('tunnel.others.add')} />
       {error && <p className="text-small text-state-danger-text">{error}</p>}
     </InstallerFrame>
+  )
+}
+
+/** This Mac's repos in one list with a search, the ones already in Jarvis greyed; « Parcourir » for any other folder. */
+function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: Repo[] | null; chosen: Chosen[]; onChoose: (path: string) => void; onBrowse: () => void; browseLabel: string }): React.JSX.Element {
+  const [query, setQuery] = useState('')
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return (repos ?? []).filter((r) => !chosen.some((c) => c.path === r.path) && (!q || r.path.toLowerCase().includes(q)))
+  }, [repos, chosen, query])
+  return (
+    <section className="flex flex-col gap-1">
+      <span className="flex items-center gap-3">
+        <PageTitle>{t('assistant.onThisMac')}</PageTitle>
+        <span className="flex-1" />
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t('tunnel.code.search')}
+          className="h-7 w-[220px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
+        />
+      </span>
+      <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
+        {repos === null ? (
+          <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.looking')}</span>
+        ) : shown.length === 0 ? (
+          <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.none')}</span>
+        ) : (
+          shown.slice(0, 60).map((r) => (
+            <button
+              key={r.path}
+              type="button"
+              role="option"
+              aria-selected={false}
+              disabled={r.inJarvis !== null}
+              onClick={() => onChoose(r.path)}
+              title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
+              className={cn('bureau-rang flex h-7 shrink-0 items-center gap-3 px-2 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', r.inJarvis && 'opacity-50')}
+            >
+              <span className="w-[180px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{r.name}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
+              {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-[var(--bureau-ink-faint)]" />}
+            </button>
+          ))
+        )}
+      </div>
+      <span className="flex flex-wrap items-center gap-2 pt-2">
+        <Button variant="outline" size="xs" onClick={onBrowse}>
+          {browseLabel}
+        </Button>
+      </span>
+    </section>
   )
 }
 
@@ -354,6 +461,8 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     </button>
   )
   const title = revision ? t('bureau.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
+  // A project made here (« Créer un projet »): its column says « Nom et emplacement » where an import says its source.
+  const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
   if (session)
     return (
       <Journey
@@ -379,7 +488,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
   return (
     <InstallerFrame
       title={title}
-      steps={journey('reading', later(EVERY))}
+      steps={journey('reading', later(EVERY), undefined, created)}
       heading={t('assistant.step.reading')}
       lead={t('assistant.reading.sub', { name: project.name })}
       hint={t('assistant.hint.reading')}
@@ -481,7 +590,7 @@ function Journey({
           }
         : undefined,
   }))
-  const steps = journey(finishing ? 'end' : page, chapterSteps, go)
+  const steps = journey(finishing ? 'end' : page, chapterSteps, go, title === t('assistant.title.new'))
 
   // « Précédent »: the chapter before, read again; then what Jarvis understood; then the reading.
   const back = (): void => {

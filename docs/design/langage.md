@@ -609,6 +609,16 @@ mesure : 1 200 px au plus, alignée à gauche, ses actions près de son titre.
 `SetupWizard.tsx`, `installer.tsx` : la structure du programme d'installation d'époque, gardée (Theo : « il faut
 envisager plus d'étapes »), dans la peau du bureau. Une fenêtre de 880 × 600 :
 
+**Étape par étape, trois chemins** (Theo, 2026-10-26 : « reprendre les codes de l'installation d'une app sur un OS ») :
+d'abord **Bienvenue**, puis **Type** — deux grandes cartes, « Importer un projet » (un dossier du Mac) ou « Créer un
+projet », une case à cocher en haut à droite de la choisie. **Importer** : **Source** (le dépôt principal, une liste
+des dépôts du Mac et « Parcourir… »), **Autres dépôts** (facultatif : un front et une API…, « Rendre principal »),
+puis Jarvis regarde le dossier : **déjà préparé** (`.jarvis/` présent) — une page « Ce projet est déjà préparé pour
+Jarvis » qui liste ce qu'il a trouvé en cases cochées, et trois sorties : « L'ajouter tel quel » (plein, ouvre le
+projet), « Refaire une passe » (au verre, la révision), « Annuler » (retour à la source, un import par erreur) ; sinon
+l'analyse, ce que j'ai compris, l'entretien. **Créer** : **Nom et emplacement** (un champ, le chemin en mono dessous),
+puis l'entretien, qui décide de tout le reste. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
+
 - **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;
 - **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Bienvenue, 02 Le code, 03 Analyse du
   dossier, 04 Ce que j'ai compris, un chapitre par étape, Terminé) sur des lignes de 36 px, le numéro sur une

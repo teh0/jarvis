@@ -64,7 +64,7 @@
       "three": "J’écris la fondation du projet dans son dépôt (.jarvis/, AGENTS.md), sur une branche à part : rien ne part sans ton accord."
     },
     "hint": {
-      "welcome": "Puis : où est le code",
+      "welcome": "Puis : importer ou créer",
       "code": "Je crée le projet et je lis son dossier",
       "reading": "Je lis le dossier",
       "read": "Puis : ce que j’ai compris",
@@ -1461,6 +1461,39 @@
       "new": "Un dossier neuf",
       "newName": "Nom du dossier",
       "create": "Créer"
+    },
+    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "name": "Nom et emplacement" },
+    "type": {
+      "title": "Que veux-tu faire ?",
+      "lead": "Jarvis peut prendre en main un projet qui existe déjà sur ton Mac, ou en créer un avec toi depuis zéro.",
+      "import": "Importer un projet",
+      "importLead": "Un projet déjà commencé, dans un dossier de ton Mac. Je le lis, je te dis ce que j'en comprends, puis on fait l'entretien.",
+      "create": "Créer un projet",
+      "createLead": "Un projet neuf. On en parle ensemble, et je pose la première pierre : le dossier, la stack, le squelette."
+    },
+    "source": {
+      "title": "Où est le projet ?",
+      "lead": "Choisis le dossier de son dépôt principal. S'il en a d'autres (un front et une API par exemple), tu les ajouteras à l'étape suivante."
+    },
+    "others": {
+      "title": "D'autres dépôts pour ce projet ?",
+      "lead": "Si le projet vit dans plusieurs dépôts, ajoute-les ici. Sinon, passe : tu pourras en ajouter plus tard.",
+      "add": "Ajouter un dépôt",
+      "checking": "Je regarde le dossier…"
+    },
+    "prepared": {
+      "title": "Ce projet est déjà préparé pour Jarvis",
+      "lead": "Son dépôt a déjà un dossier .jarvis/ : la fondation d'une mise en place précédente. Tu peux l'ajouter tel quel, refaire une passe pour la revoir, ou annuler si tu t'es trompé de dossier.",
+      "found": "Ce que j'ai trouvé",
+      "asIs": "L'ajouter tel quel",
+      "again": "Refaire une passe",
+      "cancel": "Annuler"
+    },
+    "name": {
+      "title": "Comment s'appelle le projet ?",
+      "lead": "Juste un nom pour son dossier. La stack, le squelette et tout le reste, on les décide ensemble dans l'entretien.",
+      "placeholder": "mon-projet",
+      "where": "Le dossier sera créé ici : {{path}}"
     }
   },
   "links": {

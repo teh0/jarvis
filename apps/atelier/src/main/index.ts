@@ -481,6 +481,27 @@ app.whenReady().then(() => {
       return { ok: false as const, reason: err instanceof Error ? err.message : String(err) }
     }
   })
+  /** Where « Créer un projet » makes its folder: the first root. */
+  ipcMain.handle('tunnel:root', () => roots()[0] ?? DEFAULT_ROOT)
+  /**
+   * Whether a repo was already set up for Jarvis (Theo, 2026-10-26: « détecter s'il a déjà été setup, présence du
+   * .jarvis »): its `.jarvis/` folder and the pieces in it, by name — the installer offers to add it as it is, to make
+   * a pass again, or to cancel.
+   */
+  ipcMain.handle('tunnel:prepared', (_e, path: string) => {
+    const dir = join(path, '.jarvis')
+    if (!existsSync(dir)) return { prepared: false, pieces: [] as string[] }
+    let pieces: string[] = []
+    try {
+      pieces = readdirSync(dir, { withFileTypes: true })
+        .filter((d) => d.isDirectory() || d.name.endsWith('.md'))
+        .map((d) => (d.isDirectory() ? `${d.name}/` : d.name))
+        .sort()
+    } catch {
+      /* unreadable: prepared, its pieces unknown */
+    }
+    return { prepared: true, pieces }
+  })
   /** The project, made: its primary declared, its secondaries attached. */
   ipcMain.handle('tunnel:create', (_e, primary: string, secondaries: string[]) => {
     ensureRepo(primary)

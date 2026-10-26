@@ -326,10 +326,12 @@ export default function App(): React.JSX.Element {
             // The assistant's first page, the code; the project made, the same window goes on to its interview.
             <SetupStart
               onClose={close}
-              onDone={(made) => {
+              onDone={(made, then) => {
                 close()
                 reload()
-                desktopSurface.current?.openApp('setup', made.path)
+                // Added as it is (a repo already set up): its window; a pass again: the revision; else the setup.
+                if (then === 'project') desktopSurface.current?.openProject(made.path)
+                else desktopSurface.current?.openApp(then === 'revise' ? 'revise' : 'setup', made.path)
               }}
             />
           ) : (app === 'setup' || app === 'revise') && p ? (

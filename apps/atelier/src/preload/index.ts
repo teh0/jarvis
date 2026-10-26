@@ -146,6 +146,10 @@ const atelier = {
     newFolder: (name: string): Promise<{ ok: true; path: string } | { ok: false; reason: string }> => ipcRenderer.invoke('tunnel:newFolder', name),
     create: (primary: string, secondaries: string[]): Promise<import('../shared/types').Project | null> =>
       ipcRenderer.invoke('tunnel:create', primary, secondaries),
+    /** Where a new project's folder is made. */
+    root: (): Promise<string> => ipcRenderer.invoke('tunnel:root'),
+    /** Whether a repo was already set up for Jarvis: its `.jarvis/` and the pieces in it. */
+    prepared: (path: string): Promise<{ prepared: boolean; pieces: string[] }> => ipcRenderer.invoke('tunnel:prepared', path),
   },
   /** The setup screen: the setup's state, the map its session draws (project_sketch), a word to it. */
   mission: {
