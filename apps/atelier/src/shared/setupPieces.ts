@@ -8,7 +8,7 @@ export const PIECES: Piece[] = [
   { id: 'guardrails', file: '.jarvis/guardrails.md', name: 'Garde-fous', title: 'Les garde-fous', optional: false },
   { id: 'product', file: '.jarvis/product.md', name: 'Produit', title: 'Le produit', optional: true },
   // Domain-driven (decision 020): the domains and their ubiquitous language. Grows with the tickets.
-  { id: 'glossary', file: '.jarvis/glossary.md', name: 'Glossaire', title: 'Les domaines et leurs mots', optional: false },
+  { id: 'glossary', file: '.jarvis/glossary.md', name: 'Glossaire', title: 'Les domaines et leurs mots', optional: true },
   // The model domain, how one domain is filed (decision 020): written by the first ticket that shapes it.
   { id: 'architecture', file: '.jarvis/architecture.md', name: 'Architecture', title: 'L’architecture', optional: false },
   { id: 'signin', file: '.jarvis/sign-in.md', name: 'Connexion', title: 'Se connecter à l’app', optional: true },

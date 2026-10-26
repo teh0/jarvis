@@ -16,7 +16,6 @@ export type SetupChapter = {
 export const SETUP_CHAPTERS: SetupChapter[] = [
   { name: 'Lecture du projet', for: 'import', proof: null },
   { name: 'Produit', for: 'every', proof: '.jarvis/product.md' },
-  { name: 'Mots du métier', for: 'every', proof: '.jarvis/glossary.md' },
   { name: 'Règles', for: 'every', proof: '.jarvis/guardrails.md' },
   { name: 'Technique', for: 'every', proof: '.jarvis/architecture.md' },
   { name: 'Créer', for: 'new', proof: 'skeleton' },

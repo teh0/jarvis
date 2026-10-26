@@ -48,7 +48,6 @@
     },
     "purpose": {
       "product": "Ce que fait le produit, pour qui, et ce qu’il n’est pas.",
-      "glossary": "Les mots du métier et leur sens, pour que le code parle comme toi.",
       "rules": "Ce qui ne doit jamais arriver, et ce qui reste à ta décision.",
       "technique": "Les parties du projet, leurs technologies, et comment le code se range.",
       "create": "Je pose le squelette du projet que nous avons décidé.",

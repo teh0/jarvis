@@ -47,7 +47,6 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 |---|---|---|---|
 | Lecture du projet | an import | — | this map, step 1 |
 | Produit | every project | `.jarvis/product.md` | `jarvis:foundation-product` |
-| Mots du métier | every project | `.jarvis/glossary.md` | `jarvis:domain-modeling` |
 | Règles | every project | `.jarvis/guardrails.md` | `jarvis:foundation-guardrails` |
 | Technique | every project | `.jarvis/architecture.md` | `jarvis:foundation-architecture` |
 | Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
@@ -58,6 +57,7 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 All declared at your first `project_sketch`, **under these names, in this order** — but never
 « Créer » for an import, nor « Lecture du projet » for a new project. One that turns out not to
 apply (no part with a sign-in) is `skipped`, its reason in `note`; none invented, none reordered.
+The glossary is no chapter: it grows while Jarvis works on a domain (`jarvis:domain-modeling`).
 A chapter loads its skill, and is `done` when its piece is committed alone
 (`docs(jarvis): <piece>`): Jarvis checks the commit.
 

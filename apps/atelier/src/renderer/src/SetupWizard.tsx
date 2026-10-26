@@ -41,7 +41,6 @@ const READING = 'Lecture du projet'
 /** What each chapter is for, under its name: the chapters are the setup's, fixed (setupChapters.ts). */
 const PURPOSE: Record<string, string> = {
   Produit: 'product',
-  'Mots du métier': 'glossary',
   Règles: 'rules',
   Technique: 'technique',
   Créer: 'create',
