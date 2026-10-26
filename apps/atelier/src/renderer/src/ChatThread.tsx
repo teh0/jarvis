@@ -392,21 +392,38 @@ function Stream({ s, known, ctx, streamed = '' }: { s: ChatState; known: Set<str
   const blocks = blocksOf(s, ctx.cwd)
   const lastId = s.items.at(-1)?.id ?? ''
   const isYou = (b: Block | undefined): boolean => b?.kind === 'item' && b.item.kind === 'you'
-  return (
-    <>
-      {blocks.map((b, k) => {
-        const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
-        const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : !known.has(b.id) && !live
-        const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
-        return (
-          <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>
-            {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} />}
-          </div>
-        )
-      })}
-    </>
-  )
+  const one = (b: Block, k: number): React.JSX.Element => {
+    const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
+    const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : !known.has(b.id) && !live
+    const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
+    return (
+      <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>
+        {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} />}
+      </div>
+    )
+  }
+  // Work in a row (calls, a thought, an agent, a memory kept) reads as one block of lines, 2 px apart, as Codex and
+  // Claude show it — not lines floating 24 px apart, each as heavy as a paragraph (Theo, 2026-10-26: « la qualité du chat »).
+  const out: React.JSX.Element[] = []
+  for (let k = 0; k < blocks.length; k++) {
+    if (!isWork(blocks[k])) {
+      out.push(one(blocks[k], k))
+      continue
+    }
+    const from = k
+    while (k + 1 < blocks.length && isWork(blocks[k + 1])) k++
+    out.push(
+      <div key={`work-${blocks[from].id}`} className="flex min-w-0 flex-col gap-0.5">
+        {blocks.slice(from, k + 1).map((b, n) => one(b, from + n))}
+      </div>,
+    )
+  }
+  return <>{out}</>
 }
+
+/** A line of work, not words: it packs with the lines beside it. */
+const WORK: ChatItem['kind'][] = ['thinking', 'tools', 'agent', 'todos', 'memory', 'note']
+const isWork = (b: Block): boolean => b.kind === 'burst' || (b.kind === 'item' && WORK.includes(b.item.kind))
 
 function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
   switch (item.kind) {
@@ -495,7 +512,8 @@ function You({ item, ctx }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx
     <div data-you={item.id} className="group/msg mt-4 flex max-w-[75%] flex-col items-end gap-1 self-end first:mt-0">
       <div
         className={cn(
-          'whitespace-pre-wrap rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-bubble)] px-4 py-3 text-reading text-[var(--strong-foreground)]',
+          // A filled block, no frame, as ChatGPT and Codex draw it: the step of light says « you », a frame added weight.
+          'whitespace-pre-wrap rounded-[var(--bureau-r-menu)] bg-[var(--bureau-bubble)] px-4 py-2.5 text-reading text-[var(--strong-foreground)]',
           item.pending && 'border border-dashed border-[var(--bureau-filet-fort)] bg-transparent text-[var(--bureau-ink-muted)]',
         )}
       >
@@ -631,7 +649,7 @@ function Thinking({ text, seconds }: { text: string; seconds?: number }): React.
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-ink-muted)]')}>
         <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
+        <span className="min-w-0 flex-1 truncate font-sans text-body">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-small leading-[18px] whitespace-pre-wrap text-[var(--bureau-ink-muted)]">{text}</CollapsibleContent>
