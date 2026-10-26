@@ -1831,7 +1831,13 @@
     "ofRound": "Question {{n}} sur {{count}}",
     "previous": "Précédente",
     "skip": "Passer",
-    "send": "Répondre"
+    "send": "Répondre",
+    "answered": "Question répondue",
+    "answeredMany": "{{count}} questions répondues",
+    "detail": "Détail",
+    "less": "Replier",
+    "wrote": "Tu as écrit",
+    "none": "Passée"
   },
   "telegram": {
     "untitled": "Discussion",

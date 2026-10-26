@@ -33,6 +33,16 @@ export function replyInOneLine(reply: string): string {
 }
 
 /**
+ * What the person answered, out of the tool's result: without the lead the hook puts before it for the session
+ * (main/draft.ts), and for words written instead of picking (`wroteInstead`), those words alone.
+ */
+export function answerOf(result: string): { reply: string; wrote: boolean } {
+  const reply = result.replace(/^[\s\S]*?recueillie par [^:\n]+ dans son interface : /, '').trim()
+  const wrote = /They wrote instead: « ([\s\S]*) »/.exec(reply)
+  return wrote ? { reply: wrote[1].trim(), wrote: true } : { reply, wrote: false }
+}
+
+/**
  * Words written while a round of questions waits, instead of picking answers (Theo, 2026-10-17: « couper la phase de
  * question pour apporter des précisions »): what the session gets — an answer to some, a precision, or a question of
  * theirs, never taken for every answer. The chat and the phone send the same.

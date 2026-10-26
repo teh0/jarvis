@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import type { Ask } from '../../shared/entities'
 import type { ChatItem } from '../../shared/chat'
-import { formatReply, readReply, replyInOneLine } from '../../shared/reply'
+import { answerOf, formatReply, readReply, replyInOneLine } from '../../shared/reply'
 import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
 import { AskView, Inline, RecommendedPill, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, ChevronRight, Plus } from '@/components/design/icons'
+import { ArrowLeft, Check, ChevronRight, Minus, Plus } from '@/components/design/icons'
 
 /**
  * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
@@ -456,9 +456,10 @@ function Quiet({ onClick, children }: { onClick: () => void; children: React.Rea
 
 
 /**
- * A question asked earlier and what became of it: the same card without its rail, folded to one grey line —
- * « Question · Jauge seule » —, opened on a click on the questions and their rows, the answer marked. A question gone
- * unanswered (the session closed under it) says so in words, never the connection's error.
+ * A question asked earlier and what became of it (Theo, 2026-10-26: « très neutre, c'est bizarre »): a head that says
+ * it — a green check, « 3 questions répondues » —, then each question's short name and your answer under it, read at a
+ * glance; a click opens the questions whole, the answer marked. Words written instead of picking are shown as yours.
+ * A question gone unanswered (the session closed under it) says so in words, never the connection's error.
  */
 export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): React.JSX.Element {
   const [open, setOpen] = useState(false)
@@ -466,21 +467,49 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
   // A kept question (`ask` with `wait: false`): its result only says the card waits; the answer comes back later.
   const kept = keptCardOf(item.call.result) !== null
   const lost = /connection closed|aborted|interrupted/i.test(item.call.result)
-  const reply = kept ? (item.call.answer ?? '') : lost ? '' : item.call.result
-  const each = readReply(reply)
-  const line = reply ? replyInOneLine(reply) : t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')
+  const { reply, wrote } = answerOf(kept ? (item.call.answer ?? '') : lost ? '' : item.call.result)
+  const each = wrote ? [] : readReply(reply)
+  const givenOf = (i: number): string => each[i] ?? (qs.length === 1 && !each.length ? reply : '')
+  const title = !reply
+    ? t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')
+    : qs.length > 1
+      ? t('questionCard.answeredMany', { count: qs.length })
+      : t('questionCard.answered')
   return (
     <Card waiting={false}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 -my-1 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-small transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
-        <span className="shrink-0 text-[var(--bureau-ink-faint)]">{qs.length > 1 ? t('questionCard.eyebrowMany', { count: qs.length }) : t('questionCard.eyebrow')} ·</span>
-        <span className={cn('min-w-0 flex-1 truncate', reply ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--bureau-ink-faint)]')} title={qs.map((q) => q.question).join('\n')}>
-          {line}
+      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-2 py-1 text-left transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+        <span className={cn('grid size-5 shrink-0 place-items-center', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-[var(--bureau-survol)] text-[var(--bureau-ink-faint)]')}>
+          {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
-        <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', open && 'rotate-90')} />
+        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-[var(--strong-foreground)]' : 'font-normal text-[var(--bureau-ink-muted)]')}>{title}</span>
+        <span className="flex shrink-0 items-center gap-1 text-small text-[var(--bureau-ink-faint)] transition-colors duration-120 group-hover/asked:text-[var(--bureau-ink-muted)]">
+          {t(open ? 'questionCard.less' : 'questionCard.detail')}
+          <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
+        </span>
       </button>
+      {/* At a glance: each question's short name, your answer under it. */}
+      {!open && reply && (
+        <ul className="flex min-w-0 flex-col gap-3">
+          {wrote ? (
+            <li className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-small text-[var(--bureau-ink-muted)]">{t('questionCard.wrote')}</span>
+              <span className="text-reading text-[var(--reading-foreground)]">« {reply} »</span>
+            </li>
+          ) : (
+            qs.map((q, i) => (
+              <li key={i} className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-small text-[var(--bureau-ink-muted)]">{q.header?.trim() || splitQuestion(q).question}</span>
+                <span className={cn('text-reading', givenOf(i) ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-faint)]')}>
+                  <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
+                </span>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
       {open &&
         qs.map((q, i) => {
-          const given = each[i] ?? (qs.length === 1 && !each.length ? reply : '')
+          const given = wrote ? '' : givenOf(i)
           const names = q.options.map((o) => optionLabel(o.label))
           const picks = given.split(' · ')
           return (
