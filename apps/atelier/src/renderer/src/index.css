@@ -559,8 +559,9 @@
 .rich-figure .code-block { margin: 0; border: 0; }
 .rich-actions > * { opacity: 0; transition: opacity 120ms; }
 .rich-figure:hover .rich-actions > *, .rich-actions > [aria-pressed='true'], .rich-actions > :focus-visible, [data-hover] .rich-actions > * { opacity: 1; }
-.rich-diagram { display: flex; justify-content: center; }
-.rich-diagram svg { max-width: 100%; height: auto; }
+.rich-diagram { display: flex; justify-content: safe center; }
+.rich-diagram svg { max-width: 100%; min-width: var(--natural, 0); height: auto; }
+.rich-diagram { min-width: min-content; }
 /* Right angles and no shadow, as everything else (langage.md): Mermaid rounds its boxes and drops a shadow under them. */
 .rich-diagram svg rect { rx: 0; ry: 0; }
 .rich-diagram svg :is(rect, polygon, path, circle) { filter: none !important; }

@@ -187,7 +187,10 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
     }
   }, [code, base])
   if (!svg) return <CodeBlock code={code} lang={failed ? 'mermaid' : ''} />
-  const drawing = <div className="rich-diagram" dangerouslySetInnerHTML={{ __html: svg }} />
+  // Fitted to the column, but never under 80 % of its size: a wide diagram scrolls sideways rather than shrinking
+  // its words to 8 px (first real run, a left-to-right flow of six boxes).
+  const natural = Number(/viewBox="[\d.-]+ [\d.-]+ ([\d.]+)/.exec(svg)?.[1] ?? 0)
+  const drawing = <div className="rich-diagram" style={natural ? ({ '--natural': `${Math.round(natural * 0.8)}px` } as React.CSSProperties) : undefined} dangerouslySetInnerHTML={{ __html: svg }} />
   return (
     <Figure
       kind={t('rich.diagram')}

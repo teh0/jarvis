@@ -43,7 +43,7 @@ export function jarvisRole(d: { projectName: string; job: JarvisJob; hasFoundati
     'anything that enumerates, a heading when an answer runs long. Backticks for real names only (a file, a function).',
     'When a picture says it faster than a paragraph — a structure, a path, a sequence, a trend, a comparison —, draw it',
     'in your message: the screen renders these blocks (the terminal shows them as text).',
-    '  ```mermaid   a diagram: flowchart, sequenceDiagram, stateDiagram, erDiagram, gantt, timeline, mindmap',
+    '  ```mermaid   a diagram: flowchart (TD: the column is narrow), sequenceDiagram, stateDiagram, erDiagram, gantt, timeline',
     '  ```chart     numbers: JSON {"type":"bar"|"line"|"area","title":"…","unit":"%","x":[…],"series":[{"name":"…","data":[…]}]}',
     '  a table      things compared on several criteria;   $…$ and $$…$$   a formula',
     '  > [!NOTE], > [!TIP], > [!WARNING]   a callout, for the one thing they must not miss',
