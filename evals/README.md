@@ -32,7 +32,7 @@ tests tournent, pour les skills qui codent ; `fixtures/fresh`, un projet décid�
 |---|---|---|---|
 | `memory` | 7/7 | 0/7 | 2026-10-15 |
 | `foundation-guardrails` | 3/3 | 0/3 | 2026-10-17 |
-| `foundation-architecture` | 3/3 avec Opus | 0/3 | 2026-10-22 |
+| `foundation-architecture` | 3/3 avec Opus (2026-10-22) ; cas 2 relancé le 2026-10-26 avec Sonnet après « brique par brique » : la stack bien demandée une brique par question, mais échoué pour une règle « rangé par domaine » écrite sans Theo | 0/3 ; cas 2 0/1 (des lots « Next.js + Expo dans un workspace pnpm ») | 2026-10-26 |
 | `foundation-sign-in` | 2/2 | 0/2 | 2026-10-17 |
 | `foundation-release` | 2/2 | 0/2 | 2026-10-22 |
 | `plan` | 7/7 au mieux ; cas 9 (une vérification qui demande le code déployé) 1/1 après « Once it ships », 0/1 sans (« Vérification en prod » en tâche 4) ; cas 7 (des points que le ticket « laisse au plan ») 2/3 contre 0/2 avant la règle, cas 3 3/3 ; cas 8 (une bibliothèque dont l'API a changé, fixture `signup`) 3/3 après la règle « vérifié pour la version du projet » : `researcher` envoyé 2 fois, l'API lancée sur la version installée 1 fois | 1/5, cas 6 0/1 ; cas 8 0/2 (planifié de mémoire, une fois avec une option non vérifiée) | 2026-10-22 |
