@@ -106,14 +106,20 @@ export function MissionExplorer({
       </div>
     </div>
   )
-  const tabs = <MissionTabs current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />
   return (
     <section className="flex h-full min-h-0 flex-col" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} aria-label={name}>
-      {/* What runs right now first, under the mission's head (Theo, 2026-10-26: what waits on you, where it stands,
-          what moves, then what it is about): every agent at work and every file changed in the session, its height
-          set by hand, folded to its line when the room is wanted. Under it, the mission's sections as quiet text tabs. */}
+      {/* The mission's sections as quiet text tabs, a 1 px underline on the one shown (langage.md, « Jarvis OS »). */}
+      <MissionTabs current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => go(v === 'tickets' ? { kind: 'home' } : { kind: 'view', view: v })} />
+
+      {/* The view on top; under it, always, the live pane at the window's foot: every agent at work and every file
+          changed in the session (Theo, 2026-10-23: « on ne voit plus la fenêtre qui affiche en direct tous les agents
+          et les fichiers modifiés »). Its height set by hand, folded to one line when the room is wanted. */}
       {liveOpen && !(place.kind === 'view' && (place.view === 'feed' || place.view === 'files')) ? (
         <ResizablePanelGroup orientation="vertical" className="min-h-0 flex-1" onLayoutChanged={(l) => typeof l.live === 'number' && keepLiveSize(l.live)}>
+          <ResizablePanel id="view" defaultSize={String(100 - liveSize)} minSize="25" className="min-h-0 overflow-hidden">
+            {viewBody}
+          </ResizablePanel>
+          <ResizableHandle />
           <ResizablePanel id="live" defaultSize={String(liveSize)} minSize="18" className="min-h-0 overflow-hidden">
             <section className="flex h-full min-h-0 flex-col" aria-label={t('mission.live.title')}>
               <LiveHeader mission={m} events={events} open onToggle={() => setLive(false)} />
@@ -131,18 +137,12 @@ export function MissionExplorer({
               </div>
             </section>
           </ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel id="view" defaultSize={String(100 - liveSize)} minSize="25" className="flex min-h-0 flex-col overflow-hidden">
-            {tabs}
-            <div className="min-h-0 flex-1 overflow-hidden">{viewBody}</div>
-          </ResizablePanel>
         </ResizablePanelGroup>
       ) : (
         <>
-          {/* The view below is already the live work: the pane keeps its line, never the same thing twice. */}
-          <LiveHeader mission={m} events={events} open={false} onToggle={() => (place.kind === 'view' && (place.view === 'feed' || place.view === 'files') ? go({ kind: 'home' }) : setLive(true))} />
-          {tabs}
           <div className="min-h-0 flex-1 overflow-hidden">{viewBody}</div>
+          {/* The view on top is already the live work: the pane keeps its line, never the same thing twice. */}
+          <LiveHeader mission={m} events={events} open={false} onToggle={() => (place.kind === 'view' && (place.view === 'feed' || place.view === 'files') ? go({ kind: 'home' }) : setLive(true))} />
         </>
       )}
     </section>
@@ -258,7 +258,7 @@ function AgentNow({ run, ctx, now, step }: { run: MissionView['runs'][number]; c
 }
 
 /**
- * The live pane's head, the line right under the mission's head: « En direct », and in a few words what runs — the agent at
+ * The live pane's head, the window's one line at the bottom: « En direct », and in a few words what runs — the agent at
  * work and what it does, a dot that breathes —, or when the mission last moved; a click folds or opens the pane.
  */
 function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionView; events: TrailEvent[]; open: boolean; onToggle: () => void }): React.JSX.Element {
@@ -269,7 +269,7 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="flex h-10 w-full shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 text-left text-body transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+    <button type="button" onClick={onToggle} className="flex h-10 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-4 text-left text-body transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
       <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-muted)] transition-transform duration-120', open && 'rotate-90')} />
       <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{t('mission.live.title')}</span>
       {running.length > 0 ? (

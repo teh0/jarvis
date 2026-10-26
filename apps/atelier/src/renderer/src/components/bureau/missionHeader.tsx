@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { prefixOf, relativeTime, shortId } from '../../../../shared/format'
@@ -6,8 +6,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Facts } from '@/components/design/misc'
-import { Copy, FolderOpen, MoreHorizontal, Rocket } from '@/components/design/icons'
+import { Bot, Clock, Code, Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityBand } from './identityRow'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
@@ -81,13 +80,12 @@ export function MissionHeader({
   const title = m.title || t('mission.untitled')
   const goal = (m.goal || '').split('\n')[0].trim()
   const waiting = m.tickets.filter((x) => x.status === 'waiting')
-  const words = [since && t('mission.since', { time: since }), agents > 0 && t('mission.agentsWorking', { count: agents })].filter(Boolean)
   return (
     <IdentityBand
       project={m.project}
       name={projectName}
       crumb={missionId(projectName, m.number)}
-      className="gap-0 px-6 pt-3 pb-5"
+      className="gap-0 px-6 pt-4 pb-6"
       right={
         <>
           <span className={cn('shrink-0 text-small font-medium', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word}</span>
@@ -96,7 +94,7 @@ export function MissionHeader({
         </>
       }
     >
-      <div className="mt-row flex min-w-0 flex-col gap-1">
+      <div className="mt-4 flex min-w-0 flex-col gap-1">
         <h1 className="truncate text-display font-medium text-[var(--bureau-ink-strong)]" title={title}>
           {title}
         </h1>
@@ -107,23 +105,76 @@ export function MissionHeader({
         )}
       </div>
       {(waiting.length > 0 || asking) && (
-        <p className="mt-row flex min-w-0 items-center gap-2 text-body">
+        // What waits on you, apart on the amber ground (the only amber of the window but the state word).
+        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--state-attention)]" />
           <span className="shrink-0 font-medium text-state-attention-text">{waiting[0] ? t(`mission.wait.${waiting[0].wait_kind || 'question'}` as Parameters<typeof t>[0]) : t('mission.wait.question')}</span>
           {waiting[0] && (
-            <span className="min-w-0 truncate text-[var(--bureau-ink)]">
-              <span className="font-mono text-caption text-[var(--bureau-ink-muted)]">{shortId(projectName, waiting[0].number)}</span> {waiting[0].title}
-              {waiting.length > 1 && <span className="text-[var(--bureau-ink-muted)]"> · {t('mission.live.more', { count: waiting.length - 1 })}</span>}
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-muted)]">{shortId(projectName, waiting[0].number)}</span>
+              <span className="min-w-0 truncate font-medium text-[var(--bureau-ink-strong)]">{waiting[0].title}</span>
+              {waiting.length > 1 && <span className="shrink-0 text-[var(--bureau-ink-muted)]">{t('mission.live.more', { count: waiting.length - 1 })}</span>}
             </span>
           )}
         </p>
       )}
-      <div className="mt-row flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1.5">
-        <ProgressStrip tickets={m.tickets} />
-        <Facts items={[m.branch && { text: m.branch, copy: m.branch, title: t('mission.menu.copyBranch') }, shortFolder(m.folder ?? '')]} diff={diff} />
-        {words.length > 0 && <span className="shrink-0 text-small text-[var(--bureau-ink-muted)]">{words.join(' · ')}</span>}
+      {/* Its properties, each a chip of its own with its icon (Linear's project page): never one grey line of facts. */}
+      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-2">
+        {m.tickets.length > 0 && (
+          <Chip>
+            <ProgressStrip tickets={m.tickets} />
+          </Chip>
+        )}
+        {m.branch && <BranchChip branch={m.branch} />}
+        {m.folder && (
+          <Chip icon={FolderOpen} title={m.folder} mono>
+            {shortFolder(m.folder)}
+          </Chip>
+        )}
+        {diff && (
+          <Chip icon={Code} mono>
+            <span className="text-diff-add-text">+{diff.plus}</span> <span className="text-diff-remove-text">−{diff.minus}</span>
+          </Chip>
+        )}
+        {since && <Chip icon={Clock}>{t('mission.since', { time: since })}</Chip>}
+        {agents > 0 && <Chip icon={Bot}>{t('mission.agentsWorking', { count: agents })}</Chip>}
       </div>
     </IdentityBand>
+  )
+}
+
+/** One property of the mission's head: a 28 px chip on the well, its icon in grey, its value in the ink. */
+function Chip({ icon: Icon, title, mono, children }: { icon?: LucideIcon; title?: string; mono?: boolean; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <span title={title} className={cn('flex h-7 max-w-[360px] min-w-0 items-center gap-1.5 rounded-[6px] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 text-small text-[var(--bureau-ink)] tabular-nums', mono && 'font-mono')}>
+      {Icon && <Icon className="size-3.5 shrink-0 text-[var(--bureau-ink-muted)]" />}
+      <span className="flex min-w-0 items-center truncate">{children}</span>
+    </span>
+  )
+}
+
+/** The branch's chip copies it on a click; « Copié » for a second and a half. */
+function BranchChip({ branch }: { branch: string }): React.JSX.Element {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 1500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  return (
+    <button
+      type="button"
+      title={t('mission.menu.copyBranch')}
+      onClick={() => {
+        window.atelier.copyToClipboard(branch)
+        setCopied(true)
+      }}
+      className="rounded-[6px] outline-none transition-colors duration-120 hover:[&>span]:border-[var(--bureau-filet-fort)] focus-visible:[&>span]:border-[var(--bureau-filet-focus)]"
+    >
+      <Chip icon={GitBranch} mono>
+        {copied ? t('code.copied') : branch}
+      </Chip>
+    </button>
   )
 }
 

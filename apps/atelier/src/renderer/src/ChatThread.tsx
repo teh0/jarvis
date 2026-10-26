@@ -4,6 +4,7 @@ import { codeComponents, langOfFile, useTokens } from '@/components/design/code'
 import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
+import { agentEmoji } from '@/components/design/agentEmoji'
 import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
@@ -1039,6 +1040,7 @@ function AgentRow({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; c
   const line = (
     <>
       <Dot state={running ? 'active' : failed ? 'danger' : 'neutral'} />
+      <span aria-hidden className="shrink-0 font-sans">{agentEmoji(s(c.input.subagent_type))}</span>
       <span className="shrink-0 text-[var(--strong-foreground)]">{running ? name : t(failed ? 'chatView.agentFailedLine' : outcome === 'asks' ? 'chatView.agentAsksLine' : 'chatView.agentDoneLine', { name })}</span>
       {running && <span className="min-w-0 truncate text-[var(--bureau-ink-muted)]">{now}</span>}
       {elapsed > 0 && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">· {formatDuration(elapsed)}</span>}

@@ -1587,7 +1587,7 @@
     "agents": {
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
       "noneTicket": "Aucun agent n'a encore travaillé sur ce ticket.",
-      "brainLast": "Les derniers gestes du cerveau",
+      "brain": "cerveau",
       "journal_one": "Journal des agents · {{count}} passage, le plus récent en haut. Clique une ligne pour voir son travail.",
       "journal_other": "Journal des agents · {{count}} passages, le plus récent en haut. Clique une ligne pour voir son travail.",
       "working": "au travail",

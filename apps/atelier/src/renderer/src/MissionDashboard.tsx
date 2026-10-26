@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
+import { agentEmoji } from '@/components/design/agentEmoji'
 import { CountCap } from '@/components/bureau/pane'
 import type { TrailEvent } from '../../shared/trail'
 import { TICKET_STEPS, type MissionView, type NoteEntry, type RunRow, type TicketRow } from '../../shared/entities'
@@ -340,36 +341,43 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
       brainAll.push(e)
     }
   }
-  const brain = brainAll.slice(-4).reverse()
-  if (runs.length === 0 && brain.length === 0) return <PaneEmpty text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
-  const hour = (iso: string | number): string => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+  // One feed (Theo, 2026-10-26: « un seul feed plutôt qu'agent et cerveau séparés »): the agents and the brain's own
+  // gestures together, the newest on top, each with the emoji of its kind.
+  const time = (at: string | number): number => (typeof at === 'number' ? at : Date.parse(at))
+  const feed = [
+    ...runs.map((r) => ({ at: time(r.started_at), run: r, event: undefined })),
+    ...brainAll.slice(-40).map((e) => ({ at: time(e.at), run: undefined, event: e })),
+  ].sort((a, b) => b.at - a.at)
+  if (feed.length === 0) return <PaneEmpty text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
+  // The day too when it isn't today: a feed spans days, an hour alone would mislead its order.
+  const hour = (at: string | number): string => noteDate(new Date(at).toISOString())
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto bg-[var(--bureau-fenetre)] py-1">
-      {runs.map((r) => (
-        <AgentTree key={r.id} run={r} depth={0} childrenOf={childrenOf} mission={m} ctx={ctx} now={now} focus={focus} hour={hour} />
-      ))}
-      {brain.length > 0 && (
-        <>
-          <PaneTitle className="mt-row">{t('mission.agents.brainLast')}</PaneTitle>
-          {brain.map((e, k) => (
-            <span key={`${e.id ?? e.file}:${k}`} className={JOURNAL_ROW}>
-              <span className={JOURNAL_FACT}>{hour(e.at)}</span>
-              <Dot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
+      {feed.map(({ run: r, event: e }, k) =>
+        r ? (
+          <AgentTree key={r.id} run={r} depth={0} childrenOf={childrenOf} mission={m} ctx={ctx} now={now} focus={focus} hour={hour} />
+        ) : e ? (
+          <span key={`${e.id ?? e.file}:${k}`} className={JOURNAL_ROW}>
+            <span className={JOURNAL_FACT}>{hour(e.at)}</span>
+            <Dot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
+            <span className="flex min-w-0 items-baseline gap-2">
+              <span aria-hidden className="shrink-0">{agentEmoji('brain')}</span>
+              <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{t('mission.agents.brain')}</span>
               <span className={cn('min-w-0 truncate', e.kind === 'command' && !e.description && 'font-mono text-small')}>{e.kind === 'edit' ? `${t('mission.feedEdit')} ${e.file.split('/').pop()}` : e.description || readableCommand(e.command ?? '', ctx.cwd)}</span>
-              {e.kind === 'command' && <span className={cn('text-small text-[var(--bureau-ink-muted)]', e.state === 'failed' && 'text-state-danger-text')}>{outcomeOf(e).text}</span>}
             </span>
-          ))}
-        </>
+            {e.kind === 'command' ? <span className={cn('text-small text-[var(--bureau-ink-muted)]', e.state === 'failed' && 'text-state-danger-text')}>{outcomeOf(e).text}</span> : <span />}
+          </span>
+        ) : null,
       )}
     </div>
   )
 }
 
 /**
- * A row of the journal, 36 px: the hour in mono grey, the dot, the words in sans — who at 500, what in the ink —, what
+ * A row of the journal, 36 px: the hour in mono grey (its day too when not today), the dot, the words in sans — who at 500, what in the ink —, what
  * ended it and how long. Mono only for the facts: an hour, an id, a duration, a command.
  */
-const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[40px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-body text-[var(--bureau-ink)]'
+const JOURNAL_ROW = 'grid min-w-0 min-h-9 grid-cols-[96px_6px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-1.5 text-left text-body text-[var(--bureau-ink)]'
 const JOURNAL_FACT = 'font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums'
 
 /** An agent and, set in under it along a thin rule, the agents it sent, theirs under them. */
@@ -379,7 +387,7 @@ function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }
     <>
       <AgentRun run={r} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour(r.started_at)} />
       {kids.length > 0 && (
-        <div className={cn('border-l border-[var(--bureau-filet)]', depth === 0 ? 'ml-[62px]' : 'ml-[16px]')}>
+        <div className={cn('border-l border-[var(--bureau-filet)]', depth === 0 ? 'ml-[118px]' : 'ml-[16px]')}>
           {kids.map((k) => (
             <AgentTree key={k.id} run={k} depth={depth + 1} childrenOf={childrenOf} mission={mission} ctx={ctx} now={now} focus={focus} hour={hour} />
           ))}
@@ -416,6 +424,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         <span className={JOURNAL_FACT}>{hour}</span>
         <Dot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} className={cn(running && 'animate-pulse motion-reduce:animate-none')} />
         <span className="flex min-w-0 items-baseline gap-2">
+          <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
           <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{r.agent}</span>
           {x && <span className="shrink-0 font-mono text-caption text-[var(--bureau-ink-muted)]">{shortId(ctx.projectName, x.number)}</span>}
           <span className="min-w-0 truncate">{r.description}</span>
@@ -427,7 +436,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
         {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-small text-[var(--bureau-ink-muted)]">{doing.text}</span>}
       </button>
       {open && (
-        <div className="mb-1.5 ml-[62px] border-l border-[var(--bureau-filet)] pr-4 pl-3">
+        <div className="mb-1.5 ml-[118px] border-l border-[var(--bureau-filet)] pr-4 pl-3">
           <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
         </div>
       )}

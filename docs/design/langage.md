@@ -302,18 +302,20 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
   tourne, et ses gestes dans un menu « … » (Ouvrir le dossier, Copier la branche, Voir les livraisons). Puis **son
   titre**, la plus grande chose de la fenêtre (`text-display` 500, encre forte), son but dessous en gris ; quand
   quelque chose t'attend, **une ligne ambre** : le point, ce qu'elle attend à 500 (« À tester »), l'id et le titre du
-  ticket ; puis l'avancement : une **réglette** — un segment de 10 × 6 px par ticket dans la couleur de son état
-  (livré vert, en cours bleu, t'attend ambre, à venir creux, abandonné gris) —, « 2/5 livrés » en mots, les faits
-  en mono gris — `branche` (copiée d'un clic) · `…/worktree` · `+81 −3` lu dans git toutes les quinze secondes —,
-  puis « depuis 2 h · 1 agent au travail » en mots. Un pas `row` entre chaque rang. Plus d'image, plus de
+  ticket, dans **un encadré ambre** (filet ambre, fond ambre à 10 %, 8 px de rayon) ; puis ses **propriétés en
+  pastilles** (Theo : « un seul gros bloc monochrome sans contraste ») — chacune 28 px sur le creux, un filet, 6 px
+  de rayon, son icône grise de 14 px : la **réglette** (un segment de 10 × 6 px par ticket dans la couleur de son
+  état) et « 2/5 livrés », la `branche` en mono (copiée d'un clic), le `…/worktree`, le `+81 −3` lu dans git toutes
+  les quinze secondes, « depuis 2 h », « 1 agent au travail ». 16 px entre chaque rang, 24 px sous le dernier. Plus d'image, plus de
   message perso, plus de second état nulle part dans la fenêtre.
 - **L'explorateur** (`MissionExplorer.tsx`) : une vue à la fois, jamais de panneaux emboîtés ; des **onglets
   texte** sur la surface d'en-tête (`textTabs.tsx` : gris, l'actif en encre forte avec un filet de 1 px dessous, une
   icône Carbon de 14 px dans la même encre devant le mot — Theo, 2026-10-26 : « ça manque d'icônes pour illustrer
   les onglets ») : Tickets, Journal des agents, Fichiers modifiés, Livraisons, Note de mission ; ⌘[ ⌘] reviennent et
-  avancent. **Le volet « En direct »** est au-dessus, juste sous la tête : sa ligne de 40 px dit « En direct » à 500
-  et ce qui tourne (l'agent à 500, ce qu'il fait, un point qui respire) ou quand la mission a bougé ; il s'ouvre
-  seul quand un agent travaille (les agents à gauche, les fichiers à droite) et se replie sur sa ligne au calme.
+  avancent. **Le volet « En direct »** au pied de la fenêtre (Theo, 2026-10-26 : remonté sous la tête un essai, il
+  revient en bas) : sa ligne de 40 px dit « En direct » à 500 et ce qui tourne (l'agent à 500, ce qu'il fait, un
+  point qui respire) ou quand la mission a bougé ; il s'ouvre seul quand un agent travaille (les agents à gauche,
+  les fichiers à droite) et se replie sur sa ligne au calme.
 - **Les tickets** : un tableau (Theo, 2026-10-26 : « laisse-la en mode board kanban », après un jour de listes
   planes) — quatre colonnes côte à côte dans l'ordre d'un ticket, À venir, En cours, T'attend, Livrés, chacune un
   titre à 500 en encre forte avec son compte en mono gris, 220 px au moins, qui défilent chacune pour soi (le tableau sur le côté
@@ -322,10 +324,14 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
   agent (le mot de l'étape, la même phrase que le journal, le temps en mono), l'âge en bas à droite en mono. La
   carte qui t'attend sur le fond ambre avec son filet ambre, une fois, et son seul bouton (Voir la démo, Voir la
   livraison, Répondre) ; un ticket abandonné barré sous « À venir » ; le ticket ouvert à côté sur la surface levée.
-- **Le journal** (Agents) : des lignes de 36 px en sans — l'heure en mono 12 gris · point · le rôle à 500 en encre
-  forte · l'id en mono 12 · la tâche en encre · comment ça a fini en gris · la durée en mono 12 ; une commande sans
-  description reste en mono ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
-  « échoué », les enfants d'un agent sous un filet fin, les derniers gestes du cerveau en lignes aussi.
+- **Le journal** (Agents) : **un seul fil** (Theo, 2026-10-26 : « un seul feed plutôt qu'agent et cerveau
+  séparés »), les agents et les gestes du cerveau mêlés, le plus récent en haut ; des lignes de 36 px en sans —
+  l'heure en mono 12 gris (avec le jour quand ce n'est pas aujourd'hui : « hier 00:13 ») · point · **l'emoji du
+  rôle** (`agentEmoji` : 🧠 cerveau, 🧭 planner, 🛠️ implementer, 🧱 builder, 🔍 reviewer, 🎬 demo, 🚀 release, 📚
+  researcher, 🤖 sinon ; le même devant un agent dans la conversation) · le rôle à 500 en encre forte · l'id en mono
+  12 · la tâche en encre · comment ça a fini en gris · la durée en mono 12 ; une commande sans description reste en
+  mono ; l'agent au travail dit ce qu'il fait à côté d'un point qui respire, un échec son point rouge et le mot
+  « échoué », les enfants d'un agent sous un filet fin.
 - **Les fichiers** : une ligne mono par fichier — chemin · `+n −m` · heure —, ses lignes colorées au clic.
 - **Les livraisons** : les tickets avec leurs PR et leur CI en liens texte ; chaque partie du projet en groupe, une
   ligne par étape (point et mot d'état dans une seule teinte, la dernière preuve et ses liens) ; l'historique des
