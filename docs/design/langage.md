@@ -594,10 +594,10 @@ prêt », ce qui est écrit coché en vert, ce qui reste à compléter, « Ouvri
 `Settings.tsx` : le cadre de la fenêtre d'un projet. Pas de bande : la barre de la fenêtre dit « Réglages » et,
 en mono gris, le Jarvis qui tourne et son commit ; une colonne de 200 px groupée sous de petits titres en sans à
 500 gris (Jarvis, Comptes, Agents, Machine), une icône par entrée ; la section à droite sur 800 px au plus, 32 px
-de côté : sa tête (l'icône de la colonne à 20 px, son nom en `text-title` à 600, encre forte, une amorce
-grise ; une sous-section en `text-heading`), ses champs et ses listes en lignes de 40 px — 44 sur deux lignes,
-l'étiquette à 500 en encre forte, la description en `text-small` grise d'une ligne, l'icône de leur sorte, le
-contrôle à droite — sans cadre ni filet entre elles (`components/design/settings.tsx`), des segments texte de
+de côté, comme le 22 octobre : son nom en `text-heading` à 600 en encre forte, sans icône, une amorce grise d'une
+ligne ; ses champs et ses listes en lignes de 40 px — 44 sur deux lignes, l'étiquette à 500 en encre forte, la
+description en `text-small` grise d'une ligne, l'icône de leur sorte, le contrôle à droite — **réunies dans un
+cadre** au filet de 1 px, un filet fin entre deux (`components/design/settings.tsx`), des segments texte de
 28 px sur un creux pour un choix parmi deux à quatre, sans couleur. Un compte (Claude, GitHub, Figma) est une
 ligne avec son carré de 28 px à l'initiale (`AccountSquare`), son nom à 500, son forfait ou son état en gris, et
 des boutons qui disent leur verbe avec une icône (Utiliser, Connecter, Se déconnecter, Ajouter plein). Un état

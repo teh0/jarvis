@@ -9,7 +9,7 @@ import type { LucideIcon } from '@/components/design/icons'
  * a section's title in `text-heading` at 500.
  */
 export function SettingsSection({
-  icon: Icon,
+  icon: _icon,
   title,
   lead,
   action,
@@ -26,24 +26,24 @@ export function SettingsSection({
   children: React.ReactNode
   className?: string
 }): React.JSX.Element {
+  // As on 2026-10-22: the section's name at 15 px and 600, no icon, its lead in one grey line; its rows in a frame.
   return (
-    <section className={cn('mb-section flex flex-col last:mb-0', Icon ? 'gap-5' : 'gap-inline', className)}>
-      <header className={cn('flex flex-col', Icon ? 'gap-2' : 'gap-1')}>
+    <section className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
+      <header className="flex flex-col gap-1">
         <span className="flex min-h-7 items-center gap-3">
-          {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
-          <h2 className={cn('min-w-0 flex-1 font-medium text-[var(--bureau-ink-strong)]', Icon ? 'text-title' : 'text-heading')}>{title}</h2>
+          <h2 className="min-w-0 flex-1 text-heading font-semibold text-[var(--strong-foreground)]">{title}</h2>
           {action}
         </span>
-        {lead && <p className={cn('max-w-[70ch] text-[var(--bureau-ink-muted)]', Icon ? 'pl-8 text-body' : 'text-small')}>{lead}</p>}
+        {lead && <p className="max-w-[70ch] text-small text-[var(--bureau-ink-muted)]">{lead}</p>}
       </header>
       {children}
     </section>
   )
 }
 
-/** The rows of a section: one list, no frame, no rule inside it. */
+/** The rows of a section in one frame, as on 2026-10-22: a 1 px rule round them, a fine rule between two. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('flex flex-col', className)}>{children}</div>
+  return <div className={cn('flex flex-col divide-y divide-[var(--bureau-filet)] border border-[var(--bureau-filet)]', className)}>{children}</div>
 }
 
 /**
