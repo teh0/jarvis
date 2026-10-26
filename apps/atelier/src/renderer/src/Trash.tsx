@@ -7,21 +7,50 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Check, FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
 import { EmptyState } from '@/components/bureau/pane'
-import { DESKTOP_SQUARE, squareRadius } from '@/components/bureau/projectSquare'
+import { DESKTOP_SQUARE } from '@/components/bureau/projectSquare'
 import { Dot } from './ChatThread'
 import { gigabytes } from '../../shared/format'
 
 /**
  * The desktop's trash (Theo, 2026-10-24: « une corbeille sur le bureau pour qu'on puisse voir tous les worktrees de
- * mission finies »): a square on the desktop with a bin drawn in it, grey while empty, white when something can go.
+ * mission finies »), drawn rather than an icon (Theo, 2026-10-26: « une illu plutôt que l'icône, c'est bizarre »): a
+ * dark can with its ribs and rim, standing on the desktop without a tile; full, a sheet and a folder stick out of it.
  * What it holds is what Jarvis can free — the folder of a finished mission, of a shipped ticket, of a done setup
  * (purge.ts): nothing in it exists only there.
  */
 export function TrashIcon({ full, size = DESKTOP_SQUARE }: { full: boolean; size?: number }): React.JSX.Element {
   return (
-    <span className={cn('bureau-carre grid shrink-0 place-items-center', full ? 'text-[var(--bureau-ink)]' : 'text-[var(--bureau-ink-muted)]')} style={{ width: size, height: size, '--carre-r': squareRadius(size) } as React.CSSProperties} aria-hidden>
-      <Trash2 style={{ width: Math.round(size * 0.42), height: Math.round(size * 0.42) }} />
-    </span>
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden className="shrink-0 drop-shadow-[0_2px_3px_rgb(0_0_0/0.45)]">
+      <defs>
+        <linearGradient id="trash-body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#3a3a40" />
+          <stop offset="0.45" stopColor="#5b5b63" />
+          <stop offset="1" stopColor="#2a2a2f" />
+        </linearGradient>
+        <linearGradient id="trash-shine" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.18" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="trash-paper" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f4f4f5" />
+          <stop offset="1" stopColor="#c9c9ce" />
+        </linearGradient>
+      </defs>
+      {full && (
+        <g>
+          <path d="M16 15 L19 5 L28 7.5 L25.5 16 Z" fill="url(#trash-paper)" stroke="#000" strokeOpacity="0.25" strokeWidth="0.5" />
+          <path d="M20.5 8 L26 9.5 M20 10 L25 11.3 M19.5 12 L23.5 13" stroke="#8a8a92" strokeWidth="0.6" />
+          <path d="M22 16 L23.5 9 L28 9 L29 8 L33 8.5 L32.5 16 Z" fill="#e3a82b" stroke="#000" strokeOpacity="0.3" strokeWidth="0.5" />
+          <path d="M23 16 L24.5 11 L33.8 11.4 L32.6 16 Z" fill="#f2c04a" />
+        </g>
+      )}
+      <path d="M11.5 16.5 L36.5 16.5 L34 43 Q33.8 44.5 32.3 44.5 L15.7 44.5 Q14.2 44.5 14 43 Z" fill="url(#trash-body)" stroke="#000" strokeOpacity="0.45" strokeWidth="0.6" />
+      <path d="M17.5 20 L18.3 41 M24 20 L24 41 M30.5 20 L29.7 41" stroke="#000" strokeOpacity="0.35" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M18 20 L18.8 41 M24.5 20 L24.5 41 M31 20 L30.2 41" stroke="#fff" strokeOpacity="0.12" strokeWidth="0.6" strokeLinecap="round" />
+      <path d="M12.5 17 L35.5 17 L35 23 L13 23 Z" fill="url(#trash-shine)" />
+      <rect x="10.5" y="14.5" width="27" height="3.2" rx="1" fill="#6e6e77" stroke="#000" strokeOpacity="0.45" strokeWidth="0.6" />
+      <rect x="11" y="14.8" width="26" height="1" rx="0.5" fill="#fff" fillOpacity="0.3" />
+    </svg>
   )
 }
 
