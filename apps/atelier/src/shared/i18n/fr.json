@@ -734,6 +734,21 @@
     "copied": "Copié",
     "plain": "texte"
   },
+  "composer": {
+    "context": "Contexte",
+    "contextHint": "Ce que la conversation garde en tête. Plein, elle se résume et oublie le détail.",
+    "cost": "{{cost}} si c'était facturé à l'API",
+    "model": "Modèle",
+    "effortLabel": "Réflexion",
+    "effort": {
+      "auto": "Par défaut",
+      "low": "Faible",
+      "medium": "Moyenne",
+      "high": "Élevée",
+      "xhigh": "Très élevée",
+      "max": "Max"
+    }
+  },
   "rich": {
     "diagram": "schéma",
     "chart": "graphique",

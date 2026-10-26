@@ -469,7 +469,12 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   puis sa barre de 44 px : joindre un fichier et le Wizz en icônes Carbon de 16 px sur des boutons de 32 px à
   gauche (le Wizz demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre dès
   qu'il y a quelque chose à envoyer, fantôme sinon ; un filet de 1 px qui **s'éclaircit** au focus, jamais bleu.
-  Dessous, les faits en mono : le modèle, le forfait, la part du contexte, ce que la conversation a consommé, puis l'icône « Exporter » (la conversation en texte brut, `chatExport.ts`). Ce
+  **Plus rien dessous** (Theo, 2026-10-26 : « pas fan de cet affichage des infos en bas du textarea », montrant
+  ChatGPT) : à droite de la barre, avant l'envoi (`ComposerTools.tsx`), **l'anneau du contexte** (16 px, son arc à
+  l'encre douce, ambre passé 80 %) qui ouvre au survol la part du contexte, où sont partis les jetons, le coût si
+  c'était l'API et « Exporter la conversation en texte » (`chatExport.ts`) ; puis **le modèle et sa réflexion**
+  (« Opus 5.5 Élevée ⌄ », le nom à 500, la réflexion en encre douce), un vrai menu : les modèles du compte, puis
+  les niveaux de réflexion du modèle choisi ; un choix vaut pour cette conversation dès sa prochaine réponse. Ce
   que tu écris est gardé par conversation, d'un écran à l'autre et après un rechargement.
 - **Une capture proposée** (une capture d'écran repérée par Spotlight, une image arrivée dans le presse-papier) se
   pose au-dessus de la zone de saisie : sa miniature, « Ajouter » qui la joint comme un ⌘V, une croix ; sans

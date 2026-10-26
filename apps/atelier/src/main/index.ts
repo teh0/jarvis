@@ -26,7 +26,7 @@ import * as chat from './chat.js'
 import { planReading, planUsage, refreshPlan } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
-import { sessionAgentsOf, type SessionAgents } from '../shared/models.js'
+import { sessionAgentsOf, type Effort, type SessionAgents } from '../shared/models.js'
 import { foundationOf } from './foundation.js'
 import * as secrets from './secrets.js'
 import {
@@ -981,6 +981,8 @@ app.whenReady().then(() => {
     chat.send(key, String(text ?? ''), images),
   )
   ipcMain.handle('chat:stop', (_e, key: string) => chat.interrupt(key))
+  ipcMain.handle('chat:model', (_e, key: string) => chat.modelOf(key))
+  ipcMain.handle('chat:setModel', (_e, key: string, model: string, effort: Effort | '') => chat.setModel(key, model, effort))
   ipcMain.handle('chat:stopTask', (_e, key: string, taskId: string) => chat.stopTask(key, taskId))
   ipcMain.handle('chat:halt', (_e, key: string) => chat.halt(key))
   /** The Claude session behind a chat, for what it consumed (empty before its first message). */

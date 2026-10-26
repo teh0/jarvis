@@ -329,6 +329,25 @@ export async function stopTask(key: string, taskId: string): Promise<void> {
 }
 
 /** Stop the running turn; the conversation stays. */
+/** The model a conversation runs on now, and its effort ('' for the model's own). */
+export function modelOf(key: string): { model: string; effort: Effort | '' } | null {
+  const c = live.get(key)
+  return c ? { model: c.spec.model, effort: c.spec.effort } : null
+}
+
+/**
+ * Another model or effort for a conversation (Theo, 2026-10-26, the composer of ChatGPT and Codex): from its next
+ * answer when it runs, and for the process that resumes it.
+ */
+export async function setModel(key: string, model: string, effort: Effort | ''): Promise<void> {
+  const c = live.get(key)
+  if (!c) return
+  c.spec = { ...c.spec, model, effort }
+  if (!c.q) return
+  await c.q.setModel(model).catch(() => undefined)
+  await c.q.applyFlagSettings({ effortLevel: effort || null }).catch(() => undefined)
+}
+
 export async function interrupt(key: string): Promise<void> {
   const c = live.get(key)
   if (c?.q) await c.q.interrupt().catch(() => undefined)

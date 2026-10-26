@@ -6,7 +6,7 @@ import type { McpContext, McpServer } from '../shared/mcp.js'
 import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { DiscussionState } from '../shared/discussion.js'
-import type { ModelChoice, SessionAgents } from '../shared/models.js'
+import type { Effort, ModelChoice, SessionAgents } from '../shared/models.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
@@ -108,6 +108,10 @@ const atelier = {
     send: (key: string, text: string, images: { mediaType: string; data: string }[] = []): Promise<boolean> =>
       ipcRenderer.invoke('chat:send', key, text, images),
     stop: (key: string): Promise<void> => ipcRenderer.invoke('chat:stop', key),
+    /** The model a conversation runs on, and its effort; null before it is opened. */
+    model: (key: string): Promise<{ model: string; effort: Effort | '' } | null> => ipcRenderer.invoke('chat:model', key),
+    /** Another model or effort for a conversation, from its next answer. */
+    setModel: (key: string, model: string, effort: Effort | ''): Promise<void> => ipcRenderer.invoke('chat:setModel', key, model, effort),
     /** Stop one subagent of the session, the rest going on. */
     stopTask: (key: string, taskId: string): Promise<void> => ipcRenderer.invoke('chat:stopTask', key, taskId),
     /** « Tout arrêter »: the session and all it runs stop; the next message resumes it. */

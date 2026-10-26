@@ -23,6 +23,7 @@ import { TaskbarPlayerView } from './TaskbarPlayer'
 import { ConversationPreview, ConversationHeader, NowLine, Dot } from './ChatThread'
 import type { ChatState } from '../../shared/chat'
 import { sampleConversation } from '@/components/design/conversationSample'
+import { ContextRing, ModelButton } from './ComposerTools'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleProject } from '@/components/design/projectSample'
 import { sampleSetup } from '@/components/design/setupSample'
@@ -347,11 +348,13 @@ function WindowSection(): React.JSX.Element {
  */
 function ConversationSection(): React.JSX.Element {
   const [sample] = useState(sampleConversation)
+  // The composer's own tools, as a conversation draws them: its context at 42 %, its model and effort.
   const footer = (
     <>
-      <span>claude-opus-5-5 · {t('chatView.context', { percent: 42 })}</span>
-      <span className="flex-1" />
-      <span>{t('sessionUsage.tokens', { tokens: '84 k' })}</span>
+      <span className="grid size-8 shrink-0 place-items-center">
+        <ContextRing percent={42} />
+      </span>
+      <ModelButton name="Opus" effort="high" />
     </>
   )
   return (

@@ -6,7 +6,7 @@ import { FileMenu } from '@/components/design/openWith'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { agentEmoji } from '@/components/design/agentEmoji'
-import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, Download, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
+import { ArrowDown, ArrowUp, Attachment, Check, ChevronRight, Code, Copy, FileJson, FileText, ImageIcon, Notification, Stop, X, type LucideIcon } from '@/components/design/icons'
 import type { Ask } from '../../shared/entities'
 import { categoryOf, chatOf, isJarvis, type Category, type ChatItem, type ChatState, type ToolCall } from '../../shared/chat'
 import { useChat } from './useChat'
@@ -17,7 +17,7 @@ import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { chatText, exportName, saveText } from './chatExport'
 import QuestionCard, { AnsweredQuestion } from './QuestionCard'
-import { DiscussionUsage, useContextWindow } from './SessionUsage'
+import { ComposerTools } from './ComposerTools'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Textarea } from '@/components/ui/textarea'
 import { refsPlugin, useRefs, type Refs } from './refs'
@@ -25,7 +25,6 @@ import { PrHover, TicketHover } from './Peek'
 import { Facts, type Fact } from '@/components/design/misc'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { LOGO } from '@/components/bureau/window'
-import { planFact, usePlan } from './lib/plan'
 
 /**
  * Jarvis in a chat (decision 024), with the codes of Claude Code's desktop app and Codex's (langage.md, « Les pièces de
@@ -229,7 +228,7 @@ export default function ChatThread({
           onStop={() => void window.atelier.chat.stop(chatKey)}
           asking={ask !== null}
           extra={<Wizz chatKey={chatKey} />}
-          footer={<ComposerFacts session={session} onExport={exportConversation} />}
+          tools={<ComposerTools chatKey={chatKey} session={session} onExport={exportConversation} />}
         />
       </div>
     </ShowAgent.Provider>
@@ -1268,34 +1267,6 @@ function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   )
 }
 
-/**
- * The composer's footer: the model, the plan it runs on (« forfait Max », when the login says it) and how much of the
- * context is used (left), what the conversation consumed (right).
- */
-function ComposerFacts({ session, onExport }: { session: string; /** « Exporter »: the conversation as a text file */ onExport?: () => void }): React.JSX.Element | null {
-  const c = useContextWindow(session)
-  const plan = usePlan()
-  if (!session) return null
-  const percent = c && c.windowSize > 0 ? Math.round((100 * (c.baseline + c.conversation)) / c.windowSize) : null
-  return (
-    <>
-      <span className="min-w-0 truncate">
-        {c?.model}
-        {/* The plan only when the box is wide enough for the three facts: a cut « 6 % du co… » said less than nothing. */}
-        {c && planFact(plan) && <span className="hidden @min-[600px]:inline"> · {planFact(plan)}</span>}
-        {c && percent !== null && ` · ${t('chatView.context', { percent })}`}
-      </span>
-      <span className="flex-1" />
-      <DiscussionUsage session={session} />
-      {onExport && (
-        <button type="button" onClick={onExport} title={t('chatView.export')} aria-label={t('chatView.export')} className="-my-1 grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--strong-foreground)]">
-          <Download className="size-3.5" />
-        </button>
-      )}
-    </>
-  )
-}
-
 // ── The message box ────────────────────────────────────────────────────────
 
 type Pasted = { mediaType: string; data: string; url: string }
@@ -1364,12 +1335,12 @@ function Composer({
   onStop,
   asking = false,
   extra,
-  footer,
+  tools,
 }: {
   /** buttons of its own on the toolbar (the Wizz) */
   extra?: React.ReactNode
-  /** the facts under the card */
-  footer?: React.ReactNode
+  /** what it says of the conversation, at the right of the bar before the send: its context, its model */
+  tools?: React.ReactNode
   /** the conversation the draft belongs to: its key and its Claude session (empty before the first message) */
   draftKey: string
   busy: boolean
@@ -1575,6 +1546,7 @@ function Composer({
           </Button>
           {extra}
           <span className="flex-1" />
+          {tools}
           {busy && !ready ? (
             <button
               type="button"
@@ -1602,7 +1574,6 @@ function Composer({
           )}
         </div>
       </div>
-      {footer && <div className="@container flex h-6 min-w-0 items-center gap-2 px-1.5 font-mono text-caption text-[var(--bureau-ink-faint)]">{footer}</div>}
     </div>
   )
 }
@@ -1697,7 +1668,7 @@ export function ConversationPreview({
         </div>
         {unseen && <NewMessages onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
         {s.busy && !ask && <NowLine s={s} since={since} cwd={cwd} />}
-        <Composer draftKey="apercu:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} footer={footer} />
+        <Composer draftKey="apercu:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
       </div>
     </ShowAgent.Provider>
   )
