@@ -2,6 +2,8 @@ import { cn } from 'cn'
 import type { HomeData } from '../../../../shared/home'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
+import { Activity, Clock, Notification, Rocket, type LucideIcon } from '@/components/design/icons'
+import { ProjectSquare } from './projectSquare'
 
 const DAY = 86_400_000
 
@@ -36,23 +38,24 @@ export function WeekWidget({
         <span className="text-small text-[var(--bureau-ink-muted)]">· {t('bureau.week.lead')}</span>
       </header>
       <div className="grid grid-cols-3 divide-x divide-[var(--bureau-filet)] border-b border-[var(--bureau-filet)]">
-        <Figure n={shipped.length} label={t('bureau.week.shipped')} />
-        <Figure n={running} label={t('bureau.week.running')} />
-        <Figure n={waiting.length} label={t('bureau.week.waiting')} amber={waiting.length > 0} />
+        <Figure icon={Rocket} n={shipped.length} label={t('bureau.week.shipped')} />
+        <Figure icon={Activity} n={running} label={t('bureau.week.running')} />
+        <Figure icon={Notification} n={waiting.length} label={t('bureau.week.waiting')} amber={waiting.length > 0} />
       </div>
       {waiting.length > 0 && (
-        <List title={t('bureau.week.waiting')}>
+        <List icon={Notification} title={t('bureau.week.waiting')}>
           {waiting.slice(0, 4).map((w) => (
-            <Line key={`${w.mission}:${w.kind}:${w.label}`} onClick={() => onMission(w.project, w.session)} fact={w.projectName} amber>
+            // What it waits on you for, in amber: two lines of the same mission say two different things.
+            <Line key={`${w.mission}:${w.kind}:${w.label}`} project={w.project} projectName={w.projectName} onClick={() => onMission(w.project, w.session)} fact={t(`mission.wait.${w.kind === 'demo' ? 'test' : w.kind}` as Parameters<typeof t>[0])} amber>
               {w.label}
             </Line>
           ))}
         </List>
       )}
       {shipped.length > 0 && (
-        <List title={t('bureau.week.lastShipped')}>
+        <List icon={Rocket} title={t('bureau.week.lastShipped')}>
           {shipped.slice(0, 4).map((x) => (
-            <Line key={x.id} onClick={() => onProject(x.project)} fact={shortId(x.projectName, x.number)}>
+            <Line key={x.id} project={x.project} projectName={x.projectName} onClick={() => onProject(x.project)} fact={shortId(x.projectName, x.number)}>
               {x.title}
             </Line>
           ))}
@@ -63,33 +66,37 @@ export function WeekWidget({
   )
 }
 
-/** A big figure, as the home page's cards drew them: Martian Mono, its word under it in grey. */
-function Figure({ n, label, amber = false }: { n: number; label: string; amber?: boolean }): React.JSX.Element {
+/** A big figure, as the home page's cards drew them: its icon, the figure in Martian Mono, its word under it in grey. */
+function Figure({ icon: Icon, n, label, amber = false }: { icon: LucideIcon; n: number; label: string; amber?: boolean }): React.JSX.Element {
   return (
     <span className="flex flex-col gap-0.5 px-4 py-3">
+      <Icon className={cn('mb-1 size-3.5', amber ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')} />
       <span className={cn('font-display text-[24px] leading-8 font-medium tracking-tight tabular-nums', amber ? 'text-state-attention-text' : 'text-[var(--strong-foreground)]')}>{n}</span>
       <span className="text-small text-[var(--bureau-ink-muted)]">{label}</span>
     </span>
   )
 }
 
-function List({ title, children }: { title: string; children: React.ReactNode }): React.JSX.Element {
+function List({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children: React.ReactNode }): React.JSX.Element {
   return (
     <div className="flex flex-col border-b border-[var(--bureau-filet)] py-2">
-      <span className="px-4 pb-1 font-mono text-small text-[var(--bureau-ink-muted)]">{title}</span>
+      <span className="flex items-center gap-2 px-4 pb-1 font-mono text-small text-[var(--bureau-ink-muted)]">
+        <Icon className="size-3.5" />
+        {title}
+      </span>
       <ul className="flex flex-col">{children}</ul>
     </div>
   )
 }
 
-/** A line: its words, its fact in mono grey at the right; a click opens what it is about. */
-function Line({ children, fact, amber = false, onClick }: { children: React.ReactNode; fact: string; amber?: boolean; onClick: () => void }): React.JSX.Element {
+/** A line: its project's square, its words, its fact at the right (amber when it waits on you); a click opens it. */
+function Line({ children, project, projectName, fact, amber = false, onClick }: { children: React.ReactNode; project: string; projectName: string; fact: string; amber?: boolean; onClick: () => void }): React.JSX.Element {
   return (
     <li>
-      <button type="button" onClick={onClick} className="bureau-rang flex h-8 w-full min-w-0 items-center gap-2 px-4 text-left text-body">
-        {amber && <span aria-hidden className="size-1.5 shrink-0 bg-[var(--state-attention)]" />}
+      <button type="button" onClick={onClick} title={projectName} className="bureau-rang flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-body">
+        <ProjectSquare project={project} name={projectName} size={18} />
         <span className="min-w-0 flex-1 truncate text-[var(--reading-foreground)]">{children}</span>
-        <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{fact}</span>
+        <span className={cn('shrink-0 text-small', amber ? 'font-medium text-state-attention-text' : 'font-mono text-[var(--bureau-ink-faint)]')}>{fact}</span>
       </button>
     </li>
   )
@@ -103,7 +110,10 @@ function Hours({ activity, now }: { activity: Record<string, number>; now: numbe
   const hour = new Date(now).getHours()
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
-      <span className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('bureau.week.hours')}</span>
+      <span className="flex items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+        <Clock className="size-3.5" />
+        {t('bureau.week.hours')}
+      </span>
       <div className="grid grid-rows-7 gap-[2px]" aria-hidden>
         {days.map((d, r) => (
           <div key={r} className="grid grid-cols-24 gap-[2px]">

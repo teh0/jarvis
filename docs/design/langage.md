@@ -277,8 +277,10 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
   vivantes partout et le logo de Jarvis blanc au centre (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
 - **Un seul widget, « Cette semaine »** (`weekWidget.tsx` ; Theo, 2026-10-26, entre plusieurs widgets et un seul) :
   en haut à droite du bureau, sous les fenêtres, ce qu'aucune fenêtre ne montre — tous les projets à la fois : trois
-  grands chiffres en Martian Mono (livrés en sept jours, au travail, t'attendent — en ambre s'il n'est pas nul),
-  ce qui t'attend une ligne chacun, les derniers tickets livrés, et quand j'ai travaillé, une case par heure sur sept
+  grands chiffres en Martian Mono, chacun sous son icône (livrés en sept jours, au travail, t'attendent — en ambre
+  s'il n'est pas nul), ce qui t'attend une ligne chacun — le carré du projet, la mission, **ce qu'elle attend** en
+  ambre (une question, à tester, une livraison à valider) —, les derniers tickets livrés avec le carré de leur
+  projet et leur id, chaque section sous son icône, et quand j'ai travaillé, une case par heure sur sept
   jours (l'heure en cours respire), comme l'accueil du 22 octobre. Une ligne ouvre sa mission ou son projet. Une
   carte au verre, un filet de 1 px, 320 px. Pas de second widget sans un vrai besoin.
 - **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, à angles droits (Theo, le 26 octobre,
