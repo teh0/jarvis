@@ -18,9 +18,11 @@ export const SETUP_CHAPTERS: SetupChapter[] = [
   { name: 'Produit', for: 'every', proof: '.jarvis/product.md' },
   { name: 'Règles', for: 'every', proof: '.jarvis/guardrails.md' },
   { name: 'Technique', for: 'every', proof: '.jarvis/architecture.md' },
-  { name: 'Créer', for: 'new', proof: 'skeleton' },
   { name: 'Se connecter', for: 'every', proof: '.jarvis/sign-in.md' },
   { name: 'Livrer', for: 'every', proof: '.jarvis/release.md' },
+  // Last before the tidy-up: the skeleton waits for every answer (Theo, 2026-10-26: « j'attendrais d'avoir toutes les
+  // infos pour lancer l'étape de création »).
+  { name: 'Créer', for: 'new', proof: 'skeleton' },
   { name: 'Rangement', for: 'every', proof: 'AGENTS.md' },
 ]
 

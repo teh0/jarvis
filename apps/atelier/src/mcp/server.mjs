@@ -153,7 +153,7 @@ const FOLDER = arg('folder')
 const waitForAnswer = async (qid) => {
   const q = join(FOLDER, `ask-${qid}.json`)
   const r = join(FOLDER, `ask-${qid}.reply`)
-  // One hour: we're waiting for a human, not a machine.
+  // An hour per call: we're waiting for a human, not a machine. Unanswered, the card stays on their screen.
   for (let i = 0; i < 7200; i += 1) {
     if (existsSync(r)) {
       const raw = readFileSync(r, 'utf8')
@@ -169,7 +169,25 @@ const waitForAnswer = async (qid) => {
     }
     await new Promise((f) => setTimeout(f, 500))
   }
-  rmSync(q, { force: true })
+  return null
+}
+
+/** The card already waiting for these same questions, asked again after an hour unanswered: the same card, not a second. */
+const waitingCard = (input) => {
+  let names = []
+  try {
+    names = readdirSync(FOLDER).filter((n) => /^ask-.+\.json$/.test(n))
+  } catch {
+    return null
+  }
+  for (const n of names) {
+    try {
+      const d = JSON.parse(readFileSync(join(FOLDER, n), 'utf8'))
+      if (d.session_id === SESSION && !d.later && JSON.stringify(d.tool_input?.questions) === JSON.stringify(input.questions)) return n.slice(4, -5)
+    } catch {
+      /* half written */
+    }
+  }
   return null
 }
 
@@ -916,21 +934,24 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
     case 'ask': {
       if (!FOLDER) return textResult("Jarvis didn't say where to drop the questions.", true)
-      const qid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
-      mkdirSync(FOLDER, { recursive: true })
       // Kept (`later`): the card outlives this session, and Jarvis brings the answer back as a message.
       const later = a.wait === false
-      writeFileSync(
-        join(FOLDER, `ask-${qid}.json`),
-        JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a, ...(later ? { later: true } : {}) }),
-        'utf8',
-      )
+      const again = later ? null : waitingCard(a)
+      const qid = again ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+      mkdirSync(FOLDER, { recursive: true })
+      if (!again)
+        writeFileSync(
+          join(FOLDER, `ask-${qid}.json`),
+          JSON.stringify({ session_id: SESSION, tool_name: 'ask', tool_input: a, ...(later ? { later: true } : {}) }),
+          'utf8',
+        )
       // Its card's id in the words: the answer comes back under it, and the chat shows it on this card (shared/keptAsk.ts).
       if (later) return textResult(`Asked (card ${qid}): the card waits for the person; their answer will wake you.`)
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??
-          "Nobody answered within the hour. Go on with your recommendation, and say you took it for lack of an answer.",
+          // Never decided for them (Theo, 2026-10-26: a setup took its stack « for lack of an answer within the hour »).
+          "No answer yet: the card is still on their screen. What you ask is theirs to decide: never take your recommendation for their answer. Call `ask` again with the same questions to keep waiting on the same card; meanwhile, do only what doesn't rest on it.",
       )
     }
 

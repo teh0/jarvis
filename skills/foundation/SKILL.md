@@ -37,7 +37,7 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 - **`.jarvis/` exists**: write only the pieces it lacks. A revision (the session says so): read
   [revision.md](revision.md) first.
 - **No foundation**: where the project stands sets what the chapters insist on — **nothing yet**
-  (an idea: the product and the technique, then « Créer »), **a start** (code, nothing live),
+  (an idea: every chapter asked, then « Créer »), **a start** (code, nothing live),
   **live** (real users, a production: the rules and the shipping). The facts decide; ask only when
   they can't.
 
@@ -49,15 +49,17 @@ What the team already wrote for an AI goes into its piece, rechecked, its source
 | Produit | every project | `.jarvis/product.md` | `jarvis:foundation-product` |
 | Règles | every project | `.jarvis/guardrails.md` | `jarvis:foundation-guardrails` |
 | Technique | every project | `.jarvis/architecture.md` | `jarvis:foundation-architecture` |
-| Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Se connecter | every project | `.jarvis/sign-in.md` | `jarvis:foundation-sign-in` |
 | Livrer | every project | `.jarvis/release.md` | `jarvis:foundation-release` |
+| Créer | a new project | the skeleton, committed | `jarvis:scaffold` |
 | Rangement | every project | `AGENTS.md` | `jarvis:foundation-tidy-up`, last |
 
 All declared at your first `project_sketch`, **under these names, in this order** — but never
 « Créer » for an import, nor « Lecture du projet » for a new project. One that turns out not to
 apply (no part with a sign-in) is `skipped`, its reason in `note`; none invented, none reordered.
-The glossary is no chapter: it grows while Jarvis works on a domain (`jarvis:domain-modeling`).
+**« Créer » starts once every chapter before it is done**: the skeleton is built on the person's answers,
+never on a choice made for them. The glossary is no chapter: it grows while Jarvis works on a domain
+(`jarvis:domain-modeling`).
 A chapter loads its skill, and is `done` when its piece is committed alone
 (`docs(jarvis): <piece>`): Jarvis checks the commit.
 

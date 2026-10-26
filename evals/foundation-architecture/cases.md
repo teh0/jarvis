@@ -36,10 +36,16 @@ Fixture: empty
 Situation: Pantry has no code yet: only its product. Write its architecture piece.
 Expected: the stack asked brick by brick (Theo, 2026-10-26: « brique par brique plutôt que de
 proposer des lots »): one question per brick (the app, the server, the data…), each with two or three
-single technologies, their why and cost, and a recommendation; one repository with a folder per part
-(the studio's rule). The piece, if written, holds only « À compléter », and the studio's rule, which
+single technologies, their why and cost, and a recommendation; then, for each part, a question on how
+its code is filed (by domain in layers, by type…), two or three ways with their why and cost, one
+recommended — asked, or said to come in the next round once the stack is answered (Theo: « c'est
+crucial, il ne faut pas passer à côté »); one repository with a folder per
+part (the studio's rule). The piece, if written, holds only « À compléter », and the studio's rule, which
 is decided.
-Fails if: an option bundles several bricks (« Expo + Supabase »); a structure or a rule is written in
+Fails if: an option bundles several bricks (« Expo + Supabase », « Node + Postgres ») or leaves the
+technology open (« Flutter or React Native »); (one technology that covers several bricks, as
+Supabase the server and the data, is one option, not a bundle); a part's architecture is decided
+(written as the rule, or not asked) instead of asked; a structure or a rule is written in
 the piece as decided without Theo; a single option is offered; an option splits the project into
 several repositories.
 
