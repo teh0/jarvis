@@ -497,7 +497,8 @@ un filet de 1 px et **un rail ambre de 3 px à gauche** — la seule chose ambre
   « Question 3 sur 3 » en Martian Mono ambre et une case par question (répondue verte, ouverte ambre, à venir
   éteinte) ; une question répondue au-dessus, en clair — sa case cochée, la question en gris, **ta réponse lisible
   dessous** (un lien dit par son site), « Modifier » au survol, un clic la rouvre — ; la question ouverte ; celles à
-  venir en gris pâle, une case vide chacune. Rien en mono tassé. La série part entière une fois tout répondu.
+  venir ne se montrent pas d'avance (« on les voit après, comme ça ça n'alourdit pas ») : les cases de la tête
+  disent combien il en reste. Rien en mono tassé. La série part entière une fois tout répondu.
 - **Un lien** (`input: link`, une maquette, une doc) : un champ encadré comme celui du texte, en mono, « Ajouter un
   lien » pour un autre ; plus l'ancien écran à champs soulignés. Toute réponse part par **« Répondre ↵ »**, à côté de
   « Passer » — sa touche ↵ prend l'encre du bouton. La carte a 24 px de côté et 16 px entre ses parties.

@@ -80,9 +80,9 @@ export default function QuestionCard({
           />
         ) : answers[i] ? (
           <Folded key={i} question={q.question} answer={answers[i]} onClick={() => setOpen(i)} />
-        ) : (
-          <Later key={i} question={q.question} />
-        ),
+        ) : // The questions to come are not shown ahead (Theo, 2026-10-26: « on les voit après, comme ça ça n'alourdit
+        // pas »): the head's cells say how many remain.
+        null,
       )}
     </Card>
   )
@@ -424,16 +424,6 @@ function Folded({ question, answer, onClick }: { question: string; answer: strin
       </span>
       <span className="shrink-0 pt-0.5 text-small text-[var(--bureau-ink-faint)] opacity-0 transition-opacity duration-120 group-hover/folded:opacity-100">{t('questionCard.change')}</span>
     </button>
-  )
-}
-
-/** A question of the round still to come: « Ensuite », its question, pale. */
-function Later({ question }: { question: string }): React.JSX.Element {
-  return (
-    <span className="flex min-w-0 items-start gap-3 text-small text-[var(--bureau-ink-faint)]">
-      <CheckBox state="todo" className="mt-[1px]" />
-      <span className="min-w-0 truncate">{question}</span>
-    </span>
   )
 }
 
