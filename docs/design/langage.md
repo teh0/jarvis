@@ -275,16 +275,20 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
 
 - **Le sol** (`Desktop.tsx`, `Shade.tsx`, `logoCells.tsx`) : `--bureau-scene`, presque noir, le terrain de cellules
   vivantes partout et le logo de Jarvis blanc au centre (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
-- **Un seul widget, « Cette semaine »** (`weekWidget.tsx` ; Theo, 2026-10-26, entre plusieurs widgets et un seul) :
-  en haut à droite du bureau, sous les fenêtres, ce qu'aucune fenêtre ne montre — tous les projets à la fois : trois
-  grands chiffres en Martian Mono, chacun sous son icône (livrés en sept jours, au travail, t'attendent — en ambre
-  s'il n'est pas nul), ce qui t'attend une ligne chacun — le carré du projet, la mission, **ce qu'elle attend** en
-  ambre (une question, à tester, une livraison à valider) —, les derniers tickets livrés avec le carré de leur
-  projet et leur id, chaque section sous son icône, et quand j'ai travaillé, une case par heure sur sept
-  jours (l'heure en cours respire), comme l'accueil du 22 octobre. Une ligne ouvre sa mission ou son projet. Une
-  carte au verre, un filet de 1 px, 320 px.
-- **Le widget « Consommation »** (`tokensWidget.tsx` ; Theo, 2026-10-26 : « un graph de notre consommation de tokens
-  en fonction du temps, les 7 derniers jours », « plutôt en forme de graph que des barres ») : sous « Cette semaine »,
+- **Les widgets** (`widgetFrame.tsx`, `weekWidget.tsx`, `tokensWidget.tsx` ; Theo, 2026-10-26 : « appliquer un certain
+  niveau de transparence, il ne faut pas qu'ils prennent trop d'attention », « pouvoir les placer comme on veut ») :
+  **au verre** — la surface de la fenêtre à 45 %, un flou de 6 px, un filet adouci, le tout à 72 % d'opacité jusqu'à
+  ce que le pointeur vienne —, 320 px de large, une tête de 36 px (icône, nom à 600, amorce grise) qui sert de
+  poignée : on les **pose où l'on veut** sur le bureau, sur un pas de 8 px, gardés dans le bureau, leur place
+  retenue ; jamais déplacés, ils s'empilent en haut à droite. Un clic sur la tête n'est pas un déplacement (4 px).
+- **« En cours »** : ce qui vit, tous les projets — les missions pas finies, ce qui t'attend d'abord avec sa raison
+  en ambre (une question, à tester, une livraison à valider), puis ce qui travaille en bleu, puis ce qui se
+  discute —, et les discussions ouvertes ; une ligne chacune avec le carré du projet, un clic ouvre sa fenêtre.
+- **« Cette semaine »** : le récap de l'activité — deux grands chiffres en Martian Mono sous leur icône (tickets
+  livrés en sept jours, heures de travail), les derniers livrés avec le carré de leur projet, et quand j'ai
+  travaillé, une case par heure sur sept jours (l'heure en cours respire), comme l'accueil du 22 octobre.
+- **« Consommation »** (`tokensWidget.tsx` ; Theo, 2026-10-26 : « un graph de notre consommation de tokens
+  en fonction du temps, les 7 derniers jours », « plutôt en forme de graph que des barres ») : 
   le total de la semaine en Martian Mono, puis **une courbe** sur sept jours — un trait fin blanc à 70 %, une aire
   très pâle dessous, deux repères discrets, un petit carré par jour (celui d'aujourd'hui blanc plein), le chiffre
   du jour au survol —, l'initiale de chaque jour dessous. « Voir le détail → » ouvre la page « Consommation », qui
@@ -354,7 +358,9 @@ un OS, c'est la base ») ; la fenêtre se dessine depuis ses règles (`window.ts
 
 **Le chrome.** Une fenêtre au fond du travail (`--bureau-fenetre`), à angles droits, un filet de 1 px autour ;
 **l'ombre à celle qui a le focus seule**. Une barre de titre de 44 px sur la surface du cadre, le titre en
-`text-reading` 500 : gris, en encre forte sur la fenêtre qui a le focus. **La barre porte l'identité** de ce que
+`text-reading` 500 : gris, en encre forte sur la fenêtre qui a le focus. **La barre est au verre** comme les widgets (« applique les niveaux de transparence aux fenêtres, au moins leurs
+headers ») : la surface des barres à 72 % sur un flou de 14 px, les 44 px du haut de la fenêtre laissés clairs
+(`--bureau-verre`) pour que le sol vivant s'y devine. **La barre porte l'identité** de ce que
 la fenêtre montre (`TitleSlot` : le carré du projet, son nom, « › » et l'identifiant en mono —
 `larder › LAR-M3`) à la place du titre texte ; la bande d'en-tête dessous ne la répète pas (« on stack un peu
 trop »). **À gauche, comme sur le Mac** (Theo, 2026-10-26 : « je bug trop de voir les boutons tout à droite alors que

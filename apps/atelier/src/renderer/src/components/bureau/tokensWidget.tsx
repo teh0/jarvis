@@ -3,6 +3,7 @@ import type { HomeData } from '../../../../shared/home'
 import { formatTokens } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { ArrowRight, ChartBar } from '@/components/design/icons'
+import { WidgetFrame } from './widgetFrame'
 
 const DAY = 86_400_000
 /** The curve's box, in px: its width inside the widget, its height. */
@@ -19,18 +20,13 @@ const dayKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 
  * small square per day, today's in the strong ink —, each day's initial under it and its figure on hover; « Voir le
  * détail » opens the consumption page. Every project's sessions, their subagents included, cache reads aside.
  */
-export function TokensWidget({ home, now = Date.now(), onDetail, className }: { home: HomeData | null; now?: number; onDetail: () => void; className?: string }): React.JSX.Element | null {
+export function TokensWidget({ home, now = Date.now(), onDetail }: { home: HomeData | null; now?: number; onDetail: () => void }): React.JSX.Element | null {
   if (!home) return null
   const days = Array.from({ length: 7 }, (_, k) => new Date(now - (6 - k) * DAY))
   const values = days.map((d) => home.tokens?.[dayKey(d)] ?? 0)
   const total = values.reduce((a, b) => a + b, 0)
   return (
-    <section className={cn('flex w-[320px] flex-col border border-[var(--bureau-filet)] bg-[color-mix(in_oklab,var(--bureau-fenetre)_88%,transparent)] backdrop-blur-md', className)} aria-label={t('bureau.tokens.title')}>
-      <header className="flex h-10 items-center gap-2 border-b border-[var(--bureau-filet)] px-4">
-        <ChartBar className="size-3.5 text-[var(--bureau-ink-muted)]" />
-        <span className="text-body font-semibold text-[var(--strong-foreground)]">{t('bureau.tokens.title')}</span>
-        <span className="text-small text-[var(--bureau-ink-muted)]">· {t('bureau.tokens.lead')}</span>
-      </header>
+    <WidgetFrame id="tokens" icon={ChartBar} title={t('bureau.tokens.title')} lead={t('bureau.tokens.lead')}>
       <div className="flex flex-col gap-3 px-4 py-3">
         <span className="flex items-baseline gap-2">
           <span className="font-display text-[24px] leading-8 font-medium tracking-tight text-[var(--strong-foreground)] tabular-nums">{formatTokens(total)}</span>
@@ -38,11 +34,11 @@ export function TokensWidget({ home, now = Date.now(), onDetail, className }: { 
         </span>
         <Curve days={days} values={values} />
       </div>
-      <button type="button" onClick={onDetail} className="bureau-rang flex h-9 items-center gap-2 border-t border-[var(--bureau-filet)] px-4 text-left text-body text-[var(--reading-foreground)]">
+      <button type="button" onClick={onDetail} className="bureau-rang flex h-9 items-center gap-2 border-t border-[color-mix(in_oklab,var(--bureau-filet)_70%,transparent)] px-4 text-left text-body text-[var(--reading-foreground)]">
         <span className="flex-1">{t('bureau.tokens.detail')}</span>
         <ArrowRight className="size-3.5 text-[var(--bureau-ink-muted)]" />
       </button>
-    </section>
+    </WidgetFrame>
   )
 }
 

@@ -13,7 +13,8 @@ import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { LogoCells } from '@/components/bureau/logoCells'
 import Shade from './Shade'
-import { WeekWidget } from '@/components/bureau/weekWidget'
+import { NowWidget, WeekWidget } from '@/components/bureau/weekWidget'
+import { WidgetLayer } from '@/components/bureau/widgetFrame'
 import { TokensWidget } from '@/components/bureau/tokensWidget'
 import { EmptyState } from '@/components/bureau/pane'
 import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
@@ -275,6 +276,7 @@ export default function Desktop({
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
+  const [widgetLayer, setWidgetLayer] = useState<HTMLDivElement | null>(null)
   // Something works: the mark on the floor pulses quicker.
   const liveBusy = (home?.missions ?? []).some((m) => statutOf(m, isWaiting(m)) === 'actif')
 
@@ -713,9 +715,16 @@ export default function Desktop({
           square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
       {/* The one widget (Theo, 2026-10-26): this week, every project at once, at the top right, under the windows. */}
       {skin === 'jarvis' && (
-        <div className="absolute top-12 right-4 z-[3] flex flex-col gap-3">
-          <WeekWidget home={home} onMission={openMission} onProject={openProject} />
-          <TokensWidget home={home} onDetail={() => openApp('consumption')} />
+        // The widgets (Theo, 2026-10-26: « pouvoir les placer comme on veut sur le bureau »): never moved, in a column
+        // at the top right; once moved, each in the layer over the desktop at its place (widgetFrame.tsx).
+        <div ref={setWidgetLayer} className="pointer-events-none absolute inset-x-0 z-[3]" style={{ top: TOP, bottom: BAR }}>
+          <WidgetLayer.Provider value={widgetLayer}>
+            <div className="absolute top-8 right-4 flex flex-col gap-3">
+              <NowWidget home={home} onOpen={openMission} />
+              <WeekWidget home={home} onProject={openProject} />
+              <TokensWidget home={home} onDetail={() => openApp('consumption')} />
+            </div>
+          </WidgetLayer.Provider>
         </div>
       )}
       <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>

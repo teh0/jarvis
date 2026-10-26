@@ -53,8 +53,8 @@
   --bureau-voile-fort: rgb(0 0 0 / 0.66);
   --bureau-visionneuse: oklch(0.1 0 0);
   --bureau-trait: #63636c;
-  --bureau-verre: var(--bureau-fenetre);
-  --bureau-flou: none;
+  --bureau-verre: linear-gradient(transparent 0 44px, var(--bureau-fenetre) 44px);
+  --bureau-flou: blur(14px) saturate(1.1);
   --bureau-fond-uni: var(--bureau-scene);
 
   /* ── Ink: the reading ink under white (Lc ≈ 80), white for what matters, grey for the rest ── */
@@ -118,7 +118,7 @@
   --bureau-entete: oklch(0.14 0 0);
   --bureau-bandeau-a: var(--bureau-entete);
   --bureau-bandeau-b: var(--bureau-entete);
-  --bureau-titre: linear-gradient(var(--bureau-entete), var(--bureau-entete));
+  --bureau-titre: linear-gradient(color-mix(in oklab, var(--bureau-entete) 72%, transparent), color-mix(in oklab, var(--bureau-entete) 72%, transparent));
   --bureau-titre-inactif: none;
   --bureau-titre-dialogue: linear-gradient(var(--bureau-fenetre), var(--bureau-fenetre));
   --bureau-bandeau: linear-gradient(oklch(0.14 0 0), oklch(0.14 0 0));
@@ -259,7 +259,9 @@
  * and the windows have no glass, no blur; a bar button lifts a little under the pointer; menus hover grey, not blue.
  */
 [data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-titre { color: var(--bureau-ink-muted); }
-[data-os='jarvis'] .bureau-titre { backdrop-filter: none; }
+/* A window's title bar is see-through, as the widgets (Theo, 2026-10-26: « applique les niveaux de transparence aux
+   fenêtres, au moins leurs headers »): the bar's surface at 72 % over a blur, the window's own 44 px left clear
+   (`--bureau-verre`) so the living floor shows through it. */
 [data-os='jarvis'] .bureau-taches { backdrop-filter: none; }
 [data-os='jarvis'] .bureau-demarrer:hover, [data-os='jarvis'] .bureau-tache:not([data-on]):hover { background: var(--bureau-survol); filter: none; }
 [data-os='jarvis'] .bureau-lecteur-bouton { border-color: transparent; }
