@@ -143,11 +143,10 @@ const atelier = {
     stacks: (path: string): Promise<string[]> => ipcRenderer.invoke('tunnel:stacks', path),
     pick: (): Promise<{ path: string; isRepo: boolean; inside: string[] } | null> => ipcRenderer.invoke('tunnel:pick'),
     makeRepo: (path: string): Promise<void> => ipcRenderer.invoke('tunnel:makeRepo', path),
-    newFolder: (name: string): Promise<{ ok: true; path: string } | { ok: false; reason: string }> => ipcRenderer.invoke('tunnel:newFolder', name),
     create: (primary: string, secondaries: string[]): Promise<import('../shared/types').Project | null> =>
       ipcRenderer.invoke('tunnel:create', primary, secondaries),
-    /** Where a new project's folder is made. */
-    root: (): Promise<string> => ipcRenderer.invoke('tunnel:root'),
+    /** « Créer un projet »: an empty folder, picked or made in the Mac's dialog. */
+    pickEmpty: (): Promise<{ path: string; empty: boolean } | null> => ipcRenderer.invoke('tunnel:pickEmpty'),
     /** Whether a repo was already set up for Jarvis: its `.jarvis/` and the pieces in it. */
     prepared: (path: string): Promise<{ prepared: boolean; pieces: string[] }> => ipcRenderer.invoke('tunnel:prepared', path),
   },

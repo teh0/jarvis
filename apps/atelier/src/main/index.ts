@@ -42,7 +42,7 @@ import * as demos from './demo.js'
 import { proofOf } from '../shared/setupChapters.js'
 import { sketchOf } from '../shared/sketch.js'
 import { refsOf, skillMap } from '../shared/skillMap.js'
-import { ensureRepo, localRepos, newRepo, reposIn, type LocalRepo } from './localRepos.js'
+import { ensureRepo, localRepos, reposIn, type LocalRepo } from './localRepos.js'
 import {
   stepDurations,
 } from '../shared/demo.js'
@@ -471,18 +471,25 @@ app.whenReady().then(() => {
     ensureRepo(path)
     reposCache = null
   })
-  /** « Un dossier neuf »: under the first root, a repo with its first commit. */
-  ipcMain.handle('tunnel:newFolder', (_e, name: string) => {
+  /**
+   * « Créer un projet »: an empty folder picked on the Mac (Theo, 2026-10-26: « c'est bizarre de rentrer un dossier, il
+   * faudrait plutôt importer un dossier vide »), made from the Mac's own dialog when it doesn't exist yet. Empty: nothing
+   * in it but the Finder's `.DS_Store`, or a bare `.git` just made.
+   */
+  ipcMain.handle('tunnel:pickEmpty', async (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender)
+    const options = { properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[], defaultPath: roots()[0] ?? DEFAULT_ROOT, buttonLabel: 'Choisir' }
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+    if (r.canceled || !r.filePaths[0]) return null
+    const path = r.filePaths[0]
+    let rest: string[] = []
     try {
-      const path = newRepo(roots()[0] ?? DEFAULT_ROOT, name)
-      reposCache = null
-      return { ok: true as const, path }
-    } catch (err) {
-      return { ok: false as const, reason: err instanceof Error ? err.message : String(err) }
+      rest = readdirSync(path).filter((n) => n !== '.DS_Store' && n !== '.git')
+    } catch {
+      rest = ['?']
     }
+    return { path, empty: rest.length === 0 }
   })
-  /** Where « Créer un projet » makes its folder: the first root. */
-  ipcMain.handle('tunnel:root', () => roots()[0] ?? DEFAULT_ROOT)
   /**
    * Whether a repo was already set up for Jarvis (Theo, 2026-10-26: « détecter s'il a déjà été setup, présence du
    * .jarvis »): its `.jarvis/` folder and the pieces in it, by name — the installer offers to add it as it is, to make

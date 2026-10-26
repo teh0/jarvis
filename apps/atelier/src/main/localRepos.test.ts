@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { describe, expect, it } from 'vitest'
-import { localRepos, newRepo, reposIn } from './localRepos'
+import { ensureRepo, localRepos, reposIn } from './localRepos'
 
 const root = mkdtempSync(join(tmpdir(), 'local-repos-'))
 const repo = (rel: string, at: number): string => {
@@ -33,9 +33,11 @@ describe('the repositories on this Mac', () => {
     expect(reposIn(join(root, 'clients/basta'))).toEqual([old])
   })
 
-  it('creates a new project folder, a repo on main with a first commit', () => {
-    const p = newRepo(root, 'nouveau')
+  it('makes an empty folder picked for a new project a repo on main with a first commit', () => {
+    const p = join(root, 'nouveau')
+    mkdirSync(p)
+    ensureRepo(p)
     expect(execFileSync('git', ['-C', p, 'rev-parse', '--abbrev-ref', 'HEAD']).toString().trim()).toBe('main')
-    expect(() => newRepo(root, 'internal')).toThrow()
+    expect(execFileSync('git', ['-C', p, 'rev-list', '--count', 'HEAD']).toString().trim()).toBe('1')
   })
 })

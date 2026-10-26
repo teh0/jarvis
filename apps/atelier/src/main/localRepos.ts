@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { findRepos } from './projects.js'
 
@@ -46,22 +46,6 @@ export function localRepos(roots: string[], skip: string[] = []): LocalRepo[] {
 /** The repos right inside a folder picked by hand that isn't one (`~/Sites/clients/basta/`). */
 export const reposIn = (folder: string): string[] =>
   findRepos(folder, 2).filter((p) => p !== folder || existsSync(join(p, '.git')))
-
-/**
- * A new project's first folder: created, made a repo on `main` with an empty first commit — a
- * worktree needs one to branch from. Refuses a folder that already holds something.
- */
-export function newRepo(parent: string, name: string): string {
-  const clean = name.trim().replace(/[/\\]/g, '-')
-  if (!clean) throw new Error('nom vide')
-  const path = join(parent, clean)
-  if (existsSync(path) && readdirSync(path).length > 0) throw new Error(`${path} existe déjà et n'est pas vide`)
-  mkdirSync(path, { recursive: true })
-  const git = (...args: string[]): void => void execFileSync('git', ['-C', path, ...args], { stdio: 'ignore', timeout: 10_000 })
-  git('init', '-b', 'main')
-  git('commit', '--allow-empty', '-m', 'Départ')
-  return path
-}
 
 /** A folder picked by hand, made a repo if it wasn't, with the first commit a worktree needs. */
 export function ensureRepo(path: string): void {

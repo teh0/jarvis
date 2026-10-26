@@ -1462,7 +1462,7 @@
       "newName": "Nom du dossier",
       "create": "Créer"
     },
-    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "name": "Nom et emplacement" },
+    "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "name": "Emplacement" },
     "type": {
       "title": "Que veux-tu faire ?",
       "lead": "Jarvis peut prendre en main un projet qui existe déjà sur ton Mac, ou en créer un avec toi depuis zéro.",
@@ -1490,10 +1490,11 @@
       "cancel": "Annuler"
     },
     "name": {
-      "title": "Comment s'appelle le projet ?",
-      "lead": "Juste un nom pour son dossier. La stack, le squelette et tout le reste, on les décide ensemble dans l'entretien.",
-      "placeholder": "mon-projet",
-      "where": "Le dossier sera créé ici : {{path}}"
+      "title": "Où créer le projet ?",
+      "lead": "Choisis un dossier vide pour le projet, ou crée-le depuis la fenêtre du Mac avec « Nouveau dossier ». Son nom sera celui du projet. La stack, le squelette et tout le reste, on les décide ensemble dans l'entretien.",
+      "pick": "Choisir un dossier vide…",
+      "other": "Choisir un autre dossier…",
+      "notEmpty": "Ce dossier n'est pas vide. Pour un projet qui existe déjà, reviens en arrière et choisis « Importer un projet »."
     }
   },
   "links": {

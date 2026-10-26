@@ -616,8 +616,10 @@ des dépôts du Mac et « Parcourir… »), **Autres dépôts** (facultatif : un
 puis Jarvis regarde le dossier : **déjà préparé** (`.jarvis/` présent) — une page « Ce projet est déjà préparé pour
 Jarvis » qui liste ce qu'il a trouvé en cases cochées, et trois sorties : « L'ajouter tel quel » (plein, ouvre le
 projet), « Refaire une passe » (au verre, la révision), « Annuler » (retour à la source, un import par erreur) ; sinon
-l'analyse, ce que j'ai compris, l'entretien. **Créer** : **Nom et emplacement** (un champ, le chemin en mono dessous),
-puis l'entretien, qui décide de tout le reste. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
+l'analyse, ce que j'ai compris, l'entretien. **Créer** : **Emplacement** — un dossier vide choisi, ou créé depuis la
+fenêtre du Mac (« Nouveau dossier ») ; son nom devient celui du projet ; un dossier qui n'est pas vide est refusé,
+en rouge, avec le chemin vers « Importer » (« c'est bizarre de rentrer un dossier, plutôt importer un dossier
+vide ») —, puis l'entretien, dont le chapitre « Créer », qui décide de tout le reste. Le titre reste « Ajouter un projet » tant que le type n'est pas choisi.
 
 - **sa tête** — « Nouveau projet » ou « Importer un projet », un seul fait en mono à droite, « étape 3 / 8 » ;
 - **une colonne** de 220 px où chaque étape est un mot numéroté en mono (01 Bienvenue, 02 Le code, 03 Analyse du

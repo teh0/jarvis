@@ -53,6 +53,8 @@ const purposeOf = (name: string): string => (PURPOSE[name] ? t(`assistant.purpos
 
 /** The chapters every setup goes through, before the session says its own. */
 const EVERY = SETUP_CHAPTERS.filter((c) => c.for === 'every').map((c) => c.name)
+/** A new project's chapters: every one, « Créer » (the skeleton) in its place. */
+const NEW = SETUP_CHAPTERS.filter((c) => c.for !== 'import').map((c) => c.name)
 
 type Stage = 'welcome' | 'code' | 'reading' | 'understood' | 'chapters' | 'end'
 const ORDER: Stage[] = ['welcome', 'code', 'reading', 'understood', 'chapters', 'end']
@@ -96,7 +98,7 @@ type Kind = 'import' | 'create'
 function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () => void>>, prepared = false): InstallerStep[] {
   const ids: string[] =
     kind === 'create'
-      ? ['welcome', 'type', 'name', ...EVERY, 'end']
+      ? ['welcome', 'type', 'name', ...NEW, 'end']
       : prepared
         ? ['welcome', 'type', 'source', 'others', 'prepared', 'end']
         : ['welcome', 'type', 'source', 'others', 'reading', 'understood', ...EVERY, 'end']
@@ -123,14 +125,12 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
   const [repos, setRepos] = useState<Repo[] | null>(null)
   const [chosen, setChosen] = useState<Chosen[]>([])
   const [prepared, setPrepared] = useState<string[] | null>(null)
-  const [name, setName] = useState('')
-  const [root, setRoot] = useState('')
+  const [place, setPlace] = useState<{ path: string; empty: boolean } | null>(null)
   const [error, setError] = useState('')
   const [making, setMaking] = useState(false)
 
   const load = (): void => void window.atelier.tunnel.repos().then(setRepos)
   useEffect(load, [])
-  useEffect(() => void window.atelier.tunnel.root().then(setRoot), [])
 
   const choose = (path: string, primary = false): void => {
     if (chosen.some((c) => c.path === path)) return
@@ -165,20 +165,20 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       setPage('prepared')
     } else void make('setup')
   }
-  const createNamed = async (): Promise<void> => {
-    if (!name.trim() || making) return
+  // « Créer un projet »: an empty folder picked (or made) in the Mac's dialog, made a repo, then the project.
+  const pickPlace = async (): Promise<void> => {
+    const f = await window.atelier.tunnel.pickEmpty()
+    if (f) setPlace(f)
+  }
+  const createHere = async (): Promise<void> => {
+    if (!place?.empty || making) return
     setMaking(true)
-    const r = await window.atelier.tunnel.newFolder(name.trim())
-    if (!r.ok) {
-      setMaking(false)
-      return setError(r.reason)
-    }
-    const p = await window.atelier.tunnel.create(r.path, [])
+    await window.atelier.tunnel.makeRepo(place.path)
+    const p = await window.atelier.tunnel.create(place.path, [])
     setMaking(false)
     if (p) onDone(p, 'setup')
     else setError(t('tunnel.failed'))
   }
-
   // Neutral until the kind is chosen; then « Nouveau projet » or « Importer un projet ».
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('bureau.addProject')
   const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
@@ -240,18 +240,31 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     )
   }
 
-  if (page === 'name') {
-    const where = `${home(root)}/${name.trim() || t('tunnel.name.placeholder')}`
+  if (page === 'name')
     return (
-      <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createNamed()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createNamed()} nextDisabled={!name.trim() || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
-        <div className="flex max-w-[52ch] flex-col gap-2">
-          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('tunnel.name.placeholder')} className="h-10 text-reading" />
-          <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('tunnel.name.where', { path: where })}</p>
+      <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
+        <div className="flex max-w-[60ch] flex-col gap-3">
+          {place && (
+            <span className={cn('flex h-11 items-center gap-3 border px-3', place.empty ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--state-danger)]')}>
+              <Folder className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />
+              <span className="shrink-0 text-body font-medium text-[var(--strong-foreground)]">{place.path.split('/').pop()}</span>
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={place.path}>
+                {home(place.path)}
+              </span>
+              {place.empty && <CheckBox state="done" />}
+            </span>
+          )}
+          {place && !place.empty && <p className="text-small text-state-danger-text">{t('tunnel.name.notEmpty')}</p>}
+          <span>
+            <Button variant={place ? 'outline' : 'default'} size="sm" onClick={() => void pickPlace()}>
+              <FolderOpen />
+              {place ? t('tunnel.name.other') : t('tunnel.name.pick')}
+            </Button>
+          </span>
           {error && <p className="text-small text-state-danger-text">{error}</p>}
         </div>
       </InstallerFrame>
     )
-  }
 
   if (page === 'prepared')
     return (
