@@ -112,13 +112,13 @@ fond soit plus clair, même pour la lisibilité des textes »). Des pas régulie
 | Niveau | Jetons | Valeur | Sur le bureau |
 |---|---|---|---|
 | 0 le sol | `--surface-frame`, `--surface-stage`, `--bureau-scene` | `oklch(0.1 0 0)` | le sol du bureau, sous le terrain vivant ; le terminal d'une commande (`--bureau-console`) |
-| 1 le travail | `--surface-work`, `--bureau-fenetre` | `oklch(0.19 0 0)` | une fenêtre : ce qu'on y lit ; la barre du bas ; un menu, un toast, un dialogue |
-| 2 le cadre de la fenêtre | `--bureau-entete` (0,14), `--surface-panel`, `--bureau-panneau` (0,17) | `oklch(0.14 / 0.17 0 0)` | sa barre de titre, sa bande d'en-tête, sa ligne de faits, une barre d'onglets |
-| 3 ce qui se lève | `--surface-raised`, `--bureau-bubble`, `--bureau-liste-choisie` | `oklch(0.235 / 0.245 0 0)` | tes mots dans la conversation, la ligne choisie, l'onglet de la barre devant, ce qui flotte au-dessus d'une fenêtre |
+| 1 le travail | `--surface-work`, `--bureau-fenetre` | `oklch(0.21 0 0)` | une fenêtre : ce qu'on y lit ; la barre du bas ; un menu, un toast, un dialogue |
+| 2 le cadre de la fenêtre | `--bureau-entete` (0,14), `--surface-panel`, `--bureau-panneau` (0,19) | `oklch(0.14 / 0.19 0 0)` | sa barre de titre, la ligne « En direct » et les têtes de ses colonnes (`PaneTitle`), sa bande d'en-tête, sa ligne de faits, une barre d'onglets |
+| 3 ce qui se lève | `--surface-raised`, `--bureau-bubble`, `--bureau-liste-choisie` | `oklch(0.255 / 0.27 0 0)` | tes mots dans la conversation, la ligne choisie, l'onglet de la barre devant, ce qui flotte au-dessus d'une fenêtre |
 
-- **Les creux** (`--bureau-creux`, `oklch(0.16 0 0)`) : un champ, une recherche, une touche (`--bureau-touche`),
-  un bloc de code (`--bureau-bloc`, 0,23 pour se lire) — un cran sous la fenêtre.
-- **Les filets** : 1 px en `--bureau-bord` (`oklch(0.26 0 0)`), choisi pour se voir contre les deux fonds qu'il
+- **Les creux** (`--bureau-creux`, `oklch(0.175 0 0)`) : un champ, une recherche, une touche (`--bureau-touche`),
+  un bloc de code (`--bureau-bloc`, 0,25 pour se lire) — un cran sous la fenêtre.
+- **Les filets** : 1 px en `--bureau-bord` (`oklch(0.28 0 0)`), choisi pour se voir contre les deux fonds qu'il
   sépare ; `--bureau-filet-fort` (0,28) sous des onglets, autour d'une jauge, autour de tes mots ;
   `--bureau-filet-pale` (0,18) pour un filet discret ; `--bureau-filet-focus` (0,4) pour un champ qui a le focus
   — le filet s'éclaircit, aucune couleur (Theo, 2026-10-25 : le contour bleu avait l'air d'un bug).

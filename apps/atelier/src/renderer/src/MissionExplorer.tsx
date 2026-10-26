@@ -312,7 +312,7 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="flex h-10 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-4 text-left text-body transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+    <button type="button" onClick={onToggle} className="flex h-10 w-full shrink-0 items-center gap-2 border-y border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-left text-body transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bureau-entete),white_4%)]">
       <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-muted)] transition-transform duration-120', open && 'rotate-90')} />
       <span className="shrink-0 font-medium text-[var(--bureau-ink-strong)]">{t('mission.live.title')}</span>
       {running.length > 0 ? (

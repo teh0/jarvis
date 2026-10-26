@@ -509,7 +509,7 @@ export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
  */
 export function PaneTitle({ children, count, className }: { children: React.ReactNode; count?: number; className?: string }): React.JSX.Element {
   return (
-    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 px-4 text-body font-medium text-[var(--bureau-ink-strong)]', className)}>
+    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-body font-semibold text-[var(--strong-foreground)]', className)}>
       <span>{children}</span>
       {count !== undefined && <CountCap count={count} zero />}
     </h3>

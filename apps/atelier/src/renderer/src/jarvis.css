@@ -39,13 +39,13 @@
      2026-10-26: « il faudrait que le fond soit plus clair, même pour la lisibilité des textes »), its bars — title,
      tabs, heads — a step darker than the body so they read apart (« on distingue très mal le header ») ── */
   --bureau-scene: oklch(0.1 0 0);
-  --bureau-fenetre: oklch(0.19 0 0);
+  --bureau-fenetre: oklch(0.21 0 0);
   --bureau-cadre: oklch(0.13 0 0);
-  --bureau-panneau: oklch(0.17 0 0);
-  --bureau-panneau-clair: oklch(0.17 0 0);
-  --bureau-bubble: oklch(0.245 0 0);        /* your message: a clear step above the window, never lost in it */
-  --bureau-creux: oklch(0.16 0 0);
-  --bureau-secondaire: oklch(0.235 0 0);
+  --bureau-panneau: oklch(0.19 0 0);
+  --bureau-panneau-clair: oklch(0.19 0 0);
+  --bureau-bubble: oklch(0.27 0 0);        /* your message: a clear step above the window, never lost in it */
+  --bureau-creux: oklch(0.175 0 0);
+  --bureau-secondaire: oklch(0.255 0 0);
   --bureau-primaire: #ececef;
   --bureau-survol: rgb(255 255 255 / 0.04);
   --bureau-highlight: rgb(255 255 255 / 0.06);
@@ -88,11 +88,11 @@
   --bureau-diff-retrait-texte: #ff7b72;
 
   /* ── Rules: 1 px, opaque greys — the rule, the strong one, the one of a field that has the focus ── */
-  --bureau-bord: oklch(0.26 0 0);
+  --bureau-bord: oklch(0.28 0 0);
   --bureau-fenetre-bord: var(--bureau-bord);
   --bureau-filet: var(--bureau-bord);
-  --bureau-filet-pale: oklch(0.22 0 0);
-  --bureau-filet-fort: oklch(0.32 0 0);
+  --bureau-filet-pale: oklch(0.24 0 0);
+  --bureau-filet-fort: oklch(0.34 0 0);
   --bureau-filet-focus: oklch(0.44 0 0);  /* a field that has the focus: the rule brightens, no colour (Theo, 2026-10-25: the blue outline looked like a bug) */
   --bureau-bord-clair: var(--bureau-bord);
   --bureau-bord-survol: oklch(0.4 0 0);
@@ -150,15 +150,15 @@
   --bureau-feu-inactif: rgb(255 255 255 / 0.14);
   --bureau-feu-bord: rgb(0 0 0 / 0.25);
   --bureau-feu-encre: oklch(0.12 0 0 / 0.75);
-  --bureau-case: linear-gradient(oklch(0.16 0 0), oklch(0.16 0 0));
+  --bureau-case: linear-gradient(oklch(0.175 0 0), oklch(0.175 0 0));
   --bureau-case-bord: oklch(0.36 0 0);
   --bureau-point: #4493f8;
 
   /* ── Cards, lists, boards: no rule inside a list, one lifted surface for the chosen row ── */
   --bureau-liste-bord: var(--bureau-bord);
   --bureau-liste-ombre: 0 0 #0000;
-  --bureau-liste-choisie: linear-gradient(oklch(0.235 0 0), oklch(0.235 0 0));
-  --bureau-bloc: oklch(0.23 0 0);
+  --bureau-liste-choisie: linear-gradient(oklch(0.255 0 0), oklch(0.255 0 0));
+  --bureau-bloc: oklch(0.25 0 0);
   --bureau-puce: #63636c;
   --bureau-console: oklch(0.13 0 0);
   --bureau-console-encre: oklch(0.85 0 0);
@@ -194,17 +194,17 @@
   --bureau-pastille: linear-gradient(#e3a008, #e3a008);
   --bureau-pastille-encre: oklch(0.15 0.02 75);
   --bureau-pastille-ombre: 0 0 #0000;
-  --bureau-lettre-projet: linear-gradient(oklch(0.23 0 0), oklch(0.23 0 0));
+  --bureau-lettre-projet: linear-gradient(oklch(0.25 0 0), oklch(0.25 0 0));
   --bureau-lettre-projet-encre: oklch(0.9 0 0);
   --bureau-lettre-projet-ombre: 0 0 0 1px var(--bureau-bord);
 
   /* ── Menus, popups, toasts: plain dark panels, a rule, a shadow since they float ── */
   --bureau-apercu: var(--bureau-fenetre);
-  --bureau-carre-bord: oklch(0.28 0 0);
+  --bureau-carre-bord: oklch(0.3 0 0);
   --bureau-aimant: rgb(68 147 248 / 0.12);
   /* A key cap (`.bureau-touche`): the shortcut at the end of a menu line, the desks' pager — a well a step darker than
      the panel, a 1 px rule, mono grey. */
-  --bureau-touche: oklch(0.16 0 0);
+  --bureau-touche: oklch(0.175 0 0);
   --bureau-touche-bord: var(--bureau-filet);
 
   /* ── The desktop: the floor, near black; on it the living terrain of 2026-10-22 poured into Jarvis's mark (Shade.tsx) ── */
@@ -232,7 +232,7 @@
   --bureau-tache: linear-gradient(transparent, transparent);
   --bureau-tache-bord: transparent;
   --bureau-tache-ombre: 0 0 #0000;
-  --bureau-tache-active: linear-gradient(oklch(0.235 0 0), oklch(0.235 0 0));
+  --bureau-tache-active: linear-gradient(oklch(0.255 0 0), oklch(0.255 0 0));
   --bureau-tache-active-ombre: 0 0 #0000;
   --bureau-tache-active-bord: var(--bureau-bord);
   --bureau-onglet-filet: rgb(255 255 255 / 0.08);
