@@ -197,12 +197,12 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
           <i
             key={x.id}
             className={cn(
-              'block h-1.5 w-2.5 rounded-none transition-colors duration-120',
+              'block size-1.5 transition-colors duration-120', // a cell, as the gauges of 2026-10-22
               x.status === 'shipped' && 'bg-[var(--state-success)]',
               x.status === 'running' && 'bg-[var(--state-active)]',
               x.status === 'waiting' && 'bg-[var(--state-attention)]',
               x.status === 'dropped' && 'bg-[var(--state-neutral)] opacity-50',
-              (x.status === 'upcoming' || !x.status) && 'border border-[var(--state-neutral)]',
+              (x.status === 'upcoming' || !x.status) && 'bg-[var(--bureau-jauge-vide)]',
             )}
           />
         ))}
