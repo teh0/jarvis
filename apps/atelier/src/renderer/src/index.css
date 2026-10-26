@@ -565,8 +565,16 @@
 @keyframes bureau-deplie { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
 .bureau-deplie { display: grid; animation: bureau-deplie 240ms ease-out 120ms both; }
 .bureau-deplie > * { min-height: 0; overflow: hidden; }
+/* A call's detail unfolding in its row (ChatThread `ToolRow`): its height and its light over 200 ms, at once. */
+.bureau-ouvre[data-state='open'] { display: grid; animation: bureau-deplie 200ms ease-out both; }
+.bureau-ouvre > * { min-height: 0; overflow: hidden; }
+/* A call at work: its verb shimmers, a light crossing it from the left every 1.8 s, as one reads « at work » in Codex or
+   Claude; plain grey under reduced motion. */
+@keyframes bureau-luit { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.bureau-luit { background: linear-gradient(90deg, var(--bureau-ink-muted) 35%, var(--strong-foreground) 50%, var(--bureau-ink-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: bureau-luit 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie { animation: none; }
+  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit { animation: none; }
+  .bureau-luit { color: var(--bureau-ink-muted); background: none; }
   .bureau-voix[data-live] rect { opacity: 0.9; }
 }
 

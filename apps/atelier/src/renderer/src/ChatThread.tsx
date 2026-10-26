@@ -718,7 +718,7 @@ function Burst({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
         <Collapsible open={open} onOpenChange={setOpen}>
           <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
             <Dot state="neutral" />
-            <span className="min-w-0 flex-1 truncate">{burstSentence(done)}</span>
+            <span className="min-w-0 flex-1 truncate font-sans text-body text-[var(--bureau-ink-muted)]">{burstSentence(done)}</span>
             <Chevron className="group-data-[state=open]/row:rotate-90" />
           </CollapsibleTrigger>
           <CollapsibleContent className="flex flex-col pl-[18px]">
@@ -776,35 +776,44 @@ function useElapsed(id: string, running: boolean): number {
   return now - (seenRunning.get(id) ?? now)
 }
 
+/** A command's terminal opens by itself only past this: a quick one never flashes open and shut. */
+const LONG_RUN = 3000
+
 /**
- * One call, one line: its dot, its verb and its target, its count when it changed a file, how long it has run while
- * it does, a chevron to its raw detail. A command's terminal stays open while it runs and folds once it's done, unless
- * you opened it.
+ * One call, one line: its dot, its verb in words, its target in mono, its count when it changed a file, how long it
+ * has run while it does, a chevron to its raw detail. While it runs, its verb shimmers and its target is in the strong
+ * ink; done, both go quiet (Theo, 2026-10-26: « améliore le visuel de ces agents qui tournent »). A command's terminal
+ * opens by itself, unfolding, only once it has run three seconds (« s'ouvre quelques ms avant de se réduire, ça
+ * saccade »), and folds once it's done, unless you opened it.
  */
 function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
   const running = call.status === 'running'
   const bash = call.name === 'Bash'
   const [chosen, setChosen] = useState<boolean | null>(null)
-  const open = chosen ?? (bash && running)
   const stat = editStat(call)
   const elapsed = useElapsed(call.id, running)
+  const open = chosen ?? (bash && running && elapsed >= LONG_RUN)
   return (
     <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
         <Dot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
-        <span className="shrink-0 text-[var(--bureau-ink-muted)]">{verbOf(call.name)}</span>
-        <span className="min-w-0 truncate" title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>{shownTarget(call, ctx.cwd)}</span>
+        <span className={cn('shrink-0 font-sans text-body', running ? 'bureau-luit' : 'text-[var(--bureau-ink-muted)]')}>{verbOf(call.name)}</span>
+        <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-[var(--strong-foreground)]' : call.status === 'error' ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-muted)]')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
+          {shownTarget(call, ctx.cwd)}
+        </span>
         {stat && (
           <span className="shrink-0 tabular-nums">
             <span className="text-diff-add-text">+{stat.plus}</span> <span className="text-diff-remove-text">−{stat.minus}</span>
           </span>
         )}
         <span className="flex-1" />
-        {running && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(elapsed)}</span>}
+        {running && elapsed >= 1000 && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="pl-[18px]">
-        <Output call={call} />
+      <CollapsibleContent className="bureau-ouvre pl-[18px]">
+        <div>
+          <Output call={call} />
+        </div>
       </CollapsibleContent>
     </Collapsible>
   )

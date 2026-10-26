@@ -429,12 +429,15 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Un appel d'outil, une ligne** de 28 px, en mono gris `text-small` : un **point de 6 px** (gris fini, bleu en
   cours, rouge en échec, creux à faire, ambre s'il t'attend), le verbe au présent (« Lit », « Lance »,
   « Cherche "worktree" »), la cible en quelques caractères, le `+n −m` d'une modification, un chevron vers le
-  détail brut. Pas d'icône.
+  détail brut. Pas d'icône. Le verbe en mots (Geist), la cible en mono ; pendant l'appel le verbe **luit** (une
+  lumière le traverse en 1,8 s) et la cible prend l'encre forte, puis tous deux repassent en gris ; le temps écoulé
+  n'apparaît qu'après une seconde.
 - **Une rafale** : trois appels de suite ou plus se replient en une phrase — « A lu 4 fichiers, fait 2
   recherches › » — qui s'ouvre sur les lignes ; ce qui a échoué ou tourne encore reste visible dessous.
 - **Le terminal d'une commande**, dans sa ligne : un creux au niveau du sol (`--bureau-console`) au filet de
   1 px, la commande sur sa ligne `$`, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; un rail rouge
-  de 2 px en échec. Ouvert pendant qu'elle tourne, replié une fois finie, sauf si tu l'as ouvert. **Une
+  de 2 px en échec. Il ne s'ouvre seul, en se dépliant (200 ms), qu'après **3 s** de travail — une commande rapide
+  ne clignote jamais ouverte puis fermée —, et se replie une fois finie, sauf si tu l'as ouvert. **Une
   modification** : une ligne mono — le chemin, son `+n −m` aux couleurs du diff —, ses premières lignes colorées
   au clic. **La réflexion** : une ligne grise « A réfléchi 3 s › », jamais ouverte seule.
 - **La ligne vivante**, au-dessus de la zone de saisie : ce que je fais en ce moment, à la première personne
