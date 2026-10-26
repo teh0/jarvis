@@ -207,7 +207,7 @@
   --bureau-touche: oklch(0.175 0 0);
   --bureau-touche-bord: var(--bureau-filet);
 
-  /* ── The desktop: the floor, near black; on it the living terrain of 2026-10-22 poured into Jarvis's mark (Shade.tsx) ── */
+  /* ── The desktop: the floor, near black; at its centre Jarvis's mark in white cells (logoCells.tsx) ── */
   --bureau-grille: rgb(255 255 255 / 0.013);
   --bureau-grille-calque:
     linear-gradient(var(--bureau-scene) 2px, transparent 2px) 0 0 / 8px 8px repeat,
@@ -217,7 +217,7 @@
   --bureau-aurore-b: oklch(0.155 0 0);
   --bureau-aurore-c: oklch(0.145 0 0);
   --bureau-case-lueur: #ffffff;
-  --bureau-fond-ecran: var(--bureau-scene);  /* the cells are the living terrain's (Shade.tsx), not a fixed grid */
+  --bureau-fond-ecran: var(--bureau-scene);  /* the cells are the mark's (logoCells.tsx), not a fixed grid */
   --bureau-icone-selection: rgb(255 255 255 / 0.08);
   --bureau-icone-selection-bord: transparent;
   --bureau-progres: rgb(255 255 255 / 0.1);
@@ -294,3 +294,13 @@
 [data-os='jarvis'] .bureau-jauge { width: 54px; height: 6px; border: 0; background: var(--bureau-jauge-vide); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
 [data-os='jarvis'] .bureau-jauge[data-vide] { background: var(--bureau-jauge-creux); }
 [data-os='jarvis'] .bureau-jauge[data-vide='expire'] { background: color-mix(in oklab, var(--bureau-jauge-expire) 45%, transparent); }
+/* Jarvis's mark on the desktop (components/bureau/logoCells.tsx): white cells at rest, lifted whole by a slow pulse
+   that leaves the centre, then settling; still under reduced motion. */
+@keyframes logo-cell-pulse {
+  0%, 100% { opacity: 0.26; }
+  45% { opacity: 0.26; }
+  60% { opacity: 0.88; }
+  80% { opacity: 0.4; }
+}
+.logo-cell { opacity: 0.26; animation: logo-cell-pulse 4.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .logo-cell { animation: none; opacity: 0.5; } }

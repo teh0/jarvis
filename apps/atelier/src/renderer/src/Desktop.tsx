@@ -11,7 +11,7 @@ import { WindowCard } from '@/components/bureau/windowCard'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
 import { AiGauge } from '@/components/bureau/aiGauge'
-import Shade, { JARVIS_FIGURE } from './Shade'
+import { LogoCells } from '@/components/bureau/logoCells'
 import { WeekWidget } from '@/components/bureau/weekWidget'
 import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
@@ -272,10 +272,8 @@ export default function Desktop({
 
   const waitingIn = (project: string): number => (home?.waiting ?? []).filter((w) => w.project === project).length
   const isWaiting = (m: HomeMission): boolean => (home?.waiting ?? []).some((w) => w.mission === m.id)
-  // What the living terrain says of the desktop: something works, something waits on you; each change a pulse.
+  // Something works: the mark on the floor pulses quicker.
   const liveBusy = (home?.missions ?? []).some((m) => statutOf(m, isWaiting(m)) === 'actif')
-  const liveWaiting = (home?.waiting ?? []).length > 0
-  const livePulse = (home?.missions ?? []).filter((m) => statutOf(m, isWaiting(m)) === 'actif').length + (home?.waiting ?? []).length
 
   // A project's window: one per project, 960 × 640 in the middle of the work area, where it was left afterwards.
   const openProject = (project: string): void => openWindow(projectWindow(project), { x: Math.max(0, area.w / 2 - 480), y: Math.max(0, area.h / 2 - 320), w: Math.min(960, area.w), h: Math.min(640, area.h) })
@@ -497,7 +495,7 @@ export default function Desktop({
   }
 
   // The wallpaper, the desktop's right click under the XP skin alone, remembered; the Jarvis skin is the scene, its
-  // near-black floor (jarvis.css, `--bureau-fond-ecran`) and the living terrain over it (Shade.tsx), nothing to choose.
+  // near-black floor (jarvis.css, `--bureau-fond-ecran`) and Jarvis's mark in cells at its centre (logoCells.tsx), nothing to choose.
   const WALLS = ['colline', 'cases', 'ciel', 'aurore', 'uni'] as const
   const { skin } = useSkin()
   const wallKey = (s: Skin): string => (s === 'jarvis' ? 'jarvis.bureau.wall.jarvis' : 'jarvis.bureau.wall')
@@ -609,12 +607,11 @@ export default function Desktop({
       data-wall={wall === 'scene' || (wall === 'image' && !wallImage) ? undefined : wall}
       style={wall === 'image' && wallImage ? { background: `var(--bureau-fond-uni) url(${wallImage}) center / cover no-repeat` } : undefined}
     >
-      {/* The Jarvis skin's background (Theo, 2026-10-26: « que ça affiche le logo de Jarvis avec les animations de
-          cellules vivantes »): the living terrain of 2026-10-22 in the half-dark, poured into Jarvis's mark in
-          volume; it stirs and pulses while an agent works, warms to amber while something waits on you. */}
+      {/* The Jarvis skin's background (Theo, 2026-10-26: « juste le logo en blanc centré, composé de cellules qui
+          pulsent très légèrement »): the mark in white cells at the centre of the floor, nothing else. */}
       {skin === 'jarvis' && (
-        <div className="pointer-events-none absolute inset-0 z-0">
-          <Shade activity={livePulse} busy={liveBusy} waiting={liveWaiting} figure={JARVIS_FIGURE} depth clearCentre={false} strength={2.2} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-0" style={{ bottom: BAR }}>
+          <LogoCells busy={liveBusy} />
         </div>
       )}
       <input
