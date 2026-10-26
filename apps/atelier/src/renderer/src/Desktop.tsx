@@ -279,6 +279,8 @@ export default function Desktop({
   const [widgetLayer, setWidgetLayer] = useState<HTMLDivElement | null>(null)
   // Something works: the mark on the floor pulses quicker.
   const liveBusy = (home?.missions ?? []).some((m) => statutOf(m, isWaiting(m)) === 'actif')
+  // A maximised window hides the desktop: its living cells stop until it shows again.
+  const covered = wins.some((w) => !w.minimised && w.mode === 'max')
 
   // A project's window: one per project, 960 × 640 in the middle of the work area, where it was left afterwards.
   const openProject = (project: string): void => openWindow(projectWindow(project), { x: Math.max(0, area.w / 2 - 480), y: Math.max(0, area.h / 2 - 320), w: Math.min(960, area.w), h: Math.min(640, area.h) })
@@ -619,8 +621,8 @@ export default function Desktop({
         <div className="pointer-events-none absolute inset-x-0 top-0 z-0" style={{ bottom: BAR }}>
           {/* The living terrain everywhere, as the home page of 2026-10-22 (Shade.tsx, flat, no figure); the white mark
               on its grid at the centre. */}
-          <Shade activity={liveBusy ? 1 : 0} busy={liveBusy} waiting={false} clearCentre={false} />
-          <LogoCells busy={liveBusy} />
+          <Shade activity={liveBusy ? 1 : 0} busy={liveBusy} waiting={false} clearCentre={false} paused={covered} />
+          <LogoCells busy={liveBusy} paused={covered} />
         </div>
       )}
       <input

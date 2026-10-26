@@ -15,7 +15,7 @@ const BETWEEN = 2
  * from the centre across its cells and lifts the mark whole, then lets it settle; quicker while an agent works. Still
  * for whoever turned motion off.
  */
-export function LogoCells({ busy = false }: { busy?: boolean }): React.JSX.Element {
+export function LogoCells({ busy = false, paused = false }: { busy?: boolean; /** hidden under a window: its cells stop */ paused?: boolean }): React.JSX.Element {
   const box = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ w: 0, h: 0 })
   useEffect(() => {
@@ -32,7 +32,7 @@ export function LogoCells({ busy = false }: { busy?: boolean }): React.JSX.Eleme
   const centre = cells / 2
   const period = busy ? 2.6 : 4.8
   return (
-    <div ref={box} aria-hidden className="pointer-events-none absolute inset-0">
+    <div ref={box} aria-hidden data-paused={paused ? '' : undefined} className="logo-cells pointer-events-none absolute inset-0">
       {area.w > 0 &&
         LOGO.flatMap(([r, c]) =>
           Array.from({ length: SIDE * SIDE }, (_, k) => {

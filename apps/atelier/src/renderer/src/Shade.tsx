@@ -80,6 +80,7 @@ export default function Shade({
   aside = 0,
   ripples = [],
   strain = 0,
+  paused = false,
 }: {
   /** grows with each thing Jarvis does: each one a pulse through it */
   activity: number
@@ -107,6 +108,8 @@ export default function Shade({
   ripples?: Ripple[]
   /** how full the session's context is, 0 to 1: past half, the cells warm toward amber */
   strain?: number
+  /** hidden under a window: nothing drawn until it shows again */
+  paused?: boolean
 }): React.JSX.Element {
   // The session's state in the terrain's colour (Theo, 2026-10-20: « la saturation du contexte… que ça
   // reste raisonnable »): nothing up to half the window, then a warming to a little over half amber when
@@ -116,7 +119,7 @@ export default function Shade({
   // couleur des cellules, la même quand la conversation attend »).
   const warm = waiting ? Math.max(full, 70) : full
   const ref = useRef<HTMLCanvasElement>(null)
-  const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside })
+  const live = useRef({ busy, waiting, pulses: [] as number[], keys: [] as number[], figure, since: 0, aside, paused })
   // A key typed in a field of the page: the body glows a little (it listens).
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -133,6 +136,7 @@ export default function Shade({
   live.current.busy = busy
   live.current.waiting = waiting
   live.current.aside = aside
+  live.current.paused = paused
 
   // The ripples: each new one leaves from the figure's place and crosses the terrain (Theo, 2026-10-20:
   // « Jarvis pourrait émettre des ondes en fonction des outils »).
@@ -531,8 +535,17 @@ export default function Shade({
     let pace = 1
     let swell = 0
     let before = performance.now()
+    // Drawn 30 times a second, 10 while Jarvis is in the background, never while hidden (Theo, 2026-10-26: « manque de
+    // fluidité au scroll »): a whole desktop redrawn at each frame took the frame from what scrolls over it.
+    let drawn = 0
     const draw = (now: number): void => {
       const s = live.current
+      const gap = s.paused || document.hidden ? Infinity : document.hasFocus() ? 1000 / 30 : 1000 / 10
+      if (now - drawn < gap) {
+        frame = requestAnimationFrame(draw)
+        return
+      }
+      drawn = now
       const w = canvas.clientWidth
       const h = canvas.clientHeight
       const ratio = window.devicePixelRatio || 1

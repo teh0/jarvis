@@ -305,4 +305,6 @@
   80% { opacity: 0.4; }
 }
 .logo-cell { opacity: 0.26; animation: logo-cell-pulse 4.8s ease-in-out infinite; }
+/* Under a maximised window, nothing to see: its cells stop rather than repaint at each frame. */
+.logo-cells[data-paused] .logo-cell { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .logo-cell { animation: none; opacity: 0.5; } }
