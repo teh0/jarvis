@@ -556,6 +556,10 @@
 .bureau-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
 .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--state-active); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
 @keyframes bureau-clignote { 50% { opacity: 0; } }
+/* A reply as I write it (Theo, 2026-10-26: « une petite anim sympa, léger fade in + translate y »): each paragraph, item
+   or block comes in once, from 6 px below, over 320 ms; the words that follow in it simply land. */
+@keyframes bureau-monte { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: bureau-monte 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 
 /* What arrives in the stream: a fade over 160 ms with a 4 px rise, once, when it appears. A run's divider fades in,
    the files card under it slides open. */
@@ -573,7 +577,7 @@
 @keyframes bureau-luit { from { background-position: 100% 0; } to { background-position: 0% 0; } }
 .bureau-luit { background: linear-gradient(90deg, var(--bureau-ink-muted) 35%, var(--strong-foreground) 50%, var(--bureau-ink-muted) 65%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: bureau-luit 1.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit { animation: none; }
+  .bureau-voix[data-live] rect, .bureau-prose[data-streaming] > :last-child::after, .bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after, .bureau-arrivee, .bureau-fondu, .bureau-deplie, .bureau-ouvre[data-state='open'], .bureau-luit, .bureau-prose[data-streaming] > *, .bureau-prose[data-streaming] > :is(ul, ol) > li { animation: none; }
   .bureau-luit { color: var(--bureau-ink-muted); background: none; }
   .bureau-voix[data-live] rect { opacity: 0.9; }
 }

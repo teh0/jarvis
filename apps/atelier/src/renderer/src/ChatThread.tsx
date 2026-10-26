@@ -56,6 +56,9 @@ export default function ChatThread({
   onShowAgent?: (callId: string) => void
 }): React.JSX.Element {
   const { s, known, loads } = useChat(chatKey, project)
+  // What I last wrote live: once whole, its message takes its place without coming in a second time.
+  const streamed = useRef('')
+  if (s.streaming) streamed.current = s.streaming
   // Its Claude session, for the composer's footer — every chat, not the discussion's alone (Theo, 2026-10-19: « partout
   // où il y en a »). None before the first message: asked again until there is.
   const [session, setSession] = useState('')
@@ -203,7 +206,7 @@ export default function ChatThread({
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
             {s.items.length === 0 && !s.streaming && !ask && <p className="text-small text-[var(--bureau-ink-faint)]">{t('chatView.msnIntro')}</p>}
-            <Stream s={s} known={known} ctx={ctx} />
+            <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} />
             {s.streaming && <Prose text={s.streaming} links={links} refs={refs} streaming />}
             {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
           </div>
@@ -378,14 +381,15 @@ function blocksOf(s: ChatState, cwd: string): Block[] {
  * The blocks in order, 16 px apart inside a turn, 28 px between two turns (your words, then mine). What wasn't there
  * when the conversation opened comes in with a short fade; a run's end fades in and its files slide open.
  */
-function Stream({ s, known, ctx }: { s: ChatState; known: Set<string>; ctx: Ctx }): React.JSX.Element {
+function Stream({ s, known, ctx, streamed = '' }: { s: ChatState; known: Set<string>; ctx: Ctx; /** the text just written live: already in, no fade */ streamed?: string }): React.JSX.Element {
   const blocks = blocksOf(s, ctx.cwd)
   const lastId = s.items.at(-1)?.id ?? ''
   const isYou = (b: Block | undefined): boolean => b?.kind === 'item' && b.item.kind === 'you'
   return (
     <>
       {blocks.map((b, k) => {
-        const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : !known.has(b.id)
+        const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
+        const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : !known.has(b.id) && !live
         const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
         return (
           <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>

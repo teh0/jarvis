@@ -464,7 +464,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **La ligne de faits** sous la barre de titre : 28 px, mono gris — `projet · branche` pour une discussion ; une
   mission les dit dans sa tête. Rien quand il n'y a pas de fait.
 - **L'air** : 16 px entre les blocs d'un tour, 28 px quand la voix change, 40 avant ton message.
-- **Le mouvement dit quelque chose, ou n'est pas** : un bloc qui arrive monte de 4 px en 160 ms, une fois ; un
+- **Le mouvement dit quelque chose, ou n'est pas** : un bloc qui arrive monte de 4 px en 160 ms, une fois ; une réponse que j'écris monte paragraphe par paragraphe (6 px, 320 ms), puis ne rejoue rien une fois entière ; un
   curseur de 2 × 14 px clignote au bout du texte pendant que j'écris ; une ligne d'outil qui tourne compte son
   temps en mono ; le filet du bilan arrive en fondu. Ce qui était déjà là à l'ouverture s'affiche d'un coup.
   Tout cela s'éteint si le Mac demande moins de mouvement.
