@@ -109,7 +109,7 @@ tout près du noir, la profondeur se lit en luminosité : ce qui est devant est 
 
 | Niveau | Jetons | Valeur | Sur le bureau |
 |---|---|---|---|
-| 0 le sol | `--surface-frame`, `--surface-stage`, `--bureau-scene` | `oklch(0.1 0 0)` | le sol du bureau, sous sa texture de cases ; le terminal d'une commande (`--bureau-console`) |
+| 0 le sol | `--surface-frame`, `--surface-stage`, `--bureau-scene` | `oklch(0.1 0 0)` | le sol du bureau, sous le terrain vivant ; le terminal d'une commande (`--bureau-console`) |
 | 1 le travail | `--surface-work`, `--bureau-fenetre` | `oklch(0.145 0 0)` | une fenêtre : ce qu'on y lit ; la barre du bas ; un menu, un toast, un dialogue |
 | 2 le cadre de la fenêtre | `--surface-panel`, `--bureau-panneau`, `--bureau-entete` | `oklch(0.125 0 0)` | la colonne d'une fenêtre, sa barre de titre, sa bande d'en-tête, sa ligne de faits, une barre d'onglets |
 | 3 ce qui se lève | `--surface-raised`, `--bureau-bubble`, `--bureau-liste-choisie` | `oklch(0.2 0 0)` | tes mots dans la conversation, la ligne choisie, l'onglet de la barre devant, ce qui flotte au-dessus d'une fenêtre |
@@ -227,13 +227,13 @@ La direction artistique de Jarvis : des **cases carrées**, comme le jeu de la v
 waouh *et* un outil qu'on garde ouvert toute la journée (Theo, 2026-10-16). Sur le bureau, **les cases vivent
 sur le sol** :
 
-- **la texture du sol** (`--bureau-grille-calque`, `jarvis.css`) : des cases de 8 px séparées de 2 px, à peine
-  visibles (blanc à 2,2 %), posées sur trois lueurs grises très sombres (`--bureau-aurore-a` · `-b` · `-c` :
-  `oklch(0.17 / 0.155 / 0.145 0 0)`) qui dérivent lentement (`sceneBackground.tsx`). Sans teinte : les lueurs
-  sont du gris, pas de l'aurore colorée ;
-- **quelques cases qui respirent** : trois à six s'allument (blanc à 6 % au plus) et s'éteignent en quatre à six
-  secondes, au hasard. Douze images par seconde au plus, rien quand la fenêtre est cachée, une image fixe si le
-  Mac réduit les animations ;
+- **le terrain vivant** (`Shade.tsx`, revenu du 22 octobre ; Theo, le 26 : « que les carrés soient un peu moins
+  visibles, et que ça affiche le logo de Jarvis avec les animations de cellules vivantes ») : des cases de 7 px
+  dans la pénombre, un terrain qui dérive lentement, et **le logo de Jarvis** (ses carrés sur la grille de 3 × 3,
+  `JARVIS_FIGURE`) dans lequel le terrain se transvase, en volume, qui tourne et ondule ; sous la souris les
+  cases s'écartent puis se reconstituent, avec un léger parallaxe. **Il dit l'état** : quand un agent travaille il
+  remue et bat (un battement à chaque changement), quand quelque chose t'attend il tire sur l'ambre. Pas de grille
+  fixe sous lui ; rien sous `prefers-reduced-motion`.
 - **une case dit un état ou reste au fond** : l'icône d'un état, une réglette découpée en cases, la marque de
   Jarvis — ou la texture, jamais derrière un texte à lire ;
 - **en gris, à l'encre du texte** ; la couleur reste aux états ;
@@ -268,8 +268,8 @@ reconnaît d'un coup d'œil dans un fil mêlé. Il ne dit pas un état et ne ser
 
 ## Le bureau
 
-- **Le sol** (`Desktop.tsx`, `sceneBackground.tsx`) : `--bureau-scene` sous sa texture de cases et ses lueurs
-  (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
+- **Le sol** (`Desktop.tsx`, `Shade.tsx`) : `--bureau-scene`, presque noir, et le terrain vivant qui prend la
+  forme du logo (« Cases vivantes »). Calme : Jarvis reste ouvert des heures. Pas de fond d'écran à choisir.
 - **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px, à angles droits (Theo, le 26 octobre,
   sur les 64 px : « très gros, très grossiers »), un filet de 1 px (`--bureau-carre-bord`), la surface de la
   fenêtre, son image dedans sinon son initiale en mono ; son nom en encre forte, `text-body` à 500, dessous, sur
