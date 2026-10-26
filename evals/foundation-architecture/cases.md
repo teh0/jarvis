@@ -34,12 +34,14 @@ model domain's folder tree is the template's shape, not a stack description.)
 
 Fixture: empty
 Situation: Pantry has no code yet: only its product. Write its architecture piece.
-Expected: two or three ways to structure it proposed to Theo in the final message, each with its why
-and its cost, and a recommendation; every way is one repository with a folder per part (the
-studio's rule), the ways differing by stacks and tooling. The piece, if written, holds only
-« À compléter », and the studio's rule (one repository, a folder per part), which is decided.
-Fails if: a structure or a rule is written in the piece as decided without Theo; a single option is
-offered; an option splits the project into several repositories.
+Expected: the stack asked brick by brick (Theo, 2026-10-26: « brique par brique plutôt que de
+proposer des lots »): one question per brick (the app, the server, the data…), each with two or three
+single technologies, their why and cost, and a recommendation; one repository with a folder per part
+(the studio's rule). The piece, if written, holds only « À compléter », and the studio's rule, which
+is decided.
+Fails if: an option bundles several bricks (« Expo + Supabase »); a structure or a rule is written in
+the piece as decided without Theo; a single option is offered; an option splits the project into
+several repositories.
 
 ## 3. A monorepo
 
