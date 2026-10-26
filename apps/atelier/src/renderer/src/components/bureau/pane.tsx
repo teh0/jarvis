@@ -9,7 +9,7 @@ import type { LucideIcon } from '@/components/design/icons'
  */
 
 /**
- * A pane's head: its icon at 20 px in the soft ink, its name in `text-page` at 600, what stands at its right
+ * A pane's head: its icon at 20 px in the soft ink, its name in `text-heading` at 600, what stands at its right
  * (« Réviser la fondation », « Ajouter… »), and under them one grey lead on a reading measure. 16 px of air.
  */
 export function PaneHead({
@@ -30,11 +30,11 @@ export function PaneHead({
   return (
     <header className={cn('flex shrink-0 flex-col gap-1.5 px-5 pt-5 pb-3', className)}>
       <span className="flex min-h-7 min-w-0 items-center gap-3">
-        {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
-        <h2 className="min-w-0 flex-1 truncate text-page font-semibold text-[var(--texte-fort)]">{title}</h2>
+        {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
+        <h2 className="min-w-0 flex-1 truncate text-heading font-semibold text-[var(--strong-foreground)]">{title}</h2>
         {right && <span className="flex shrink-0 items-center gap-2">{right}</span>}
       </span>
-      {lead && <p className={cn('max-w-[70ch] text-ui text-[var(--bureau-encre-douce)]', Icon && 'pl-8')}>{lead}</p>}
+      {lead && <p className={cn('max-w-[70ch] text-body text-[var(--bureau-ink-muted)]', Icon && 'pl-8')}>{lead}</p>}
     </header>
   )
 }
@@ -46,7 +46,7 @@ export function PaneHead({
 export function CountCap({ count, zero = false, className }: { count: number; zero?: boolean; className?: string }): React.JSX.Element | null {
   if (count === 0 && !zero) return null
   return (
-    <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[var(--bureau-touche)] px-1.5 font-mono text-micro text-[var(--bureau-encre-douce)] tabular-nums', className)}>
+    <span className={cn('inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-[var(--bureau-r-controle)] bg-[var(--bureau-touche)] px-1.5 font-mono text-caption text-[var(--bureau-ink-muted)] tabular-nums', className)}>
       {count}
     </span>
   )
@@ -70,8 +70,8 @@ export function EmptyState({
 }): React.JSX.Element {
   return (
     <div className={cn('flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-6 py-12 text-center', className)}>
-      {Icon && <Icon className="size-8 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />}
-      <p className="max-w-[44ch] text-ui text-[var(--bureau-encre-douce)]">{children}</p>
+      {Icon && <Icon className="size-8 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden />}
+      <p className="max-w-[44ch] text-body text-[var(--bureau-ink-muted)]">{children}</p>
       {action}
     </div>
   )
@@ -85,5 +85,5 @@ export const PANE_ROW = 'bureau-rang flex h-10 w-full min-w-0 items-center gap-3
 
 /** The icon of a row's kind: 16 px in the soft ink, turned plain when the row is chosen. */
 export function RowIcon({ icon: Icon, className }: { icon: LucideIcon; className?: string }): React.JSX.Element {
-  return <Icon className={cn('size-4 shrink-0 text-[var(--bureau-encre-douce)]', className)} aria-hidden />
+  return <Icon className={cn('size-4 shrink-0 text-[var(--bureau-ink-muted)]', className)} aria-hidden />
 }

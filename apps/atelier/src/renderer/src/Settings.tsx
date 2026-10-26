@@ -107,7 +107,7 @@ export default function Settings({
   const wide = FULL_WIDTH_SECTIONS.includes(section)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-encre)]">
+    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-ink)]">
       <WindowBand title={t('settings.title')}>
         {/* Which Jarvis runs, and the commit it is built from. */}
         <Facts items={[build && `Jarvis ${build.version}`, build?.commit?.slice(0, 7)]} />
@@ -264,7 +264,7 @@ function AgentChoice({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-[360px] w-72 overflow-y-auto">
-          {models === null && <div className="px-2 py-1.5 text-note text-muted-foreground">{t('settings.agents.loading')}</div>}
+          {models === null && <div className="px-2 py-1.5 text-small text-muted-foreground">{t('settings.agents.loading')}</div>}
           {models?.map((m) => (
             <DropdownMenuItem
               key={m.value}
@@ -272,8 +272,8 @@ function AgentChoice({
               className="flex items-start gap-2"
             >
               <span className="min-w-0 flex-1">
-                <span className="block text-ui">{m.name}</span>
-                <span className="block text-note text-muted-foreground">{m.description}</span>
+                <span className="block text-body">{m.name}</span>
+                <span className="block text-small text-muted-foreground">{m.description}</span>
               </span>
               {m.value === agent.model && <Check className="mt-0.5 size-3.5 shrink-0" />}
             </DropdownMenuItem>
@@ -295,8 +295,8 @@ function SkillMapSection(): React.JSX.Element {
   }, [])
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-[var(--bureau-filet)] px-5 text-page font-semibold text-[var(--texte-fort)]">
-        <Idea className="size-5 text-[var(--bureau-encre-douce)]" aria-hidden />
+      <h2 className="flex h-11 shrink-0 items-center gap-2.5 border-b border-[var(--bureau-filet)] px-5 text-heading font-semibold text-[var(--strong-foreground)]">
+        <Idea className="size-5 text-[var(--bureau-ink-muted)]" aria-hidden />
         {t('settings.skills.mapTitle')}
       </h2>
       {map === undefined ? (
@@ -358,7 +358,7 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
             onChange={(e) => setAdding(e.target.value)}
             placeholder={t('settings.folders.placeholder')}
             aria-label={t('settings.folders.toAdd')}
-            className="h-9 min-w-0 flex-1 font-mono text-note"
+            className="h-9 min-w-0 flex-1 font-mono text-small"
           />
           <Button type="submit" size="sm" disabled={!adding.trim()}>
             <Plus />
@@ -417,7 +417,7 @@ function WorktreesSection(): React.JSX.Element {
             }}
             placeholder="~/.jarvis/worktrees"
             aria-label={t('settings.worktrees.folder')}
-            className="h-9 min-w-0 flex-1 font-mono text-note"
+            className="h-9 min-w-0 flex-1 font-mono text-small"
           />
           <Button type="submit" size="sm" variant="outline" disabled={!dirty}>
             {t('settings.save')}
@@ -492,11 +492,11 @@ function JarvisSection(): React.JSX.Element {
             </span>
           }
         >
-          <span className="px-2 font-mono text-ui text-[var(--bureau-encre-douce)] tabular-nums">{u.current.version}</span>
+          <span className="px-2 font-mono text-body text-[var(--bureau-ink-muted)] tabular-nums">{u.current.version}</span>
         </SettingsRow>
         <SettingsRow
           label={t('settings.jarvis.updates')}
-          description={<span className={cn(u.phase === 'failed' && 'text-etat-danger-texte')}>{status}</span>}
+          description={<span className={cn(u.phase === 'failed' && 'text-state-danger-text')}>{status}</span>}
         >
           {u.phase === 'building' ? (
             <StateIcon state="active" />
@@ -516,7 +516,7 @@ function JarvisSection(): React.JSX.Element {
           )}
         </SettingsRow>
         {(u.phase === 'building' || u.phase === 'failed') && u.log.length > 0 && (
-          <pre className="mx-3 max-h-48 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-3 py-2 font-mono text-note leading-4 text-[var(--bureau-encre-douce)]">
+          <pre className="mx-3 max-h-48 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-3 py-2 font-mono text-small leading-4 text-[var(--bureau-ink-muted)]">
             {u.log.slice(-12).join('\n')}
           </pre>
         )}
@@ -582,13 +582,13 @@ function PhoneSection(): React.JSX.Element {
                   placeholder={t('settings.phone.tokenPlaceholder')}
                   aria-label={t('settings.phone.token')}
                   autoComplete="off"
-                  className="h-9 min-w-0 flex-1 font-mono text-note"
+                  className="h-9 min-w-0 flex-1 font-mono text-small"
                 />
                 <Button type="submit" size="sm" disabled={!token.trim() || busy}>
                   {t('settings.phone.saveToken')}
                 </Button>
               </div>
-              {refusal && <span className="text-note text-etat-danger-texte">{refusal}</span>}
+              {refusal && <span className="text-small text-state-danger-text">{refusal}</span>}
             </form>
           )}
           <SettingsRow label={t('settings.phone.on')} description={t('settings.phone.onHelp')}>
@@ -605,7 +605,7 @@ function PhoneSection(): React.JSX.Element {
           >
             {s.paired && (
               <>
-                <span className="flex items-center gap-1.5 text-ui">
+                <span className="flex items-center gap-1.5 text-body">
                   <StateIcon state={s.error ? 'error' : 'done'} />
                   {t('settings.phone.pairedTo', { group: s.group })}
                 </span>
@@ -617,14 +617,14 @@ function PhoneSection(): React.JSX.Element {
           </SettingsRow>
           {!s.paired && s.hasToken && s.on && s.code && (
             <div className="mt-3 flex items-center gap-3 px-3">
-              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-note tracking-wider" />
+              <Input readOnly value={command} aria-label={t('settings.phone.codeHelp')} onFocus={(e) => e.target.select()} className="h-9 min-w-0 flex-1 font-mono text-small tracking-wider" />
               <Button variant="outline" size="sm" onClick={() => window.atelier.copyToClipboard(command)}>
                 {t('settings.phone.copy')}
               </Button>
             </div>
           )}
           {s.error && (
-            <EmptyRow className="text-etat-danger-texte">
+            <EmptyRow className="text-state-danger-text">
               <span className="flex items-center gap-1.5">
                 <StateIcon state="error" />
                 {t(`settings.phone.error.${s.error}`)}
@@ -637,8 +637,8 @@ function PhoneSection(): React.JSX.Element {
         <RowGroup>
           {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
             <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">
-              <CountCap count={i + 1} className="text-[var(--texte-fort)]" />
-              <span className="text-ui text-[var(--texte-lecture)]">{t(`settings.phone.${k}`)}</span>
+              <CountCap count={i + 1} className="text-[var(--strong-foreground)]" />
+              <span className="text-body text-[var(--reading-foreground)]">{t(`settings.phone.${k}`)}</span>
             </div>
           ))}
         </RowGroup>
@@ -680,7 +680,7 @@ function EditorsSection(): React.JSX.Element {
             }
           >
             {e.id === defaultEditor?.id ? (
-              <span className="flex h-8 items-center gap-1.5 px-2 text-ui text-[var(--bureau-encre-douce)]">
+              <span className="flex h-8 items-center gap-1.5 px-2 text-body text-[var(--bureau-ink-muted)]">
                 <Check className="size-4" aria-hidden />
                 {t('settings.editors.default')}
               </span>

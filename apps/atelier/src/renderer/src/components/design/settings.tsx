@@ -5,7 +5,7 @@ import type { LucideIcon } from '@/components/design/icons'
  * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
  * it needs one, an action at its right (« Ajouter… »); then its rows. No frame, no coloured title, no rule after it:
  * the text makes the hierarchy. With an icon it is the pane's head — the icon at 20 px in the soft ink, the name in
- * `text-page` at 600, the lead in `text-ui` — the same head as a project's tool (pane.tsx `PaneHead`).
+ * `text-heading` at 600, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`).
  */
 export function SettingsSection({
   icon: Icon,
@@ -29,11 +29,11 @@ export function SettingsSection({
     <section className={cn('mb-8 flex flex-col last:mb-0', Icon ? 'gap-4' : 'gap-2', className)}>
       <header className={cn('flex flex-col', Icon ? 'gap-1.5' : 'gap-0.5')}>
         <span className="flex min-h-7 items-center gap-3">
-          {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
-          <h2 className={cn('min-w-0 flex-1 text-[var(--texte-fort)]', Icon ? 'text-page font-semibold' : 'text-ui font-medium')}>{title}</h2>
+          {Icon && <Icon className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
+          <h2 className={cn('min-w-0 flex-1 text-[var(--strong-foreground)]', Icon ? 'text-heading font-semibold' : 'text-body font-medium')}>{title}</h2>
           {action}
         </span>
-        {lead && <p className={cn('max-w-[70ch] text-[var(--bureau-encre-douce)]', Icon ? 'pl-8 text-ui' : 'text-note')}>{lead}</p>}
+        {lead && <p className={cn('max-w-[70ch] text-[var(--bureau-ink-muted)]', Icon ? 'pl-8 text-body' : 'text-small')}>{lead}</p>}
       </header>
       {children}
     </section>
@@ -73,11 +73,11 @@ export function SettingsRow({
 }): React.JSX.Element {
   return (
     <div className={cn('bureau-rang flex items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 py-1.5', description ? 'min-h-11' : 'min-h-10', className)}>
-      {Icon && <Icon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />}
+      {Icon && <Icon className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />}
       {before}
       <div className="min-w-0 flex-1">
-        <div className={cn('truncate', mono ? 'font-mono text-note text-[var(--texte-lecture)]' : 'text-ui font-medium text-[var(--texte-fort)]')}>{label}</div>
-        {description && <div className="truncate text-note text-[var(--bureau-encre-douce)]">{description}</div>}
+        <div className={cn('truncate', mono ? 'font-mono text-small text-[var(--reading-foreground)]' : 'text-body font-medium text-[var(--strong-foreground)]')}>{label}</div>
+        {description && <div className="truncate text-small text-[var(--bureau-ink-muted)]">{description}</div>}
       </div>
       {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
     </div>
@@ -95,7 +95,7 @@ export function EmptyRow({
   className?: string
 }): React.JSX.Element {
   return (
-    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-ui text-[var(--bureau-encre-douce)]', className)}>
+    <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-[var(--bureau-ink-muted)]', className)}>
       <span className="min-w-0 flex-1">{children}</span>
       {action}
     </div>
@@ -127,8 +127,8 @@ export function Segments<T extends string>({
           aria-checked={value === o.id}
           onClick={() => onChoose(o.id)}
           className={cn(
-            'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--bureau-r-entree)-1px)] px-3 text-ui whitespace-nowrap outline-none transition-colors duration-120 focus-visible:bg-[var(--bureau-survol)] [&_svg]:size-3.5',
-            value === o.id ? 'bg-[image:var(--bureau-liste-choisie)] text-[var(--texte-fort)]' : 'text-[var(--bureau-encre-douce)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]',
+            'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--bureau-r-entree)-1px)] px-3 text-body whitespace-nowrap outline-none transition-colors duration-120 focus-visible:bg-[var(--bureau-survol)] [&_svg]:size-3.5',
+            value === o.id ? 'bg-[image:var(--bureau-liste-choisie)] text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-muted)] hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink)]',
           )}
         >
           {o.icon}
@@ -146,7 +146,7 @@ export function Segments<T extends string>({
 export function AccountSquare({ name, className }: { name: string; className?: string }): React.JSX.Element {
   const initial = (name.trim().match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
   return (
-    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)] text-note font-medium text-[var(--texte-fort)]', className)}>
+    <span aria-hidden className={cn('flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)] text-small font-medium text-[var(--strong-foreground)]', className)}>
       {initial}
     </span>
   )

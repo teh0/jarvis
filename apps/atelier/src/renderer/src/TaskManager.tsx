@@ -26,7 +26,7 @@ const AGENT_COLS = 'grid-cols-[120px_minmax(0,1.4fr)_minmax(0,1fr)_64px]'
 
 /** A head row over a list: the columns' names in mono grey. */
 function HeadRow({ cols, children }: { cols: string; children: React.ReactNode }): React.JSX.Element {
-  return <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]', cols)}>{children}</div>
+  return <div className={cn('grid h-8 shrink-0 items-center gap-3 px-5 font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]', cols)}>{children}</div>
 }
 
 /**
@@ -65,7 +65,7 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
   const now = Date.now()
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-ui text-[var(--bureau-encre)]">
+    <div className="flex min-h-0 flex-1 flex-col bg-[var(--bureau-fenetre)] text-body text-[var(--bureau-ink)]">
       <Tabs defaultValue="missions" className="min-h-0 flex-1">
         <TabsList className="px-3">
           <TabsTrigger value="missions">
@@ -91,15 +91,15 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
             <span className="text-right">{t('taskManager.colCost')}</span>
           </HeadRow>
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
-            <div className={cn('grid h-9 shrink-0 items-center gap-3 px-3 text-[var(--bureau-encre-douce)]', MISSION_COLS)}>
+            <div className={cn('grid h-9 shrink-0 items-center gap-3 px-3 text-[var(--bureau-ink-muted)]', MISSION_COLS)}>
               <span>Jarvis</span>
-              <span className="flex items-center gap-2 font-mono text-note">
+              <span className="flex items-center gap-2 font-mono text-small">
                 <Dot state="neutral" />
                 {t('taskManager.system')}
               </span>
-              <span className="text-right font-mono text-note tabular-nums">{size(d?.jarvisBytes ?? 0)}</span>
-              <span className="text-right font-mono text-note">—</span>
-              <span className="text-right font-mono text-note">—</span>
+              <span className="text-right font-mono text-small tabular-nums">{size(d?.jarvisBytes ?? 0)}</span>
+              <span className="text-right font-mono text-small">—</span>
+              <span className="text-right font-mono text-small">—</span>
             </div>
             {sessions.map((s) => {
               const waits = s.state === 'asks'
@@ -114,25 +114,25 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
                   className={cn('bureau-rang grid h-9 w-full shrink-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', MISSION_COLS)}
                 >
                   <span className="min-w-0 truncate">
-                    <span className={cn('font-medium', selected === s.key ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{s.title || t('bureau.discussion')}</span>
-                    <span className="font-mono text-note text-[var(--bureau-encre-pale)]"> · {s.projectName}</span>
+                    <span className={cn('font-medium', selected === s.key ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>{s.title || t('bureau.discussion')}</span>
+                    <span className="font-mono text-small text-[var(--bureau-ink-faint)]"> · {s.projectName}</span>
                   </span>
-                  <span className="flex min-w-0 items-center gap-2 font-mono text-note">
+                  <span className="flex min-w-0 items-center gap-2 font-mono text-small">
                     <Dot state={waits ? 'attention' : works ? 'active' : 'neutral'} />
-                    <span className={cn('truncate', waits ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{waits ? t('taskManager.waits') : works ? t('taskManager.working') : t('taskManager.idle')}</span>
+                    <span className={cn('truncate', waits ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{waits ? t('taskManager.waits') : works ? t('taskManager.working') : t('taskManager.idle')}</span>
                   </span>
-                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums" title={s.bytes ? undefined : t('taskManager.asleepTitle')}>
+                  <span className="text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums" title={s.bytes ? undefined : t('taskManager.asleepTitle')}>
                     {s.bytes ? size(s.bytes) : t('taskManager.asleep')}
                   </span>
-                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(s.tokens)}</span>
-                  <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{dollars(s.cost)}</span>
+                  <span className="text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{formatTokens(s.tokens)}</span>
+                  <span className="text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{dollars(s.cost)}</span>
                 </button>
               )
             })}
             {sessions.length === 0 && <EmptyState icon={Rocket}>{t('taskManager.none')}</EmptyState>}
           </div>
           <div className="flex h-12 shrink-0 items-center justify-end gap-2 border-t border-[var(--bureau-filet)] px-4">
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled={!picked} onClick={() => picked && onOpen(picked.project, picked.session)}>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" disabled={!picked} onClick={() => picked && onOpen(picked.project, picked.session)}>
               <Screen />
               {t('taskManager.switchTo')}
             </Button>
@@ -162,15 +162,15 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2">
             {agents.map((a) => (
               <div key={a.id} className={cn('bureau-rang grid h-9 shrink-0 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', AGENT_COLS)}>
-                <span className="flex min-w-0 items-center gap-2 font-mono text-note">
+                <span className="flex min-w-0 items-center gap-2 font-mono text-small">
                   <Dot state="active" />
                   <span className="truncate">{a.agent || 'agent'}</span>
                 </span>
-                <span className="truncate text-[var(--texte-lecture)]">{a.description}</span>
-                <span className="truncate font-mono text-note text-[var(--bureau-encre-douce)]">
+                <span className="truncate text-[var(--reading-foreground)]">{a.description}</span>
+                <span className="truncate font-mono text-small text-[var(--bureau-ink-muted)]">
                   {a.mission} · {a.project}
                 </span>
-                <span className="text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(a.startedAt)))}</span>
+                <span className="text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(a.startedAt)))}</span>
               </div>
             ))}
             {agents.length === 0 && <EmptyState icon={Bot}>{t('taskManager.noAgent')}</EmptyState>}
@@ -182,7 +182,7 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
             <PaneTitle>{t('taskManager.memoryHistory')}</PaneTitle>
             <div className="px-4">
               <MemoryGraph values={history.current} />
-              <span className="mt-1 block text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{size(d?.totalBytes ?? 0)}</span>
+              <span className="mt-1 block text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{size(d?.totalBytes ?? 0)}</span>
             </div>
           </section>
           <section className="flex flex-col">
@@ -190,21 +190,21 @@ export default function TaskManager({ onOpen }: { onOpen: (project: string, sess
             <div className="flex flex-col gap-2 px-4">
               {plan.map((w) => (
                 <div key={`${w.kind}:${w.label}`} className="grid h-8 grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3">
-                  <span className="truncate text-[var(--texte-lecture)]">{nameOf(w)}</span>
+                  <span className="truncate text-[var(--reading-foreground)]">{nameOf(w)}</span>
                   <span className="bureau-jauge !w-full" data-ton={w.severity === 'critical' ? 'danger' : w.severity === 'warning' ? 'attention' : undefined}>
                     <i style={{ width: `${Math.min(100, w.percent)}%` }} />
                   </span>
-                  <span className="font-mono text-note text-[var(--bureau-encre-douce)] whitespace-nowrap tabular-nums">
+                  <span className="font-mono text-small text-[var(--bureau-ink-muted)] whitespace-nowrap tabular-nums">
                     {w.percent} % · {resetIn(w.resetsAt)}
                   </span>
                 </div>
               ))}
-              {plan.length === 0 && <span className="text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiNone')}</span>}
+              {plan.length === 0 && <span className="text-small text-[var(--bureau-ink-muted)]">{t('bureau.aiNone')}</span>}
             </div>
           </section>
         </TabsContent>
       </Tabs>
-      <div className="flex h-8 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] px-5 font-mono text-note text-[var(--bureau-encre-douce)]">
+      <div className="flex h-8 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] px-5 font-mono text-small text-[var(--bureau-ink-muted)]">
         <span>{t('taskManager.statusMissions', { count: sessions.length })}</span>
         <span>{t('taskManager.statusAgents', { count: agents.length })}</span>
         <span>{t('taskManager.statusMemory', { size: size(d?.totalBytes ?? 0) })}</span>
@@ -229,7 +229,7 @@ function MemoryGraph({ values }: { values: number[] }): React.JSX.Element {
       {Array.from({ length: 4 }, (_, i) => (
         <line key={`h${i}`} x1={0} x2={W} y1={(i + 1) * (H / 5)} y2={(i + 1) * (H / 5)} className="stroke-[var(--bureau-filet-pale)]" strokeWidth={1} vectorEffect="non-scaling-stroke" />
       ))}
-      {values.length > 1 && <polyline points={points} fill="none" className="stroke-[var(--etat-actif)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
+      {values.length > 1 && <polyline points={points} fill="none" className="stroke-[var(--state-active)]" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />}
     </svg>
   )
 }

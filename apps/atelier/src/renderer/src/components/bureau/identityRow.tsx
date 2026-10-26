@@ -32,11 +32,11 @@ export function IdentityRow({
   return (
     <span className={cn('flex h-[22px] min-w-0 items-center gap-2', className)}>
       {square ?? <ProjectSquare project={project} name={name} size={20} />}
-      <span className={cn('shrink-0 truncate text-ui', crumb ? 'text-[var(--bureau-encre-douce)]' : 'font-medium text-[var(--texte-fort)]')}>{name}</span>
+      <span className={cn('shrink-0 truncate text-body', crumb ? 'text-[var(--bureau-ink-muted)]' : 'font-medium text-[var(--strong-foreground)]')}>{name}</span>
       {crumb && (
         <>
-          <span aria-hidden className="shrink-0 text-[var(--bureau-encre-pale)]">›</span>
-          <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)]">{crumb}</span>
+          <span aria-hidden className="shrink-0 text-[var(--bureau-ink-faint)]">›</span>
+          <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)]">{crumb}</span>
         </>
       )}
       {children}

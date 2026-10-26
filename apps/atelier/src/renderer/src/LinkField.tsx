@@ -75,7 +75,7 @@ export default function LinkField({
             onChange={(e) => set(k, { name: e.target.value })}
             placeholder={t('questionDialog.linkName')}
             variant="bare"
-            className={cn(LINE, 'w-[190px] shrink-0', large ? 'text-[16px]' : 'text-ui')}
+            className={cn(LINE, 'w-[190px] shrink-0', large ? 'text-[16px]' : 'text-body')}
           />
           <Input
             value={l.url}
@@ -92,14 +92,14 @@ export default function LinkField({
             }}
             placeholder={placeholder}
             variant="bare"
-            className={cn(LINE, 'h-auto min-w-0 flex-1', large ? 'text-[18px]' : 'text-lecture')}
+            className={cn(LINE, 'h-auto min-w-0 flex-1', large ? 'text-[18px]' : 'text-reading')}
           />
         </div>
       ))}
       <button
         type="button"
         onClick={() => change([...links, { name: '', url: '' }])}
-        className="mt-2 flex items-center gap-1.5 self-start text-ui text-muted-foreground hover:text-foreground"
+        className="mt-2 flex items-center gap-1.5 self-start text-body text-muted-foreground hover:text-foreground"
       >
         <Plus className="size-3.5" />
         {t('questionDialog.addLink')}

@@ -19,7 +19,7 @@ export function TitleBar({ icon, title, children, className, ...props }: { icon?
   return (
     <div className={cn('bureau-titre flex h-8 shrink-0 cursor-default items-center gap-3 pr-1.5 pl-4 select-none', className)} {...props}>
       {icon}
-      <span className="min-w-0 flex-1 truncate text-ui font-medium">{title}</span>
+      <span className="min-w-0 flex-1 truncate text-body font-medium">{title}</span>
       <span className="bureau-feux flex items-center gap-0.5">{children}</span>
     </div>
   )

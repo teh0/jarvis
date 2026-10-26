@@ -64,9 +64,9 @@ export function WindowColumn<T extends string>({
               onClick={() => onEntry(x.id)}
               data-on={entry === x.id ? '' : undefined}
               aria-current={entry === x.id ? 'page' : undefined}
-              className={cn('bureau-rang flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-left text-ui outline-none focus-visible:bg-[var(--bureau-survol)]', entry === x.id ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}
+              className={cn('bureau-rang flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-left text-body outline-none focus-visible:bg-[var(--bureau-survol)]', entry === x.id ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}
             >
-              {x.icon && <x.icon className={cn('size-4 shrink-0', entry === x.id ? 'text-[var(--bureau-encre)]' : 'text-[var(--bureau-encre-douce)]')} aria-hidden />}
+              {x.icon && <x.icon className={cn('size-4 shrink-0', entry === x.id ? 'text-[var(--bureau-ink)]' : 'text-[var(--bureau-ink-muted)]')} aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               {x.count !== undefined && <CountCap count={x.count} />}
             </button>
@@ -87,7 +87,7 @@ export function WindowBand({ icon, title, right, children, className }: { icon?:
     <header className={cn('flex shrink-0 flex-col gap-0.5 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 pt-2 pb-2', className)}>
       <span className="flex min-w-0 items-center gap-2.5">
         {icon}
-        <b className="min-w-0 flex-1 truncate text-ui font-medium text-[var(--texte-fort)]">{title}</b>
+        <b className="min-w-0 flex-1 truncate text-body font-medium text-[var(--strong-foreground)]">{title}</b>
         {right}
       </span>
       {children}

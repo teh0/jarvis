@@ -479,7 +479,7 @@ export default function Desktop({
     return (
       <button
         type="button"
-        className="bureau-tache flex h-[34px] max-w-60 min-w-0 items-center gap-2 px-3 text-ui"
+        className="bureau-tache flex h-[34px] max-w-60 min-w-0 items-center gap-2 px-3 text-body"
         data-on={on ? '' : undefined}
         data-live={live && !waiting ? '' : undefined}
         data-flash={waiting ? '' : undefined}
@@ -561,7 +561,7 @@ export default function Desktop({
               <ContextMenuItem key={m.id} onSelect={() => openMission(p.path, m.session)}>
                 <Dot state={isWaiting(m) ? 'attention' : runs(m) ? 'active' : 'neutral'} className="mx-[5px]" />
                 <span className="min-w-0 flex-1 truncate">{m.title || t('bureau.discussion')}</span>
-                {isWaiting(m) && <span className="ml-auto shrink-0 pl-4 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waits')}</span>}
+                {isWaiting(m) && <span className="ml-auto shrink-0 pl-4 font-mono text-small font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waits')}</span>}
               </ContextMenuItem>
             ))}
             {missions.length > 0 && <ContextMenuSeparator />}
@@ -709,14 +709,14 @@ export default function Desktop({
             onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
           >
             <ProjectSquare project={p.path} name={p.name} count={waitingIn(p.path)} />
-            <span className="max-w-full truncate text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{p.name}</span>
+            <span className="max-w-full truncate text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{p.name}</span>
           </button>
         ))}
-        <button type="button" className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-encre-douce)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
+        <button type="button" className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-ink-muted)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
           <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
             <Plus className="size-5" />
           </span>
-          <span className="max-w-full text-ui font-medium leading-tight">{t('bureau.addProject')}</span>
+          <span className="max-w-full text-body font-medium leading-tight">{t('bureau.addProject')}</span>
         </button>
       </nav>
 
@@ -732,7 +732,7 @@ export default function Desktop({
         title={trash > 0 ? t('bureau.trashFull', { count: trash }) : t('bureau.trashEmpty')}
       >
         <TrashIcon full={trash > 0} />
-        <span className="max-w-full truncate text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{t('trash.name')}</span>
+        <span className="max-w-full truncate text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{t('trash.name')}</span>
       </button>
 
       {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}
@@ -903,12 +903,12 @@ export default function Desktop({
               const here = all.filter((w) => w.desk === n)
               return (
                 <section key={n} className="flex flex-col gap-3">
-                  <h2 className="flex items-center gap-2.5 text-page font-semibold text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
+                  <h2 className="flex items-center gap-2.5 text-heading font-semibold text-[var(--bureau-sur-fond)] [text-shadow:var(--bureau-ombre-texte-fond)]">
                     {t('bureau.deskName', { n })}
-                    {n === desk && <span className="font-mono text-note font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
+                    {n === desk && <span className="font-mono text-small font-normal opacity-80">{t('bureau.deskCurrent')}</span>}
                   </h2>
                   {here.length === 0 ? (
-                    <p className="text-note text-[var(--bureau-sur-fond)]/75">{t('bureau.deskEmpty')}</p>
+                    <p className="text-small text-[var(--bureau-sur-fond)]/75">{t('bureau.deskEmpty')}</p>
                   ) : (
                     <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
                       {here.map((w) =>
@@ -952,7 +952,7 @@ export default function Desktop({
       <footer className="bureau-taches absolute inset-x-0 bottom-0 z-[900] flex items-center gap-2.5 px-2.5" style={{ height: BAR }}>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger asChild>
-            <button type="button" className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-ui font-medium text-[var(--bureau-encre-forte)]">
+            <button type="button" className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-body font-medium text-[var(--bureau-ink-strong)]">
               <TitleMark size={18} />
               Jarvis
             </button>
@@ -969,13 +969,13 @@ export default function Desktop({
                 <ProjectSquare project={p.path} name={p.name} size={20} />
                 <span className="min-w-0 flex-1 truncate">{p.name}</span>
                 {waitingIn(p.path) > 0 && (
-                  <span className="shrink-0 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: waitingIn(p.path) })}</span>
+                  <span className="shrink-0 font-mono text-small font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: waitingIn(p.path) })}</span>
                 )}
                 <button
                   type="button"
                   title={t('bureau.newMissionIn', { name: p.name })}
                   aria-label={t('bureau.newMissionIn', { name: p.name })}
-                  className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-douce)] opacity-0 transition-[opacity,background-color] duration-120 group-focus/projet:opacity-100 group-hover/projet:opacity-100 hover:bg-[var(--bureau-highlight)] hover:text-[var(--bureau-encre-forte)] focus-visible:opacity-100"
+                  className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-muted)] opacity-0 transition-[opacity,background-color] duration-120 group-focus/projet:opacity-100 group-hover/projet:opacity-100 hover:bg-[var(--bureau-highlight)] hover:text-[var(--bureau-ink-strong)] focus-visible:opacity-100"
                   onPointerUp={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation()
@@ -999,7 +999,7 @@ export default function Desktop({
                   <DropdownMenuItem key={m.id} onSelect={() => openMission(m.project, m.session)}>
                     <Dot state={waiting ? 'attention' : runs(m) ? 'active' : 'neutral'} className="mx-[5px]" />
                     <span className="min-w-0 flex-1 truncate">{m.title || t('bureau.discussion')}</span>
-                    <span className={cn('shrink-0 pl-4 font-mono text-note font-normal', waiting ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-encre-pale)]')}>{waiting ? t('bureau.waits') : m.projectName}</span>
+                    <span className={cn('shrink-0 pl-4 font-mono text-small font-normal', waiting ? 'text-[var(--bureau-attention-texte)]' : 'text-[var(--bureau-ink-faint)]')}>{waiting ? t('bureau.waits') : m.projectName}</span>
                   </DropdownMenuItem>
                 ))}
               </>
@@ -1064,7 +1064,7 @@ export default function Desktop({
                     [t('bureau.app.tasks'), '⌘⇧⎋'],
                   ] as const
                 ).map(([label, keys]) => (
-                  <div key={keys} className="flex h-8 items-center gap-4 px-2.5 text-ui whitespace-nowrap text-[var(--bureau-encre)]">
+                  <div key={keys} className="flex h-8 items-center gap-4 px-2.5 text-body whitespace-nowrap text-[var(--bureau-ink)]">
                     <span className="min-w-0 flex-1 truncate">{label}</span>
                     <Shortcut keys={keys} />
                   </div>
@@ -1119,7 +1119,7 @@ export default function Desktop({
                 aria-selected={n === desk}
                 title={t('bureau.deskTitle', { n, count })}
                 onClick={() => goTo(n)}
-                className="bureau-touche relative h-[22px] min-w-[22px] transition-colors duration-120 hover:text-[var(--bureau-encre)]"
+                className="bureau-touche relative h-[22px] min-w-[22px] transition-colors duration-120 hover:text-[var(--bureau-ink)]"
                 data-on={n === desk ? '' : undefined}
               >
                 {n}
@@ -1128,14 +1128,14 @@ export default function Desktop({
             )
           })}
           {desks < MAX_DESKS && (
-            <button type="button" title={t('bureau.addDesk')} aria-label={t('bureau.addDesk')} onClick={addDesk} className="grid size-[22px] place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-pale)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]">
+            <button type="button" title={t('bureau.addDesk')} aria-label={t('bureau.addDesk')} onClick={addDesk} className="grid size-[22px] place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink)]">
               <Plus className="size-3.5" />
             </button>
           )}
         </div>
         {/* What plays, left of the clock. */}
         <TaskbarPlayer />
-        <div className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-note text-[var(--bureau-encre-douce)]">
+        <div className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-small text-[var(--bureau-ink-muted)]">
           <SoundToggle />
           <AiGauge />
           <Clock />
@@ -1153,7 +1153,7 @@ function SoundToggle(): React.JSX.Element {
   return (
     <button
       type="button"
-      className="grid size-7 place-items-center rounded-[var(--bureau-r-controle)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]"
+      className="grid size-7 place-items-center rounded-[var(--bureau-r-controle)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink)]"
       title={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-label={muted ? t('bureau.soundOff') : t('bureau.soundOn')}
       aria-pressed={!muted}
@@ -1175,5 +1175,5 @@ function Clock(): React.JSX.Element {
     const timer = setInterval(() => setNow(new Date()), 20_000)
     return () => clearInterval(timer)
   }, [])
-  return <time className="flex h-7 items-center px-1.5 font-mono text-ui tabular-nums text-[var(--bureau-encre)]">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
+  return <time className="flex h-7 items-center px-1.5 font-mono text-body tabular-nums text-[var(--bureau-ink)]">{now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time>
 }

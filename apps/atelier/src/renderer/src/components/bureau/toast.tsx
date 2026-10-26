@@ -16,12 +16,12 @@ export type ToastTone = 'attention' | 'succes' | 'neutre'
  */
 export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
-    <div className="bureau-tokens light bureau-toast relative w-[360px] font-[family-name:var(--bureau-ui)] text-ui text-[var(--bureau-encre)]" data-ton={tone === 'neutre' ? undefined : tone}>
+    <div className="bureau-tokens light bureau-toast relative w-[360px] font-[family-name:var(--bureau-ui)] text-body text-[var(--bureau-ink)]" data-ton={tone === 'neutre' ? undefined : tone}>
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
         {square ?? <LogoSquare size={28} />}
         <span className="min-w-0">
-          <b className="block truncate text-ui font-medium text-[var(--bureau-encre-forte)]">{title}</b>
-          <span className="line-clamp-2 text-note text-[var(--bureau-encre-douce)]">{line}</span>
+          <b className="block truncate text-body font-medium text-[var(--bureau-ink-strong)]">{title}</b>
+          <span className="line-clamp-2 text-small text-[var(--bureau-ink-muted)]">{line}</span>
         </span>
       </button>
       <span className="bureau-feux absolute top-2 right-2">

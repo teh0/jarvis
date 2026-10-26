@@ -37,18 +37,18 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
     <Dialog open onOpenChange={(open) => !open && answer(null)}>
       <DialogContent bar={t('secretRequest.bar', { project })} className="w-[440px]" bodyClassName="gap-0 p-0">
         <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
-          <DialogTitle className="flex items-center gap-2.5 text-page font-semibold text-[var(--texte-fort)]">
-            <KeyRound className="size-5 shrink-0 text-[var(--bureau-encre-douce)]" aria-hidden />
+          <DialogTitle className="flex items-center gap-2.5 text-heading font-semibold text-[var(--strong-foreground)]">
+            <KeyRound className="size-5 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />
             {t('secretRequest.from', { project })}
           </DialogTitle>
-          <DialogDescription className={r.why ? 'text-ui text-[var(--texte-lecture)]' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
+          <DialogDescription className={r.why ? 'text-body text-[var(--reading-foreground)]' : 'sr-only'}>{r.why || t('secretRequest.never')}</DialogDescription>
           {/* The name as a fact on a 36 px row, the value as a labelled 36 px field. */}
           <div className="flex h-9 items-center gap-3 rounded-[var(--bureau-r-entree)] bg-[var(--bureau-panneau)] px-3">
-            <span className="text-ui text-[var(--bureau-encre-douce)]">{t('secretRequest.name')}</span>
-            <code className="min-w-0 flex-1 truncate font-mono text-ui text-[var(--texte-fort)]">{r.name}</code>
+            <span className="text-body text-[var(--bureau-ink-muted)]">{t('secretRequest.name')}</span>
+            <code className="min-w-0 flex-1 truncate font-mono text-body text-[var(--strong-foreground)]">{r.name}</code>
           </div>
           <label className="flex flex-col gap-1.5">
-            <span className="text-ui font-medium text-[var(--texte-fort)]">{t('secretRequest.value')}</span>
+            <span className="text-body font-medium text-[var(--strong-foreground)]">{t('secretRequest.value')}</span>
             <Input
               id="secret-value"
               autoFocus
@@ -62,8 +62,8 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
           </label>
           {r.inEnv.length > 0 && (
             <div className="flex flex-col gap-2 rounded-[var(--bureau-r-entree)] bg-[var(--bureau-panneau)] px-4 py-3">
-              <span className="font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]">{t('secretRequest.inEnvTitle')}</span>
-              <p className="text-note leading-snug text-[var(--texte-lecture)]">
+              <span className="font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]">{t('secretRequest.inEnvTitle')}</span>
+              <p className="text-small leading-snug text-[var(--reading-foreground)]">
                 {r.inEnv.length === 1 ? t('secretRequest.inEnv', { name: r.name, file: r.inEnv[0] }) : t('secretRequest.inEnvMany', { name: r.name })}
               </p>
               <div className="flex flex-wrap gap-2">
@@ -75,9 +75,9 @@ export default function SecretRequests({ projectName }: { projectName: (path: st
               </div>
             </div>
           )}
-          <p className="text-note leading-snug text-[var(--bureau-encre-douce)]">{t('secretRequest.never')}</p>
+          <p className="text-small leading-snug text-[var(--bureau-ink-muted)]">{t('secretRequest.never')}</p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" onClick={() => answer(null)}>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={() => answer(null)}>
               {t('secretRequest.refuse')}
             </Button>
             <Button size="sm" className="min-w-[96px]" disabled={!value} onClick={() => answer(value)}>

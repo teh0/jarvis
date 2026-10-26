@@ -154,15 +154,15 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
           <LogoSquare size={56} />
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t('assistant.welcome.title')}</h2>
-            <p className="text-ui text-[var(--bureau-encre-douce)]">{t('assistant.welcome.lead')}</p>
+            <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{t('assistant.welcome.title')}</h2>
+            <p className="text-body text-[var(--bureau-ink-muted)]">{t('assistant.welcome.lead')}</p>
           </div>
           {/* The three things I do, an icon each: the folder I read, the questions I ask, the foundation I write. */}
-          <ol className="flex flex-col gap-4 text-ui text-[var(--texte-lecture)]">
+          <ol className="flex flex-col gap-4 text-body text-[var(--reading-foreground)]">
             {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
               <li key={k} className="flex items-start gap-3">
                 <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
-                  <Icon className="size-4 text-[var(--bureau-encre-douce)]" aria-hidden />
+                  <Icon className="size-4 text-[var(--bureau-ink-muted)]" aria-hidden />
                 </span>
                 <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
               </li>
@@ -188,23 +188,23 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <PageTitle>{t('assistant.chosen')}</PageTitle>
           {chosen.map((c, i) => (
             <div key={c.path} className="group/row bureau-rang -mx-2 flex h-8 min-w-0 items-center gap-3 rounded-[var(--bureau-r-controle)] px-2">
-              <span className="shrink-0 text-ui text-[var(--texte-fort)]">{c.name}</span>
-              {i === 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">{t('tunnel.code.primary').toLowerCase()}</span>}
-              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)]">{c.stacks.join(' · ')}</span>}
-              <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]" title={c.path}>
+              <span className="shrink-0 text-body text-[var(--strong-foreground)]">{c.name}</span>
+              {i === 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{t('tunnel.code.primary').toLowerCase()}</span>}
+              {c.stacks.length > 0 && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)]">{c.stacks.join(' · ')}</span>}
+              <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={c.path}>
                 {home(c.path)}
               </span>
               {i > 0 && (
-                <button type="button" className="shrink-0 text-note text-[var(--bureau-encre-douce)] opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-[var(--bureau-encre)]" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
+                <button type="button" className="shrink-0 text-small text-[var(--bureau-ink-muted)] opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-[var(--bureau-ink)]" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                   {t('tunnel.code.makePrimary')}
                 </button>
               )}
-              <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
+              <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
                 <X />
               </Button>
             </div>
           ))}
-          {chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-note text-[var(--bureau-encre-douce)]">{t('tunnel.code.roles')}</p>}
+          {chosen.length > 1 && <p className="mt-1 max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.roles')}</p>}
         </section>
       )}
 
@@ -216,14 +216,14 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('tunnel.code.search')}
-            className="h-7 w-[220px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-note shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
+            className="h-7 w-[220px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
           />
         </span>
         <div className="-mx-2 flex max-h-[240px] flex-col overflow-y-auto" role="listbox">
           {repos === null ? (
-            <span className="px-2 py-2 text-note text-[var(--bureau-encre-douce)]">{t('tunnel.code.looking')}</span>
+            <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.looking')}</span>
           ) : shown.length === 0 ? (
-            <span className="px-2 py-2 text-note text-[var(--bureau-encre-douce)]">{t('tunnel.code.none')}</span>
+            <span className="px-2 py-2 text-small text-[var(--bureau-ink-muted)]">{t('tunnel.code.none')}</span>
           ) : (
             shown.slice(0, 60).map((r) => (
               <button
@@ -236,9 +236,9 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                 title={r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : home(r.path)}
                 className={cn('bureau-rang flex h-7 shrink-0 items-center gap-3 rounded-[var(--bureau-r-controle)] px-2 text-left outline-none focus-visible:bg-[var(--bureau-survol)]', r.inJarvis && 'opacity-50')}
               >
-                <span className="w-[180px] shrink-0 truncate text-ui text-[var(--texte-lecture)]">{r.name}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
-                {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-[var(--bureau-encre-pale)]" />}
+                <span className="w-[180px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{r.name}</span>
+                <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
+                {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-[var(--bureau-ink-faint)]" />}
               </button>
             ))
           )}
@@ -264,7 +264,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                   }
                 }}
                 placeholder={t('tunnel.code.newName')}
-                className="h-6 w-[200px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-note shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
+                className="h-6 w-[200px] border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-small shadow-none focus-visible:border-[var(--bureau-filet-focus)] focus-visible:ring-0"
               />
               <Button variant="outline" size="xs" disabled={!name.trim()} onClick={() => void createFolder()}>
                 {t('tunnel.code.create')}
@@ -277,7 +277,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           )}
         </span>
       </section>
-      {error && <p className="text-note text-etat-danger-texte">{error}</p>}
+      {error && <p className="text-small text-state-danger-text">{error}</p>}
     </InstallerFrame>
   )
 }
@@ -334,7 +334,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     <aside className="flex w-[360px] shrink-0 flex-col border-l border-[var(--bureau-filet)]" aria-label={t('assistant.talk')}>
       <nav className="bureau-onglets-texte flex h-8 shrink-0 items-stretch gap-1 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2" role="tablist">
         {(['conversation', 'changes'] as const).map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="bureau-onglet-texte flex items-center px-2 text-ui">
+          <button key={v} type="button" role="tab" aria-selected={talk === v} onClick={() => setTalk(v)} className="bureau-onglet-texte flex items-center px-2 text-body">
             {v === 'conversation' ? t('assistant.conversation') : t('assistant.changes', { count: changed })}
           </button>
         ))}
@@ -349,7 +349,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
     </aside>
   )
   const left = session && (
-    <button type="button" aria-expanded={talk !== null} onClick={() => setTalk((v) => (v ? null : 'conversation'))} className="shrink-0 text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
+    <button type="button" aria-expanded={talk !== null} onClick={() => setTalk((v) => (v ? null : 'conversation'))} className="shrink-0 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
       {talk ? t('assistant.hideTalk') : t('assistant.talk')}
     </button>
   )
@@ -387,9 +387,9 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
       buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}
     >
       {failure ? (
-        <p className="text-note text-etat-danger-texte">{failure}</p>
+        <p className="text-small text-state-danger-text">{failure}</p>
       ) : (
-        <span className="flex h-8 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]" role="status">
+        <span className="flex h-8 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]" role="status">
           <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
           {t('assistant.starting')}
         </span>
@@ -519,7 +519,7 @@ function Journey({
         }}
         buttons={
           <>
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" onClick={onClose}>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" onClick={onClose}>
               {t('common.close')}
             </Button>
             <Button
@@ -538,12 +538,12 @@ function Journey({
       >
         <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
           {/* The 48 px check on the success ground: the one piece of colour on the page. */}
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--bureau-r-icone)] bg-[var(--etat-succes)]/15" aria-hidden>
-            <Check className="size-6 text-[var(--etat-succes)]" />
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-[var(--bureau-r-icone)] bg-[var(--state-success)]/15" aria-hidden>
+            <Check className="size-6 text-[var(--state-success)]" />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t('assistant.end.title')}</h2>
-            <p className="text-ui text-[var(--bureau-encre-douce)]">{t('setupView.readyTitle', { name: project.name })}</p>
+            <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{t('assistant.end.title')}</h2>
+            <p className="text-body text-[var(--bureau-ink-muted)]">{t('setupView.readyTitle', { name: project.name })}</p>
           </div>
           {chapters.some((c) => c.state === 'done') && (
             <section className="flex flex-col">
@@ -555,7 +555,7 @@ function Journey({
             <section className="flex flex-col">
               <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
               {sketch.todo.map((x) => (
-                <span key={x} className="flex min-h-6 items-center gap-2 text-ui text-[var(--texte-lecture)]">
+                <span key={x} className="flex min-h-6 items-center gap-2 text-body text-[var(--reading-foreground)]">
                   <Dot state="todo" />
                   <Inline text={x} />
                 </span>
@@ -608,8 +608,8 @@ function Journey({
         {(sketch.product.name || product) && (
           <section className="flex max-w-[70ch] flex-col gap-1">
             <PageTitle>{t('assistant.understood.product')}</PageTitle>
-            <span className="text-ui font-medium text-[var(--texte-fort)]">{sketch.product.name || project.name}</span>
-            {product && <Prose text={product} className="text-ui text-[var(--bureau-encre-douce)]" />}
+            <span className="text-body font-medium text-[var(--strong-foreground)]">{sketch.product.name || project.name}</span>
+            {product && <Prose text={product} className="text-body text-[var(--bureau-ink-muted)]" />}
           </section>
         )}
         {sketch.parts.length > 0 && (
@@ -617,18 +617,18 @@ function Journey({
             <PageTitle count={sketch.parts.length}>{t('assistant.understood.parts')}</PageTitle>
             {sketch.parts.map((p) => (
               <span key={p.name} className="flex h-7 min-w-0 items-center gap-3">
-                <span className="w-[160px] shrink-0 truncate text-ui text-[var(--texte-lecture)]">{p.name}</span>
-                <span className="min-w-0 flex-1 truncate text-note text-[var(--bureau-encre-douce)]">{p.role}</span>
-                <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
+                <span className="w-[160px] shrink-0 truncate text-body text-[var(--reading-foreground)]">{p.name}</span>
+                <span className="min-w-0 flex-1 truncate text-small text-[var(--bureau-ink-muted)]">{p.role}</span>
+                <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{p.decided ? p.stacks.join(' · ') : t('assistant.understood.toDecide')}</span>
               </span>
             ))}
           </section>
         )}
         <section className="flex flex-col">
           <PageTitle count={readBoxes.length}>{t('assistant.understood.read')}</PageTitle>
-          {readBoxes.length === 0 ? <span className="text-note text-[var(--bureau-encre-pale)]">{t('assistant.understood.nothingRead')}</span> : readBoxes.map((b) => <Point key={`${b.chapter}:${b.label}`} b={b} />)}
+          {readBoxes.length === 0 ? <span className="text-small text-[var(--bureau-ink-faint)]">{t('assistant.understood.nothingRead')}</span> : readBoxes.map((b) => <Point key={`${b.chapter}:${b.label}`} b={b} />)}
         </section>
-        <p className="max-w-[64ch] text-note text-[var(--bureau-encre-douce)]">
+        <p className="max-w-[64ch] text-small text-[var(--bureau-ink-muted)]">
           {unknown.length > 0 && `${t('assistant.understood.asks', { count: unknown.length })} `}
           {t('assistant.understood.wrong')}
         </p>
@@ -657,8 +657,8 @@ function Journey({
         {look !== null ? (
           <section className="flex flex-col gap-2">
             <PageTitle>{t('assistant.sentKicker')}</PageTitle>
-            {asked.length === 0 ? <span className="text-note text-[var(--bureau-encre-pale)]">{t('assistant.noAnswer')}</span> : asked.map((item) => <AnsweredQuestion key={item.id} item={item} />)}
-            <p className="text-note text-[var(--bureau-encre-douce)]">{t('assistant.sentHow')}</p>
+            {asked.length === 0 ? <span className="text-small text-[var(--bureau-ink-faint)]">{t('assistant.noAnswer')}</span> : asked.map((item) => <AnsweredQuestion key={item.id} item={item} />)}
+            <p className="text-small text-[var(--bureau-ink-muted)]">{t('assistant.sentHow')}</p>
           </section>
         ) : ask ? (
           <>
@@ -677,7 +677,7 @@ function Journey({
               variant="bare"
               rows={1}
               placeholder={t('assistant.own')}
-              className="min-h-7 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 py-1 text-ui focus-visible:border-[var(--bureau-filet-focus)]"
+              className="min-h-7 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-2.5 py-1 text-body focus-visible:border-[var(--bureau-filet-focus)]"
               onKeyDown={(e) => {
                 const text = (e.target as HTMLTextAreaElement).value.trim()
                 if (e.key !== 'Enter' || e.shiftKey || !text) return
@@ -702,8 +702,8 @@ function Journey({
               {file && (
                 <div className="flex h-[300px] min-w-0 flex-1 flex-col overflow-hidden rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)]">
                   <div className="flex h-7 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-2">
-                    <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]">{file}</span>
-                    <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
+                    <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{file}</span>
+                    <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" onClick={() => setFile(null)} aria-label={t('common.close')}>
                       <X />
                     </Button>
                   </div>
@@ -715,7 +715,7 @@ function Journey({
         ) : (
           // Between two questions: Jarvis writes the chapter's piece; its last words, its live line, its log.
           <section className="flex flex-col gap-2">
-            {!working && first && <Prose text={first} className="text-ui text-[var(--texte-lecture)]" />}
+            {!working && first && <Prose text={first} className="text-body text-[var(--reading-foreground)]" />}
             {live}
           </section>
         )}
@@ -728,16 +728,16 @@ function Journey({
 function Point({ b, current = false }: { b: SketchBox; current?: boolean }): React.JSX.Element {
   const known = b.state === 'read' || b.state === 'answered'
   return (
-    <span className="flex min-h-7 min-w-0 items-center gap-2 text-ui" data-current={current ? '' : undefined}>
-      {known ? <Check className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden /> : <Dot state={current ? 'attention' : 'todo'} className="mx-[3px]" />}
-      <span className={cn('shrink-0', current ? 'text-[var(--texte-fort)]' : known ? 'text-[var(--texte-lecture)]' : 'text-[var(--bureau-encre-douce)]')}>{b.label}</span>
+    <span className="flex min-h-7 min-w-0 items-center gap-2 text-body" data-current={current ? '' : undefined}>
+      {known ? <Check className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden /> : <Dot state={current ? 'attention' : 'todo'} className="mx-[3px]" />}
+      <span className={cn('shrink-0', current ? 'text-[var(--strong-foreground)]' : known ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-muted)]')}>{b.label}</span>
       {known && b.value && (
-        <span className="min-w-0 flex-1 truncate text-note text-[var(--bureau-encre-douce)]" title={readable(b.value)}>
+        <span className="min-w-0 flex-1 truncate text-small text-[var(--bureau-ink-muted)]" title={readable(b.value)}>
           <Inline text={readable(b.value)} />
         </span>
       )}
-      {known && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">{b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}</span>}
-      {b.state === 'todo' && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">{t('setupView.phase.todo')}</span>}
+      {known && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{b.state === 'read' ? (b.from ? t('setupView.phase.read', { from: b.from }) : t('setupView.phase.readCode')) : t('setupView.phase.answered')}</span>}
+      {b.state === 'todo' && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">{t('setupView.phase.todo')}</span>}
     </span>
   )
 }
@@ -745,7 +745,7 @@ function Point({ b, current = false }: { b: SketchBox; current?: boolean }): Rea
 function Stopped({ onResume }: { onResume: () => void }): React.JSX.Element {
   return (
     <span className="flex min-h-8 items-center gap-3">
-      <span className="text-note text-[var(--bureau-encre-douce)]">{t('setupView.stopped')}</span>
+      <span className="text-small text-[var(--bureau-ink-muted)]">{t('setupView.stopped')}</span>
       <Button variant="outline" size="xs" onClick={onResume}>
         {t('setupView.resume')}
       </Button>
@@ -757,9 +757,9 @@ function Stopped({ onResume }: { onResume: () => void }): React.JSX.Element {
 function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApply>; changed: number; applied: string | null }): React.JSX.Element {
   if (applied !== null && changed === 0)
     return (
-      <p className="flex items-center gap-3 text-ui">
-        <Check className="size-3.5 shrink-0 text-[var(--etat-succes)]" aria-hidden />
-        <span className="min-w-0 flex-1 text-[var(--texte-lecture)]">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
+      <p className="flex items-center gap-3 text-body">
+        <Check className="size-3.5 shrink-0 text-[var(--state-success)]" aria-hidden />
+        <span className="min-w-0 flex-1 text-[var(--reading-foreground)]">{applied ? t('setupView.applied') : t('setupView.appliedLocal')}</span>
         {applied && (
           <Button variant="outline" size="xs" onClick={() => window.open(applied, '_blank')}>
             {t('setupView.openPr')}
@@ -768,21 +768,21 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
       </p>
     )
   return (
-    <section className="flex flex-col gap-2 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3 text-ui">
+    <section className="flex flex-col gap-2 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3 text-body">
       <PageTitle>{t('assistant.applyTitle')}</PageTitle>
       {a.step === 'confirm' && a.preview && !a.preview.remote && a.owners.length > 0 ? (
         <>
-          <span className="text-[var(--texte-lecture)]">{t('setupView.publishTitle')}</span>
+          <span className="text-[var(--reading-foreground)]">{t('setupView.publishTitle')}</span>
           <RadioGroup value={a.owner} onValueChange={a.setOwner} className="flex flex-wrap items-center gap-3">
-            <span className="text-note text-[var(--bureau-encre-douce)]">{t('setupView.publishOwner')}</span>
+            <span className="text-small text-[var(--bureau-ink-muted)]">{t('setupView.publishOwner')}</span>
             {a.owners.map((o) => (
               <label key={o} className="flex items-center gap-1.5">
                 <RadioGroupItem value={o} />
-                <span className="font-mono text-note">{o}</span>
+                <span className="font-mono text-small">{o}</span>
               </label>
             ))}
           </RadioGroup>
-          <span className="font-mono text-note text-[var(--bureau-encre-douce)]">
+          <span className="font-mono text-small text-[var(--bureau-ink-muted)]">
             github.com/{a.owner}/{a.name}
           </span>
           <RadioGroup value={a.visibility} onValueChange={(v) => a.setVisibility(v as 'private' | 'public')} className="flex flex-wrap items-center gap-3">
@@ -803,9 +803,9 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         </>
       ) : a.step === 'confirm' && a.preview ? (
         <>
-          <span className="text-[var(--texte-lecture)]">{a.preview.dirty ? t('setupView.applyDirty') : t('setupView.applyConfirm', { count: a.preview.commits, folders: a.preview.folders.join(', '), base: a.preview.base })}</span>
+          <span className="text-[var(--reading-foreground)]">{a.preview.dirty ? t('setupView.applyDirty') : t('setupView.applyConfirm', { count: a.preview.commits, folders: a.preview.folders.join(', '), base: a.preview.base })}</span>
           <span className="flex justify-end gap-2">
-            <Button variant="ghost" size="xs" className="text-[var(--bureau-encre-douce)]" onClick={() => a.setStep('idle')}>
+            <Button variant="ghost" size="xs" className="text-[var(--bureau-ink-muted)]" onClick={() => a.setStep('idle')}>
               {t('common.cancel')}
             </Button>
             {!a.preview.dirty && (
@@ -817,11 +817,11 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
         </>
       ) : (
         <>
-          <span className={cn('text-[var(--texte-lecture)]', a.failure && 'text-etat-danger-texte')}>
+          <span className={cn('text-[var(--reading-foreground)]', a.failure && 'text-state-danger-text')}>
             {a.step === 'applying' ? (a.preview && !a.preview.remote ? t('setupView.publishing') : t('setupView.applying')) : a.failure || t('setupView.changedCount', { count: changed })}
           </span>
           {a.step === 'applying' ? (
-            <span className="flex h-6 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]" role="status">
+            <span className="flex h-6 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]" role="status">
               <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
               {t('assistant.applying')}
             </span>

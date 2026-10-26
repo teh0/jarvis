@@ -123,16 +123,16 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
   const Row = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
     <div className={cn('flex items-center gap-3 px-4', sub ? 'h-6' : 'h-7')} title={`${name} · ${formatTokens(tokens)} · ${share(tokens)}`}>
-      <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-note text-[var(--bureau-encre-douce)]' : 'text-ui text-[var(--texte-lecture)]')}>{name}</span>
+      <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-small text-[var(--bureau-ink-muted)]' : 'text-body text-[var(--reading-foreground)]')}>{name}</span>
       <span className={cn('min-w-0 flex-1 overflow-hidden rounded-[var(--bureau-r-item)] bg-[var(--bureau-creux)]', sub ? 'h-1' : 'h-1.5')} aria-hidden>
-        <i className={cn('block h-full rounded-[var(--bureau-r-item)] bg-[var(--etat-actif)]', sub && 'opacity-60')} style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
+        <i className={cn('block h-full rounded-[var(--bureau-r-item)] bg-[var(--state-active)]', sub && 'opacity-60')} style={{ width: `${Math.min(100, (100 * tokens) / total)}%` }} />
       </span>
-      <span className="w-12 shrink-0 text-right font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{formatTokens(tokens)}</span>
-      <span className="w-9 shrink-0 text-right font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{share(tokens)}</span>
+      <span className="w-12 shrink-0 text-right font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{formatTokens(tokens)}</span>
+      <span className="w-9 shrink-0 text-right font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{share(tokens)}</span>
     </div>
   )
   return (
-    <div className="flex flex-col py-2 text-[var(--bureau-encre)]">
+    <div className="flex flex-col py-2 text-[var(--bureau-ink)]">
       <PaneTitle>{t('sessionUsage.breakdown')}</PaneTitle>
       <Row name={t('sessionUsage.conversation')} tokens={main} />
       {rows.map(([role, r]) => (
@@ -146,11 +146,11 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
         </div>
       ))}
       <div className="mx-4 mt-2 flex flex-col gap-0.5 border-t border-[var(--bureau-filet)] pt-2.5">
-        <div className="flex items-center gap-2 text-ui font-medium text-[var(--texte-fort)]">
+        <div className="flex items-center gap-2 text-body font-medium text-[var(--strong-foreground)]">
           <span className="flex-1">{t('sessionUsage.total')}</span>
-          <span className="font-mono text-note tabular-nums">{formatTokens(usage.total)}</span>
+          <span className="font-mono text-small tabular-nums">{formatTokens(usage.total)}</span>
         </div>
-        <span className="text-note text-[var(--bureau-encre-douce)]">
+        <span className="text-small text-[var(--bureau-ink-muted)]">
           {t('sessionUsage.cacheAside', { cache: formatTokens(usage.main.cacheRead + usage.subagents.cacheRead) })}
         </span>
       </div>

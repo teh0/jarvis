@@ -20,7 +20,7 @@ function Command({
     <CommandPrimitive
       data-slot="command"
       className={cn(
-        "flex h-full w-full flex-col overflow-hidden bg-[var(--bureau-fenetre)] text-[var(--bureau-encre)]",
+        "flex h-full w-full flex-col overflow-hidden bg-[var(--bureau-fenetre)] text-[var(--bureau-ink)]",
         className
       )}
       {...props}
@@ -68,11 +68,11 @@ function CommandInput({
       data-slot="command-input-wrapper"
       className="flex h-11 items-center gap-3 border-b border-[var(--bureau-filet)] px-4"
     >
-      <SearchIcon className="size-4 shrink-0 text-[var(--bureau-encre-douce)]" />
+      <SearchIcon className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" />
       <CommandPrimitive.Input
         data-slot="command-input"
         className={cn(
-          "flex h-11 w-full bg-transparent text-lecture text-[var(--bureau-encre-forte)] outline-hidden placeholder:text-[var(--bureau-encre-pale)] disabled:cursor-not-allowed disabled:opacity-50",
+          "flex h-11 w-full bg-transparent text-reading text-[var(--bureau-ink-strong)] outline-hidden placeholder:text-[var(--bureau-ink-faint)] disabled:cursor-not-allowed disabled:opacity-50",
           className
         )}
         {...props}
@@ -103,7 +103,7 @@ function CommandEmpty({
   return (
     <CommandPrimitive.Empty
       data-slot="command-empty"
-      className="py-8 text-center text-ui text-[var(--bureau-encre-douce)]"
+      className="py-8 text-center text-body text-[var(--bureau-ink-muted)]"
       {...props}
     />
   )
@@ -118,7 +118,7 @@ function CommandGroup({
       data-slot="command-group"
       className={cn(
         // The group's heading as a menu's label (menu.tsx, MENU_LABEL), written out: Tailwind only sees literal classes.
-        "overflow-hidden text-[var(--bureau-encre)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-[var(--bureau-encre-pale)]",
+        "overflow-hidden text-[var(--bureau-ink)] [&_[cmdk-group-heading]]:flex [&_[cmdk-group-heading]]:h-7 [&_[cmdk-group-heading]]:items-end [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-caption [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:tracking-[0.08em] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:text-[var(--bureau-ink-faint)]",
         className
       )}
       {...props}
@@ -148,7 +148,7 @@ function CommandItem({
       data-slot="command-item"
       className={cn(
         MENU_ROW,
-        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[image:var(--bureau-liste-choisie)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-encre)]",
+        "data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-[image:var(--bureau-liste-choisie)] data-[selected=true]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]",
         className
       )}
       {...props}
@@ -164,7 +164,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto pl-4 font-mono text-note text-[var(--bureau-encre-pale)]",
+        "ml-auto pl-4 font-mono text-small text-[var(--bureau-ink-faint)]",
         className
       )}
       {...props}

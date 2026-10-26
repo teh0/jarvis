@@ -40,7 +40,7 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
   return (
     <HoverCard openDelay={300} closeDelay={80}>
       <HoverCardTrigger asChild>
-        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-[var(--bureau-r-controle)] px-1.5 font-mono text-note whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-encre)]', ink)} aria-label={t('bureau.aiTitle')}>
+        <span className={cn('flex h-7 shrink-0 cursor-default items-center gap-2 rounded-[var(--bureau-r-controle)] px-1.5 font-mono text-small whitespace-nowrap tabular-nums transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--bureau-ink)]', ink)} aria-label={t('bureau.aiTitle')}>
           <span className="bureau-jauge" data-ton={tone} data-vide={left === null ? (expired ? 'expire' : '') : undefined} aria-hidden>
             <i style={{ width: `${left ?? 0}%` }} />
           </span>
@@ -48,9 +48,9 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
         </span>
       </HoverCardTrigger>
       <HoverCardContent side="top" align="end" sideOffset={8} className="w-80 p-0">
-        <div className="border-b border-[var(--bureau-bord)] px-4 py-3 text-ui font-medium text-[var(--bureau-encre-forte)]">
+        <div className="border-b border-[var(--bureau-bord)] px-4 py-3 text-body font-medium text-[var(--bureau-ink-strong)]">
           {t('bureau.aiTitle')}
-          {reading && <span className="font-normal text-[var(--bureau-encre-douce)]"> · {planFact(reading, true)}</span>}
+          {reading && <span className="font-normal text-[var(--bureau-ink-muted)]"> · {planFact(reading, true)}</span>}
         </div>
         {expired ? (
           <Expired reading={reading} />
@@ -61,21 +61,21 @@ export function AiGaugeView({ plan, reading = null }: { plan: PlanWindow[] | nul
               const t2 = 100 - used < 5 ? 'danger' : 100 - used < 20 ? 'attention' : 'ok'
               return (
                 <div key={`${w.kind}:${w.label}`} className="grid gap-1">
-                  <span className="flex items-baseline gap-2 text-ui">
+                  <span className="flex items-baseline gap-2 text-body">
                     <b className="font-medium">{nameOf(w)}</b>
-                    <span className="ml-auto font-mono text-note tabular-nums text-[var(--bureau-encre-douce)]">{t('footer.used', { percent: w.percent })}</span>
+                    <span className="ml-auto font-mono text-small tabular-nums text-[var(--bureau-ink-muted)]">{t('footer.used', { percent: w.percent })}</span>
                   </span>
                   <span className="bureau-jauge block !w-full" data-ton={t2} aria-hidden>
                     <i style={{ width: `${100 - used}%` }} />
                   </span>
-                  {w.resetsAt && <span className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
+                  {w.resetsAt && <span className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('bureau.aiReset', { reset: resetIn(w.resetsAt) })}</span>}
                 </div>
               )
             })}
-            {reading?.reason === 'error' && <p className="text-note text-[var(--bureau-encre-douce)]">{t('bureau.aiStale', { error: reading.error })}</p>}
+            {reading?.reason === 'error' && <p className="text-small text-[var(--bureau-ink-muted)]">{t('bureau.aiStale', { error: reading.error })}</p>}
           </div>
         ) : (
-          <p className="px-4 py-3 text-ui text-[var(--bureau-encre-douce)]">{reading?.reason === 'error' ? t('bureau.aiStale', { error: reading.error }) : t('bureau.aiNone')}</p>
+          <p className="px-4 py-3 text-body text-[var(--bureau-ink-muted)]">{reading?.reason === 'error' ? t('bureau.aiStale', { error: reading.error }) : t('bureau.aiNone')}</p>
         )}
       </HoverCardContent>
     </HoverCard>
@@ -94,17 +94,17 @@ function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
   }
   return (
     <div className="grid gap-2.5 p-4">
-      <p className="text-ui text-[var(--bureau-encre-douce)]">
+      <p className="text-body text-[var(--bureau-ink-muted)]">
         {reading.expiredAt ? t('bureau.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('bureau.aiExpiredNoDate', { account })}
       </p>
       <button
         type="button"
         onClick={copy}
         title={t('bureau.aiCopy')}
-        className="flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-2 text-left font-mono text-note text-[var(--bureau-encre)] transition-colors duration-120 hover:border-[var(--bureau-filet-fort)]"
+        className="flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-2 text-left font-mono text-small text-[var(--bureau-ink)] transition-colors duration-120 hover:border-[var(--bureau-filet-fort)]"
       >
         <span className="min-w-0 flex-1 truncate select-text">{command}</span>
-        <span className="shrink-0 text-[var(--bureau-encre-pale)]">{copied ? t('bureau.aiCopied') : t('bureau.aiCopy')}</span>
+        <span className="shrink-0 text-[var(--bureau-ink-faint)]">{copied ? t('bureau.aiCopied') : t('bureau.aiCopy')}</span>
       </button>
     </div>
   )

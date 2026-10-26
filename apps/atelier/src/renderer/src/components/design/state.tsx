@@ -43,11 +43,11 @@ export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape 
 }
 
 const TEXT_TONE: Record<Tone, string> = {
-  neutral: 'text-etat-neutre-texte',
-  active: 'text-etat-actif-texte',
-  attention: 'text-etat-attention-texte',
-  success: 'text-etat-succes-texte',
-  danger: 'text-etat-danger-texte',
+  neutral: 'text-state-neutral-text',
+  active: 'text-state-active-text',
+  attention: 'text-state-attention-text',
+  success: 'text-state-success-text',
+  danger: 'text-state-danger-text',
 }
 
 /**
@@ -157,11 +157,11 @@ export function StateLabel({
 }): React.JSX.Element {
   const e = STATES[state]
   const text = label ?? e.word
-  // No class merging here: "text-ui" and "text-etat-…" look alike enough for a
+  // No class merging here: "text-body" and "text-etat-…" look alike enough for a
   // merge tool to drop one in favor of the other.
   const classes = [
     'inline-flex shrink-0 items-center gap-1.5 font-medium',
-    large ? 'text-ui' : 'text-note',
+    large ? 'text-body' : 'text-small',
     ink ? 'text-foreground' : TEXT_TONE[muted ? 'neutral' : e.tone],
     className ?? '',
   ].join(' ')

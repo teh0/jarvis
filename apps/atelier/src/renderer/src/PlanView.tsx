@@ -83,7 +83,7 @@ export default function PlanView({
   return (
     <div className="flex flex-col py-1">
       <div className="flex h-8 shrink-0 items-center gap-3 px-4">
-        <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]">
+        <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">
           {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
         </span>
         <Segments
@@ -117,8 +117,8 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-2">
-              <CollapsibleTrigger className="flex h-7 items-center gap-2 self-start font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
-                <span className="w-2 text-[var(--bureau-encre-pale)]" aria-hidden>{briefOpen ? '−' : '+'}</span>
+              <CollapsibleTrigger className="flex h-7 items-center gap-2 self-start font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+                <span className="w-2 text-[var(--bureau-ink-faint)]" aria-hidden>{briefOpen ? '−' : '+'}</span>
                 {t('planView.brief')}
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -156,23 +156,23 @@ function TaskRow({
     <li id={`plan-task-${x.n}`} className={cn('animate-[apparait_.35s_ease-out] scroll-mt-4', glow && 'anim-tache-faite')}>
       <Collapsible open={open} onOpenChange={toggle}>
         <CollapsibleTrigger className="bureau-rang flex w-full items-center gap-2.5 px-4 py-1.5 text-left" data-on={current ? '' : undefined}>
-          <span className="w-5 shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{x.n}.</span>
-          <span className="grid w-3 shrink-0 place-items-center font-mono text-note" aria-hidden>
-            {done ? <span className="text-etat-succes-texte">✓</span> : current ? <Dot state="active" /> : null}
+          <span className="w-5 shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{x.n}.</span>
+          <span className="grid w-3 shrink-0 place-items-center font-mono text-small" aria-hidden>
+            {done ? <span className="text-state-success-text">✓</span> : current ? <Dot state="active" /> : null}
           </span>
-          <span className={cn('min-w-0 flex-1 text-ui', done ? 'text-[var(--bureau-encre-douce)]' : current ? 'font-medium text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
+          <span className={cn('min-w-0 flex-1 text-body', done ? 'text-[var(--bureau-ink-muted)]' : current ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
             {x.title.charAt(0).toUpperCase() + x.title.slice(1)}
           </span>
-          <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">
+          <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">
             {x.done}/{x.total}
           </span>
         </CollapsibleTrigger>
         <CollapsibleContent>
-          <div className="flex max-w-[70ch] flex-col gap-2 pr-4 pb-3 pl-[56px] text-ui">
-            {x.shows && <Md text={x.shows} className="plat text-ui text-[var(--bureau-encre-douce)] [&_p]:my-0" />}
-            {blocked && <p className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-            {x.files && <p className="font-mono text-note text-[var(--bureau-encre-pale)]">{x.files.replace(/`/g, '')}</p>}
-            {x.notes && <Md text={x.notes} className="plat text-ui text-[var(--bureau-encre-douce)] [&_p]:my-0.5" />}
+          <div className="flex max-w-[70ch] flex-col gap-2 pr-4 pb-3 pl-[56px] text-body">
+            {x.shows && <Md text={x.shows} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0" />}
+            {blocked && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+            {x.files && <p className="font-mono text-small text-[var(--bureau-ink-faint)]">{x.files.replace(/`/g, '')}</p>}
+            {x.notes && <Md text={x.notes} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0.5" />}
             {x.steps.length > 0 && (
               <ul className="flex flex-col gap-1">
                 {x.steps.map((step, k) => (
@@ -191,7 +191,7 @@ function TaskRow({
 /** The plan's subagent is at work: the next part is on its way. */
 function Writing(): React.JSX.Element {
   return (
-    <p className="flex h-7 items-center gap-2 px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+    <p className="flex h-7 items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
       <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
       {t('planView.writing')}
     </p>
@@ -203,12 +203,12 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex h-6 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
-        <span className="w-2 text-[var(--bureau-encre-pale)]" aria-hidden>{open ? '−' : '+'}</span>
+      <CollapsibleTrigger className="flex h-6 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+        <span className="w-2 text-[var(--bureau-ink-faint)]" aria-hidden>{open ? '−' : '+'}</span>
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="border-l border-[var(--bureau-filet)] pl-3 text-ui text-[var(--bureau-encre-douce)] [&_pre]:my-1.5" />
+        <Md text={text} className="border-l border-[var(--bureau-filet)] pl-3 text-body text-[var(--bureau-ink-muted)] [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )
@@ -219,10 +219,10 @@ function StepLine({ step }: { step: PlanStep }): React.JSX.Element {
   const text = step.label && step.text ? `**${step.label}** — ${step.text}` : step.label ? `**${step.label}**` : step.text
   return (
     <li className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-2.5">
-      <span role="img" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')} className={cn('mt-[3px] font-mono text-note leading-none', step.checked ? 'text-etat-succes-texte' : 'text-[var(--bureau-encre-pale)]', step.checked && 'anim-coche')} key={step.checked ? 'on' : 'off'}>
+      <span role="img" aria-label={step.checked ? t('planView.state.done') : t('planView.state.todo')} className={cn('mt-[3px] font-mono text-small leading-none', step.checked ? 'text-state-success-text' : 'text-[var(--bureau-ink-faint)]', step.checked && 'anim-coche')} key={step.checked ? 'on' : 'off'}>
         {step.checked ? '✓' : '·'}
       </span>
-      <Md text={text} className={cn('plat text-ui text-[var(--texte-lecture)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-encre-douce)] line-through decoration-[var(--bureau-encre-pale)]')} />
+      <Md text={text} className={cn('plat text-body text-[var(--reading-foreground)] [&_p]:my-0 [&_pre]:my-1.5', step.checked && 'text-[var(--bureau-ink-muted)] line-through decoration-[var(--bureau-ink-faint)]')} />
     </li>
   )
 }

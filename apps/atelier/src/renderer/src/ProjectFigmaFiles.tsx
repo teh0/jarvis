@@ -108,7 +108,7 @@ export default function ProjectFigmaFiles({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-[var(--bureau-encre-douce)]"
+            className="text-[var(--bureau-ink-muted)]"
             title={t('projectFigmaFiles.open')}
             aria-label={t('projectFigmaFiles.openNamed', { name: f.name })}
             onClick={() => window.open(f.link, '_blank')}
@@ -118,7 +118,7 @@ export default function ProjectFigmaFiles({
           <Button
             variant="ghost"
             size="icon-sm"
-            className="text-[var(--bureau-encre-douce)]"
+            className="text-[var(--bureau-ink-muted)]"
             title={t('projectFigmaFiles.remove')}
             aria-label={t('projectFigmaFiles.removeNamed', { name: f.name })}
             onClick={() =>
@@ -155,7 +155,7 @@ export default function ProjectFigmaFiles({
           placeholder="https://www.figma.com/design/…"
           aria-label={t('projectFigmaFiles.link')}
           aria-invalid={(link.trim() !== '' && !linkValid) || undefined}
-          className="h-9 min-w-0 flex-1 font-mono text-note"
+          className="h-9 min-w-0 flex-1 font-mono text-small"
         />
         {accounts.length > 0 && (
           <AccountPicker accounts={accounts} value={chosen} label={t('projectFigmaFiles.account')} onPick={setAccount} />
@@ -166,7 +166,7 @@ export default function ProjectFigmaFiles({
         </Button>
       </form>
       {(error || (link.trim() !== '' && !linkValid)) && (
-        <p className="mt-2 px-3 text-note text-etat-danger-texte">
+        <p className="mt-2 px-3 text-small text-state-danger-text">
           {error || t('projectFigmaFiles.badLink')}
         </p>
       )}
@@ -190,7 +190,7 @@ function AccountPicker({
     <Select value={value === null ? '' : String(value)} onValueChange={(v) => onPick(Number(v))}>
       <SelectTrigger
         size="sm"
-        className="h-8 w-40 gap-1.5 px-2.5 py-0 text-ui shadow-none data-[size=sm]:h-8 [&_svg]:size-3.5"
+        className="h-8 w-40 gap-1.5 px-2.5 py-0 text-body shadow-none data-[size=sm]:h-8 [&_svg]:size-3.5"
         aria-label={label}
         title={label}
       >
@@ -198,7 +198,7 @@ function AccountPicker({
       </SelectTrigger>
       <SelectContent>
         {accounts.map((a) => (
-          <SelectItem key={a.id} value={String(a.id)} className="text-note">
+          <SelectItem key={a.id} value={String(a.id)} className="text-small">
             {a.name}
           </SelectItem>
         ))}

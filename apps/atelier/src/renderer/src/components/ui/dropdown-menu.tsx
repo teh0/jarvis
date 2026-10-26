@@ -191,7 +191,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto pl-4 font-mono text-note text-[var(--bureau-encre-pale)]",
+        "ml-auto pl-4 font-mono text-small text-[var(--bureau-ink-faint)]",
         className
       )}
       {...props}
@@ -225,7 +225,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       {children}
-      <ChevronRightIcon className="ml-auto size-4 text-[var(--bureau-encre-pale)]" />
+      <ChevronRightIcon className="ml-auto size-4 text-[var(--bureau-ink-faint)]" />
     </DropdownMenuPrimitive.SubTrigger>
   )
 }

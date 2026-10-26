@@ -181,15 +181,15 @@ export default function Chat({
       {d?.alive ? (
         <ChatThread key={`${d.key}:${d.session}`} chatKey={d.key} project={project?.path ?? ''} cwd={d.cwd} folder={d.folder} ask={pendingAsk ?? null} onOpenInside={openInside} />
       ) : (
-        <p className="p-4 text-ui text-muted-foreground">{t('chat.starting')}</p>
+        <p className="p-4 text-body text-muted-foreground">{t('chat.starting')}</p>
       )}
     </div>
   )
   if (!project)
-    return <div className="grid h-full place-items-center p-8 text-center text-ui text-muted-foreground">{t('chat.noProject')}</div>
+    return <div className="grid h-full place-items-center p-8 text-center text-body text-muted-foreground">{t('chat.noProject')}</div>
 
   return (
-    <div className="flex h-full flex-col bg-surface-travail">
+    <div className="flex h-full flex-col bg-surface-work">
       {/* The window's head (langage.md, « Jarvis OS »): the identity row — the project's square, its name, « › » and
           the thing — ; a discussion adds its branch on the line, a mission its state in one word, its goal, its
           progress and its facts — said here, once; the title bar carries the title. */}
@@ -206,7 +206,7 @@ export default function Chat({
         <ConversationHeader project={project.path} name={project.name} facts={[where]} />
       )}
       {failure && (
-        <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+        <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
           <Dot state="danger" />
           <span className="min-w-0 truncate">{failure}</span>
         </div>

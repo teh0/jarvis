@@ -16,9 +16,9 @@ export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: 
 /** A folder of the explorer: its own files and sub-folders, by name. */
 type Dir = { name: string; path: string; dirs: Map<string, Dir>; files: FolderFile[] }
 
-const MARK_TEXT = { U: 'text-etat-succes-texte/70', M: 'text-etat-actif-texte/70', D: 'text-etat-danger-texte/70', '': '' } as const
+const MARK_TEXT = { U: 'text-state-success-text/70', M: 'text-state-active-text/70', D: 'text-state-danger-text/70', '': '' } as const
 /** A changed file's name in its git colour, as an IDE shows it (Theo, 2026-10-19): new green, modified blue, deleted struck through. */
-const NAME_TEXT = { U: 'text-diff-ajout-texte', M: 'text-etat-actif-texte', D: 'text-muted-foreground line-through', '': 'text-foreground/90' } as const
+const NAME_TEXT = { U: 'text-diff-add-text', M: 'text-state-active-text', D: 'text-muted-foreground line-through', '': 'text-foreground/90' } as const
 
 /**
  * A project's files as an IDE shows them (Theo, 2026-10-16), in the setup as in a ticket: folders that
@@ -92,13 +92,13 @@ export function Explorer({
             key={`d:${sub.path}`}
             type="button"
             onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
-            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-ui hover:bg-accent/50"
+            className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-body hover:bg-accent/50"
             style={{ paddingLeft: 8 + depth * 14 }}
           >
             <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
-            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-trait" />}
+            {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-stroke" />}
             <span className="min-w-0 shrink truncate text-foreground/80">{label}</span>
-            {w?.note && <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">{w.note}</span>}
+            {w?.note && <span className="min-w-0 flex-1 truncate text-small text-muted-foreground">{w.note}</span>}
           </button>,
           ...(open ? rows(sub, depth + 1) : []),
         ]
@@ -115,21 +115,21 @@ export function Explorer({
             key={`f:${f.path}`}
             onClick={() => onOpen?.(f.path)}
             className={cn(
-              'anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-ui transition-colors duration-1000 hover:bg-accent/50',
-              fresh && 'bg-etat-actif/15',
+              'anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-body transition-colors duration-1000 hover:bg-accent/50',
+              fresh && 'bg-state-active/15',
               opened === f.path && 'bg-accent',
             )}
             style={{ paddingLeft: 8 + depth * 14 + 15 }}
             title={f.path}
           >
-            <FileText className="size-3.5 shrink-0 text-trait" />
+            <FileText className="size-3.5 shrink-0 text-stroke" />
             <span className={cn('min-w-0 flex-1 truncate', NAME_TEXT[f.mark])}>{name}</span>
             {f.stat && (
-              <span className="shrink-0 font-mono text-note tabular-nums">
-                <span className="text-diff-ajout-texte">+{f.stat[0]}</span> <span className="text-diff-retrait-texte">−{f.stat[1]}</span>
+              <span className="shrink-0 font-mono text-small tabular-nums">
+                <span className="text-diff-add-text">+{f.stat[0]}</span> <span className="text-diff-remove-text">−{f.stat[1]}</span>
               </span>
             )}
-            {f.mark && <span className={cn('shrink-0 font-mono text-note', MARK_TEXT[f.mark])}>{f.mark}</span>}
+            {f.mark && <span className={cn('shrink-0 font-mono text-small', MARK_TEXT[f.mark])}>{f.mark}</span>}
           </button>
         )
       }),
@@ -138,14 +138,14 @@ export function Explorer({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {head ?? (
-        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-note">
+        <div className="flex h-9 shrink-0 items-center gap-2 border-b px-4 text-small">
           <span className="font-medium text-foreground">{title}</span>
           {summary}
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto py-1.5">
         {/* With a head of its own, the head already says it's empty. */}
-        {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-ui text-muted-foreground">{empty}</p>) : rows(root, 0)}
+        {files.length === 0 ? (head ? null : <p className="px-4 py-2 text-body text-muted-foreground">{empty}</p>) : rows(root, 0)}
       </div>
     </div>
   )
@@ -210,8 +210,8 @@ export function ChangesTool({
     const timer = setInterval(read, live ? 1500 : 4000)
     return () => clearInterval(timer)
   }, [cwd, range?.from, range?.to, local, live])
-  if (d === undefined) return <p className="p-4 text-ui text-muted-foreground">{t('changes.reading')}</p>
-  if (d === null) return <p className="p-4 text-ui text-muted-foreground">{t('changes.noRepo')}</p>
+  if (d === undefined) return <p className="p-4 text-body text-muted-foreground">{t('changes.reading')}</p>
+  if (d === null) return <p className="p-4 text-body text-muted-foreground">{t('changes.noRepo')}</p>
   // One row per file: what isn't committed wins over what the commits did to it.
   const byPath = new Map<string, FolderFile>()
   for (const f of [...d.files, ...d.uncommitted]) byPath.set(f.path, { path: f.path, mark: MARK_OF[f.status], changedAt: touchedAt.current.get(f.path) ?? 0, stat: [f.additions, f.deletions] })
@@ -228,7 +228,7 @@ export function ChangesTool({
     <div className="flex h-full min-h-0 flex-col">
       {d.commits.length > 0 && (
         <div className="shrink-0 border-b">
-          <button type="button" onClick={() => setCommitsOpen((v) => !v)} className="flex h-9 w-full items-center gap-1.5 px-2 text-left text-note hover:bg-accent/50">
+          <button type="button" onClick={() => setCommitsOpen((v) => !v)} className="flex h-9 w-full items-center gap-1.5 px-2 text-left text-small hover:bg-accent/50">
             <ChevronRight className={cn('size-3 shrink-0 text-muted-foreground transition-transform', commitsOpen && 'rotate-90')} />
             <span className="font-medium text-foreground">{t('changes.commits')}</span>
             <span className="font-mono text-muted-foreground">{d.commits.length}</span>
@@ -236,8 +236,8 @@ export function ChangesTool({
           {commitsOpen && (
             <div className="max-h-48 overflow-y-auto pb-1.5">
               {d.commits.map((c) => (
-                <div key={c.hash} className="flex h-7 items-center gap-2 px-4 text-ui" title={c.subject}>
-                  <span className="shrink-0 font-mono text-note text-muted-foreground">{c.short}</span>
+                <div key={c.hash} className="flex h-7 items-center gap-2 px-4 text-body" title={c.subject}>
+                  <span className="shrink-0 font-mono text-small text-muted-foreground">{c.short}</span>
                   <span className="min-w-0 truncate">{c.subject}</span>
                 </div>
               ))}
@@ -248,17 +248,17 @@ export function ChangesTool({
       {/* Live: the files as the session touches them, one after the other, the newest on top. */}
       {live && touches.length > 0 && (
         <div className="shrink-0 border-b px-3 py-2">
-          <div className="mb-1 flex items-center gap-1.5 text-note text-muted-foreground">
+          <div className="mb-1 flex items-center gap-1.5 text-small text-muted-foreground">
             <StateIcon state="active" size={10} />
             {t('changes.live')}
           </div>
           {touches.map((x) => (
-            <button key={`${x.path}:${x.at}`} type="button" onClick={() => setOpen(x.path)} className="anim-arrive flex h-6 w-full items-center gap-2 text-left text-ui hover:bg-accent/50" title={x.path}>
-              <span className={cn('w-16 shrink-0 text-note', x.kind === 'U' ? 'text-diff-ajout-texte' : x.kind === 'D' ? 'text-diff-retrait-texte' : 'text-etat-actif-texte')}>{t(`changes.touch.${x.kind}`)}</span>
+            <button key={`${x.path}:${x.at}`} type="button" onClick={() => setOpen(x.path)} className="anim-arrive flex h-6 w-full items-center gap-2 text-left text-body hover:bg-accent/50" title={x.path}>
+              <span className={cn('w-16 shrink-0 text-small', x.kind === 'U' ? 'text-diff-add-text' : x.kind === 'D' ? 'text-diff-remove-text' : 'text-state-active-text')}>{t(`changes.touch.${x.kind}`)}</span>
               <span className={cn('min-w-0 flex-1 truncate', x.kind === 'D' && 'line-through text-muted-foreground')}>{x.path.split('/').pop()}</span>
               {x.kind !== 'D' && (
-                <span className="shrink-0 font-mono text-note tabular-nums">
-                  <span className="text-diff-ajout-texte">+{x.stat[0]}</span> <span className="text-diff-retrait-texte">−{x.stat[1]}</span>
+                <span className="shrink-0 font-mono text-small tabular-nums">
+                  <span className="text-diff-add-text">+{x.stat[0]}</span> <span className="text-diff-remove-text">−{x.stat[1]}</span>
                 </span>
               )}
             </button>
@@ -279,8 +279,8 @@ export function ChangesTool({
                   <>
                     <span>{local ? t('changes.local') : t('changes.since', { base })}</span>
                     <span className="font-mono tabular-nums">
-                      · <span className="text-diff-ajout-texte">+{files.reduce((n, f) => n + (f.stat?.[0] ?? 0), 0)}</span>{' '}
-                      <span className="text-diff-retrait-texte">−{files.reduce((n, f) => n + (f.stat?.[1] ?? 0), 0)}</span>
+                      · <span className="text-diff-add-text">+{files.reduce((n, f) => n + (f.stat?.[0] ?? 0), 0)}</span>{' '}
+                      <span className="text-diff-remove-text">−{files.reduce((n, f) => n + (f.stat?.[1] ?? 0), 0)}</span>
                     </span>
                   </>
                 ) : undefined
@@ -375,8 +375,8 @@ export function FileReader({
   // A new file: every line added; it reads as the file itself, no tint.
   const fresh = rows.length > 0 && rows.every((r) => r.kind === '+')
   const tokens = useTokens(rows.map((r) => r.text).join('\n'), langOfFile(path))
-  if (!d) return <p className="p-4 text-ui text-muted-foreground">{t('setupView.reading')}</p>
-  if (!d.text.startsWith('@@')) return <p className="p-4 text-ui text-muted-foreground">{d.text || t('changes.noTextDiff')}</p>
+  if (!d) return <p className="p-4 text-body text-muted-foreground">{t('setupView.reading')}</p>
+  if (!d.text.startsWith('@@')) return <p className="p-4 text-body text-muted-foreground">{d.text || t('changes.noTextDiff')}</p>
 
   // The pieces: each line, a fold for a long unchanged stretch, a gap where git left lines out.
   const pieces: Piece[] = []
@@ -415,7 +415,7 @@ export function FileReader({
   const dir = path.split('/').slice(0, -1).join('/')
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] text-note', onBack ? 'pr-4 pl-2' : 'px-4')}>
+      <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-white/[0.06] text-small', onBack ? 'pr-4 pl-2' : 'px-4')}>
         {onBack && (
           <button type="button" onClick={onBack} className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground" title={t('files.back')} aria-label={t('files.back')}>
             <ArrowLeft className="size-3.5" />
@@ -427,10 +427,10 @@ export function FileReader({
           <span className="shrink-0">{path.split('/').pop()}</span>
         </span>
         {fresh && mark !== undefined && mark !== 'U' ? null : fresh ? (
-          <span className="text-etat-succes-texte">{t('fileReader.new')}</span>
+          <span className="text-state-success-text">{t('fileReader.new')}</span>
         ) : (
           <span className="font-mono tabular-nums">
-            <span className="text-diff-ajout-texte">+{added}</span> <span className="text-diff-retrait-texte">−{removed}</span>
+            <span className="text-diff-add-text">+{added}</span> <span className="text-diff-remove-text">−{removed}</span>
           </span>
         )}
         {defaultEditor && (
@@ -439,7 +439,7 @@ export function FileReader({
           </button>
         )}
       </div>
-      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-note leading-[1.7]">
+      <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-small leading-[1.7]">
         <div className="min-w-max">
           {folded.map((p, i) =>
             p.kind === 'fold' ? (
@@ -471,12 +471,12 @@ function Line({ row, tokens, plain, glow = false }: { row: Row; tokens?: Token[]
   const added = !plain && row.kind === '+'
   const removed = !plain && row.kind === '-'
   return (
-    <div data-at={row.at} className={cn('flex transition-colors duration-[2500ms]', added && 'bg-diff-ajout-fond', removed && 'bg-diff-retrait-fond', glow && 'anim-arrive bg-etat-actif/25 duration-0')}>
+    <div data-at={row.at} className={cn('flex transition-colors duration-[2500ms]', added && 'bg-diff-add-bg', removed && 'bg-diff-remove-bg', glow && 'anim-arrive bg-state-active/25 duration-0')}>
       <span className={cn('w-12 shrink-0 pr-3 text-right text-muted-foreground/45 select-none', (added || removed) && 'text-muted-foreground')}>
         {row.newLine ?? row.oldLine}
       </span>
-      <span className={cn('mr-3 w-[3px] shrink-0', added && 'bg-diff-ajout-texte', removed && 'bg-diff-retrait-texte')} />
-      <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-diff-retrait-texte/50 opacity-60')}>
+      <span className={cn('mr-3 w-[3px] shrink-0', added && 'bg-diff-add-text', removed && 'bg-diff-remove-text')} />
+      <span className={cn('pr-6 whitespace-pre', removed && 'line-through decoration-diff-remove-text/50 opacity-60')}>
         {tokens ? tokens.map((x, k) => <span key={k} className="tok" style={x.style}>{x.content}</span>) : row.text || ' '}
       </span>
     </div>

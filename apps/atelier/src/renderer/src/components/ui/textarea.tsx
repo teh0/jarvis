@@ -9,7 +9,7 @@ function Textarea({ className, variant = "field", ...props }: React.ComponentPro
     <textarea
       data-slot="textarea"
       className={cn(
-        "flex field-sizing-content min-h-16 w-full rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-ui shadow-none px-2.5 py-2 transition-[color,border-color] duration-120 outline-none placeholder:text-[var(--bureau-encre-pale)] hover:border-[var(--bureau-filet-fort)] focus-visible:border-[var(--bureau-filet-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40",
+        "flex field-sizing-content min-h-16 w-full rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] text-body shadow-none px-2.5 py-2 transition-[color,border-color] duration-120 outline-none placeholder:text-[var(--bureau-ink-faint)] hover:border-[var(--bureau-filet-fort)] focus-visible:border-[var(--bureau-filet-focus)] disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40",
         variant === "bare" && BARE,
         className
       )}

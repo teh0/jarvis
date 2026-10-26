@@ -62,8 +62,8 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           ]}
           onChoose={setFilter}
         />
-        <label className="flex h-9 w-64 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]">
-          <Search className="size-4 shrink-0 text-[var(--bureau-encre-pale)]" />
+        <label className="flex h-9 w-64 items-center gap-2 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 focus-within:border-[var(--bureau-filet-focus)]">
+          <Search className="size-4 shrink-0 text-[var(--bureau-ink-faint)]" />
           <Input
             variant="bare"
             value={search}
@@ -74,7 +74,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
           />
         </label>
         <span className="flex-1" />
-        <span className="flex items-center gap-1 font-mono text-note text-muted-foreground">
+        <span className="flex items-center gap-1 font-mono text-small text-muted-foreground">
           {t('mcpInventory.surveyed')} <RelativeTime date={inv.surveyedAt} />
         </span>
       </div>
@@ -83,7 +83,7 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
         <RowGroup>
           <div
             role="row"
-            className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 px-3 font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]"
+            className="grid h-8 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 px-3 font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]"
           >
             <span>{t('mcpInventory.columns.server')}</span>
             <span>{t('mcpInventory.columns.project')}</span>
@@ -100,9 +100,9 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
               title={SECRET_HINT[s.secret] || undefined}
               className="bureau-rang grid h-9 grid-cols-[minmax(140px,1.2fr)_minmax(120px,1fr)_minmax(160px,1.2fr)_minmax(150px,1fr)] items-center gap-3 rounded-[var(--bureau-r-entree)] px-3"
             >
-              <span className="truncate font-mono text-note text-[var(--texte-fort)]">{s.name}</span>
-              <span className="truncate text-ui">{project}</span>
-              <span className="truncate font-mono text-note text-muted-foreground">
+              <span className="truncate font-mono text-small text-[var(--strong-foreground)]">{s.name}</span>
+              <span className="truncate text-body">{project}</span>
+              <span className="truncate font-mono text-small text-muted-foreground">
                 {DECLARED_IN[s.scope]}
                 {s.committed && t('mcpInventory.committed')}
               </span>

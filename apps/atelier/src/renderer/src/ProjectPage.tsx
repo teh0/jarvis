@@ -20,7 +20,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 /**
  * One of a project's tools, the pane at the right of the project's window (ProjectWindow.tsx): its head — its icon at
- * 20 px, its name in `text-page`, one grey line of what it holds (`PaneHead`) —, then a single level of text tabs,
+ * 20 px, its name in `text-heading`, one grey line of what it holds (`PaneHead`) —, then a single level of text tabs,
  * then the tool. The project itself — its icon, its facts, its gestures — is said once, in the window's header band,
  * never here.
  */
@@ -135,23 +135,23 @@ export default function ProjectPage({
           {project.scopes.map((x) => (
             <div key={x.path} className={cn('bureau-rang flex h-10 items-center gap-3 rounded-[var(--bureau-r-entree)] px-3', x.kind !== 'app' && 'opacity-60')}>
               <span className="flex w-40 min-w-0 items-baseline gap-2">
-                <span className="truncate font-mono text-note">{x.path}</span>
+                <span className="truncate font-mono text-small">{x.path}</span>
                 {x.kind !== 'app' && (
-                  <span className="shrink-0 text-note text-muted-foreground" title={x.kindEvidence ?? undefined}>
+                  <span className="shrink-0 text-small text-muted-foreground" title={x.kindEvidence ?? undefined}>
                     {t(`projectPage.kind.${x.kind}`)}
                   </span>
                 )}
               </span>
-              <span className="flex w-36 min-w-0 items-center gap-2 text-ui">
+              <span className="flex w-36 min-w-0 items-center gap-2 text-body">
                 {x.stacks.map((h) => (
                   <StackLogo key={h.stack} stack={h.stack} />
                 ))}
                 <span className="truncate">{x.stacks.map((h) => h.stack).join(' + ')}</span>
               </span>
               <span className="flex min-w-0 flex-1 items-center gap-3">
-                <span className="text-note text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
+                <span className="text-small text-muted-foreground">{t(`setup.found.${x.kind}`)}</span>
               </span>
-              <span className="truncate text-right font-mono text-note text-muted-foreground">
+              <span className="truncate text-right font-mono text-small text-muted-foreground">
                 {[...x.stacks.map((h) => h.evidence), x.kindEvidence].filter(Boolean).join(' · ')}
               </span>
             </div>

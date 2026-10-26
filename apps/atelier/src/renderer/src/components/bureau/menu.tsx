@@ -13,7 +13,7 @@ import { TitleMark } from './window'
 
 /** The panel: surface, rule, radius, air, shadow, the bureau's tokens and font. */
 export const MENU_PANEL =
-  'bureau-tokens light rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] p-2 text-[var(--bureau-encre)] shadow-[var(--bureau-ombre-menu)] font-[family-name:var(--bureau-ui)]'
+  'bureau-tokens light rounded-[var(--bureau-r-menu)] border border-[var(--bureau-bord)] bg-[var(--bureau-fenetre)] p-2 text-[var(--bureau-ink)] shadow-[var(--bureau-ombre-menu)] font-[family-name:var(--bureau-ui)]'
 
 /** Its entrance: a 120 ms fade and a 4 px rise from the side it opens on; nothing under `prefers-reduced-motion`. */
 export const MENU_ENTER =
@@ -21,17 +21,17 @@ export const MENU_ENTER =
 
 /** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. */
 export const MENU_ROW =
-  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-ui font-medium whitespace-nowrap text-[var(--bureau-encre-forte)] outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-[var(--bureau-encre-douce)]"
+  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-body font-medium whitespace-nowrap text-[var(--bureau-ink-strong)] outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-[var(--bureau-ink-muted)]"
 
 /** The same row under the pointer or the keyboard: the lifted surface, its icon in the plain ink. */
 export const MENU_ROW_LIT =
-  "focus:bg-[var(--bureau-highlight)] data-[highlighted]:bg-[var(--bureau-highlight)] data-[state=open]:bg-[var(--bureau-highlight)] focus:[&_svg:not([class*='text-'])]:text-[var(--bureau-encre)] data-[highlighted]:[&_svg:not([class*='text-'])]:text-[var(--bureau-encre)]"
+  "focus:bg-[var(--bureau-highlight)] data-[highlighted]:bg-[var(--bureau-highlight)] data-[state=open]:bg-[var(--bureau-highlight)] focus:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)] data-[highlighted]:[&_svg:not([class*='text-'])]:text-[var(--bureau-ink)]"
 
 /** A separator: 1 px at the rule's 9 %, 6 px of margin, edge to edge of the panel. */
 export const MENU_SEPARATOR = '-mx-2 my-1.5 h-px bg-[var(--bureau-filet)]'
 
 /** A group's label: a small uppercase mono word, letter-spaced, in the pale ink, sat on the row under it. */
-export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 font-mono text-micro font-medium tracking-[0.08em] uppercase text-[var(--bureau-encre-pale)]'
+export const MENU_LABEL = 'flex h-7 items-end px-2.5 pb-1.5 font-mono text-caption font-medium tracking-[0.08em] uppercase text-[var(--bureau-ink-faint)]'
 
 export function MenuLabel({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
   return <div className={cn(MENU_LABEL, className)}>{children}</div>
@@ -45,8 +45,8 @@ export function MenuHead({ version, className }: { version?: string; className?:
   return (
     <div className={cn('flex h-9 items-center gap-2.5 px-2.5', className)}>
       <TitleMark size={16} />
-      <span className="text-ui font-medium text-[var(--bureau-encre-forte)]">Jarvis</span>
-      {version && <span className="ml-auto font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{version}</span>}
+      <span className="text-body font-medium text-[var(--bureau-ink-strong)]">Jarvis</span>
+      {version && <span className="ml-auto font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{version}</span>}
     </div>
   )
 }

@@ -83,7 +83,7 @@ export function splitContext(md: string): { lead: string; rest: string } {
 }
 
 const PROSE =
-  'prose prose-sm min-w-0 max-w-none text-ui leading-relaxed text-muted-foreground prose-headings:text-ui prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
+  'prose prose-sm min-w-0 max-w-none text-body leading-relaxed text-muted-foreground prose-headings:text-body prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-small prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
 /** The recommended choice, marked. */
 /**
@@ -94,11 +94,11 @@ export function RecommendedPill({ className }: { className?: string }): React.JS
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 border border-etat-succes/40 bg-etat-succes/10 px-1.5 py-[1px] align-middle font-display text-micro tracking-tight text-etat-succes-texte',
+        'inline-flex shrink-0 items-center gap-1.5 border border-state-success/40 bg-state-success/10 px-1.5 py-[1px] align-middle font-display text-caption tracking-tight text-state-success-text',
         className,
       )}
     >
-      <span aria-hidden className="size-[5px] bg-etat-succes" />
+      <span aria-hidden className="size-[5px] bg-state-success" />
       {t('questionDialog.recommended')}
     </span>
   )
@@ -111,7 +111,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
       remarkPlugins={[remarkGfm]}
       components={{
         p: ({ children }) => <>{children}</>,
-        code: ({ children }) => <code className="rounded-none bg-muted px-1 py-0.5 font-mono text-note">{children}</code>,
+        code: ({ children }) => <code className="rounded-none bg-muted px-1 py-0.5 font-mono text-small">{children}</code>,
       }}
     >
       {text}
@@ -219,7 +219,7 @@ export function AskView({
     >
       {!bare && (
       <div className="flex flex-col gap-1.5">
-        <span className="flex items-center gap-2 text-note text-muted-foreground">
+        <span className="flex items-center gap-2 text-small text-muted-foreground">
           <StateLabel state="waitingOnYou" />
           {q.header && (
             <>
@@ -256,13 +256,13 @@ export function AskView({
                     className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-foreground/15 bg-foreground/[0.03] px-3.5 py-3 text-left backdrop-blur-md transition-colors hover:border-foreground/40 hover:bg-foreground/[0.06]"
                   >
                     <span className="flex items-start gap-2">
-                      <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
+                      <span className="min-w-0 flex-1 text-body font-medium text-foreground">
                         <Inline text={optionLabel(o.label)} />
                       </span>
-                      <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>
+                      <span className="font-mono text-caption text-muted-foreground">{k + 1}</span>
                     </span>
                     {why && (
-                      <span className="text-note leading-snug text-muted-foreground">
+                      <span className="text-small leading-snug text-muted-foreground">
                         <Inline text={why} />
                       </span>
                     )}
@@ -275,7 +275,7 @@ export function AskView({
           {field.kind === 'link' ? (
             <LinkField placeholder={field.placeholder || t('questionDialog.freeText')} onChange={setOwn} onEnter={() => own.trim() && onAnswer(own.trim())} />
           ) : (
-          <div className="flex items-center gap-2 rounded-lg border bg-surface-travail px-3 focus-within:border-foreground/40">
+          <div className="flex items-center gap-2 rounded-lg border bg-surface-work px-3 focus-within:border-foreground/40">
             <PenLine className="size-3.5 shrink-0 text-muted-foreground" />
             <Input
               variant="bare"
@@ -289,7 +289,7 @@ export function AskView({
                 }
               }}
               placeholder={field.placeholder || t('questionDialog.freeText')}
-              className="h-10 min-w-0 flex-1 text-lecture"
+              className="h-10 min-w-0 flex-1 text-reading"
             />
           </div>
           )}
@@ -331,21 +331,21 @@ export function AskView({
                       </span>
                     ))}
                   </span>
-                  <span className="font-mono text-micro text-muted-foreground">{k + 1}</span>
+                  <span className="font-mono text-caption text-muted-foreground">{k + 1}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-ui font-semibold text-foreground">
+                  <span className="text-body font-semibold text-foreground">
                     <Inline text={name} />
                   </span>
                   {advised && <RecommendedPill />}
                 </span>
                 {why && (
-                  <span className="text-note leading-[18px] text-muted-foreground">
+                  <span className="text-small leading-[18px] text-muted-foreground">
                     <Inline text={why} />
                   </span>
                 )}
                 {cost && (
-                  <span className="mt-auto border-t pt-2 text-note leading-[18px] text-foreground/80">
+                  <span className="mt-auto border-t pt-2 text-small leading-[18px] text-foreground/80">
                     <span className="text-muted-foreground">{`${t('questionDialog.cost')} `}</span>
                     <Inline text={cost} />
                   </span>
@@ -375,18 +375,18 @@ export function AskView({
                 >
                   {picked && <Check className="size-2.5" strokeWidth={3.5} />}
                 </span>
-                <span className="min-w-0 flex-1 text-ui font-medium text-foreground">
+                <span className="min-w-0 flex-1 text-body font-medium text-foreground">
                   <Inline text={name} />
                 </span>
                 {advised && <RecommendedPill />}
               </span>
               {why && (
-                <span className="pl-6 text-ui leading-[1.5] text-muted-foreground">
+                <span className="pl-6 text-body leading-[1.5] text-muted-foreground">
                   <Inline text={why} />
                 </span>
               )}
               {cost && (
-                <span className="flex gap-1.5 pl-6 text-note leading-[1.45] text-muted-foreground">
+                <span className="flex gap-1.5 pl-6 text-small leading-[1.45] text-muted-foreground">
                   <Scale className="mt-[2px] size-3 shrink-0" />
                   <span>
                     <span className="font-medium text-foreground/80">{`${t('questionDialog.cost')} `}</span>
@@ -413,7 +413,7 @@ export function AskView({
             <button
               type="button"
               onClick={() => setDetail(!detail)}
-              className="mt-1 flex items-center gap-1 text-note text-muted-foreground hover:text-foreground"
+              className="mt-1 flex items-center gap-1 text-small text-muted-foreground hover:text-foreground"
             >
               <ChevronRight className={cn('size-3 transition-transform', detail && 'rotate-90')} />
               {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
@@ -429,28 +429,28 @@ export function AskView({
           value={own}
           onChange={(e) => setOwn(e.target.value)}
           placeholder={t('questionDialog.freeText')}
-          className="text-ui"
+          className="text-body"
         />
       ) : null}
 
       {/* In a narrow column (a mission's conversation on a small screen) the buttons go to the next line. */}
       <div className="flex flex-wrap items-center justify-end gap-2">
         {!writing && !field && (
-          <Button variant="ghost" size="sm" className="h-7 px-2 text-ui text-muted-foreground" onClick={() => setWriting(true)}>
+          <Button variant="ghost" size="sm" className="h-7 px-2 text-body text-muted-foreground" onClick={() => setWriting(true)}>
             {t('questionDialog.ownAnswer')}
           </Button>
         )}
         <span className="flex-1" />
         {onDecide && (
-          <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={onDecide}>
+          <Button variant="ghost" size="sm" className="h-7 text-body" onClick={onDecide}>
             {t('creation.question.decide')}
           </Button>
         )}
-        <Button variant="ghost" size="sm" className="h-7 text-ui" onClick={secondary.run}>
+        <Button variant="ghost" size="sm" className="h-7 text-body" onClick={secondary.run}>
           {secondary.label}
           {secondary.shortcut && <Shortcut keys={secondary.shortcut} className="text-muted-foreground" />}
         </Button>
-        <Button size="sm" className="h-7 text-ui" disabled={!answer} onClick={() => onAnswer(answer)}>
+        <Button size="sm" className="h-7 text-body" disabled={!answer} onClick={() => onAnswer(answer)}>
           {t('questionDialog.keep')}
           <Shortcut keys="⌘↵" />
         </Button>
@@ -481,18 +481,18 @@ function Catalogue({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
-        <span className="text-note font-medium text-muted-foreground">{t('questionDialog.catalogue', { count: options.length })}</span>
+        <span className="text-small font-medium text-muted-foreground">{t('questionDialog.catalogue', { count: options.length })}</span>
         <span className="h-px flex-1 bg-border" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('questionDialog.search')}
-          className="h-7 w-44 px-2 text-ui"
+          className="h-7 w-44 px-2 text-body"
         />
       </div>
       {groups.map((g) => (
         <div key={g} className="flex flex-col gap-1.5">
-          <span className="text-micro font-medium tracking-wide text-muted-foreground uppercase">{g}</span>
+          <span className="text-caption font-medium tracking-wide text-muted-foreground uppercase">{g}</span>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5">
             {shown
               .filter((o) => (o.group || t('questionDialog.otherGroup')) === g)
@@ -518,8 +518,8 @@ function Catalogue({
                       <span className={cn('size-3.5 shrink-0 border', picked && 'border-transparent bg-foreground')} />
                     )}
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-ui font-medium">{name}</span>
-                      {o.why && <span className="truncate text-note text-muted-foreground">{o.why}</span>}
+                      <span className="truncate text-body font-medium">{name}</span>
+                      {o.why && <span className="truncate text-small text-muted-foreground">{o.why}</span>}
                     </span>
                   </button>
                 )

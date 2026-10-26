@@ -5,7 +5,7 @@ import { cn } from 'cn'
 
 /**
  * Text the AI wrote, read as it meant it: its Markdown — code in mono, lists,
- * bold — at the reading size (`text-lecture`).
+ * bold — at the reading size (`text-reading`).
  */
 export function Prose({
   text,
@@ -22,7 +22,7 @@ export function Prose({
   return (
     <div
       className={cn(
-        'prose prose-sm max-w-none text-lecture text-foreground prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:text-ui prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-note prose-code:font-normal prose-code:before:content-none prose-code:after:content-none dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
+        'prose prose-sm max-w-none text-reading text-foreground prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:text-body prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-small prose-code:font-normal prose-code:before:content-none prose-code:after:content-none dark:prose-invert [&>*:first-child]:mt-0 [&>*:last-child]:mb-0',
         className,
       )}
     >

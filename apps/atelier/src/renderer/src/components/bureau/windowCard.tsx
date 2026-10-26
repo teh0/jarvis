@@ -52,11 +52,11 @@ export function WindowCard({
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{title}</span>
-        <span className="flex min-w-0 items-center gap-2 text-note text-[var(--bureau-encre-douce)]">
+        <span className="truncate text-body font-medium text-[var(--strong-foreground)]">{title}</span>
+        <span className="flex min-w-0 items-center gap-2 text-small text-[var(--bureau-ink-muted)]">
           {sub && sub !== title && <span className="truncate">{sub}</span>}
           {state && (
-            <span className={cn('flex shrink-0 items-center gap-1.5 font-mono', state.dot === 'attention' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
+            <span className={cn('flex shrink-0 items-center gap-1.5 font-mono', state.dot === 'attention' ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>
               <Dot state={state.dot} />
               {state.word}
             </span>

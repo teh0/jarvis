@@ -101,7 +101,7 @@ export function MissionExplorer({
             // One band only (Theo, 2026-10-26): its head carries « ← Tickets », the way back to the board.
             <TicketSheet mission={m} ticket={ticket} ctx={ctx} now={now} tab={place.tab} onTab={(tab) => go({ ...place, tab })} onBack={() => go({ kind: 'home' })} events={events} />
           ) : (
-            <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.ticketGone')}</p>
+            <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{t('mission.ticketGone')}</p>
           ))}
       </div>
     </div>
@@ -165,7 +165,7 @@ const COLUMNS = ['upcoming', 'running', 'waiting', 'shipped'] as const
 export function TicketBoard({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; /** the ticket open beside, on a lifted surface */ selected?: string }): React.JSX.Element {
   const of = (c: string): TicketRow[] =>
     m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
-  if (m.tickets.length === 0) return <p className="px-4 py-3 text-note text-[var(--bureau-encre-douce)]">{t('mission.noTickets')}</p>
+  if (m.tickets.length === 0) return <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{t('mission.noTickets')}</p>
   return (
     <div className="grid h-full min-h-0 auto-cols-[minmax(240px,1fr)] grid-flow-col gap-3 overflow-x-auto px-4 py-4">
       {COLUMNS.map((g) => {
@@ -175,9 +175,9 @@ export function TicketBoard({ mission: m, ctx, now, onOpen, selected = '' }: { m
            panel surface standing out of it. */
         return (
           <section key={g} className="flex min-h-0 min-w-0 flex-col rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] p-2" data-col={g} aria-label={t(`mission.home.group.${g}`)}>
-            <h3 className="flex h-9 shrink-0 items-center gap-2 px-2 text-ui font-medium text-[var(--bureau-encre-douce)]">
+            <h3 className="flex h-9 shrink-0 items-center gap-2 px-2 text-body font-medium text-[var(--bureau-ink-muted)]">
               <span>{t(`mission.home.group.${g}`)}</span>
-              <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{list.length}</span>
+              <span className="font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{list.length}</span>
             </h3>
             <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pb-1">
               {list.map((x) => (
@@ -206,7 +206,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const facts = waiting ? (
     <span className="min-w-0 truncate">
       {t(`mission.wait.${kind}`)}
-      {x.wait_text && <span className="text-[var(--bureau-encre-pale)]"> · {plainText(x.wait_text)}</span>}
+      {x.wait_text && <span className="text-[var(--bureau-ink-faint)]"> · {plainText(x.wait_text)}</span>}
     </span>
   ) : run ? (
     <AgentNow run={run} ctx={ctx} now={now} step={x.step || run.step} />
@@ -222,12 +222,12 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
       data-ton={waiting ? 'attention' : undefined}
     >
       <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-1.5 text-left outline-none">
-        <span className="flex min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]">
+        <span className="flex min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
           <Dot state={dot} />
           <span className="truncate">{id}</span>
         </span>
-        <span className={cn('line-clamp-2 text-lecture leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-encre-pale)] line-through' : selected || waiting ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{x.title}</span>
-        {facts && <span className="flex min-w-0 items-center gap-2 text-note text-[var(--bureau-encre-douce)]">{facts}</span>}
+        <span className={cn('line-clamp-2 text-reading leading-snug', x.status === 'dropped' ? 'text-[var(--bureau-ink-faint)] line-through' : selected || waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>{x.title}</span>
+        {facts && <span className="flex min-w-0 items-center gap-2 text-small text-[var(--bureau-ink-muted)]">{facts}</span>}
       </button>
       <span className="flex min-w-0 items-center gap-2">
         {waiting && (
@@ -238,7 +238,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
           </Button>
         )}
         <span className="flex-1" />
-        <RelativeTime date={x.updated_at} className="font-mono text-[var(--bureau-encre-pale)]" />
+        <RelativeTime date={x.updated_at} className="font-mono text-[var(--bureau-ink-faint)]" />
       </span>
     </article>
   )
@@ -250,9 +250,9 @@ function AgentNow({ run, ctx, now, step }: { run: MissionView['runs'][number]; c
   return (
     <>
       {step && <span className="shrink-0">{t(`mission.step.${step}` as Parameters<typeof t>[0])}</span>}
-      {step && <span className="text-[var(--bureau-encre-pale)]">·</span>}
+      {step && <span className="text-[var(--bureau-ink-faint)]">·</span>}
       <span className="min-w-0 truncate">{doing.text || run.description}</span>
-      <span className="shrink-0 font-mono text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
+      <span className="shrink-0 font-mono text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
     </>
   )
 }
@@ -269,19 +269,19 @@ function LiveHeader({ mission: m, events, open, onToggle }: { mission: MissionVi
   const doing = running[0] ? [...mine].reverse().find((e) => e.call === running[0].id && e.kind !== 'read') : undefined
   const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
   return (
-    <button type="button" onClick={onToggle} className="flex h-8 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-3 text-left text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
-      <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+    <button type="button" onClick={onToggle} className="flex h-8 w-full shrink-0 items-center gap-2 border-t border-[var(--bureau-filet)] px-3 text-left text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+      <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', open && 'rotate-90')} />
       <span className="shrink-0">{t('mission.live.title')}</span>
       {running.length > 0 ? (
         <>
           <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
-          <span className="min-w-0 truncate text-[var(--texte-lecture)]">
+          <span className="min-w-0 truncate text-[var(--reading-foreground)]">
             {running[0].agent} · {doing ? (doing.kind === 'edit' ? `${t('mission.feedEdit')} ${doing.file.split('/').pop()}` : doing.description || running[0].description) : running[0].description}
-            {running.length > 1 && <span className="text-[var(--bureau-encre-douce)]"> · {t('mission.live.more', { count: running.length - 1 })}</span>}
+            {running.length > 1 && <span className="text-[var(--bureau-ink-muted)]"> · {t('mission.live.more', { count: running.length - 1 })}</span>}
           </span>
         </>
       ) : (
-        <span className="min-w-0 truncate text-[var(--bureau-encre-pale)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
+        <span className="min-w-0 truncate text-[var(--bureau-ink-faint)]">{last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}</span>
       )}
     </button>
   )

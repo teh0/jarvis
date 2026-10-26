@@ -24,22 +24,22 @@
   /* Les quatre surfaces, un rôle chacune (langage.md, « Surfaces »). Des gris
      sans teinte, à pas réguliers en oklch : on distingue les zones d'un coup
      d'œil sans que ça fasse patchwork. */
-  --surface-cadre: oklch(0.955 0 0);    /* 0 — barre du haut, barre latérale */
-  --surface-panneau: oklch(0.977 0 0);  /* 2 — propriétés, sessions, barres d'onglets */
-  --surface-travail: oklch(1 0 0);      /* 1 — le contenu : documents, diff, liste */
-  --surface-elevee: oklch(1 0 0);       /* 3 — menus, dialogues, ⌘K : ombre et bordure */
-  --surface-scene: var(--surface-travail); /* la scène : en clair, le fond du travail */
+  --surface-frame: oklch(0.955 0 0);    /* 0 — barre du haut, barre latérale */
+  --surface-panel: oklch(0.977 0 0);  /* 2 — propriétés, sessions, barres d'onglets */
+  --surface-work: oklch(1 0 0);      /* 1 — le contenu : documents, diff, liste */
+  --surface-raised: oklch(1 0 0);       /* 3 — menus, dialogues, ⌘K : ombre et bordure */
+  --surface-stage: var(--surface-work); /* la scène : en clair, le fond du travail */
 
-  --background: var(--surface-travail);
+  --background: var(--surface-work);
   --foreground: #1a1a1d;
   /* Ce qu'on lit longtemps (la conversation) : un ton sous le texte d'interface, le gras au ton plein. */
-  --texte-lecture: #2b2b30;
-  --texte-fort: #1a1a1d;
+  --reading-foreground: #2b2b30;
+  --strong-foreground: #1a1a1d;
   /* The conversation's text: 15 px, a notch under in a desktop window (bureau.css). */
-  --texte-conversation: 15px;
-  --card: var(--surface-travail);
+  --chat-font-size: 15px;
+  --card: var(--surface-work);
   --card-foreground: #1a1a1d;
-  --popover: var(--surface-elevee);
+  --popover: var(--surface-raised);
   --popover-foreground: #1a1a1d;
 
   --primary: #1a1a1d;            /* l'encre : le primaire est neutre */
@@ -56,30 +56,30 @@
   --border: oklch(0.9 0 0);      /* se voit entre deux surfaces voisines */
   --input: oklch(0.87 0 0);
   --ring: #0969da;               /* le focus : le seul bleu hors des états */
-  --trait: #a1a1aa;              /* icônes et contours, jamais du texte */
+  --stroke: #a1a1aa;              /* icônes et contours, jamais du texte */
   /* Le voile derrière une boîte de dialogue : il éloigne l'écran, il ne
      l'éteint pas. Léger et neutre — un gris à 50 % salissait le clair. */
-  --voile: rgb(10 10 12 / 0.1);
+  --scrim: rgb(10 10 12 / 0.1);
 
   /* Les cinq tons d'état. `-texte` quand le ton porte un mot (contraste 4,5:1). */
-  --etat-neutre: #8b8b94;
-  --etat-neutre-texte: #5c5c66;
-  --etat-actif: #0969da;
-  --etat-actif-texte: #0a5cc2;
-  --etat-attention: #d4880f;
-  --etat-attention-texte: #8a5a00;
-  --etat-attention-fond: #fff6e0;
-  --etat-succes: #1a7f37;
-  --etat-succes-texte: #1a7f37;
-  --etat-danger: #d1242f;
-  --etat-danger-texte: #c11f2a;
+  --state-neutral: #8b8b94;
+  --state-neutral-text: #5c5c66;
+  --state-active: #0969da;
+  --state-active-text: #0a5cc2;
+  --state-attention: #d4880f;
+  --state-attention-text: #8a5a00;
+  --state-attention-bg: #fff6e0;
+  --state-success: #1a7f37;
+  --state-success-text: #1a7f37;
+  --state-danger: #d1242f;
+  --state-danger-text: #c11f2a;
 
   /* Le diff : le seul vert et le seul rouge hors des états. Un + et un − les
      doublent toujours, comme sur GitHub ; les fonds restent discrets. */
-  --diff-ajout-fond: #e9f7ee;
-  --diff-ajout-texte: #1a7f37;
-  --diff-retrait-fond: #fcecec;
-  --diff-retrait-texte: #c11f2a;
+  --diff-add-bg: #e9f7ee;
+  --diff-add-text: #1a7f37;
+  --diff-remove-bg: #fcecec;
+  --diff-remove-text: #c11f2a;
 
   /* Les cinq phases d'un ticket : la seconde exception (langage.md). Elles ne
      servent qu'au graphe du journal et à la jauge des tokens, toujours avec le
@@ -92,12 +92,12 @@
 
   /* Anciens noms, branchés sur les tons d'état : les écrans de la vague 2
      continuent de marcher en attendant d'être repris. */
-  --succes: var(--etat-succes);
-  --succes-fond: #e6f4ea;
-  --succes-texte: var(--etat-succes-texte);
-  --alerte: var(--etat-attention);
-  --alerte-fond: var(--etat-attention-fond);
-  --alerte-texte: var(--etat-attention-texte);
+  --success: var(--state-success);
+  --success-bg: #e6f4ea;
+  --success-text: var(--state-success-text);
+  --warning: var(--state-attention);
+  --warning-bg: var(--state-attention-bg);
+  --warning-text: var(--state-attention-text);
 }
 
 .dark {
@@ -107,25 +107,25 @@
      Remonté d'un cran le 2026-10-25 (Theo : « c'est très sombre le fond des fenêtres », après « tout est noir »
      le 21) : une fenêtre est désormais plus claire que la scène, comme dans Linear ou Codex, et ses creux
      (champs, terminal) restent plus sombres qu'elle. Teinte 260 à peine, jamais le noir pur. */
-  --surface-cadre: oklch(0.16 0.004 260);
-  --surface-panneau: oklch(0.2 0.004 260);
-  --surface-travail: oklch(0.22 0.004 260);
-  --surface-elevee: oklch(0.27 0.004 260);
+  --surface-frame: oklch(0.16 0.004 260);
+  --surface-panel: oklch(0.2 0.004 260);
+  --surface-work: oklch(0.22 0.004 260);
+  --surface-raised: oklch(0.27 0.004 260);
   /* Le fond de la scène (le bureau, derrière les fenêtres) : un noir grisé, pas un noir pur. */
-  --surface-scene: oklch(0.185 0.004 260);
+  --surface-stage: oklch(0.185 0.004 260);
 
-  --background: var(--surface-travail);
+  --background: var(--surface-work);
   --foreground: #ececef;
   /* Ce qu'on lit longtemps, la conversation (Theo, 2026-10-21 : « le contraste fait mal aux yeux, ça ne donne
      pas envie de lire ») : pas le blanc de l'interface. Mesuré en APCA, la mesure faite pour l'écran sombre :
      #ececef sur la scène donne Lc 95 — au-delà de 90 le blanc bave sur le noir (halo) et fatigue ; un corps de
      15 px se lit le mieux vers Lc 75–85. Le texte à 0,87 (≈ #d4d4d4) : Lc 80. Le gras, les titres plus clairs,
      ce qui fait la hiérarchie sans grossir. */
-  --texte-lecture: oklch(0.87 0 0);
-  --texte-fort: oklch(0.94 0 0);
-  --card: var(--surface-travail);
+  --reading-foreground: oklch(0.87 0 0);
+  --strong-foreground: oklch(0.94 0 0);
+  --card: var(--surface-work);
   --card-foreground: #ececef;
-  --popover: var(--surface-elevee);
+  --popover: var(--surface-raised);
   --popover-foreground: #ececef;
 
   --primary: #ececef;
@@ -142,32 +142,32 @@
   --border: oklch(0.22 0 0);
   --input: oklch(0.28 0 0);
   --ring: #4493f8;
-  --trait: #63636c;
-  --voile: rgb(0 0 0 / 0.45);
+  --stroke: #63636c;
+  --scrim: rgb(0 0 0 / 0.45);
 
-  --etat-neutre: #7d7d87;
-  --etat-neutre-texte: #9a9aa3;
-  --etat-actif: #4493f8;
-  --etat-actif-texte: #6cb0ff;
-  --etat-attention: #e3a008;
-  --etat-attention-texte: #f2c04c;
-  --etat-attention-fond: #2a2110;
-  --etat-succes: #3fb950;
-  --etat-succes-texte: #56d364;
-  --etat-danger: #f85149;
-  --etat-danger-texte: #ff7b72;
+  --state-neutral: #7d7d87;
+  --state-neutral-text: #9a9aa3;
+  --state-active: #4493f8;
+  --state-active-text: #6cb0ff;
+  --state-attention: #e3a008;
+  --state-attention-text: #f2c04c;
+  --state-attention-bg: #2a2110;
+  --state-success: #3fb950;
+  --state-success-text: #56d364;
+  --state-danger: #f85149;
+  --state-danger-text: #ff7b72;
 
-  --diff-ajout-fond: rgb(63 185 80 / 0.12);
-  --diff-ajout-texte: #56d364;
-  --diff-retrait-fond: rgb(248 81 73 / 0.12);
-  --diff-retrait-texte: #ff7b72;
+  --diff-add-bg: rgb(63 185 80 / 0.12);
+  --diff-add-text: #56d364;
+  --diff-remove-bg: rgb(248 81 73 / 0.12);
+  --diff-remove-text: #ff7b72;
 
   --phase-plan: oklch(0.72 0.09 295);
   --phase-implement: oklch(0.72 0.075 190);
   --phase-review: oklch(0.72 0.09 345);
   --phase-demo: oklch(0.74 0.075 105);
 
-  --succes-fond: #12261a;
+  --success-bg: #12261a;
 
 }
 
@@ -193,52 +193,37 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-voile: var(--voile);
-  --color-surface-cadre: var(--surface-cadre);
-  --color-surface-panneau: var(--surface-panneau);
-  --color-surface-travail: var(--surface-travail);
-  --color-surface-elevee: var(--surface-elevee);
-  --color-surface-scene: var(--surface-scene);
+  --color-scrim: var(--scrim);
+  --color-surface-frame: var(--surface-frame);
+  --color-surface-panel: var(--surface-panel);
+  --color-surface-work: var(--surface-work);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-stage: var(--surface-stage);
 
-  /* Les noms d'AppWin, gardés : les écrans déjà écrits continuent de marcher,
-     et ils suivent maintenant le mode sombre sans être retouchés. */
-  --color-fond: var(--background);
-  --color-surface: var(--card);
-  --color-creux: var(--muted);
-  --color-bordure: var(--border);
-  --color-trait: var(--trait);
-  --color-discret: var(--muted-foreground);
-  --color-second: var(--secondary-foreground);
-  --color-encre: var(--foreground);
-  --color-primaire: var(--primary);
-  --color-primaire-clair: var(--ring);
-  --color-primaire-fond: var(--accent);
-  --color-primaire-bord: var(--accent);
-  --color-succes: var(--succes);
-  --color-succes-texte: var(--succes-texte);
-  --color-succes-fond: var(--succes-fond);
-  --color-alerte: var(--alerte);
-  --color-alerte-texte: var(--alerte-texte);
-  --color-alerte-fond: var(--alerte-fond);
-  --color-alerte-bord: var(--alerte);
-  --color-danger: var(--destructive);
-  --color-danger-fond: var(--destructive);
+  --color-stroke: var(--stroke);
+  --color-success: var(--success);
+  --color-success-text: var(--success-text);
+  --color-success-bg: var(--success-bg);
+  --color-warning: var(--warning);
+  --color-warning-text: var(--warning-text);
+  --color-warning-bg: var(--warning-bg);
+  --color-warning-border: var(--warning);
 
-  --color-etat-neutre: var(--etat-neutre);
-  --color-etat-neutre-texte: var(--etat-neutre-texte);
-  --color-etat-actif: var(--etat-actif);
-  --color-etat-actif-texte: var(--etat-actif-texte);
-  --color-etat-attention: var(--etat-attention);
-  --color-etat-attention-texte: var(--etat-attention-texte);
-  --color-etat-attention-fond: var(--etat-attention-fond);
-  --color-etat-succes: var(--etat-succes);
-  --color-etat-succes-texte: var(--etat-succes-texte);
-  --color-etat-danger: var(--etat-danger);
-  --color-etat-danger-texte: var(--etat-danger-texte);
-  --color-diff-ajout-fond: var(--diff-ajout-fond);
-  --color-diff-ajout-texte: var(--diff-ajout-texte);
-  --color-diff-retrait-fond: var(--diff-retrait-fond);
-  --color-diff-retrait-texte: var(--diff-retrait-texte);
+  --color-state-neutral: var(--state-neutral);
+  --color-state-neutral-text: var(--state-neutral-text);
+  --color-state-active: var(--state-active);
+  --color-state-active-text: var(--state-active-text);
+  --color-state-attention: var(--state-attention);
+  --color-state-attention-text: var(--state-attention-text);
+  --color-state-attention-bg: var(--state-attention-bg);
+  --color-state-success: var(--state-success);
+  --color-state-success-text: var(--state-success-text);
+  --color-state-danger: var(--state-danger);
+  --color-state-danger-text: var(--state-danger-text);
+  --color-diff-add-bg: var(--diff-add-bg);
+  --color-diff-add-text: var(--diff-add-text);
+  --color-diff-remove-bg: var(--diff-remove-bg);
+  --color-diff-remove-text: var(--diff-remove-text);
   --color-phase-plan: var(--phase-plan);
   --color-phase-implement: var(--phase-implement);
   --color-phase-review: var(--phase-review);
@@ -263,28 +248,28 @@
    */
   /* Remontée d'un cran le 2026-10-26 (Theo : « tout est petit, collé et pas très agréable à regarder… on n'a pas
      envie de lire ») : la densité de Linear, pas celle d'un terminal. */
-  --text-micro: 11px;          /* compteurs, pastilles, touches */
-  --text-micro--line-height: 16px;
-  --text-note: 13px;           /* métadonnées : identifiant, temps, branche */
-  --text-note--line-height: 18px;
-  --text-ui: 14px;             /* l'interface : listes, boutons, menus */
-  --text-ui--line-height: 22px;
-  --text-page: 16px;           /* le titre d'une page */
-  --text-page--line-height: 22px;
-  --text-lecture: 15px;        /* ce qu'on lit vraiment : ticket, plan, journal */
-  --text-lecture--line-height: 24px;
+  --text-caption: 11px;          /* compteurs, pastilles, touches */
+  --text-caption--line-height: 16px;
+  --text-small: 13px;           /* métadonnées : identifiant, temps, branche */
+  --text-small--line-height: 18px;
+  --text-body: 14px;             /* l'interface : listes, boutons, menus */
+  --text-body--line-height: 22px;
+  --text-heading: 16px;           /* le titre d'une page */
+  --text-heading--line-height: 22px;
+  --text-reading: 15px;        /* ce qu'on lit vraiment : ticket, plan, journal */
+  --text-reading--line-height: 24px;
   /* Les deux suivants servent encore à la vue d'un ticket ; la vague 2 les
      ramène dans l'échelle serrée. Ne pas en ajouter d'usage. */
-  --text-titre: 20px;
-  --text-titre--line-height: 1.25;
-  --text-affiche: 30px;
-  --text-affiche--line-height: 1.15;
+  --text-title: 20px;
+  --text-title--line-height: 1.25;
+  --text-display: 30px;
+  --text-display--line-height: 1.15;
 
   /* Every corner square (Theo, 2026-10-16: « unifier les angles, des composants angulaires »): one
      place, so every rounded-* follows. Only rounded-full stays round (avatars, dots). */
   --radius-chip: 0px;
-  --radius-bouton: 0px;
-  --radius-carte: 0px;
+  --radius-button: 0px;
+  --radius-card: 0px;
   --radius-xs: 0px;
   --radius-sm: 0px;
   --radius-md: 0px;
@@ -292,8 +277,8 @@
   --radius-xl: 0px;
   --radius-2xl: 0px;
 
-  --shadow-carte: 0 4px 8px rgb(2 6 23 / 0.05);
-  --shadow-haute: 0 4px 8px rgb(2 6 23 / 0.1);
+  --shadow-card: 0 4px 8px rgb(2 6 23 / 0.05);
+  --shadow-raised: 0 4px 8px rgb(2 6 23 / 0.1);
 }
 
 @layer base {
@@ -355,9 +340,9 @@
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
   /* The same reading text as the conversation and the panels (Theo, 2026-10-21: « ramener une cohérence visuelle »). */
-  .doc { font-size: 14px; line-height: 1.65; color: var(--texte-lecture); overflow-wrap: anywhere; }
+  .doc { font-size: 14px; line-height: 1.65; color: var(--reading-foreground); overflow-wrap: anywhere; }
   .doc > :first-child { margin-top: 0; }
-  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--texte-fort); }
+  .doc h1, .doc h2, .doc h3, .doc h4 { font-weight: 600; letter-spacing: 0; color: var(--strong-foreground); }
   .doc h1 { font-size: 18px; line-height: 26px; margin: 28px 0 10px; }
   /* A section opens on a hairline, as on GitHub: the title reads apart from the body without shouting. */
   .doc h2 { font-size: 15px; line-height: 22px; margin: 26px 0 8px; }
@@ -370,10 +355,10 @@
   .doc li { margin: 4px 0; }
   .doc li > p { margin: 0; }
   .doc li::marker { color: var(--muted-foreground); }
-  .doc strong { font-weight: 600; color: var(--texte-fort); }
-  .doc a { color: var(--etat-actif-texte); text-decoration: none; }
+  .doc strong { font-weight: 600; color: var(--strong-foreground); }
+  .doc a { color: var(--state-active-text); text-decoration: none; }
   .doc a:hover { text-decoration: underline; }
-  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 0; padding: 1px 4px; color: var(--texte-fort); }
+  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 0; padding: 1px 4px; color: var(--strong-foreground); }
   .doc pre { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
   .doc pre code { background: none; border: 0; padding: 0; font-size: inherit; }
   .doc blockquote { border-left: 2px solid var(--border); padding-left: 12px; margin: 8px 0; color: var(--muted-foreground); }
@@ -423,7 +408,7 @@
   100% { transform: scale(1); }
 }
 @keyframes tache-faite {
-  0%   { box-shadow: 0 0 0 0 var(--etat-succes); }
+  0%   { box-shadow: 0 0 0 0 var(--state-success); }
   100% { box-shadow: 0 0 0 10px transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -435,7 +420,7 @@
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; border: 1px solid var(--border); background: var(--muted); }
 .code-block .code-shiki { margin: 0; border: 0; background: transparent; }
-.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 0; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-note); line-height: 1.6; }
+.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 0; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-small); line-height: 1.6; }
 .code-shiki pre, pre.code-shiki { margin: 0; padding: 10px 12px; background: transparent !important; white-space: pre; }
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
 .code-shiki .shiki span { color: var(--shiki-light); }
@@ -495,7 +480,7 @@
    glow at its edges that rises and falls, nothing that moves (Card `thinking`). */
 @keyframes pouls-interne {
   0%, 100% { box-shadow: inset 0 0 0 0 transparent; }
-  20% { box-shadow: inset 0 0 22px 0 color-mix(in oklab, var(--etat-actif) 9%, transparent); }
+  20% { box-shadow: inset 0 0 22px 0 color-mix(in oklab, var(--state-active) 9%, transparent); }
 }
 .pouls-interne {
   animation: pouls-interne 2.4s ease-out infinite;
@@ -520,34 +505,34 @@
    keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-lecture); line-height: 1.6; color: var(--texte-lecture); overflow-wrap: anywhere; }
+  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-reading); line-height: 1.6; color: var(--reading-foreground); overflow-wrap: anywhere; }
   .bureau-prose > :first-child { margin-top: 0; }
   .bureau-prose > :last-child { margin-bottom: 0; }
   .bureau-prose p { margin: 12px 0; }
   /* A heading inside a reply: one size, a notch over the interface's, semibold in the strong ink; never a poster. */
-  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-size: calc(var(--text-ui) + 1px); line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--texte-fort); margin: 24px 0 8px; }
+  .bureau-prose h1, .bureau-prose h2, .bureau-prose h3, .bureau-prose h4 { font-size: calc(var(--text-body) + 1px); line-height: 20px; font-weight: 600; letter-spacing: 0; color: var(--strong-foreground); margin: 24px 0 8px; }
   .bureau-prose ul, .bureau-prose ol { margin: 12px 0; padding-left: 20px; }
   .bureau-prose ul { list-style: none; }
   .bureau-prose ol { list-style: decimal; }
   .bureau-prose li { position: relative; margin: 6px 0; }
-  .bureau-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--texte-lecture); opacity: 0.4; }
-  .bureau-prose li::marker { color: var(--bureau-encre-douce); font-variant-numeric: tabular-nums; }
+  .bureau-prose ul > li::before { content: ''; position: absolute; left: -14px; top: 0.8em; width: 4px; height: 4px; margin-top: -2px; background: var(--reading-foreground); opacity: 0.4; }
+  .bureau-prose li::marker { color: var(--bureau-ink-muted); font-variant-numeric: tabular-nums; }
   .bureau-prose li > p { margin: 0; }
   .bureau-prose li ul, .bureau-prose li ol { margin: 4px 0; }
   .bureau-prose li li { margin: 3px 0; }
-  .bureau-prose strong { font-weight: 600; color: var(--texte-fort); }
-  .bureau-prose a { color: var(--etat-actif-texte); text-decoration: none; }
+  .bureau-prose strong { font-weight: 600; color: var(--strong-foreground); }
+  .bureau-prose a { color: var(--state-active-text); text-decoration: none; }
   .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-note); font-weight: 450; padding: 1px 4px; border-radius: 2px; background: var(--bureau-bloc); color: var(--texte-fort); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: var(--text-small); font-weight: 450; padding: 1px 4px; border-radius: 2px; background: var(--bureau-bloc); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .bureau-prose a code:not(pre code) { color: inherit; }
-  .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-encre-douce); }
+  .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-ink-muted); }
   .bureau-prose blockquote p { margin: 6px 0; }
   .bureau-prose hr { border: 0; border-top: 1px solid var(--bureau-filet); margin: 16px 0; }
-  .bureau-prose table { font-size: var(--text-ui); line-height: 20px; border-collapse: collapse; margin: 12px 0; }
+  .bureau-prose table { font-size: var(--text-body); line-height: 20px; border-collapse: collapse; margin: 12px 0; }
   .bureau-prose th, .bureau-prose td { border: 1px solid var(--bureau-filet); padding: 4px 8px; text-align: left; vertical-align: top; }
-  .bureau-prose th { font-weight: 600; color: var(--texte-fort); }
+  .bureau-prose th { font-weight: 600; color: var(--strong-foreground); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
-  .bureau-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-note); text-align: right; }
+  .bureau-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
   .bureau-prose .code-block { margin: 12px 0; overflow: hidden; border-color: var(--bureau-filet); border-radius: var(--bureau-r-controle); background: var(--bureau-bloc); }
   /* Its « Copier » waits under the pointer. */
   .bureau-prose .code-block button { opacity: 0; transition: opacity 120ms; }
@@ -558,8 +543,8 @@
 /* Jarvis's voice, said once per turn (ChatThread `VoiceMark`): the logo's mark at 10 px, in the left margin of the
    turn's first line — like Claude Code's « ● », but ours. On the live line the same mark is alive: its cells light in
    turn, 40 % to 90 %, 1.2 s a cycle. */
-.bureau-voix { position: absolute; left: -16px; top: calc(0.8em - 5px); width: 10px; height: 10px; color: var(--texte-lecture); }
-.bureau-voix[data-live] { position: static; color: var(--etat-actif); }
+.bureau-voix { position: absolute; left: -16px; top: calc(0.8em - 5px); width: 10px; height: 10px; color: var(--reading-foreground); }
+.bureau-voix[data-live] { position: static; color: var(--state-active); }
 .bureau-voix[data-live] rect { opacity: 0.4; animation: bureau-souffle 1.2s ease-in-out infinite; }
 .bureau-voix[data-live] rect:nth-child(2) { animation-delay: 0.24s; }
 .bureau-voix[data-live] rect:nth-child(3) { animation-delay: 0.48s; }
@@ -569,7 +554,7 @@
 
 /* While I write, a 2 × 14 px caret in the active hue at the end of the growing paragraph, blinking slowly. */
 .bureau-prose[data-streaming] > :last-child:not(ul, ol, div, table)::after,
-.bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--etat-actif); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
+.bureau-prose[data-streaming] > :is(ul, ol):last-child > li:last-child::after { content: ''; display: inline-block; width: 2px; height: 14px; margin-left: 3px; vertical-align: -2px; background: var(--state-active); animation: bureau-clignote 1s steps(2, jump-none) infinite; }
 @keyframes bureau-clignote { 50% { opacity: 0; } }
 
 /* What arrives in the stream: a fade over 160 ms with a 4 px rise, once, when it appears. A run's divider fades in,

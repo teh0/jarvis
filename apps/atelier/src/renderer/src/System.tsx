@@ -72,9 +72,9 @@ const SECTION_ICON: Record<Section, LucideIcon> = {
 export default function System(): React.JSX.Element {
   const [section, setSection] = useState<Section>('bureau')
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-encre)]">
+    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-ink)]">
       <WindowBand title={t('system.title')}>
-        <span className="truncate text-note text-[var(--bureau-encre-douce)]">{t('system.lead')}</span>
+        <span className="truncate text-small text-[var(--bureau-ink-muted)]">{t('system.lead')}</span>
       </WindowBand>
       <div className="flex min-h-0 flex-1">
         <WindowColumn label={t('system.title')} entry={section} onEntry={setSection} groups={[{ entries: SECTIONS.map((id) => ({ id, name: t(`system.${id}`), icon: SECTION_ICON[id] })) }]} />
@@ -92,8 +92,8 @@ function Page({ section }: { section: Section }): React.JSX.Element {
   return (
     <section className="flex flex-col gap-5">
       <header className="flex flex-col gap-1.5">
-        <h2 className="text-titre font-semibold text-[var(--texte-fort)]">{t(`system.${section}`)}</h2>
-        {lead && <p className="max-w-[70ch] text-ui text-[var(--bureau-encre-douce)]">{lead}</p>}
+        <h2 className="text-title font-semibold text-[var(--strong-foreground)]">{t(`system.${section}`)}</h2>
+        {lead && <p className="max-w-[70ch] text-body text-[var(--bureau-ink-muted)]">{lead}</p>}
       </header>
       {section === 'bureau' && <BureauSection />}
       {section === 'window' && <WindowSection />}
@@ -128,7 +128,7 @@ function Sample({ title, width, height, children, className }: { title: string; 
 
 /** A small grey word over a group of pieces. */
 function Label({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="font-mono text-note text-[var(--bureau-encre-pale)]">{children}</span>
+  return <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{children}</span>
 }
 
 /**
@@ -170,8 +170,8 @@ function BureauSection(): React.JSX.Element {
           <div className={cn(MENU_ROW, 'bg-[var(--bureau-highlight)] pr-1.5')} data-highlighted="">
             <ProjectSquare project="" name="Basta" size={20} />
             <span className="min-w-0 flex-1 truncate">Basta</span>
-            <span className="shrink-0 font-mono text-note font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: 2 })}</span>
-            <span className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-encre-douce)]">
+            <span className="shrink-0 font-mono text-small font-normal text-[var(--bureau-attention-texte)]">{t('bureau.waitingCount', { count: 2 })}</span>
+            <span className="grid size-6 shrink-0 place-items-center rounded-[var(--bureau-r-controle)] text-[var(--bureau-ink-muted)]">
               <Plus className="size-4" />
             </span>
           </div>
@@ -192,17 +192,17 @@ function BureauSection(): React.JSX.Element {
           <div className="flex items-start gap-2">
             <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center" data-selected="">
               <ProjectSquare project="" name="Basta" count={2} />
-              <span className="text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">Basta</span>
+              <span className="text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">Basta</span>
             </span>
-            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-encre-douce)]">
+            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-ink-muted)]">
               <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
                 <Plus className="size-5" />
               </span>
-              <span className="text-ui font-medium leading-tight">{t('bureau.addProject')}</span>
+              <span className="text-body font-medium leading-tight">{t('bureau.addProject')}</span>
             </span>
             <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center">
               <TrashIcon full />
-              <span className="text-ui font-medium leading-tight text-[var(--bureau-encre-forte)]">{t('trash.name')}</span>
+              <span className="text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{t('trash.name')}</span>
             </span>
           </div>
         </div>
@@ -220,39 +220,39 @@ function BureauSection(): React.JSX.Element {
               <Recycle />
               {t('trash.empty')}
             </Button>
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" disabled>
               <Trash2 />
               {t('trash.remove')}
             </Button>
-            <Button variant="ghost" size="sm" className="text-[var(--bureau-encre-douce)]" disabled>
+            <Button variant="ghost" size="sm" className="text-[var(--bureau-ink-muted)]" disabled>
               <FolderOpen />
               {t('trash.finder')}
             </Button>
           </div>
           <EmptyState icon={Recycle} className="py-4">{t('trash.nothing')}</EmptyState>
-          <div className="flex h-8 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5 font-mono text-note text-[var(--bureau-encre-douce)]">{t('trash.status', { count: 0, size: '0 Mo' })}</div>
+          <div className="flex h-8 shrink-0 items-center gap-3 border-t border-[var(--bureau-filet)] px-5 font-mono text-small text-[var(--bureau-ink-muted)]">{t('trash.status', { count: 0, size: '0 Mo' })}</div>
         </Sample>
       </div>
       <div className="bureau-taches flex h-11 w-[860px] max-w-full items-center gap-2.5 px-2.5">
-        <span className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-ui font-medium text-[var(--bureau-encre-forte)]">
+        <span className="bureau-demarrer flex h-[34px] items-center gap-2.5 px-2.5 text-body font-medium text-[var(--bureau-ink-strong)]">
           <TitleMark size={18} />
           Jarvis
         </span>
         <span className="bureau-onglets flex gap-0.5">
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-on="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-body whitespace-nowrap" data-on="">
               <AppIcon app="settings" className="size-4" />
               {t('system.bureauBarIdle')}
             </span>
           </span>
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-live="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-body whitespace-nowrap" data-live="">
               <ProjectSquare project="" name="Basta" size={16} />
               {t('system.bureauBarRunning')}
             </span>
           </span>
           <span className="bureau-onglet flex">
-            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-ui whitespace-nowrap" data-flash="">
+            <span className="bureau-tache flex h-[34px] items-center gap-2 px-3 text-body whitespace-nowrap" data-flash="">
               <ProjectSquare project="" name="Basta" size={16} />
               {t('system.bureauBarWaits')}
             </span>
@@ -266,17 +266,17 @@ function BureauSection(): React.JSX.Element {
           <span className="bureau-touche h-[22px] min-w-[22px]">2</span>
         </span>
         <TaskbarPlayerView track={t('system.sampleTrack')} artist={t('system.sampleArtist')} playing onCommand={() => undefined} onOpen={() => undefined} />
-        <span className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-note text-[var(--bureau-encre-douce)]">
+        <span className="bureau-zone flex h-full items-center gap-1 pl-2.5 text-small text-[var(--bureau-ink-muted)]">
           <span className="grid size-7 place-items-center">
             <Notification className="size-4" />
           </span>
           <AiGaugeView plan={[{ kind: 'weekly_all', label: '', percent: 28, resetsAt: null, severity: 'ok' }]} />
-          <span className="px-1.5 font-mono text-ui tabular-nums text-[var(--bureau-encre)]">12:48</span>
+          <span className="px-1.5 font-mono text-body tabular-nums text-[var(--bureau-ink)]">12:48</span>
         </span>
       </div>
       <div className="flex flex-col gap-1.5">
         <Label>{t('system.bureauGauge')}</Label>
-        <div className="bureau-taches flex h-11 w-[560px] max-w-full items-center justify-end gap-3 px-2.5 text-note text-[var(--bureau-encre-douce)]">
+        <div className="bureau-taches flex h-11 w-[560px] max-w-full items-center justify-end gap-3 px-2.5 text-small text-[var(--bureau-ink-muted)]">
           {[72, 14, 3].map((left) => (
             <AiGaugeView key={left} plan={[{ kind: 'weekly_all', label: '', percent: 100 - left, resetsAt: null, severity: 'ok' }]} />
           ))}
@@ -297,23 +297,23 @@ function WindowSection(): React.JSX.Element {
   return (
     <div className="flex flex-col gap-5">
       <Sample title={t('system.windowSample.name')} width={560} height={300}>
-        <WindowBand icon={<ProjectSquare project="" name="Basta" size={20} />} title={t('system.windowSample.name')} right={<span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}>
+        <WindowBand icon={<ProjectSquare project="" name="Basta" size={20} />} title={t('system.windowSample.name')} right={<span className="shrink-0 font-mono text-small text-state-attention-text">{t('mission.state.waiting')}</span>}>
           <Facts items={['main', t('projectWindow.count', { count: 4 }), t('projects.issues', { count: 4 })]} />
         </WindowBand>
         <div className="flex min-h-0 flex-1">
           <WindowColumn label={t('system.window')} width={160} entry={entry} onEntry={setEntry} groups={[{ entries: [{ id: 'a', name: t('system.windowSample.a'), count: 4 }] }, { entries: [{ id: 'b', name: t('system.windowSample.b') }, { id: 'c', name: t('system.windowSample.c') }] }]} />
           <div className="flex min-w-0 flex-1 flex-col gap-1 px-5 py-4">
-            <h3 className="text-ui font-medium text-[var(--texte-fort)]">{t(`system.windowSample.${entry}`)}</h3>
-            <p className="text-note text-[var(--bureau-encre-douce)]">{t('system.windowSample.body')}</p>
+            <h3 className="text-body font-medium text-[var(--strong-foreground)]">{t(`system.windowSample.${entry}`)}</h3>
+            <p className="text-small text-[var(--bureau-ink-muted)]">{t('system.windowSample.body')}</p>
           </div>
         </div>
       </Sample>
       <div className="flex flex-col gap-1.5">
         <Label>{t('system.windowRules')}</Label>
-        <ul className="flex max-w-[70ch] flex-col gap-1 text-ui text-[var(--bureau-encre)]">
+        <ul className="flex max-w-[70ch] flex-col gap-1 text-body text-[var(--bureau-ink)]">
           {(['area', 'snap', 'release', 'memory', 'keys'] as const).map((k) => (
             <li key={k} className="flex gap-2">
-              <span className="shrink-0 text-[var(--bureau-encre-pale)]">–</span>
+              <span className="shrink-0 text-[var(--bureau-ink-faint)]">–</span>
               <span>{t(`system.windowRule.${k}`)}</span>
             </li>
           ))}
@@ -478,7 +478,7 @@ function InstallerSection(): React.JSX.Element {
         <FactRows rows={setup.facts.map(([label, value], i) => [label, value, [Folder, GitBranch, Code][i]])} />
         <section className="flex max-w-[70ch] flex-col gap-1">
           <PageTitle>{t('assistant.step.understood')}</PageTitle>
-          <Prose text={setup.understood} className="text-ui text-[var(--bureau-encre-douce)]" />
+          <Prose text={setup.understood} className="text-body text-[var(--bureau-ink-muted)]" />
         </section>
         <section className="flex flex-col gap-1">
           <NowLine s={setup.reading} since={setup.since} cwd={setup.cwd} className="mx-0 max-w-none px-0 pt-0 pb-0" />
@@ -536,10 +536,10 @@ function ListsSection(): React.JSX.Element {
   const row = (dot: 'todo' | 'active' | 'attention' | 'success', words: string, on = false, waits = false): React.JSX.Element => (
     <span data-on={on ? '' : undefined} data-ton={waits ? 'attention' : undefined} className={cn('bureau-rang flex h-8 items-center gap-2.5 px-4', waits && 'my-0.5')}>
       <Dot state={dot} />
-      <span className={cn('max-w-[50%] shrink-0 truncate text-ui', waits || on ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>{words}</span>
-      <span className="min-w-0 flex-1 truncate font-mono text-note text-[var(--bureau-encre-douce)]">{t('system.list.now')}</span>
-      <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">2/4</span>
-      <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">4 min</span>
+      <span className={cn('max-w-[50%] shrink-0 truncate text-body', waits || on ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>{words}</span>
+      <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">{t('system.list.now')}</span>
+      <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">2/4</span>
+      <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">4 min</span>
     </span>
   )
   return (
@@ -549,10 +549,10 @@ function ListsSection(): React.JSX.Element {
         {row('active', t('system.list.rest'))}
         {row('active', t('system.list.chosen'), true)}
         {row('attention', t('system.list.waits'), false, true)}
-        <span className="flex h-7 shrink-0 items-center gap-1.5 px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
-          <Icons.ChevronRight className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" />
+        <span className="flex h-7 shrink-0 items-center gap-1.5 px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
+          <Icons.ChevronRight className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" />
           <span>{t('system.list.groupDone')}</span>
-          <span className="text-[var(--bureau-encre-pale)] tabular-nums">12</span>
+          <span className="text-[var(--bureau-ink-faint)] tabular-nums">12</span>
         </span>
         <EmptyRow className="px-4">{t('system.list.empty')}</EmptyRow>
       </div>
@@ -570,18 +570,18 @@ function ButtonsSection(): React.JSX.Element {
   return (
     <div className="flex max-w-[640px] flex-col gap-5">
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="xs" className="h-7 px-3 text-ui">{t('system.button.main')}</Button>
-        <Button variant="outline" size="xs" className="h-7 px-2.5 text-ui">{t('system.button.outline')}</Button>
-        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-ui">{t('system.button.ghost')}</Button>
-        <Button variant="destructive" size="xs" className="h-7 px-3 text-ui">{t('system.button.danger')}</Button>
-        <Button variant="ghost" size="icon-md" className="text-[var(--bureau-encre-douce)]" aria-label={t('browser.reload')}>
+        <Button size="xs" className="h-7 px-3 text-body">{t('system.button.main')}</Button>
+        <Button variant="outline" size="xs" className="h-7 px-2.5 text-body">{t('system.button.outline')}</Button>
+        <Button variant="ghost" size="xs" className="h-7 px-2.5 text-body">{t('system.button.ghost')}</Button>
+        <Button variant="destructive" size="xs" className="h-7 px-3 text-body">{t('system.button.danger')}</Button>
+        <Button variant="ghost" size="icon-md" className="text-[var(--bureau-ink-muted)]" aria-label={t('browser.reload')}>
           <Icons.RotateCw />
         </Button>
         <Segments label="segments" value={seg} onChoose={setSeg} options={[{ id: 'a', name: t('system.button.tabA') }, { id: 'b', name: t('system.button.tabB') }]} />
       </div>
       <div className="grid grid-cols-[140px_minmax(0,1fr)] items-center gap-x-4 gap-y-3">
         <Label>{t('system.button.field')}</Label>
-        <Input defaultValue={t('system.button.fieldValue')} className="h-7 max-w-[280px] font-mono text-note" aria-label={t('system.button.field')} />
+        <Input defaultValue={t('system.button.fieldValue')} className="h-7 max-w-[280px] font-mono text-small" aria-label={t('system.button.field')} />
         <Label>{t('system.button.area')}</Label>
         <Textarea defaultValue={t('system.button.areaValue')} className="max-w-[420px]" aria-label={t('system.button.area')} />
         <Label>{t('system.button.select')}</Label>
@@ -595,14 +595,14 @@ function ButtonsSection(): React.JSX.Element {
           </SelectContent>
         </Select>
         <Label>{t('system.button.check')}</Label>
-        <label className="flex items-center gap-2 text-ui text-[var(--texte-lecture)]">
+        <label className="flex items-center gap-2 text-body text-[var(--reading-foreground)]">
           <Checkbox checked={checked} onCheckedChange={(v) => setChecked(v === true)} />
           {t('system.button.check')}
         </label>
         <Label>Radio</Label>
         <RadioGroup value={radio} onValueChange={setRadio} className="flex gap-4">
           {(['a', 'b'] as const).map((k) => (
-            <label key={k} className="flex items-center gap-2 text-ui text-[var(--texte-lecture)]">
+            <label key={k} className="flex items-center gap-2 text-body text-[var(--reading-foreground)]">
               <RadioGroupItem value={k} />
               {t(`system.button.radio${k.toUpperCase() as 'A' | 'B'}`)}
             </label>
@@ -619,20 +619,20 @@ function ButtonsSection(): React.JSX.Element {
       <div className="flex flex-wrap items-center gap-2">
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant="outline" size="xs" className="h-7 px-2.5 text-ui">{t('system.button.dialog')}</Button>
+            <Button variant="outline" size="xs" className="h-7 px-2.5 text-body">{t('system.button.dialog')}</Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[440px]">
             <DialogHeader>
               <DialogTitle>{t('system.button.dialogTitle')}</DialogTitle>
               <DialogDescription>{t('system.button.dialogLine')}</DialogDescription>
             </DialogHeader>
-            <p className="text-ui text-[var(--texte-lecture)]">{t('system.button.dialogBody')}</p>
+            <p className="text-body text-[var(--reading-foreground)]">{t('system.button.dialogBody')}</p>
             <DialogFooter showCloseButton>
-              <Button size="xs" className="h-7 px-3 text-ui">{t('system.button.main')}</Button>
+              <Button size="xs" className="h-7 px-3 text-body">{t('system.button.main')}</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-        <Button variant="outline" size="xs" className="h-7 px-2.5 text-ui" onClick={() => setError(true)}>
+        <Button variant="outline" size="xs" className="h-7 px-2.5 text-body" onClick={() => setError(true)}>
           {t('system.button.error')}
         </Button>
         <ErrorDialog open={error} title={t('app.readFailed')} line={t('app.readFailedLine')} detail="ENOENT: no such file or directory, scandir '~/Sites/projets'" onRetry={() => undefined} onClose={() => setError(false)} />
@@ -644,11 +644,11 @@ function ButtonsSection(): React.JSX.Element {
 /** The closed vocabulary: the five tones with their dot and word, each hue once; then the words of a mission, of a ticket, of a session. */
 function StatesSection(): React.JSX.Element {
   const tones: { dot: 'neutral' | 'active' | 'attention' | 'success' | 'danger'; word: string; cls: string }[] = [
-    { dot: 'neutral', word: t('design.state.pending'), cls: 'text-[var(--bureau-encre-douce)]' },
-    { dot: 'active', word: t('mission.state.running'), cls: 'text-etat-actif-texte' },
-    { dot: 'attention', word: t('mission.state.waiting'), cls: 'text-etat-attention-texte' },
-    { dot: 'success', word: t('design.state.done'), cls: 'text-etat-succes-texte' },
-    { dot: 'danger', word: t('design.state.error'), cls: 'text-etat-danger-texte' },
+    { dot: 'neutral', word: t('design.state.pending'), cls: 'text-[var(--bureau-ink-muted)]' },
+    { dot: 'active', word: t('mission.state.running'), cls: 'text-state-active-text' },
+    { dot: 'attention', word: t('mission.state.waiting'), cls: 'text-state-attention-text' },
+    { dot: 'success', word: t('design.state.done'), cls: 'text-state-success-text' },
+    { dot: 'danger', word: t('design.state.error'), cls: 'text-state-danger-text' },
   ]
   const missionWords = ['discussion', 'running', 'paused', 'done', 'waiting'] as const
   const ticketStates: StateName[] = ['todo', 'inProgress', 'waitingOnYou', 'toReview']
@@ -659,8 +659,8 @@ function StatesSection(): React.JSX.Element {
         {tones.map((x) => (
           <span key={x.dot} className="flex h-8 items-center gap-3 px-1">
             <Dot state={x.dot} />
-            <span className={cn('w-28 font-mono text-note', x.cls)}>{x.word}</span>
-            <span className="text-note text-[var(--bureau-encre-douce)]">{t(`system.tone.${x.dot}`)}</span>
+            <span className={cn('w-28 font-mono text-small', x.cls)}>{x.word}</span>
+            <span className="text-small text-[var(--bureau-ink-muted)]">{t(`system.tone.${x.dot}`)}</span>
           </span>
         ))}
       </div>
@@ -668,7 +668,7 @@ function StatesSection(): React.JSX.Element {
         <Label>{t('bureau.gadget')}</Label>
         <div className="flex flex-wrap items-center gap-4 px-1">
           {missionWords.map((k) => (
-            <span key={k} className={cn('flex items-center gap-1.5 font-mono text-note', k === 'waiting' ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>
+            <span key={k} className={cn('flex items-center gap-1.5 font-mono text-small', k === 'waiting' ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>
               <Dot state={k === 'waiting' ? 'attention' : k === 'running' ? 'active' : k === 'done' ? 'success' : 'neutral'} />
               {t(`mission.state.${k}`)}
             </span>
@@ -703,17 +703,17 @@ function IconsSection(): React.JSX.Element {
     <div className="flex flex-col gap-5">
       <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1">
         {apps.map((a) => (
-          <span key={a} className="flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-1.5 text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+          <span key={a} className="flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-1.5 text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
             <AppIcon app={a} className="size-4" />
-            <span className="truncate font-mono text-note">{a}</span>
+            <span className="truncate font-mono text-small">{a}</span>
           </span>
         ))}
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-1">
         {all.map(([name, Icon]) => (
-          <span key={name} className="flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-1.5 text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+          <span key={name} className="flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-1.5 text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
             <Icon className="size-4 shrink-0" aria-hidden />
-            <span className="truncate font-mono text-note">{name}</span>
+            <span className="truncate font-mono text-small">{name}</span>
           </span>
         ))}
       </div>
@@ -724,23 +724,23 @@ function IconsSection(): React.JSX.Element {
 /** The scale: six sizes named by what they serve, in Geist; then Geist Mono for what comes from the machine. */
 function TypographySection(): React.JSX.Element {
   const scale = [
-    { k: 'micro', cls: 'text-micro', px: '11 / 16' },
-    { k: 'note', cls: 'text-note', px: '12 / 16' },
-    { k: 'ui', cls: 'text-ui', px: '13 / 20' },
-    { k: 'lecture', cls: 'text-lecture', px: '14 / 22' },
-    { k: 'page', cls: 'text-page font-medium', px: '15 / 20' },
-    { k: 'titre', cls: 'text-titre font-medium', px: '20 / 1.25' },
+    { k: 'micro', cls: 'text-caption', px: '11 / 16' },
+    { k: 'note', cls: 'text-small', px: '12 / 16' },
+    { k: 'ui', cls: 'text-body', px: '13 / 20' },
+    { k: 'lecture', cls: 'text-reading', px: '14 / 22' },
+    { k: 'page', cls: 'text-heading font-medium', px: '15 / 20' },
+    { k: 'titre', cls: 'text-title font-medium', px: '20 / 1.25' },
   ] as const
   return (
     <div className="flex max-w-[720px] flex-col gap-5">
       <div className="flex flex-col">
         {scale.map((x) => (
           <span key={x.k} className="grid grid-cols-[96px_72px_minmax(0,1fr)] items-baseline gap-4 py-2">
-            <span className="font-mono text-note text-[var(--bureau-encre-pale)]">{x.k}</span>
-            <span className="font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{x.px}</span>
+            <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{x.k}</span>
+            <span className="font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{x.px}</span>
             <span className="flex min-w-0 flex-col">
-              <span className={cn(x.cls, 'text-[var(--texte-fort)]')}>{t('system.type.sample')}</span>
-              <span className="text-note text-[var(--bureau-encre-douce)]">{t(`system.type.${x.k}`)}</span>
+              <span className={cn(x.cls, 'text-[var(--strong-foreground)]')}>{t('system.type.sample')}</span>
+              <span className="text-small text-[var(--bureau-ink-muted)]">{t(`system.type.${x.k}`)}</span>
             </span>
           </span>
         ))}
@@ -751,11 +751,11 @@ function TypographySection(): React.JSX.Element {
         <span className="flex items-center gap-3">
           <Ident>BAS-12</Ident>
           <Ident>a41f2c9</Ident>
-          <span className="font-mono text-note text-[var(--bureau-encre-douce)]">2 min 13 s · 42 k · 1,2 M</span>
+          <span className="font-mono text-small text-[var(--bureau-ink-muted)]">2 min 13 s · 42 k · 1,2 M</span>
           <Shortcut keys="⌘K" />
           <Shortcut keys="⌃Tab" />
         </span>
-        <span className="font-mono text-note text-[var(--texte-lecture)]">{t('system.type.mono')}</span>
+        <span className="font-mono text-small text-[var(--reading-foreground)]">{t('system.type.mono')}</span>
       </div>
     </div>
   )

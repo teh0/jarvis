@@ -31,11 +31,11 @@ function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  return <h2 data-slot="card-title" className={cn("text-ui font-semibold", className)} {...props} />
+  return <h2 data-slot="card-title" className={cn("text-body font-semibold", className)} {...props} />
 }
 
 function CardDescription({ className, ...props }: React.ComponentProps<"span">) {
-  return <span data-slot="card-description" className={cn("truncate text-note text-muted-foreground", className)} {...props} />
+  return <span data-slot="card-description" className={cn("truncate text-small text-muted-foreground", className)} {...props} />
 }
 
 function CardContent({ className, ...props }: React.ComponentProps<"div">) {

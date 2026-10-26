@@ -28,7 +28,7 @@ const SECRET = /xp|2001|messenger/i
 
 /** A result's kind, in mono grey at the end of its row. */
 function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="ml-auto shrink-0 pl-4 font-mono text-note font-normal text-[var(--bureau-encre-pale)]">{children}</span>
+  return <span className="ml-auto shrink-0 pl-4 font-mono text-small font-normal text-[var(--bureau-ink-faint)]">{children}</span>
 }
 
 export default function Palette({
@@ -136,7 +136,7 @@ export default function Palette({
             </CommandGroup>
           </CommandList>
           {/* The foot: what the keyboard does here, on caps. */}
-          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-note text-[var(--bureau-encre-douce)]">
+          <div className="flex h-9 shrink-0 items-center gap-4 border-t border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-small text-[var(--bureau-ink-muted)]">
             <span className="flex items-center gap-1.5">
               <Shortcut keys="↩" />
               {tr('palette.open')}

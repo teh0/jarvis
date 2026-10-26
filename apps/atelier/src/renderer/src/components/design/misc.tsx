@@ -21,7 +21,7 @@ export function Ident({
   if (children === '' || children === null || children === undefined) return null
   return (
     <span
-      className={cn('shrink-0 whitespace-nowrap font-mono text-note text-muted-foreground', className)}
+      className={cn('shrink-0 whitespace-nowrap font-mono text-small text-muted-foreground', className)}
       title={title}
     >
       {children}
@@ -54,7 +54,7 @@ export function Facts({
   const facts = keep(items)
   const after = keep(tail)
   if (facts.length === 0 && !diff && after.length === 0) return null
-  const dot = <span className="shrink-0 text-[var(--bureau-encre-pale)]">·</span>
+  const dot = <span className="shrink-0 text-[var(--bureau-ink-faint)]">·</span>
   const one = (f: Exclude<Fact, null | undefined | false | ''>, k: number, first: boolean): React.JSX.Element => (
     <span key={k} className="flex min-w-0 items-center gap-2">
       {!first && dot}
@@ -62,13 +62,13 @@ export function Facts({
     </span>
   )
   return (
-    <span className={cn('flex min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-douce)]', className)}>
+    <span className={cn('flex min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)]', className)}>
       {facts.map((f, k) => one(f, k, k === 0))}
       {diff && (
         <>
           {facts.length > 0 && dot}
           <span className="shrink-0 tabular-nums">
-            <span className="text-diff-ajout-texte">+{diff.plus}</span> <span className="text-diff-retrait-texte">−{diff.minus}</span>
+            <span className="text-diff-add-text">+{diff.plus}</span> <span className="text-diff-remove-text">−{diff.minus}</span>
           </span>
         </>
       )}
@@ -93,7 +93,7 @@ function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string
         window.atelier.copyToClipboard(fact.copy)
         setCopied(true)
       }}
-      className="min-w-0 truncate text-left outline-none transition-colors duration-120 hover:text-[var(--texte-fort)] focus-visible:text-[var(--texte-fort)]"
+      className="min-w-0 truncate text-left outline-none transition-colors duration-120 hover:text-[var(--strong-foreground)] focus-visible:text-[var(--strong-foreground)]"
     >
       {copied ? t('code.copied') : fact.text}
     </button>
@@ -136,7 +136,7 @@ export function RelativeTime({
     <time
       dateTime={date}
       title={fullDate(date)}
-      className={cn('shrink-0 whitespace-nowrap text-note text-muted-foreground', className)}
+      className={cn('shrink-0 whitespace-nowrap text-small text-muted-foreground', className)}
     >
       {relativeTime(date, now)}
     </time>

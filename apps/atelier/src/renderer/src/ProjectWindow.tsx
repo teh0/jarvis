@@ -132,7 +132,7 @@ export default function ProjectWindow({
       menu={
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" aria-label={t('projectPage.actions')}>
+            <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" aria-label={t('projectPage.actions')}>
               <MoreHorizontal />
             </Button>
           </DropdownMenuTrigger>
@@ -211,20 +211,20 @@ export function ProjectFrame({
   children: React.ReactNode
 }): React.JSX.Element {
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-encre)]">
+    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-ink)]">
       <IdentityBand
         project={project}
         name={name}
         square={square}
         right={
           <>
-            {waiting && <span className="shrink-0 font-mono text-note text-etat-attention-texte">{t('mission.state.waiting')}</span>}
+            {waiting && <span className="shrink-0 font-mono text-small text-state-attention-text">{t('mission.state.waiting')}</span>}
             {menu}
           </>
         }
       >
         <Facts items={facts} />
-        {note !== '' && <span className="text-note text-etat-danger-texte">{note}</span>}
+        {note !== '' && <span className="text-small text-state-danger-text">{note}</span>}
       </IdentityBand>
       <div className="flex min-h-0 flex-1">
         <ProjectColumn entry={entry} onEntry={onEntry} open={open} />
@@ -288,7 +288,7 @@ export function MissionsPane({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex shrink-0 items-center gap-3 px-5 pt-4 pb-2">
         <label className="relative flex h-9 w-full max-w-[320px] items-center">
-          <Search className="pointer-events-none absolute left-3 size-4 text-[var(--bureau-encre-pale)]" aria-hidden />
+          <Search className="pointer-events-none absolute left-3 size-4 text-[var(--bureau-ink-faint)]" aria-hidden />
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('projectWindow.search')} aria-label={t('projectWindow.search')} className="h-9 pl-9" />
         </label>
         <span className="flex-1" />
@@ -302,8 +302,8 @@ export function MissionsPane({
           return (
             <section key={g} className="flex flex-col pb-3" data-group={g}>
               {g === 'done' ? (
-                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-9 shrink-0 items-center gap-2 px-3 text-left text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
-                  <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', doneOpen && 'rotate-90')} />
+                <button type="button" onClick={() => setDoneOpen((o) => !o)} className="flex h-9 shrink-0 items-center gap-2 px-3 text-left text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
+                  <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', doneOpen && 'rotate-90')} />
                   <span>{t(`missions.group.${g}`)}</span>
                   <CountCap count={here.length} />
                 </button>
@@ -346,11 +346,11 @@ function MissionRow({ mission: m, group, projectName, onOpen }: { mission: Missi
     >
       <Dot state={dot} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-ui font-medium text-[var(--texte-fort)]">{m.title || t('mission.untitled')}</span>
-        <span className="truncate text-note text-[var(--bureau-encre-douce)]">{plainText(nowOf(m, group, projectName))}</span>
+        <span className="truncate text-body font-medium text-[var(--strong-foreground)]">{m.title || t('mission.untitled')}</span>
+        <span className="truncate text-small text-[var(--bureau-ink-muted)]">{plainText(nowOf(m, group, projectName))}</span>
       </span>
       <ProgressStrip tickets={m.tickets} />
-      <RelativeTime date={m.updated_at} className="w-14 text-right font-mono text-[var(--bureau-encre-pale)]" />
+      <RelativeTime date={m.updated_at} className="w-14 text-right font-mono text-[var(--bureau-ink-faint)]" />
     </button>
   )
 }

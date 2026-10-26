@@ -12,7 +12,7 @@ export function TextTabs<T extends string>({ tabs, current, onPick, label, class
   return (
     <nav className={cn('bureau-onglets-texte flex h-9 shrink-0 items-stretch gap-1 px-3', className)} role="tablist" aria-label={label}>
       {tabs.map((p) => (
-        <button key={p.id} type="button" role="tab" aria-selected={current === p.id} onClick={() => onPick?.(p.id)} className="bureau-onglet-texte flex items-center gap-1.5 px-2.5 text-ui">
+        <button key={p.id} type="button" role="tab" aria-selected={current === p.id} onClick={() => onPick?.(p.id)} className="bureau-onglet-texte flex items-center gap-1.5 px-2.5 text-body">
           {p.icon && <p.icon className="size-3.5 shrink-0" aria-hidden />}
           {p.name}
         </button>

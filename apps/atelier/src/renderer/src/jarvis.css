@@ -60,16 +60,15 @@
   --bureau-fond-uni: var(--bureau-scene);
 
   /* ── Ink: white for what matters, grey for the rest ── */
-  --bureau-encre: oklch(0.9 0 0);
+  --bureau-ink: oklch(0.9 0 0);
   /* Raised on 2026-10-26 (Theo: « peu de contraste ») : the soft ink at 0.72 so a second line reads, the pale at 0.56
      so a hint is still a hint, the reading ink at 0.9 (Lc ≈ 85, under the 90 where white blooms). */
-  --bureau-encre-douce: oklch(0.72 0.005 260);
-  --bureau-encre-pale: oklch(0.56 0.005 260);
-  --bureau-encre-lecture: oklch(0.9 0 0);
-  --bureau-encre-forte: oklch(0.97 0 0);
-  --bureau-encre-bandeau: oklch(0.97 0 0);
-  --bureau-encre-xp: oklch(0.9 0 0);
-  --bureau-encre-bouton: oklch(0.9 0 0);
+  --bureau-ink-muted: oklch(0.72 0.005 260);
+  --bureau-ink-faint: oklch(0.56 0.005 260);
+  --bureau-ink-strong: oklch(0.97 0 0);
+  --bureau-ink-banner: oklch(0.97 0 0);
+  --bureau-ink-xp: oklch(0.9 0 0);
+  --bureau-ink-button: oklch(0.9 0 0);
   --bureau-lien: #6cb0ff;
   --bureau-sur-couleur: #ffffff;
   --bureau-sur-fond: oklch(0.9 0 0);
@@ -185,7 +184,7 @@
   --bureau-brillant-actif: linear-gradient(#4493f8, #4493f8);
   --bureau-brillant-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-brillant-danger: linear-gradient(#f85149, #f85149);
-  --bureau-jauge-ok: linear-gradient(var(--bureau-encre-lecture), var(--bureau-encre-lecture));
+  --bureau-jauge-ok: linear-gradient(var(--bureau-ink), var(--bureau-ink));
   --bureau-jauge-attention: linear-gradient(#e3a008, #e3a008);
   --bureau-jauge-danger: linear-gradient(#f85149, #f85149);
   --bureau-jauge-creux: rgb(255 255 255 / 0.04);
@@ -260,7 +259,7 @@
  * The few gestures a value can't carry. The focused window alone casts its shadow and reads its title in white; the bar
  * and the windows have no glass, no blur; a bar button lifts a little under the pointer; menus hover grey, not blue.
  */
-[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-titre { color: var(--bureau-encre-douce); }
+[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-titre { color: var(--bureau-ink-muted); }
 [data-os='jarvis'] .bureau-titre { backdrop-filter: none; }
 [data-os='jarvis'] .bureau-taches { backdrop-filter: none; }
 [data-os='jarvis'] .bureau-demarrer:hover, [data-os='jarvis'] .bureau-tache:not([data-on]):hover { background: var(--bureau-survol); filter: none; }
@@ -269,7 +268,7 @@
 [data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item'],
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item']:focus,
-[data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-encre-forte); }
+[data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-ink-strong); }
 /* A project's picture fills its square to the rule: the square's radius, less the rule. The logo's own square (the
    bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
 [data-os='jarvis'] .bureau-carre > img { border-radius: calc(var(--carre-r, var(--bureau-r-icone)) - 1px); }
@@ -288,9 +287,9 @@
 /* The window controls as thin glyphs at the right of the title (window.tsx): no coloured lights, which would echo the
    Mac's own three at the top left of the app (Theo, 2026-10-25 : « ça fait ton sur ton »). Soft ink, lighter under the
    pointer, the close one on a faint red fond, paler on the window without the focus. */
-[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux:hover .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux[data-hover] .bureau-feu[data-ctl] { background: transparent; box-shadow: none; color: var(--bureau-encre-douce); }
-[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:hover, [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:focus-visible { background: var(--bureau-survol); color: var(--bureau-encre); }
+[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux:hover .bureau-feu[data-ctl], [data-os='jarvis'] .bureau-feux[data-hover] .bureau-feu[data-ctl] { background: transparent; box-shadow: none; color: var(--bureau-ink-muted); }
+[data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:hover, [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl]:focus-visible { background: var(--bureau-survol); color: var(--bureau-ink); }
 [data-os='jarvis'] .bureau-feux .bureau-feu[data-ctl='close']:hover { background: color-mix(in oklab, var(--bureau-danger) 32%, transparent); }
-[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-encre-pale); }
+[data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-ink-faint); }
 /* The tab that is up reads its name at 500; a project's « + » in the Jarvis menu waits under the pointer. */
 [data-os='jarvis'] .bureau-tache[data-on] { font-weight: 500; }

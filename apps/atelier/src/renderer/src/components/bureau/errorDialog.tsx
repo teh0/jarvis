@@ -30,7 +30,7 @@ export function ErrorDialog({
           <AlertDialogDescription>{line}</AlertDialogDescription>
         </AlertDialogHeader>
         {detail && (
-          <code className="block max-h-32 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-2.5 py-2 font-mono text-note break-words whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{detail}</code>
+          <code className="block max-h-32 overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-creux)] px-2.5 py-2 font-mono text-small break-words whitespace-pre-wrap text-[var(--bureau-ink-muted)]">{detail}</code>
         )}
         <AlertDialogFooter>
           <AlertDialogCancel>{t('common.ok')}</AlertDialogCancel>

@@ -34,7 +34,7 @@ export function PanelHead({
   return (
     <div className="bureau-bandeau flex shrink-0 flex-col gap-2 px-4 py-3">
       <div className="flex min-h-7 items-center gap-2.5">
-        <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[var(--bureau-encre,var(--texte-fort))]">{title}</span>
+        <span className="min-w-0 flex-1 text-[13.5px] font-semibold text-[var(--bureau-ink,var(--strong-foreground))]">{title}</span>
         {action}
       </div>
       {parts && total ? (
@@ -50,22 +50,22 @@ export function PanelHead({
               ) : null,
             )}
           </div>
-          <span className="shrink-0 text-[12px] font-semibold text-[var(--bureau-encre-douce,inherit)] tabular-nums">
+          <span className="shrink-0 text-[12px] font-semibold text-[var(--bureau-ink-muted,inherit)] tabular-nums">
             {counted}/{total}
           </span>
         </div>
       ) : null}
       {steps && steps.length > 0 && <Steps steps={steps} />}
-      {meta && <div className="flex items-center gap-2 text-[12px] text-[var(--bureau-encre-douce,inherit)]">{meta}</div>}
+      {meta && <div className="flex items-center gap-2 text-[12px] text-[var(--bureau-ink-muted,inherit)]">{meta}</div>}
     </div>
   )
 }
 
 const STEP_FILL: Record<Step['state'], string> = {
-  done: 'bg-etat-succes/80',
-  active: 'animate-pulse bg-etat-actif',
-  attention: 'bg-etat-attention/80',
-  danger: 'bg-etat-danger/85',
+  done: 'bg-state-success/80',
+  active: 'animate-pulse bg-state-active',
+  attention: 'bg-state-attention/80',
+  danger: 'bg-state-danger/85',
   todo: 'bg-[var(--bureau-etape-vide)]',
 }
 
@@ -86,8 +86,8 @@ function Steps({ steps }: { steps: Step[] }): React.JSX.Element {
               <span className={cn('h-1.5', STEP_FILL[s.state])} />
               <span
                 className={cn(
-                  'truncate text-note',
-                  now ? 'font-medium text-[var(--texte-fort)]' : s.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/60',
+                  'truncate text-small',
+                  now ? 'font-medium text-[var(--strong-foreground)]' : s.state === 'done' ? 'text-muted-foreground' : 'text-muted-foreground/60',
                 )}
               >
                 {s.label}
@@ -96,7 +96,7 @@ function Steps({ steps }: { steps: Step[] }): React.JSX.Element {
           )
         })}
       </ol>
-      <span className="shrink-0 font-mono text-note leading-none text-muted-foreground tabular-nums">
+      <span className="shrink-0 font-mono text-small leading-none text-muted-foreground tabular-nums">
         {done}/{steps.length}
       </span>
     </div>

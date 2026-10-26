@@ -12,10 +12,10 @@ import { Progress as ProgressPrimitive } from "radix-ui"
 type Tone = "neutral" | "active" | "success" | "attention" | "danger"
 const INK: Record<Tone, string> = {
   neutral: "color-mix(in oklab, var(--foreground) 55%, transparent)",
-  active: "var(--etat-actif)",
-  success: "var(--etat-succes)",
-  attention: "var(--etat-attention)",
-  danger: "var(--etat-danger)",
+  active: "var(--state-active)",
+  success: "var(--state-success)",
+  attention: "var(--state-attention)",
+  danger: "var(--state-danger)",
 }
 /** The cells, by size: their side and the gap between them, in px. */
 const CELLS = { sm: { side: 4, gap: 1 }, md: { side: 6, gap: 2 } } as const

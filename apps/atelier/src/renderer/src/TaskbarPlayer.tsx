@@ -52,16 +52,16 @@ export function TaskbarPlayerView({
 }): React.JSX.Element {
   return (
     <div className="bureau-lecteur flex h-full shrink-0 items-center gap-0.5 px-1" role="group" aria-label={t('miniPlayer.title')}>
-      <button type="button" className="bureau-lecteur-ecran flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-controle)] px-2 text-left text-note" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
+      <button type="button" className="bureau-lecteur-ecran flex h-7 items-center gap-2.5 rounded-[var(--bureau-r-controle)] px-2 text-left text-small" onClick={onOpen} title={`${track} — ${artist}\n${t('miniPlayer.inSpotify')}`}>
         <Record playing={playing} artwork={artwork} />
         <span className="block w-40 truncate">
-          <span className="text-[var(--bureau-encre)]">{track}</span> <span className="text-[var(--bureau-encre-douce)]">— {artist}</span>
+          <span className="text-[var(--bureau-ink)]">{track}</span> <span className="text-[var(--bureau-ink-muted)]">— {artist}</span>
         </span>
       </button>
-      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
+      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-ink-muted)] hover:text-[var(--bureau-ink)]" onClick={() => onCommand('playpause')} aria-label={playing ? t('miniPlayer.pause') : t('miniPlayer.play')} title={playing ? t('miniPlayer.pause') : t('miniPlayer.play')}>
         {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
       </button>
-      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-encre-douce)] hover:text-[var(--bureau-encre)]" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
+      <button type="button" className="bureau-lecteur-bouton grid size-7 place-items-center text-[var(--bureau-ink-muted)] hover:text-[var(--bureau-ink)]" onClick={() => onCommand('next')} aria-label={t('miniPlayer.next')} title={t('miniPlayer.next')}>
         <SkipForward className="size-4" />
       </button>
     </div>

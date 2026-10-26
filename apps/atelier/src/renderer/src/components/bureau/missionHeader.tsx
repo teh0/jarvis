@@ -86,7 +86,7 @@ export function MissionHeader({
       crumb={missionId(projectName, m.number)}
       right={
         <>
-          <span className={cn('shrink-0 font-mono text-note', state.attention ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-douce)]')}>{state.word}</span>
+          <span className={cn('shrink-0 font-mono text-small', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word}</span>
           {onStopAll && running && <StopAll onStop={onStopAll} />}
           <MissionMenu mission={m} onShowReleases={onShowReleases} />
         </>
@@ -94,13 +94,13 @@ export function MissionHeader({
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-1 @min-[900px]:flex-nowrap">
         {goal && (
-          <span className="min-w-[240px] flex-1 truncate text-ui text-[var(--texte-lecture)]" title={goal}>
+          <span className="min-w-[240px] flex-1 truncate text-body text-[var(--reading-foreground)]" title={goal}>
             {goal}
           </span>
         )}
         <span className="flex min-w-0 items-center gap-2">
           <ProgressStrip tickets={m.tickets} />
-          {m.tickets.length > 0 && (m.branch || m.folder || diff) && <span className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">·</span>}
+          {m.tickets.length > 0 && (m.branch || m.folder || diff) && <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">·</span>}
           <Facts
             items={[m.branch && { text: m.branch, copy: m.branch, title: t('mission.menu.copyBranch') }, shortFolder(m.folder ?? '')]}
             diff={diff}
@@ -130,16 +130,16 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
             key={x.id}
             className={cn(
               'block h-1.5 w-2.5 rounded-[1px] transition-colors duration-120',
-              x.status === 'shipped' && 'bg-[var(--etat-succes)]',
-              x.status === 'running' && 'bg-[var(--etat-actif)]',
-              x.status === 'waiting' && 'bg-[var(--etat-attention)]',
-              x.status === 'dropped' && 'bg-[var(--etat-neutre)] opacity-50',
-              (x.status === 'upcoming' || !x.status) && 'border border-[var(--etat-neutre)]',
+              x.status === 'shipped' && 'bg-[var(--state-success)]',
+              x.status === 'running' && 'bg-[var(--state-active)]',
+              x.status === 'waiting' && 'bg-[var(--state-attention)]',
+              x.status === 'dropped' && 'bg-[var(--state-neutral)] opacity-50',
+              (x.status === 'upcoming' || !x.status) && 'border border-[var(--state-neutral)]',
             )}
           />
         ))}
       </span>
-      <span className="font-mono text-note text-[var(--bureau-encre-douce)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
+      <span className="font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
   )
 }
@@ -150,11 +150,11 @@ function MissionMenu({ mission: m, onShowReleases }: { mission: MissionView; onS
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-encre-douce)]" aria-label={t('mission.menu.actions')}>
+        <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" aria-label={t('mission.menu.actions')}>
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 text-ui">
+      <DropdownMenuContent align="end" className="w-56 text-body">
         {m.folder && (
           <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(m.folder ?? '')}>
             <FolderOpen />
@@ -186,14 +186,14 @@ function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button variant="ghost" size="xs" className="text-[var(--bureau-encre-douce)]" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
+      <Button variant="ghost" size="xs" className="text-[var(--bureau-ink-muted)]" title={t('mission.stopAll.why')} onClick={() => setOpen(true)}>
         {t('mission.stopAll.button')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent bar={t('mission.stopAll.bar')} className="w-[400px]" bodyClassName="gap-3 p-4">
           <div className="flex min-w-0 flex-col gap-1.5">
-            <DialogTitle className="text-ui font-medium text-[var(--texte-fort)]">{t('mission.stopAll.title')}</DialogTitle>
-            <DialogDescription className="text-note leading-snug text-[var(--bureau-encre-douce)]">{t('mission.stopAll.body')}</DialogDescription>
+            <DialogTitle className="text-body font-medium text-[var(--strong-foreground)]">{t('mission.stopAll.title')}</DialogTitle>
+            <DialogDescription className="text-small leading-snug text-[var(--bureau-ink-muted)]">{t('mission.stopAll.body')}</DialogDescription>
           </div>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" size="xs" autoFocus onClick={() => setOpen(false)}>

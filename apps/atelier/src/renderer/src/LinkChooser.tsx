@@ -39,7 +39,7 @@ export default function LinkChooser(): React.JSX.Element {
         <span aria-hidden className="pointer-events-none fixed size-0" style={{ left: link?.x ?? 0, top: link?.y ?? 0 }} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72">
-        <DropdownMenuLabel className="truncate font-mono text-note font-normal text-muted-foreground" title={link?.url}>
+        <DropdownMenuLabel className="truncate font-mono text-small font-normal text-muted-foreground" title={link?.url}>
           {link?.url}
         </DropdownMenuLabel>
         <DropdownMenuItem onSelect={() => link && desktopSurface.current?.openUrl(link.url)}>
@@ -49,7 +49,7 @@ export default function LinkChooser(): React.JSX.Element {
         <DropdownMenuItem onSelect={() => link && void window.open(link.url)}>
           <ExternalLink />
           {t('links.outside')}
-          <span className="ml-auto font-mono text-micro text-muted-foreground">⌘ clic</span>
+          <span className="ml-auto font-mono text-caption text-muted-foreground">⌘ clic</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

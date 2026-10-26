@@ -50,7 +50,7 @@ function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="popover-header"
-      className={cn("flex flex-col gap-1 text-ui", className)}
+      className={cn("flex flex-col gap-1 text-body", className)}
       {...props}
     />
   )
@@ -60,7 +60,7 @@ function PopoverTitle({ className, ...props }: React.ComponentProps<"h2">) {
   return (
     <div
       data-slot="popover-title"
-      className={cn("text-ui font-medium text-[var(--bureau-encre-forte)]", className)}
+      className={cn("text-body font-medium text-[var(--bureau-ink-strong)]", className)}
       {...props}
     />
   )
@@ -73,7 +73,7 @@ function PopoverDescription({
   return (
     <p
       data-slot="popover-description"
-      className={cn("text-note text-[var(--bureau-encre-douce)]", className)}
+      className={cn("text-small text-[var(--bureau-ink-muted)]", className)}
       {...props}
     />
   )

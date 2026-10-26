@@ -158,7 +158,7 @@ export default function ChatThread({
         <div ref={scroller} onScroll={onScroll} onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto">
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
-            {s.items.length === 0 && !s.streaming && !ask && <p className="text-note text-[var(--bureau-encre-pale)]">{t('chatView.msnIntro')}</p>}
+            {s.items.length === 0 && !s.streaming && !ask && <p className="text-small text-[var(--bureau-ink-faint)]">{t('chatView.msnIntro')}</p>}
             <Stream s={s} known={known} ctx={ctx} />
             {s.streaming && <Prose text={s.streaming} links={links} refs={refs} voice={!turnHasVoice(s)} streaming />}
             {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
@@ -191,7 +191,7 @@ function NewMessages({ onClick }: { onClick: () => void }): React.JSX.Element {
       <button
         type="button"
         onClick={onClick}
-        className="bureau-arrivee pointer-events-auto absolute -top-10 flex h-7 items-center gap-1.5 rounded-[var(--bureau-r-popup)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 font-mono text-note text-[var(--texte-lecture)] shadow-[var(--bureau-ombre-flottant)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
+        className="bureau-arrivee pointer-events-auto absolute -top-10 flex h-7 items-center gap-1.5 rounded-[var(--bureau-r-popup)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 font-mono text-small text-[var(--reading-foreground)] shadow-[var(--bureau-ombre-flottant)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
       >
         <ArrowDown className="size-3" />
         {t('chatView.newMessages')}
@@ -391,7 +391,7 @@ function Item({ item, ctx, voice = false }: { item: ChatItem; ctx: Ctx; voice?: 
     case 'memory':
       return (
         <Event>
-          <span className="text-[var(--texte-lecture)]">{t('chatView.remembered')}</span> {item.text}
+          <span className="text-[var(--reading-foreground)]">{t('chatView.remembered')}</span> {item.text}
         </Event>
       )
     case 'note':
@@ -420,30 +420,30 @@ export function Dot({ state, className }: { state: 'neutral' | 'active' | 'atten
       className={cn(
         // Its colour settles in 120 ms when a row ends.
         'size-1.5 shrink-0 rounded-full transition-colors duration-120',
-        state === 'active' && 'bg-[var(--etat-actif)]',
-        state === 'attention' && 'bg-[var(--etat-attention)]',
-        state === 'success' && 'bg-[var(--etat-succes)]',
-        state === 'danger' && 'bg-[var(--etat-danger)]',
-        state === 'neutral' && 'bg-[var(--etat-neutre)]',
-        state === 'todo' && 'border border-[var(--etat-neutre)]',
+        state === 'active' && 'bg-[var(--state-active)]',
+        state === 'attention' && 'bg-[var(--state-attention)]',
+        state === 'success' && 'bg-[var(--state-success)]',
+        state === 'danger' && 'bg-[var(--state-danger)]',
+        state === 'neutral' && 'bg-[var(--state-neutral)]',
+        state === 'todo' && 'border border-[var(--state-neutral)]',
         className,
       )}
     />
   )
 }
 
-/** A row of the stream: 28 px, mono at `text-note`, grey; the dot, then its words; a chevron at the right when it opens. */
-const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-1.5 text-left font-mono text-note text-[var(--texte-lecture)]'
+/** A row of the stream: 28 px, mono at `text-small`, grey; the dot, then its words; a chevron at the right when it opens. */
+const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-1.5 text-left font-mono text-small text-[var(--reading-foreground)]'
 const ROW_HOVER = 'transition-colors duration-120 hover:bg-[var(--bureau-survol)]'
 
 function Chevron({ className }: { className?: string }): React.JSX.Element {
-  return <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', className)} />
+  return <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', className)} />
 }
 
 /** Something that happened without anyone speaking (a memory kept, an interruption, an error): one grey line. */
 function Event({ danger = false, children }: { danger?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
-    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-note leading-[22px]', danger ? 'text-[var(--etat-danger-texte)]' : 'text-[var(--bureau-encre-douce)]')}>
+    <p className={cn('flex min-w-0 items-start gap-2 px-1 text-small leading-[22px]', danger ? 'text-[var(--state-danger-text)]' : 'text-[var(--bureau-ink-muted)]')}>
       <Dot state={danger ? 'danger' : 'neutral'} className="mt-2" />
       <span className="min-w-0">{children}</span>
     </p>
@@ -456,8 +456,8 @@ function You({ item, ctx }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx
     <div className="group/msg flex max-w-[70%] flex-col items-end gap-0.5 self-end">
       <div
         className={cn(
-          'whitespace-pre-wrap rounded-[var(--bureau-r-carte)] bg-[var(--bureau-panneau)] px-3.5 py-2.5 text-lecture text-[var(--texte-fort)]',
-          item.pending && 'border border-dashed border-[var(--bureau-filet-fort)] bg-transparent text-[var(--bureau-encre-douce)]',
+          'whitespace-pre-wrap rounded-[var(--bureau-r-carte)] bg-[var(--bureau-panneau)] px-3.5 py-2.5 text-reading text-[var(--strong-foreground)]',
+          item.pending && 'border border-dashed border-[var(--bureau-filet-fort)] bg-transparent text-[var(--bureau-ink-muted)]',
         )}
       >
         {item.images.length > 0 && (
@@ -468,9 +468,9 @@ function You({ item, ctx }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx
         {item.text}
       </div>
       {item.pending ? (
-        <span className="flex items-center gap-2 text-note text-[var(--bureau-encre-douce)]">
+        <span className="flex items-center gap-2 text-small text-[var(--bureau-ink-muted)]">
           {t('chatView.pending')}
-          <button type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-[var(--texte-lecture)] hover:underline">
+          <button type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-[var(--reading-foreground)] hover:underline">
             {t('chatView.interruptToSay')}
           </button>
         </span>
@@ -535,7 +535,7 @@ function Said({ text, at, ctx, voice = false }: { text: string; at?: string; ctx
   const agent = useContext(AgentVoice)
   return (
     <div className="group/msg flex min-w-0 flex-col">
-      <Prose text={text} links={ctx.links} refs={ctx.refs} voice={voice && !agent} className={cn(agent && 'text-ui text-[var(--bureau-encre-douce)] [&_p]:my-1.5')} />
+      <Prose text={text} links={ctx.links} refs={ctx.refs} voice={voice && !agent} className={cn(agent && 'text-body text-[var(--bureau-ink-muted)] [&_p]:my-1.5')} />
       {!agent && <MessageActions text={text} at={at} />}
     </div>
   )
@@ -575,12 +575,12 @@ const MessageActions = memo(function MessageActions({ text, at, end = false }: {
           setCopied(true)
           setTimeout(() => setCopied(false), 1200)
         }}
-        className="size-5 text-[var(--bureau-encre-pale)]"
+        className="size-5 text-[var(--bureau-ink-faint)]"
       >
         {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
       </Button>
       {at && (
-        <time dateTime={at} title={FULL.format(new Date(at))} className={cn('font-mono text-micro leading-5 tabular-nums text-[var(--bureau-encre-pale)]', end && '-order-1')}>
+        <time dateTime={at} title={FULL.format(new Date(at))} className={cn('font-mono text-caption leading-5 tabular-nums text-[var(--bureau-ink-faint)]', end && '-order-1')}>
           {saidAt(at)}
         </time>
       )}
@@ -594,12 +594,12 @@ function Thinking({ text, seconds }: { text: string; seconds?: number }): React.
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-encre-douce)]')}>
+      <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-ink-muted)]')}>
         <span className="size-1.5 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1 truncate">{seconds ? t('chatView.thoughtFor', { duration: formatDuration(seconds * 1000) }) : t('chatView.thought')}</span>
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
-      <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-note leading-[18px] whitespace-pre-wrap text-[var(--bureau-encre-douce)]">{text}</CollapsibleContent>
+      <CollapsibleContent className="max-h-[240px] overflow-y-auto pb-1.5 pl-[18px] text-small leading-[18px] whitespace-pre-wrap text-[var(--bureau-ink-muted)]">{text}</CollapsibleContent>
     </Collapsible>
   )
 }
@@ -768,15 +768,15 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
     <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
         <Dot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
-        <span className="shrink-0 text-[var(--bureau-encre-douce)]">{verbOf(call.name)}</span>
+        <span className="shrink-0 text-[var(--bureau-ink-muted)]">{verbOf(call.name)}</span>
         <span className="min-w-0 truncate" title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>{shownTarget(call, ctx.cwd)}</span>
         {stat && (
           <span className="shrink-0 tabular-nums">
-            <span className="text-diff-ajout-texte">+{stat.plus}</span> <span className="text-diff-retrait-texte">−{stat.minus}</span>
+            <span className="text-diff-add-text">+{stat.plus}</span> <span className="text-diff-remove-text">−{stat.minus}</span>
           </span>
         )}
         <span className="flex-1" />
-        {running && <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(elapsed)}</span>}
+        {running && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(elapsed)}</span>}
         <Chevron className="group-data-[state=open]/row:rotate-90" />
       </CollapsibleTrigger>
       <CollapsibleContent className="pl-[18px]">
@@ -787,7 +787,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
 }
 
 /** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
-const WELL = 'my-1 max-h-[260px] overflow-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-3 py-2 font-mono text-note leading-[18px] whitespace-pre-wrap break-all'
+const WELL = 'my-1 max-h-[260px] overflow-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
 
 /** What a call did: a command's terminal, an edit as a diff, else its answer. */
 function Output({ call }: { call: ToolCall }): React.JSX.Element {
@@ -806,18 +806,18 @@ function Output({ call }: { call: ToolCall }): React.JSX.Element {
           {lines.map((l, n) => (
             <div
               key={n}
-              className={cn('px-3', l.sign === '-' ? 'bg-diff-retrait-fond text-diff-retrait-texte' : l.sign === '+' ? 'bg-diff-ajout-fond text-diff-ajout-texte' : 'text-[var(--bureau-encre-pale)]')}
+              className={cn('px-3', l.sign === '-' ? 'bg-diff-remove-bg text-diff-remove-text' : l.sign === '+' ? 'bg-diff-add-bg text-diff-add-text' : 'text-[var(--bureau-ink-faint)]')}
             >
               <span className="mr-2 inline-block w-2 select-none">{l.sign === ' ' ? ' ' : l.sign}</span>
               {l.text || ' '}
             </div>
           ))}
         </div>
-        {call.status === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--etat-danger)] text-[var(--etat-danger-texte)]')}>{call.result}</div>}
+        {call.status === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{call.result}</div>}
       </div>
     )
   }
-  return <div className={cn(WELL, call.status === 'error' && 'border-l-2 border-l-[var(--etat-danger)] text-[var(--etat-danger-texte)]')}>{call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}</div>
+  return <div className={cn(WELL, call.status === 'error' && 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{call.status === 'running' ? '…' : call.result.trim() || t('chatView.noOutput')}</div>
 }
 
 /**
@@ -832,8 +832,8 @@ function Terminal({ call }: { call: ToolCall }): React.JSX.Element {
   }, [running, call.result])
   const command = typeof call.input.command === 'string' ? call.input.command : ''
   return (
-    <div ref={box} className={cn(WELL, 'bg-[var(--bureau-console)] text-[var(--bureau-console-encre)]', call.status === 'error' && 'border-l-2 border-l-[var(--etat-danger)]')}>
-      <span className="text-[var(--bureau-encre-douce)]">$ {command}</span>
+    <div ref={box} className={cn(WELL, 'bg-[var(--bureau-console)] text-[var(--bureau-console-encre)]', call.status === 'error' && 'border-l-2 border-l-[var(--state-danger)]')}>
+      <span className="text-[var(--bureau-ink-muted)]">$ {command}</span>
       {'\n'}
       {running ? '…' : call.result.trim() || t('chatView.noOutput')}
     </div>
@@ -890,11 +890,11 @@ export function ChangeCard({
     <div className="flex min-w-0 flex-col">
       <div className={cn(ROW, 'px-0')}>
         {state !== 'done' && <Dot state={state === 'running' ? 'active' : 'danger'} />}
-        <FileMenu path={path || file} label={label} className="min-w-0 truncate text-[var(--texte-lecture)] outline-none hover:underline">
+        <FileMenu path={path || file} label={label} className="min-w-0 truncate text-[var(--reading-foreground)] outline-none hover:underline">
           {label}
         </FileMenu>
         <span className="shrink-0 tabular-nums">
-          <span className="text-diff-ajout-texte">+{plus}</span> <span className="text-diff-retrait-texte">−{minus}</span>
+          <span className="text-diff-add-text">+{plus}</span> <span className="text-diff-remove-text">−{minus}</span>
         </span>
       </div>
       {shown.length > 0 && (
@@ -902,9 +902,9 @@ export function ChangeCard({
           {shown.map((l, n) => (
             <div
               key={n}
-              className={cn('px-3', l.sign === '-' ? 'bg-diff-retrait-fond' : l.sign === '+' ? 'bg-diff-ajout-fond' : 'opacity-60')}
+              className={cn('px-3', l.sign === '-' ? 'bg-diff-remove-bg' : l.sign === '+' ? 'bg-diff-add-bg' : 'opacity-60')}
             >
-              <span className={cn('mr-2 inline-block w-2 select-none', l.sign === '-' ? 'text-diff-retrait-texte' : 'text-diff-ajout-texte')}>{l.sign === ' ' ? ' ' : l.sign}</span>
+              <span className={cn('mr-2 inline-block w-2 select-none', l.sign === '-' ? 'text-diff-remove-text' : 'text-diff-add-text')}>{l.sign === ' ' ? ' ' : l.sign}</span>
               {tokens?.[n]
                 ? tokens[n].map((x, k) => (
                     <span key={k} className="tok" style={x.style}>
@@ -915,13 +915,13 @@ export function ChangeCard({
             </div>
           ))}
           {near.length > SHOWN && (
-            <button type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+            <button type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
               {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
             </button>
           )}
         </div>
       )}
-      {state === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--etat-danger)] text-[var(--etat-danger-texte)]')}>{error}</div>}
+      {state === 'error' && <div className={cn(WELL, 'border-l-2 border-l-[var(--state-danger)] text-[var(--state-danger-text)]')}>{error}</div>}
     </div>
   )
 }
@@ -985,7 +985,7 @@ export function SubagentWork({
   const ctx: Ctx = { cwd, links, chatKey, project }
   // Its brief, folded: the row already says its task, the work is what's looked at.
   const [brief, setBrief] = useState(false)
-  if (!log) return <p className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('chatView.agentStarting')}</p>
+  if (!log) return <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('chatView.agentStarting')}</p>
   const [first, ...rest] = log.items
   const briefed = first?.kind === 'you'
   const items = (briefed ? rest : log.items).filter((x) => !compact || x.kind !== 'thinking')
@@ -1001,13 +1001,13 @@ export function SubagentWork({
     <CompactWork.Provider value={compact}>
     <div className="flex min-w-0 flex-col gap-1">
       {briefed && (
-        <button type="button" onClick={() => setBrief(!brief)} className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-encre-douce)]')} data-state={brief ? 'open' : 'closed'}>
+        <button type="button" onClick={() => setBrief(!brief)} className={cn(ROW, ROW_HOVER, 'group/row text-[var(--bureau-ink-muted)]')} data-state={brief ? 'open' : 'closed'}>
           <span className="size-1.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{t('chatView.agentBrief')}</span>
           <Chevron className="group-data-[state=open]/row:rotate-90" />
         </button>
       )}
-      {briefed && brief && <Prose text={first.text} links={ctx.links} className="pl-[18px] text-ui text-[var(--bureau-encre-douce)]" />}
+      {briefed && brief && <Prose text={first.text} links={ctx.links} className="pl-[18px] text-body text-[var(--bureau-ink-muted)]" />}
       {shown.map((x) => (
         <Item key={x.id} item={x} ctx={ctx} />
       ))}
@@ -1039,14 +1039,14 @@ function AgentRow({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; c
   const line = (
     <>
       <Dot state={running ? 'active' : failed ? 'danger' : 'neutral'} />
-      <span className="shrink-0 text-[var(--texte-fort)]">{running ? name : t(failed ? 'chatView.agentFailedLine' : outcome === 'asks' ? 'chatView.agentAsksLine' : 'chatView.agentDoneLine', { name })}</span>
-      {running && <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{now}</span>}
-      {elapsed > 0 && <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">· {formatDuration(elapsed)}</span>}
+      <span className="shrink-0 text-[var(--strong-foreground)]">{running ? name : t(failed ? 'chatView.agentFailedLine' : outcome === 'asks' ? 'chatView.agentAsksLine' : 'chatView.agentDoneLine', { name })}</span>
+      {running && <span className="min-w-0 truncate text-[var(--bureau-ink-muted)]">{now}</span>}
+      {elapsed > 0 && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">· {formatDuration(elapsed)}</span>}
       <span className="flex-1" />
     </>
   )
   const stop = running && item.taskId && (
-    <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="shrink-0 px-1 font-mono text-note text-[var(--bureau-encre-pale)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+    <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="shrink-0 px-1 font-mono text-small text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
       {t('chatView.agentStop')}
     </button>
   )
@@ -1074,8 +1074,8 @@ function AgentRow({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; c
         {open && <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={c.id} running={running} onOpenInside={ctx.openInside ?? (() => undefined)} />}
         {c.result && !running && (
           <div className="flex flex-col gap-1 border-t border-[var(--bureau-filet)] pt-2">
-            <span className="font-mono text-note text-[var(--bureau-encre-douce)]">{t('chatView.agentReport')}</span>
-            <Prose text={c.result} links={ctx.links} className="text-ui text-[var(--bureau-encre-douce)]" />
+            <span className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('chatView.agentReport')}</span>
+            <Prose text={c.result} links={ctx.links} className="text-body text-[var(--bureau-ink-muted)]" />
           </div>
         )}
       </CollapsibleContent>
@@ -1093,10 +1093,10 @@ function Asked({ item }: { item: Extract<ChatItem, { kind: 'question' }> }): Rea
 function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.JSX.Element {
   const done = item.todos.filter((x) => x.status === 'completed').length
   return (
-    <div className="flex min-w-0 flex-col px-1 font-mono text-note">
-      <span className="flex h-[22px] items-center gap-2 text-[var(--bureau-encre-douce)]">
+    <div className="flex min-w-0 flex-col px-1 font-mono text-small">
+      <span className="flex h-[22px] items-center gap-2 text-[var(--bureau-ink-muted)]">
         <span className="size-1.5 shrink-0" aria-hidden />
-        <span className="text-[var(--texte-fort)]">{t('chatView.todos')}</span>
+        <span className="text-[var(--strong-foreground)]">{t('chatView.todos')}</span>
         <span className="tabular-nums">
           {done}/{item.todos.length}
         </span>
@@ -1104,7 +1104,7 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
       {item.todos.map((x, k) => (
         <span key={k} className="flex h-[22px] min-w-0 items-center gap-2">
           <Dot state={x.status === 'completed' ? 'neutral' : x.status === 'in_progress' ? 'active' : 'todo'} />
-          <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-[var(--bureau-encre-pale)] line-through' : x.status === 'in_progress' ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
+          <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-[var(--bureau-ink-faint)] line-through' : x.status === 'in_progress' ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
             {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
           </span>
         </span>
@@ -1120,7 +1120,7 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
 function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the rule fades in, the card slides open */ fresh?: boolean }): React.JSX.Element {
   return (
     <div className="flex flex-col gap-2 py-1">
-      <div className={cn('flex items-center gap-3 font-mono text-note text-[var(--bureau-encre-pale)]', fresh && 'bureau-fondu')}>
+      <div className={cn('flex items-center gap-3 font-mono text-small text-[var(--bureau-ink-faint)]', fresh && 'bureau-fondu')}>
         <span className="h-px flex-1 bg-[var(--bureau-filet)]" aria-hidden />
         <span className="tabular-nums">{t('chatView.worked', { duration: formatDuration(durationMs) })}</span>
         <span className="h-px flex-1 bg-[var(--bureau-filet)]" aria-hidden />
@@ -1128,19 +1128,19 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
       {files.length > 0 && (
         <div className={cn(fresh && 'bureau-deplie')}>
           {/* The files, one row of 28 px each with the icon of its kind, on a card of the panel surface. */}
-          <div className="flex w-fit min-w-[280px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 py-2 font-mono text-note">
-            <span className="flex h-7 items-center gap-2 text-[var(--bureau-encre-douce)]">
+          <div className="flex w-fit min-w-[280px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 py-2 font-mono text-small">
+            <span className="flex h-7 items-center gap-2 text-[var(--bureau-ink-muted)]">
               {t('chatView.filesChanged', { count: files.length })}
-              {source === 'git' && <span className="text-[var(--bureau-encre-pale)]"> · {t('chatView.fromGit')}</span>}
+              {source === 'git' && <span className="text-[var(--bureau-ink-faint)]"> · {t('chatView.fromGit')}</span>}
             </span>
             {files.map((f) => {
               const Icon = fileKindIcon(f.file)
               return (
               <span key={f.path} className="flex h-7 min-w-0 items-center gap-2.5">
-                <Icon className="size-4 shrink-0 text-[var(--bureau-encre-pale)]" aria-hidden />
-                <span className="min-w-0 truncate text-[var(--texte-lecture)]" title={f.path}>{f.file}</span>
+                <Icon className="size-4 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden />
+                <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file}</span>
                 <span className="ml-auto shrink-0 pl-3 tabular-nums">
-                  <span className="text-diff-ajout-texte">+{f.plus}</span> <span className="text-diff-retrait-texte">−{f.minus}</span>
+                  <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
                 </span>
               </span>
               )
@@ -1179,10 +1179,10 @@ export function NowLine({ s, since, cwd, className }: { s: ChatState; since: num
         ? t('chatView.now.writing')
         : t('chatView.now.thinking')
   return (
-    <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-note text-[var(--bureau-encre-douce)]', className)} role="status">
+    <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-small text-[var(--bureau-ink-muted)]', className)} role="status">
       <VoiceMark live />
       <span className="min-w-0 truncate">{text}</span>
-      {since !== null && <span className="shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
+      {since !== null && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
     </div>
   )
 }
@@ -1198,7 +1198,7 @@ function nowOf(c: ToolCall, cwd: string): string {
 /** The Wizz, on the box's toolbar: it asks the brain, right now, where it stands — in two lines, what it does and what it waits for. */
 function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
   return (
-    <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
+    <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-ink-muted)]" title={t('chatView.msnWizzTitle')} aria-label={t('chatView.msnWizz')} onClick={() => chatKey && void window.atelier.chat.send(chatKey, t('chatView.msnWizzMessage'))}>
       <Notification />
     </Button>
   )
@@ -1413,10 +1413,10 @@ function Composer({
   const attached = (images.length > 0 || files.length > 0) && (
     <div className="flex flex-wrap items-center gap-2 px-3 pt-2.5">
       {files.map((f) => (
-        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] pr-0.5 pl-2 font-mono text-note text-[var(--texte-lecture)]">
-          <FileText className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" />
+        <span key={f.path} title={f.path} className="flex h-6 max-w-[260px] items-center gap-1.5 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] pr-0.5 pl-2 font-mono text-small text-[var(--reading-foreground)]">
+          <FileText className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" />
           <span className="truncate">{f.name}</span>
-          <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-[var(--bureau-encre-pale)]">
+          <Button variant="ghost" size="icon-xs" type="button" title={t('chatView.removeFile')} onClick={() => setFiles((x) => x.filter((y) => y.path !== f.path))} className="size-5 text-[var(--bureau-ink-faint)]">
             <X className="size-3" />
           </Button>
         </span>
@@ -1426,7 +1426,7 @@ function Composer({
           <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
             <img src={img.url} alt="" className="size-14 rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet-fort)] object-cover" />
           </button>
-          <Button variant="outline" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-[var(--bureau-fenetre)] text-[var(--bureau-encre-pale)]">
+          <Button variant="outline" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-[var(--bureau-fenetre)] text-[var(--bureau-ink-faint)]">
             <X className="size-2.5" />
           </Button>
         </div>
@@ -1437,18 +1437,18 @@ function Composer({
     <div className={cn(COLUMN, 'shrink-0 gap-1 pt-2 pb-2')}>
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
-        <div className="anim-apparait flex items-center gap-2 rounded-[var(--bureau-r-carte)] border border-etat-attention/50 bg-[var(--etat-attention-fond)] px-2 py-1.5 text-note">
+        <div className="anim-apparait flex items-center gap-2 rounded-[var(--bureau-r-carte)] border border-state-attention/50 bg-[var(--state-attention-bg)] px-2 py-1.5 text-small">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-[2px] border border-[var(--bureau-filet-fort)] object-cover" />
           </button>
           <span className="min-w-0 flex-1">
-            <b className="font-medium text-[var(--texte-fort)]">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
-            <span className="block text-micro text-[var(--bureau-encre-douce)]">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
+            <b className="font-medium text-[var(--strong-foreground)]">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
+            <span className="block text-caption text-[var(--bureau-ink-muted)]">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>
           </span>
           <Button variant="outline" size="xs" onClick={takeOffer}>
             {t('chatView.screenshotAdd')}
           </Button>
-          <Button variant="ghost" size="icon-xs" onClick={() => setOffer(null)} aria-label={t('common.close')} className="text-[var(--bureau-encre-pale)]">
+          <Button variant="ghost" size="icon-xs" onClick={() => setOffer(null)} aria-label={t('common.close')} className="text-[var(--bureau-ink-faint)]">
             <X className="size-3" />
           </Button>
         </div>
@@ -1497,11 +1497,11 @@ function Composer({
             if (e.key === 'Escape' && busy) onStop()
           }}
           placeholder={asking ? t('chatView.placeholderAsk') : busy ? t('chatView.placeholderBusy') : t('chatView.placeholder')}
-          className="block max-h-[240px] min-h-[48px] px-4 pt-3 pb-2 text-lecture text-[var(--texte-fort)] placeholder:text-[var(--bureau-encre-pale)]"
+          className="block max-h-[240px] min-h-[48px] px-4 pt-3 pb-2 text-reading text-[var(--strong-foreground)] placeholder:text-[var(--bureau-ink-faint)]"
         />
         {/* Its bar: joindre and the Wizz at 32 px with 16 px icons at the left, the send at the right — filled blue once there is something to send, a quiet ghost otherwise. */}
         <div className="flex h-11 items-center gap-1 px-2 pb-2">
-          <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-encre-douce)]" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
+          <Button variant="ghost" size="icon-sm" type="button" className="text-[var(--bureau-ink-muted)]" title={t('chatView.attach')} aria-label={t('chatView.attach')} onClick={() => picker.current?.click()}>
             <Attachment />
           </Button>
           {extra}
@@ -1512,7 +1512,7 @@ function Composer({
               title={`${t('chatView.stop')} (Esc)`}
               aria-label={t('chatView.stop')}
               onClick={onStop}
-              className="grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet-fort)] text-[var(--texte-fort)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
+              className="grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] border border-[var(--bureau-filet-fort)] text-[var(--strong-foreground)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
             >
               <Stop className="size-4" />
             </button>
@@ -1525,7 +1525,7 @@ function Composer({
               onClick={go}
               className={cn(
                 'grid size-8 shrink-0 place-items-center rounded-[var(--bureau-r-entree)] transition-colors duration-120 disabled:pointer-events-none',
-                ready ? 'bg-[var(--etat-actif)] text-[var(--bureau-sur-couleur)] hover:brightness-105' : 'text-[var(--bureau-encre-pale)]',
+                ready ? 'bg-[var(--state-active)] text-[var(--bureau-sur-couleur)] hover:brightness-105' : 'text-[var(--bureau-ink-faint)]',
               )}
             >
               <ArrowUp className="size-4" />
@@ -1533,7 +1533,7 @@ function Composer({
           )}
         </div>
       </div>
-      {footer && <div className="@container flex h-6 min-w-0 items-center gap-2 px-1.5 font-mono text-micro text-[var(--bureau-encre-pale)]">{footer}</div>}
+      {footer && <div className="@container flex h-6 min-w-0 items-center gap-2 px-1.5 font-mono text-caption text-[var(--bureau-ink-faint)]">{footer}</div>}
     </div>
   )
 }
@@ -1567,7 +1567,7 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
       inline={
         any && (
           <>
-            <span aria-hidden className="shrink-0 font-mono text-note text-[var(--bureau-encre-pale)]">·</span>
+            <span aria-hidden className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">·</span>
             <Facts items={facts} className="min-w-0" />
           </>
         )

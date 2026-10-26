@@ -23,7 +23,7 @@ export function Banner({
     >
       <StateIcon state="waitingOnYou" />
       <span className="shrink-0 text-[12.5px] font-semibold text-[var(--bureau-ambre-encre)]">{title}</span>
-      {detail && <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-encre-douce)]">{detail}</span>}
+      {detail && <span className="min-w-0 flex-1 truncate text-[12.5px] text-[var(--bureau-ink-muted)]">{detail}</span>}
       {!detail && <span className="flex-1" />}
       {action}
     </div>

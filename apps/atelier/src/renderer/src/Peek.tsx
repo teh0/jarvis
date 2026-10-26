@@ -52,8 +52,8 @@ function PrLine({ x }: { x: TicketRow }): React.JSX.Element {
   const merged = prsState(x.prs) === 'MERGED'
   const ci = merged ? '' : prsCi(x.prs)
   return (
-    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-note text-muted-foreground">
-      <GitPullRequest className="size-3 shrink-0 self-center text-trait" aria-hidden />
+    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-small text-muted-foreground">
+      <GitPullRequest className="size-3 shrink-0 self-center text-stroke" aria-hidden />
       <PrNumbers prs={x.prs} />
       <span>{merged ? t('tickets.prMergedWaiting') : t('tickets.prOpenToMerge')}</span>
       {ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
@@ -72,7 +72,7 @@ function TicketCard({ p, x }: { p: Peek; x: TicketRow }): React.JSX.Element {
         <Ident>{identOf(p, x)}</Ident>
         <TicketTypeLabel type={x.type} />
       </div>
-      <p className="line-clamp-3 text-ui font-medium">{x.title.trim() || t('tickets.untitled')}</p>
+      <p className="line-clamp-3 text-body font-medium">{x.title.trim() || t('tickets.untitled')}</p>
       {x.status === 'shipped' ? (
         <StateLabel state="done" label={t('ticketStory.v2.inProd')} muted />
       ) : delivered(x) ? (
@@ -95,7 +95,7 @@ export function TicketHover({ id, children }: { id: string; children: React.Reac
     <HoverCard openDelay={250} closeDelay={100} onOpenChange={setOn}>
       <HoverCardTrigger asChild>{children}</HoverCardTrigger>
       <HoverCardContent side="top" align="start" className={CARD}>
-        {p && x ? <TicketCard p={p} x={x} /> : <span className="text-note text-muted-foreground">{t('peek.reading')}</span>}
+        {p && x ? <TicketCard p={p} x={x} /> : <span className="text-small text-muted-foreground">{t('peek.reading')}</span>}
       </HoverCardContent>
     </HoverCard>
   )
@@ -114,8 +114,8 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
       <HoverCardContent side="top" align="start" className={CARD}>
         {p && x && pr && state ? (
           <div className="flex flex-col gap-2">
-            <div className="flex items-center gap-2 text-note">
-              <GitPullRequest className="size-3 text-trait" aria-hidden />
+            <div className="flex items-center gap-2 text-small">
+              <GitPullRequest className="size-3 text-stroke" aria-hidden />
               <span className="font-mono">{`${pr.repo.split('/').pop()}#${pr.number}`}</span>
               <StateLabel state={state.state} label={state.word} muted />
               {pr.state === 'OPEN' && pr.ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
@@ -123,14 +123,14 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
             </div>
             <button type="button" onClick={() => open(x.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
               <Ident>{identOf(p, x)}</Ident>
-              <span className="truncate text-ui">{x.title}</span>
+              <span className="truncate text-body">{x.title}</span>
             </button>
-            <a href={url} className="text-note text-muted-foreground underline underline-offset-2 hover:text-foreground">
+            <a href={url} className="text-small text-muted-foreground underline underline-offset-2 hover:text-foreground">
               {t('peek.openOnGithub')}
             </a>
           </div>
         ) : (
-          <a href={url} className="text-note underline underline-offset-2">{t('peek.openOnGithub')}</a>
+          <a href={url} className="text-small underline underline-offset-2">{t('peek.openOnGithub')}</a>
         )}
       </HoverCardContent>
     </HoverCard>

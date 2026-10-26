@@ -109,10 +109,10 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
         <section className="flex flex-col pb-2">
           <PaneTitle count={tickets.length}>{t('bureau.tab.tickets')}</PaneTitle>
           {tickets.map((x) => (
-            <div key={x.id} className="bureau-rang flex h-7 min-w-0 items-center gap-2 px-4 font-mono text-note text-[var(--bureau-encre-douce)]">
+            <div key={x.id} className="bureau-rang flex h-7 min-w-0 items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
               <button type="button" disabled={!open} onClick={open && (() => open(x.id))} className="flex min-w-0 items-center gap-2 text-left">
                 <span className="shrink-0">{x.label}</span>
-                <span className="min-w-0 truncate font-sans text-ui text-[var(--texte-lecture)]">{x.title.trim() || t('tickets.untitled')}</span>
+                <span className="min-w-0 truncate font-sans text-body text-[var(--reading-foreground)]">{x.title.trim() || t('tickets.untitled')}</span>
               </button>
               <span className="flex-1" />
               <PrLinks prs={x.prs} openUrl={ctx.openInside} />
@@ -142,7 +142,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
           {shipments.length > 5 && (
-            <button type="button" onClick={() => setAll((a) => !a)} className="self-start px-4 py-1 font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+            <button type="button" onClick={() => setAll((a) => !a)} className="self-start px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
               {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
             </button>
           )}
@@ -157,18 +157,18 @@ function stateOf(s: ReleaseCellState): { dot: React.ComponentProps<typeof Dot>['
   const word = s === 'todo' ? t('design.state.pending') : t(`mission.releases.state.${s}` as Parameters<typeof t>[0])
   switch (s) {
     case 'done':
-      return { dot: 'success', word, hue: 'text-etat-succes-texte' }
+      return { dot: 'success', word, hue: 'text-state-success-text' }
     case 'running':
-      return { dot: 'active', word, hue: 'text-etat-actif-texte' }
+      return { dot: 'active', word, hue: 'text-state-active-text' }
     case 'waiting_person':
-      return { dot: 'attention', word, hue: 'text-etat-attention-texte' }
+      return { dot: 'attention', word, hue: 'text-state-attention-text' }
     case 'failed':
     case 'rolled_back':
-      return { dot: 'danger', word, hue: 'text-etat-danger-texte' }
+      return { dot: 'danger', word, hue: 'text-state-danger-text' }
     case 'waiting_external':
-      return { dot: 'neutral', word, hue: 'text-[var(--bureau-encre-douce)]' }
+      return { dot: 'neutral', word, hue: 'text-[var(--bureau-ink-muted)]' }
     default:
-      return { dot: 'todo', word, hue: 'text-[var(--bureau-encre-pale)]' }
+      return { dot: 'todo', word, hue: 'text-[var(--bureau-ink-faint)]' }
   }
 }
 
@@ -183,18 +183,18 @@ const mostUrgent = (states: ReleaseCellState[]): ReleaseCellState => URGENCY.fin
 function StageRow({ stage: st, state: s, rollout, here, last, openUrl }: { stage: ReleaseStage; state: ReleaseCellState; rollout: number | null; here: { label: string; standing: boolean }[]; last: ShipmentWithTickets | undefined; openUrl: (url: string) => void }): React.JSX.Element {
   const { dot, word, hue } = stateOf(s)
   return (
-    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-note text-[var(--bureau-encre-douce)]" title={last ? [last.ref, last.proof].filter(Boolean).join(' · ') : undefined}>
+    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)]" title={last ? [last.ref, last.proof].filter(Boolean).join(' · ') : undefined}>
       <Dot state={dot} className={cn(s === 'running' && 'animate-pulse motion-reduce:animate-none')} />
-      <span className={cn('shrink-0 font-sans text-ui', s === 'todo' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--texte-lecture)]')}>{st.label}</span>
-      {st.gate !== 'auto' && <span className="shrink-0 text-[var(--bureau-encre-pale)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
-      {st.irreversible === 1 && <span className="shrink-0 text-[var(--bureau-encre-pale)]">{t('mission.releases.irreversible')}</span>}
+      <span className={cn('shrink-0 font-sans text-body', s === 'todo' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--reading-foreground)]')}>{st.label}</span>
+      {st.gate !== 'auto' && <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
+      {st.irreversible === 1 && <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t('mission.releases.irreversible')}</span>}
       <span className={cn('shrink-0', hue)}>{rollout != null ? `${word} · ${rollout} %` : word}</span>
       {here.map((h) => (
-        <span key={h.label} className={cn('shrink-0', h.standing ? 'text-[var(--texte-fort)]' : 'text-[var(--bureau-encre-pale)]')}>
+        <span key={h.label} className={cn('shrink-0', h.standing ? 'text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-faint)]')}>
           {h.label}
         </span>
       ))}
-      {last && <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-pale)]">{[time(last.updated_at), last.proof].filter(Boolean).join(' · ')}</span>}
+      {last && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-faint)]">{[time(last.updated_at), last.proof].filter(Boolean).join(' · ')}</span>}
       {/* What the release agent declared about it (the PR, the CI run, the deployment, the build…): one click away. */}
       {last && last.links.length > 0 && <Links links={last.links} openUrl={openUrl} />}
     </div>
@@ -214,7 +214,7 @@ function PrLinks({ prs, openUrl }: { prs: TicketPr[]; openUrl: (url: string) => 
             {run && (
               <LinkText
                 label={`${t('mission.releases.ci')} ${pr.ci === 'green' ? '✓' : pr.ci === 'red' ? '✗' : '…'}`}
-                className={pr.ci === 'green' ? 'text-etat-succes-texte' : pr.ci === 'red' ? 'text-etat-danger-texte' : undefined}
+                className={pr.ci === 'green' ? 'text-state-success-text' : pr.ci === 'red' ? 'text-state-danger-text' : undefined}
                 title={`${t(`mission.releases.ciState.${pr.ci || 'none'}` as Parameters<typeof t>[0])} — ${pr.checks.map((c) => `${c.state === 'green' ? '✓' : c.state === 'red' ? '✗' : '…'} ${c.name}`).join(', ')}`}
                 onClick={() => openUrl(run.url)}
               />
@@ -229,7 +229,7 @@ function PrLinks({ prs, openUrl }: { prs: TicketPr[]; openUrl: (url: string) => 
 /** A quiet link in a row: mono grey, lit under the pointer; it opens in Jarvis's browser. */
 function LinkText({ label, title, onClick, className }: { label: string; title: string; onClick: () => void; className?: string }): React.JSX.Element {
   return (
-    <button type="button" title={title} onClick={onClick} className={cn('shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] underline-offset-2 transition-colors duration-120 hover:text-[var(--texte-fort)] hover:underline', className)}>
+    <button type="button" title={title} onClick={onClick} className={cn('shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] underline-offset-2 transition-colors duration-120 hover:text-[var(--strong-foreground)] hover:underline', className)}>
       {label}
     </button>
   )
@@ -249,7 +249,7 @@ function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: strin
       {links.length > shown.length && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" title={t('mission.releases.allLinks')} className="shrink-0 font-mono text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+            <button type="button" title={t('mission.releases.allLinks')} className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
               +{links.length - shown.length}
             </button>
           </DropdownMenuTrigger>
@@ -278,15 +278,15 @@ function time(iso: string): string {
 function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; idOf: (id: string) => string; ctx: Ctx }): React.JSX.Element {
   const { dot, word, hue } = stateOf(s.state)
   return (
-    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-note text-[var(--bureau-encre-douce)]">
-      <span className="w-[38px] shrink-0 text-[var(--bureau-encre-pale)] tabular-nums">{time(s.updated_at)}</span>
+    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)]">
+      <span className="w-[38px] shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{time(s.updated_at)}</span>
       <Dot state={dot} />
-      <span className="shrink-0 font-sans text-ui text-[var(--texte-lecture)]">
+      <span className="shrink-0 font-sans text-body text-[var(--reading-foreground)]">
         {s.part} › {stage?.label ?? s.stage}
       </span>
       <span className="shrink-0">{s.tickets.map(idOf).join(', ')}</span>
       <span className={cn('shrink-0', hue)}>{s.rollout != null ? `${word} · ${s.rollout} %` : word}</span>
-      <span className="min-w-0 flex-1 truncate text-[var(--bureau-encre-pale)]">
+      <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-faint)]">
         {[s.ref, s.proof].filter(Boolean).join(' · ')}
         {s.retries && ` · ${t('mission.releases.retry')}`}
       </span>

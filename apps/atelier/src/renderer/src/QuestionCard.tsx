@@ -81,7 +81,7 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
       data-question
       className={cn(
         'flex min-w-0 flex-col gap-3 rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-4 py-3',
-        waiting && 'border-l-[3px] border-l-[var(--etat-attention)]',
+        waiting && 'border-l-[3px] border-l-[var(--state-attention)]',
       )}
     >
       {children}
@@ -96,13 +96,13 @@ function Head({ q, n, count, waiting }: { q: AskQuestion; n: number; count: numb
   const why = [q.lead?.trim(), context].filter(Boolean).join('\n\n')
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className={cn('font-mono text-micro', waiting ? 'text-[var(--etat-attention-texte)]' : 'text-[var(--bureau-encre-pale)]')}>
+      <span className={cn('font-mono text-caption', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
         {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
       </span>
-      <span className={cn('text-lecture', waiting ? 'text-[var(--texte-fort)]' : 'text-[var(--texte-lecture)]')}>
+      <span className={cn('text-reading', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
         <Inline text={question} />
       </span>
-      {why && <Prose text={why} className="text-ui text-[var(--bureau-encre-douce)]" />}
+      {why && <Prose text={why} className="text-body text-[var(--bureau-ink-muted)]" />}
     </div>
   )
 }
@@ -203,27 +203,27 @@ function Open({
                   onClick={() => take(k)}
                 >
                   <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : hi === k} />
-                  <span className="min-w-0 flex-1 text-ui leading-[18px]">
-                    <span className="text-[var(--texte-lecture)]">
+                  <span className="min-w-0 flex-1 text-body leading-[18px]">
+                    <span className="text-[var(--reading-foreground)]">
                       <Inline text={names[k]} />
                     </span>
                     {why && (
-                      <span className="ml-2 text-note text-[var(--bureau-encre-douce)]">
+                      <span className="ml-2 text-small text-[var(--bureau-ink-muted)]">
                         <Inline text={why} />
                       </span>
                     )}
-                    {cost && <span className="ml-2 text-note text-[var(--bureau-encre-douce)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
-                    {o.recommended === true && <span className="ml-2 font-mono text-micro text-[var(--bureau-encre-pale)]">{t('questionDialog.recommended')}</span>}
+                    {cost && <span className="ml-2 text-small text-[var(--bureau-ink-muted)]">{`${t('questionDialog.cost')} ${cost}`}</span>}
+                    {o.recommended === true && <span className="ml-2 font-mono text-caption text-[var(--bureau-ink-faint)]">{t('questionDialog.recommended')}</span>}
                   </span>
-                  {hi === k && !multi && <Shortcut keys="↵" className="text-[var(--bureau-encre-douce)]" />}
+                  {hi === k && !multi && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
                 </Row>
               )
             })}
             {/* Your own words: the composer under the stream answers; this row only puts the cursor there. */}
             <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toComposer}>
               <span className="size-2.5 shrink-0" aria-hidden />
-              <span className="min-w-0 flex-1 text-ui leading-[18px] text-[var(--bureau-encre-douce)]">{t('questionCard.other')}</span>
-              {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-encre-douce)]" />}
+              <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
+              {hi === other && <Shortcut keys="↵" className="text-[var(--bureau-ink-muted)]" />}
             </Row>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -288,7 +288,7 @@ function Mark({ kind, on }: { kind: 'dot' | 'box'; on: boolean }): React.JSX.Ele
       className={cn(
         'mt-[5px] grid size-2.5 shrink-0 place-items-center border transition-colors duration-120',
         kind === 'dot' ? 'rounded-full' : 'rounded-[2px]',
-        on ? 'border-[var(--texte-fort)] bg-[var(--texte-fort)] text-[var(--bureau-panneau)]' : 'border-[var(--bureau-encre-pale)]',
+        on ? 'border-[var(--strong-foreground)] bg-[var(--strong-foreground)] text-[var(--bureau-panneau)]' : 'border-[var(--bureau-ink-faint)]',
       )}
     >
       {kind === 'box' && on && <Check className="size-2" strokeWidth={3} />}
@@ -299,7 +299,7 @@ function Mark({ kind, on }: { kind: 'dot' | 'box'; on: boolean }): React.JSX.Ele
 /** A quiet text button: grey, brighter under the pointer. */
 function Quiet({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="flex h-6 items-center gap-1.5 px-1 text-note text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--texte-fort)]">
+    <button type="button" onClick={onClick} className="flex h-6 items-center gap-1.5 px-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
       {children}
     </button>
   )
@@ -308,10 +308,10 @@ function Quiet({ onClick, children }: { onClick: () => void; children: React.Rea
 /** A question of the round already answered: one line, a click reopens it. */
 function Folded({ n, answer, onClick }: { n: number; answer: string; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="bureau-rang -mx-2 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-note">
-      <span className="shrink-0 text-[var(--bureau-encre-pale)]">{t('questionCard.folded', { n })} ·</span>
-      <span className="min-w-0 truncate text-[var(--bureau-encre-douce)]">{replyInOneLine(answer)}</span>
-      <Check className="size-3 shrink-0 text-[var(--bureau-encre-pale)]" />
+    <button type="button" onClick={onClick} className="bureau-rang -mx-2 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-small">
+      <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t('questionCard.folded', { n })} ·</span>
+      <span className="min-w-0 truncate text-[var(--bureau-ink-muted)]">{replyInOneLine(answer)}</span>
+      <Check className="size-3 shrink-0 text-[var(--bureau-ink-faint)]" />
     </button>
   )
 }
@@ -319,7 +319,7 @@ function Folded({ n, answer, onClick }: { n: number; answer: string; onClick: ()
 /** A question of the round still to come: its line, pale. */
 function Later({ n, question }: { n: number; question: string }): React.JSX.Element {
   return (
-    <span className="flex h-7 min-w-0 items-center gap-2 font-mono text-note text-[var(--bureau-encre-pale)]">
+    <span className="flex h-7 min-w-0 items-center gap-2 font-mono text-small text-[var(--bureau-ink-faint)]">
       <span className="shrink-0">{t('questionCard.folded', { n })} ·</span>
       <span className="min-w-0 truncate">{question}</span>
     </span>
@@ -345,12 +345,12 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
   const line = reply ? replyInOneLine(reply) : t(kept ? 'chatView.msnKeptWaiting' : 'chatView.msnUnanswered')
   return (
     <Card waiting={false}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 -my-1 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-note transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
-        <span className="shrink-0 text-[var(--bureau-encre-pale)]">{qs.length > 1 ? t('questionCard.eyebrowMany', { count: qs.length }) : t('questionCard.eyebrow')} ·</span>
-        <span className={cn('min-w-0 flex-1 truncate', reply ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--bureau-encre-pale)]')} title={qs.map((q) => q.question).join('\n')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="-mx-2 -my-1 flex h-7 min-w-0 items-center gap-2 rounded-[var(--bureau-r-item)] px-2 text-left font-mono text-small transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
+        <span className="shrink-0 text-[var(--bureau-ink-faint)]">{qs.length > 1 ? t('questionCard.eyebrowMany', { count: qs.length }) : t('questionCard.eyebrow')} ·</span>
+        <span className={cn('min-w-0 flex-1 truncate', reply ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--bureau-ink-faint)]')} title={qs.map((q) => q.question).join('\n')}>
           {line}
         </span>
-        <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+        <ChevronRight className={cn('size-3 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', open && 'rotate-90')} />
       </button>
       {open &&
         qs.map((q, i) => {
@@ -368,10 +368,10 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     return (
                       <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
                         <Mark kind={q.multiSelect ? 'box' : 'dot'} on={on} />
-                        <span className={cn('min-w-0 flex-1 text-ui leading-[18px]', on ? 'text-[var(--texte-lecture)]' : 'text-[var(--bureau-encre-douce)]')}>
+                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-muted)]')}>
                           <Inline text={names[k]} />
                           {why && (
-                            <span className="ml-2 text-note text-[var(--bureau-encre-pale)]">
+                            <span className="ml-2 text-small text-[var(--bureau-ink-faint)]">
                               <Inline text={why} />
                             </span>
                           )}
@@ -383,7 +383,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
               )}
               {/* Words of your own, or none: said in one grey line. */}
               {given && !names.some((x) => picks.includes(x)) && (
-                <span className="text-note text-[var(--bureau-encre-douce)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
+                <span className="text-small text-[var(--bureau-ink-muted)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
               )}
             </div>
           )

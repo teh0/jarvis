@@ -41,14 +41,13 @@
   --bureau-r-selection: 3px;             /* the selection round a desktop icon */
 
   /* ── Ink ── */
-  --bureau-encre: #1b2b3a;               /* text */
-  --bureau-encre-douce: #5b6b7c;         /* secondary text */
-  --bureau-encre-pale: #8a99a8;          /* hints, placeholders */
-  --bureau-encre-lecture: #22313f;       /* long reading (the conversation) */
-  --bureau-encre-forte: #13202d;         /* bold inside a message */
-  --bureau-encre-bandeau: #2a4a6e;       /* title bars, table heads, names */
-  --bureau-encre-xp: #1e3287;            /* XP's dark blue headings */
-  --bureau-encre-bouton: #234;           /* a plain button's label */
+  --bureau-ink: #1b2b3a;               /* text */
+  --bureau-ink-muted: #5b6b7c;         /* secondary text */
+  --bureau-ink-faint: #8a99a8;          /* hints, placeholders */
+  --bureau-ink-strong: #13202d;         /* bold inside a message */
+  --bureau-ink-banner: #2a4a6e;       /* title bars, table heads, names */
+  --bureau-ink-xp: #1e3287;            /* XP's dark blue headings */
+  --bureau-ink-button: #234;           /* a plain button's label */
   --bureau-lien: #1f5fbf;
   --bureau-sur-couleur: #ffffff;         /* text and marks on a coloured fill (blue buttons, taskbar, highlight) */
   --bureau-sur-fond: #ffffff;            /* text and marks on the wallpaper */
@@ -252,49 +251,49 @@
   --font-sans: var(--bureau-ui);
   --font-mono: var(--bureau-mono);
   --radius: var(--bureau-r-controle);
-  --texte-conversation: 13.5px;
-  --surface-cadre: var(--bureau-cadre);
-  --surface-panneau: var(--bureau-panneau-clair);
-  --surface-travail: var(--bureau-fenetre);
-  --surface-elevee: var(--bureau-fenetre);
-  --surface-scene: var(--bureau-fenetre);
+  --chat-font-size: 13.5px;
+  --surface-frame: var(--bureau-cadre);
+  --surface-panel: var(--bureau-panneau-clair);
+  --surface-work: var(--bureau-fenetre);
+  --surface-raised: var(--bureau-fenetre);
+  --surface-stage: var(--bureau-fenetre);
   --background: var(--bureau-fenetre);
-  --foreground: var(--bureau-encre);
-  --texte-lecture: var(--bureau-encre-lecture);
-  --texte-fort: var(--bureau-encre);
+  --foreground: var(--bureau-ink);
+  --reading-foreground: var(--bureau-ink);
+  --strong-foreground: var(--bureau-ink);
   --card: var(--bureau-fenetre);
-  --card-foreground: var(--bureau-encre);
+  --card-foreground: var(--bureau-ink);
   --popover: var(--bureau-fenetre);
-  --popover-foreground: var(--bureau-encre);
+  --popover-foreground: var(--bureau-ink);
   --primary: var(--bureau-primaire);
   --primary-foreground: var(--bureau-sur-couleur);
   --secondary: var(--bureau-secondaire);
-  --secondary-foreground: var(--bureau-encre-bouton);
+  --secondary-foreground: var(--bureau-ink-button);
   --muted: var(--bureau-creux);
-  --muted-foreground: var(--bureau-encre-douce);
+  --muted-foreground: var(--bureau-ink-muted);
   --accent: var(--bureau-survol);
-  --accent-foreground: var(--bureau-encre);
+  --accent-foreground: var(--bureau-ink);
   --border: var(--bureau-filet);
   --input: var(--bureau-bord-clair);
   --ring: var(--bureau-focus);
-  --trait: var(--bureau-trait);
+  --stroke: var(--bureau-trait);
   /* The states and the diff in their light values: the Mac's dark theme mustn't reach under the bureau, always light. */
-  --voile: var(--bureau-voile);
-  --etat-neutre: var(--bureau-encre-pale);
-  --etat-neutre-texte: var(--bureau-encre-douce);
-  --etat-actif: var(--bureau-actif);
-  --etat-actif-texte: var(--bureau-lien);
-  --etat-attention: var(--bureau-attention);
-  --etat-attention-texte: var(--bureau-attention-texte);
-  --etat-attention-fond: var(--bureau-attention-fond);
-  --etat-succes: var(--bureau-succes);
-  --etat-succes-texte: var(--bureau-succes-texte);
-  --etat-danger: var(--bureau-danger);
-  --etat-danger-texte: var(--bureau-danger-texte);
-  --diff-ajout-fond: var(--bureau-diff-ajout-fond);
-  --diff-ajout-texte: var(--bureau-diff-ajout-texte);
-  --diff-retrait-fond: var(--bureau-diff-retrait-fond);
-  --diff-retrait-texte: var(--bureau-diff-retrait-texte);
+  --scrim: var(--bureau-voile);
+  --state-neutral: var(--bureau-ink-faint);
+  --state-neutral-text: var(--bureau-ink-muted);
+  --state-active: var(--bureau-actif);
+  --state-active-text: var(--bureau-lien);
+  --state-attention: var(--bureau-attention);
+  --state-attention-text: var(--bureau-attention-texte);
+  --state-attention-bg: var(--bureau-attention-fond);
+  --state-success: var(--bureau-succes);
+  --state-success-text: var(--bureau-succes-texte);
+  --state-danger: var(--bureau-danger);
+  --state-danger-text: var(--bureau-danger-texte);
+  --diff-add-bg: var(--bureau-diff-ajout-fond);
+  --diff-add-text: var(--bureau-diff-ajout-texte);
+  --diff-remove-bg: var(--bureau-diff-retrait-fond);
+  --diff-remove-text: var(--bureau-diff-retrait-texte);
   color-scheme: var(--bureau-schema);
   font-family: var(--bureau-ui);
 }
@@ -302,7 +301,7 @@
 /* ── The desktop's ground ── */
 .bureau {
   font-family: var(--bureau-ui);
-  color: var(--bureau-encre);
+  color: var(--bureau-ink);
   color-scheme: var(--bureau-schema);
   /* Colline, the default: a green hill under a deep blue sky, drawn for Jarvis (assets/walls/colline.svg) — in the
      spirit of XP's Bliss, which is Microsoft's and isn't shipped; « Choisir une image… » takes one's own. Drawn in
@@ -350,7 +349,7 @@
    moving in 120 ms from one zone to the next. */
 .bureau-aimant {
   position: absolute;
-  border: 1px solid var(--etat-actif);
+  border: 1px solid var(--state-active);
   background: var(--bureau-aimant);
   pointer-events: none;
   animation: bureau-aimant 120ms ease-out;
@@ -370,7 +369,7 @@
   background: var(--bureau-titre);
   backdrop-filter: var(--bureau-flou);
   border-bottom: 1px solid var(--bureau-bord-clair);
-  color: var(--bureau-encre-bandeau);
+  color: var(--bureau-ink-banner);
 }
 .bureau-bandeau { background: var(--bureau-bandeau); border-bottom: 1px solid var(--bureau-filet); }
 .bureau-volet { background: var(--bureau-fenetre); border-left: 1px solid var(--bureau-filet); }
@@ -380,23 +379,23 @@
 .bureau-etape[data-etat='actif'] { border-color: var(--bureau-etape-actif-bord); background: var(--bureau-brillant-actif); }
 .bureau-etape[data-etat='attention'] { border-color: var(--bureau-attention-fonce); background: var(--bureau-brillant-attention); }
 .bureau-onglets { background: var(--bureau-onglets); border-bottom: 1px solid var(--bureau-filet-fort); }
-.bureau-onglet { position: relative; top: 1px; border: 1px solid var(--bureau-onglet-bord); border-bottom: none; border-radius: var(--bureau-r-onglet); background: var(--bureau-onglet); color: var(--bureau-encre-douce); }
-.bureau-onglet:hover { background: var(--bureau-onglet-survol); color: var(--bureau-encre); }
-.bureau-onglet[aria-selected='true'] { height: 30px; border-color: var(--bureau-filet-fort); background: var(--bureau-fenetre); color: var(--bureau-encre); font-weight: 600; box-shadow: inset 0 2px 0 var(--bureau-liseret); }
+.bureau-onglet { position: relative; top: 1px; border: 1px solid var(--bureau-onglet-bord); border-bottom: none; border-radius: var(--bureau-r-onglet); background: var(--bureau-onglet); color: var(--bureau-ink-muted); }
+.bureau-onglet:hover { background: var(--bureau-onglet-survol); color: var(--bureau-ink); }
+.bureau-onglet[aria-selected='true'] { height: 30px; border-color: var(--bureau-filet-fort); background: var(--bureau-fenetre); color: var(--bureau-ink); font-weight: 600; box-shadow: inset 0 2px 0 var(--bureau-liseret); }
 .bureau-page { background: var(--bureau-fenetre); }
 /* Quiet text tabs (langage.md, « Jarvis OS », 2026-10-25): on one rule, each a word, grey, lit under the pointer in
    120 ms; the active one in the strong ink with a 1 px underline that sits on the rule (ui/tabs.tsx, the mission's
    explorer, a ticket's sheet). */
 .bureau-onglets-texte { background: var(--bureau-entete); border-bottom: 1px solid var(--bureau-filet); }
-.bureau-onglet-texte { position: relative; color: var(--bureau-encre-douce); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color 120ms ease, border-color 120ms ease; }
-.bureau-onglet-texte:hover { color: var(--bureau-encre); }
-.bureau-onglet-texte[aria-selected='true'], .bureau-onglet-texte[data-state='active'] { color: var(--bureau-encre-forte); border-bottom-color: var(--bureau-onglet-souligne); }
+.bureau-onglet-texte { position: relative; color: var(--bureau-ink-muted); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color 120ms ease, border-color 120ms ease; }
+.bureau-onglet-texte:hover { color: var(--bureau-ink); }
+.bureau-onglet-texte[aria-selected='true'], .bureau-onglet-texte[data-state='active'] { color: var(--bureau-ink-strong); border-bottom-color: var(--bureau-onglet-souligne); }
 /* A row of a list (the tickets, the journal, the files): no rule inside the list, a lift under the pointer, the chosen
    one on a lifted surface; the one that waits on you on the amber ground with its rule, said once. */
 .bureau-rang { transition: background-color 120ms ease; }
 .bureau-rang:hover { background: var(--bureau-survol); }
 .bureau-rang[data-on] { background: var(--bureau-liste-choisie); }
-.bureau-rang[data-ton='attention'] { background: var(--etat-attention-fond); box-shadow: inset 0 1px 0 var(--bureau-ambre-filet), inset 0 -1px 0 var(--bureau-ambre-filet); }
+.bureau-rang[data-ton='attention'] { background: var(--state-attention-bg); box-shadow: inset 0 1px 0 var(--bureau-ambre-filet), inset 0 -1px 0 var(--bureau-ambre-filet); }
 /* A dialog is a small window: the window's border, radius and shadow; `sans-tete` (every dialog now) draws its own
    header band or title bar, the XP strip stays for a dialog without it. */
 .bureau-dialogue { border-radius: var(--bureau-r-fenetre); box-shadow: var(--bureau-ombre-dialogue); overflow: hidden; background: var(--bureau-fenetre); border: 1px solid var(--bureau-fenetre-bord); }
@@ -461,20 +460,20 @@ html:not([data-os='jarvis']) .bureau-feu { width: 12px; height: 12px; border-rad
    menu; the trash. A 1 px rule, the window's surface, its initial or its picture inside; what waits on you counts
    itself once, in amber, on its corner. */
 /* `--carre-r`, set by the square from its size (projectSquare.tsx): a small square takes a small corner. */
-.bureau-carre { border: 1px solid var(--bureau-carre-bord); border-radius: var(--carre-r, var(--bureau-r-icone)); background: var(--bureau-fenetre); color: var(--bureau-encre); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
+.bureau-carre { border: 1px solid var(--bureau-carre-bord); border-radius: var(--carre-r, var(--bureau-r-icone)); background: var(--bureau-fenetre); color: var(--bureau-ink); text-shadow: none; transition: transform 120ms ease, border-color 120ms ease; }
 /* Under the pointer, the desktop's square lifts a pixel and its rule brightens, nothing more. */
 .bureau-icone { transition: background-color 120ms ease; }
 .bureau-icone:hover .bureau-carre { transform: translateY(-1px); border-color: var(--bureau-bord-survol); }
 /* The toast (components/bureau/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in, in 120 ms. */
 .bureau-toast { background: var(--bureau-fenetre); border: 1px solid var(--bureau-carre-bord); border-radius: var(--bureau-r-popup); box-shadow: var(--bureau-ombre-toast); }
 /* Its rail: 2 px on the left in the hue of what it tells — amber, it waits on you; green, done; none, a plain word. */
-.bureau-toast[data-ton]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: var(--etat-neutre); pointer-events: none; }
+.bureau-toast[data-ton]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: var(--state-neutral); pointer-events: none; }
 .bureau-toast[data-ton='attention']::before { background: var(--bureau-attention); }
 .bureau-toast[data-ton='succes']::before { background: var(--bureau-succes); }
 [data-sonner-toaster] [data-sonner-toast] { transition-duration: 160ms; }
 /* A key cap (`Shortcut`, the desks' pager): 20 px, a well a step under the panel, a 1 px rule, mono at 11 px. */
-.bureau-touche { display: inline-flex; height: 20px; min-width: 20px; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--bureau-touche-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-touche); font-family: var(--bureau-mono); font-size: var(--text-micro); line-height: 1; color: var(--bureau-encre-douce); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.bureau-touche[data-on] { color: var(--bureau-encre-forte); border-color: var(--bureau-filet-fort); background: var(--bureau-highlight); }
+.bureau-touche { display: inline-flex; height: 20px; min-width: 20px; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--bureau-touche-bord); border-radius: var(--bureau-r-controle); background: var(--bureau-touche); font-family: var(--bureau-mono); font-size: var(--text-caption); line-height: 1; color: var(--bureau-ink-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bureau-touche[data-on] { color: var(--bureau-ink-strong); border-color: var(--bureau-filet-fort); background: var(--bureau-highlight); }
 .bureau-pastille { border-radius: var(--bureau-r-item); background: var(--bureau-pastille); color: var(--bureau-pastille-encre); box-shadow: var(--bureau-pastille-ombre); text-shadow: none; }
 
 /* ── The taskbar ── */

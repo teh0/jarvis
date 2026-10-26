@@ -110,7 +110,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
 
   // Read in a moment: nothing until then, then it fades in (no « reading » line swapped out).
   if (!d) return <></>
-  if (!a) return <p className="px-4 py-3 text-ui text-muted-foreground">{tr('demo.none')}</p>
+  if (!a) return <p className="px-4 py-3 text-body text-muted-foreground">{tr('demo.none')}</p>
 
   const e = ATTEMPT_STATE[a.state]
   const count = (f: (x: DemoStep) => boolean): number => steps.filter(f).length
@@ -154,7 +154,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                     <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setSelected(null) }}>
                       <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
                       <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
-                      <span className="text-note text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
+                      <span className="text-small text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -167,13 +167,13 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {(a.summary || todo.length > 0) && (
-          <div className="border-b border-[var(--bureau-filet)] px-4 py-3 text-ui leading-relaxed text-[var(--bureau-encre-douce)]">
-            {a.summary && <p className="max-w-[70ch] text-[var(--texte-lecture)]">{a.summary}</p>}
+          <div className="border-b border-[var(--bureau-filet)] px-4 py-3 text-body leading-relaxed text-[var(--bureau-ink-muted)]">
+            {a.summary && <p className="max-w-[70ch] text-[var(--reading-foreground)]">{a.summary}</p>}
             {todo.length > 0 && (
               <ul className="mt-1 flex flex-col">
                 {todo.map((line, i) => (
                   <li key={i} className="flex items-start gap-2 py-0.5">
-                    <Circle className="mt-[5px] size-2 shrink-0 text-trait" />
+                    <Circle className="mt-[5px] size-2 shrink-0 text-stroke" />
                     <span>{line}</span>
                   </li>
                 ))}
@@ -183,7 +183,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
         )}
 
         {steps.length === 0 ? (
-          <p className="px-4 py-3 text-ui text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
+          <p className="px-4 py-3 text-body text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
             <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare>
@@ -192,30 +192,30 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                   <li key={x.id} className="mx-2 my-1 rounded-[var(--bureau-r-controle)] bg-[image:var(--bureau-liste-choisie)] px-3 py-3">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{numberOf.get(x.id)}.</span>
-                      <span className="min-w-0 flex-1 text-lecture leading-snug font-medium text-[var(--texte-fort)]">
+                      <span className="w-5 shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="min-w-0 flex-1 text-reading leading-snug font-medium text-[var(--strong-foreground)]">
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
-                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-ui leading-[1.55]">
+                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-body leading-[1.55]">
                       {x.title && !plain && (
                         <div className="flex flex-col gap-1">
-                          <span className="font-mono text-note text-[var(--bureau-encre-pale)]">{tr('demo.toTest.do')}</span>
-                          <p className="text-[var(--texte-lecture)]">
+                          <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.toTest.do')}</span>
+                          <p className="text-[var(--reading-foreground)]">
                             <Inline text={g.label(x)} />
                           </p>
                         </div>
                       )}
                       <div className="flex flex-col gap-1">
-                        <span className="font-mono text-note text-[var(--bureau-encre-pale)]">{tr('demo.toTest.see')}</span>
-                        <p className="text-[var(--texte-lecture)]">
+                        <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.toTest.see')}</span>
+                        <p className="text-[var(--reading-foreground)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
                       {x.note && (
                         <div className="flex flex-col gap-1">
-                          <span className="font-mono text-note text-[var(--bureau-encre-pale)]">{tr('demo.seen')}</span>
-                          <p className={cn('text-ui leading-relaxed', x.status === 'failed' ? 'text-etat-danger-texte' : 'text-[var(--texte-lecture)]')}>{x.note}</p>
+                          <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.seen')}</span>
+                          <p className={cn('text-body leading-relaxed', x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--reading-foreground)]')}>{x.note}</p>
                         </div>
                       )}
                       {x.screenshot && (
@@ -236,9 +236,9 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                       className="bureau-rang flex w-full items-start gap-3 px-4 py-2 text-left"
                     >
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 pt-px font-mono text-note text-[var(--bureau-encre-pale)] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="w-5 shrink-0 pt-px font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{numberOf.get(x.id)}.</span>
                       {/* Its name; a step written before names has its gesture, cut to two lines. */}
-                      <span className={cn('min-w-0 flex-1 text-ui leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-encre-douce)]' : 'text-[var(--texte-lecture)]')}>
+                      <span className={cn('min-w-0 flex-1 text-body leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--reading-foreground)]')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
                     </button>
@@ -314,10 +314,10 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
-      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-ui text-[var(--bureau-encre-douce)] transition-colors duration-120 hover:text-[var(--bureau-encre)]">
-        <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-encre-pale)] transition-transform duration-120', open && 'rotate-90')} />
+      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]">
+        <ChevronRight className={cn('size-3.5 shrink-0 text-[var(--bureau-ink-faint)] transition-transform duration-120', open && 'rotate-90')} />
         <span>{tr('demo.playedIn', { where: name })}</span>
-        <span className={cn(failed ? 'text-etat-danger-texte' : waiting ? 'text-etat-attention-texte' : 'text-[var(--bureau-encre-pale)]')}>
+        <span className={cn(failed ? 'text-state-danger-text' : waiting ? 'text-state-attention-text' : 'text-[var(--bureau-ink-faint)]')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
       </button>
