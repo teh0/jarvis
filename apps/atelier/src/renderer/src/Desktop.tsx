@@ -6,7 +6,7 @@ import type { Project, RepoLink } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { DesktopWindow, TitleMark } from '@/components/bureau/window'
 import { Dot } from './ChatThread'
-import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { DESKTOP_ICON, DESKTOP_LABEL, ProjectSquare } from '@/components/bureau/projectSquare'
 import { WindowCard } from '@/components/bureau/windowCard'
 import { DesktopToast } from '@/components/bureau/toast'
 import { AppIcon } from '@/components/bureau/appIcon'
@@ -695,35 +695,35 @@ export default function Desktop({
         </ContextMenuContent>
       </ContextMenu>
 
-      {/* The projects, a 64 px square each, in a column at the top left; what waits on you counts itself on the
+      {/* The projects, a 48 px square each, in a column at the top left; what waits on you counts itself on the
           square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
       <nav className="absolute top-12 left-4 grid gap-2" aria-label={t('bureau.projects')}>
         {projects.map((p) => (
           <button
             key={p.path}
             type="button"
-            className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center"
+            className={DESKTOP_ICON}
             data-selected={selected === p.path ? '' : undefined}
             onClick={() => setSelected(p.path)}
             onDoubleClick={() => open(p.path)}
             onKeyDown={(e) => e.key === 'Enter' && open(p.path)}
           >
             <ProjectSquare project={p.path} name={p.name} count={waitingIn(p.path)} />
-            <span className="max-w-full truncate text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{p.name}</span>
+            <span className={cn(DESKTOP_LABEL, 'text-[var(--bureau-ink-strong)]')}>{p.name}</span>
           </button>
         ))}
-        <button type="button" className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-ink-muted)]" onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
-          <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
-            <Plus className="size-5" />
+        <button type="button" className={cn(DESKTOP_ICON, 'text-[var(--bureau-ink-muted)]')} onDoubleClick={() => openApp('setup')} onKeyDown={(e) => e.key === 'Enter' && openApp('setup')}>
+          <span className="grid size-12 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
+            <Plus className="size-4" />
           </span>
-          <span className="max-w-full text-body font-medium leading-tight">{t('bureau.addProject')}</span>
+          <span className={cn(DESKTOP_LABEL, 'whitespace-normal')}>{t('bureau.addProject')}</span>
         </button>
       </nav>
 
       {/* The trash, bottom right as people put it: the folders of finished work that can go. */}
       <button
         type="button"
-        className="bureau-icone absolute right-4 z-[4] grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center"
+        className={cn(DESKTOP_ICON, 'absolute right-4 z-[4]')}
         style={{ bottom: BAR + 8 }}
         data-selected={selected === 'trash' ? '' : undefined}
         onClick={() => setSelected('trash')}
@@ -732,7 +732,7 @@ export default function Desktop({
         title={trash > 0 ? t('bureau.trashFull', { count: trash }) : t('bureau.trashEmpty')}
       >
         <TrashIcon full={trash > 0} />
-        <span className="max-w-full truncate text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{t('trash.name')}</span>
+        <span className={cn(DESKTOP_LABEL, 'text-[var(--bureau-ink-strong)]')}>{t('trash.name')}</span>
       </button>
 
       {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}

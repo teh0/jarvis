@@ -14,7 +14,7 @@ import { SettingsRow, SettingsSection, RowGroup, Segments, EmptyRow } from '@/co
 import { TitleBar, TitleMark, WindowButton } from '@/components/bureau/window'
 import { WindowBand, WindowColumn } from '@/components/bureau/column'
 import { DesktopToast } from '@/components/bureau/toast'
-import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { DESKTOP_ICON, DESKTOP_LABEL, ProjectSquare } from '@/components/bureau/projectSquare'
 import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { AiGaugeView } from '@/components/bureau/aiGauge'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
@@ -190,19 +190,19 @@ function BureauSection(): React.JSX.Element {
         <div className="flex flex-col gap-6">
           <DesktopToast square={<ProjectSquare project="" name="Basta" size={28} />} title={`${t('bureau.verb.question')} · Onboarding`} line={t('system.bureauToastLine')} tone="attention" onOpen={() => undefined} onClose={() => undefined} />
           <div className="flex items-start gap-2">
-            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center" data-selected="">
+            <span className={DESKTOP_ICON} data-selected="">
               <ProjectSquare project="" name="Basta" count={2} />
-              <span className="text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">Basta</span>
+              <span className={cn(DESKTOP_LABEL, 'text-[var(--bureau-ink-strong)]')}>Basta</span>
             </span>
-            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center text-[var(--bureau-ink-muted)]">
-              <span className="grid size-16 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
-                <Plus className="size-5" />
+            <span className={cn(DESKTOP_ICON, 'text-[var(--bureau-ink-muted)]')}>
+              <span className="grid size-12 place-items-center rounded-[var(--bureau-r-icone)] border border-dashed border-[var(--bureau-filet-fort)]">
+                <Plus className="size-4" />
               </span>
-              <span className="text-body font-medium leading-tight">{t('bureau.addProject')}</span>
+              <span className={cn(DESKTOP_LABEL, 'whitespace-normal')}>{t('bureau.addProject')}</span>
             </span>
-            <span className="bureau-icone grid w-24 justify-items-center gap-2 px-1 pt-2.5 pb-2 text-center">
+            <span className={DESKTOP_ICON}>
               <TrashIcon full />
-              <span className="text-body font-medium leading-tight text-[var(--bureau-ink-strong)]">{t('trash.name')}</span>
+              <span className={cn(DESKTOP_LABEL, 'text-[var(--bureau-ink-strong)]')}>{t('trash.name')}</span>
             </span>
           </div>
         </div>
