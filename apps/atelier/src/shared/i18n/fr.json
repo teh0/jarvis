@@ -1358,6 +1358,9 @@
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",
     "fromGit": "d'après git",
+    "moreFiles_one": "Voir l'autre fichier",
+    "moreFiles_other": "Voir les {{count}} autres",
+    "fewerFiles": "Replier",
     "context": "{{percent}} % du contexte",
     "now": {
       "read": "Je lis {{target}}",

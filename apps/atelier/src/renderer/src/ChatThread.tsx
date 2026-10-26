@@ -1197,6 +1197,13 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
  * end when the main process counted it (the grey line says « d'après git »), else read from my edits.
  */
 function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durationMs: number; files: ChangedLines[]; source?: 'git' | 'edits'; /** just closed: the rule fades in, the card slides open */ fresh?: boolean }): React.JSX.Element {
+  const [all, setAll] = useState(false)
+  // A turn that merged a branch changes hundreds of files (Theo, 2026-10-26, 449 rows on screen: « sans limite max ») —
+  // its card shows the total and the ones that changed most; the rest opens on demand, in a list that scrolls inside.
+  const many = files.length > FILES_SHOWN
+  const shown = many && !all ? [...files].sort((a, b) => b.plus + b.minus - (a.plus + a.minus)).slice(0, FILES_SHOWN) : files
+  const plus = files.reduce((n, f) => n + f.plus, 0)
+  const minus = files.reduce((n, f) => n + f.minus, 0)
   return (
     <div className="flex flex-col gap-2 py-1">
       <div className={cn('flex items-center gap-3 font-mono text-small text-[var(--bureau-ink-faint)]', fresh && 'bureau-fondu')}>
@@ -1210,26 +1217,42 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
           <div className="flex w-fit min-w-[280px] max-w-full flex-col rounded-[var(--bureau-r-carte)] border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-3 py-2 font-mono text-small">
             <span className="flex h-7 items-center gap-2 text-[var(--bureau-ink-muted)]">
               {t('chatView.filesChanged', { count: files.length })}
+              {many && (
+                <span className="tabular-nums">
+                  · <span className="text-diff-add-text">+{plus}</span> <span className="text-diff-remove-text">−{minus}</span>
+                </span>
+              )}
               {source === 'git' && <span className="text-[var(--bureau-ink-faint)]"> · {t('chatView.fromGit')}</span>}
             </span>
-            {files.map((f) => {
-              const Icon = fileKindIcon(f.file)
-              return (
-              <span key={f.path} className="flex h-7 min-w-0 items-center gap-2.5">
-                <Icon className="size-4 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden />
-                <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file}</span>
-                <span className="ml-auto shrink-0 pl-3 tabular-nums">
-                  <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
-                </span>
-              </span>
-              )
-            })}
+            <div className={cn('flex flex-col', all && 'max-h-[336px] overflow-y-auto')}>
+              {shown.map((f) => {
+                const Icon = fileKindIcon(f.file)
+                return (
+                  <span key={f.path} className="flex h-7 min-w-0 shrink-0 items-center gap-2.5">
+                    <Icon className="size-4 shrink-0 text-[var(--bureau-ink-faint)]" aria-hidden />
+                    <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file}</span>
+                    <span className="ml-auto shrink-0 pl-3 tabular-nums">
+                      <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
+                    </span>
+                  </span>
+                )
+              })}
+            </div>
+            {many && (
+              <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left font-sans text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+                <Chevron className={cn(all && 'rotate-90')} />
+                {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
+              </button>
+            )}
           </div>
         </div>
       )}
     </div>
   )
 }
+
+/** A turn's card shows this many files at most, the ones that changed most, before « Voir les n autres ». */
+const FILES_SHOWN = 8
 
 /** The icon of a file's kind, by its extension: an image, JSON, code, else a document. */
 function fileKindIcon(file: string): LucideIcon {

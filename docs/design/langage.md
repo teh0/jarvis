@@ -487,7 +487,9 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis, sur une carte de la surface du cadre, les
   fichiers que j'ai changés — une ligne de 28 px chacun avec l'icône de sa sorte et ses comptes — lus dans git à
   la fin du tour quand le dossier est un dépôt (la ligne grise dit alors « d'après git »), dans mes modifications
-  sinon. Seulement si j'ai fait quelque chose.
+  sinon. Seulement si j'ai fait quelque chose. **Huit fichiers au plus** : au-delà, la tête dit aussi le total `+n −m`, la carte montre
+  les huit qui ont le plus changé et « Voir les n autres » ouvre le reste dans une liste qui défile en elle-même (Theo,
+  2026-10-26 : une fusion a posé 449 lignes, « sans limite max »).
 - **La zone de saisie** : une carte à angles droits sur la surface levée, 16 px d'air, à deux rangs — le texte,
   puis sa barre de 44 px : joindre un fichier et le Wizz en icônes Carbon de 16 px sur des boutons de 32 px à
   gauche (le Wizz demande au cerveau où il en est, en deux lignes), l'envoi à droite, 32 px, plein à l'encre dès
