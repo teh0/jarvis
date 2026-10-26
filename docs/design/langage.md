@@ -112,9 +112,9 @@ le titre d'une mission). Les trois derniers à 500, l'interlettrage un peu serr�
   6 % de blanc et s'éteignent en quatre à six secondes, au hasard. Douze images par seconde au plus, rien quand la
   fenêtre est cachée, une image fixe si le Mac réduit les animations ; ≈ 2 % du processus de rendu. Calme : Jarvis
   reste ouvert des heures. Pas de fond d'écran à choisir (XP seul en garde).
-- **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 64 px à 10 px de rayon, un filet de 1 px à
-  10 %, la surface de la fenêtre, son image dedans sinon son initiale en mono ; son nom en blanc à 500 dessous, sur
-  une colonne de 96 px ; sélectionné, sur une surface levée à 8 px. « Ajouter un projet » en pointillés avec le +. Sous le
+- **Un projet, un carré** (`projectSquare.tsx`, `.bureau-carre`) : 48 px à 10 px de rayon (Theo, le 26 octobre,
+  sur les 64 px : « très gros, très grossiers »), un filet de 1 px à 10 %, la surface de la fenêtre, son image dedans
+  sinon son initiale en mono ; son nom en blanc, 13 px à 500, dessous, sur une colonne de 80 px (`DESKTOP_ICON`) ; sélectionné, sur une surface levée à 8 px. « Ajouter un projet » en pointillés avec le +. Sous le
   pointeur il se soulève d'un pixel et son filet s'éclaircit. Ce qui t'attend y est compté une fois, en ambre, sur
   son coin (`.bureau-pastille`). Double-clic : sa fenêtre. « Ajouter un projet » est un carré comme les autres.
   Le même carré sert dans le menu de la barre, dans un toast, dans la vue d'ensemble.
@@ -327,7 +327,7 @@ demande (Theo, 2026-10-26) : est-ce qu'elle m'attend, où elle en est, ce qui bo
   les fichiers à droite) et se replie sur sa ligne au calme.
 - **Les tickets** : un tableau (Theo, 2026-10-26 : « laisse-la en mode board kanban », après un jour de listes
   planes) — quatre colonnes côte à côte dans l'ordre d'un ticket, À venir, En cours, T'attend, Livrés, chacune un
-  titre à 500 en encre forte avec son compte en mono gris, 220 px au moins, qui défilent chacune pour soi (le tableau sur le côté
+  titre à 500 en encre forte avec son compte en mono gris, 300 px fixes depuis la gauche (« trop étirées »), qui défilent chacune pour soi (le tableau sur le côté
   sous 900 px). Une **carte** par ticket : la surface de panneau un cran plus claire, un filet de 1 px, 6 px de
   rayon, 12 px de marge ; le point de 6 px et l'id en mono 12 gris, le titre en `text-body` 500 en encre forte, en gris ce que fait son
   agent (le mot de l'étape, la même phrase que le journal, le temps en mono), l'âge en bas à droite en mono. La

@@ -174,8 +174,9 @@ const COLUMNS = ['upcoming', 'running', 'waiting', 'shipped'] as const
 /**
  * The mission's tickets as a board (Theo, 2026-10-26: « pour la vue ticket, laisse-la en mode board kanban », back from
  * the four flat lists of 2026-10-25): four columns side by side in the order a ticket goes — to come, at work, waiting
- * on you, shipped —, each a small grey header with its count, the tickets as cards stacked in it. The columns share
- * the width, 220 px each at least, and scroll on their own; under 900 px the board scrolls sideways. A card: the
+ * on you, shipped —, each a small grey header with its count, the tickets as cards stacked in it. Each column is
+ * 300 px, fixed (Theo, 2026-10-26: « trop étirées »), from the left as Linear does; they scroll on their own, and
+ * the board scrolls sideways when the window is narrower than the four. A card: the
  * panel surface one step lighter than the window, a 1 px rule, 6 px of radius; the state dot and the id in mono grey,
  * the title, in grey what its agent does right now (the journal's own words, the step, the time), its age at the
  * bottom right. The card that waits on you is on the amber ground with the amber rule and keeps its one action; the
@@ -186,7 +187,7 @@ export function TicketBoard({ mission: m, ctx, now, onOpen, selected = '' }: { m
     m.tickets.filter((x) => (c === 'upcoming' ? x.status === 'upcoming' || x.status === 'dropped' || !x.status : x.status === c)).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
   if (m.tickets.length === 0) return <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{t('mission.noTickets')}</p>
   return (
-    <div className="grid h-full min-h-0 auto-cols-[minmax(240px,1fr)] grid-flow-col gap-3 overflow-x-auto px-4 py-4">
+    <div className="grid h-full min-h-0 auto-cols-[300px] grid-flow-col justify-start gap-3 overflow-x-auto px-4 py-4">
       {COLUMNS.map((g) => {
         const list = of(g)
         /* Each column is a lane you can see (Theo, 2026-10-26: « il n'y a pas la démarcation des colonnes ») : a well
