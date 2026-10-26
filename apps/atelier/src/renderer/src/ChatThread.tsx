@@ -741,30 +741,40 @@ function Burst({ calls, ctx }: { calls: ToolCall[]; ctx: Ctx }): React.JSX.Eleme
   const failed = rest.filter((c) => c.status === 'error')
   const done = rest.filter((c) => c.status === 'done')
   const folds = compact ? done.length > 0 : rest.length >= BURST && done.length > 0
+  // Under the sentence, one line that stays (Theo, 2026-10-26: « il affiche très rapidement une commande avant de
+  // l'enlever, comme un blink »): the call running, else the last one done until the next begins. The next call takes
+  // the same line — its words change in place — instead of a row that appears, then folds away a moment later.
+  const tail = folds && !compact ? (running[0] ?? done.at(-1)) : undefined
+  const folded = tail ? done.filter((c) => c !== tail) : done
   return (
     <div className="flex min-w-0 flex-col">
       {folds ? (
-        <Collapsible open={open} onOpenChange={setOpen}>
-          <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-            <Dot state="neutral" />
-            <span className="min-w-0 flex-1 truncate font-sans text-body text-[var(--bureau-ink-muted)]">{burstSentence(done)}</span>
-            <Chevron className="group-data-[state=open]/row:rotate-90" />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="flex flex-col pl-[18px]">
-            {done.map((c) => (
-              <ToolRow key={c.id} call={c} ctx={ctx} />
-            ))}
-          </CollapsibleContent>
-        </Collapsible>
+        folded.length > 0 && (
+          <Collapsible open={open} onOpenChange={setOpen}>
+            <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
+              <Dot state="neutral" />
+              <span className="min-w-0 flex-1 truncate font-sans text-body text-[var(--bureau-ink-muted)]">{burstSentence(folded)}</span>
+              <Chevron className="group-data-[state=open]/row:rotate-90" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col pl-[18px]">
+              {folded.map((c) => (
+                <ToolRow key={c.id} call={c} ctx={ctx} />
+              ))}
+            </CollapsibleContent>
+          </Collapsible>
+        )
       ) : (
         done.map((c) => <ToolRow key={c.id} call={c} ctx={ctx} />)
       )}
       {failed.map((c) => (
         <ToolRow key={c.id} call={c} ctx={ctx} />
       ))}
-      {running.map((c) => (
-        <ToolRow key={c.id} call={c} ctx={ctx} />
-      ))}
+      {tail && <ToolRow key="tail" call={tail} ctx={ctx} />}
+      {running
+        .filter((c) => c !== tail)
+        .map((c) => (
+          <ToolRow key={c.id} call={c} ctx={ctx} />
+        ))}
       {standing.map((c) => (
         <ToolRow key={c.id} call={c} ctx={ctx} />
       ))}
@@ -819,6 +829,12 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
   const running = call.status === 'running'
   const bash = call.name === 'Bash'
   const [chosen, setChosen] = useState<boolean | null>(null)
+  // The burst's last line holds one call after another: what you opened was the one before.
+  const [shown, setShown] = useState(call.id)
+  if (shown !== call.id) {
+    setShown(call.id)
+    setChosen(null)
+  }
   const stat = editStat(call)
   const elapsed = useElapsed(call.id, running)
   const open = chosen ?? (bash && running && elapsed >= LONG_RUN)

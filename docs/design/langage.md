@@ -466,7 +466,10 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   lumière le traverse en 1,8 s) et la cible prend l'encre forte, puis tous deux repassent en gris ; le temps écoulé
   n'apparaît qu'après une seconde.
 - **Une rafale** : trois appels de suite ou plus se replient en une phrase — « A lu 4 fichiers, fait 2
-  recherches › » — qui s'ouvre sur les lignes ; ce qui a échoué ou tourne encore reste visible dessous.
+  recherches › » — qui s'ouvre sur les lignes ; ce qui a échoué reste visible dessous. **Sous la phrase, une seule
+  ligne qui reste** : l'appel en cours, sinon le dernier fini jusqu'à ce que le suivant commence ; l'appel suivant
+  prend la même ligne, ses mots changent sur place (Theo, 2026-10-26 : « il affiche très rapidement une commande avant
+  de l'enlever, comme un blink »). Jamais une ligne qui apparaît pour se replier un instant après.
 - **Le terminal d'une commande**, dans sa ligne : un creux au niveau du sol (`--bureau-console`) au filet de
   1 px, la commande sur sa ligne `$`, puis ce qu'elle a imprimé, défilé dedans, jamais la fenêtre ; un rail rouge
   de 2 px en échec. Il ne s'ouvre seul, en se dépliant (200 ms), qu'après **3 s** de travail — une commande rapide
