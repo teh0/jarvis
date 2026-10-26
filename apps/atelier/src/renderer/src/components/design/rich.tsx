@@ -240,13 +240,14 @@ export function chartOf(source: string): ChartSpec | null {
 }
 
 /** Round ticks over [lo, hi]: 0 included, steps of 1, 2 or 5 × 10ⁿ, about five of them. */
-export function ticksOf(lo: number, hi: number): number[] {
+export function ticksOf(lo: number, hi: number, whole = false): number[] {
   const min = Math.min(0, lo)
   const max = Math.max(0, hi)
   if (max === min) return [0, 1]
   const raw = (max - min) / 5
   const mag = 10 ** Math.floor(Math.log10(raw))
-  const step = ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag
+  // Counts (all whole) never get « 0,5 » of a commit: their step is at least 1.
+  const step = Math.max(whole ? 1 : 0, ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag)
   const out: number[] = []
   for (let v = Math.floor(min / step) * step; v <= max + step * 1e-9; v += step) out.push(Number(v.toPrecision(12)))
   if (out[out.length - 1] < max) out.push(Number((out[out.length - 1] + step).toPrecision(12)))
@@ -257,11 +258,10 @@ const NUM = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
 const COMPACT = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 })
 const fmt = (n: number, unit = '', compact = false): string => `${(compact && Math.abs(n) >= 10_000 ? COMPACT : NUM).format(n)}${unit ? (unit === '%' ? ' %' : ` ${unit}`) : ''}`
 
-const H = 240
 const PAD = { top: 12, right: 16, bottom: 28 }
 
 /** A ```chart block: bars, a line or an area, its legend when it has two series, its values under the pointer, its table on demand. */
-export function Chart({ source }: { source: string }): React.JSX.Element {
+export function Chart({ source, bare = false, height: H = 240 }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number }): React.JSX.Element {
   const spec = useMemo(() => chartOf(source), [source])
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(560)
@@ -277,7 +277,7 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
   if (!spec) return <CodeBlock code={source} lang="json" />
   const { x, series, unit } = spec
   const values = series.flatMap((s) => s.data.filter((d): d is number => d !== null))
-  const ticks = ticksOf(Math.min(...values, 0), Math.max(...values, 0))
+  const ticks = ticksOf(Math.min(...values, 0), Math.max(...values, 0), values.every(Number.isInteger))
   const lo = ticks[0]
   const hi = ticks[ticks.length - 1]
   const left = 12 + 7 * Math.max(...ticks.map((v) => fmt(v, '', true).length))
@@ -291,10 +291,77 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
   const barW = Math.max(3, Math.min(24, (band * 0.72 - 2 * (series.length - 1)) / series.length))
   const groupW = barW * series.length + 2 * (series.length - 1)
   const labelEvery = Math.max(1, Math.ceil((x.length * 64) / w))
-  // Names that don't fit under their bars (files, people, pages): the bars lie down, the names read whole on the left.
-  const across = spec.type === 'bar' && (x.length > 6 || Math.max(...x.map((l) => String(l).length)) * 7 > band * 0.9)
+  // Long names (files, people, pages) don't fit under their bars: the bars lie down, the names read whole on the left.
+  // Short ones (days, months) stay standing, one label in a few when they crowd.
+  const across = spec.type === 'bar' && Math.max(...x.map((l) => String(l).length)) > 10
   const path = (data: (number | null)[]): string =>
     data.reduce<string>((d, v, i) => (v === null ? d : `${d}${d === '' || data[i - 1] === null ? 'M' : 'L'}${cx(i).toFixed(1)},${y(v).toFixed(1)}`), '')
+  const plot = (
+        <div ref={box} className="relative px-1 pt-2 pb-1" onMouseLeave={() => setAt(null)}>
+          {across ? <BarsAcross spec={spec} width={width} at={at} setAt={setAt} lo={lo} hi={hi} /> : (
+          <svg width={width} height={H} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
+            {ticks.map((v) => (
+              <g key={v}>
+                <line x1={left} x2={left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--bureau-filet-fort)' : 'var(--bureau-filet)'} strokeWidth={1} shapeRendering="crispEdges" />
+                <text x={left - 8} y={y(v)} dy="0.32em" textAnchor="end" className="rich-axis">
+                  {fmt(v, '', true)}
+                </text>
+              </g>
+            ))}
+            {x.map((label, i) =>
+              i % labelEvery === 0 ? (
+                <text key={i} x={cx(i)} y={H - 8} textAnchor="middle" className="rich-axis">
+                  {String(label).length > 12 ? `${String(label).slice(0, 11)}…` : label}
+                </text>
+              ) : null,
+            )}
+            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} fill="var(--bureau-survol)" />}
+            {at !== null && spec.type !== 'bar' && <line x1={cx(at)} x2={cx(at)} y1={PAD.top} y2={PAD.top + h} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />}
+            {spec.type === 'bar'
+              ? series.map((s, k) =>
+                  s.data.map((v, i) => {
+                    // Nothing that day: no bar, the baseline says it.
+                    if (v === null || v === 0) return null
+                    const bx = cx(i) - groupW / 2 + k * (barW + 2)
+                    return <rect key={`${k}-${i}`} x={bx} y={Math.min(y(v), y(0))} width={barW} height={Math.max(1, Math.abs(y(v) - y(0)))} fill={color(k)} />
+                  }),
+                )
+              : series.map((s, k) => {
+                  const d = path(s.data)
+                  const last = s.data.reduce<number>((l, v, i) => (v === null ? l : i), -1)
+                  const first = s.data.findIndex((v) => v !== null)
+                  return (
+                    <g key={k}>
+                      {spec.type === 'area' && first >= 0 && <path d={`${d}L${cx(last)},${y(Math.max(lo, 0))}L${cx(first)},${y(Math.max(lo, 0))}Z`} fill={color(k)} opacity={0.12} />}
+                      <path d={d} fill="none" stroke={color(k)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                      {last >= 0 && <circle cx={cx(last)} cy={y(s.data[last] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
+                      {at !== null && s.data[at] !== null && <circle cx={cx(at)} cy={y(s.data[at] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
+                    </g>
+                  )
+                })}
+            {x.map((_, i) => (
+              <rect key={i} x={left + band * i} y={0} width={band} height={H} fill="transparent" onMouseEnter={() => setAt(i)} />
+            ))}
+          </svg>
+          )}
+          {at !== null && !across && (
+            <div
+              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
+              style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
+            >
+              <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
+              {series.map((s, k) => (
+                <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
+                  <i aria-hidden className="size-2 shrink-0" style={{ background: color(k) }} />
+                  {series.length > 1 && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>}
+                  <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+  )
+  if (bare) return plot
   return (
     <Figure
       kind={t('rich.chart')}
@@ -342,68 +409,7 @@ export function Chart({ source }: { source: string }): React.JSX.Element {
           </table>
         </div>
       ) : (
-        <div ref={box} className="relative px-1 pt-2 pb-1" onMouseLeave={() => setAt(null)}>
-          {across ? <BarsAcross spec={spec} width={width} at={at} setAt={setAt} lo={lo} hi={hi} /> : (
-          <svg width={width} height={H} role="img" aria-label={spec.title ?? t('rich.chart')} className="block">
-            {ticks.map((v) => (
-              <g key={v}>
-                <line x1={left} x2={left + w} y1={y(v)} y2={y(v)} stroke={v === 0 ? 'var(--bureau-filet-fort)' : 'var(--bureau-filet)'} strokeWidth={1} shapeRendering="crispEdges" />
-                <text x={left - 8} y={y(v)} dy="0.32em" textAnchor="end" className="rich-axis">
-                  {fmt(v, '', true)}
-                </text>
-              </g>
-            ))}
-            {x.map((label, i) =>
-              i % labelEvery === 0 ? (
-                <text key={i} x={cx(i)} y={H - 8} textAnchor="middle" className="rich-axis">
-                  {String(label).length > 12 ? `${String(label).slice(0, 11)}…` : label}
-                </text>
-              ) : null,
-            )}
-            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} fill="var(--bureau-survol)" />}
-            {at !== null && spec.type !== 'bar' && <line x1={cx(at)} x2={cx(at)} y1={PAD.top} y2={PAD.top + h} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />}
-            {spec.type === 'bar'
-              ? series.map((s, k) =>
-                  s.data.map((v, i) => {
-                    if (v === null) return null
-                    const bx = cx(i) - groupW / 2 + k * (barW + 2)
-                    return <rect key={`${k}-${i}`} x={bx} y={Math.min(y(v), y(0))} width={barW} height={Math.max(1, Math.abs(y(v) - y(0)))} fill={color(k)} />
-                  }),
-                )
-              : series.map((s, k) => {
-                  const d = path(s.data)
-                  const last = s.data.reduce<number>((l, v, i) => (v === null ? l : i), -1)
-                  const first = s.data.findIndex((v) => v !== null)
-                  return (
-                    <g key={k}>
-                      {spec.type === 'area' && first >= 0 && <path d={`${d}L${cx(last)},${y(Math.max(lo, 0))}L${cx(first)},${y(Math.max(lo, 0))}Z`} fill={color(k)} opacity={0.12} />}
-                      <path d={d} fill="none" stroke={color(k)} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                      {last >= 0 && <circle cx={cx(last)} cy={y(s.data[last] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
-                      {at !== null && s.data[at] !== null && <circle cx={cx(at)} cy={y(s.data[at] as number)} r={4} fill={color(k)} stroke="var(--bureau-fenetre)" strokeWidth={2} />}
-                    </g>
-                  )
-                })}
-            {x.map((_, i) => (
-              <rect key={i} x={left + band * i} y={0} width={band} height={H} fill="transparent" onMouseEnter={() => setAt(i)} />
-            ))}
-          </svg>
-          )}
-          {at !== null && !across && (
-            <div
-              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
-              style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
-            >
-              <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
-              {series.map((s, k) => (
-                <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
-                  <i aria-hidden className="size-2 shrink-0" style={{ background: color(k) }} />
-                  {series.length > 1 && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>}
-                  <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
+        plot
       )}
     </Figure>
   )

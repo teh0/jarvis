@@ -406,6 +406,26 @@ noir à 50 %.
 Et : **une fenêtre par chose** (rouvrir un projet ramène sa fenêtre devant) ; **quatre bureaux** au plus, comme
 les Spaces, ⌃1…⌃4 ; **⌘D** réduit tout puis ramène tout.
 
+## Les icônes illustrées
+
+`components/design/illustrations.tsx`, de la main de la corbeille (`Trash.tsx`) — Theo, 2026-10-26 : « des icônes dans
+cette DA, qui remplaceraient certains Carbon ». Un corps sombre éclairé de la gauche, du métal clair, du papier blanc,
+**une seule touche ambre**, un filet noir à 45 %, une ombre douce dessous ; dessinées sur 48 × 48 en grandes formes pour
+se lire encore à 22 px. **Elles disent un lieu ou une chose, jamais une action** : le bureau, la colonne d'un projet
+(Aperçu, Missions, Discussions, Fondation, Mémoire, Figma, Secrets, MCP, à 22 px), une tête de page, un écran vide.
+Les boutons, menus, lignes et barres gardent Carbon : deux vocabulaires, chacun à sa place, jamais dans la même ligne.
+
+## L'aperçu d'un projet
+
+`ProjectOverview.tsx`, la page sur laquelle s'ouvre la fenêtre d'un projet (Theo, 2026-10-26 : « plus jolie et plus
+parlante ») : **qui il est** — son carré à 64 px, son nom en Martian Mono, ce qu'il est en une phrase lue dans son
+README, son dépôt ; la branche et la dernière livraison restent à la bande du haut, jamais deux fois — ; **ce qui
+t'attend**, dit en mots sur le fond ambre, avec le verbe qui y mène (« Répondre », « Tester », « Valider ») ; **en
+cours**, chaque mission avec son état, ce qu'elle fait, ses tickets en cases ; **ces 14 jours**, trois grands chiffres
+(commits, discussions, tickets livrés) et les commits par jour, le graphique de la conversation ; **récemment**, un
+fil de commits, discussions et missions, lu dans git et dans Jarvis. Elle résume et mène aux listes (« Tout voir »),
+elle ne les répète pas.
+
 ## La conversation
 
 `ChatThread.tsx`, d'après l'app de bureau de Claude Code et Codex, que les collègues connaissent. **Deux voix

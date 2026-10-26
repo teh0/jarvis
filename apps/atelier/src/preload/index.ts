@@ -220,6 +220,9 @@ const atelier = {
   }> => ipcRenderer.invoke('foundation:read', project),
 
   /** A project's icon: the chosen image, otherwise the app's icon found in the repo, otherwise null. */
+  /** What a project is in a sentence, and its commits of the last fourteen days. */
+  projectOverview: (project: string): Promise<{ about: string; commits: { hash: string; at: string; subject: string; author: string }[] }> =>
+    ipcRenderer.invoke('project:overview', project),
   projectIcon: (project: string): Promise<{ source: 'image' | 'repo'; url: string } | null> =>
     ipcRenderer.invoke('project:icon', project),
   /** Keep an image for a project; refuses anything that isn't an image or exceeds 2 MB. */

@@ -906,7 +906,7 @@ export default function Desktop({
                   <ProjectWindow
                     project={p}
                     link={links.get(p.slug)}
-                    entry={entries[w.id] ?? 'missions'}
+                    entry={entries[w.id] ?? 'overview'}
                     onEntry={(e) => setEntry(p.path, e)}
                     onOpen={(session) => openMission(p.path, session)}
                     onStart={() => startMission(p.path)}

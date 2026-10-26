@@ -1,6 +1,7 @@
 import { Fragment, useRef } from 'react'
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
+import type { Illustration } from '@/components/design/illustrations'
 import { MENU_LABEL } from './menu'
 import { CountCap } from './pane'
 
@@ -19,6 +20,8 @@ export type ColumnEntry<T extends string> = {
   count?: number
   /** its icon, 16 px, before the word, in the entry's ink */
   icon?: LucideIcon
+  /** an illustrated icon instead (illustrations.tsx), 22 px: a place, as the project's column has */
+  art?: Illustration
 }
 
 export type ColumnGroup<T extends string> = {
@@ -66,7 +69,7 @@ export function WindowColumn<T extends string>({
               aria-current={entry === x.id ? 'page' : undefined}
               className={cn('bureau-rang flex h-9 w-full shrink-0 items-center gap-2.5 rounded-[var(--bureau-r-entree)] px-2.5 text-left text-body outline-none focus-visible:bg-[var(--bureau-survol)]', entry === x.id ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}
             >
-              {x.icon && <x.icon className={cn('size-4 shrink-0', entry === x.id ? 'text-[var(--bureau-ink)]' : 'text-[var(--bureau-ink-muted)]')} aria-hidden />}
+              {x.art ? <x.art className={cn('-mx-0.5 size-[22px] transition-opacity duration-120', entry !== x.id && 'opacity-85')} /> : x.icon && <x.icon className={cn('size-4 shrink-0', entry === x.id ? 'text-[var(--bureau-ink)]' : 'text-[var(--bureau-ink-muted)]')} aria-hidden />}
               <span className="min-w-0 flex-1 truncate">{x.name}</span>
               {x.count !== undefined && <CountCap count={x.count} />}
             </button>

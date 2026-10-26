@@ -458,7 +458,7 @@ function ProjectSection(): React.JSX.Element {
         {entry === 'missions' ? (
           <MissionsPane missions={sampleProj.missions} projectName={sampleProj.name} onOpen={() => undefined} onStart={() => undefined} />
         ) : (
-          <PaneHead icon={{ foundation: Book, memory: Icons.Brain, figma: LogoFigma, secrets: KeyRound, mcp: Plug }[entry]} title={t(`appSidebar.${entry}`)} lead={t(`projectWindow.lead.${entry}`)} />
+          <PaneHead icon={{ overview: Icons.LayoutDashboard, foundation: Book, memory: Icons.Brain, figma: LogoFigma, secrets: KeyRound, mcp: Plug }[entry]} title={t(`appSidebar.${entry}`)} lead={t(`projectWindow.lead.${entry}`)} />
         )}
       </ProjectFrame>
     </Sample>

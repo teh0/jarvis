@@ -311,7 +311,7 @@ export type ProjectTool = 'foundation' | 'memory' | 'figma' | 'secrets' | 'mcp'
 export const PROJECT_TOOLS: ProjectTool[] = ['foundation', 'memory', 'figma', 'secrets', 'mcp']
 export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS as string[]).includes(app)
 /** Where a project's window is open: its missions, or one of its tools. */
-export type ProjectEntry = 'missions' | 'discussions' | ProjectTool
+export type ProjectEntry = 'overview' | 'missions' | 'discussions' | ProjectTool
 export type Content =
   | { kind: 'project'; project: string }
   | { kind: 'mission'; project: string; session: string }

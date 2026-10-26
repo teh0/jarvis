@@ -17,6 +17,8 @@ import { PROJECT_TOOLS, type ProjectEntry, type ProjectTool } from '@/components
 import { WindowColumn } from '@/components/bureau/column'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { DiscussionsArt, FigmaArt, FoundationArt, McpArt, MemoryArt, MissionsArt, OverviewArt, SecretsArt, type Illustration } from '@/components/design/illustrations'
+import { ProjectOverview } from './ProjectOverview'
 
 /**
  * A project's window (langage.md, « Jarvis OS », slice 3 of the redesign, decided with Theo on 2026-10-25): one
@@ -168,7 +170,9 @@ export default function ProjectWindow({
         </DropdownMenu>
       }
     >
-      {entry === 'missions' ? (
+      {entry === 'overview' ? (
+        <ProjectOverview project={project} missions={missions} onOpen={onOpen} onStart={onStart} onEntry={onEntry} />
+      ) : entry === 'missions' ? (
         <MissionsPane missions={missions} projectName={project.name} onOpen={onOpen} onStart={onStart} />
       ) : entry === 'discussions' ? (
         <DiscussionsPane project={project.path} missions={missions} onOpen={onOpen} onStart={onStart} />
@@ -256,6 +260,8 @@ export function ProjectFrame({
 
 /** The icon of each entry of the project's column, 16 px before the word. */
 const TOOL_ICON: Record<ProjectTool, LucideIcon> = { foundation: Book, memory: Brain, figma: LogoFigma, secrets: KeyRound, mcp: Plug }
+/** The same places, illustrated (illustrations.tsx): the project's column is a place, it wears the drawn ones. */
+const TOOL_ART: Record<ProjectTool, Illustration> = { foundation: FoundationArt, memory: MemoryArt, figma: FigmaArt, secrets: SecretsArt, mcp: McpArt }
 
 /**
  * The column (Things, Linear): a word and its icon, « Missions » with its count then, after a blank, the project's
@@ -268,8 +274,14 @@ export function ProjectColumn({ entry, onEntry, open }: { entry: ProjectEntry; o
       entry={entry}
       onEntry={onEntry}
       groups={[
-        { entries: [{ id: 'missions', name: t('appSidebar.missions'), count: open, icon: Task }, { id: 'discussions', name: t('appSidebar.discussions'), icon: Chat }] },
-        { entries: PROJECT_TOOLS.map((k) => ({ id: k, name: t(`appSidebar.${k}`), icon: TOOL_ICON[k] })) },
+        {
+          entries: [
+            { id: 'overview', name: t('appSidebar.overview'), art: OverviewArt },
+            { id: 'missions', name: t('appSidebar.missions'), count: open, art: MissionsArt },
+            { id: 'discussions', name: t('appSidebar.discussions'), art: DiscussionsArt },
+          ],
+        },
+        { entries: PROJECT_TOOLS.map((k) => ({ id: k, name: t(`appSidebar.${k}`), icon: TOOL_ICON[k], art: TOOL_ART[k] })) },
       ]}
     />
   )

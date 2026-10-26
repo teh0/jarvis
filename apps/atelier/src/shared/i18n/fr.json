@@ -734,6 +734,21 @@
     "copied": "Copié",
     "plain": "texte"
   },
+  "overview": {
+    "waiting": "Ce qui t'attend",
+    "go": { "question": "Répondre", "demo": "Tester", "release": "Valider" },
+    "running": "En cours",
+    "noMission": "Aucune mission en cours. Une discussion devient une mission dès que vous avez décidé quoi faire.",
+    "fortnight": "Ces 14 jours",
+    "commits_one": "commit",
+    "commits_other": "commits",
+    "commitsSeries": "Commits",
+    "discussions": "discussions",
+    "shipped_one": "ticket livré",
+    "shipped_other": "tickets livrés",
+    "recent": "Récemment",
+    "all": "Tout voir"
+  },
   "composer": {
     "context": "Contexte",
     "contextHint": "Ce que la conversation garde en tête. Plein, elle se résume et oublie le détail.",
@@ -880,6 +895,7 @@
     "reading": "…"
   },
   "appSidebar": {
+    "overview": "Aperçu",
     "chat": "Discussion",
     "settings": "Réglages",
     "projects": "Projets",
@@ -1825,6 +1841,7 @@
     "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux faire.",
     "tickets": "{{n}}/{{total}} tickets",
     "lead": {
+      "overview": "Le projet d'un coup d'œil : ce qui t'attend, ce qui tourne, ce qui s'est passé.",
       "foundation": "Ce que Jarvis sait du projet et qui ne change pas d'une mission à l'autre : ses parties, ses garde-fous, son produit, son glossaire, ses décisions.",
       "memory": "Ce que les sessions ont retenu en travaillant sur ce projet, et ses décisions d'architecture.",
       "figma": "Les maquettes Figma que Jarvis peut lire pour ce projet.",

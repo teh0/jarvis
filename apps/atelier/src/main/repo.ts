@@ -702,3 +702,39 @@ export async function folderFiles(path: string, limit = 2000): Promise<FolderFil
     }
   return out.sort((a, b) => a.path.localeCompare(b.path))
 }
+
+/**
+ * What a project's overview says of it (Theo, 2026-10-26: « rendre la page d'un projet plus jolie et plus parlante »):
+ * what it is in a sentence — its README's first paragraph, else its package's description —, and its commits of the
+ * last fourteen days on its current branch, newest first. Read in the repo, never declared.
+ */
+export async function projectOverview(path: string): Promise<{ about: string; commits: { hash: string; at: string; subject: string; author: string }[] }> {
+  let about = ''
+  for (const name of ['README.md', 'readme.md', 'README']) {
+    const file = join(path, name)
+    if (!existsSync(file)) continue
+    const paragraph = readFileSync(file, 'utf8')
+      .split(/\n\s*\n/)
+      .map((b) => b.trim())
+      .find((b) => b && !/^(#|!\[|<|\[!\[|```|---|\|)/.test(b))
+    if (paragraph) about = paragraph.replace(/\s*\n\s*/g, ' ')
+    break
+  }
+  if (!about && existsSync(join(path, 'package.json'))) {
+    try {
+      about = String((JSON.parse(readFileSync(join(path, 'package.json'), 'utf8')) as { description?: unknown }).description ?? '')
+    } catch {
+      /* no description */
+    }
+  }
+  const log = await git(path, ['log', '--since=14.days', '-n', '60', '--format=%h%x09%cI%x09%an%x09%s']).catch(() => '')
+  const commits = log
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [hash, at, author, ...subject] = l.split('\t')
+      return { hash, at, author, subject: subject.join('\t') }
+    })
+  return { about: about.slice(0, 400), commits }
+}

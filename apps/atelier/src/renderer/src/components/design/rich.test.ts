@@ -18,5 +18,6 @@ describe('a chart the AI writes', () => {
     expect(ticksOf(0, 22)).toEqual([0, 5, 10, 15, 20, 25])
     expect(ticksOf(-3, 8)).toEqual([-5, 0, 5, 10])
     expect(ticksOf(14, 100)).toEqual([0, 20, 40, 60, 80, 100])
+    expect(ticksOf(0, 2, true)).toEqual([0, 1, 2])
   })
 })
