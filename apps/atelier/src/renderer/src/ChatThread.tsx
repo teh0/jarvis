@@ -153,15 +153,43 @@ export default function ChatThread({
     }
   }
 
+  // Your last message, kept in sight at the top once the thread has scrolled past it (Theo, 2026-10-20: « fixe en haut
+  // l'aperçu de mon dernier message quand il n'est plus visible »): what I'm answering stays in mind; a click goes back.
+  const lastYou = s.items.findLast((x): x is Extract<ChatItem, { kind: 'you' }> => x.kind === 'you')
+  const [youAbove, setYouAbove] = useState(false)
+  useEffect(() => {
+    const root = scroller.current
+    const el = lastYou && root?.querySelector<HTMLElement>(`[data-you="${CSS.escape(lastYou.id)}"]`)
+    if (!root || !el) return setYouAbove(false)
+    const seen = new IntersectionObserver(([e]) => setYouAbove(!e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), { root })
+    seen.observe(el)
+    return () => seen.disconnect()
+  }, [lastYou?.id, s.items.length])
+
   return (
     <ShowAgent.Provider value={onShowAgent ?? null}>
       <div data-thread className="flex h-full min-h-0 flex-col">
         <div ref={scroller} onScroll={onScroll} onWheel={onWheel} className="min-h-0 flex-1 overflow-y-auto">
+          {lastYou && youAbove && (
+            <div className="sticky top-0 z-20 h-0">
+              <div className="mx-auto flex w-full max-w-[760px] justify-end px-6 pt-3">
+                <button
+                  type="button"
+                  onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+                  title={t('chatView.toYourMessage')}
+                  className="bureau-arrivee flex max-w-[75%] min-w-0 items-baseline gap-2 rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-bubble)] px-3.5 py-2 text-left shadow-[var(--bureau-ombre-flottant)] transition-colors duration-120 hover:border-[var(--bureau-bord-survol)]"
+                >
+                  <span className="shrink-0 text-small text-[var(--bureau-ink-muted)]">{t('chatView.youSaid')}</span>
+                  <span className="min-w-0 truncate text-body text-[var(--strong-foreground)]">{lastYou.text || t('chatView.anImage')}</span>
+                </button>
+              </div>
+            </div>
+          )}
           <div className={COLUMN}>
             {/* A conversation not yet begun: one grey line, before anyone spoke. */}
             {s.items.length === 0 && !s.streaming && !ask && <p className="text-small text-[var(--bureau-ink-faint)]">{t('chatView.msnIntro')}</p>}
             <Stream s={s} known={known} ctx={ctx} />
-            {s.streaming && <Prose text={s.streaming} links={links} refs={refs} voice={!turnHasVoice(s)} streaming />}
+            {s.streaming && <Prose text={s.streaming} links={links} refs={refs} streaming />}
             {ask && <QuestionCard key={ask.qid} ask={ask} folderId={folder} />}
           </div>
         </div>
@@ -182,8 +210,11 @@ export default function ChatThread({
   )
 }
 
-/** The thread's reading column: a measure, the same above the box and in the box; 16 px between the blocks of a turn. */
-const COLUMN = 'mx-auto flex w-full max-w-[760px] flex-col gap-4 px-6 pt-5 pb-3'
+/**
+ * The thread's reading column: a measure, the same above the box and in the box; 24 px between the blocks of a turn,
+ * 40 before your message (Theo, 2026-10-26: « encore trop collés les messages »).
+ */
+const COLUMN = 'mx-auto flex w-full max-w-[760px] flex-col gap-6 px-6 pt-6 pb-4'
 
 /** « ↓ Nouveaux messages », over the box: the stream grew while you were up reading; a click goes back down. */
 function NewMessages({ onClick }: { onClick: () => void }): React.JSX.Element {
@@ -202,12 +233,12 @@ function NewMessages({ onClick }: { onClick: () => void }): React.JSX.Element {
 }
 
 /**
- * Jarvis's mark at 10 px — the logo's cells (window.tsx `LOGO`) — in the left margin of a turn's first line: the
- * voice, said once per turn, never on a tool row. `live`: the same mark breathing on the live line (index.css).
+ * Jarvis's mark at 10 px — the logo's cells (window.tsx `LOGO`) — breathing on the live line while I work (index.css).
+ * Never in a message's margin any more (Theo, 2026-10-26: « ce logo collé comme ça, illisible »).
  */
-export function VoiceMark({ live = false, className }: { live?: boolean; className?: string }): React.JSX.Element {
+export function VoiceMark({ className }: { className?: string }): React.JSX.Element {
   return (
-    <svg viewBox="0 0 3 3" className={cn('bureau-voix shrink-0', className)} data-live={live ? '' : undefined} aria-hidden>
+    <svg viewBox="0 0 3 3" className={cn('bureau-voix shrink-0', className)} data-live="" aria-hidden>
       {LOGO.map(([r, c]) => (
         <rect key={`${r}${c}`} x={c + 0.1} y={r + 0.1} width={0.8} height={0.8} fill="currentColor" />
       ))}
@@ -271,7 +302,7 @@ function useLinks(onOpenInside: (url: string) => void): Components {
 
 /** What the stream draws, in order: an item, a burst of tool calls, or the end of a run. */
 type Block =
-  | { kind: 'item'; id: string; item: ChatItem; /** the first words of my turn: they carry the voice mark */ voice?: boolean }
+  | { kind: 'item'; id: string; item: ChatItem }
   | { kind: 'burst'; id: string; calls: ToolCall[] }
   /** `source`: where the files' counts come from — git at the turn's end when the main process counted it, else my own edits */
   | { kind: 'run'; id: string; durationMs: number; files: ChangedLines[]; source: 'git' | 'edits' }
@@ -287,8 +318,6 @@ type ChangedLines = { path: string; file: string; plus: number; minus: number }
 function blocksOf(s: ChatState, cwd: string): Block[] {
   const out: Block[] = []
   let run: { at: number; lastAt: number; tools: number; files: Map<string, ChangedLines>; uuid: string } | null = null
-  // The voice mark goes on the first words of each of my turns: said once, until you speak again.
-  let voiced = false
   const close = (id: string): void => {
     if (run && run.tools > 0 && run.lastAt > run.at) {
       const git = run.uuid ? s.turns.get(run.uuid) : undefined
@@ -303,14 +332,7 @@ function blocksOf(s: ChatState, cwd: string): Block[] {
     if (item.kind === 'agentDone') continue
     if (item.kind === 'you') {
       close(`fin-${item.id}`)
-      voiced = false
       if (!item.pending && item.at) run = { at: Date.parse(item.at), lastAt: 0, tools: 0, files: new Map(), uuid: item.uuid ?? '' }
-    }
-    if (item.kind === 'ai' && !voiced) {
-      voiced = true
-      out.push({ kind: 'item', id: item.id, item, voice: true })
-      if (item.at && run) run.lastAt = Date.parse(item.at)
-      continue
     }
     if (item.kind === 'ai' && item.at && run) run.lastAt = Date.parse(item.at)
     if (item.kind === 'tools') {
@@ -337,16 +359,6 @@ function blocksOf(s: ChatState, cwd: string): Block[] {
   return out
 }
 
-/** Whether my current turn (since your last words) already said something: the text being written carries the mark if not. */
-function turnHasVoice(s: ChatState): boolean {
-  for (let k = s.items.length - 1; k >= 0; k--) {
-    const item = s.items[k]
-    if (item.kind === 'you') return false
-    if (item.kind === 'ai') return true
-  }
-  return false
-}
-
 /**
  * The blocks in order, 16 px apart inside a turn, 28 px between two turns (your words, then mine). What wasn't there
  * when the conversation opened comes in with a short fade; a run's end fades in and its files slide open.
@@ -362,7 +374,7 @@ function Stream({ s, known, ctx }: { s: ChatState; known: Set<string>; ctx: Ctx 
         const turn = k > 0 && (isYou(b) || isYou(blocks[k - 1]))
         return (
           <div key={b.id} className={cn('flex min-w-0 flex-col', turn && 'mt-3', fresh && b.kind !== 'run' && 'bureau-arrivee')}>
-            {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} voice={b.voice} />}
+            {b.kind === 'burst' ? <Burst calls={b.calls} ctx={ctx} /> : b.kind === 'run' ? <RunEnd durationMs={b.durationMs} files={b.files} source={b.source} fresh={fresh} /> : <Item item={b.item} ctx={ctx} />}
           </div>
         )
       })}
@@ -370,12 +382,12 @@ function Stream({ s, known, ctx }: { s: ChatState; known: Set<string>; ctx: Ctx 
   )
 }
 
-function Item({ item, ctx, voice = false }: { item: ChatItem; ctx: Ctx; voice?: boolean }): React.JSX.Element | null {
+function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | null {
   switch (item.kind) {
     case 'you':
       return <You item={item} ctx={ctx} />
     case 'ai':
-      return <Said text={item.text} at={item.at} ctx={ctx} voice={voice} />
+      return <Said text={item.text} at={item.at} ctx={ctx} />
     case 'thinking':
       return <Thinking text={item.text} seconds={item.seconds} />
     case 'tools':
@@ -454,10 +466,10 @@ function Event({ danger = false, children }: { danger?: boolean; children: React
 /** Your words: the only boxed thing, a quiet block on the right, a step lighter than the window. */
 function You({ item, ctx }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx }): React.JSX.Element {
   return (
-    <div className="group/msg flex max-w-[70%] flex-col items-end gap-0.5 self-end">
+    <div data-you={item.id} className="group/msg mt-4 flex max-w-[75%] flex-col items-end gap-1 self-end first:mt-0">
       <div
         className={cn(
-          'whitespace-pre-wrap rounded-[var(--bureau-r-carte)] bg-[var(--bureau-panneau)] px-3.5 py-2.5 text-reading text-[var(--strong-foreground)]',
+          'whitespace-pre-wrap rounded-[var(--bureau-r-menu)] border border-[var(--bureau-filet-fort)] bg-[var(--bureau-bubble)] px-4 py-3 text-reading text-[var(--strong-foreground)]',
           item.pending && 'border border-dashed border-[var(--bureau-filet-fort)] bg-transparent text-[var(--bureau-ink-muted)]',
         )}
       >
@@ -507,15 +519,12 @@ const Prose = memo(function Prose({
   links,
   refs = null,
   className,
-  voice = false,
   streaming = false,
 }: {
   text: string
   links: Components
   refs?: Refs
   className?: string
-  /** the first words of my turn: the mark in the margin */
-  voice?: boolean
   /** being written: a caret at its end */
   streaming?: boolean
 }): React.JSX.Element {
@@ -523,7 +532,6 @@ const Prose = memo(function Prose({
     // Bare, on a reading measure (about 70 characters), with a rhythm (index.css `.bureau-prose`): a long answer reads
     // as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: « très brut de décoffrage »).
     <div className={cn('bureau-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
-      {voice && <VoiceMark />}
       <Markdown remarkPlugins={[remarkGfm, [refsPlugin, { refs }]]} components={{ ...links, ...codeComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
       </Markdown>
@@ -532,11 +540,11 @@ const Prose = memo(function Prose({
 })
 
 /** What I said: bare, full width, « Copier » and when on hover. An agent's words, under its line, smaller and grey. */
-function Said({ text, at, ctx, voice = false }: { text: string; at?: string; ctx: Ctx; voice?: boolean }): React.JSX.Element {
+function Said({ text, at, ctx }: { text: string; at?: string; ctx: Ctx }): React.JSX.Element {
   const agent = useContext(AgentVoice)
   return (
     <div className="group/msg flex min-w-0 flex-col">
-      <Prose text={text} links={ctx.links} refs={ctx.refs} voice={voice && !agent} className={cn(agent && 'text-body text-[var(--bureau-ink-muted)] [&_p]:my-1.5')} />
+      <Prose text={text} links={ctx.links} refs={ctx.refs} className={cn(agent && 'text-body text-[var(--bureau-ink-muted)] [&_p]:my-1.5')} />
       {!agent && <MessageActions text={text} at={at} />}
     </div>
   )
@@ -1182,7 +1190,7 @@ export function NowLine({ s, since, cwd, className }: { s: ChatState; since: num
         : t('chatView.now.thinking')
   return (
     <div className={cn(COLUMN, 'h-8 shrink-0 flex-row items-center gap-2 py-0 font-mono text-small text-[var(--bureau-ink-muted)]', className)} role="status">
-      <VoiceMark live />
+      <VoiceMark />
       <span className="min-w-0 truncate">{text}</span>
       {since !== null && <span className="shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{formatDuration(Math.max(0, now - since))}</span>}
     </div>

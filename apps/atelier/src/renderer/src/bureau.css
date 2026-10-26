@@ -74,6 +74,7 @@
   --bureau-fenetre: #ffffff;             /* a window's, a page's, a field's ground */
   --bureau-cadre: #dce8f5;               /* shadcn's frame surface */
   --bureau-panneau: #f4f8fd;             /* a pale panel: board column, glass card, a mission's head */
+  --bureau-bubble: var(--bureau-panneau);
   --bureau-panneau-clair: #eef5fc;
   --bureau-creux: #f2f7fd;               /* shadcn's muted */
   --bureau-secondaire: #e4eefa;          /* shadcn's secondary */

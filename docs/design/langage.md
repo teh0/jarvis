@@ -215,7 +215,12 @@ seulement**, Jarvis et toi ; un agent est une ligne. La même session que le ter
 tête (`ConversationHeader`) est la bande d'identité sur un rang : le carré du projet, son nom, « › Discussion », et
 sur la même ligne sa branche en mono gris ; rien d'autre.
 
-- **Tes mots** : le seul bloc. À droite, 70 % de large au plus, un cran plus clair que la fenêtre, 6 px de rayon.
+- **Tes mots** : le seul bloc. À droite, 75 % de large au plus, sur sa propre surface (`--bureau-bubble`, nettement
+  plus claire que la fenêtre — Theo, 2026-10-26 : « gros soucis de contraste entre le fond et le message »), un filet
+  fort, 8 px de rayon, 12 × 16 px d'air ; 24 px entre deux blocs d'un tour, 40 avant ton message. Quand le fil a
+  dépassé ton dernier message, **son aperçu reste collé en haut** (« Toi · … » sur une ligne), un clic y ramène.
+- **Pas de marque dans la marge** : le logo de 10 px devant mes mots est parti (« illisible, il ne sert pas à grand
+  chose ») ; il ne vit plus que sur la ligne vivante, où il respire.
 - **La prose de Jarvis** : nue, pleine largeur sur 70 ch, `text-reading` (14 px, 1,65), en encre de lecture ; pas
   de « Jarvis dit : », pas d'avatar. Sous un message, au survol : copier, et l'heure (« 20 oct. 14:32 » un autre
   jour).
@@ -233,7 +238,7 @@ sur la même ligne sa branche en mono gris ; rien d'autre.
 - **La ligne vivante**, au-dessus de la zone de saisie : ce que je fais en ce moment, à la première personne (« Je
   lance pnpm test »), le temps écoulé depuis le début du tour, un point qui respire. **La seule chose à l'écran
   qui dit « ça tourne ».**
-- **Un agent** : une ligne là où il a démarré — son point, son rôle, ce qu'il fait (la même phrase que la carte du
+- **Un agent** : une ligne là où il a démarré — son point, l'emoji de son rôle (`agentEmoji`), son rôle, ce qu'il fait (la même phrase que la carte du
   ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une discussion elle s'ouvre sur son travail
   (ses mots en plus petit et plus gris que les miens) ; dans une mission elle mène au journal.
 - **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.

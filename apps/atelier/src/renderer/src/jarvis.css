@@ -46,6 +46,7 @@
   --bureau-cadre: oklch(0.17 0.004 260);
   --bureau-panneau: oklch(0.23 0.004 260);
   --bureau-panneau-clair: oklch(0.225 0.004 260);
+  --bureau-bubble: oklch(0.29 0.005 260);        /* your message: a clear step above the window, never lost in it */
   --bureau-creux: oklch(0.17 0.004 260);
   --bureau-secondaire: oklch(0.275 0.005 260);
   --bureau-primaire: #2f81f7;
