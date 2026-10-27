@@ -635,7 +635,7 @@ function DayLine({ iso }: { iso: string }): React.JSX.Element {
   return (
     <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
       <span className="h-px flex-1 bg-shell-hairline" aria-hidden />
-      <span className="px-2 text-small font-semibold text-muted-foreground">{DATE.format(new Date(iso))}</span>
+      <span className="px-2 text-small font-medium text-muted-foreground">{DATE.format(new Date(iso))}</span>
       <span className="h-px flex-1 bg-shell-hairline" aria-hidden />
     </div>
   )
@@ -697,7 +697,7 @@ function BlockLine({
         <>
           <AuthorAvatar author={author} working={working} className="absolute top-1 left-4" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="truncate text-[16px] leading-[22px] font-semibold" style={{ color: authorColor(author) }}>
+            <span className="truncate text-[16px] leading-[22px] font-medium" style={{ color: authorColor(author) }}>
               {name}
             </span>
             {head && (
@@ -1200,7 +1200,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
 }
 
 /** A dark well for what the machine answered: mono, a 1 px rule, scrolled inside, never the window. */
-const WELL = 'my-1 max-h-[260px] overflow-auto rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-bloc)] px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
+const WELL = 'my-1 max-h-[260px] max-w-[800px] overflow-auto rounded-[var(--bureau-r-controle)] bg-[var(--bureau-bloc)] px-3 py-2 font-mono text-small leading-[18px] whitespace-pre-wrap break-all'
 
 /** A well that failed: its whole frame in a soft red, its words red — no rail at its left. */
 const FAILED_FRAME = 'border-[color-mix(in_oklab,var(--state-danger),transparent_55%)]'
@@ -1489,11 +1489,11 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
       <button
         type="button"
         onClick={() => openAgentThread(ctx, item)}
-        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]"
+        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-[var(--shell-card)] px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]"
       >
         <span className="flex min-w-0 items-center gap-2">
           <AuthorAvatar author={author} size={24} />
-          <span className="shrink-0 text-row font-semibold" style={{ color: authorColor(author) }}>
+          <span className="shrink-0 text-row font-medium" style={{ color: authorColor(author) }}>
             {roleName(role)}
           </span>
           <span className="min-w-0 truncate text-row text-[var(--reading-foreground)]">{s(c.input.description)}</span>

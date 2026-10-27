@@ -210,7 +210,7 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
     <section aria-label={t('missionSalon.board')} className="flex shrink-0 flex-col border-b border-shell-hairline">
       <button type="button" onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-[var(--strong-foreground)]', folded && '-rotate-90')} />
-        <span className="text-body font-semibold text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
+        <span className="text-body font-medium text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
         {folded && (
           <span className="flex min-w-0 items-center gap-3 pl-2">
             {counts.map(({ lane, n }) => (
