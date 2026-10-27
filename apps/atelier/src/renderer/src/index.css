@@ -756,3 +756,4 @@
 @media (prefers-reduced-motion: reduce) { .salon-server, .salon-pill, .salon-count { transition: none; animation: none; } }
 /* What waits on you, on a server's corner: Discord's red count, in our amber — the one colour that says « toi ». */
 .salon-count-alert { background: var(--bureau-attention); }
+.salon-dot-live { animation: bureau-souffle 1.8s ease-in-out infinite; }

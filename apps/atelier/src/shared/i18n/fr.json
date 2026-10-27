@@ -877,7 +877,25 @@
       "all_other": "{{count}} missions"
     },
     "empty": { "yours": "Rien ne t'attend. Jarvis te fera signe.", "running": "Aucune mission en cours." },
-    "do": { "question": "Répondre", "demo": "Tester", "release": "Valider", "open": "Ouvrir" }
+    "do": { "question": "Répondre", "demo": "Tester", "release": "Valider", "open": "Ouvrir" },
+    "project": {
+      "overview": "Aperçu",
+      "start": "Nouvelle mission",
+      "missions": "missions",
+      "discussions": "discussions",
+      "tools": "outils",
+      "done_one": "{{count}} terminée",
+      "done_other": "{{count}} terminées",
+      "noMission": "Aucune mission en cours.",
+      "noDiscussion": "Aucune discussion libre.",
+      "setup": "Installation"
+    },
+    "team": {
+      "working_one": "Au travail — {{count}}",
+      "working_other": "Au travail — {{count}}",
+      "resting_one": "Au repos — {{count}}",
+      "resting_other": "Au repos — {{count}}"
+    }
   },
   "crew": {
     "presence_one": "{{count}} au travail",

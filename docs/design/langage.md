@@ -514,6 +514,32 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **« ↓ Nouveaux messages »** : une pastille sur la surface du cadre (filet de 1 px) au-dessus de la zone de
   saisie, seulement quand le fil a grandi pendant que tu étais remonté ; un clic redescend.
 
+## Le salon : Jarvis façon Discord
+
+*En cours depuis le 2026-10-27, branche `feat/discord`.* Theo : « l'UX de Discord est une très bonne chose pour designer
+Jarvis », « des formes beaucoup plus rondes », puis « on abandonne le shell OS », « on reprend la structure de Discord
+mais on l'adapte pour notre outil, qu'on ne l'oriente pas en app de chat ». La structure de Discord, les objets de
+Jarvis, notre peau (gris neutres, Geist, l'ambre pour ce qui t'attend ; jamais le blurple).
+
+- **La colonne des serveurs** (`HomeShell.tsx`, 72 px, sur `--bureau-cadre`) : en haut la marque de Jarvis, l'accueil ;
+  un filet ; chaque projet en carré arrondi de 40 px (12 px d'angle), son image ou son initiale ; à sa gauche le trait
+  de Discord — un point quand quelque chose y attend, 20 px au survol, 40 px là où tu es — ; ce qui t'attend compté
+  en ambre sur son coin. « + » ajoute un projet, la corbeille au pied.
+- **La colonne** (248 px, même surface) : sa tête de 48 px sur la ligne de la page, un filet sous les deux ; ses
+  catégories en minuscules, « ⌄ » qui replie, « + » qui crée. **Toi**, au pied, dans une barre qui flotte sur les
+  deux colonnes (56 px, 8 px d'angle, un cran plus clair, son ombre).
+- **L'accueil** : sa colonne — la recherche ⌘K, « Accueil ⌄ » (Ce qui t'attend, En cours, Toutes les missions),
+  « Discussions récentes ⌄ » comme les messages privés, une pastille verte quand la session vit — ; sa page, une
+  ligne par chose avec le verbe qui y mène (« Tester » en ambre) ; à droite « En activité — n », la carte de Discord.
+- **Un projet est un serveur** (`ProjectPlace.tsx`, `ProjectSide.tsx`) — pas des salons où parler : l'**Aperçu** et
+  « Nouvelle mission » en tête ; « missions ⌄ + », chaque mission avec son point (ambre t'attend, bleu qui respire au
+  travail, gris sinon) et **ses tickets dessous en fils**, reliés par l'équerre, leur étape ou le visage de l'agent
+  qui y travaille ; « discussions ⌄ + », les discussions libres ; « outils ⌄ », Fondation, Mémoire, Figma, Secrets,
+  MCP avec leurs icônes illustrées ; les missions terminées repliées. Au milieu, ce qui est choisi : l'aperçu avec
+  **l'équipe** à droite (au travail, puis au repos et grisée — la liste des membres), la page d'une mission ou d'une
+  discussion telle qu'elle était, ou l'outil avec sa propre tête. Rien ne flotte : le menu, une notification, la
+  recherche mènent là.
+
 ## L'équipe
 
 *Proposition du 2026-10-27, en maquette dans Système › L'équipe, pas encore dans les discussions.* Theo : « quand Jarvis

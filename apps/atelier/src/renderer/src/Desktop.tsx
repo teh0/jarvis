@@ -1,4 +1,4 @@
-import { HomeShell } from './HomeShell'
+import { HomeShell, SALON_GO, type SalonGo } from './HomeShell'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ import { NowWidget, WeekWidget } from '@/components/bureau/weekWidget'
 import { WidgetLayer } from '@/components/bureau/widgetFrame'
 import { TokensWidget } from '@/components/bureau/tokensWidget'
 import { EmptyState } from '@/components/bureau/pane'
-import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
+import { BAR, MAX_DESKS, TOP, appWindow, clampPlace, contentOf, desktopSurface, frameOf, isProjectTool, missionWindow, newWindow, pageWindow, projectWindow, releasedPlace, ticketWindow, snapFor, useWindows, type AppId, type Area, type Content, type Mode, type ProjectEntry, type ProjectTool, type Snap, type Win, type WindowPlace } from '@/components/bureau/windows'
 import { type Statut } from '@/components/bureau/missionHeader'
 import { isMuted, play, setMuted } from '@/components/bureau/sounds'
 import { useSkin, type Skin } from '@/components/theme'
@@ -284,7 +284,14 @@ export default function Desktop({
   const covered = wins.some((w) => !w.minimised && w.mode === 'max')
 
   // A project's window: one per project, 960 × 640 in the middle of the work area, where it was left afterwards.
-  const openProject = (project: string): void => openWindow(projectWindow(project), { x: Math.max(0, area.w / 2 - 480), y: Math.max(0, area.h / 2 - 320), w: Math.min(960, area.w), h: Math.min(640, area.h) })
+  // Under the Jarvis skin, Jarvis is Discord's (HomeShell.tsx): a project, a mission, a tool open in its rail and its
+  // column, never in a window — the menu, a toast, the palette land there too.
+  const salon = (go: SalonGo): boolean => {
+    if (skin !== 'jarvis') return false
+    window.dispatchEvent(new CustomEvent<SalonGo>(SALON_GO, { detail: go }))
+    return true
+  }
+  const openProject = (project: string): void => void (salon({ project }) || openWindow(projectWindow(project), { x: Math.max(0, area.w / 2 - 480), y: Math.max(0, area.h / 2 - 320), w: Math.min(960, area.w), h: Math.min(640, area.h) }))
   // Where each project's window is open — its missions, or one of its tools —, remembered with the windows.
   const [entries, setEntries] = useState<Record<string, ProjectEntry>>(() => {
     try {
@@ -302,20 +309,23 @@ export default function Desktop({
   }, [entries])
   const setEntry = (project: string, entry: ProjectEntry): void => setEntries((x) => ({ ...x, [projectWindow(project)]: entry }))
   // A project whose setup isn't over has no missions yet: it opens on its setup assistant, where it was left.
-  const open = (project: string): void =>
+  const open = (project: string): void => {
+    if (salon({ project })) return
     void window.atelier
       .foundation(project)
       .then((r) => (r.source === 'repo' && r.foundation ? openProject(project) : openApp('setup', project)))
       .catch(() => openProject(project))
+  }
   // A mission's conversation, beside its project's messenger (rule 3: Jarvis places it, the rest of the work area).
   const besideMessenger = (project: string): { x: number; y: number; w: number; h: number } => {
     const m = wins.find((w) => w.id === projectWindow(project) && !w.minimised)
     const x = m ? Math.min(m.place.x + m.place.w + 12, area.w - 520) : 120
     return { x, y: 0, w: Math.max(520, area.w - x - 290), h: area.h }
   }
-  const openMission = (project: string, session: string): void => openWindow(missionWindow(project, session), besideMessenger(project))
+  const openMission = (project: string, session: string): void => void (salon({ project, session }) || openWindow(missionWindow(project, session), besideMessenger(project)))
   const [fresh, setFresh] = useState(0)
   const startMission = (project: string): void => {
+    if (salon({ project, fresh: true })) return
     const n = Date.now()
     setFresh(n)
     openWindow(newWindow(project, n), besideMessenger(project))
@@ -323,6 +333,7 @@ export default function Desktop({
   // One of Jarvis's screens as an application window, centred in the work area. A project's tool is an entry of the
   // project's window: asked for, that window opens on it.
   const openApp = (app: AppId, project = ''): void => {
+    if (project && (isProjectTool(app) || app === 'setup') && salon({ project, tool: app as ProjectTool | 'setup' })) return
     if (project && isProjectTool(app)) {
       setEntry(project, app)
       return openProject(project)
@@ -372,6 +383,7 @@ export default function Desktop({
   }
   // A ticket's property sheet: beside its mission's window, a little lower each time, its name kept for its title.
   const openTicket = (project: string, session: string, ticket: string, label: string): void => {
+    if (salon({ project, session })) return
     const id = ticketWindow(project, session, ticket)
     setPage(id, { url: '', title: label })
     const k = wins.filter((w) => w.id.startsWith('t:')).length
@@ -723,13 +735,12 @@ export default function Desktop({
             projects={projects}
             home={home}
             trash={trash}
-            onProject={open}
-            onOpen={openMission}
             onAdd={() => openApp('setup')}
             onSearch={onSearch}
             onSettings={() => openApp('settings')}
             onConsumption={() => openApp('consumption')}
             onTrash={() => openApp('trash')}
+            renderTool={(tool, p, close) => renderApp(tool, p, close)}
           />
         </div>
       ) : (

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../shared/i18n'
 import type { HomeData, HomeMission } from '../../shared/home'
@@ -10,6 +10,9 @@ import { Plus, Search, Settings, Trash2 } from '@/components/design/icons'
 import { TokensWidget } from '@/components/bureau/tokensWidget'
 import { WeekWidget } from '@/components/bureau/weekWidget'
 import { relativeTime } from '../../shared/format'
+import type { ProjectTool } from '@/components/bureau/windows'
+import { ProjectPlace } from './ProjectPlace'
+import type { ProjectView } from './ProjectSide'
 
 /**
  * The home, as Discord's (Theo, 2026-10-27: « l'UX de Discord est une très bonne chose pour designer Jarvis », « des
@@ -22,40 +25,103 @@ import { relativeTime } from '../../shared/format'
 
 type Tab = 'yours' | 'running' | 'all'
 
+/** Where the rest of Jarvis sends you (the menu, a toast, the palette): a project, one of its sessions, a new one, a tool. */
+export type SalonGo = { project: string; session?: string; fresh?: boolean; tool?: ProjectTool | 'setup' }
+export const SALON_GO = 'jarvis:salon-go'
+
+/** Where you are: the home, or a project and what it shows. */
+type Place = { kind: 'home' } | { kind: 'project'; project: string; view: ProjectView }
+
+function readPlace(): Place {
+  try {
+    return (JSON.parse(localStorage.getItem('jarvis.salon.place') ?? 'null') as Place | null) ?? { kind: 'home' }
+  } catch {
+    return { kind: 'home' }
+  }
+}
+
 export function HomeShell({
   projects,
   home,
   trash,
-  onProject,
-  onOpen,
   onAdd,
   onSearch,
   onSettings,
   onConsumption,
   onTrash,
+  renderTool,
 }: {
   projects: Project[]
   home: HomeData | null
   trash: number
-  onProject: (project: string) => void
-  /** a mission's or a discussion's conversation */
-  onOpen: (project: string, session: string) => void
   onAdd: () => void
   onSearch: () => void
   onSettings: () => void
   onConsumption: () => void
   onTrash: () => void
+  /** one of the project's tools, or its setup, drawn in the middle */
+  renderTool: (tool: ProjectTool | 'setup', project: Project, close: () => void) => React.ReactNode
 }): React.JSX.Element {
+  const [place, setPlaceState] = useState<Place>(readPlace)
+  const setPlace = (p: Place): void => {
+    setPlaceState(p)
+    try {
+      localStorage.setItem('jarvis.salon.place', JSON.stringify(p))
+    } catch {
+      /* not remembered */
+    }
+  }
+  const project = place.kind === 'project' ? (projects.find((p) => p.path === place.project) ?? null) : null
+  // A project whose setup isn't over opens on its setup, as its window did.
+  const goTo = (path: string): void =>
+    void window.atelier
+      .foundation(path)
+      .then((r) => setPlace({ kind: 'project', project: path, view: r.source === 'repo' && r.foundation ? { kind: 'overview' } : { kind: 'tool', tool: 'setup' } }))
+      .catch(() => setPlace({ kind: 'project', project: path, view: { kind: 'overview' } }))
+  const openSession = (path: string, session: string): void => setPlace({ kind: 'project', project: path, view: { kind: 'session', session } })
+  const waitingIn = (p: string): number => (home?.waiting ?? []).filter((w) => w.project === p).length
+  const go = useRef<(g: SalonGo) => void>(() => undefined)
+  go.current = (g) => {
+    if (g.session) openSession(g.project, g.session)
+    else if (g.fresh) setPlace({ kind: 'project', project: g.project, view: { kind: 'fresh', n: Date.now() } })
+    else if (g.tool) setPlace({ kind: 'project', project: g.project, view: { kind: 'tool', tool: g.tool } })
+    else goTo(g.project)
+  }
+  useEffect(() => {
+    const on = (e: Event): void => go.current((e as CustomEvent<SalonGo>).detail)
+    window.addEventListener(SALON_GO, on)
+    return () => window.removeEventListener(SALON_GO, on)
+  }, [])
+  return (
+    <div className="salon absolute inset-0 flex min-h-0">
+      <You onSettings={onSettings} />
+      <Rail projects={projects} current={project?.path ?? ''} waitingIn={waitingIn} onHome={() => setPlace({ kind: 'home' })} onProject={goTo} onAdd={onAdd} trash={trash} onTrash={onTrash} />
+      {project && place.kind === 'project' ? (
+        <ProjectPlace
+          key={project.path}
+          projects={projects}
+          project={project}
+          home={home}
+          view={place.view}
+          onView={(view) => setPlace({ kind: 'project', project: project.path, view })}
+          renderTool={renderTool}
+        />
+      ) : (
+        <HomePlace home={home} onOpen={openSession} onSearch={onSearch} onConsumption={onConsumption} onProject={goTo} />
+      )}
+    </div>
+  )
+}
+
+/** The home: its column — what to look at, the recent discussions — and its page. */
+function HomePlace({ home, onOpen, onSearch, onConsumption, onProject }: { home: HomeData | null; onOpen: (project: string, session: string) => void; onSearch: () => void; onConsumption: () => void; onProject: (project: string) => void }): React.JSX.Element {
   const [tab, setTab] = useState<Tab>('yours')
   const waiting = home?.waiting ?? []
-  const waitingIn = (project: string): number => waiting.filter((w) => w.project === project).length
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
   const running = missions.filter((m) => m.state === 'working' || m.status === 'running')
   const discussions = [...(home?.discussions ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 12)
   return (
-    <div className="salon absolute inset-0 flex min-h-0">
-      <You onSettings={onSettings} />
-      <Rail projects={projects} waitingIn={waitingIn} onProject={onProject} onAdd={onAdd} trash={trash} onTrash={onTrash} />
+    <>
       <aside className="flex w-[248px] shrink-0 flex-col bg-[var(--bureau-cadre)]">
         <div className="flex h-12 shrink-0 items-center border-b border-[var(--bureau-filet)] px-2.5">
           <button type="button" onClick={onSearch} className="flex h-8 w-full items-center gap-2 rounded-lg bg-[var(--bureau-scene)] px-2.5 text-small text-[var(--bureau-ink-faint)] transition-colors duration-120 hover:text-[var(--bureau-ink-muted)]">
@@ -114,7 +180,7 @@ export function HomeShell({
           </aside>
         </div>
       </main>
-    </div>
+    </>
   )
 }
 
@@ -122,10 +188,10 @@ export function HomeShell({
  * The rail: Jarvis's home on top, then the projects, each a rounded square that rounds further on hover; a white pill
  * at its left says where you are (tall) or that something waits there (a dot); what waits counts itself in amber.
  */
-function Rail({ projects, waitingIn, onProject, onAdd, trash, onTrash }: { projects: Project[]; waitingIn: (p: string) => number; onProject: (p: string) => void; onAdd: () => void; trash: number; onTrash: () => void }): React.JSX.Element {
+function Rail({ projects, current, waitingIn, onHome, onProject, onAdd, trash, onTrash }: { projects: Project[]; current: string; waitingIn: (p: string) => number; onHome: () => void; onProject: (p: string) => void; onAdd: () => void; trash: number; onTrash: () => void }): React.JSX.Element {
   return (
     <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-[var(--bureau-cadre)] pt-3 pb-[76px]" aria-label={t('bureau.projects')}>
-      <RailItem label={t('salon.home')} active>
+      <RailItem label={t('salon.home')} active={!current} onClick={onHome}>
         <span className="salon-server grid place-items-center bg-[var(--bureau-secondaire)]">
           <LogoSquare size={24} />
         </span>
@@ -134,7 +200,7 @@ function Rail({ projects, waitingIn, onProject, onAdd, trash, onTrash }: { proje
       {projects.map((p) => {
         const n = waitingIn(p.path)
         return (
-          <RailItem key={p.path} label={p.name} dot={n > 0} onClick={() => onProject(p.path)}>
+          <RailItem key={p.path} label={p.name} active={current === p.path} dot={n > 0} onClick={() => onProject(p.path)}>
             <span className="salon-server">
               <ProjectSquare project={p.path} name={p.name} size={40} className="salon-fill" />
             </span>
