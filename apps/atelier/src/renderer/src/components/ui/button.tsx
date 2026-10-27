@@ -6,7 +6,8 @@ import { Slot } from "radix-ui"
 /**
  * The kit's button (Discord's codes): one filled `primary` per area, `secondary` on a rule, `danger` only for what
  * destroys, `ghost` for a toolbar's word in the default ink, `quiet` for a toolbar's icon or word in the muted ink that
- * lights up under the pointer, `link` for a word inside a line. Radius 8, fixed heights, the focus ring of
+ * lights up under the pointer, `glyph` for a channel head's icon as Discord's (24 px, muted grey, the default ink under the
+ * pointer, the strong one when its view is open — `aria-selected`, `aria-pressed` or an open popover —, no fill), `link` for a word inside a line. Radius 8, fixed heights, the focus ring of
  * `--border-focus`. A key cap inside the filled one takes a lighter well of its ink.
  */
 const buttonVariants = cva(
@@ -24,6 +25,8 @@ const buttonVariants = cva(
           "border border-transparent font-medium text-default hover:bg-hover",
         quiet:
           "border border-transparent font-medium text-muted hover:bg-hover hover:text-default",
+        glyph:
+          "rounded-xs border-0 font-medium text-muted hover:text-default aria-pressed:text-strong aria-selected:text-strong data-[state=open]:text-strong",
         link: "font-normal text-muted hover:text-default",
       },
       size: {
@@ -38,6 +41,8 @@ const buttonVariants = cva(
         "icon-sm": "size-8",
         icon: "size-9",
         "icon-lg": "size-10",
+        // A channel head's glyph: 24 px, as wide as what it holds (a count may follow it).
+        glyph: "h-6 gap-1.5 [&_svg:not([class*='size-'])]:size-6",
       },
     },
     defaultVariants: {

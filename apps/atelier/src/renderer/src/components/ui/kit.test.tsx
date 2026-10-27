@@ -15,6 +15,7 @@ import { Swatches } from './swatches'
 import { Dialog, DialogSheet, Lightbox } from './dialog'
 import { EmptyState } from './empty-state'
 import { Row } from './row'
+import { Tooltip } from './tooltip'
 import { Card } from './card'
 import { PageHeader, SectionHeader } from './section-header'
 
@@ -327,6 +328,37 @@ describe('Row', () => {
     expect(chosen.className).toContain('bg-selected')
     expect(chosen.className).toContain('h-row-sub')
     expect(nonRoles(chosen)).toEqual([])
+  })
+
+  it('names an icon button in a bubble under it, on the lifted surface, with its arrow', async () => {
+    const { getByRole, findAllByText } = render(<Tooltip label="Tickets · 5"><Button variant="glyph" size="glyph" aria-label="Tickets · 5"><svg /></Button></Tooltip>)
+    const button = getByRole('button', { name: 'Tickets · 5' })
+    expect(button.getAttribute('title')).toBeNull()
+    fireEvent.focus(button)
+    const bubble = (await findAllByText('Tickets · 5')).map((el) => el.closest('[data-slot="tooltip"]')).find(Boolean) as HTMLElement
+    expect(bubble.dataset.side).toBe('bottom')
+    expect(bubble.className).toContain('bg-surface-higher')
+    expect(bubble.className).toContain('text-strong')
+    expect(bubble.querySelector('svg')).not.toBeNull()
+    expect(nonRoles(bubble)).toEqual([])
+  })
+
+  it('takes a skin: a phase at work tinted and swept in its colour, its second line too; what waits on you amber and still', () => {
+    const { getByRole, getByText, rerender } = render(<Row skin="implement" sub="Code · construit la jauge">Jauge</Row>)
+    const working = getByRole('button')
+    expect(working.dataset.skin).toBe('implement')
+    expect(working.className).toContain('row-sweep')
+    expect(working.className).toContain('bg-phase-implement/8')
+    expect(getByText('Code · construit la jauge').className).toContain('text-phase-implement')
+    expect(nonRoles(working)).toEqual([])
+    rerender(<Row skin="attention" sub="À toi de tester">Carte</Row>)
+    const waiting = getByRole('button')
+    expect(waiting.className).not.toContain('row-sweep')
+    expect(waiting.className).toContain('bg-warning/8')
+    expect(waiting.className).toContain('text-strong')
+    expect(getByText('À toi de tester').className).toContain('text-warning-text')
+    rerender(<Row sub="BAS-4">Rien</Row>)
+    expect(getByRole('button').dataset.skin).toBeUndefined()
   })
 
   it('draws the rich variant: its title over its grey detail, at least the rich height, lit under the pointer', async () => {

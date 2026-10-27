@@ -93,6 +93,17 @@ import {
   Commit as CCommit,
   Ticket as CTicket,
 } from '@carbon/icons-react'
+import type { Icon as PhosphorIcon } from '@phosphor-icons/react/dist/lib/types'
+import { TicketIcon as PTicket } from '@phosphor-icons/react/dist/csr/Ticket'
+import { PulseIcon as PPulse } from '@phosphor-icons/react/dist/csr/Pulse'
+import { FolderIcon as PFolder } from '@phosphor-icons/react/dist/csr/Folder'
+import { RocketLaunchIcon as PRocketLaunch } from '@phosphor-icons/react/dist/csr/RocketLaunch'
+import { NotebookIcon as PNotebook } from '@phosphor-icons/react/dist/csr/Notebook'
+import { InfoIcon as PInfo } from '@phosphor-icons/react/dist/csr/Info'
+import { CircleDashedIcon as PCircleDashed } from '@phosphor-icons/react/dist/csr/CircleDashed'
+import { PlayCircleIcon as PPlayCircle } from '@phosphor-icons/react/dist/csr/PlayCircle'
+import { CheckCircleIcon as PCheckCircle } from '@phosphor-icons/react/dist/csr/CheckCircle'
+import { XCircleIcon as PXCircle } from '@phosphor-icons/react/dist/csr/XCircle'
 
 /**
  * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
@@ -215,3 +226,28 @@ export const Meter = icon(CMeter)
 export const Recycle = icon(CRecycle)
 export const Terminal = icon(CTerminal)
 export const Tree = icon(CTree)
+
+/**
+ * The filled glyphs (Phosphor's fill weight; Theo, 2026-10-27, after Discord's channel head: chunky, rounded, filled —
+ * Carbon's line icons there read as clip art): a channel head's views and a ticket list's groups. Same sizing as above.
+ */
+const filled = (P: PhosphorIcon, weight: 'fill' | 'bold' = 'fill'): LucideIcon => {
+  const Icon = ({ size = 24, ...props }: IconProps): React.JSX.Element => {
+    const rest: Record<string, unknown> = { ...props }
+    delete rest.strokeWidth
+    delete rest.absoluteStrokeWidth
+    return <P weight={weight} size={size} {...rest} />
+  }
+  return Icon
+}
+export const TicketFill = filled(PTicket)
+export const PulseFill = filled(PPulse)
+export const FolderFill = filled(PFolder)
+export const RocketLaunchFill = filled(PRocketLaunch)
+export const NotebookFill = filled(PNotebook)
+export const InfoFill = filled(PInfo)
+// Filled, its dashes merge into a cog at 16 px: drawn bold instead.
+export const CircleDashedFill = filled(PCircleDashed, 'bold')
+export const PlayCircleFill = filled(PPlayCircle)
+export const CheckCircleFill = filled(PCheckCircle)
+export const XCircleFill = filled(PXCircle)

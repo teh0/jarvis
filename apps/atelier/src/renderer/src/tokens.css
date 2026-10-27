@@ -95,6 +95,7 @@
   --palette-teal: oklch(0.58 calc(0.075 * var(--saturation-factor)) 190);
   --palette-mauve: oklch(0.58 calc(0.09 * var(--saturation-factor)) 345);
   --palette-olive: oklch(0.62 calc(0.075 * var(--saturation-factor)) 105);
+  --palette-copper: oklch(0.62 calc(0.08 * var(--saturation-factor)) 50);
 }
 
 /* ── 2–3. The roles, in each theme ─────────────────────────────────────────
@@ -169,6 +170,7 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  --phase-release: var(--palette-copper);
   /* Jarvis's mark: its own colours, the same in every theme. */
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
@@ -237,6 +239,7 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  --phase-release: var(--palette-copper);
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
@@ -302,6 +305,7 @@
   --phase-implement: var(--palette-teal);
   --phase-review: var(--palette-mauve);
   --phase-demo: var(--palette-olive);
+  --phase-release: var(--palette-copper);
   --logo-plate-top: var(--palette-mark-top);
   --logo-plate-bottom: var(--palette-mark-bottom);
   --logo-cell: var(--palette-mark-cell);
@@ -374,6 +378,7 @@
   --color-phase-implement: var(--phase-implement);
   --color-phase-review: var(--phase-review);
   --color-phase-demo: var(--phase-demo);
+  --color-phase-release: var(--phase-release);
 
   /* An ink, a ground or a rule where another family needs it: `bg-text-default` (a dot in the ink), `text-bg-base-low`
      (a glyph cut in the ground), `ring-bg-base-lowest`. */

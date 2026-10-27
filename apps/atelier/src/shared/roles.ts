@@ -54,6 +54,7 @@ export const ROLES: readonly string[] = [
   '--phase-implement',
   '--phase-review',
   '--phase-demo',
+  '--phase-release',
   '--logo-plate-top',
   '--logo-plate-bottom',
   '--logo-cell',

@@ -1,8 +1,22 @@
 import * as React from "react"
 import { cn } from "cn"
 import { Pressable } from "@/components/ui/pressable"
+import "./row.css"
 
 const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" } as const
+
+/** A phase of a ticket's work, as the phase roles name them. */
+export type Phase = "plan" | "implement" | "review" | "demo" | "release"
+/** A row's skin: what waits on you (amber, still), or a phase at work (its tint, a band of light crossing it). */
+type RowSkin = "attention" | Phase
+const SKIN: Record<RowSkin, { row: string; sub: string }> = {
+  attention: { row: "bg-warning/8 font-semibold text-strong hover:bg-warning/12 hover:text-strong", sub: "text-warning-text" },
+  plan: { row: "row-sweep bg-phase-plan/8 hover:bg-phase-plan/12", sub: "text-phase-plan" },
+  implement: { row: "row-sweep bg-phase-implement/8 hover:bg-phase-implement/12", sub: "text-phase-implement" },
+  review: { row: "row-sweep bg-phase-review/8 hover:bg-phase-review/12", sub: "text-phase-review" },
+  demo: { row: "row-sweep bg-phase-demo/8 hover:bg-phase-demo/12", sub: "text-phase-demo" },
+  release: { row: "row-sweep bg-phase-release/8 hover:bg-phase-release/12", sub: "text-phase-release" },
+}
 
 /**
  * The kit's one row of a list, as Discord's channels: radius 8, its states as layers over any ground — hovered,
@@ -10,7 +24,9 @@ const HEIGHT = { sm: "h-row-sm", md: "h-row-md", lg: "h-row-lg", xl: "h-row-xl" 
  * when chosen. An optional mark before it (an icon, a disc), its name on one line, or a second small grey line
  * (`sub`, 44 px then), what stands at its right (`trailing`: a count, a dot). Heights: `sm` 32, `md` 34, `lg` 36,
  * `xl` 40 at the normal density — the density classes move them (density.css); its text size and side padding follow
- * the list (`className`).
+ * the list (`className`). `skin`: what waits on you lights it amber, still — its title white and bold, its second
+ * line amber —; a phase at work tints it in the phase's colour, its second line too, and a soft band of that colour
+ * crosses it every 4 s (row.css; the tint alone under reduced motion).
  *
  * `variant="rich"`: a recap's row — a large mark (a project's square, a dot), its title at 500 in the default ink over
  * one grey line of `detail`, then what stands at its right; 56 px at least (`min-h-row-rich`), lit under the pointer.
@@ -23,6 +39,7 @@ function Row({
   trailing,
   selected = false,
   size = "md",
+  skin,
   className,
   children,
   ...props
@@ -35,6 +52,7 @@ function Row({
   trailing?: React.ReactNode
   selected?: boolean
   size?: keyof typeof HEIGHT
+  skin?: RowSkin
   children: React.ReactNode
 }): React.JSX.Element {
   if (variant === "rich")
@@ -60,11 +78,13 @@ function Row({
   return (
     <Pressable
       data-slot="row"
+      data-skin={skin}
       aria-current={selected ? "page" : undefined}
       className={cn(
         "flex w-full min-w-0 items-center rounded-control px-2 text-left transition-colors duration-120",
         sub ? "h-row-sub gap-3" : cn(HEIGHT[size], "gap-2.5"),
         selected ? "bg-selected text-default" : "text-muted hover:bg-hover hover:text-default active:bg-active",
+        skin && SKIN[skin].row,
         className,
       )}
       {...props}
@@ -73,7 +93,7 @@ function Row({
       {sub ? (
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate leading-5">{children}</span>
-          <span className="flex min-w-0 items-center gap-1 text-small font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0">{sub}</span>
+          <span className={cn("flex min-w-0 items-center gap-1 text-small font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0", skin && SKIN[skin].sub)}>{sub}</span>
         </span>
       ) : (
         <span className="min-w-0 flex-1 truncate">{children}</span>
