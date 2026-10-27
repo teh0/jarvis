@@ -1,9 +1,9 @@
-import { Dialog as DialogPrimitive } from 'radix-ui'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogClose, DialogSheet, DialogTitle } from '@/components/ui/dialog'
 
 /**
  * The window I open when I need you (a question, a secret): a medium modal centred over the shell, the veil dimming it,
@@ -39,46 +39,38 @@ export function AskWindow({
   children: React.ReactNode
   className?: string
 }): React.JSX.Element {
-  // Drawn inside the shell (as the settings), so its tokens hold; anywhere else, over the page.
-  const container = typeof document === 'undefined' ? undefined : (document.querySelector<HTMLElement>('.bureau') ?? undefined)
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogPrimitive.Portal container={container}>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content
-          aria-describedby={undefined}
-          // What is asked takes the focus itself (a question, its field): never the × first.
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          className={cn(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[min(760px,calc(100%-4rem))] w-[min(680px,calc(100%-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-muted bg-base-low font-sans text-default shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
-            className,
-          )}
-        >
-          <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">
-            {face}
-            <div className="flex min-w-0 flex-1 flex-col">
-              <DialogPrimitive.Title className="truncate text-heading font-semibold text-default">{title}</DialogPrimitive.Title>
-              {from && <span className="truncate text-small text-muted">{from}</span>}
-            </div>
-            {aside}
-            <DialogPrimitive.Close asChild>
-              <Button
-                variant="quiet"
-                size="icon-sm"
-                type="button"
-                title={`${closeLabel}  (Esc)`}
-                aria-label={closeLabel}
-                className="rounded-full"
-              >
-                <X className="size-4" />
-              </Button>
-            </DialogPrimitive.Close>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogSheet
+        above
+        // What is asked takes the focus itself (a question, its field): never the × first.
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className={cn('max-h-[min(760px,calc(100%-4rem))] w-[min(680px,calc(100%-2rem))] flex-col font-sans text-default', className)}
+      >
+        <div className="flex shrink-0 items-center gap-3 px-6 pt-5 pb-4">
+          {face}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <DialogTitle className="truncate text-heading font-semibold text-default">{title}</DialogTitle>
+            {from && <span className="truncate text-small text-muted">{from}</span>}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5">{children}</div>
-          {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-muted px-6 py-3.5">{footer}</div>}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+          {aside}
+          <DialogClose asChild>
+            <Button
+              variant="quiet"
+              size="icon-sm"
+              type="button"
+              title={`${closeLabel}  (Esc)`}
+              aria-label={closeLabel}
+              className="rounded-full"
+            >
+              <X className="size-4" />
+            </Button>
+          </DialogClose>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-muted px-6 py-3.5">{footer}</div>}
+      </DialogSheet>
+    </Dialog>
   )
 }
 

@@ -101,6 +101,65 @@ function DialogContent({
   )
 }
 
+/** Where a modal is drawn: inside the shell (`.bureau`), so its tokens hold; anywhere else, over the page. */
+function shellRoot(): HTMLElement | undefined {
+  return typeof document === "undefined" ? undefined : (document.querySelector<HTMLElement>(".bureau") ?? undefined)
+}
+
+const SHEET =
+  "fixed top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
+
+/**
+ * A large modal over the window, as Discord's settings (GLOSSARY.md): the veil and one surface on the window's
+ * ground, its size given by the screen (`className`). Échap, a click on the veil or the screen's × closes it.
+ * `title`: what a screen reader names it, when the screen draws no title of its own (`DialogTitle` then). `above`:
+ * over another modal (a question asked while the settings are open).
+ */
+function DialogSheet({
+  className,
+  children,
+  container,
+  title,
+  above = false,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  container?: HTMLElement | null
+  title?: React.ReactNode
+  above?: boolean
+}) {
+  return (
+    <DialogPortal container={container ?? shellRoot()}>
+      <DialogOverlay className={cn("bg-scrim", above ? "z-50" : "z-40")} />
+      <DialogPrimitive.Content aria-describedby={undefined} className={cn(SHEET, above ? "z-50" : "z-40", className)} {...props}>
+        {title !== undefined && <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>}
+        {children}
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  )
+}
+
+/**
+ * A picture in full over everything, as Discord's: the page dimmed under it, a click anywhere or Échap closes it.
+ * `label`: what a screen reader names it.
+ */
+function Lightbox({ label, onClose, children, className }: { label: string; onClose: () => void; children: React.ReactNode; className?: string }) {
+  return (
+    <DialogPrimitive.Root open onOpenChange={(o) => !o && onClose()}>
+      <DialogPortal container={shellRoot()}>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-frame/80 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          onClick={onClose}
+          className={cn("fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center p-10 outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0", className)}
+        >
+          <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPortal>
+    </DialogPrimitive.Root>
+  )
+}
+
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -175,4 +234,6 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  DialogSheet,
+  Lightbox,
 }

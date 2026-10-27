@@ -14,8 +14,7 @@ import { AppIcon } from '@/components/bureau/appIcon'
 import { ChartBar, Chat, ChevronDown, FolderOpen, LayoutDashboard, Rocket, Search, Trash2, X } from '@/components/design/icons'
 import { Shortcut } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Dialog, DialogContent } from '@/components/ui/dialog'
-import { Dialog as DialogPrimitive } from 'radix-ui'
+import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
 import { Category, EmptyRow, SalonRow } from '@/components/shell/rows'
 import { UserBar } from '@/components/shell/userBar'
@@ -354,30 +353,23 @@ export default function Shell({
 
       {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Échap, the × or a click on the veil
           closes them. Drawn inside the shell, so its tokens hold. */}
-      <DialogPrimitive.Root open={settings} onOpenChange={setSettings}>
-        <DialogPrimitive.Portal container={root.current}>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            className="fixed top-1/2 left-1/2 z-40 flex h-[min(900px,90%)] w-[min(1400px,90%)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
-          >
-            <DialogPrimitive.Title className="sr-only">{t('shell.settings')}</DialogPrimitive.Title>
-            {settings && renderApp('settings', undefined, () => setSettings(false))}
-            <DialogPrimitive.Close asChild>
-              <Button
-                variant="quiet"
-                size="icon"
-                type="button"
-                title={`${t('shell.closeSettings')}  (Esc)`}
-                aria-label={t('shell.closeSettings')}
-                className="absolute top-6 right-6 rounded-full border-muted"
-              >
-                <X className="size-4" />
-              </Button>
-            </DialogPrimitive.Close>
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+      <Dialog open={settings} onOpenChange={setSettings}>
+        <DialogSheet container={root.current} title={t('shell.settings')} className="h-[min(900px,90%)] w-[min(1400px,90%)]">
+          {settings && renderApp('settings', undefined, () => setSettings(false))}
+          <DialogClose asChild>
+            <Button
+              variant="quiet"
+              size="icon"
+              type="button"
+              title={`${t('shell.closeSettings')}  (Esc)`}
+              aria-label={t('shell.closeSettings')}
+              className="absolute top-6 right-6 rounded-full border-muted"
+            >
+              <X className="size-4" />
+            </Button>
+          </DialogClose>
+        </DialogSheet>
+      </Dialog>
 
       {/* Adding a project, or its setup: the setup assistant in a centred dialog. */}
       <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>

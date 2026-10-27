@@ -15,6 +15,7 @@ import { useNow } from './useSessionThread'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Lightbox } from '@/components/ui/dialog'
 import { chatText, exportName, saveText } from './chatExport'
 import QuestionCard, { AnsweredQuestion } from './QuestionCard'
 import { ComposerTools } from './ComposerTools'
@@ -1744,25 +1745,6 @@ function Wizz({ chatKey }: { chatKey: string }): React.JSX.Element {
 
 type Pasted = { mediaType: string; data: string; url: string }
 
-/** An image in full, over everything: a click or Escape closes it. */
-function Lightbox({ url, onClose }: { url: string; onClose: () => void }): React.JSX.Element {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
-  return (
-    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-frame/75 p-8" onClick={onClose}>
-      <img src={url} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-text-strong/25" />
-    </div>
-  )
-}
-
 /**
  * What you started writing in a conversation, kept while you go elsewhere (Theo, 2026-10-21: « je bascule sur un
  * autre écran, je perds mon message »): per conversation, its text and files kept across a reload too, its images
@@ -1962,7 +1944,11 @@ function Composer({
   )
   return (
     <div className="flex shrink-0 flex-col gap-1 px-4 pb-4">
-      {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
+      {enlarged && (
+        <Lightbox label={t('chatView.enlarge')} onClose={() => setEnlarged(null)}>
+          <img src={enlarged} alt="" className="max-h-full max-w-full rounded-md ring-1 ring-text-strong/25" />
+        </Lightbox>
+      )}
       {offer && (
         <div className="anim-apparait flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
           <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">

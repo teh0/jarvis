@@ -11,6 +11,7 @@ import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
 import { Tabs } from './tabs'
+import { Dialog, DialogSheet, Lightbox } from './dialog'
 
 afterEach(cleanup)
 
@@ -218,5 +219,36 @@ describe('Tabs', () => {
     const { getByRole } = render(<Tabs role="radio" label="Langue" tabs={[{ id: 'fr', name: 'Français' }, { id: 'en', name: 'English' }]} value="en" onChange={() => {}} />)
     expect(getByRole('radiogroup', { name: 'Langue' })).toBeTruthy()
     expect(getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true')
+  })
+})
+
+describe('DialogSheet', () => {
+  it('opens one surface over the veil, named for screen readers, and closes on Escape', async () => {
+    const onOpenChange = vi.fn()
+    const { getByRole } = render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogSheet title="Réglages" className="h-96 w-96">
+          <p>Contenu</p>
+        </DialogSheet>
+      </Dialog>,
+    )
+    const sheet = getByRole('dialog', { name: 'Réglages' })
+    expect(sheet.className).toContain('rounded-card')
+    expect(sheet.className).toContain('z-40')
+    expect(nonRoles(sheet)).toEqual([])
+    await userEvent.keyboard('{Escape}')
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('Lightbox', () => {
+  it('shows a picture in full and closes on a click or Escape', async () => {
+    const onClose = vi.fn()
+    const { getByRole } = render(<Lightbox label="Agrandir" onClose={onClose}><img alt="schéma" /></Lightbox>)
+    const box = getByRole('dialog', { name: 'Agrandir' })
+    await userEvent.click(box)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(2)
   })
 })

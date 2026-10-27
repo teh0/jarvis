@@ -1,10 +1,10 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { Dialog as DialogPrimitive } from 'radix-ui'
 import type { MissionView, RunRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
 import { claimTickets } from '../../ticketClaims'
 import { useNow } from '../../useSessionThread'
 import { ShellPanel } from '@/components/shell/panelSlot'
+import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionSalonProps } from './parts'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '../../MissionDashboard'
@@ -119,39 +119,36 @@ function TicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: Missio
   return (
     <>
       <span ref={(el) => setRoot(el?.closest<HTMLElement>('.bureau') ?? null)} hidden />
-      <DialogPrimitive.Root open={!!sheet} onOpenChange={(o) => !o && onSheet(null)}>
-        <DialogPrimitive.Portal container={root}>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
-          <DialogPrimitive.Content
-            aria-describedby={undefined}
-            // No ring on its first button when it opens: the sheet itself takes the focus, Échap still closes it.
-            onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}
-            onCloseAutoFocus={(e) => e.preventDefault()}
-            className="fixed top-1/2 left-1/2 z-40 flex max-h-[min(860px,85%)] min-h-[min(560px,85%)] w-[min(1180px,92%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-muted bg-base-low shadow-low outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
-          >
-            <DialogPrimitive.Title className="sr-only">{ticket?.title ?? t('shell.panel.ticket')}</DialogPrimitive.Title>
-            {sheet && ticket ? (
-              <TicketPanel
-                key={ticket.id}
-                mission={m}
-                ticket={ticket}
-                ctx={ctx}
-                now={now}
-                tab={sheet.tab ?? ticketTab(ticket)}
-                onTab={(tab) => onSheet({ ...sheet, tab, agent: null })}
-                agent={sheet.agent}
-                onAgent={(agent) => onSheet({ ...sheet, agent })}
-                onClose={() => onSheet(null)}
-                onAnswer={answer}
-                prev={neighbour(-1)}
-                next={neighbour(1)}
-              />
-            ) : (
-              <p className="px-6 py-5 text-body text-muted">{t('mission.ticketGone')}</p>
-            )}
-          </DialogPrimitive.Content>
-        </DialogPrimitive.Portal>
-      </DialogPrimitive.Root>
+      <Dialog open={!!sheet} onOpenChange={(o) => !o && onSheet(null)}>
+        <DialogSheet
+          container={root}
+          title={ticket?.title ?? t('shell.panel.ticket')}
+          // No ring on its first button when it opens: the sheet itself takes the focus, Échap still closes it.
+          onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+          className="max-h-[min(860px,85%)] min-h-[min(560px,85%)] w-[min(1180px,92%)] flex-col"
+        >
+          {sheet && ticket ? (
+            <TicketPanel
+              key={ticket.id}
+              mission={m}
+              ticket={ticket}
+              ctx={ctx}
+              now={now}
+              tab={sheet.tab ?? ticketTab(ticket)}
+              onTab={(tab) => onSheet({ ...sheet, tab, agent: null })}
+              agent={sheet.agent}
+              onAgent={(agent) => onSheet({ ...sheet, agent })}
+              onClose={() => onSheet(null)}
+              onAnswer={answer}
+              prev={neighbour(-1)}
+              next={neighbour(1)}
+            />
+          ) : (
+            <p className="px-6 py-5 text-body text-muted">{t('mission.ticketGone')}</p>
+          )}
+        </DialogSheet>
+      </Dialog>
     </>
   )
 }

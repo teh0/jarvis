@@ -8,6 +8,7 @@ import { t } from '../../../../shared/i18n'
 import { CodeBlock, CopyButton, codeComponents } from './code'
 import { Code, InfoIcon, Maximize2, TriangleAlert, Idea, ChartBar } from './icons'
 import { Button } from '@/components/ui/button'
+import { Lightbox } from '@/components/ui/dialog'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: « il affiche des graphs, des
@@ -57,24 +58,6 @@ function HeadButton({ on, onClick, icon: Icon, label }: { on?: boolean; onClick:
       <Icon className="size-3.5" />
       <span>{label}</span>
     </Button>
-  )
-}
-
-/** A drawing in full, over everything: a click or Escape closes it. */
-function Enlarged({ onClose, children }: { onClose: () => void; children: React.ReactNode }): React.JSX.Element {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      onClose()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
-  return (
-    <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-frame/85 p-12" onClick={onClose}>
-      <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-subtle bg-surface-high p-8">{children}</div>
-    </div>
   )
 }
 
@@ -212,7 +195,11 @@ export function Diagram({ code }: { code: string }): React.JSX.Element {
       }
     >
       {source ? <CodeBlock code={code} lang="" /> : <div className="overflow-x-auto px-4 py-5">{drawing}</div>}
-      {big && <Enlarged onClose={() => setBig(false)}>{drawing}</Enlarged>}
+      {big && (
+        <Lightbox label={t('rich.enlarge')} onClose={() => setBig(false)}>
+          <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-subtle bg-surface-high p-8">{drawing}</div>
+        </Lightbox>
+      )}
     </Figure>
   )
 }
