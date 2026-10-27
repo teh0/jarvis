@@ -122,6 +122,8 @@ function TicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: Missio
           <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[rgb(0_0_0/0.6)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
+            // No ring on its first button when it opens: the sheet itself takes the focus, Échap still closes it.
+            onOpenAutoFocus={(e) => (e.preventDefault(), (e.currentTarget as HTMLElement | null)?.focus())}
             onCloseAutoFocus={(e) => e.preventDefault()}
             className="fixed top-1/2 left-1/2 z-40 flex h-[min(860px,85%)] w-[min(920px,92%)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-card border border-shell-hairline bg-shell-main shadow-shell outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
