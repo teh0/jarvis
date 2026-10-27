@@ -12,3 +12,6 @@ dist/
 # Éditeurs et outils locaux
 .idea/
 .playwright-mcp/
+
+# screenshots of the screens safety net (apps/atelier/scripts/screens)
+apps/atelier/.screens/

@@ -12,6 +12,8 @@
     "preview": "electron-vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
     "test": "vitest run",
+    "guard": "vitest run src/guard",
+    "screens": "node scripts/screens/run.mjs",
     "build:mcp": "esbuild src/mcp/server.mjs --bundle --platform=node --format=esm --target=node22 --outfile=out/mcp/server.mjs --banner:js=\"import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);\"",
     "dist:mac": "electron-vite build && pnpm run build:mcp && node scripts/build-info.mjs && electron-builder --mac --arm64 -c.extraMetadata.version=$(node -p \"require('./out/build-info.json').version.replace(/-dev$/, '')\")"
   },

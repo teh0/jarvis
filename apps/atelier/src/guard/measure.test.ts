@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest'
+import { COUNTERS, type Source } from './measure'
+
+const R = 'apps/atelier/src/renderer/src/'
+const count = (name: keyof typeof COUNTERS, sources: Source[]): number => COUNTERS[name](sources).length
+const src = (path: string, text: string): Source => ({ path, text })
+
+describe('what the guard counts', () => {
+  it('counts hand-made buttons, but not inside the shadcn kit', () => {
+    const files = [src(`${R}A.tsx`, 'const a = <button type="button">x</button>; const b = <Button />'), src(`${R}components/ui/button.tsx`, 'const c = <button />')]
+    expect(count('rawButtons', files)).toBe(1)
+  })
+
+  it('counts colours written by hand: hex, colour functions and the palette of Tailwind', () => {
+    const files = [src(`${R}A.tsx`, `const a = <i className="bg-[#1a1a1a] text-white shadow-[0_6px_16px_rgb(0_0_0/0.35)] bg-red-500" style={{ color: 'oklch(0.7 0.1 200)' }} />; const pr = '#165x'; // #fff in a comment`)]
+    expect(count('hardcodedColors', files)).toBe(5)
+  })
+
+  it('counts arbitrary colour values apart from arbitrary sizes', () => {
+    const files = [src(`${R}A.tsx`, `const a = <i className="text-[var(--muted)] hover:bg-[color-mix(in_oklab,var(--a)_12%,var(--b))] text-[13px] w-[240px] h-[calc(100%-2px)] data-[state=open]:bg-x" />`)]
+    expect(count('arbitraryColorValues', files)).toBe(2)
+    expect(count('arbitrarySizeValues', files)).toBe(2)
+  })
+
+  it('counts full-screen layers drawn by hand outside the kit', () => {
+    const files = [src(`${R}A.tsx`, '<div className="fixed inset-0 z-50" /><div className="fixed top-0" />'), src(`${R}components/ui/dialog.tsx`, '<div className="fixed inset-0" />')]
+    expect(count('handMadeOverlays', files)).toBe(1)
+  })
+
+  it('counts the files the app no longer reaches, and the exports nobody imports', () => {
+    const files = [
+      src(`${R}main.tsx`, "import App from './App'\nimport './index.css'"),
+      src(`${R}App.tsx`, "import { used } from '@/lib/util'\nexport default function App() { return used }"),
+      src(`${R}lib/util.ts`, 'export const used = 1\nexport const unused = 2\nexport const local = 3\nconst x = local'),
+      src(`${R}index.css`, ''),
+      src(`${R}Old.tsx`, "import { used } from './lib/util'"),
+      src(`${R}lib/util.test.ts`, "import { unused } from './util'"),
+    ]
+    expect(COUNTERS.unreachableFiles(files)).toEqual([`${R}Old.tsx`])
+    expect(COUNTERS.deadExports(files)).toEqual([`${R}lib/util.ts: unused`])
+  })
+
+  it('counts the files over 400 lines', () => {
+    expect(count('filesOver400Lines', [src(`${R}Big.tsx`, 'x\n'.repeat(401)), src(`${R}Small.tsx`, 'x\n'.repeat(400))])).toBe(1)
+  })
+
+  it('counts French in names: identifiers, class names, CSS variables and file names', () => {
+    const files = [
+      src(`${R}A.tsx`, "const statutOf = 1; const ok = <i className=\"bureau-onglet flex\" />; const label = 'Une fenêtre'"),
+      src(`${R}index.css`, '.bureau-carre { color: var(--ombre-forte); } .row { }'),
+      src(`${R}components/bureau/x.ts`, 'export const status = 1'),
+    ]
+    expect(COUNTERS.frenchIdentifiers(files).sort()).toEqual([
+      `${R}A.tsx: bureau-onglet`,
+      `${R}A.tsx: statutOf`,
+      `${R}components/bureau/x.ts: (file name)`,
+      `${R}index.css: bureau-carre`,
+      `${R}index.css: --ombre-forte`,
+    ].sort())
+  })
+
+  it('counts screen text written in the JSX instead of through t(), and French strings outside the catalogue', () => {
+    const files = [
+      src(`${R}A.tsx`, "const a = <p title=\"Fermer\" aria-label={t('x')}>Bonjour {name} · {t('y')}</p>; const s = 'Une erreur est arrivée'"),
+      src('apps/atelier/src/main/x.ts', "throw new Error('Figma refuse ce jeton, il est expiré')"),
+      src('apps/atelier/src/main/x.test.ts', "it('écrit le fichier', () => expect(f()).toBe('Aucun élément'))"),
+    ]
+    expect(count('jsxTextOutsideT', files)).toBe(2)
+    expect(count('frenchStrings', files)).toBe(2)
+  })
+
+  it('counts colour variables that are not roles, defined and used', () => {
+    const files = [
+      src(`${R}index.css`, ':root { --shell-main: #111; --muted: var(--shell-main); --radius: 8px; --color-muted: var(--muted); }'),
+      src(`${R}A.tsx`, '<i className="text-[var(--muted)] rounded-[var(--radius)]" />'),
+    ]
+    expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--color-muted', '--muted', '--shell-main'])
+    expect(count('nonRoleColorVarRefs', files)).toBe(1)
+  })
+})
