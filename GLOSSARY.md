@@ -226,8 +226,32 @@ de J.A.R.V.I.S. sans reprendre de héros Marvel. Jarvis, le cerveau, garde son n
 de Jarvis, ce sont les personnages, la couleur d'accent et Martian Mono pour les faits ; tout le
 reste suit les proportions de Discord, relevées sur de vraies captures.
 
-**Fil** — un ticket d'une mission, ouvert dans le panneau de droite (à essayer face à la page de
-mission actuelle ; Theo tranche sur les deux).
+**Message** — ce qu'un auteur dit dans un salon, à gauche sous son visage, son nom dans sa couleur et
+l'heure, comme sur Discord, les tiens aussi. Trois sortes d'auteurs : toi, Jarvis (son logo) et chaque
+sous-agent en membre de l'équipe (son rôle en français, tiré de son type : Chercheur, Planificateur,
+Constructeur, Implémenteur, Relecteur, Enquêteur, Démo, Fondation, Livraison). Les messages qui se
+suivent du même auteur se groupent sous une seule tête ; une ligne datée sépare deux jours. Le travail
+technique de Jarvis (lire, lancer, chercher) se plie en une phrase dans son message : « J'ai lu 6
+fichiers et lancé 3 commandes ». Pas de réactions, de mentions, de commandes « / » ni d'épingles.
+_À éviter_ : bulle.
+
+**Fil** — ce qui s'ouvre dans le panneau de droite à côté d'un salon, un à la fois : le fil d'un
+agent (sa tâche, qui l'a envoyé et quand, puis son travail en messages qui grandit en direct) ou un
+ticket d'une mission. Dans le salon, un agent tient en une ligne vivante sous le message qui l'a
+envoyé ; « Ouvrir le fil » mène au sien.
+_À éviter_ : thread, journal (le journal des agents d'une mission est une autre vue).
+
+**Repère « Nouveau »** — le filet rouge qui marque, en ouvrant un salon, où tu t'étais arrêté de
+lire ; le salon s'ouvre dessus, et « Revenir au présent » ramène en bas.
+_À éviter_ : non-lus.
+
+**Citation** — un passage d'un message (sélectionné puis « Citer », ou tout le message avec
+« Répondre ») posé au-dessus de la barre de saisie, et envoyé en tête de ton prochain message.
+
+**Carte de résultat** — ce qu'un tour a produit, posé dans le message comme les cartes de Discord :
+un commit, une PR, un ticket écrit, une page ouverte en aperçu, les fichiers changés. Une surface
+calme, son genre dit par une petite tuile teintée, jamais par un filet à gauche. Seulement ce que les
+appels disent à coup sûr, jamais deviné dans le texte.
 
 **Agent dans le fil** — dans tout salon (mission ou discussion), un agent qui travaille, même en
 fond, poste sous son nom et son avatar, et sa ligne bouge en direct, comme un membre qui parle sur
