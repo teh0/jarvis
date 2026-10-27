@@ -333,7 +333,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
 }
 
 /** What a mission's salon is given by the conversation's host (conversation/conversation.tsx). */
-export type MissionSalonProps = {
+export type MissionChannelProps = {
   mission: MissionView
   projectName: string
   /** a question of the brain waits on you */

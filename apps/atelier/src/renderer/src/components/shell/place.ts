@@ -1,6 +1,6 @@
 // Where the shell is and what its right-hand panel holds, and how both are remembered across launches.
 import type { ProjectTool } from '@/lib/navigation'
-import { SHOW_SAMPLE } from '@/components/mission/salon'
+import { SHOW_SAMPLE } from '@/components/mission/channel'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 export type Place =

@@ -11,7 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Category, SalonRow } from '@/components/shell/rows'
 import { homeGroups, type HomeSalon, type Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Mission } from '@/lib/missions'
-import { SHOW_SAMPLE } from '@/components/mission/salon'
+import { SHOW_SAMPLE } from '@/components/mission/channel'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { Place } from '@/components/shell/place'

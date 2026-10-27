@@ -5,10 +5,10 @@ import type { FeedMark } from '@/components/conversation/blocks'
 import { sampleMission } from '@/components/mission/missionSample'
 import { sampleConversation } from '@/components/mission/conversationSample'
 import { MissionPage } from './page'
-import type { MissionSalonProps } from './parts'
+import type { MissionChannelProps } from './parts'
 
 /** A mission's salon: its page (page.tsx), the version Theo chose on 2026-10-27. */
-export function MissionSalon(props: MissionSalonProps): React.JSX.Element {
+export function MissionChannel(props: MissionChannelProps): React.JSX.Element {
   return <MissionPage {...props} />
 }
 
@@ -20,11 +20,11 @@ export const SHOW_SAMPLE = !import.meta.env.PROD
  * every state of a ticket without a real session (Theo, 2026-10-27: « dans ta démo il faudrait mettre plusieurs tickets »). Its
  * conversation is the sample's, its box sends nowhere.
  */
-export function MissionSampleSalon(): React.JSX.Element {
+export function MissionSampleChannel(): React.JSX.Element {
   const [sample] = useState(sampleMission)
   const [talk] = useState(sampleConversation)
   return (
-    <MissionSalon
+    <MissionChannel
       mission={sample.mission}
       projectName={sample.ctx.projectName}
       asking={false}

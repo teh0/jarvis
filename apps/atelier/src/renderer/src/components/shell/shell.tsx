@@ -20,7 +20,7 @@ import { ProjectOverview } from '../project/overview'
 import Conversation from '../conversation/conversation'
 import { Me } from '@/components/conversation/members'
 import { ShellPanel } from '@/components/shell/panelSlot'
-import { MissionSampleSalon } from '@/components/mission/salon'
+import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
 import { type Place, type Panel, PLACE, LAST, read, keep, settled, projectOf } from '@/components/shell/place'
@@ -277,7 +277,7 @@ export default function Shell({
             ) : place.kind === 'sample' ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
-                  <MissionSampleSalon />
+                  <MissionSampleChannel />
                 </ShellPanel.Provider>
               </div>
             ) : place.kind === 'salon' || place.kind === 'new' ? (

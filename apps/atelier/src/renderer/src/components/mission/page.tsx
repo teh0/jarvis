@@ -5,7 +5,7 @@ import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
-import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionSalonProps } from './parts'
+import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionChannelProps } from './parts'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
@@ -25,7 +25,7 @@ type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
  * (journal, files, releases, note). One panel at a time, the shell's included (an agent's thread, a page): the
  * conversation stays where it is and only narrows. A ticket opens over it all, in a modal.
  */
-export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionSalonProps): React.JSX.Element {
+export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionChannelProps): React.JSX.Element {
   const shell = useContext(ShellPanel)
   const [pane, setPane] = useState<Pane | null>(null)
   const [sheet, setSheet] = useState<Sheet | null>(null)

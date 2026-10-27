@@ -9,7 +9,7 @@ import type { FeedMark } from '@/components/conversation/blocks'
 import { navigation } from '@/lib/navigation'
 import type { Ctx } from '@/components/mission/types'
 import { useTrail } from '../mission/liveTrail'
-import { MissionSalon } from '@/components/mission/salon'
+import { MissionChannel } from '@/components/mission/channel'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -135,7 +135,7 @@ export default function Conversation({
         </div>
       ),
     }
-    return <MissionSalon {...props} />
+    return <MissionChannel {...props} />
   }
 
   return (
