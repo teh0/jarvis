@@ -485,7 +485,7 @@ function ProjectColumn({
             title={t('shell.projectMenu', { name: project.name })}
             className="flex h-12 shrink-0 items-center gap-2 border-b border-shell-hairline px-4 text-left transition-colors duration-120 outline-none hover:bg-shell-hover data-[state=open]:bg-shell-hover"
           >
-            <span className="min-w-0 flex-1 truncate text-row font-semibold text-[var(--strong-foreground)]">{project.name}</span>
+            <span className="min-w-0 flex-1 truncate text-[16px] leading-6 font-semibold text-[var(--strong-foreground)]">{project.name}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>

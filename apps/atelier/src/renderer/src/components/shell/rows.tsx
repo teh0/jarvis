@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { ChevronDown, Plus } from '@/components/design/icons'
 
 /**
- * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a small word in
+ * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
  * lower case, its « ⌄ » folding it, a « + » at its right —; a salon's row — 34 px, 8 px corners, a soft ground under
  * the pointer, a lifted one for the salon on screen, its name in bold while something in it waits on you —; the red
  * count, the one red of the screen.
@@ -60,16 +60,16 @@ export function Category({
   const [folded, toggle] = useFolded(id)
   return (
     <section className="flex flex-col pt-4">
-      <div className="group/category flex h-6 items-center pr-1 pl-2">
+      <div className="group/category flex h-7 items-center pr-1 pl-2">
         <button
           type="button"
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-small font-semibold text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
+          className="flex min-w-0 flex-1 items-center gap-1 text-row font-medium text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
         >
           <span className="truncate">{name}</span>
-          <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
+          <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </button>
         {onAdd && (
           <button
@@ -135,5 +135,5 @@ export function SalonRow({
 
 /** A category with nothing in it: one faint line. */
 export function EmptyRow(): React.JSX.Element {
-  return <p className="px-2 py-1.5 text-small text-[var(--bureau-ink-faint)]">{t('shell.empty')}</p>
+  return <p className="px-2 py-1.5 text-row text-[var(--bureau-ink-faint)]">{t('shell.empty')}</p>
 }
