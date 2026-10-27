@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
@@ -147,9 +148,8 @@ export function Segments<T extends string>({
   return (
     <div role="radiogroup" aria-label={label} className="flex items-center gap-px rounded-sm border border-subtle bg-base-lower p-px">
       {options.map((o) => (
-        <button
+        <Pressable
           key={o.id}
-          type="button"
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChoose(o.id)}
@@ -160,7 +160,7 @@ export function Segments<T extends string>({
         >
           {o.icon}
           {o.name}
-        </button>
+        </Pressable>
       ))}
     </div>
   )

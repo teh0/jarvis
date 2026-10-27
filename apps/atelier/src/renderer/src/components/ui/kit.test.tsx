@@ -9,6 +9,7 @@ import { Avatar } from './avatar'
 import { Progress, Steps } from './progress'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
+import { Pressable } from './pressable'
 
 afterEach(cleanup)
 
@@ -180,5 +181,19 @@ describe('Kbd', () => {
     expect([...container.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['⌘', '⇧', 'K', '↩'])
     expect(nonRoles(container)).toEqual([])
     expect(nonRoles(render(<Kbd>1</Kbd>).container)).toEqual([])
+  })
+})
+
+describe('Pressable', () => {
+  it('is a plain button that does not submit, clicked by the pointer and the keyboard', async () => {
+    const onClick = vi.fn()
+    const { getByRole } = render(<form onSubmit={(e) => { e.preventDefault(); throw new Error('submitted') }}><Pressable className="flex" onClick={onClick}>Une ligne</Pressable></form>)
+    const surface = getByRole('button', { name: 'Une ligne' })
+    expect(surface.getAttribute('type')).toBe('button')
+    expect(surface.className).toBe('flex')
+    await userEvent.click(surface)
+    surface.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(onClick).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The quiet text tabs of a window (langage.md, « La mission »): a word with its 14 px icon in the same ink — grey, the
@@ -13,10 +14,10 @@ export function TextTabs<T extends string>({ tabs, current, onPick, label, lead,
     <nav className={cn('bureau-onglets-texte flex h-10 shrink-0 items-stretch gap-1 overflow-x-auto px-3 [scrollbar-width:none]', className)} role="tablist" aria-label={label}>
       {lead}
       {tabs.map((p) => (
-        <button key={p.id} type="button" role="tab" aria-selected={current === p.id} onClick={() => onPick?.(p.id)} className="bureau-onglet-texte flex shrink-0 items-center gap-1.5 px-2.5 text-body whitespace-nowrap">
+        <Pressable key={p.id} role="tab" aria-selected={current === p.id} onClick={() => onPick?.(p.id)} className="bureau-onglet-texte flex shrink-0 items-center gap-1.5 px-2.5 text-body whitespace-nowrap">
           {p.icon && <p.icon className="size-3.5 shrink-0" aria-hidden />}
           {p.name}
-        </button>
+        </Pressable>
       ))}
     </nav>
   )

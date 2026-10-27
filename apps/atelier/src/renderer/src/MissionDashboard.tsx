@@ -16,6 +16,7 @@ import MissionReleases from './MissionReleases'
 import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from '@/components/bureau/identityRow'
@@ -443,7 +444,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   return (
     <div ref={box} className="flex min-w-0 flex-col">
-      <button type="button" onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'bureau-rang w-full')} data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'bureau-rang w-full')} data-on={open ? '' : undefined}>
         <span className={JOURNAL_FACT}>{hour}</span>
         <StateDot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} pulse={running} />
         <span className="flex min-w-0 items-baseline gap-2">
@@ -457,7 +458,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
           <span className={JOURNAL_FACT}>{formatDuration(Math.max(0, ms))}</span>
         </span>
         {running && doing.text && <span className="col-span-2 col-start-3 min-w-0 truncate text-small text-muted">{doing.text}</span>}
-      </button>
+      </Pressable>
       {open && (
         <div className="mb-1.5 ml-[118px] border-l border-subtle pr-4 pl-3">
           <SubagentWork chatKey={ctx.chatKey} project={ctx.project} cwd={ctx.cwd} callId={r.id} running={running} onOpenInside={ctx.openInside} compact />
@@ -531,13 +532,13 @@ export function FileRows({ files, onOpen }: { files: { path: string; title?: str
   return (
     <div className="flex h-full min-h-0 flex-col overflow-y-auto py-1">
       {files.map((x) => (
-        <button key={x.path} type="button" onClick={onOpen} title={x.title ?? x.path} className="bureau-rang anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-small text-default">
+        <Pressable key={x.path} onClick={onOpen} title={x.title ?? x.path} className="bureau-rang anim-arrive flex h-7 min-w-0 items-center gap-2 px-4 text-left font-mono text-small text-default">
           <span className="min-w-0 flex-1 truncate">{x.path}</span>
           <span className="shrink-0 tabular-nums">
             <span className="text-success-text">+{x.plus}</span> <span className="text-danger-text">−{x.minus}</span>
           </span>
           {x.at > 0 && <span className="shrink-0 text-faint tabular-nums">{new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>}
-        </button>
+        </Pressable>
       ))}
     </div>
   )
@@ -747,14 +748,14 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   const failed = r.outcome === 'failed'
   return (
     <div className="flex flex-col">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="bureau-rang flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-body text-default" data-on={open ? '' : undefined}>
+      <Pressable onClick={() => setOpen((o) => !o)} className="bureau-rang flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-body text-default" data-on={open ? '' : undefined}>
         <StateDot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
         <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
         <span className="shrink-0 font-medium text-strong">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
         <span className="min-w-0 flex-1 truncate">{r.description || r.agent}</span>
         {failed && <span className="shrink-0 text-small text-danger-text">{t('mission.agents.outcome.failed')}</span>}
         <span className="shrink-0 font-mono text-caption text-muted tabular-nums">{formatDuration(Math.max(0, ms))}</span>
-      </button>
+      </Pressable>
       {open && (
         <div className="anim-arrive mx-4 mb-3 ml-[26px] flex max-w-[70ch] flex-col gap-3 border-l border-subtle pl-3">
           {r.summary && <Prose text={r.summary} />}

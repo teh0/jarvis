@@ -10,6 +10,7 @@ import { resetIn, usePlan } from '../../lib/plan'
 import type { Talk } from './lists'
 import { StateDot } from '@/components/ui/state-dot'
 import { Progress } from '@/components/ui/progress'
+import { Pressable } from '@/components/ui/pressable'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -195,14 +196,14 @@ export function Panel({ title, count, children }: { title: string; count?: numbe
 /** A row of the recap: the project's square, what it is and where, then what ends it; a click opens it. */
 function Row({ project, projectName, title, detail, onClick, children }: { project: string; projectName: string; title: string; detail: string; onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
+    <Pressable onClick={onClick} title={projectName} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
       <ProjectSquare project={project} name={projectName} size={32} radius="var(--radius-control)" />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-row font-medium text-default">{title}</span>
         <span className="truncate text-small text-muted">{plainText(detail)}</span>
       </span>
       {children}
-    </button>
+    </Pressable>
   )
 }
 
@@ -270,7 +271,7 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
           const waits = waiting.filter((w) => w.project === p.path).length
           const tokens = home?.projectTokens?.[p.path]
           return (
-            <button key={p.path} type="button" onClick={() => onProject(p.path)} className={cn(PROJECT_GRID, 'h-12 w-full rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover')}>
+            <Pressable key={p.path} onClick={() => onProject(p.path)} className={cn(PROJECT_GRID, 'h-12 w-full rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover')}>
               <span className="flex min-w-0 items-center gap-3">
                 <ProjectSquare project={p.path} name={p.name} size={28} radius="var(--radius-control)" />
                 <span className="truncate text-row font-medium text-default">{p.name}</span>
@@ -279,7 +280,7 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
               <Cell n={shipped} />
               <Cell n={waits} tone={waits > 0 ? 'attention' : undefined} />
               <span className="text-right font-mono text-body text-default tabular-nums">{tokens === undefined ? '—' : tokens > 0 ? formatTokens(tokens) : <Zero />}</span>
-            </button>
+            </Pressable>
           )
         })}
       </div>

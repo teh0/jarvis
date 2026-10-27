@@ -10,6 +10,7 @@ import { proofTests } from './releaseProof'
 import { Check, ChevronRight, ExternalLink, X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -123,7 +124,7 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
   const more = s.proof.trim() !== '' || s.ref !== '' || links.length > 0
   return (
     <li className="flex flex-col">
-      <button type="button" onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
+      <Pressable onClick={more ? onToggle : undefined} aria-expanded={more ? open : undefined} className={cn('group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors duration-120', more && 'hover:bg-hover', open && 'bg-hover')}>
         <StateMark state={s.state} />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-row font-medium text-default">
@@ -137,7 +138,7 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
           </span>
         </span>
         {more && <ChevronRight className={cn('size-4 shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />}
-      </button>
+      </Pressable>
       {ask && (
         <Button variant="quiet" size="inline" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-sm px-1.5 py-0.5 text-small text-warning-text hover:bg-warning/14 hover:text-warning-text">
           {t('mission.releases.askBrain')}

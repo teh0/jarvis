@@ -7,6 +7,7 @@ import { fullDate, relativeTime } from '../../shared/format'
 import { RowGroup, EmptyRow } from '@/components/design/settings'
 import { Prose } from '@/components/design/prose'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { Textarea } from '@/components/ui/textarea'
 import { Book, Notebook, Pencil, Trash2 } from '@/components/design/icons'
 import { RowIcon } from '@/components/bureau/pane'
@@ -42,7 +43,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
     <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
       <RowGroup className="self-start">
         {[...list].reverse().map((d) => (
-          <button
+          <Pressable
             key={d.file}
             onClick={() => setOpen(d.file)}
             className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
@@ -53,7 +54,7 @@ export function ProjectDecisions({ project, onCount }: { project: Project; onCou
               <span className="block truncate text-body font-medium text-default">{d.title}</span>
               <span className="block truncate text-small text-muted"><span className="font-mono tabular-nums">{String(d.number).padStart(3, '0')}</span>{d.status && <> · {d.status}</>}</span>
             </span>
-          </button>
+          </Pressable>
         ))}
       </RowGroup>
       <article className={cn(cardClass, 'doc min-w-0 px-6 py-5 text-[14px] leading-[23px]')}>
@@ -128,7 +129,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
       <div className="grid grid-cols-[minmax(240px,320px)_1fr] gap-4">
         <RowGroup className="self-start">
           {list.map((m) => (
-            <button
+            <Pressable
               key={m.file}
               onClick={() => pick(m.file)}
               className="bureau-rang flex min-h-11 w-full items-center gap-3 rounded-sm px-3 py-1.5 text-left"
@@ -143,7 +144,7 @@ export function ProjectMemory({ project, onCount }: { project: Project; onCount?
                   {m.updated > 0 && <span title={fullDate(m.updated)}>{relativeTime(m.updated)}</span>}
                 </span>
               </span>
-            </button>
+            </Pressable>
           ))}
         </RowGroup>
         <article className={cn(cardClass, 'min-w-0 px-6 py-5')}>

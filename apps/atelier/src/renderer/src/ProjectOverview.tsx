@@ -12,6 +12,7 @@ import { useProjectIcon } from '@/components/design/projectIcon'
 import { navigation } from '@/lib/navigation'
 import { Panel, Tile, Title } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
 import StackLogo from './StackLogo'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
@@ -102,7 +103,7 @@ export function ProjectOverview({
       {waiting.length > 0 && (
         <Panel title={t('overview.waiting')} count={waiting.length}>
           {waiting.map((w, k) => (
-            <button key={k} type="button" onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
+            <Pressable key={k} onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
               <StateDot state="attention" size="lg" className="mx-1.5" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-row font-medium text-default">{w.label}</span>
@@ -112,7 +113,7 @@ export function ProjectOverview({
                 {t(`overview.go.${w.kind}`)}
                 <ArrowRight className="size-3.5" />
               </span>
-            </button>
+            </Pressable>
           ))}
         </Panel>
       )}
@@ -198,17 +199,17 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
 
 function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIcon; label: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-small' : 'text-body')}>
+    <Pressable onClick={onClick} className={cn('flex h-8 max-w-[240px] items-center gap-1.5 rounded-full bg-surface-higher px-3 text-default transition-colors duration-120 hover:bg-selected hover:text-default', mono ? 'font-mono text-small' : 'text-body')}>
       <Icon className="size-3.5 shrink-0" />
       <span className="truncate">{label}</span>
-    </button>
+    </Pressable>
   )
 }
 
 /** One thing to do from here: its icon on a round ground, its word, a grey line of what or where. */
 function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: LucideIcon; label: string; sub: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-card border border-muted bg-base-lower px-3.5 py-3 text-left transition-colors duration-120 hover:bg-surface-higher">
+    <Pressable onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-card border border-muted bg-base-lower px-3.5 py-3 text-left transition-colors duration-120 hover:bg-surface-higher">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-higher text-default transition-colors duration-120 group-hover:bg-selected group-hover:text-default">
         <Icon className="size-[18px]" />
       </span>
@@ -216,7 +217,7 @@ function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: Lucid
         <span className="truncate text-row font-medium text-default">{label}</span>
         <span className={cn('truncate text-muted', mono ? 'font-mono text-caption' : 'text-small')}>{sub}</span>
       </span>
-    </button>
+    </Pressable>
   )
 }
 
@@ -348,7 +349,7 @@ function MissionRow({ mission: m, projectName, onOpen }: { mission: Mission; pro
   const group = groupOf(m)
   const s = GROUP_STATE[group]
   return (
-    <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
+    <Pressable onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
       <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-row font-medium text-default">{m.title || t('mission.untitled')}</span>
@@ -356,7 +357,7 @@ function MissionRow({ mission: m, projectName, onOpen }: { mission: Mission; pro
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
       </span>
       <span className={cn('shrink-0 self-start pt-0.5 text-small', s.ink)}>{t(s.word).toLowerCase()}</span>
-    </button>
+    </Pressable>
   )
 }
 
@@ -397,9 +398,9 @@ function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: {
           return (
             <li key={k}>
               {e.session ? (
-                <button type="button" onClick={() => onOpen(e.session as string)} className="flex h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover">
+                <Pressable onClick={() => onOpen(e.session as string)} className="flex h-10 w-full min-w-0 items-center gap-3 rounded-control px-2.5 text-left transition-colors duration-120 hover:bg-hover">
                   {row}
-                </button>
+                </Pressable>
               ) : (
                 <span className="flex h-10 min-w-0 items-center gap-3 px-2.5">{row}</span>
               )}

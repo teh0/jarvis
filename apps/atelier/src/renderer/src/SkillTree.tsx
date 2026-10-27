@@ -6,6 +6,7 @@ import { Canvas } from '@/components/design/canvas'
 import { Prose } from '@/components/design/prose'
 import { ArrowLeft, Idea } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { t } from '../../shared/i18n'
 
 /**
@@ -75,13 +76,12 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
       const target = all.get(said.replace(/^jarvis:/, ''))
       if (!target) return <code>{children}</code>
       return (
-        <button
-          type="button"
+        <Pressable
           onClick={() => open(target)}
           className="rounded-xs bg-base-lower px-1 py-0.5 font-mono text-small text-default underline decoration-text-faint decoration-dotted underline-offset-2 hover:decoration-text-default"
         >
           {said}
-        </button>
+        </Pressable>
       )
     },
   }
@@ -114,9 +114,8 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
               ))}
             </svg>
             {placed.map((p) => (
-              <button
+              <Pressable
                 key={`${p.depth}:${p.node.name}`}
-                type="button"
                 onClick={() => open(p.node)}
                 title={p.node.description}
                 style={{ left: p.x, top: p.y, width: NODE.w, height: NODE.h }}
@@ -130,7 +129,7 @@ export default function SkillTree({ root }: { root: SkillNode }): React.JSX.Elem
               >
                 <span className="truncate">{p.node.name}</span>
                 {p.node.children.length > 0 && p.depth === 1 && <span className="ml-auto font-mono text-small text-faint">{p.node.children.length}</span>}
-              </button>
+              </Pressable>
             ))}
           </div>
         </Canvas>

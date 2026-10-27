@@ -14,6 +14,7 @@ import { formatDuration } from '../../shared/format'
 import { useNow } from './useSessionThread'
 import { t, type MessageKey } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { chatText, exportName, saveText } from './chatExport'
 import QuestionCard, { AnsweredQuestion } from './QuestionCard'
 import { ComposerTools } from './ComposerTools'
@@ -255,8 +256,7 @@ export default function ChatThread({
               dirait que c'est un message dans le flux »). */}
           {lastYou && youAbove && (
             <div className="sticky top-0 z-20 h-0">
-              <button
-                type="button"
+              <Pressable
                 onClick={() => scroller.current?.querySelector(`[data-you="${CSS.escape(lastYou.id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
                 title={t('chatView.toYourMessage')}
                 className="bureau-arrivee flex h-10 w-full items-center border-b border-muted bg-base-low text-left shadow-low transition-colors duration-120 hover:bg-surface-higher"
@@ -266,7 +266,7 @@ export default function ChatThread({
                   <span className="shrink-0 text-small font-medium text-muted">{t('chatView.youSaid')}</span>
                   <span className="min-w-0 truncate text-body text-default">{lastYou.text || t('chatView.anImage')}</span>
                 </span>
-              </button>
+              </Pressable>
             </div>
           )}
           <div className={COLUMN}>
@@ -281,8 +281,7 @@ export default function ChatThread({
           </div>
         </div>
         {cite && (
-          <button
-            type="button"
+          <Pressable
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => {
               setQuote(cite.text)
@@ -294,7 +293,7 @@ export default function ChatThread({
           >
             <Quotes className="size-4" />
             {t('conversation.quote')}
-          </button>
+          </Pressable>
         )}
         {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
         {/* Who works right now, above the box as Discord's « … écrit » (GLOSSARY.md): nothing when nobody does. */}
@@ -355,14 +354,13 @@ const INDENT = 'pr-4 pl-[72px]'
 function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean }): React.JSX.Element {
   return (
     <div className="pointer-events-none relative z-30 flex justify-center">
-      <button
-        type="button"
+      <Pressable
         onClick={onClick}
         className="bureau-arrivee pointer-events-auto absolute -top-11 flex h-8 items-center gap-1.5 rounded-full bg-surface-higher px-3.5 text-body font-medium text-default shadow-low transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-higher),var(--text-strong)_6%)]"
       >
         {t(fresh ? 'conversation.newMessages' : 'conversation.toPresent')}
         <ArrowDown className="size-3.5" />
-      </button>
+      </Pressable>
     </div>
   )
 }
@@ -1385,11 +1383,11 @@ export function SubagentWork({
     <CompactWork.Provider value={compact}>
     <div className="flex min-w-0 flex-col gap-1">
       {briefed && (
-        <button type="button" onClick={() => setBrief(!brief)} className={cn(ROW, ROW_HOVER, 'group/row text-muted')} data-state={brief ? 'open' : 'closed'}>
+        <Pressable onClick={() => setBrief(!brief)} className={cn(ROW, ROW_HOVER, 'group/row text-muted')} data-state={brief ? 'open' : 'closed'}>
           <span className="size-1.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{t('chatView.agentBrief')}</span>
           <Chevron className="group-data-[state=open]/row:rotate-90" />
-        </button>
+        </Pressable>
       )}
       {briefed && brief && <Prose text={first.text} links={ctx.links} className="pl-[18px] text-body text-muted" />}
       {shown.map((x) => (
@@ -1453,8 +1451,7 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
   const said = running ? now : reportExcerpt(c.result)
   return (
     <div className="my-1 flex w-full max-w-[640px] min-w-0 items-stretch">
-      <button
-        type="button"
+      <Pressable
         onClick={() => openAgentThread(ctx, item)}
         className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-surface-highest px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]"
       >
@@ -1480,7 +1477,7 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
             <ChevronRight className="size-3.5" />
           </span>
         </span>
-      </button>
+      </Pressable>
       {running && item.taskId && (
         <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 self-center rounded-control px-2 py-1 text-small font-normal">
           {t('conversation.agent.stop')}
@@ -1953,9 +1950,9 @@ function Composer({
       ))}
       {images.map((img, k) => (
         <div key={k} className="relative">
-          <button type="button" onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
+          <Pressable onClick={() => setEnlarged(img.url)} title={t('chatView.enlarge')} className="cursor-zoom-in">
             <img src={img.url} alt="" className="size-14 rounded-md border border-strong object-cover" />
-          </button>
+          </Pressable>
           <Button variant="secondary" size="icon-xs" type="button" title={t('chatView.removeImage')} onClick={() => setImages((x) => x.filter((_, n) => n !== k))} className="absolute -top-1.5 -right-1.5 size-4 bg-surface-high text-faint">
             <X className="size-2.5" />
           </Button>
@@ -1968,9 +1965,9 @@ function Composer({
       {enlarged && <Lightbox url={enlarged} onClose={() => setEnlarged(null)} />}
       {offer && (
         <div className="anim-apparait flex items-center gap-2 rounded-control border border-warning/50 bg-warning/12 px-2 py-1.5 text-small">
-          <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
+          <Pressable onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
             <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-strong object-cover" />
-          </button>
+          </Pressable>
           <span className="min-w-0 flex-1">
             <b className="font-medium text-default">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>
             <span className="block text-caption text-muted">{t(offer.copied ? 'chatView.copiedHint' : 'chatView.screenshotHint')}</span>

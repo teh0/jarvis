@@ -1,37 +1,7 @@
 {
   "rawButtons": {
-    "total": 56,
-    "files": {
-      "apps/atelier/src/renderer/src/ChatThread.tsx": 7,
-      "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 1,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 1,
-      "apps/atelier/src/renderer/src/components/bureau/textTabs.tsx": 1,
-      "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 1,
-      "apps/atelier/src/renderer/src/components/bureau/window.tsx": 1,
-      "apps/atelier/src/renderer/src/components/conversation/cards.tsx": 1,
-      "apps/atelier/src/renderer/src/components/design/checkList.tsx": 1,
-      "apps/atelier/src/renderer/src/components/design/misc.tsx": 1,
-      "apps/atelier/src/renderer/src/components/design/plainTabs.tsx": 1,
-      "apps/atelier/src/renderer/src/components/design/settings.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/parts.tsx": 3,
-      "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,
-      "apps/atelier/src/renderer/src/components/shell/homeRecap.tsx": 2,
-      "apps/atelier/src/renderer/src/components/shell/projectRail.tsx": 1,
-      "apps/atelier/src/renderer/src/components/shell/rows.tsx": 2,
-      "apps/atelier/src/renderer/src/ComposerTools.tsx": 1,
-      "apps/atelier/src/renderer/src/Demo.tsx": 3,
-      "apps/atelier/src/renderer/src/MissionDashboard.tsx": 3,
-      "apps/atelier/src/renderer/src/MissionReleases.tsx": 1,
-      "apps/atelier/src/renderer/src/Peek.tsx": 1,
-      "apps/atelier/src/renderer/src/ProjectDocs.tsx": 2,
-      "apps/atelier/src/renderer/src/ProjectFiles.tsx": 3,
-      "apps/atelier/src/renderer/src/ProjectOverview.tsx": 5,
-      "apps/atelier/src/renderer/src/QuestionCard.tsx": 2,
-      "apps/atelier/src/renderer/src/Settings.tsx": 2,
-      "apps/atelier/src/renderer/src/SetupWizard.tsx": 2,
-      "apps/atelier/src/renderer/src/Shell.tsx": 2,
-      "apps/atelier/src/renderer/src/SkillTree.tsx": 2
-    }
+    "total": 0,
+    "files": {}
   },
   "hardcodedColors": {
     "total": 1,

@@ -12,6 +12,7 @@ import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { AskTile, AskWindow, RoundSteps } from '@/components/design/askWindow'
 import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { ArrowLeft, Check, ChevronRight, Help, Maximize2, Minus, Plus } from '@/components/design/icons'
 import { Pill } from '@/components/ui/pill'
 
@@ -306,9 +307,8 @@ function QuestionView({
     const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
     const stacks = (o.stacks ?? []).filter(hasLogo)
     return (
-      <button
+      <Pressable
         key={names[k]}
-        type="button"
         role={multi ? 'checkbox' : 'radio'}
         aria-checked={on}
         onMouseEnter={() => setHi(k)}
@@ -347,7 +347,7 @@ function QuestionView({
           )}
         </span>
         {k < 9 && <Kbd className="mt-0.5 shrink-0">{k + 1}</Kbd>}
-      </button>
+      </Pressable>
     )
   }
 
@@ -507,7 +507,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
       : t('questionCard.answered')
   return (
     <Card waiting={false}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-hover">
+      <Pressable onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-hover">
         <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
@@ -516,7 +516,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
           {t(open ? 'questionCard.less' : 'questionCard.detail')}
           <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
         </span>
-      </button>
+      </Pressable>
       {/* At a glance: each question's short name, your answer under it. */}
       {!open && reply && (
         <ul className="flex min-w-0 flex-col gap-3">

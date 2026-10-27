@@ -8,6 +8,7 @@ import { langOfFile, useTokens, type Token } from '@/components/design/code'
 import { openAtLine, useEditors } from './lib/editors'
 import type { DiffRange } from '../../shared/types'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
@@ -87,9 +88,8 @@ export function Explorer({
         const open = closed ? folded.has(sub.path) : !folded.has(sub.path)
         const w = words?.get(sub.path)
         return [
-          <button
+          <Pressable
             key={`d:${sub.path}`}
-            type="button"
             onClick={() => setFolded((x) => (x.has(sub.path) ? new Set([...x].filter((p) => p !== sub.path)) : new Set([...x, sub.path])))}
             className="anim-arrive flex h-7 w-full items-center gap-1.5 pr-3 text-left text-body hover:bg-hover/50"
             style={{ paddingLeft: 8 + depth * 14 }}
@@ -98,7 +98,7 @@ export function Explorer({
             {w?.stack && hasLogo(w.stack) ? <StackLogo stack={w.stack} size={14} /> : <Folder className="size-3.5 shrink-0 text-faint" />}
             <span className="min-w-0 shrink truncate text-default/80">{label}</span>
             {w?.note && <span className="min-w-0 flex-1 truncate text-small text-muted">{w.note}</span>}
-          </button>,
+          </Pressable>,
           ...(open ? rows(sub, depth + 1) : []),
         ]
       }),
@@ -109,8 +109,7 @@ export function Explorer({
         const name = f.path.split('/').pop() ?? f.path
         const fresh = now - f.changedAt < 6000
         return (
-          <button
-            type="button"
+          <Pressable
             key={`f:${f.path}`}
             onClick={() => onOpen?.(f.path)}
             className={cn(
@@ -129,7 +128,7 @@ export function Explorer({
               </span>
             )}
             {f.mark && <span className={cn('shrink-0 font-mono text-small', MARK_TEXT[f.mark])}>{f.mark}</span>}
-          </button>
+          </Pressable>
         )
       }),
   ]
@@ -297,14 +296,13 @@ export function FileReader({
         <div className="min-w-max">
           {folded.map((p, i) =>
             p.kind === 'fold' ? (
-              <button
+              <Pressable
                 key={`fold:${p.at}`}
-                type="button"
                 onClick={() => setOpened((x) => new Set([...x, p.at]))}
                 className="flex w-full items-center gap-3 bg-text-strong/2 py-0.5 pl-[66px] text-left text-muted hover:bg-hover/50 hover:text-default"
               >
                 ⋯ {t('fileReader.unchanged', { count: p.rows.length })}
-              </button>
+              </Pressable>
             ) : p.kind === 'gap' ? (
               <div key={`gap:${i}`} className="py-0.5 pl-[66px] text-muted/60">
                 ⋯ {p.text}

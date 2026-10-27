@@ -5,6 +5,7 @@ import { ChevronDown, Plus } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Count } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
@@ -57,8 +58,7 @@ export function Category({
   return (
     <section className="flex flex-col pt-4">
       <div className="group/category flex h-7 items-center pr-1 pl-2">
-        <button
-          type="button"
+        <Pressable
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
@@ -67,7 +67,7 @@ export function Category({
           {icon && <span className="mr-1 grid size-4 shrink-0 place-items-center [&_svg]:size-3.5">{icon}</span>}
           <span className="truncate">{name}</span>
           <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
-        </button>
+        </Pressable>
         {onAdd && (
           <Button
             variant="link"
@@ -118,8 +118,7 @@ export function SalonRow({
   onClick: () => void
 }): React.JSX.Element {
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onClick}
       title={title ?? name}
       aria-current={selected ? 'page' : undefined}
@@ -142,7 +141,7 @@ export function SalonRow({
         <span className="min-w-0 flex-1 truncate">{name}</span>
       )}
       {waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-    </button>
+    </Pressable>
   )
 }
 

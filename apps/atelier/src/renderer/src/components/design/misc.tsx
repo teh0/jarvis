@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { fullDate, relativeTime } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
@@ -86,8 +87,7 @@ function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string
     return () => clearTimeout(timer)
   }, [copied])
   return (
-    <button
-      type="button"
+    <Pressable
       title={fact.title ?? t('code.copy')}
       onClick={() => {
         window.atelier.copyToClipboard(fact.copy)
@@ -96,7 +96,7 @@ function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string
       className="min-w-0 truncate text-left outline-none transition-colors duration-120 hover:text-default focus-visible:text-default"
     >
       {copied ? t('code.copied') : fact.text}
-    </button>
+    </Pressable>
   )
 }
 

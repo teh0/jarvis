@@ -11,6 +11,7 @@ import { navigation } from '@/lib/navigation'
 import { Prose } from '@/components/design/prose'
 import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/design/icons'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { CloseButton, PlainTabs, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
@@ -234,8 +235,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
   const running = !r.ended_at
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   return (
-    <button
-      type="button"
+    <Pressable
       onClick={onOpen}
       title={t('missionSalon.members.open')}
       aria-current={selected || undefined}
@@ -260,7 +260,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
           </span>
         )}
       </span>
-    </button>
+    </Pressable>
   )
 }
 
@@ -309,7 +309,7 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
-    <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
+    <Pressable onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
@@ -326,6 +326,6 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
         </span>
       </span>
       <span className="shrink-0 self-start pt-0.5 text-small text-subtle" title={r.started_at}>{ago(r.started_at, now)}</span>
-    </button>
+    </Pressable>
   )
 }

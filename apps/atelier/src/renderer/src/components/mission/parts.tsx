@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { PlainTabs } from '@/components/design/plainTabs'
 import { Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 export { PlainTabs }
 
@@ -132,10 +133,10 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
           </div>
         )}
         <div className="mt-1 border-t border-muted pt-1">
-          <button type="button" onClick={onReleases} className={cn(row, 'w-full text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
+          <Pressable onClick={onReleases} className={cn(row, 'w-full text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
             <Rocket className="size-4 shrink-0 text-muted" />
             {t('missionSalon.details.releases')}
-          </button>
+          </Pressable>
         </div>
       </PopoverContent>
     </Popover>
@@ -199,7 +200,7 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
   const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((lane) => ({ lane, n: m.tickets.filter((x) => laneOf(x) === lane).length })).filter((c) => c.n > 0)
   return (
     <section aria-label={t('missionSalon.board')} className={cn('flex shrink-0 flex-col border-b border-muted', !folded && 'h-1/3 min-h-[200px]')}>
-      <button type="button" onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
+      <Pressable onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-150 group-hover:text-default', folded && '-rotate-90')} />
         <span className="text-body font-medium text-default">{t('missionSalon.tabs.tickets')}</span>
         {folded && (
@@ -211,7 +212,7 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
         )}
         <span className="flex-1" />
         {kept.length > 0 && <span className="shrink-0 text-small text-subtle tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>}
-      </button>
+      </Pressable>
       {!folded && (
         <TicketLanes mission={m} ctx={ctx} now={now} onOpen={onOpen} selected={selected} />
       )}
@@ -284,7 +285,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
         selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--bg-surface-highest))]',
       )}
     >
-      <button type="button" onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+      <Pressable onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-subtle line-through' : 'text-default')}>{x.title}</span>
       {line && <span className="truncate text-small text-subtle">{line}</span>}
       <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-subtle">

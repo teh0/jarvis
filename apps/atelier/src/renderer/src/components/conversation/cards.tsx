@@ -2,6 +2,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { ToolCall } from '../../../../shared/chat'
 import { Commit, Globe, GitPullRequest, Ticket } from '@/components/design/icons'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * Result cards (GLOSSARY.md, « Carte de résultat »), as Discord's embeds: what a turn produced, set apart from the
@@ -111,10 +112,10 @@ export function Embed({
     )
   if (onClick)
     return (
-      <button type="button" onClick={onClick} className={frame}>
+      <Pressable onClick={onClick} className={frame}>
         {head}
         {children}
-      </button>
+      </Pressable>
     )
   return (
     <div className={frame}>

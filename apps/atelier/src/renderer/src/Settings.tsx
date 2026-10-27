@@ -14,6 +14,7 @@ import PathChip from './PathChip'
 import { useSkin, type Skin } from '@/components/theme'
 import { toastSkin } from '@/components/bureau/toast'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
 import { RowGroup, SettingsRow, EmptyRow, SettingsSection, SettingsPage, Segments } from '@/components/design/settings'
@@ -170,8 +171,7 @@ export default function Settings({
                 const subs = SUBS[x.id] ?? []
                 return (
                   <div key={x.id} className="flex flex-col">
-                    <button
-                      type="button"
+                    <Pressable
                       onClick={() => choose(x.id)}
                       aria-current={on ? 'page' : undefined}
                       className={cn(
@@ -181,14 +181,13 @@ export default function Settings({
                     >
                       <x.icon className="size-[18px] shrink-0" aria-hidden />
                       <span className="min-w-0 flex-1 truncate">{x.title}</span>
-                    </button>
+                    </Pressable>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
                     {on && subs.length > 0 && (
                       <div className="my-1 ml-[19px] flex flex-col border-l-2 border-muted">
                         {subs.map((y) => (
-                          <button
+                          <Pressable
                             key={y.id}
-                            type="button"
                             onClick={() => toSub(y.id)}
                             className={cn(
                               '-ml-0.5 flex h-8 items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
@@ -196,7 +195,7 @@ export default function Settings({
                             )}
                           >
                             <span className="truncate">{y.title}</span>
-                          </button>
+                          </Pressable>
                         ))}
                       </div>
                     )}

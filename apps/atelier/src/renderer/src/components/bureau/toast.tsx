@@ -3,6 +3,7 @@ import { t } from '../../../../shared/i18n'
 import type { Skin } from '../theme'
 import { WindowButton } from './window'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { Pressable } from '@/components/ui/pressable'
 
 /** The hue of a toast's rail: amber, it waits on you; green, something is done; none, a plain word from Jarvis. */
 export type ToastTone = 'attention' | 'succes' | 'neutre'
@@ -17,13 +18,13 @@ export type ToastTone = 'attention' | 'succes' | 'neutre'
 export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
     <div className="bureau-toast relative w-[360px] text-body text-default" data-ton={tone === 'neutre' ? undefined : tone}>
-      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
+      <Pressable onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
         {square ?? <JarvisMark size={28} />}
         <span className="min-w-0">
           <b className="block truncate text-body font-medium text-strong">{title}</b>
           <span className="line-clamp-2 text-small text-muted">{line}</span>
         </span>
-      </button>
+      </Pressable>
       <span className="bureau-feux absolute top-2 right-2">
         <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
       </span>

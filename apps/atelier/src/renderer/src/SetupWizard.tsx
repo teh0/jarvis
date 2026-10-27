@@ -6,6 +6,7 @@ import type { ProjectSketch } from '../../shared/sketch'
 import { SETUP_CHAPTERS } from '../../shared/setupChapters'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/components/design/icons'
@@ -194,9 +195,8 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       <InstallerFrame title={title} steps={steps} heading={t('tunnel.type.title')} lead={t('tunnel.type.lead')} onEnter={next} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('welcome')} onNext={next} nextDisabled={!kind} />}>
         <div role="radiogroup" className="grid grid-cols-2 gap-3">
           {([['import', FolderOpen], ['create', Idea]] as const).map(([k, Icon]) => (
-            <button
+            <Pressable
               key={k}
-              type="button"
               role="radio"
               aria-checked={kind === k}
               onClick={() => setKind(k)}
@@ -211,7 +211,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               </span>
               <span className="text-[17px] leading-6 font-semibold text-default">{t(`tunnel.type.${k}`)}</span>
               <span className="text-body text-muted">{t(`tunnel.type.${k}Lead`)}</span>
-            </button>
+            </Pressable>
           ))}
         </div>
       </InstallerFrame>
@@ -354,9 +354,8 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
           <span className="px-2 py-2 text-small text-muted">{t('tunnel.code.none')}</span>
         ) : (
           shown.slice(0, 60).map((r) => (
-            <button
+            <Pressable
               key={r.path}
-              type="button"
               role="option"
               aria-selected={false}
               disabled={r.inJarvis !== null}
@@ -367,7 +366,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
               <span className="w-[180px] shrink-0 truncate text-body text-default">{r.name}</span>
               <span className="min-w-0 flex-1 truncate font-mono text-small text-muted">{r.inJarvis ? t('tunnel.code.inJarvis', { name: r.inJarvis }) : parentOf(r.path)}</span>
               {r.touchedAt > 0 && <RelativeTime date={new Date(r.touchedAt).toISOString()} className="font-mono text-faint" />}
-            </button>
+            </Pressable>
           ))
         )}
       </div>

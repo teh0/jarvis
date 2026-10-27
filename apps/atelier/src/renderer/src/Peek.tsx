@@ -9,6 +9,7 @@ import type { TicketRow } from '../../shared/entities'
 import { prsCi, prsState } from '../../shared/pr'
 import { shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * A look without going there (Theo, 2026-10-21: « une preview du board sans avoir à l'ouvrir, pour éviter les
@@ -121,10 +122,10 @@ export function PrHover({ url, children }: { url: string; children: React.ReactN
               {pr.state === 'OPEN' && pr.ci === 'red' && <StateLabel state="error" label={t('tickets.ciRed')} />}
               {pr.state === 'OPEN' && pr.ci === 'running' && <StateLabel state="active" label={t('tickets.ciRunning')} muted />}
             </div>
-            <button type="button" onClick={() => open(x.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
+            <Pressable onClick={() => open(x.id)} className="flex min-w-0 items-baseline gap-2 text-left hover:underline">
               <Ident>{identOf(p, x)}</Ident>
               <span className="truncate text-body">{x.title}</span>
-            </button>
+            </Pressable>
             <a href={url} className="text-small text-muted underline underline-offset-2 hover:text-default">
               {t('peek.openOnGithub')}
             </a>

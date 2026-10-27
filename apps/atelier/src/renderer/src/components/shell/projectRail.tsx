@@ -5,6 +5,7 @@ import { Plus } from '@/components/design/icons'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { Count } from '@/components/ui/pill'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The column of projects (GLOSSARY.md, « L'écran »), as Discord's servers: 72 px, Jarvis's face at the top for
@@ -65,9 +66,9 @@ function RailItem({ label, selected = false, dot = false, onClick, children }: {
           selected ? 'h-10' : dot ? 'h-2 group-hover/rail:h-5' : 'h-0 opacity-0 group-hover/rail:h-5 group-hover/rail:opacity-100',
         )}
       />
-      <button type="button" onClick={onClick} title={label} aria-label={label} aria-current={selected ? 'page' : undefined} className="relative rounded-square outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
+      <Pressable onClick={onClick} title={label} aria-label={label} aria-current={selected ? 'page' : undefined} className="relative rounded-square outline-none focus-visible:ring-2 focus-visible:ring-focus/50">
         {children}
-      </button>
+      </Pressable>
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 import { Check, type LucideIcon } from '@/components/design/icons'
 import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
@@ -142,9 +143,9 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
           return (
             <li key={`${k}:${s.name}`} className="contents" aria-current={s.look === 'current' ? 'step' : undefined}>
               {s.onGo ? (
-                <button type="button" onClick={s.onGo} className={cn('bureau-rang outline-none focus-visible:bg-hover', row)}>
+                <Pressable onClick={s.onGo} className={cn('bureau-rang outline-none focus-visible:bg-hover', row)}>
                   {inner}
-                </button>
+                </Pressable>
               ) : (
                 <span className={cn('bureau-rang', row)} data-on={s.look === 'current' ? '' : undefined}>
                   {inner}

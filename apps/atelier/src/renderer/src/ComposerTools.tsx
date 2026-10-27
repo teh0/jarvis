@@ -7,6 +7,7 @@ import { Check, ChevronDown, Download } from '@/components/design/icons'
 import { UsageBreakdown, dollars, useContextWindow, useSessionUsage } from './SessionUsage'
 import { Progress } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
@@ -38,10 +39,10 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
             {usage && usage.total > 0 && <UsageBreakdown usage={usage} main={usage.main.input + usage.main.cache + usage.main.output} />}
             {c && c.cost > 0 && <p className="px-4 pb-2 text-small text-muted">{t('composer.cost', { cost: dollars(c.cost) })}</p>}
             {onExport && (
-              <button type="button" onClick={onExport} className="flex h-10 w-full items-center gap-2 border-t border-subtle px-4 text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default">
+              <Pressable onClick={onExport} className="flex h-10 w-full items-center gap-2 border-t border-subtle px-4 text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default">
                 <Download className="size-4 text-muted" />
                 {t('chatView.export')}
-              </button>
+              </Pressable>
             )}
           </HoverCardContent>
         </HoverCard>

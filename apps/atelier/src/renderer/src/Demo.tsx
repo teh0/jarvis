@@ -9,6 +9,7 @@ import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -190,8 +191,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                 const result = x.id === running ? tr('demo.result.running') : x.status === 'todo' ? '' : tr(`demo.result.${x.status}`)
                 return (
                   <li key={x.id} className="flex flex-col">
-                    <button
-                      type="button"
+                    <Pressable
                       aria-expanded={open}
                       onClick={() => setOpened({ ...opened, [x.id]: !open })}
                       className="flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-120 hover:bg-hover"
@@ -202,7 +202,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                       </span>
                       {result && <span className={cn('shrink-0 text-small', x.status === 'failed' ? 'text-danger-text' : 'text-subtle')}>{result}</span>}
                       <ChevronRight className={cn('size-4 shrink-0 text-subtle transition-transform duration-120', open && 'rotate-90')} />
-                    </button>
+                    </Pressable>
                     {open && (
                       <div className="flex flex-col gap-3 pt-0.5 pr-3 pb-4 pl-[42px] text-body leading-[1.55]">
                         {x.title && !plain && (
@@ -233,9 +233,9 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                               {tr(terminal ? 'demo.showOutput' : 'demo.showCapture')}
                             </Button>
                             {output[x.id] && (
-                              <button type="button" onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-[240px] w-full max-w-[640px] overflow-y-auto rounded-control text-left">
+                              <Pressable onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-[240px] w-full max-w-[640px] overflow-y-auto rounded-control text-left">
                                 <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="w-full object-contain object-top" />
-                              </button>
+                              </Pressable>
                             )}
                           </div>
                         )}
@@ -313,13 +313,13 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
-      <button type="button" onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-body text-muted transition-colors duration-120 hover:text-default">
+      <Pressable onClick={() => setOpen(!open)} className="flex h-9 w-full shrink-0 items-center gap-2 px-4 text-left text-body text-muted transition-colors duration-120 hover:text-default">
         <ChevronRight className={cn('size-3.5 shrink-0 text-faint transition-transform duration-120', open && 'rotate-90')} />
         <span>{tr('demo.playedIn', { where: name })}</span>
         <span className={cn(failed ? 'text-danger-text' : waiting ? 'text-warning-text' : 'text-faint')}>
           · {failed ? tr('demo.v3.failed', { count: failed }) : waiting ? tr('demo.v3.waiting', { count: waiting }) : tr('demo.v3.allPassed', { count: steps.length })}
         </span>
-      </button>
+      </Pressable>
       {open && <ol>{children}</ol>}
     </section>
   )

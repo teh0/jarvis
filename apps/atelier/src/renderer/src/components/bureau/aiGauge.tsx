@@ -5,6 +5,7 @@ import { shortDate } from '../../../../shared/format'
 import { nameOf, planFact, refreshCommand, resetIn, usePlan, type PlanReading, type PlanWindow } from '../../lib/plan'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { Progress, type ProgressTone } from '@/components/ui/progress'
+import { Pressable } from '@/components/ui/pressable'
 
 const TONE: Record<'ok' | 'attention' | 'danger', ProgressTone> = { ok: 'default', attention: 'attention', danger: 'danger' }
 
@@ -95,15 +96,14 @@ function Expired({ reading }: { reading: PlanReading }): React.JSX.Element {
       <p className="text-body text-muted">
         {reading.expiredAt ? t('bureau.aiExpired', { account, date: shortDate(reading.expiredAt) }) : t('bureau.aiExpiredNoDate', { account })}
       </p>
-      <button
-        type="button"
+      <Pressable
         onClick={copy}
         title={t('bureau.aiCopy')}
         className="flex h-7 min-w-0 items-center gap-2 rounded-md border border-subtle bg-surface-highest px-2 text-left font-mono text-small text-default transition-colors duration-120 hover:border-strong"
       >
         <span className="min-w-0 flex-1 truncate select-text">{command}</span>
         <span className="shrink-0 text-faint">{copied ? t('bureau.aiCopied') : t('bureau.aiCopy')}</span>
-      </button>
+      </Pressable>
     </div>
   )
 }

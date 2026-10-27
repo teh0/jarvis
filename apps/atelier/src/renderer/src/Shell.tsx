@@ -33,6 +33,7 @@ import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
 import Trash from './Trash'
 import { Button } from '@/components/ui/button'
+import { Pressable } from '@/components/ui/pressable'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 type Place =
@@ -452,11 +453,11 @@ function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData |
   return (
     <>
       <header className="flex h-12 shrink-0 items-center border-b border-muted px-2.5">
-        <button type="button" onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-small text-muted transition-colors duration-120 hover:text-default">
+        <Pressable onClick={onSearch} className="flex h-8 w-full min-w-0 items-center gap-2 rounded-control bg-base-lowest px-2.5 text-left text-small text-muted transition-colors duration-120 hover:text-default">
           <Search className="size-4 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{t('shell.search')}</span>
           <Shortcut keys="⌘K" />
-        </button>
+        </Pressable>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-[76px]">
         {groups.waiting.length > 0 && (
@@ -508,14 +509,13 @@ function ProjectColumn({
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button
-            type="button"
+          <Pressable
             title={t('shell.projectMenu', { name: project.name })}
             className="flex h-12 shrink-0 items-center gap-2 border-b border-muted px-4 text-left transition-colors duration-120 outline-none hover:bg-hover data-[state=open]:bg-hover"
           >
             <span className="min-w-0 flex-1 truncate text-[16px] leading-6 font-semibold text-default">{project.name}</span>
             <ChevronDown className="size-4 shrink-0 text-muted" />
-          </button>
+          </Pressable>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={6} className="w-[232px] rounded-control">
           {PROJECT_TOOLS.map((id) => (

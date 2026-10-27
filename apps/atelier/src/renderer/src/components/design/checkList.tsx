@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { Check, X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The one shape of a list of things to get done, in every tab of a ticket (Theo, 2026-10-26: « on ne voit pas vraiment
@@ -70,9 +71,9 @@ export function CheckRow({
   return (
     <li id={id} className={cn('flex flex-col rounded-control', open && detail && 'bg-hover', className)}>
       {detail && onToggle ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-start gap-3 rounded-control px-3 py-2 text-left transition-colors duration-120 hover:bg-hover">
+        <Pressable onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-start gap-3 rounded-control px-3 py-2 text-left transition-colors duration-120 hover:bg-hover">
           {words}
-        </button>
+        </Pressable>
       ) : (
         <span className="flex w-full min-w-0 items-start gap-3 px-3 py-2">{words}</span>
       )}

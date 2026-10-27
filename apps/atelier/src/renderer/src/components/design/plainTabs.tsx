@@ -1,4 +1,5 @@
 import { cn } from 'cn'
+import { Pressable } from '@/components/ui/pressable'
 
 /**
  * Tabs as Discord's (its Friends page: « En ligne · Tous · En attente »): plain words in a row, no track around them; the
@@ -8,9 +9,8 @@ export function PlainTabs<T extends string>({ tabs, current, onPick, label, clas
   return (
     <nav role="tablist" aria-label={label} className={cn('flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]', className)}>
       {tabs.map((x) => (
-        <button
+        <Pressable
           key={x.id}
-          type="button"
           role="tab"
           aria-selected={current === x.id}
           onClick={() => onPick(x.id)}
@@ -21,7 +21,7 @@ export function PlainTabs<T extends string>({ tabs, current, onPick, label, clas
         >
           {x.name}
           {x.count !== undefined && x.count > 0 && <span className="text-small font-normal text-subtle tabular-nums">{x.count}</span>}
-        </button>
+        </Pressable>
       ))}
     </nav>
   )
