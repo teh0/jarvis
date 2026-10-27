@@ -259,16 +259,16 @@ describe('a demo step’s screenshot', () => {
 
   it('is kept in the database, from the session folder’s demo/', async () => {
     mkdirSync(join(folder, 'demo'), { recursive: true })
-    writeFileSync(join(folder, 'demo', 'etape-1.png'), PNG)
+    writeFileSync(join(folder, 'demo', 'step-1.png'), PNG)
     expect((await callTool('demo_plan', { ticket: 'BAS-2', steps })).isError).toBe(false)
-    const r = await callTool('demo_step', { ticket: 'BAS-2', n: 1, status: 'ok', screenshot: 'etape-1.png', note: 'la liste est juste' })
+    const r = await callTool('demo_step', { ticket: 'BAS-2', n: 1, status: 'ok', screenshot: 'step-1.png', note: 'the list is right' })
     expect(r.text).toContain('screenshot kept')
     const e = db.prepare("select s.screenshot, s.screenshot_path from demo_step s join demo d on d.id = s.demo where d.ticket = ? and s.n = 1").get(ticket(2)!.id) as {
       screenshot: Uint8Array
       screenshot_path: string
     }
     expect(Buffer.from(e.screenshot).equals(PNG)).toBe(true)
-    expect(e.screenshot_path).toBe(join(folder, 'demo', 'etape-1.png'))
+    expect(e.screenshot_path).toBe(join(folder, 'demo', 'step-1.png'))
   })
 
   it('refuses one that is not a PNG; the scenario can no longer be rewritten once a step is reported', async () => {

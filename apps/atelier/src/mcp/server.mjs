@@ -295,7 +295,7 @@ const TOOLS = [
               lead: {
                 type: 'string',
                 description:
-                  "One sentence for someone who didn't follow your work: what you're doing, in the product's words, then what's at stake — no file, path, function or internal acronym (they go in context). Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (« ces quatre publics ») is named in them or in the options, never only in the context.",
+                  "One sentence for someone who didn't follow your work: what you're doing, in the product's words, then what's at stake — no file, path, function or internal acronym (they go in context). Always shown, so the person can decide without opening the detail: the question and its lead stand alone — what the question points to (\"these four audiences\") is named in them or in the options, never only in the context.",
               },
               context: {
                 type: 'string',
@@ -320,10 +320,10 @@ const TOOLS = [
               input: {
                 type: 'object',
                 description:
-                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it; a `link` may come back as several lines « name : link » (the dashboard mockup, the app mockup), keep each with its name. Options then only from what you know: proposals drawn from what the person already answered or the repo, which they can pick or correct, or real other ways out ("Pas de maquette"); never answers made up from nothing. Never for a secret: secret_request.',
+                  'when the answer is something only the person has rather than a choice — the idea in their words, who it is for, the Figma link, a name: the screen shows a field for it; a `link` may come back as several lines « name : link » (the dashboard mockup, the app mockup), keep each with its name. Options then only from what you know: proposals drawn from what the person already answered or the repo, which they can pick or correct, or real other ways out ("No mockup", in their language); never answers made up from nothing. Never for a secret: secret_request.',
                 properties: {
                   kind: { type: 'string', enum: ['link', 'text'] },
-                  placeholder: { type: 'string', description: 'what goes in, in a few words, in the person\'s language — e.g. "Colle le lien de la maquette"' },
+                  placeholder: { type: 'string', description: 'what goes in, in a few words, in the person\'s language — e.g. "Paste the mockup link"' },
                 },
                 required: ['kind'],
                 additionalProperties: false,
@@ -460,13 +460,13 @@ const TOOLS = [
   {
     name: 'plan_check',
     description:
-      "Tick ONE box of the plan, as soon as you have seen its step's output: the person watches the plan move. Give the task's number and the box's first words as the plan writes them (\"Sans recette utilisée\", \"Commité\"). `note`: a few words of proof added after it (\"4 pass\", the commit hash). Never ahead of the output; one box per call. Rewriting the whole plan is plan_write.",
+      "Tick ONE box of the plan, as soon as you have seen its step's output: the person watches the plan move. Give the task's number and the box's first words as the plan writes them (\"No recipe used\", \"Committed\"). `note`: a few words of proof added after it (\"4 pass\", the commit hash). Never ahead of the output; one box per call. Rewriting the whole plan is plan_write.",
     inputSchema: {
       type: 'object',
       properties: {
         ticket: { type: 'string', description: "the mission's ticket, its id as the brain gave it (« LAR-3 »)" },
         task: { type: 'string', description: 'the task number, e.g. 3' },
-        box: { type: 'string', description: "the box's first words, e.g. Sans recette utilisée" },
+        box: { type: 'string', description: "the box's first words, e.g. No recipe used" },
         note: { type: 'string', description: 'optional: the proof in a few words' },
       },
       required: ['task', 'box'],
@@ -505,7 +505,7 @@ const TOOLS = [
         url: { type: 'string', description: 'the address, http:// or https://' },
         title: {
           type: 'string',
-          description: "two or three words for the tab, in the person's language — e.g. « l'app », « la couverture »",
+          description: "two or three words for the tab, in the person's language — e.g. « the app », « coverage »",
         },
       },
       required: ['url'],
@@ -536,7 +536,7 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string', description: 'a few words: "Des quantités justes"' },
+        title: { type: 'string', description: 'a few words: "Right quantities"' },
         brief: { type: 'string', description: "Markdown, whole: what the person will have at the end and why, what's in, what's out, when it's done; rewritten whenever the scope moves" },
         status: { type: 'string', enum: ['discussion', 'running', 'paused', 'done'], description: "discussion until the person's go, running after it, paused when they ask you to stop (nothing is sent until they say go again), done once every ticket shipped" },
         decisions: { type: 'string', description: 'Markdown list, whole: each choice and who settled it (the person, or you, accepted)' },
@@ -719,7 +719,7 @@ const TOOLS = [
             type: 'object',
             properties: {
               label: { type: 'string', description: 'the stake: "Compte", "Abonnement premium"' },
-              from: { type: 'string', description: 'what shows it: "Écrans Continuer avec Apple / Google"' },
+              from: { type: 'string', description: 'what shows it: "Continue with Apple / Google screens"' },
               decided: { type: 'string', description: 'once settled: "Apple + Google + e-mail"' },
               removed: { type: 'boolean' },
             },
@@ -751,7 +751,7 @@ const TOOLS = [
             type: 'object',
             properties: {
               path: { type: 'string' },
-              note: { type: 'string', description: 'what it is for, a few words: "les règles métier, sans Flutter"' },
+              note: { type: 'string', description: 'what it is for, a few words: "the business rules, no Flutter"' },
               state: { type: 'string', enum: ['planned', 'building', 'done'], description: 'planned by default' },
               stack: { type: 'string', description: 'on a part\'s folder, its stack, drawn as its logo: "Flutter", "Supabase", "Next.js"' },
             },
@@ -759,7 +759,7 @@ const TOOLS = [
             additionalProperties: false,
           },
         },
-        todo: { type: 'array', items: { type: 'string' }, description: 'what nobody knows yet, « à compléter » (replaced whole)' },
+        todo: { type: 'array', items: { type: 'string' }, description: 'what nobody knows yet, still to fill in (replaced whole)' },
       },
       additionalProperties: false,
     },
@@ -781,15 +781,15 @@ const TOOLS = [
               title: {
                 type: 'string',
                 description:
-                  "the step's name in a few plain words, no code, in the ticket's language — e.g. « La liste n'affiche que ce qui est choisi ». The Test tab lists the steps by it.",
+                  "the step's name in a few plain words, no code, in the ticket's language — e.g. « The list shows only what is picked ». The Test tab lists the steps by it.",
               },
               action: {
                 type: 'string',
-                description: "the gesture, with the data that matter, in the ticket's language — e.g. « choisir 4 repas et 1 petit-déjeuner, ouvrir la liste »",
+                description: "the gesture, with the data that matter, in the ticket's language — e.g. « pick 4 meals and 1 breakfast, open the list »",
               },
               expected: {
                 type: 'string',
-                description: "what is seen on screen — e.g. « la liste affiche 1 petit-déjeuner, sans ligne à 0 »",
+                description: "what is seen on screen, in the ticket's language — e.g. « the list shows 1 breakfast, no line at 0 »",
               },
               surface: {
                 type: 'string',
@@ -829,7 +829,7 @@ const TOOLS = [
   {
     name: 'demo_summary',
     description:
-      "Sum up the demo, once every step is reported, when a step isn't `ok`. The person reads this summary first, before the steps: `why` says in one sentence why the demo couldn't check everything, or what's wrong; `todo` says what THEY must do for the next attempt to pass, one gesture per line, concrete (e.g. « Appliquer la migration 20261012 sur la base de test »). Written in the person's language. No needless jargon, no repeating the steps.",
+      "Sum up the demo, once every step is reported, when a step isn't `ok`. The person reads this summary first, before the steps: `why` says in one sentence why the demo couldn't check everything, or what's wrong; `todo` says what THEY must do for the next attempt to pass, one gesture per line, concrete (e.g. « Apply migration 20261012 to the test database »). Written in the person's language. No needless jargon, no repeating the steps.",
     inputSchema: {
       type: 'object',
       properties: {
@@ -950,7 +950,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const answer = await waitForAnswer(qid)
       return textResult(
         answer ??
-          // Never decided for them (Theo, 2026-10-26: a setup took its stack « for lack of an answer within the hour »).
+          // Never decided for them (2026-10-26: a setup took its stack for lack of an answer within the hour).
           "No answer yet: the card is still on their screen. What you ask is theirs to decide: never take your recommendation for their answer. Call `ask` again with the same questions to keep waiting on the same card; meanwhile, do only what doesn't rest on it.",
       )
     }
@@ -1026,8 +1026,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       if (a.status === 'running' && !row.folder && WORKTREES) {
         try {
           const project = db.prepare('select slug from project where path = ?').get(PROJECT)
-          // Named after the mission (Theo, 2026-10-22: « mission-<n>-<nom>, plus parlant »): « Signaler les recettes
-          // inconnues » → folder mission-2-signaler-les-recettes-inconnues, branch mission/2-signaler-les-recettes-inconnues.
+          // Named after the mission, which says more than a number (2026-10-22): « Flag unknown recipes »
+          // → folder mission-2-flag-unknown-recipes, branch mission/2-flag-unknown-recipes.
           const title = String(a.title ?? row.title ?? '')
           const words = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
           const name = words.slice(0, 40).replace(/-[^-]*$/, (w) => (words.length > 40 ? '' : w)).replace(/-+$/, '')
@@ -1271,7 +1271,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       // What it waited for ends with the wait: a new status clears it unless it waits again.
       if (a.status && a.status !== 'waiting') db.prepare("update ticket set wait_kind = '', wait_text = '' where id = ?").run(t.id)
       // The code step over, a task built whole is committed: its « Committed » box follows the fact, not the lead's
-      // memory (Theo, 2026-10-24, with the review under way: « c'est normal que c'est la tâche 4 qui est toujours en cours ? »).
+      // memory (2026-10-24: with the review under way, task 4 still showed as in progress).
       if (t.step === 'code' && a.step && ['review', 'demo', 'test', 'release'].includes(a.step)) {
         const ticked = committedAfterCode(String(t.plan ?? ''))
         if (ticked !== t.plan) db.prepare('update ticket set plan = ? where id = ?').run(ticked, t.id)

@@ -77,7 +77,7 @@ describe('a discussion, its tools', () => {
   })
 
   it('secret_request waits for the person, and never returns the value', async () => {
-    const asking = callTool('secret_request', { name: 'TEST_PASSWORD', why: 'se connecter pour la démo' })
+    const asking = callTool('secret_request', { name: 'TEST_PASSWORD', why: 'log in for the demo' })
     // The screen answers: the value went to the store (stored by the main process).
     await new Promise((r) => setTimeout(r, 300))
     const row = db.prepare("select id from secret_request where name = 'TEST_PASSWORD'").get() as { id: number }
