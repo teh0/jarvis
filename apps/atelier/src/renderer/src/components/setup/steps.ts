@@ -1,7 +1,7 @@
 // The setup's chapters and the installer's column once the project exists.
 import { SETUP_CHAPTERS } from '../../../../shared/setupChapters'
 import { t } from '../../../../shared/i18n'
-import type { InstallerStep } from '@/components/bureau/installer'
+import type { InstallerStep } from '@/components/setup/installer'
 
 /** The import's first chapter: the installer draws it as its own step, « Analyse du dossier ». */
 export const READING = 'Lecture du projet'

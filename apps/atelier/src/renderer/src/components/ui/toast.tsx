@@ -1,5 +1,5 @@
 import { t } from '../../../../shared/i18n'
-import { WindowButton } from './window'
+import { WindowButton } from './window-button'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
 import { CheckFilled, TriangleAlert } from '@/components/design/icons'

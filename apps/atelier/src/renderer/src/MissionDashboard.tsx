@@ -1,6 +1,6 @@
 import type { TrailEvent } from '../../shared/trail'
 import type { MissionView } from '../../shared/entities'
-import type { Activity } from '@/components/bureau/missionHeader'
+import type { Activity } from '@/components/mission/header'
 import MissionReleases from './MissionReleases'
 import type { Ctx } from '@/components/mission/types'
 import { AgentsLive } from '@/components/mission/agentsLive'

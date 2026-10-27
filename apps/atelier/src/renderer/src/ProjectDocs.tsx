@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Textarea } from '@/components/ui/textarea'
 import { Book, Notebook, Pencil, Trash2 } from '@/components/design/icons'
-import { RowIcon } from '@/components/bureau/pane'
+import { RowIcon } from '@/components/ui/pane'
 import { cardClass } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 

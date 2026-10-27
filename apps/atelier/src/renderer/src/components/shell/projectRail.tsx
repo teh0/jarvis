@@ -3,7 +3,7 @@ import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Plus } from '@/components/design/icons'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
-import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { ProjectSquare } from '@/components/project/projectSquare'
 import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 

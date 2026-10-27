@@ -1,7 +1,7 @@
 // A conversation's head in the main area.
 import { t } from '../../../../shared/i18n'
 import { Facts, type Fact } from '@/components/design/misc'
-import { IdentityBand } from '@/components/bureau/identityRow'
+import { IdentityBand } from '@/components/shell/identityRow'
 
 // ── The facts in the chrome, and the sample ────────────────────────────────
 

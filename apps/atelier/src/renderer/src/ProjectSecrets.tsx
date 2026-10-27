@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { KeyRound, Plus, Trash2 } from '@/components/design/icons'
-import { PANE_ROW, RowIcon } from '@/components/bureau/pane'
+import { PANE_ROW, RowIcon } from '@/components/ui/pane'
 import { cn } from 'cn'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'

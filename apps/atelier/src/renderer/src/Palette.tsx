@@ -7,8 +7,8 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Shortcut } from '@/components/ui/kbd'
 import { Rocket } from '@/components/design/icons'
 import { navigation, type AppId } from '@/lib/navigation'
-import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
-import { ProjectSquare } from '@/components/bureau/projectSquare'
+import { AppIcon, type AppIconId } from '@/components/shell/appIcon'
+import { ProjectSquare } from '@/components/project/projectSquare'
 import { StateDot } from '@/components/ui/state-dot'
 
 /**

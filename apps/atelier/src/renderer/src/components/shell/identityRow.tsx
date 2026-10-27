@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { ProjectSquare } from './projectSquare'
+import { ProjectSquare } from '../project/projectSquare'
 
 /**
  * The identity row every window shares (Theo, 2026-10-26, on the mission's head: « pas de logo du projet, doublon

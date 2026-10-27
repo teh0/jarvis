@@ -2,7 +2,7 @@
 import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
-import { AppIcon } from '@/components/bureau/appIcon'
+import { AppIcon } from '@/components/shell/appIcon'
 import { X } from '@/components/design/icons'
 import { AgentThread } from '@/components/conversation/agentThread'
 import Browser from '@/Browser'
