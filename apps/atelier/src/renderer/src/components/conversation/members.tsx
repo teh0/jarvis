@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { TitleMark } from '@/components/bureau/window'
+import { JarvisMark } from '@/components/design/jarvisMark'
 import { Avatar } from '@/components/shell/userBar'
 
 /**
@@ -56,8 +56,11 @@ export function authorColor(a: Author): string {
   return `color-mix(in oklab, ${roleColor(a.role)}, white 22%)`
 }
 
-/** An author's face, round: yours from GitHub, Jarvis's logo, an agent's disc of its colour with its initial. */
-export function AuthorAvatar({ author, size = 40, className }: { author: Author; size?: number; className?: string }): React.JSX.Element {
+/**
+ * An author's face: yours from GitHub, round; mine the app icon's plate (`JarvisMark`), breathing while I work; an
+ * agent's disc of its colour with its initial.
+ */
+export function AuthorAvatar({ author, size = 40, working = false, className }: { author: Author; size?: number; working?: boolean; className?: string }): React.JSX.Element {
   const me = useContext(Me)
   const name = useAuthorName(author)
   if (author.kind === 'you')
@@ -68,8 +71,8 @@ export function AuthorAvatar({ author, size = 40, className }: { author: Author;
     )
   if (author.kind === 'jarvis')
     return (
-      <span style={{ width: size, height: size }} className={cn('grid shrink-0 place-items-center rounded-full bg-shell-raised', className)} aria-hidden>
-        <TitleMark size={Math.round(size * 0.42)} />
+      <span className={cn('flex shrink-0', className)}>
+        <JarvisMark size={size} working={working} />
       </span>
     )
   return (

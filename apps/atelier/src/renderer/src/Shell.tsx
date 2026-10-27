@@ -7,7 +7,7 @@ import { t } from '../../shared/i18n'
 import { PROJECT_TOOLS, desktopSurface, isProjectTool, type AppId, type ProjectTool } from '@/components/bureau/windows'
 import { DesktopToast } from '@/components/bureau/toast'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
-import { TitleMark } from '@/components/bureau/window'
+import { JarvisMark } from '@/components/design/jarvisMark'
 import { EmptyState } from '@/components/bureau/pane'
 import { play } from '@/components/bureau/sounds'
 import { AppIcon } from '@/components/bureau/appIcon'
@@ -245,7 +245,7 @@ export default function Shell({
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
       <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-shell-rail text-caption text-[var(--bureau-ink-faint)] select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
-        {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <TitleMark size={10} />}
+        {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
         <span className="truncate">{project ? project.name : t('shell.home')}</span>
       </div>
 
@@ -286,7 +286,7 @@ export default function Shell({
                 <AppScreen app={place.app} renderApp={renderApp} />
               ) : (
                 <>
-                  <MainHeader icon={<TitleMark size={16} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
+                  <MainHeader icon={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
                   <HomeRecap home={home} talks={talks} projects={projects} onOpen={openSalon} onProject={openProject} />
                 </>
               )

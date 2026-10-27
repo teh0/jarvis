@@ -2,13 +2,13 @@ import { cn } from 'cn'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
 import { Plus } from '@/components/design/icons'
-import { TitleMark } from '@/components/bureau/window'
+import { JarvisMark } from '@/components/design/jarvisMark'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { CountBadge } from './rows'
 
 /**
- * The column of projects (GLOSSARY.md, « L'écran »), as Discord's servers: 72 px, Jarvis's mark at the top for
- * Accueil, a short rule, a 40 px square per project with 12 px corners, and the « + » that adds one at the end of the
+ * The column of projects (GLOSSARY.md, « L'écran »), as Discord's servers: 72 px, Jarvis's face at the top for
+ * Accueil (the app icon's plate, `JarvisMark`), a short rule, a 40 px square per project with 12 px corners, and the « + » that adds one at the end of the
  * list. At a square's left, Discord's pill says where you are — a dot when something waits on you in it, 20 px under
  * the pointer, 40 px for the one on screen —; what waits is counted in red on its bottom right corner.
  */
@@ -31,8 +31,8 @@ export function ProjectRail({
   return (
     <nav aria-label={t('shell.projects')} className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto pt-1 pb-[76px] [scrollbar-width:none] select-none">
       <RailItem label={t('shell.home')} selected={selected === ''} onClick={onHome}>
-        <span className={cn('grid size-10 place-items-center rounded-square transition-colors duration-150', selected === '' ? 'bg-shell-selected' : 'bg-shell-raised group-hover/rail:bg-shell-selected')}>
-          <TitleMark size={18} />
+        <span className={cn('flex transition-[filter] duration-150', selected === '' ? 'brightness-125' : 'group-hover/rail:brightness-125')}>
+          <JarvisMark size={40} />
         </span>
       </RailItem>
       <i aria-hidden className="h-0.5 w-8 shrink-0 rounded-full bg-shell-hairline" />

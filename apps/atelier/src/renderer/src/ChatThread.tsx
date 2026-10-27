@@ -25,6 +25,7 @@ import { Facts, type Fact } from '@/components/design/misc'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { LOGO } from '@/components/bureau/window'
 import { desktopSurface } from '@/components/bureau/windows'
+import { JarvisMark } from '@/components/design/jarvisMark'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
 import { Embed, ResultCard, resultsOf } from '@/components/conversation/cards'
 
@@ -565,6 +566,7 @@ function Stream({
               block={b}
               author={g.author}
               head={k === 0 ? g.at || '' : null}
+              working={s.busy && g === groups.at(-1)}
               fresh={fresh}
               live={s.busy && b === lastBlock}
               results={b.kind === 'burst' ? resultsOf(b.calls, tickets) : []}
@@ -629,6 +631,7 @@ function BlockLine({
   block: b,
   author,
   head,
+  working,
   fresh,
   live,
   results,
@@ -638,6 +641,8 @@ function BlockLine({
   author: Author
   /** the group's first line: its time ('' when unknown); null for the others */
   head: string | null
+  /** the last group while I work: my face breathes */
+  working: boolean
   fresh: boolean
   /** the last block while I work: a burst keeps its running call on its line */
   live: boolean
@@ -657,7 +662,7 @@ function BlockLine({
     >
       {head !== null ? (
         <>
-          <AuthorAvatar author={author} className="absolute top-1 left-4" />
+          <AuthorAvatar author={author} working={working} className="absolute top-1 left-4" />
           <div className="flex min-w-0 items-baseline gap-2">
             <span className="truncate text-[16px] leading-[22px] font-semibold" style={{ color: authorColor(author) }}>
               {name}
@@ -1590,7 +1595,8 @@ const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
 
 /**
  * Who works right now, just above the box as Discord's « … écrit » (GLOSSARY.md): « Le Chercheur et le Relecteur
- * travaillent… » while subagents do, « Jarvis écrit… » while I do alone; an empty strip otherwise, so the box never moves.
+ * travaillent… » after their dots while subagents do, « Jarvis écrit… » after my face breathing while I do alone; an empty
+ * strip otherwise, so the box never moves.
  */
 function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
   const roles = [...new Set([...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true).map((a) => roleOf(a.call.input.subagent_type)))]
@@ -1601,7 +1607,7 @@ function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): 
     <div className="flex h-6 shrink-0 items-center gap-1.5 px-5 text-small text-[var(--reading-foreground)]" role="status">
       {text && (
         <>
-          <TypingDots />
+          {names.length > 0 ? <TypingDots /> : <JarvisMark size={18} working />}
           <span className="min-w-0 truncate">
             <span className="font-semibold">{text}</span>…
           </span>
