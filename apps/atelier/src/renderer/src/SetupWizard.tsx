@@ -12,8 +12,9 @@ import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/compone
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { navigation } from '@/lib/navigation'
-import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
+import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread from './ChatThread'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { StateDot } from '@/components/ui/state-dot'
 import { Inline } from './AskView'
 import { FileReader } from './ProjectFiles'
@@ -164,7 +165,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     return (
       <InstallerFrame title={title} steps={steps} hint={t('assistant.hint.welcome')} onEnter={() => setPage('type')} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onNext={() => setPage('type')} />}>
         <div className="flex max-w-[60ch] flex-col gap-6 pt-2">
-          <LogoSquare size={56} />
+          <JarvisMark size={56} />
           <div className="flex flex-col gap-1.5">
             <h2 className="text-title font-semibold text-default">{t('assistant.welcome.title')}</h2>
             <p className="text-body text-muted">{t('assistant.welcome.lead')}</p>

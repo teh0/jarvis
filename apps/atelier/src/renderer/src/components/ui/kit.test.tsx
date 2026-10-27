@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
+import { JarvisMark } from './jarvis-mark'
 
 afterEach(cleanup)
 
@@ -68,5 +69,23 @@ describe('Count', () => {
   it('shows a quiet zero only when asked', () => {
     expect(render(<Count n={0} />).container.innerHTML).toBe('')
     expect(render(<Count n={0} zero />).container.textContent).toBe('0')
+  })
+})
+
+describe('JarvisMark', () => {
+  it('draws the app icon at its size, five squares, in roles only', () => {
+    const { container } = render(<JarvisMark size={40} />)
+    const svg = container.querySelector('svg') as SVGElement
+    expect(svg.getAttribute('width')).toBe('40')
+    expect(svg.querySelectorAll('.jarvis-mark-square')).toHaveLength(5)
+    expect(svg.hasAttribute('data-working')).toBe(false)
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('breathes while working, and two marks never share their gradients', () => {
+    const { container } = render(<><JarvisMark size={20} working /><JarvisMark size={20} /></>)
+    const [a, b] = container.querySelectorAll('svg')
+    expect(a.hasAttribute('data-working')).toBe(true)
+    expect(a.querySelector('linearGradient')?.id).not.toBe(b.querySelector('linearGradient')?.id)
   })
 })

@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button'
 import { Check, type LucideIcon } from '@/components/design/icons'
 import { Count } from '@/components/ui/pill'
 import { StateDot } from '@/components/ui/state-dot'
-import { LOGO } from './window'
 
 /**
  * The installer's frame (langage.md, « L'installeur »; Theo kept the setup program's structure — « il faut envisager
@@ -237,16 +236,3 @@ export function FactRows({ rows, className }: { rows: FactRow[]; className?: str
   )
 }
 
-/** Jarvis's mark at a size: the glider on its 3 × 3 grid, in the logo's square. */
-export function LogoSquare({ size = 48 }: { size?: number }): React.JSX.Element {
-  const cell = Math.round(size / 5)
-  return (
-    <span className="bureau-carre grid shrink-0 place-items-center" data-logo="" style={{ width: size, height: size }} aria-hidden>
-      <span className="grid grid-cols-3" style={{ gap: Math.max(1, Math.round(cell / 4)) }}>
-        {Array.from({ length: 9 }, (_, i) => (
-          <i key={i} style={{ width: cell, height: cell }} className={LOGO.some(([r, c]) => r * 3 + c === i) ? 'bg-text-strong' : 'bg-transparent'} />
-        ))}
-      </span>
-    </span>
-  )
-}

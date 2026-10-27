@@ -1,8 +1,8 @@
 import { toast } from 'sonner'
 import { t } from '../../../../shared/i18n'
 import type { Skin } from '../theme'
-import { TitleMark, WindowButton } from './window'
-import { squareRadius } from './projectSquare'
+import { WindowButton } from './window'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 
 /** The hue of a toast's rail: amber, it waits on you; green, something is done; none, a plain word from Jarvis. */
 export type ToastTone = 'attention' | 'succes' | 'neutre'
@@ -18,7 +18,7 @@ export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onC
   return (
     <div className="bureau-toast relative w-[360px] text-body text-default" data-ton={tone === 'neutre' ? undefined : tone}>
       <button type="button" onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
-        {square ?? <LogoSquare size={28} />}
+        {square ?? <JarvisMark size={28} />}
         <span className="min-w-0">
           <b className="block truncate text-body font-medium text-strong">{title}</b>
           <span className="line-clamp-2 text-small text-muted">{line}</span>
@@ -40,11 +40,3 @@ export function toastSkin(skin: Skin): void {
   void toast.custom((id) => <DesktopToast title={t(`bureau.skin.${key}`)} line={t(`bureau.skin.${key}Line`)} onOpen={() => toast.dismiss(id)} onClose={() => toast.dismiss(id)} />, { duration: 5000, unstyled: true })
 }
 
-/** Jarvis's own square, for what comes from Jarvis and not from a project: the mark in a square, 28 px in a toast. */
-export function LogoSquare({ size = 28 }: { size?: number }): React.JSX.Element {
-  return (
-    <span className="bureau-carre grid shrink-0 place-items-center" style={{ width: size, height: size, '--carre-r': squareRadius(size) } as React.CSSProperties} data-logo="" aria-hidden>
-      <TitleMark size={size >= 40 ? 18 : 14} />
-    </span>
-  )
-}

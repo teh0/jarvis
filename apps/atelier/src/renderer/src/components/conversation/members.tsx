@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { JarvisMark } from '@/components/design/jarvisMark'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Avatar } from '@/components/shell/userBar'
 
 /**

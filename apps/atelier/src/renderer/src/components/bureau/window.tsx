@@ -17,26 +17,3 @@ export function WindowButton({ role, label, className, ...props }: { role: 'clos
   )
 }
 
-/** The logo's cells on its 3 × 3 grid: the glider that reads as a J. */
-export const LOGO: [number, number][] = [
-  [0, 2],
-  [1, 0],
-  [1, 2],
-  [2, 1],
-  [2, 2],
-]
-
-/**
- * Jarvis's mark: the glider's five cells on the logo's 3 × 3 grid, in the skin's colour, at any size — 14 px in a title
- * bar, 16 px at the head of a menu, 18 px on the bar's « Jarvis ». The gap between two cells grows with it.
- */
-export function TitleMark({ light = false, size = 14, className }: { light?: boolean; size?: number; className?: string }): React.JSX.Element {
-  const gap = size >= 16 ? 2 : 1
-  return (
-    <span className={cn('grid shrink-0 grid-cols-3 grid-rows-3', className)} style={{ width: size, height: size, gap }} aria-hidden>
-      {Array.from({ length: 9 }, (_, i) => (
-        <i key={i} className={LOGO.some(([r, c]) => r * 3 + c === i) ? (light ? 'bg-text-on-accent' : 'bg-text-strong') : 'bg-transparent'} />
-      ))}
-    </span>
-  )
-}

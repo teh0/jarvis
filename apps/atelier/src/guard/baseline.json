@@ -141,7 +141,7 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 304,
+    "total": 301,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/main/pr.test.ts": 2,
@@ -155,13 +155,13 @@
       "apps/atelier/src/renderer/src/components/bureau/appIcon.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/errorDialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 1,
-      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 4,
+      "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/missionHeader.tsx": 9,
       "apps/atelier/src/renderer/src/components/bureau/pane.tsx": 2,
       "apps/atelier/src/renderer/src/components/bureau/projectSquare.tsx": 4,
       "apps/atelier/src/renderer/src/components/bureau/sounds.ts": 1,
       "apps/atelier/src/renderer/src/components/bureau/textTabs.tsx": 3,
-      "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 5,
+      "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/window.tsx": 2,
       "apps/atelier/src/renderer/src/components/design/conversationSample.ts": 1,
       "apps/atelier/src/renderer/src/components/design/misc.tsx": 1,
