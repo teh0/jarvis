@@ -195,7 +195,8 @@ contrôles ou d'états) s'en va : tout est arrondi, sauf le logo vivant en cellu
 **Accueil** — l'écran hors de tout projet. Au centre, le récap : ce qui t'attend (avec le verbe
 qui y mène), en cours, la semaine en chiffres, devant le logo de Jarvis vivant en cellules. À
 gauche, les discussions et missions de tous les projets, rangées par état : T'attend, En cours,
-Récent.
+Récent ; chaque ligne dit sur sa seconde ligne ce qu'elle est et de quel projet (« Mission · larder »,
+« Discussion · larder »), comme les messages privés de Discord.
 _À éviter_ : bureau, messages privés.
 
 **Colonne des projets** — tout à gauche, un carré par projet, comme les serveurs de Discord.
@@ -204,6 +205,13 @@ _À éviter_ : serveur.
 **Salon** — une entrée dans la colonne d'un projet : l'aperçu en premier, puis une catégorie
 Discussions (une discussion par salon) et une catégorie Missions (une mission par salon).
 _À éviter_ : canal, onglet.
+
+**Aperçu** — le premier salon d'un projet, construit comme la tête d'un serveur Discord : une
+bannière (dégradé tiré de son image ou de son nom, son carré, son nom, la phrase de son README, ses
+stacks, ses liens), une rangée d'actions (nouvelle discussion, nouvelle mission, ouvrir le dépôt, voir
+la prod, lancer le simulateur — seulement celles qui marchent), ce qui t'attend, en cours à côté de
+l'état du dépôt (branche, dernier commit, branches, PR, dernière livraison, ce qui est en route), les
+14 jours en chiffres face aux 14 d'avant, puis récemment. Tout est lu, rien n'est saisi.
 
 **Menu du projet** — ce qui s'ouvre au clic sur le nom du projet : fondation, mémoire, Figma,
 secrets, MCP. Ce n'est plus une suite de salons.
@@ -230,4 +238,5 @@ attend ta réponse. Le salon concerné passe en gras.
 
 **Ajout d'un projet** — le « + » en bas de la colonne des projets ouvre l'installation actuelle en
 fenêtre (à repenser façon Discord plus tard). La roue dentée de la barre de l'utilisateur ouvre les
-réglages en plein écran ; ⌘K reste la recherche rapide.
+réglages dans une grande fenêtre par-dessus l'écran, comme ceux de Discord (toi, une recherche, les
+entrées par groupe à gauche ; la section à droite ; Échap ferme) ; ⌘K reste la recherche rapide.
