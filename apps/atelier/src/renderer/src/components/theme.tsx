@@ -1,44 +1,33 @@
 import { createContext, useContext, useState } from 'react'
+import { DEFAULT_APPEARANCE, applyAppearance, mergeAppearance, type Appearance } from '../../../shared/appearance'
 
 /**
- * The desktop's skin: Jarvis — the grey canvas with one accent (langage.md, « Jarvis OS », 2026-10-25) — by default;
- * Windows XP (2001) stays as an easter egg, chosen only by hand (`atelier:os` = `xp`). The same desktop, windows and
- * components. Since the colour roles (tokens.css) it no longer changes a colour: the appearance settings replace it.
+ * The theme and the density (Réglages › Apparence), the one place that puts them on <html>: kept in Jarvis's settings,
+ * read before the first paint (main.tsx), changed at once without reloading. Portals live under <html>, so they follow.
  */
-export type Skin = 'xp' | 'jarvis'
-
-const KEY = 'atelier:os'
-
-export function readSkin(): Skin {
+export function readAppearance(): Appearance {
   try {
-    return localStorage.getItem(KEY) === 'xp' ? 'xp' : 'jarvis'
+    return window.atelier.appearanceNow()
   } catch {
-    return 'jarvis'
+    return DEFAULT_APPEARANCE
   }
 }
 
-/** Puts the skin on <html>; `dark` along with Jarvis, for what lives outside the desktop (index.css's dark values). */
-export function applySkin(skin: Skin): void {
-  const root = document.documentElement
-  root.dataset.os = skin
-  root.classList.toggle('dark', skin === 'jarvis')
-}
+/** On <html>: the colour roles and the spacing switch with its classes. */
+export const showAppearance = (a: Appearance): void => applyAppearance(document.documentElement, a)
 
-const SkinContext = createContext<{ skin: Skin; persist: (s: Skin) => void }>({ skin: 'jarvis', persist: () => {} })
+type AppearanceState = { appearance: Appearance; change: (c: Partial<Appearance>) => void }
+const AppearanceContext = createContext<AppearanceState>({ appearance: DEFAULT_APPEARANCE, change: () => {} })
 
-/** The chosen skin, kept from one launch to the next; a change shows at once, without restarting. */
-export function Theme({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [skin, setSkin] = useState<Skin>(readSkin)
-  const persist = (s: Skin): void => {
-    try {
-      localStorage.setItem(KEY, s)
-    } catch {
-      /* kept until Jarvis restarts */
-    }
-    applySkin(s)
-    setSkin(s)
+export function AppearanceProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const [appearance, setAppearance] = useState<Appearance>(readAppearance)
+  const change = (c: Partial<Appearance>): void => {
+    const next = mergeAppearance(appearance, c)
+    showAppearance(next)
+    setAppearance(next)
+    void window.atelier.setAppearance(next)
   }
-  return <SkinContext.Provider value={{ skin, persist }}>{children}</SkinContext.Provider>
+  return <AppearanceContext.Provider value={{ appearance, change }}>{children}</AppearanceContext.Provider>
 }
 
-export const useSkin = (): { skin: Skin; persist: (s: Skin) => void } => useContext(SkinContext)
+export const useAppearance = (): AppearanceState => useContext(AppearanceContext)

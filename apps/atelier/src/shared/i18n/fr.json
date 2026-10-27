@@ -442,14 +442,13 @@
     "add": "Ajouter",
     "absent": "Absent",
     "appearance": {
-      "os": "Le bureau",
-      "osHelp": "Les mêmes fenêtres, les mêmes raccourcis : seul l’habit change, sans redémarrer.",
-      "skin": {
-        "xp": "Windows XP (2001)",
-        "xpHelp": "Le bureau de 2001, Luna et la colline.",
-        "jarvis": "Jarvis",
-        "jarvisHelp": "La toile grise, un accent : le bureau de Jarvis."
-      }
+      "lead": "Un changement se voit tout de suite et reste au prochain lancement.",
+      "theme": "Thème",
+      "themeHelp": "Les mêmes fenêtres, d’autres fonds : du gris de cendre au noir.",
+      "themes": { "ash": "Cendre", "dark": "Sombre", "onyx": "Onyx" },
+      "density": "Densité",
+      "densityHelp": "L’espace entre les lignes et autour des cartes ; la disposition ne bouge pas.",
+      "densities": { "compact": "Compacte", "default": "Normale", "cozy": "Aérée" }
     },
     "skills": {
       "mapTitle": "Les skills de Jarvis",
@@ -1850,14 +1849,6 @@
     "toastQuestion": "Une question pour toi, dans la conversation.",
     "toastTest": "La démo est passée : à toi de tester.",
     "toastRelease": "{{detail}}",
-    "skin": {
-      "xp": "Peau Windows XP (easter egg)",
-      "back": "Revenir au bureau de Jarvis",
-      "welcomeXp": "Bienvenue en 2001.",
-      "welcomeXpLine": "Le bureau de Jarvis revient par ⌘K, « xp », ou dans les Réglages.",
-      "welcomeJarvis": "Retour en 2026.",
-      "welcomeJarvisLine": "La toile grise, un accent."
-    },
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
     "tokens": { "title": "Consommation", "lead": "7 jours", "unit": "tokens cette semaine", "detail": "Voir le détail", "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
     "now": { "title": "En cours", "lead": "tous les projets", "none": "Rien ne tourne en ce moment.", "discussion": "discussion" },

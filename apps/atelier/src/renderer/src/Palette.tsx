@@ -9,8 +9,6 @@ import { Rocket } from '@/components/design/icons'
 import { navigation, type AppId } from '@/lib/navigation'
 import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
-import { toastSkin } from '@/components/bureau/toast'
-import { useSkin } from '@/components/theme'
 import { StateDot } from '@/components/ui/state-dot'
 
 /**
@@ -19,12 +17,7 @@ import { StateDot } from '@/components/ui/state-dot'
  * square, the missions under way with their dot, the applications with their Carbon icon, the commands —, each with
  * its kind in mono grey at the right; the row that is lit sits on the lifted surface, Enter opens it. At the foot, a
  * bar of key hints: ↩ ouvrir · ↑↓ naviguer · ⌘K fermer.
- *
- * The XP easter egg lives here and nowhere else (029, « Ce qui reste »): typing « xp », « 2001 » or « messenger »
- * reveals one command — « Peau Windows XP (easter egg) », or « Revenir au bureau de Jarvis » once XP is on —; it is
- * not in the list otherwise, and the settings only show XP while it is on.
  */
-const SECRET = /xp|2001|messenger/i
 
 /** A result's kind, a word in grey at the end of its row. */
 function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -45,12 +38,6 @@ export default function Palette({
 }): React.JSX.Element {
   const [search, setSearch] = useState('')
   const [home, setHome] = useState<HomeData | null>(null)
-  const { skin, persist } = useSkin()
-  const otherSkin = skin === 'xp' ? 'jarvis' : 'xp'
-  const switchSkin = (): void => {
-    persist(otherSkin)
-    toastSkin(otherSkin)
-  }
   useEffect(() => {
     if (!open) return
     setSearch('')
@@ -130,13 +117,6 @@ export default function Palette({
                   <AppIcon app="kit" />
                   <span className="min-w-0 flex-1 truncate">{tr('bureau.app.kit')}</span>
                   <Kind>{tr('palette.kind.app')}</Kind>
-                </CommandItem>
-              )}
-              {SECRET.test(search) && (
-                <CommandItem value="xp 2001 messenger windows easter egg" onSelect={run(switchSkin)}>
-                  <AppIcon app="system" />
-                  <span className="min-w-0 flex-1 truncate">{skin === 'xp' ? tr('bureau.skin.back') : tr('bureau.skin.xp')}</span>
-                  <Kind>{tr('palette.kind.command')}</Kind>
                 </CommandItem>
               )}
             </CommandGroup>

@@ -242,15 +242,15 @@ function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number
 export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
   if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted">{t('mission.noTickets')}</p>
   return (
-    <div className="grid min-h-0 flex-1 auto-cols-[minmax(232px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
+    <div className="grid min-h-0 flex-1 auto-cols-[minmax(232px,1fr)] grid-flow-col gap-space-xs overflow-x-auto px-4 pb-space-md">
       {LANES.map((lane) => {
         const list = m.tickets.filter((x) => laneOf(x) === lane).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
         return (
-          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
+          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-0 min-w-0 flex-col gap-space-xs rounded-lg p-space-xs" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
             <h3 className="flex h-7 shrink-0 items-center px-1">
               <LanePill lane={lane} count={list.length} />
             </h3>
-            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
+            <div className="flex min-h-0 flex-1 flex-col gap-space-xs overflow-y-auto [scrollbar-width:thin]">
               {list.map((x) => (
                 <TicketTile key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
@@ -280,7 +280,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
   return (
     <article
       className={cn(
-        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-md bg-[color-mix(in_oklab,var(--lane)_12%,var(--bg-surface-highest))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--bg-surface-highest))]',
+        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-md bg-[color-mix(in_oklab,var(--lane)_12%,var(--bg-surface-highest))] px-space-sm pt-[calc(var(--space-xs)+2px)] pb-space-xs transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--bg-surface-highest))]',
         selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--bg-surface-highest))]',
       )}
     >

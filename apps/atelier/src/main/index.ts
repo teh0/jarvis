@@ -27,6 +27,7 @@ import { planReading, planUsage, refreshPlan } from './planUsage.js'
 import { trailOf, watchTrail, watchWorktree } from './trail.js'
 import type { TrailEvent } from '../shared/trail.js'
 import { sessionAgentsOf, type Effort, type SessionAgents } from '../shared/models.js'
+import { appearanceOf, mergeAppearance, type Appearance } from '../shared/appearance.js'
 import { foundationOf } from './foundation.js'
 import * as secrets from './secrets.js'
 import {
@@ -557,6 +558,14 @@ app.whenReady().then(() => {
     value: setting('worktrees', ''),
     effective: worktreesRoot(),
   }))
+  // The theme and the density (Réglages › Apparence): read synchronously by the preload, so the screen paints in them
+  // from its first frame.
+  ipcMain.on('settings:appearanceNow', (e) => (e.returnValue = appearanceOf(setting('appearance', ''))))
+  ipcMain.handle('settings:setAppearance', (_e, change: Partial<Appearance>) => {
+    const next = mergeAppearance(appearanceOf(setting('appearance', '')), change)
+    setSetting('appearance', JSON.stringify(next))
+    return next
+  })
   ipcMain.handle('settings:sessionAgents', () => sessionAgents())
   ipcMain.handle('settings:setSessionAgents', (_e, m: Partial<SessionAgents>) => {
     setSetting('sessionAgents', JSON.stringify(sessionAgentsOf(JSON.stringify({ ...sessionAgents(), ...m }))))

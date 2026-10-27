@@ -560,7 +560,7 @@ function Stream({
         day = mDay
         afterMark = false
       }
-      out.push(<div key={`mark-${m.id}`} className={afterMark ? 'mt-0.5' : 'mt-[17px] first:mt-0'}>{m.node}</div>)
+      out.push(<div key={`mark-${m.id}`} className={afterMark ? 'mt-0.5' : 'mt-space-message first:mt-0'}>{m.node}</div>)
       afterMark = true
     }
   }
@@ -574,7 +574,7 @@ function Stream({
     }
     if (g.unread) out.push(<UnreadLine key={`unread-${g.id}`} />)
     out.push(
-      <section key={g.id} className="mt-[17px] flex flex-col first:mt-0">
+      <section key={g.id} className="mt-space-message flex flex-col first:mt-0">
         {g.blocks.map((b, k) => {
           const live = b.kind === 'item' && b.item.kind === 'ai' && streamed !== '' && b.item.text.trim().startsWith(streamed.trim().slice(0, 200))
           const fresh = b.kind === 'run' ? !known.has(b.id === 'fin' ? lastId : b.id.slice(4)) : b.kind !== 'writing' && !known.has(b.id) && !live
@@ -2003,8 +2003,8 @@ function Composer({
           <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
             {/* The « + » at the left, as Discord's: join a file. */}
             <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
-              <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-surface-higher transition-colors duration-120 group-hover/plus:bg-text-default">
-                <Plus className="size-4" />
+              <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
+                <Plus className="size-5" />
               </span>
             </Button>
             <Textarea

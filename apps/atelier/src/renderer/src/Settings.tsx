@@ -11,8 +11,9 @@ import ClaudeAccounts from './ClaudeAccounts'
 import McpInventory from './McpInventory'
 import SkillTree from './SkillTree'
 import PathChip from './PathChip'
-import { useSkin, type Skin } from '@/components/theme'
-import { toastSkin } from '@/components/bureau/toast'
+import { useAppearance } from '@/components/theme'
+import { Swatches } from '@/components/ui/swatches'
+import { DENSITIES, THEMES } from '../../shared/appearance'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Row } from '@/components/ui/row'
@@ -185,7 +186,7 @@ export default function Settings({
                             key={y.id}
                             onClick={() => toSub(y.id)}
                             className={cn(
-                              '-ml-0.5 flex h-8 items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
+                              '-ml-0.5 flex h-row-sm items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
                               sub === y.id ? 'border-text-default text-default' : 'border-transparent text-muted hover:text-default',
                             )}
                           >
@@ -248,32 +249,30 @@ export default function Settings({
 }
 
 /**
- * The desktop's skin, one quiet row: Jarvis, the grey canvas, is the only one offered. Windows XP (2001) is an easter
- * egg, turned on from the palette (⌘K, « xp »; `atelier:os`): it shows here only while it is on, with a « Revenir »
- * so whoever chose it can come back; the change shows at once.
+ * How Jarvis looks, as Discord's own settings: the theme in three swatches — Cendre, Sombre, Onyx —, each filled with
+ * that theme's ground, and the density in three words; a choice shows at once and is kept for the next launch.
  */
 function AppearanceSection(): React.JSX.Element {
-  const { skin, persist } = useSkin()
-  const back = (): void => {
-    persist('jarvis')
-    toastSkin('jarvis')
-  }
-  const skins: { id: Skin; name: string }[] = [
-    { id: 'jarvis', name: t('settings.appearance.skin.jarvis') },
-    ...(skin === 'xp' ? [{ id: 'xp' as const, name: t('settings.appearance.skin.xp') }] : []),
-  ]
+  const { appearance, change } = useAppearance()
   return (
-    <SettingsSection icon={Palette} title={t('settings.sections.appearance')} lead={t('settings.appearance.osHelp')}>
+    <SettingsSection icon={Palette} title={t('settings.sections.appearance')} lead={t('settings.appearance.lead')}>
       <RowGroup>
-        <SettingsRow label={t('settings.appearance.os')} description={t(`settings.appearance.skin.${skin}Help`)}>
-          <div className="flex items-center gap-2">
-            {skin === 'xp' && (
-              <Button variant="ghost" size="sm" onClick={() => back()}>
-                {t('bureau.skin.back')}
-              </Button>
-            )}
-            <Tabs role="radio" label={t('settings.appearance.os')} value={skin} tabs={skins} onChange={persist} />
-          </div>
+        <SettingsRow label={t('settings.appearance.theme')} description={t('settings.appearance.themeHelp')} className="py-3">
+          <Swatches
+            label={t('settings.appearance.theme')}
+            value={appearance.theme}
+            onChange={(theme) => change({ theme })}
+            items={THEMES.map((id) => ({ id, name: t(`settings.appearance.themes.${id}`), fill: `theme-${id} bg-base-lower` }))}
+          />
+        </SettingsRow>
+        <SettingsRow label={t('settings.appearance.density')} description={t('settings.appearance.densityHelp')}>
+          <Tabs
+            role="radio"
+            label={t('settings.appearance.density')}
+            value={appearance.density}
+            onChange={(density) => change({ density })}
+            tabs={DENSITIES.map((id) => ({ id, name: t(`settings.appearance.densities.${id}`) }))}
+          />
         </SettingsRow>
       </RowGroup>
     </SettingsSection>

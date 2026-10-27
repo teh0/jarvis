@@ -1,0 +1,71 @@
+/*
+ * Jarvis's density (Réglages › Apparence, ticket 07 of « base solide »), as Discord's `density-*` classes on <html>
+ * (.scratch/discord-theme/analysis.md, § 5): compact, default, cozy only remap the named spacing and the heights of a
+ * list's rows — never the layout. « default » is Jarvis as it was drawn; the scale is Discord's (xs 6 / 8 / 10, sm
+ * 10 / 12 / 16, md 12 / 16 / 20, lg 16 / 20 / 24, xl 20 / 24 / 30, xxl 26 / 32 / 40), the rows Jarvis's own heights
+ * moved as Discord's list rows (38 / 42 / 48: −4, +6).
+ *
+ * Utilities: `p-space-sm`, `gap-space-xs`, `mt-space-message`… for the spacing, `h-row-md` for a row.
+ */
+:root,
+.density-default {
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  /* Between two groups of messages (Discord's 17 px). */
+  --space-message: 17px;
+  --row-sm: 32px;
+  --row-md: 34px;
+  --row-lg: 36px;
+  --row-xl: 40px;
+  /* A row with a second line. */
+  --row-sub: 44px;
+}
+
+.density-compact {
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-xxl: 26px;
+  --space-message: 9px;
+  --row-sm: 28px;
+  --row-md: 30px;
+  --row-lg: 32px;
+  --row-xl: 36px;
+  --row-sub: 40px;
+}
+
+.density-cozy {
+  --space-xs: 10px;
+  --space-sm: 16px;
+  --space-md: 20px;
+  --space-lg: 24px;
+  --space-xl: 30px;
+  --space-xxl: 40px;
+  --space-message: 25px;
+  --row-sm: 38px;
+  --row-md: 40px;
+  --row-lg: 42px;
+  --row-xl: 46px;
+  --row-sub: 50px;
+}
+
+@theme inline {
+  --spacing-space-xs: var(--space-xs);
+  --spacing-space-sm: var(--space-sm);
+  --spacing-space-md: var(--space-md);
+  --spacing-space-lg: var(--space-lg);
+  --spacing-space-xl: var(--space-xl);
+  --spacing-space-xxl: var(--space-xxl);
+  --spacing-space-message: var(--space-message);
+  --spacing-row-sm: var(--row-sm);
+  --spacing-row-md: var(--row-md);
+  --spacing-row-lg: var(--row-lg);
+  --spacing-row-xl: var(--row-xl);
+  --spacing-row-sub: var(--row-sub);
+}

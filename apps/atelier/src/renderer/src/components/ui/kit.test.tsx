@@ -11,6 +11,7 @@ import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
 import { Tabs } from './tabs'
+import { Swatches } from './swatches'
 import { Dialog, DialogSheet, Lightbox } from './dialog'
 import { EmptyState } from './empty-state'
 import { Row } from './row'
@@ -226,6 +227,29 @@ describe('Tabs', () => {
   })
 })
 
+describe('Swatches', () => {
+  const themes = [
+    { id: 'ash', name: 'Cendre', fill: 'theme-ash bg-base-lower' },
+    { id: 'onyx', name: 'Onyx', fill: 'theme-onyx bg-base-lower' },
+  ] as const
+  it('a radio group: the chosen swatch ringed in the accent with its check, its fill painted by its theme', async () => {
+    const onChange = vi.fn()
+    const { getByRole } = render(<Swatches label="Thème" items={[...themes]} value="ash" onChange={onChange} />)
+    const ash = getByRole('radio', { name: 'Cendre' })
+    expect(ash.getAttribute('aria-checked')).toBe('true')
+    expect(ash.querySelector('.outline-accent')).toBeTruthy()
+    expect(ash.querySelector('svg')).toBeTruthy()
+    expect(ash.querySelector('.theme-ash.bg-base-lower')).toBeTruthy()
+    const onyx = getByRole('radio', { name: 'Onyx' })
+    expect(onyx.getAttribute('aria-checked')).toBe('false')
+    expect(onyx.querySelector('.outline-accent')).toBeNull()
+    expect(onyx.querySelector('svg')).toBeNull()
+    await userEvent.click(onyx)
+    expect(onChange).toHaveBeenCalledWith('onyx')
+    expect(nonRoles(getByRole('radiogroup', { name: 'Thème' }))).toEqual([])
+  })
+})
+
 describe('DialogSheet', () => {
   it('opens one surface over the veil, named for screen readers, and closes on Escape', async () => {
     const onOpenChange = vi.fn()
@@ -276,14 +300,14 @@ describe('Row', () => {
     const row = getByRole('button', { name: 'Général 3' })
     expect(row.className).toContain('hover:bg-hover')
     expect(row.className).toContain('active:bg-active')
-    expect(row.className).toContain('h-[34px]')
+    expect(row.className).toContain('h-row-md')
     await userEvent.click(row)
     expect(onClick).toHaveBeenCalledTimes(1)
     rerender(<Row selected sub="Discussion · jarvis" onClick={onClick}>Général</Row>)
     const chosen = getByRole('button')
     expect(chosen.getAttribute('aria-current')).toBe('page')
     expect(chosen.className).toContain('bg-selected')
-    expect(chosen.className).toContain('h-11')
+    expect(chosen.className).toContain('h-row-sub')
     expect(nonRoles(chosen)).toEqual([])
   })
 })

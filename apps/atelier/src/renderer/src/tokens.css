@@ -12,8 +12,9 @@
  * Every opaque ground goes through a mix toward `--tint`, at 0 % for now, so colour themes can come later without
  * touching a component. The list of roles is mirrored in shared/roles.ts (the guard and the kit page read it): the guard fails when one misses in a theme.
  *
- * Ash carries Discord's Ash since ticket 06 (the analysis, § 3–4); Dark and Onyx carry Discord's values, provisionally:
- * no setting shows them yet. The accent is Jarvis's own, never Discord's blurple.
+ * Ash carries Discord's Ash since ticket 06 (the analysis, § 3–4); Dark and Onyx carry Discord's values, chosen in
+ * Réglages › Apparence since ticket 07 (components/theme.tsx sets the class). The accent is Jarvis's own, never
+ * Discord's blurple.
  */
 
 /* ── 1. The palette ─────────────────────────────────────────────────────── */
@@ -183,7 +184,7 @@
   --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
-/* Dark: Discord's « Dark », provisional. */
+/* Sombre: Discord's « Dark ». */
 .theme-dark {
   --bg-frame: color-mix(in oklab, var(--palette-neutral-97) 100%, var(--tint) var(--tint-amount));
   --bg-base-lowest: color-mix(in oklab, var(--palette-neutral-92) 100%, var(--tint) var(--tint-amount));
@@ -248,7 +249,7 @@
   --elevation-high: 0 12px 24px color-mix(in oklab, var(--palette-black) 24%, transparent), 0 0 0 1px color-mix(in oklab, var(--palette-white) 8%, transparent);
 }
 
-/* Onyx: Discord's « Onyx », provisional. */
+/* Onyx: Discord's « Onyx ». */
 .theme-onyx {
   --bg-frame: color-mix(in oklab, var(--palette-black) 100%, var(--tint) var(--tint-amount));
   --bg-base-lowest: color-mix(in oklab, var(--palette-black) 100%, var(--tint) var(--tint-amount));

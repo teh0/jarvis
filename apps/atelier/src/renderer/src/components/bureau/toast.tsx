@@ -1,6 +1,4 @@
-import { toast } from 'sonner'
 import { t } from '../../../../shared/i18n'
-import type { Skin } from '../theme'
 import { WindowButton } from './window'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
@@ -35,14 +33,5 @@ export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onC
       </span>
     </div>
   )
-}
-
-/**
- * The toast for a change of skin (the XP easter egg, ⌘K « xp », or its « Revenir » in the settings): one line to say
- * where you landed — « Bienvenue en 2001. » / « Retour en 2026. » —, Jarvis's square; a click only closes it.
- */
-export function toastSkin(skin: Skin): void {
-  const key = skin === 'xp' ? 'welcomeXp' : 'welcomeJarvis'
-  void toast.custom((id) => <DesktopToast title={t(`bureau.skin.${key}`)} line={t(`bureau.skin.${key}Line`)} onOpen={() => toast.dismiss(id)} onClose={() => toast.dismiss(id)} />, { duration: 5000, unstyled: true })
 }
 

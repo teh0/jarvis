@@ -21,9 +21,9 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 131,
+    "total": 128,
     "files": {
-      "apps/atelier/src/renderer/src/ChatThread.tsx": 31,
+      "apps/atelier/src/renderer/src/ChatThread.tsx": 29,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 1,
       "apps/atelier/src/renderer/src/components/bureau/installer.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/missionHeader.tsx": 1,
@@ -45,7 +45,6 @@
       "apps/atelier/src/renderer/src/components/ui/dropdown-menu.tsx": 5,
       "apps/atelier/src/renderer/src/components/ui/menu.ts": 1,
       "apps/atelier/src/renderer/src/components/ui/radio-group.tsx": 2,
-      "apps/atelier/src/renderer/src/components/ui/row.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/select.tsx": 1,
       "apps/atelier/src/renderer/src/ComposerTools.tsx": 2,
       "apps/atelier/src/renderer/src/Demo.tsx": 7,

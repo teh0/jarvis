@@ -7,6 +7,7 @@ import type { Ask } from '../shared/entities.js'
 import type { ChatRecord } from '../shared/chat.js'
 import type { DiscussionState } from '../shared/discussion.js'
 import type { Effort, ModelChoice, SessionAgents } from '../shared/models.js'
+import type { Appearance } from '../shared/appearance.js'
 import type { DemoRow, DemoStepRow } from '../shared/demo.js'
 import type { HomeData } from '../shared/home.js'
 import type { FigmaAccount, FigmaDisplayState, FigmaFile } from '../shared/figma.js'
@@ -137,6 +138,9 @@ const atelier = {
     },
   },
   models: (): Promise<ModelChoice[]> => ipcRenderer.invoke('settings:models'),
+  /** The theme and density kept in the settings, read at once (before the first paint). */
+  appearanceNow: (): Appearance => ipcRenderer.sendSync('settings:appearanceNow'),
+  setAppearance: (change: Partial<Appearance>): Promise<Appearance> => ipcRenderer.invoke('settings:setAppearance', change),
   sessionAgents: (): Promise<SessionAgents> => ipcRenderer.invoke('settings:sessionAgents'),
   setSessionAgents: (m: Partial<SessionAgents>): Promise<SessionAgents> => ipcRenderer.invoke('settings:setSessionAgents', m),
   stopProjectSession: (project: string, kind: 'discussion' | 'setup'): Promise<void> =>
