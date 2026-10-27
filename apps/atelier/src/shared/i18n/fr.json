@@ -1956,7 +1956,14 @@
       "toggle": "Lecture ou pause"
     },
     "recap": {
-      "lead": "Ce que je fais pour toi, tous projets confondus.",
+      "morning": "Bonjour",
+      "evening": "Bonsoir",
+      "waitingSay_one": "Une chose t'attend.",
+      "waitingSay_other": "{{count}} choses t'attendent.",
+      "waitingNone": "Rien ne t'attend.",
+      "runningSay_one": "Je travaille sur une chose en ce moment.",
+      "runningSay_other": "Je travaille sur {{count}} choses en ce moment.",
+      "runningNone": "Je suis libre pour la suite.",
       "waiting": "T'attend",
       "running": "En cours",
       "week": "Cette semaine",
