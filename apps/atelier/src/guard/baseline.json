@@ -10,18 +10,19 @@
     }
   },
   "arbitraryColorValues": {
-    "total": 11,
+    "total": 8,
     "files": {
-      "apps/atelier/src/renderer/src/components/conversation/cards.tsx": 1,
-      "apps/atelier/src/renderer/src/components/conversation/thread.tsx": 3,
-      "apps/atelier/src/renderer/src/components/mission/parts.tsx": 3,
+      "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 1,
+      "apps/atelier/src/renderer/src/components/conversation/stream.tsx": 1,
+      "apps/atelier/src/renderer/src/components/conversation/thread.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 2,
       "apps/atelier/src/renderer/src/components/project/serviceMark.tsx": 1,
-      "apps/atelier/src/renderer/src/components/project/stackLogo.tsx": 1
+      "apps/atelier/src/renderer/src/components/project/stackLogo.tsx": 1,
+      "apps/atelier/src/renderer/src/components/ui/card.tsx": 1
     }
   },
   "arbitrarySizeValues": {
-    "total": 127,
+    "total": 126,
     "files": {
       "apps/atelier/src/renderer/src/components/content/chart.tsx": 2,
       "apps/atelier/src/renderer/src/components/conversation/agents.tsx": 2,
@@ -40,7 +41,7 @@
       "apps/atelier/src/renderer/src/components/mission/header.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/markLine.tsx": 2,
       "apps/atelier/src/renderer/src/components/mission/notes.tsx": 1,
-      "apps/atelier/src/renderer/src/components/mission/parts.tsx": 3,
+      "apps/atelier/src/renderer/src/components/mission/parts.tsx": 2,
       "apps/atelier/src/renderer/src/components/mission/plan.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 3,
       "apps/atelier/src/renderer/src/components/mission/ticketTabs.tsx": 1,

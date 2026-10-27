@@ -5,7 +5,8 @@ import { claimTickets } from './ticketClaims'
 import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
-import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionChannelProps } from './parts'
+import { BoardBody, CloseButton, MissionHead, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
+import { TicketList, TicketSummary, ticketOrder } from './ticketList'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
@@ -19,10 +20,9 @@ type Pane = { kind: 'view'; view: PaneView }
 type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
 
 /**
- * A mission's channel (Theo, 2026-10-27: the board, which shows ticket progress at a glance, over the
- * conversation): its 48 px head with the views it opens at the right; under it the tickets in lanes, a shelf the whole
- * width that folds into one line; then the conversation, and beside it the right panel when a view is open in it
- * (journal, files, releases, note). One panel at a time, the shell's included (an agent's thread, a page): the
+ * A mission's channel: its 48 px head — its tickets at a glance beside its state, the views it opens at the right —;
+ * under it the conversation, and beside it the right panel when a view is open in it (tickets, journal, files,
+ * releases, note; Theo, 2026-10-27: the tickets as one of those blocks, no board). One panel at a time, the shell's included (an agent's thread, a page): the
  * conversation stays where it is and only narrows. A ticket opens over it all, in a modal.
  */
 export function MissionPage({ mission: m, projectName, asking, diff, ctx, events, onStopAll, conversation }: MissionChannelProps): React.JSX.Element {
@@ -73,9 +73,9 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         diff={diff}
         onStopAll={onStopAll}
         onReleases={() => open({ kind: 'view', view: 'releases' })}
+        summary={<TicketSummary mission={m} onOpen={() => open(view === 'tickets' ? null : { kind: 'view', view: 'tickets' })} />}
         right={<PaneTabs current={view} onPick={(v) => open(view === v ? null : { kind: 'view', view: v })} />}
       />
-      <TicketShelf mission={m} ctx={ctx} now={now} selected={sheet?.id ?? ''} onOpen={(id, tab) => openTicket(id, tab)} />
       <div className="flex min-h-0 flex-1">
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}
         <div className="min-h-0 min-w-0 flex-1">{conversation(marks)}</div>
@@ -86,7 +86,9 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
               <CloseButton onClick={() => open(null)} label={t('shell.panel.close')} />
             </header>
             <div className="min-h-0 flex-1 overflow-hidden">
-              <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} now={now} />
+              {pane.view === 'tickets' ?
+                <TicketList mission={m} ctx={ctx} onOpen={(id) => openTicket(id)} />
+              : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} now={now} />}
             </div>
           </aside>
         )}
@@ -105,7 +107,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
 function MissionTicketSheet({ mission: m, ctx, now, sheet, onSheet }: { mission: MissionView; ctx: Ctx; now: number; sheet: Sheet | null; onSheet: (s: Sheet | null) => void }): React.JSX.Element {
   // Drawn inside the shell, so its tokens hold.
   const ticket = sheet ? m.tickets.find((x) => x.id === sheet.id) : undefined
-  const order = boardOrder(m)
+  const order = ticketOrder(m)
   const neighbour = (d: number): (() => void) | undefined => {
     if (!sheet) return undefined
     const to = order[order.findIndex((x) => x.id === sheet.id) + d]
