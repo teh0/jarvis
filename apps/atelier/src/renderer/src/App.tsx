@@ -14,7 +14,8 @@ import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
 import { SetupAssistant } from './SetupWizard'
 import { SetupStart } from '@/components/setup/start'
 import SecretRequests from './SecretRequests'
-import Settings, { openSettings, useUpdateState } from './Settings'
+import SettingsWindow, { openSettings } from './Settings'
+import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
 import Palette from './Palette'
 import { t } from '../../shared/i18n'
@@ -311,7 +312,7 @@ export default function App(): React.JSX.Element {
         }}
         renderApp={(app, p, close) =>
           app === 'settings' ? (
-            <Settings gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
+            <SettingsWindow gh={gh} reloadGh={() => window.atelier.gh().then(setGh)} reloadProjects={reload} survey={survey} />
           ) : app === 'setup' && !p ? (
             // The assistant's first page, the code; the project made, the same window goes on to its interview.
             <SetupStart
