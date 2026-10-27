@@ -12,6 +12,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Progress } from '@/components/ui/progress'
 import { Pressable } from '@/components/ui/pressable'
 import { EmptyState } from '@/components/ui/empty-state'
+import { SectionHeader } from '@/components/ui/section-header'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -135,7 +136,7 @@ export function HomeRecap({
             <ByProject home={home} waiting={waiting} projects={projects} since={days[0].getTime()} onProject={onProject} />
           </div>
           <section className="flex min-w-0 flex-col gap-3">
-            <Title>{t('shell.recap.fortnight')}</Title>
+            <SectionHeader>{t('shell.recap.fortnight')}</SectionHeader>
             <div className="flex flex-col gap-5 rounded-card border border-muted bg-base-lower px-4 pt-4 pb-2">
               <DayChart title={t('shell.recap.chart.shipped')} total={String(sum(shippedByDay))} days={days} data={shippedByDay} />
               <DayChart title={t('shell.recap.chart.tokens')} total={formatTokens(sum(tokensByDay))} days={days} data={tokensByDay} />
@@ -175,20 +176,11 @@ export function Tile({ label, value, foot, tone, live = false, children }: { lab
   )
 }
 
-export function Title({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
-  return (
-    <h3 className="flex items-baseline gap-2 px-1 text-heading font-semibold text-default">
-      {children}
-      {count !== undefined && count > 0 && <span className="font-mono text-small font-normal text-muted">{count}</span>}
-    </h3>
-  )
-}
-
 /** A section of the recap: its title, its rows on a sunken card with 12 px corners. */
 export function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }): React.JSX.Element {
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <Title count={count}>{title}</Title>
+      <SectionHeader count={count}>{title}</SectionHeader>
       <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">{children}</div>
     </section>
   )
@@ -257,7 +249,7 @@ function ByProject({ home, waiting, projects, since, onProject }: { home: HomeDa
   if (projects.length === 0) return null
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <Title>{t('shell.recap.byProject')}</Title>
+      <SectionHeader>{t('shell.recap.byProject')}</SectionHeader>
       <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">
         <div className={cn(PROJECT_GRID, 'h-8 px-2.5 text-small text-muted')}>
           <span>{t('shell.recap.col.project')}</span>

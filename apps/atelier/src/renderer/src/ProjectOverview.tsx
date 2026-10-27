@@ -10,12 +10,13 @@ import { ProgressStrip } from '@/components/bureau/missionHeader'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { useProjectIcon } from '@/components/design/projectIcon'
 import { navigation } from '@/lib/navigation'
-import { Panel, Tile, Title } from '@/components/shell/homeRecap'
+import { Panel, Tile } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
 import StackLogo from './StackLogo'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
+import { SectionHeader } from '@/components/ui/section-header'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -311,7 +312,7 @@ function Fortnight({ project, overview, home, discussions }: { project: string; 
   const top = Math.max(1, ...perDay)
   return (
     <section className="flex flex-col gap-3">
-      <Title>{t('overview.fortnight')}</Title>
+      <SectionHeader>{t('overview.fortnight')}</SectionHeader>
       <div className="grid grid-cols-2 gap-3 @min-[900px]:grid-cols-4">
         <Tile label={t('overview.kpi.commits')} value={String(commits.length)} foot={overview?.before === undefined ? t('overview.kpi.on14') : versus(commits.length, overview.before)}>
           {commits.length > 0 && (
@@ -377,7 +378,7 @@ function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: {
   return (
     <section className="flex flex-col gap-3">
       <span className="flex items-baseline justify-between gap-3 pr-1">
-        <Title>{t('overview.recent')}</Title>
+        <SectionHeader>{t('overview.recent')}</SectionHeader>
         {discussions.length > 0 && (
           <Button variant="link" size="inline" type="button" onClick={onMore} className="text-small">
             {t('overview.all')}

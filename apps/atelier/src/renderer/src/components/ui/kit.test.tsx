@@ -13,6 +13,8 @@ import { Pressable } from './pressable'
 import { Tabs } from './tabs'
 import { Dialog, DialogSheet, Lightbox } from './dialog'
 import { EmptyState } from './empty-state'
+import { Row } from './row'
+import { PageHeader, SectionHeader } from './section-header'
 
 afterEach(cleanup)
 
@@ -263,5 +265,37 @@ describe('EmptyState', () => {
     rerender(<EmptyState inline>Rien ici</EmptyState>)
     expect(container.firstElementChild?.className).toContain('min-h-10')
     expect(container.firstElementChild?.className).toContain('text-muted')
+  })
+})
+
+describe('Row', () => {
+  it('lies on the hover, press and selection layers, with its mark, its second line and its trailing count', async () => {
+    const onClick = vi.fn()
+    const { getByRole, rerender } = render(<Row mark={<svg />} trailing={<span>3</span>} onClick={onClick}>Général</Row>)
+    const row = getByRole('button', { name: 'Général 3' })
+    expect(row.className).toContain('hover:bg-hover')
+    expect(row.className).toContain('active:bg-active')
+    expect(row.className).toContain('h-[34px]')
+    await userEvent.click(row)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    rerender(<Row selected sub="Discussion · jarvis" onClick={onClick}>Général</Row>)
+    const chosen = getByRole('button')
+    expect(chosen.getAttribute('aria-current')).toBe('page')
+    expect(chosen.className).toContain('bg-selected')
+    expect(chosen.className).toContain('h-11')
+    expect(nonRoles(chosen)).toEqual([])
+  })
+})
+
+describe('SectionHeader and PageHeader', () => {
+  it('titles a group with its count, nothing at zero, and a page with its band', () => {
+    const { getByRole, rerender, container } = render(<SectionHeader count={4}>Missions</SectionHeader>)
+    expect(getByRole('heading').textContent).toBe('Missions4')
+    rerender(<SectionHeader count={0}>Missions</SectionHeader>)
+    expect(getByRole('heading').textContent).toBe('Missions')
+    expect(getByRole('heading').className).not.toContain('uppercase')
+    rerender(<PageHeader title="Fondation" lead="Ce que Jarvis sait du projet" />)
+    expect(container.querySelector('header')?.getAttribute('title')).toBe('Ce que Jarvis sait du projet')
+    expect(nonRoles(container)).toEqual([])
   })
 })

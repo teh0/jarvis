@@ -15,6 +15,7 @@ import { useSkin, type Skin } from '@/components/theme'
 import { toastSkin } from '@/components/bureau/toast'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Row } from '@/components/ui/row'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
 import { RowGroup, SettingsRow, SettingsSection, SettingsPage } from '@/components/design/settings'
@@ -173,17 +174,9 @@ export default function Settings({
                 const subs = SUBS[x.id] ?? []
                 return (
                   <div key={x.id} className="flex flex-col">
-                    <Pressable
-                      onClick={() => choose(x.id)}
-                      aria-current={on ? 'page' : undefined}
-                      className={cn(
-                        'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-salon transition-colors duration-120',
-                        on ? 'bg-selected font-medium text-default' : 'text-muted hover:bg-hover hover:text-default',
-                      )}
-                    >
-                      <x.icon className="size-[18px] shrink-0" aria-hidden />
-                      <span className="min-w-0 flex-1 truncate">{x.title}</span>
-                    </Pressable>
+                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-salon', on && 'font-medium')}>
+                      {x.title}
+                    </Row>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
                     {on && subs.length > 0 && (
                       <div className="my-1 ml-[19px] flex flex-col border-l-2 border-muted">

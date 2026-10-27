@@ -13,7 +13,7 @@ import { Book, Check, CheckFilled, Folder, FolderOpen, Idea, X } from '@/compone
 import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { navigation } from '@/lib/navigation'
-import { FactRows, InstallerButtons, InstallerFrame, PageTitle, type InstallerStep, type StepLook } from '@/components/bureau/installer'
+import { FactRows, InstallerButtons, InstallerFrame, type InstallerStep, type StepLook } from '@/components/bureau/installer'
 import ChatThread from './ChatThread'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Kbd } from '@/components/ui/kbd'
@@ -23,6 +23,7 @@ import { FileReader } from './ProjectFiles'
 import { nowOf, useApply, useSetup } from './useSetup'
 import { SetupExplorer } from './SetupExplorer'
 import { useChat } from './useChat'
+import { SectionHeader } from '@/components/ui/section-header'
 
 /**
  * Bringing a project into Jarvis (langage.md, « Jarvis OS », slice 4 of the redesign): the structure of a setup
@@ -268,7 +269,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
         }
       >
         <section className="flex flex-col gap-2">
-          <PageTitle>{t('tunnel.prepared.found')}</PageTitle>
+          <SectionHeader className="flex h-7 items-center px-0">{t('tunnel.prepared.found')}</SectionHeader>
           <span className="flex items-center gap-2 font-mono text-small text-muted">
             <Folder className="size-3.5" aria-hidden />
             {home(chosen[0]?.path ?? '')}/.jarvis/
@@ -300,7 +301,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     >
       {chosen.length > 0 && (
         <section className="flex flex-col">
-          <PageTitle>{t('assistant.chosen')}</PageTitle>
+          <SectionHeader className="flex h-7 items-center px-0">{t('assistant.chosen')}</SectionHeader>
           {(primary ? chosen.slice(0, 1) : chosen).map((c, i) => (
             <div key={c.path} className="group/row bureau-rang -mx-2 flex h-8 min-w-0 items-center gap-3 px-2">
               <span className="shrink-0 text-body text-default">{c.name}</span>
@@ -338,7 +339,7 @@ function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: R
   return (
     <section className="flex flex-col gap-1">
       <span className="flex items-center gap-3">
-        <PageTitle>{t('assistant.onThisMac')}</PageTitle>
+        <SectionHeader className="flex h-7 items-center px-0">{t('assistant.onThisMac')}</SectionHeader>
         <span className="flex-1" />
         <Input
           value={query}
@@ -536,13 +537,13 @@ function Journey({
           </div>
           {chapters.some((c) => c.state === 'done') && (
             <section className="flex flex-col">
-              <PageTitle>{t('assistant.end.written')}</PageTitle>
+              <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
               <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
             </section>
           )}
           {sketch.todo.length > 0 && (
             <section className="flex flex-col">
-              <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
+              <SectionHeader className="flex h-7 items-center px-0" count={sketch.todo.length}>{t('assistant.understood.todo')}</SectionHeader>
               {sketch.todo.map((x) => (
                 <span key={x} className="flex min-h-6 items-center gap-2 text-body text-default">
                   <StateDot state="todo" />
@@ -632,7 +633,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
     )
   return (
     <section className="flex flex-col gap-2 rounded-lg border border-subtle bg-base-low px-4 py-3 text-body">
-      <PageTitle>{t('assistant.applyTitle')}</PageTitle>
+      <SectionHeader className="flex h-7 items-center px-0">{t('assistant.applyTitle')}</SectionHeader>
       {a.step === 'confirm' && a.preview && !a.preview.remote && a.owners.length > 0 ? (
         <>
           <span className="text-default">{t('setupView.publishTitle')}</span>

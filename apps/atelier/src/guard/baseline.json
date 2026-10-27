@@ -21,7 +21,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 170,
+    "total": 169,
     "files": {
       "apps/atelier/src/renderer/src/ChatThread.tsx": 33,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 1,
@@ -40,7 +40,7 @@
       "apps/atelier/src/renderer/src/components/mission/ticketPanel.tsx": 4,
       "apps/atelier/src/renderer/src/components/shell/homeRecap.tsx": 1,
       "apps/atelier/src/renderer/src/components/shell/projectRail.tsx": 5,
-      "apps/atelier/src/renderer/src/components/shell/rows.tsx": 3,
+      "apps/atelier/src/renderer/src/components/shell/rows.tsx": 2,
       "apps/atelier/src/renderer/src/components/shell/userBar.tsx": 2,
       "apps/atelier/src/renderer/src/components/ui/alert-dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/checkbox.tsx": 2,
@@ -48,6 +48,7 @@
       "apps/atelier/src/renderer/src/components/ui/dropdown-menu.tsx": 5,
       "apps/atelier/src/renderer/src/components/ui/menu.ts": 1,
       "apps/atelier/src/renderer/src/components/ui/radio-group.tsx": 2,
+      "apps/atelier/src/renderer/src/components/ui/row.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/select.tsx": 1,
       "apps/atelier/src/renderer/src/ComposerTools.tsx": 2,
       "apps/atelier/src/renderer/src/Demo.tsx": 8,
@@ -64,7 +65,7 @@
       "apps/atelier/src/renderer/src/QuestionCard.tsx": 8,
       "apps/atelier/src/renderer/src/SecretRequests.tsx": 1,
       "apps/atelier/src/renderer/src/SessionUsage.tsx": 1,
-      "apps/atelier/src/renderer/src/Settings.tsx": 7,
+      "apps/atelier/src/renderer/src/Settings.tsx": 6,
       "apps/atelier/src/renderer/src/SetupWizard.tsx": 6,
       "apps/atelier/src/renderer/src/Shell.tsx": 7,
       "apps/atelier/src/renderer/src/Trash.tsx": 1

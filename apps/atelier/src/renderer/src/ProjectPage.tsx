@@ -13,7 +13,7 @@ import ProjectFigmaFiles from './ProjectFigmaFiles'
 import { loadFigmaFiles } from './lib/figma'
 import { Button } from '@/components/ui/button'
 import { navigation, type ProjectTool } from '@/lib/navigation'
-import { PaneHead } from '@/components/bureau/pane'
+import { PageHeader } from '@/components/ui/section-header'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
 import { Tabs } from '@/components/ui/tabs'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -78,7 +78,7 @@ export default function ProjectPage({
   return (
     <div className="flex min-h-full flex-col">
       {/* The pane's head: the tool's icon and name, one grey line of what it holds; « Réviser » when the foundation can be. */}
-      <PaneHead
+      <PageHeader
         icon={TOOL_ICON[section]}
         title={t(`appSidebar.${section}`)}
         lead={t(`projectWindow.lead.${section}`)}

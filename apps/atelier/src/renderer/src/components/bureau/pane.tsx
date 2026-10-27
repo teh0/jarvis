@@ -2,42 +2,6 @@ import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
 
 /**
- * The pieces every pane of a window shares (langage.md, « Les fenêtres »; Theo, 2026-10-26: « tout est petit, collé
- * et pas très agréable à regarder, on n'a pas envie de lire »): its head, a count on a cap, a list with nothing in
- * it. The project's tools, the settings' sections, the trash, the task manager, the installer's pages draw them —
- * the same head everywhere, at the level of the Jarvis menu.
- */
-
-/**
- * A pane's head as on 2026-10-22: a bar of 40 px on its rule — its name at 600 in the strong ink, what stands at its
- * right (« Réviser la fondation », « Nouvelle mission »). The lead, when given, is the bar's tooltip: the page says
- * what it holds by what it shows.
- */
-export function PaneHead({
-  icon: Icon,
-  title,
-  lead,
-  right,
-  className,
-}: {
-  icon?: LucideIcon
-  title: React.ReactNode
-  /** one grey line of what the pane holds: said on hover */
-  lead?: React.ReactNode
-  /** the pane's action, right of the title */
-  right?: React.ReactNode
-  className?: string
-}): React.JSX.Element {
-  return (
-    <header className={cn('flex h-10 shrink-0 items-center gap-2 border-b border-subtle px-4', className)} title={typeof lead === 'string' ? lead : undefined}>
-      {Icon && <Icon className="size-3.5 shrink-0 text-muted" aria-hidden />}
-      <h2 className="min-w-0 flex-1 truncate text-body font-semibold text-default">{title}</h2>
-      {right && <span className="flex shrink-0 items-center gap-2 [&_[data-slot=button]]:h-7 [&_[data-slot=button]]:px-2.5 [&_[data-slot=button]]:text-small">{right}</span>}
-    </header>
-  )
-}
-
-/**
  * One row of a pane's list, 40 px (langage.md, « Aucun filet dans une liste »): a 16 px icon of its kind in the soft
  * ink when it has one, its words, what stands at its right. Lit under the pointer; chosen on the lifted surface.
  */

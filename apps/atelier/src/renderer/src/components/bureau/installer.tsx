@@ -197,17 +197,6 @@ export function InstallerButtons({
   )
 }
 
-/** A section's title on a page: a small uppercase mono word, as a menu's group, its count on a cap (« 3/8 » too). */
-export function PageTitle({ children, count }: { children: React.ReactNode; count?: number | string }): React.JSX.Element {
-  return (
-    <span className="flex h-7 shrink-0 items-center gap-2 font-mono text-caption font-medium tracking-[0.08em] uppercase text-faint">
-      <span>{children}</span>
-      {typeof count === 'number' && <Count n={count} />}
-      {typeof count === 'string' && <span className="normal-case tracking-normal tabular-nums">{count}</span>}
-    </span>
-  )
-}
-
 /** One fact read: its label, its value, and the icon of its kind (a folder, a branch, the code, a terminal, a link). */
 export type FactRow = [string, string | null | undefined | false, LucideIcon?]
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatTokens } from '../../shared/format'
 import { t } from '../../shared/i18n'
 import { cn } from 'cn'
-import { PaneTitle } from './MissionDashboard'
+import { SectionHeader } from '@/components/ui/section-header'
 
 /**
  * A session's context window, numbers first.
@@ -106,7 +106,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   )
   return (
     <div className="flex flex-col py-2 text-default">
-      <PaneTitle>{t('sessionUsage.breakdown')}</PaneTitle>
+      <SectionHeader className="px-4 pt-4 pb-1.5">{t('sessionUsage.breakdown')}</SectionHeader>
       <Row name={t('sessionUsage.conversation')} tokens={main} />
       {rows.map(([role, r]) => (
         <div key={role} className="flex flex-col">

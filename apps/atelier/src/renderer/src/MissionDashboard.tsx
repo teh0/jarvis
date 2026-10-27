@@ -512,19 +512,6 @@ function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: 
 }
 
 /**
- * The title over a group of rows, as Discord's categories (« EN LIGNE — 3 »): small capitals in the meta ink, its count
- * after a dash; no band, no rule.
- */
-export function PaneTitle({ children, count, className }: { children: React.ReactNode; count?: number; className?: string }): React.JSX.Element {
-  return (
-    <h3 className={cn('flex shrink-0 items-center gap-1 px-4 pt-4 pb-1.5 text-caption font-semibold tracking-[0.02em] text-subtle uppercase', className)}>
-      <span>{children}</span>
-      {count !== undefined && <span className="tabular-nums">— {count}</span>}
-    </h3>
-  )
-}
-
-/**
  * The files the mission changed, one row each — its path in mono, its `+n −m` in the diff's colours, when —, the
  * newest on top: the live pane's right side, every change in sight; a click opens it whole in « Fichiers ».
  */

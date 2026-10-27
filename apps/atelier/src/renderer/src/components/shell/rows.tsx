@@ -6,6 +6,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Count } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Row } from '@/components/ui/row'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
@@ -118,30 +119,17 @@ export function SalonRow({
   onClick: () => void
 }): React.JSX.Element {
   return (
-    <Pressable
+    <Row
       onClick={onClick}
       title={title ?? name}
-      aria-current={selected ? 'page' : undefined}
-      className={cn(
-        'flex w-full min-w-0 items-center rounded-control px-2 text-left text-salon transition-colors duration-120',
-        sub ? 'h-11 gap-3' : 'h-[34px] gap-2.5',
-        !mark && 'pl-[38px]',
-        selected ? 'bg-selected text-default' : 'text-muted hover:bg-hover hover:text-default',
-        waiting > 0 && !selected && 'font-semibold text-default',
-        muted && !selected && waiting === 0 && 'text-faint',
-      )}
+      mark={mark}
+      sub={sub}
+      selected={selected}
+      trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
+      className={cn('text-salon', !mark && 'pl-[38px]', waiting > 0 && !selected && 'font-semibold text-default', muted && !selected && waiting === 0 && 'text-faint')}
     >
-      {mark && <span className={cn('grid shrink-0 place-items-center [&_svg]:size-4', sub ? 'size-8' : 'size-5')}>{mark}</span>}
-      {sub ? (
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate leading-5">{name}</span>
-          <span className="flex min-w-0 items-center gap-1 text-small font-normal text-faint [&_svg]:size-3 [&_svg]:shrink-0">{sub}</span>
-        </span>
-      ) : (
-        <span className="min-w-0 flex-1 truncate">{name}</span>
-      )}
-      {waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-    </Pressable>
+      {name}
+    </Row>
   )
 }
 
