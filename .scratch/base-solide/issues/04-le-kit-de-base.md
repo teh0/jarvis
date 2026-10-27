@@ -4,10 +4,10 @@
 
 **Blocked by:** 02, 03.
 
-**Status:** partial — see remaining
+**Status:** done
 
 - [x] Les captures comparées passent à 0 pixel changé, ou chaque différence est un alignement voulu sur la pièce unique, montré à Theo.
-- [ ] Le compteur « boutons faits main » tombe à 0 et est abaissé ; les anciens composants de pastille, de point, de barre et de logo sont supprimés.
+- [x] Le compteur « boutons faits main » tombe à 0 et est abaissé (ticket 05, Pressable) ; les anciens composants de pastille, de point, de barre et de logo sont supprimés.
 - [x] Chaque pièce du kit a un test de rendu qui passe.
 - [x] Si le ticket ne tient pas dans une fenêtre, l'agent s'arrête sur un état vert et note ce qui reste.
 
