@@ -1260,7 +1260,7 @@
   },
   "conversation": {
     "jarvis": "Jarvis",
-    "placeholder": "Envoyer un message dans #{{salon}}",
+    "placeholder": "Envoyer un message dans #{{channel}}",
     "today": "Aujourd'hui à {{time}}",
     "yesterday": "Hier à {{time}}",
     "reply": "Répondre",

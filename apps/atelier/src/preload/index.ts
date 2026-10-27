@@ -369,7 +369,7 @@ const atelier = {
   repoFileDiff: (
     cwd: string,
     path: string,
-    from: 'branche' | 'travail',
+    from: 'branch' | 'worktree',
     range?: DiffRange,
     /** the whole file around its changes, not three lines of context */
     whole?: boolean,

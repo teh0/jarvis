@@ -13,13 +13,13 @@ import { missionFeedMarks } from './markLine'
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
 /**
- * A ticket open over the salon: on one of its tabs — the one its state calls for until you pick another (`null`) —,
+ * A ticket open over the channel: on one of its tabs — the one its state calls for until you pick another (`null`) —,
  * or on one of its agents' threads.
  */
 type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
 
 /**
- * A mission's salon (Theo, 2026-10-27: the board « très parlant pour suivre l'avancée des tickets », over the
+ * A mission's channel (Theo, 2026-10-27: the board « très parlant pour suivre l'avancée des tickets », over the
  * conversation): its 48 px head with the views it opens at the right; under it the tickets in lanes, a shelf the whole
  * width that folds into one line; then the conversation, and beside it the right panel when a view is open in it
  * (journal, files, releases, note). One panel at a time, the shell's included (an agent's thread, a page): the
@@ -97,7 +97,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
 }
 
 /**
- * A ticket open over the salon, a large modal as the settings are (shell/shell.tsx): Échap, the × or a click on the veil
+ * A ticket open over the channel, a large modal as the settings are (shell/shell.tsx): Échap, the × or a click on the veil
  * closes it; as tall as what it shows, from 560 px so its tabs don't make it jump, its content scrolling inside. It
  * opens on the tab its state calls for (`ticketTab`), the next and previous tickets too. « Répondre » and « Ça ne va
  * pas… » close it and put you in the conversation's box.

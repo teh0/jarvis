@@ -34,8 +34,8 @@
   --text-body--line-height: 20px;
   --text-reading: 16px;          /* text-md: what one reads — the conversation, a ticket, a plan (Discord's messages) */
   --text-reading--line-height: 22px;
-  --text-salon: 16px;            /* text-md: a salon's name in the side column, an entry of the settings (Discord's channels) */
-  --text-salon--line-height: 20px;
+  --text-channel: 16px;            /* text-md: a channel's name in the side column, an entry of the settings (Discord's channels) */
+  --text-channel--line-height: 20px;
   --text-heading: 16px;          /* heading-md: a section's title, Geist at 600 */
   --text-heading--line-height: 20px;
   --text-title: 20px;            /* heading-lg: a view's title, a ticket's */

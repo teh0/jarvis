@@ -43,9 +43,9 @@ describe('branchDiff', () => {
       { path: 'a.txt', status: 'M', additions: 1, deletions: 0 },
       { path: 'neuf.txt', status: '?', additions: 2, deletions: 0 },
     ])
-    const p = await fileDiff(d, 'a.txt', 'branche')
+    const p = await fileDiff(d, 'a.txt', 'branch')
     expect(p.text.split('\n')).toEqual(['@@ -1,2 +1,2 @@', ' un', '-deux', '+trois'])
-    const n = await fileDiff(d, 'neuf.txt', 'travail')
+    const n = await fileDiff(d, 'neuf.txt', 'worktree')
     expect(n.text).toContain('+x')
   })
 })

@@ -10,8 +10,8 @@ import { Row } from '@/components/ui/row'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
- * lower case, its « ⌄ » folding it, a « + » at its right —; a salon's row — 34 px, 8 px corners, a soft ground under
- * the pointer, a lifted one for the salon on screen, its name in bold while something in it waits on you —; the red
+ * lower case, its « ⌄ » folding it, a « + » at its right —; a channel's row — 34 px, 8 px corners, a soft ground under
+ * the pointer, a lifted one for the channel on screen, its name in bold while something in it waits on you —; the red
  * count, the one red of the screen.
  */
 
@@ -49,7 +49,7 @@ export function Category({
   /** what its folding is remembered under */
   id: string
   name: string
-  /** what its salons are, said once before its word rather than on each row */
+  /** what its channels are, said once before its word rather than on each row */
   icon?: React.ReactNode
   onAdd?: () => void
   addLabel?: string
@@ -89,11 +89,11 @@ export function Category({
 }
 
 /**
- * A salon's row: its mark (an icon, or a project's square on Accueil), its name, then at the right the red count
+ * A channel's row: its mark (an icon, or a project's square on Accueil), its name, then at the right the red count
  * when something waits on you in it, else its state's dot — blue while I work, nothing at rest. With a second line
  * (Accueil, as Discord's direct messages) it grows to 44 px, its mark to 32, the line small and muted under the name.
  */
-export function SalonRow({
+export function ChannelRow({
   mark,
   name,
   sub,
@@ -107,7 +107,7 @@ export function SalonRow({
   /** its icon; none in a category that says it once (its name then stays aligned) */
   mark?: React.ReactNode
   name: string
-  /** a second line, small and muted: what kind of salon it is and where */
+  /** a second line, small and muted: what kind of channel it is and where */
   sub?: React.ReactNode
   selected?: boolean
   /** how many things wait on you in it */
@@ -126,7 +126,7 @@ export function SalonRow({
       sub={sub}
       selected={selected}
       trailing={waiting > 0 ? <Count n={waiting} tone="alert" /> : working ? <StateDot state="active" size="md" /> : null}
-      className={cn('text-salon', !mark && 'pl-[38px]', waiting > 0 && !selected && 'font-semibold text-default', muted && !selected && waiting === 0 && 'text-faint')}
+      className={cn('text-channel', !mark && 'pl-[38px]', waiting > 0 && !selected && 'font-semibold text-default', muted && !selected && waiting === 0 && 'text-faint')}
     >
       {name}
     </Row>

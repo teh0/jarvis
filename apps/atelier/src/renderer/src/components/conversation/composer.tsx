@@ -48,7 +48,7 @@ const keepDraft = (key: string, d: Draft): void => {
 
 /**
  * The box, as Discord's (GLOSSARY.md, « Message »): one rounded bar at the bottom — the « + » that joins a file at
- * its left, what you write, « Envoyer un message dans #salon », then the Wizz, the context and the model, the send —;
+ * its left, what you write, « Envoyer un message dans #channel », then the Wizz, the context and the model, the send —;
  * a quote waiting above it, joined to it, until it goes with your next message.
  */
 export function Composer({
@@ -59,12 +59,12 @@ export function Composer({
   asking = false,
   extra,
   tools,
-  salon = '',
+  channel = '',
   quote = '',
   onQuote,
 }: {
-  /** the salon's name, in the placeholder */
-  salon?: string
+  /** the channel's name, in the placeholder */
+  channel?: string
   /** a passage quoted, sent at the head of the next message */
   quote?: string
   onQuote?: (text: string) => void
@@ -298,7 +298,7 @@ export function Composer({
                 }
                 if (e.key === 'Escape' && busy) onStop()
               }}
-              placeholder={asking ? t('chatView.placeholderAsk') : salon ? t('conversation.placeholder', { salon: salon.length > 48 ? `${salon.slice(0, 48).trimEnd()}…` : salon }) : t('chatView.placeholder')}
+              placeholder={asking ? t('chatView.placeholderAsk') : channel ? t('conversation.placeholder', { channel: channel.length > 48 ? `${channel.slice(0, 48).trimEnd()}…` : channel }) : t('chatView.placeholder')}
               className="block max-h-[240px] min-h-8 flex-1 px-1 py-[5px] text-reading text-default placeholder:truncate placeholder:text-muted"
             />
             {extra}

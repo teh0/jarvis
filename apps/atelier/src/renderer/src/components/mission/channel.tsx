@@ -7,7 +7,7 @@ import { sampleConversation } from '@/components/mission/conversationSample'
 import { MissionPage } from './page'
 import type { MissionChannelProps } from './parts'
 
-/** A mission's salon: its page (page.tsx), the version Theo chose on 2026-10-27. */
+/** A mission's channel: its page (page.tsx), the version Theo chose on 2026-10-27. */
 export function MissionChannel(props: MissionChannelProps): React.JSX.Element {
   return <MissionPage {...props} />
 }
@@ -16,7 +16,7 @@ export function MissionChannel(props: MissionChannelProps): React.JSX.Element {
 export const SHOW_SAMPLE = !import.meta.env.PROD
 
 /**
- * The sample mission (missionSample.ts: five tickets, one in each state, agents at work) in the salon, to see
+ * The sample mission (missionSample.ts: five tickets, one in each state, agents at work) in the channel, to see
  * every state of a ticket without a real session (Theo, 2026-10-27: « dans ta démo il faudrait mettre plusieurs tickets »). Its
  * conversation is the sample's, its box sends nowhere.
  */

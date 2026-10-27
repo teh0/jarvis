@@ -1,4 +1,4 @@
-// A conversation drawn from sample items, for the sample mission salon.
+// A conversation drawn from sample items, for the sample mission channel.
 import { useLayoutEffect, useRef } from 'react'
 import type { Ask } from '../../../../shared/entities'
 import type { ChatState } from '../../../../shared/chat'
@@ -65,7 +65,7 @@ export function ConversationPreview({
       </div>
       {unseen && <BackToPresent fresh onClick={() => scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: 'smooth' })} />}
       <TypingLine s={s} hidden={!!ask} />
-      <Composer draftKey="apercu:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
+      <Composer draftKey="preview:" busy={s.busy} onSend={() => undefined} onStop={() => undefined} asking={ask !== null} extra={<Wizz chatKey="" />} tools={footer} />
     </div>
   )
 }

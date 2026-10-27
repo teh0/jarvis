@@ -29,7 +29,7 @@ export function ago(date: string | number, now = Date.now()): string {
 export { ticketTab, type TicketTab } from './ticketTab'
 
 /**
- * A ticket opened over the salon (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey.
+ * A ticket opened over the channel (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey.
  * Under it two columns as a Discord channel: at the left its state in words and where it is over a thin line of how
  * far it went, then plain tabs: the ticket, its plan, its demo, its release, scrolling between them and, when the
  * ticket waits on you, the bar pinned at the bottom that says what for and answers it, whatever the tab (Theo,

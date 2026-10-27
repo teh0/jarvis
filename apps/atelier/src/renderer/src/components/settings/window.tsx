@@ -165,7 +165,7 @@ export default function SettingsWindow({
                 const subs = SUBS[x.id] ?? []
                 return (
                   <div key={x.id} className="flex flex-col">
-                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-salon', on && 'font-medium')}>
+                    <Row size="lg" selected={on} mark={<x.icon aria-hidden />} onClick={() => choose(x.id)} className={cn('px-2.5 text-channel', on && 'font-medium')}>
                       {x.title}
                     </Row>
                     {/* The selected entry's own parts, indented on a line: a click goes to that part. */}

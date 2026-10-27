@@ -159,12 +159,12 @@ type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[]
  * A file of the project, read as an editor shows it (Theo, 2026-10-17: « mieux afficher les
  * fichiers »): its code coloured, one line number, a bar in the margin where it changed — green added,
  * red removed, the removed lines kept faint in place —; long stretches unchanged fold into one line you
- * open. `against`: since its last commit (`travail`), or since the branch left its base (`branche`).
+ * open. `against`: since its last commit (`worktree`), or since the branch left its base (`branch`).
  */
 export function FileReader({
   cwd,
   path,
-  against = 'travail',
+  against = 'worktree',
   mark,
   onBack,
   range,
@@ -173,7 +173,7 @@ export function FileReader({
 }: {
   cwd: string
   path: string
-  against?: 'branche' | 'travail'
+  against?: 'branch' | 'worktree'
   /** two commits compared (a release) */
   range?: DiffRange
   /** the project's folder: only what isn't committed */

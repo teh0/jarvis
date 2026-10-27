@@ -23,18 +23,18 @@ import { ShellPanel } from '@/components/shell/panelSlot'
 import { MissionSampleChannel } from '@/components/mission/channel'
 import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/ui/section-header'
-import { type Place, type Panel, PLACE, LAST, read, keep, settled, projectOf } from '@/components/shell/place'
+import { type Place, type Panel, PLACE, LAST, read, readLast, keep, settled, projectOf } from '@/components/shell/place'
 import { HomeColumn, ProjectColumn } from '@/components/shell/columns'
 import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
 
 /**
  * Jarvis in one window, shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27): no desktop, no bar, no floating
- * window. At the left the column of projects, then the side column — Accueil's salons of every project by state, or
+ * window. At the left the column of projects, then the side column — Accueil's channels of every project by state, or
  * the project's own: its overview, its discussions, its missions —, the user bar floating over the bottom of both;
  * the main area in the middle; the browser or the device in a panel at the right. The settings are a large modal
  * over it, adding a project is a dialog. It answers `navigation` as the desktop did, so a notification, the ⌘K or
- * the main process still lead somewhere: a mission to its salon, a ticket to its mission's salon and its panel.
+ * the main process still lead somewhere: a mission to its channel, a ticket to its mission's channel and its panel.
  */
 export default function Shell({
   projects,
@@ -75,7 +75,7 @@ export default function Shell({
 
   const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
   // Where each project was left: coming back to it goes there, as Discord does with a server's channel.
-  const last = useRef<Record<string, Place>>(read(LAST, {}))
+  const last = useRef<Record<string, Place>>(readLast())
   const go = (p: Place): void => {
     setPlace(p)
     const project = projectOf(p)
@@ -113,7 +113,7 @@ export default function Shell({
   }, [here])
 
   const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
-  const openSalon = (path: string, session: string): void => go({ kind: 'salon', project: path, session })
+  const openChannel = (path: string, session: string): void => go({ kind: 'channel', project: path, session })
   const startMission = (path: string): void => go({ kind: 'new', project: path, n: Date.now() })
   const openApp = (app: AppId, path = ''): void => {
     if (app === 'settings') return setSettings(true)
@@ -126,14 +126,14 @@ export default function Shell({
   }
 
   // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
-  const surface = useRef({ openProject, openSalon, startMission, openApp, setPanel })
-  surface.current = { openProject, openSalon, startMission, openApp, setPanel }
+  const surface = useRef({ openProject, openChannel, startMission, openApp, setPanel })
+  surface.current = { openProject, openChannel, startMission, openApp, setPanel }
   useEffect(() => {
     navigation.current = {
       openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
       showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
       openTicket: (project, session, ticket, label) => {
-        surface.current.openSalon(project, session)
+        surface.current.openChannel(project, session)
         surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })
       },
       // A project whose setup isn't over opens on its setup assistant.
@@ -142,7 +142,7 @@ export default function Shell({
           .foundation(project)
           .then((r) => (r.source === 'repo' && r.foundation ? surface.current.openProject(project) : surface.current.openApp('setup', project)))
           .catch(() => surface.current.openProject(project)),
-      openMission: (project, session) => surface.current.openSalon(project, session),
+      openMission: (project, session) => surface.current.openChannel(project, session),
       startMission: (project) => surface.current.startMission(project),
       openApp: (app, project) => surface.current.openApp(app, project),
       openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
@@ -153,7 +153,7 @@ export default function Shell({
   }, [])
 
   // What starts waiting on you, told once: a toast — the project's square, the verb, one line —, a click opens the
-  // salon; one short chime for what arrived together. Not for what already waited when Jarvis opened.
+  // channel; one short chime for what arrived together. Not for what already waited when Jarvis opened.
   const told = useRef<Set<string> | null>(null)
   useEffect(() => {
     if (!home) return
@@ -178,7 +178,7 @@ export default function Shell({
           line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
           onOpen={() => {
             toast.dismiss(id)
-            openSalon(w.project, w.session)
+            openChannel(w.project, w.session)
           }}
           onClose={() => toast.dismiss(id)}
         />
@@ -234,7 +234,7 @@ export default function Shell({
                 }}
               />
             ) : (
-              <HomeColumn home={home} talks={talks} place={place} onSearch={onSearch} onOpen={openSalon} />
+              <HomeColumn home={home} talks={talks} place={place} onSearch={onSearch} onOpen={openChannel} />
             )}
           </aside>
 
@@ -245,7 +245,7 @@ export default function Shell({
               ) : (
                 <>
                   <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
-                  <HomeRecap home={home} talks={talks} projects={projects} onOpen={openSalon} onProject={openProject} />
+                  <HomeRecap home={home} talks={talks} projects={projects} onOpen={openChannel} onProject={openProject} />
                 </>
               )
             ) : place.kind === 'overview' ? (
@@ -256,13 +256,13 @@ export default function Shell({
                     <ProjectOverview
                       project={project}
                       missions={missions}
-                      onOpen={(session) => openSalon(project.path, session)}
+                      onOpen={(session) => openChannel(project.path, session)}
                       onStart={() => startMission(project.path)}
                       onDevice={() => setPanel({ kind: 'device', url: '' })}
                       onEntry={(entry) => {
                         // The lists are the side column's now: the most recent of them opens.
                         const first = entry === 'missions' ? (missions ?? []).find((m) => m.status !== 'done')?.session : talks.find((d) => d.project === project.path)?.session
-                        if (first) openSalon(project.path, first)
+                        if (first) openChannel(project.path, first)
                         else startMission(project.path)
                       }}
                     />
@@ -280,17 +280,17 @@ export default function Shell({
                   <MissionSampleChannel />
                 </ShellPanel.Provider>
               </div>
-            ) : place.kind === 'salon' || place.kind === 'new' ? (
+            ) : place.kind === 'channel' || place.kind === 'new' ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
                 <Conversation
-                  key={place.kind === 'salon' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
+                  key={place.kind === 'channel' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
                   projects={projects}
-                  title={place.kind === 'salon' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
-                  target={place.kind === 'salon' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n }}
-                  // A fresh discussion becomes its salon once its session exists.
+                  title={place.kind === 'channel' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
+                  target={place.kind === 'channel' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n }}
+                  // A fresh discussion becomes its channel once its session exists.
                   onSession={(session) => {
-                    if (place.kind === 'new' && session) go({ kind: 'salon', project: project.path, session })
+                    if (place.kind === 'new' && session) go({ kind: 'channel', project: project.path, session })
                   }}
                 />
                 </ShellPanel.Provider>

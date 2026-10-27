@@ -30,7 +30,7 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     number: n,
     created_at: at(9, 40),
     updated_at: at(13, 50),
-    mission: 'm-apercu',
+    mission: 'm-preview',
     position: n,
     detail: 'precise',
     status: 'upcoming',
@@ -44,7 +44,7 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     ticket(5, 't5', t('system.missionSample.t5'), { status: 'running', step: 'review', plan: t('system.missionSample.plan'), branch: 'feat/pourcentage', updated_at: at(13, 49) }),
     ticket(4, 't4', t('system.missionSample.t4'), { status: 'upcoming', detail: 'rough', updated_at: at(9, 40) }),
   ]
-  const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'apercu', mission: 'm-apercu', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
+  const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'preview', mission: 'm-preview', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
   const runs: RunRow[] = [
     run('r1', { ticket: 't2', step: 'code', agent: 'implementer', description: t('system.missionSample.run1'), started_at: at(13, 41), ended_at: null, outcome: '' }),
     run('r2', { ticket: 't3', step: 'demo', agent: 'demo', description: t('system.missionSample.run4'), started_at: at(13, 2), ended_at: at(13, 21) }),
@@ -60,10 +60,10 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     { kind: 'followup', text: t('system.missionSample.followup1'), at: at(10, 58) },
   ]
   const mission: MissionView = {
-    id: 'm-apercu',
+    id: 'm-preview',
     project,
     number: 3,
-    session: 'apercu',
+    session: 'preview',
     title: t('system.missionSample.title'),
     status: 'running',
     goal: '',
@@ -92,7 +92,7 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
   ]
   const stage = (key: string, label: string, position: number, gate: ReleaseStage['gate'] = 'auto'): ReleaseStage => ({ project, part: t('system.missionSample.partApp'), position, key, label, gate, irreversible: 0, retired: 0, updated_at: at(11, 0) })
   const stages = [stage('staging', t('system.missionSample.stageStaging'), 1), stage('prod', t('system.missionSample.stageProd'), 2, 'person')]
-  const shipment = (id: string, key: string, more: Partial<ShipmentWithTickets>): ShipmentWithTickets => ({ id, project, part: t('system.missionSample.partApp'), stage: key, state: 'done', ref: 'a41f2c9', rollout: null, proof: '', links: [], retries: null, session: 'apercu', run: null, started_at: at(11, 0), updated_at: at(11, 4), ended_at: at(11, 4), tickets: ['t1'], ...more })
+  const shipment = (id: string, key: string, more: Partial<ShipmentWithTickets>): ShipmentWithTickets => ({ id, project, part: t('system.missionSample.partApp'), stage: key, state: 'done', ref: 'a41f2c9', rollout: null, proof: '', links: [], retries: null, session: 'preview', run: null, started_at: at(11, 0), updated_at: at(11, 4), ended_at: at(11, 4), tickets: ['t1'], ...more })
   const shipments = [
     shipment('s2', 'prod', { ref: 'build 412', state: 'done', proof: t('system.missionSample.proof2'), updated_at: at(11, 12), ended_at: at(11, 12), links: [{ kind: 'deploy', label: 'Vercel', url: 'https://vercel.com' }] }),
     shipment('s1', 'staging', { proof: t('system.missionSample.proof1'), links: [{ kind: 'pr', label: 'PR #214', url: 'https://github.com/theo/basta/pull/214' }, { kind: 'ci', label: 'CI', url: 'https://github.com/theo/basta/actions/runs/412' }] }),

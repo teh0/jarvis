@@ -8,8 +8,8 @@ import { AppIcon } from '@/components/shell/appIcon'
 import { Chat, ChevronDown, FolderOpen, LayoutDashboard, Rocket, Search, Trash2 } from '@/components/ui/icons'
 import { Shortcut } from '@/components/ui/kbd'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Category, SalonRow } from '@/components/shell/rows'
-import { homeGroups, type HomeSalon, type Talk } from '@/components/shell/lists'
+import { Category, ChannelRow } from '@/components/shell/rows'
+import { homeGroups, type HomeChannel, type Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Mission } from '@/lib/missions'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 import { Pressable } from '@/components/ui/pressable'
@@ -23,8 +23,8 @@ import type { Place } from '@/components/shell/place'
  */
 export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData | null; talks: Talk[]; place: Place; onSearch: () => void; onOpen: (project: string, session: string) => void }): React.JSX.Element {
   const groups = homeGroups(home, talks)
-  const row = (s: HomeSalon): React.JSX.Element => (
-    <SalonRow
+  const row = (s: HomeChannel): React.JSX.Element => (
+    <ChannelRow
       key={s.key}
       mark={<ProjectSquare project={s.project} name={s.projectName} size={32} radius="var(--radius-control)" />}
       name={s.title || t('shell.untitled')}
@@ -35,7 +35,7 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
         </>
       }
       title={`${s.title || t('shell.untitled')} · ${s.projectName}`}
-      selected={place.kind === 'salon' && place.session === s.session}
+      selected={place.kind === 'channel' && place.session === s.session}
       waiting={s.waiting}
       working={s.working}
       onClick={() => onOpen(s.project, s.session)}
@@ -71,7 +71,7 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
 
 /**
  * A project's column: its name as the head, a click opens its menu — foundation, memory, Figma, secrets, MCP, then
- * the Finder and « Retirer de Jarvis » —; the salon « aperçu » first, then its discussions and its missions, each
+ * the Finder and « Retirer de Jarvis » —; the channel « aperçu » first, then its discussions and its missions, each
  * category with its « + ». A mission's rows go as the project window listed them: what waits on you first, the done
  * ones last and fainter.
  */
@@ -95,7 +95,7 @@ export function ProjectColumn({
   onRemove: () => void
 }): React.JSX.Element {
   const sorted = [...(missions ?? [])].sort((a, b) => GROUPS.indexOf(groupOf(a)) - GROUPS.indexOf(groupOf(b)) || b.updated_at.localeCompare(a.updated_at))
-  const isSalon = (session: string): boolean => place.kind === 'salon' && place.session === session
+  const isChannel = (session: string): boolean => place.kind === 'channel' && place.session === session
   return (
     <>
       <DropdownMenu>
@@ -127,12 +127,12 @@ export function ProjectColumn({
         </DropdownMenuContent>
       </DropdownMenu>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[76px]">
-        <SalonRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
+        <ChannelRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
         <hr className="mx-2 mt-2 border-muted" />
         <Category id="project.discussions" name={t('shell.group.discussions')} icon={<Chat />} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
-          {place.kind === 'new' && <SalonRow name={t('shell.starting')} selected onClick={() => undefined} />}
+          {place.kind === 'new' && <ChannelRow name={t('shell.starting')} selected onClick={() => undefined} />}
           {talks.map((d) => (
-            <SalonRow key={d.session} name={d.title || t('shell.untitled')} selected={isSalon(d.session)} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => go({ kind: 'salon', project: project.path, session: d.session })} />
+            <ChannelRow key={d.session} name={d.title || t('shell.untitled')} selected={isChannel(d.session)} waiting={waitingOn(d.session)} working={d.state === 'working'} onClick={() => go({ kind: 'channel', project: project.path, session: d.session })} />
           ))}
           {talks.length === 0 && place.kind !== 'new' && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
         </Category>
@@ -140,20 +140,20 @@ export function ProjectColumn({
           {sorted.map((m) => {
             const group = groupOf(m)
             return (
-              <SalonRow
+              <ChannelRow
                 key={m.id}
                 name={m.title || t('shell.untitled')}
-                selected={isSalon(m.session)}
+                selected={isChannel(m.session)}
                 waiting={Math.max(waitingOn(m.session), group === 'waiting' ? 1 : 0)}
                 working={group === 'working'}
                 muted={group === 'done' || group === 'paused'}
-                onClick={() => go({ kind: 'salon', project: project.path, session: m.session })}
+                onClick={() => go({ kind: 'channel', project: project.path, session: m.session })}
               />
             )
           })}
           {missions && missions.length === 0 && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
-          {/* A mission's salon on a mission of five tickets, one in each state: in development only. */}
-          {SHOW_SAMPLE && <SalonRow name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
+          {/* A mission's channel on a mission of five tickets, one in each state: in development only. */}
+          {SHOW_SAMPLE && <ChannelRow name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>
       </div>
     </>

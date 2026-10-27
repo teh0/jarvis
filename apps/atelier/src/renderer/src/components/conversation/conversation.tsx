@@ -34,7 +34,7 @@ export default function Conversation({
   title = '',
 }: {
   projects: Project[]
-  /** the salon's name, for the box's placeholder */
+  /** the channel's name, for the box's placeholder */
   title?: string
   target: DiscussionTarget | null
   /** the session on screen, for the window's name */
@@ -114,7 +114,7 @@ export default function Conversation({
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-body text-muted">{t('chat.noProject')}</div>
 
-  // A mission's salon (components/mission/page.tsx): its head, its tickets, its conversation, its panel.
+  // A mission's channel (components/mission/page.tsx): its head, its tickets, its conversation, its panel.
   if (mission && d) {
     const ctx: Ctx = { chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, say: (text) => void window.atelier.chat.send(d.key, text) }
     const props = {

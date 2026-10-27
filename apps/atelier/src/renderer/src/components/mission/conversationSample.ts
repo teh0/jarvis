@@ -27,7 +27,7 @@ export function sampleConversation(): {
   const day = new Date()
   const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
   let n = 0
-  const uuid = (): string => `apercu-${++n}`
+  const uuid = (): string => `preview-${++n}`
   const user = (text: string, time: string): Record<string, unknown> => ({ type: 'user', uuid: uuid(), timestamp: time, message: { role: 'user', content: text } })
   const said = (text: string, time: string): Record<string, unknown> => ({ type: 'assistant', uuid: uuid(), timestamp: time, message: { role: 'assistant', content: [{ type: 'text', text }] } })
   // Stamped like the transcript: the thought lasts from the record before it to its own time (shared/chat.ts).
@@ -88,10 +88,10 @@ export function sampleConversation(): {
   }
   const askCall = call('q1', 'mcp__atelier__ask', { questions: [question] })
   const asking = chatOf([...first, user(t('system.sample.youAgain'), at(14, 9)), askCall])
-  const ask: Ask = { qid: 'apercu', session: '', questions: [question] }
+  const ask: Ask = { qid: 'preview', session: '', questions: [question] }
   // Two questions in one round: the first answered, the second — several answers go — open.
   const round: Ask = {
-    qid: 'apercu-round',
+    qid: 'preview-round',
     session: '',
     questions: [
       question,
@@ -148,11 +148,11 @@ export function sampleConversation(): {
     ],
   }
   const variants = {
-    multi: { qid: 'apercu-multi', session: '', questions: [several] },
-    field: { qid: 'apercu-field', session: '', questions: [field] },
-    link: { qid: 'apercu-link', session: '', questions: [link] },
-    rich: { qid: 'apercu-rich', session: '', questions: [rich] },
-    series: { qid: 'apercu-series', session: '', questions: [question, several, field, link] },
+    multi: { qid: 'preview-multi', session: '', questions: [several] },
+    field: { qid: 'preview-field', session: '', questions: [field] },
+    link: { qid: 'preview-link', session: '', questions: [link] },
+    rich: { qid: 'preview-rich', session: '', questions: [rich] },
+    series: { qid: 'preview-series', session: '', questions: [question, several, field, link] },
   }
   // The question answered: its card folded in the stream, the turn gone on.
   const answered = chatOf([

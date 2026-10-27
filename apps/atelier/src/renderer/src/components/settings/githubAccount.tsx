@@ -104,7 +104,7 @@ export default function GitHubAccount({
         >
           <div className="flex items-center gap-3">
             <Input
-              id="jeton"
+              id="github-token"
               type="password"
               value={token}
               onChange={(e) => setToken(e.target.value)}

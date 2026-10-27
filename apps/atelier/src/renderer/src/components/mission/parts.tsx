@@ -21,7 +21,7 @@ import { Pressable } from '@/components/ui/pressable'
 
 
 /**
- * The pieces a mission's salon is built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
+ * The pieces a mission's channel is built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
  * in a chip, its progress, its details behind a button, the segmented tabs of its board, the board's lanes and their
  * ticket cards, the live strip, a panel's frame. Rounded, a card one step lighter than its ground with its whole
  * hairline, its kind in a tinted tile — never a rail at its side.
@@ -42,7 +42,7 @@ export function ticketWord(x: TicketRow): string {
 export const stepWord = (step: string): string => t(`mission.step.${step}` as MessageKey)
 
 /**
- * The head of a mission's salon, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
+ * The head of a mission's channel, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
  * right the views it opens, « Tout arrêter » while something runs, and its details behind a button.
  */
 export function MissionHead({
@@ -265,7 +265,7 @@ export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { m
 }
 
 /**
- * A ticket as a card, a step lighter than the salon (Theo, 2026-10-27: « on voit trop que c'est l'IA qui l'a fait »):
+ * A ticket as a card, a step lighter than the channel (Theo, 2026-10-27: « on voit trop que c'est l'IA qui l'a fait »):
  * its title first; under it in one grey line what its agent does now, what it waits on you for, its demo's count; at
  * its foot its id in mono and its age, and the faces of the agents at work on it — or, when it waits on you, the word
  * that answers. Its lane already says its state. The whole card opens it.
@@ -332,7 +332,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
   )
 }
 
-/** What a mission's salon is given by the conversation's host (conversation/conversation.tsx). */
+/** What a mission's channel is given by the conversation's host (conversation/conversation.tsx). */
 export type MissionChannelProps = {
   mission: MissionView
   projectName: string

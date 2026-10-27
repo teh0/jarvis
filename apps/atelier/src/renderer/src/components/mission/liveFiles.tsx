@@ -112,7 +112,7 @@ function useGitFiles(cwd: string): LiveFile[] {
         const sig = `${c ? `${c.additions}/${c.deletions}` : ''}|${u ? `${u.additions}/${u.deletions}` : ''}`
         const was = seen.get(path)
         if (was && was.sig === sig) continue
-        const diff = await window.atelier.repoFileDiff(cwd, path, u ? 'travail' : 'branche').catch(() => ({ text: '' }))
+        const diff = await window.atelier.repoFileDiff(cwd, path, u ? 'worktree' : 'branch').catch(() => ({ text: '' }))
         if (!alive) return
         const lines = diff.text
           .split('\n')

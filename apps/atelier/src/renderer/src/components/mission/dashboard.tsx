@@ -8,7 +8,7 @@ import { LiveFiles } from '@/components/mission/liveFiles'
 import { NoteTimeline } from '@/components/mission/notes'
 
 /**
- * The mission's box, to write what doesn't go: the one on screen (the shell has a single mission salon at a time).
+ * The mission's box, to write what doesn't go: the one on screen (the shell has a single mission channel at a time).
  */
 export function focusMissionComposer(): void {
   document.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()

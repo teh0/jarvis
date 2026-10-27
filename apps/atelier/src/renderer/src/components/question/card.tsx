@@ -36,7 +36,7 @@ export default function QuestionCard({
   onReply?: (text: string) => void
   /** answers already given in the round (a sample's) */
   answered?: Record<number, string>
-  /** where it comes from: the project and the salon */
+  /** where it comes from: the project and the channel */
   from?: string
   /** the window opens by itself when the question arrives (not on a sample) */
   window?: boolean

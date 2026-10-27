@@ -2,14 +2,14 @@
 import type { ProjectTool } from '@/lib/navigation'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 
-/** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
+/** Where the main area is: Accueil, a project's overview or one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
 export type Place =
   | { kind: 'home' }
   | { kind: 'overview'; project: string }
   | { kind: 'tool'; project: string; tool: ProjectTool }
-  | { kind: 'salon'; project: string; session: string }
+  | { kind: 'channel'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }
-  /** in development only: a sample mission in the salon, with its five tickets */
+  /** in development only: a sample mission in the channel, with its five tickets */
   | { kind: 'sample'; project: string }
   | { kind: 'app'; app: 'trash' | 'consumption' | 'kit' }
 
@@ -39,6 +39,13 @@ export const keep = (key: string, value: unknown): void => {
     /* private window: not remembered */
   }
 }
+/** A place stored before 2026-10-27, when the kind `channel` was still called `salon`, opens as a channel. */
+const renamed = (p: Place): Place => ((p as { kind: string }).kind === 'salon' ? ({ ...p, kind: 'channel' } as Place) : p)
 /** A fresh discussion isn't remembered as such: it comes back on its project's overview. */
-export const settled = (p: Place): Place => (p.kind === 'new' || (p.kind === 'sample' && !SHOW_SAMPLE) ? { kind: 'overview', project: p.project } : p)
+export const settled = (stored: Place): Place => {
+  const p = renamed(stored)
+  return p.kind === 'new' || (p.kind === 'sample' && !SHOW_SAMPLE) ? { kind: 'overview', project: p.project } : p
+}
+/** Where each project was left, as remembered across launches. */
+export const readLast = (): Record<string, Place> => Object.fromEntries(Object.entries(read<Record<string, Place>>(LAST, {})).map(([k, p]) => [k, settled(p)]))
 export const projectOf = (p: Place): string | null => ('project' in p ? p.project : null)

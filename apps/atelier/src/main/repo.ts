@@ -247,14 +247,14 @@ export function turnChanges(before: readonly FileCount[], after: readonly FileCo
 const MAX_DIFF_LINES = 1500
 
 /**
- * A file's diff, read on demand when it's expanded. `against` is "branche"
- * (base → HEAD) or "travail" (HEAD → disk). An untracked file is compared to
+ * A file's diff, read on demand when it's expanded. `against` is "branch"
+ * (base → HEAD) or "worktree" (HEAD → disk). An untracked file is compared to
  * /dev/null; git then exits with code 1, which isn't an error.
  */
 export async function fileDiff(
   cwd: string,
   path: string,
-  against: 'branche' | 'travail',
+  against: 'branch' | 'worktree',
   range?: DiffRange,
   whole = false,
   /** the project's folder: "branch" counted from HEAD — only what isn't committed */
@@ -265,7 +265,7 @@ export async function fileDiff(
   const context = whole ? ['--unified=100000'] : []
   try {
     if (range) text = await git(cwd, ['diff', '--no-renames', ...context, range.from, range.to, '--', path])
-    else if (against === 'branche') {
+    else if (against === 'branch') {
       const { mergeBase } = local ? await findLocalBase(cwd) : await findMergeBase(cwd)
       text = await git(cwd, ['diff', '--no-renames', ...context, mergeBase, 'HEAD', '--', path])
     } else {

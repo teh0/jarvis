@@ -7,17 +7,17 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { StateDot } from '@/components/ui/state-dot'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
-export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
+export type MissionStatus = 'idle' | 'active' | 'attention' | 'danger' | 'done'
 
 /** What a mission's window can show beside its conversation: one view at a time. */
 export type Activity = 'tickets' | 'releases' | 'note' | 'feed' | 'files'
 
 /** A mission's status from what Jarvis sees: a question or a test waiting, an agent at work, done, or free to talk. */
-export function missionStatut(m: MissionView, asking: boolean): Statut {
+export function missionStatus(m: MissionView, asking: boolean): MissionStatus {
   if (asking || m.tickets.some((x) => x.status === 'waiting')) return 'attention'
-  if (m.status === 'done') return 'termine'
-  if (m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')) return 'actif'
-  return 'disponible'
+  if (m.status === 'done') return 'done'
+  if (m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')) return 'active'
+  return 'idle'
 }
 
 /**
@@ -26,10 +26,10 @@ export function missionStatut(m: MissionView, asking: boolean): Statut {
  * « En pause » or « En discussion », from its status.
  */
 export function missionState(m: MissionView, asking: boolean): { word: string; attention: boolean } {
-  const statut = missionStatut(m, asking)
-  if (statut === 'attention') return { word: t('mission.state.waiting'), attention: true }
-  if (statut === 'termine') return { word: t('mission.state.done'), attention: false }
-  if (statut === 'actif' || m.status === 'running') return { word: t('mission.state.running'), attention: false }
+  const status = missionStatus(m, asking)
+  if (status === 'attention') return { word: t('mission.state.waiting'), attention: true }
+  if (status === 'done') return { word: t('mission.state.done'), attention: false }
+  if (status === 'active' || m.status === 'running') return { word: t('mission.state.running'), attention: false }
   return { word: t(m.status === 'paused' ? 'mission.state.paused' : 'mission.state.discussion'), attention: false }
 }
 

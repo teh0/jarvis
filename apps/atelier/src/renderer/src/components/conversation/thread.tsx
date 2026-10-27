@@ -46,7 +46,7 @@ export default function ChatThread({
   ask: Ask | null
   /** a web link: in Jarvis's browser, beside the conversation */
   onOpenInside: (url: string) => void
-  /** the salon's name, for the composer's « Envoyer un message dans #… » */
+  /** the channel's name, for the composer's « Envoyer un message dans #… » */
   title?: string
   /** where the last message read is kept (its session): none, no « Nouveau » */
   seenKey?: string
@@ -289,7 +289,7 @@ export default function ChatThread({
           onSend={send}
           onStop={() => void window.atelier.chat.stop(chatKey)}
           asking={ask !== null}
-          salon={title}
+          channel={title}
           quote={quote}
           onQuote={setQuote}
           extra={<Wizz chatKey={chatKey} />}

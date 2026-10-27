@@ -5,7 +5,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { CheckFilled, TriangleAlert } from '@/components/ui/icons'
 
 /** What a toast tells: it waits on you (amber sign), something is done (green check), a plain word from Jarvis (no sign). */
-export type ToastTone = 'attention' | 'succes' | 'neutre'
+export type ToastTone = 'attention' | 'success' | 'neutral'
 
 /**
  * A toast (langage.md, « Le bureau »; it replaces XP's balloon): a 360 px card bottom right, above the bar — a plain
@@ -14,7 +14,7 @@ export type ToastTone = 'attention' | 'succes' | 'neutre'
  * at most), a small × —, 12 px corners, the shadow of what floats. Sonner slides it in over 160 ms and keeps it a few seconds; a click anywhere on it does what
  * it says, the × only closes it. No pointer, no sound of its own.
  */
-export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
+export function DesktopToast({ square, title, line, tone = 'neutral', onOpen, onClose }: { square?: React.ReactNode; title: string; line: React.ReactNode; tone?: ToastTone; onOpen: () => void; onClose: () => void }): React.JSX.Element {
   return (
     <div className="relative w-[360px] rounded-lg border border-subtle bg-surface-high text-body text-default shadow-float">
       <Pressable onClick={onOpen} className="grid w-full grid-cols-[28px_minmax(0,1fr)] items-start gap-3 p-3.5 pr-10 text-left">
@@ -22,7 +22,7 @@ export function DesktopToast({ square, title, line, tone = 'neutre', onOpen, onC
         <span className="min-w-0">
           <span className="flex min-w-0 items-center gap-1.5">
             {tone === 'attention' && <TriangleAlert aria-hidden className="size-4 shrink-0 text-warning-text" />}
-            {tone === 'succes' && <CheckFilled aria-hidden className="size-4 shrink-0 text-success-text" />}
+            {tone === 'success' && <CheckFilled aria-hidden className="size-4 shrink-0 text-success-text" />}
             <b className="block truncate text-body font-medium text-strong">{title}</b>
           </span>
           <span className="line-clamp-2 text-small text-muted">{line}</span>
