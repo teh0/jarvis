@@ -95,7 +95,7 @@ export function RoundSteps({ at, count, done, bare = false }: { at: number; coun
 /** A tile tinted with what is asked, its icon in that colour: the face of a window that isn't a question of mine. */
 export function AskTile({ color, icon: Icon }: { color: string; icon: React.ComponentType<{ className?: string }> }): React.JSX.Element {
   return (
-    <span className="grid size-9 shrink-0 place-items-center rounded-[10px]" style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }} aria-hidden>
+    <span className="grid size-9 shrink-0 place-items-center rounded-lg" style={{ background: `color-mix(in oklab, ${color} 16%, transparent)`, color }} aria-hidden>
       <Icon className="size-[18px]" />
     </span>
   )

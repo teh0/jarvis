@@ -9,7 +9,7 @@
 
 /** The panel: surface, rule, radius, air, shadow, the bureau's tokens and font. */
 export const MENU_PANEL =
-  'rounded-[var(--radius-lg)] border border-subtle bg-surface-high p-2 text-default shadow-menu'
+  'rounded-lg border border-subtle bg-surface-high p-2 text-default shadow-menu'
 
 /** Its entrance: a 120 ms fade and a 4 px rise from the side it opens on; nothing under `prefers-reduced-motion`. */
 export const MENU_ENTER =
@@ -17,7 +17,7 @@ export const MENU_ENTER =
 
 /** A row: 36 px, 10 px of side padding, the icon slot, the label at 500 in the strong ink, 6 px corners. */
 export const MENU_ROW =
-  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-[var(--radius-sm)] px-2.5 text-body font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
+  "relative flex h-9 min-w-0 cursor-default items-center gap-2.5 rounded-sm px-2.5 text-body font-medium whitespace-nowrap text-strong outline-hidden select-none transition-colors duration-120 data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[inset]:pl-[42px] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-muted"
 
 /** The same row under the pointer or the keyboard: the lifted surface, its icon in the plain ink. */
 export const MENU_ROW_LIT =

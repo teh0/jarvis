@@ -170,7 +170,7 @@ function Banner({ project, about, stacks, links }: { project: Project; about: st
       </div>
       <div className="flex flex-col gap-3 px-6 pb-6">
         <div className="-mt-11 flex items-end gap-4">
-          <span className="flex rounded-[20px] bg-base-lower p-1.5">
+          <span className="flex rounded-2xl bg-base-lower p-1.5">
             <ProjectSquare project={project.path} name={project.name} size={84} radius="16px" />
           </span>
           <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2 pb-1">

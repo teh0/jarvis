@@ -246,7 +246,7 @@ export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { m
       {LANES.map((lane) => {
         const list = m.tickets.filter((x) => laneOf(x) === lane).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
         return (
-          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-0 min-w-0 flex-col gap-2 rounded-[10px] p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
+          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-0 min-w-0 flex-col gap-2 rounded-lg p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
             <h3 className="flex h-7 shrink-0 items-center px-1">
               <LanePill lane={lane} count={list.length} />
             </h3>
@@ -280,11 +280,11 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
   return (
     <article
       className={cn(
-        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-[8px] bg-[color-mix(in_oklab,var(--lane)_12%,var(--bg-surface-highest))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--bg-surface-highest))]',
+        'relative flex min-w-0 shrink-0 flex-col gap-1 rounded-md bg-[color-mix(in_oklab,var(--lane)_12%,var(--bg-surface-highest))] px-3 pt-2.5 pb-2 transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--lane)_16%,var(--bg-surface-highest))]',
         selected && 'bg-[color-mix(in_oklab,var(--lane)_18%,var(--bg-surface-highest))]',
       )}
     >
-      <Pressable onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-accent" />
+      <Pressable onClick={() => onOpen()} aria-label={x.title} className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent" />
       <span className={cn('line-clamp-2 text-[14px] leading-5 font-semibold', x.status === 'dropped' ? 'text-subtle line-through' : 'text-default')}>{x.title}</span>
       {line && <span className="truncate text-small text-subtle">{line}</span>}
       <span className="mt-1 flex h-6 min-w-0 items-center gap-1.5 text-small text-subtle">

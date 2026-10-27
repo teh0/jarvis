@@ -59,19 +59,17 @@
   --spacing-section: 32px;
 
   /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (Theo: the square
-     corners of 2026-10-16 read « cubiques » beside its forms). */
-  --radius-chip: 6px;
-  --radius-button: 8px;
+     corners of 2026-10-16 read « cubiques » beside its forms). One scale, 4 / 8 / 12 / 16: rows, controls and fields at 8,
+     panels, cards and menus at 12, large popups at 16. */
   --radius-card: 12px;
   --radius-xs: 4px;
-  --radius-sm: 6px;
+  --radius-sm: 8px;
   --radius-md: 8px;
-  --radius-lg: 10px;
+  --radius-lg: 12px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
   /* The shell's forms (GLOSSARY.md, « L'écran »): a control, a project's square. */
   --radius-control: 8px;
-  --radius-small: 6px;            /* a project's square at 20–24 px in a row */
   --radius-square: 12px;
 
 }
@@ -491,7 +489,7 @@
 .bureau-carre > img { border-radius: max(0px, calc(var(--carre-r, 12px) - 1px)); }
 /* The toast (components/bureau/toast.tsx): a card that floats, so a rule and a shadow; Sonner slides it in. Its rail:
    2 px on the left in the hue of what it tells — amber, it waits on you; green, done. */
-.bureau-toast { background: var(--bg-surface-high); border: 1px solid var(--border-normal); border-radius: 10px; box-shadow: var(--elevation-float); }
+.bureau-toast { background: var(--bg-surface-high); border: 1px solid var(--border-normal); border-radius: var(--radius-lg); box-shadow: var(--elevation-float); }
 .bureau-toast[data-ton]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 1px; background: var(--text-faint); pointer-events: none; }
 .bureau-toast[data-ton='attention']::before { background: var(--warning); }
 .bureau-toast[data-ton='succes']::before { background: var(--success); }

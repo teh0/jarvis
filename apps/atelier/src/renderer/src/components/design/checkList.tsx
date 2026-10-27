@@ -18,7 +18,7 @@ export function CheckBox({ state, size = 14, className }: { state: CheckState; s
       aria-hidden
       style={{ width: size, height: size }}
       className={cn(
-        'grid shrink-0 place-items-center rounded-[5px] border transition-colors duration-120',
+        'grid shrink-0 place-items-center rounded-xs border transition-colors duration-120',
         state === 'todo' && 'border-active',
         state === 'done' && 'border-success bg-success text-bg-frame',
         state === 'failed' && 'border-danger bg-danger text-bg-frame',

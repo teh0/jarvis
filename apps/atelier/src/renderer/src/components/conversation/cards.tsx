@@ -89,7 +89,7 @@ export function Embed({
 }): React.JSX.Element {
   const head = (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="grid size-7 shrink-0 place-items-center rounded-[8px]" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)`, color }}>
+      <span className="grid size-7 shrink-0 place-items-center rounded-md" style={{ background: `color-mix(in oklab, ${color} 14%, transparent)`, color }}>
         <Icon className="size-4" />
       </span>
       <span className="flex min-w-0 flex-col">
