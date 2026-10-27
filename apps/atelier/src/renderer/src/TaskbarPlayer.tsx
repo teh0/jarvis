@@ -11,15 +11,7 @@ import { Pause, Play, SkipForward } from '@/components/design/icons'
  * (main/spotify.ts). Nothing shows while nothing plays. Read every five seconds.
  */
 export default function TaskbarPlayer(): React.JSX.Element | null {
-  const [p, setP] = useState<SpotifyState>(null)
-  useEffect(() => {
-    // A Jarvis started before the player has no `spotify` yet.
-    if (typeof window.atelier.spotify?.state !== 'function') return
-    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
-    read()
-    const timer = setInterval(read, 5000)
-    return () => clearInterval(timer)
-  }, [])
+  const [p, setP] = useSpotify()
   if (!p) return null
   return (
     <TaskbarPlayerView
@@ -31,6 +23,20 @@ export default function TaskbarPlayer(): React.JSX.Element | null {
       onOpen={() => void window.atelier.spotify.open()}
     />
   )
+}
+
+/** What the Mac's Spotify plays, read every five seconds; null while nothing does. The setter takes a command's answer. */
+export function useSpotify(): [SpotifyState, (p: SpotifyState) => void] {
+  const [p, setP] = useState<SpotifyState>(null)
+  useEffect(() => {
+    // A Jarvis started before the player has no `spotify` yet.
+    if (typeof window.atelier.spotify?.state !== 'function') return
+    const read = (): void => void window.atelier.spotify.state().then(setP).catch(() => undefined)
+    read()
+    const timer = setInterval(read, 5000)
+    return () => clearInterval(timer)
+  }, [])
+  return [p, setP]
 }
 
 /** The player itself, drawn from what plays: the bar's, and the design system page's sample. */
@@ -73,9 +79,9 @@ export function TaskbarPlayerView({
  * grooves drawn by the skin (bureau.css, `.bureau-disque`); it turns slowly while the track plays and stays where it
  * stopped on pause — still altogether when the Mac asks for less motion.
  */
-export function Record({ playing, artwork }: { playing: boolean; artwork?: string | null }): React.JSX.Element {
+export function Record({ playing, artwork, size = 22 }: { playing: boolean; artwork?: string | null; size?: number }): React.JSX.Element {
   return (
-    <span className="bureau-disque relative grid size-[22px] shrink-0 place-items-center overflow-hidden rounded-full" data-playing={playing ? '' : undefined} aria-hidden>
+    <span className="bureau-disque relative grid shrink-0 place-items-center overflow-hidden rounded-full" style={{ width: size, height: size }} data-playing={playing ? '' : undefined} aria-hidden>
       {artwork && <img src={artwork} alt="" draggable={false} className="absolute inset-0 size-full object-cover" />}
       <span className="bureau-disque-trou relative size-1.5 rounded-full" />
     </span>

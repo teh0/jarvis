@@ -18,10 +18,25 @@ export const DESKTOP_SQUARE = 48
 export const DESKTOP_ICON = 'bureau-icone grid w-20 justify-items-center gap-1.5 px-1 pt-2 pb-1.5 text-center'
 export const DESKTOP_LABEL = 'max-w-full truncate text-small font-medium leading-tight'
 
-export function ProjectSquare({ project, name, size = DESKTOP_SQUARE, count = 0, className }: { project: string; name: string; size?: number; count?: number; className?: string }): React.JSX.Element {
+export function ProjectSquare({
+  project,
+  name,
+  size = DESKTOP_SQUARE,
+  count = 0,
+  radius,
+  className,
+}: {
+  project: string
+  name: string
+  size?: number
+  count?: number
+  /** its corner, when the place it sits in has its own forms (the shell's 12 px squares) */
+  radius?: string
+  className?: string
+}): React.JSX.Element {
   const icon = useProjectIcon(project)
   return (
-    <span className={cn('bureau-carre relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--carre-r': squareRadius(size) } as React.CSSProperties} aria-hidden>
+    <span className={cn('bureau-carre relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--carre-r': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
       {icon ? (
         <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
       ) : (
