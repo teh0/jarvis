@@ -855,6 +855,30 @@
     "total": "Total consommé",
     "cacheAside": "Sans compter {{cache}} relus du cache."
   },
+  "salon": {
+    "home": "Accueil",
+    "search": "Rechercher",
+    "recent": "Discussions récentes",
+    "untitled": "Sans titre",
+    "online": "En ligne",
+    "active": "En activité",
+    "quiet": "Personne ne travaille en ce moment. Quand Jarvis ou son équipe s'y mettent, ça s'affiche ici.",
+    "brainWorks": "réfléchit à la suite",
+    "inDiscussion": "en discussion",
+    "shipped": "{{shipped}} sur {{total}} livrés",
+    "tab": { "yours": "Ce qui t'attend", "running": "En cours", "all": "Toutes les missions" },
+    "lead": { "yours": "Réponds, teste, valide : le reste avance sans toi.", "running": "Ce que Jarvis et son équipe font en ce moment.", "all": "Chaque mission de chaque projet, où elle en est." },
+    "head": {
+      "yours_one": "{{count}} chose t'attend",
+      "yours_other": "{{count}} choses t'attendent",
+      "running_one": "{{count}} en cours",
+      "running_other": "{{count}} en cours",
+      "all_one": "{{count}} mission",
+      "all_other": "{{count}} missions"
+    },
+    "empty": { "yours": "Rien ne t'attend. Jarvis te fera signe.", "running": "Aucune mission en cours." },
+    "do": { "question": "Répondre", "demo": "Tester", "release": "Valider", "open": "Ouvrir" }
+  },
   "crew": {
     "presence_one": "{{count}} au travail",
     "presence_other": "{{count}} au travail",

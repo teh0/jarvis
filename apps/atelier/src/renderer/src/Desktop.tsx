@@ -1,3 +1,4 @@
+import { HomeShell } from './HomeShell'
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { toast } from 'sonner'
@@ -617,7 +618,7 @@ export default function Desktop({
     >
       {/* The Jarvis skin's background (Theo, 2026-10-26: « le logo en blanc centré, composé de cellules qui pulsent »,
           « parmi un amas de cellules partout sur le bureau, toutes les cellules doivent vivre »). */}
-      {skin === 'jarvis' && (
+      {skin === 'jarvis' && false && (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-0" style={{ bottom: BAR }}>
           {/* The living terrain everywhere, as the home page of 2026-10-22 (Shade.tsx, flat, no figure); the white mark
               on its grid at the centre. */}
@@ -714,10 +715,29 @@ export default function Desktop({
         </ContextMenuContent>
       </ContextMenu>
 
+      {/* The home as Discord's (Theo, 2026-10-27, HomeShell.tsx): the projects in a rail, the home's column, what waits on
+          you, who works right now; the windows open over it. The other skins keep their desktop. */}
+      {skin === 'jarvis' ? (
+        <div className="absolute inset-x-0 z-[3]" style={{ top: TOP, bottom: BAR }}>
+          <HomeShell
+            projects={projects}
+            home={home}
+            trash={trash}
+            onProject={open}
+            onOpen={openMission}
+            onAdd={() => openApp('setup')}
+            onSearch={onSearch}
+            onSettings={() => openApp('settings')}
+            onConsumption={() => openApp('consumption')}
+            onTrash={() => openApp('trash')}
+          />
+        </div>
+      ) : (
+        <>
       {/* The projects, a 48 px square each, in a column at the top left; what waits on you counts itself on the
           square's corner, once; the name under it in white. « Ajouter un projet » is a dashed square like the others. */}
       {/* The one widget (Theo, 2026-10-26): this week, every project at once, at the top right, under the windows. */}
-      {skin === 'jarvis' && (
+      {false && (
         // The widgets (Theo, 2026-10-26: « pouvoir les placer comme on veut sur le bureau »): never moved, in a column
         // at the top right; once moved, each in the layer over the desktop at its place (widgetFrame.tsx).
         <div ref={setWidgetLayer} className="pointer-events-none absolute inset-x-0 z-[3]" style={{ top: TOP, bottom: BAR }}>
@@ -767,6 +787,9 @@ export default function Desktop({
         <TrashIcon full={trash > 0} />
         <span className={cn(DESKTOP_LABEL, 'text-[var(--bureau-ink-strong)]')}>{t('trash.name')}</span>
       </button>
+
+        </>
+      )}
 
       {/* The work area: the open windows live here, between the top strip and the bar, bounded to it. */}
       <div ref={work} className="pointer-events-none absolute inset-x-0" style={{ top: TOP, bottom: BAR }}>
