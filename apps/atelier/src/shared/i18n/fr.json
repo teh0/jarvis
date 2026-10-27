@@ -1965,15 +1965,45 @@
       "runningSay_other": "Je travaille sur {{count}} choses en ce moment.",
       "runningNone": "Je suis libre pour la suite.",
       "waiting": "T'attend",
-      "running": "En cours",
-      "week": "Cette semaine",
-      "noneWaiting": "Rien ne t'attend. Je te préviens dès que j'ai besoin de toi.",
-      "noneRunning": "Je ne travaille sur rien en ce moment.",
+      "missions": "Missions en cours",
+      "noneRunning": "Aucune mission en cours.",
       "answer": "Répondre",
-      "atWork": "au travail",
-      "shipped": "livrés en 7 jours",
-      "working": "au travail",
-      "waitingYou": "t'attendent"
+      "fortnight": "Les 14 derniers jours",
+      "byProject": "Par projet",
+      "progress": "{{shipped}} tickets livrés sur {{total}}",
+      "kpi": {
+        "shipped": "Livrés sur 7 jours",
+        "working": "Au travail",
+        "waiting": "T'attendent",
+        "tokens": "Tokens sur 7 jours",
+        "plan": "Forfait, semaine",
+        "percent": "{{percent}} %",
+        "resets": "repart dans {{when}}",
+        "delta": "{{delta}} vs 7 j d'avant",
+        "same": "comme les 7 j d'avant",
+        "talking_one": "une mission en discussion",
+        "talking_other": "{{count}} en discussion",
+        "workingNone": "je suis libre",
+        "waitingIn_one": "dans un projet",
+        "waitingIn_other": "dans {{count}} projets",
+        "waitingNone": "rien ne t'attend"
+      },
+      "state": {
+        "waiting": "t'attend",
+        "working": "au travail",
+        "discussion": "en discussion"
+      },
+      "chart": {
+        "shipped": "Tickets livrés par jour",
+        "tokens": "Tokens par jour"
+      },
+      "col": {
+        "project": "Projet",
+        "missions": "Missions",
+        "shipped": "Livrés 14 j",
+        "waiting": "T'attendent",
+        "tokens": "Tokens 14 j"
+      }
     },
     "panel": {
       "browser": "Navigateur",

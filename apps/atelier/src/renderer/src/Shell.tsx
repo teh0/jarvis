@@ -18,7 +18,7 @@ import { Dialog, DialogContent } from '@/components/ui/dialog'
 import { ProjectRail } from '@/components/shell/projectRail'
 import { Category, EmptyRow, SalonRow } from '@/components/shell/rows'
 import { UserBar } from '@/components/shell/userBar'
-import { HomeRecap } from '@/components/shell/homeRecap'
+import { HomeRecap, greetingOf } from '@/components/shell/homeRecap'
 import { homeGroups, waitingIn, waitingOn, type HomeSalon, type Talk } from '@/components/shell/lists'
 import { GROUPS, groupOf, type Mission } from './lib/missions'
 import { ProjectOverview } from './ProjectOverview'
@@ -288,8 +288,8 @@ export default function Shell({
                 <AppScreen app={place.app} renderApp={renderApp} />
               ) : (
                 <>
-                  <MainHeader icon={<TitleMark size={16} />} title={t('shell.home')} />
-                  <HomeRecap home={home} talks={talks} onOpen={openSalon} />
+                  <MainHeader icon={<TitleMark size={16} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
+                  <HomeRecap home={home} talks={talks} projects={projects} onOpen={openSalon} onProject={openProject} />
                 </>
               )
             ) : place.kind === 'overview' ? (
