@@ -4,9 +4,9 @@
 
 **Blocked by:** 03, 05.
 
-**Status:** done — awaiting Theo's OK
+**Status:** done
 
-- [ ] Theo voit l'avant/après sur les quinze écrans des captures et donne son accord ; les nouvelles captures deviennent la référence.
+- [x] Theo voit l'avant/après sur les quinze écrans des captures et donne son accord ; les nouvelles captures deviennent la référence.
 - [x] Le texte secondaire reste bien lisible (contraste vérifié sur les captures).
 - [x] La page du kit s'ouvre en développement seulement et montre Cendre, Sombre et Onyx.
 - [x] Aucun composant n'a été modifié pour ce changement de teinte, seulement les valeurs des rôles.
