@@ -13,6 +13,7 @@ import { AskTile, AskWindow, RoundSteps } from '@/components/design/askWindow'
 import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { cardClass } from '@/components/ui/card'
 import { ArrowLeft, Check, ChevronRight, Help, Maximize2, Minus, Plus } from '@/components/design/icons'
 import { Pill } from '@/components/ui/pill'
 
@@ -89,7 +90,7 @@ export default function QuestionCard({
   const slide = cn('min-w-0', way === 'next' && 'question-in-next', way === 'back' && 'question-in-back')
   return (
     <>
-      <Card waiting>
+      <QuestionFrame waiting>
         <span className="flex min-w-0 items-center gap-3">
           <AskTile color="var(--warning)" icon={Help} />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -107,7 +108,7 @@ export default function QuestionCard({
         <div key={`${ask.qid}:${open}`} className={slide}>
           <QuestionView {...common} frame="card" keys={!windowed} onMore={() => setWindowed(true)} />
         </div>
-      </Card>
+      </QuestionFrame>
       {windowed && (
         <QuestionView
           key={`${ask.qid}:${open}:window`}
@@ -134,13 +135,14 @@ export default function QuestionCard({
   )
 }
 
-/** The card's frame in the stream: the feed cards' surface, its hairline breathing to a faint amber while it waits. */
-function Card({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {
+/** The question's frame in the stream: the kit's top card with a hairline, breathing to a faint amber while it waits. */
+function QuestionFrame({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <section
       data-question
       className={cn(
-        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-normal bg-surface-highest p-4',
+        cardClass('top'),
+        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden border border-normal p-4',
         waiting && 'question-waiting',
       )}
     >
@@ -506,7 +508,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
       ? t('questionCard.answeredMany', { count: qs.length })
       : t('questionCard.answered')
   return (
-    <Card waiting={false}>
+    <QuestionFrame waiting={false}>
       <Pressable onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-hover">
         <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-success/18 text-success-text' : 'bg-hover text-muted')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
@@ -573,6 +575,6 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
             </div>
           )
         })}
-    </Card>
+    </QuestionFrame>
   )
 }

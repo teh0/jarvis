@@ -12,6 +12,7 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Progress } from '@/components/ui/progress'
 import { Pressable } from '@/components/ui/pressable'
 import { Row } from '@/components/ui/row'
+import { Card } from '@/components/ui/card'
 import { EmptyState } from '@/components/ui/empty-state'
 import { SectionHeader } from '@/components/ui/section-header'
 
@@ -165,7 +166,7 @@ function delta(now: number, before: number, share: boolean): string {
 /** A figure on its card: its word in Geist, the figure in Martian Mono, a grey line under it. */
 export function Tile({ label, value, foot, tone, live = false, children }: { label: string; value: string; foot: string; tone?: 'attention'; live?: boolean; children?: React.ReactNode }): React.JSX.Element {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-input px-4 py-3.5', tone === 'attention' ? 'border-warning/45' : 'border-muted')}>
+    <Card tone="sunken" className={cn('flex min-w-0 flex-col gap-1 px-4 py-3.5', tone === 'attention' && 'border-warning/45')}>
       <span className="flex items-center gap-2 truncate text-body text-muted">
         {label}
         {live && <StateDot state="active" size="md" pulse />}
@@ -173,16 +174,16 @@ export function Tile({ label, value, foot, tone, live = false, children }: { lab
       <span className={cn('mb-1 text-display font-semibold tabular-nums', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
       {children}
       <span className="mt-auto truncate text-small text-muted">{foot}</span>
-    </div>
+    </Card>
   )
 }
 
-/** A section of the recap: its title, its rows on a sunken card with 12 px corners. */
+/** A section of the recap: its title, its rows on the kit's sunken card. */
 export function Panel({ title, count, children }: { title: string; count?: number; children: React.ReactNode }): React.JSX.Element {
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <SectionHeader count={count}>{title}</SectionHeader>
-      <div className="flex flex-col gap-0.5 rounded-card border border-muted bg-input p-1.5">{children}</div>
+      <Card tone="sunken" className="flex flex-col gap-0.5 p-1.5">{children}</Card>
     </section>
   )
 }
