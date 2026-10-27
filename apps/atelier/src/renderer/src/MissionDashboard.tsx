@@ -212,22 +212,21 @@ export function TicketSheet({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onBack])
-  const step = 'grid size-7 place-items-center self-center rounded-md text-muted transition-colors duration-120 hover:bg-hover hover:text-strong disabled:opacity-40 disabled:hover:bg-transparent'
   const lead = onBack && (
     <span className="mr-2 flex items-center gap-1 border-r border-subtle pr-3">
-      <button type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="flex h-7 items-center gap-1.5 self-center rounded-md px-2 text-body text-default transition-colors duration-120 hover:bg-hover hover:text-strong">
+      <Button variant="ghost" size="xs" type="button" onClick={onBack} title={`${t('mission.allTickets')} (Esc)`} className="self-center px-2 text-body font-normal hover:text-strong has-[>svg]:px-2">
         <ArrowLeft className="size-4" />
         {t('mission.backToBoard')}
-      </button>
+      </Button>
       <span aria-hidden className="mx-1 text-muted">›</span>
       <span className="font-mono text-small font-medium text-strong">{shortId(ctx.projectName, x.number)}</span>
       <span className="ml-1 font-mono text-small text-muted">· {model(x.type).name}</span>
-      <button type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className={cn(step, 'ml-1')}>
+      <Button variant="quiet" size="icon-md" type="button" disabled={!prev} onClick={prev} title={t('mission.previousTicket')} aria-label={t('mission.previousTicket')} className="ml-1 self-center hover:text-strong disabled:opacity-40">
         <ChevronUpIcon className="size-4" />
-      </button>
-      <button type="button" disabled={!next} onClick={next} title={t('mission.nextTicket')} aria-label={t('mission.nextTicket')} className={step}>
+      </Button>
+      <Button variant="quiet" size="icon-md" type="button" disabled={!next} onClick={next} title={t('mission.nextTicket')} aria-label={t('mission.nextTicket')} className="self-center hover:text-strong disabled:opacity-40">
         <ChevronDown className="size-4" />
-      </button>
+      </Button>
     </span>
   )
   return (
@@ -290,9 +289,9 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
       {ctx.say && decision && (state.played || waitingTest) && (
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-subtle px-4 py-2">
           {state.played && (
-            <button type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-small text-muted transition-colors duration-120 hover:text-default disabled:text-faint">
+            <Button variant="link" size="inline" type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-small disabled:text-faint disabled:opacity-100">
               {state.running ? t('mission.demoRunning') : asked ? t('mission.demoAsked') : t('mission.action.replay')}
-            </button>
+            </Button>
           )}
           <span className="flex-1" />
           {waitingTest && (
@@ -691,9 +690,9 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
       {shown.map(section)}
       {folded.length > 0 && (
         <div className="flex flex-col gap-5">
-          <button type="button" onClick={() => setMore((m) => !m)} className="self-start text-small text-muted transition-colors duration-120 hover:text-strong">
+          <Button variant="link" size="inline" type="button" onClick={() => setMore((m) => !m)} className="self-start text-small hover:text-strong">
             {more ? t('mission.body.less') : t('mission.body.more', { parts: folded.map((x) => x.title).join(', ') })}
-          </button>
+          </Button>
           {more && folded.map(section)}
         </div>
       )}

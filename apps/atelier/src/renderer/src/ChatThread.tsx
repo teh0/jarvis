@@ -737,18 +737,18 @@ function BlockLine({
 function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
   const quote = useContext(QuoteTo)
   const [copied, setCopied] = useState(false)
-  const button = 'grid size-8 place-items-center rounded-[6px] text-muted transition-colors duration-75 hover:bg-hover hover:text-default'
   return (
     <div className="absolute -top-4 right-4 z-10 hidden items-center rounded-control border border-muted bg-base-low p-0.5 shadow-low group-hover/line:flex focus-within:flex [[data-hover]_&]:flex">
       {quote && text && (
-        <button type="button" className={button} title={t('conversation.reply')} aria-label={t('conversation.reply')} onClick={() => quote(text)}>
+        <Button variant="quiet" size="icon-sm" type="button"  title={t('conversation.reply')} aria-label={t('conversation.reply')} onClick={() => quote(text)}>
           <Reply className="size-[18px]" />
-        </button>
+        </Button>
       )}
       {text && (
-        <button
+        <Button
+          variant="quiet"
+          size="icon-sm"
           type="button"
-          className={button}
           title={copied ? t('conversation.copied') : t('conversation.copy')}
           aria-label={t('conversation.copy')}
           onClick={() => {
@@ -758,13 +758,13 @@ function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatIt
           }}
         >
           {copied ? <Check className="size-[18px]" /> : <Copy className="size-[18px]" />}
-        </button>
+        </Button>
       )}
       {agent && (
-        <button type="button" className={cn(button, 'w-auto gap-1.5 px-2 text-body')} onClick={() => openAgentThread(ctx, agent)}>
+        <Button variant="quiet" size="icon-sm" type="button" className="w-auto gap-1.5 px-2 text-body" onClick={() => openAgentThread(ctx, agent)}>
           {t('conversation.openThread')}
           <ChevronRight className="size-3.5" />
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -864,9 +864,9 @@ function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatItem, { ki
       {item.pending && (
         <span className="flex items-center gap-2 text-small text-muted">
           {t('chatView.pending')}
-          <button type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-default hover:underline">
+          <Button variant="link" size="inline" type="button" onClick={() => void window.atelier.chat.stop(ctx.chatKey)} className="text-default hover:underline">
             {t('chatView.interruptToSay')}
-          </button>
+          </Button>
         </span>
       )}
     </div>
@@ -1299,9 +1299,9 @@ export function ChangeCard({
             </div>
           ))}
           {near.length > SHOWN && (
-            <button type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-small text-muted transition-colors duration-120 hover:text-default">
+            <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="px-3 font-sans text-small">
               {all ? t('chatView.lessLines') : t('chatView.moreLines', { count: near.length - SHOWN })}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -1482,9 +1482,9 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
         </span>
       </button>
       {running && item.taskId && (
-        <button type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 shrink-0 self-center rounded-control px-2 py-1 text-small text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+        <Button variant="quiet" size="inline" type="button" onClick={() => void window.atelier.chat.stopTask(ctx.chatKey, item.taskId ?? '')} className="ml-1 self-center rounded-control px-2 py-1 text-small font-normal">
           {t('conversation.agent.stop')}
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -1547,9 +1547,9 @@ export function AgentThread({
       <header className="flex shrink-0 flex-col gap-1.5 border-b border-muted py-3 pr-2 pl-4">
         <div className="flex min-w-0 items-center gap-2.5">
           {back && (
-            <button type="button" onClick={onClose} title={back} aria-label={back} className="-ml-2 grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+            <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={back} aria-label={back} className="-ml-2">
               <ArrowLeft className="size-4" />
-            </button>
+            </Button>
           )}
           <AuthorAvatar author={author} size={32} />
           <div className="flex min-w-0 flex-1 flex-col">
@@ -1562,9 +1562,9 @@ export function AgentThread({
             <span className="truncate text-body text-default">{str(item?.call.input.description) || given.task}</span>
           </div>
           {!back && (
-            <button type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="grid size-8 shrink-0 place-items-center self-start rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+            <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('conversation.agent.close')} aria-label={t('conversation.agent.close')} className="self-start">
               <X className="size-4" />
-            </button>
+            </Button>
           )}
         </div>
         <span className={cn('flex items-center gap-1.5 text-small text-muted', back ? 'pl-[76px]' : 'pl-[42px]')}>
@@ -1705,10 +1705,10 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
           })}
         </div>
         {many && (
-          <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left text-small text-subtle transition-colors duration-120 hover:text-default">
+          <Button variant="link" size="inline" type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-small text-subtle">
             <Chevron className={cn(all && 'rotate-90')} />
             {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
-          </button>
+          </Button>
         )}
       </Embed>
     </div>
@@ -1999,9 +1999,9 @@ function Composer({
               {t('conversation.quote')}
             </Pill>
             <span className="line-clamp-2 min-w-0 flex-1 pt-0.5 text-body whitespace-pre-wrap text-muted">{quote}</span>
-            <button type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="grid size-6 shrink-0 place-items-center rounded-full text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+            <Button variant="quiet" size="icon-xs" type="button" onClick={() => onQuote?.('')} title={t('conversation.removeQuote')} aria-label={t('conversation.removeQuote')} className="rounded-full">
               <X className="size-3.5" />
-            </button>
+            </Button>
           </div>
         )}
         <div className={cn('flex min-w-0 flex-col bg-surface-higher', quote ? 'rounded-b-control' : 'rounded-control')}>
@@ -2019,11 +2019,11 @@ function Composer({
           {attached}
           <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
             {/* The « + » at the left, as Discord's: join a file. */}
-            <button type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus grid size-8 shrink-0 place-items-center">
+            <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
               <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-surface-higher transition-colors duration-120 group-hover/plus:bg-text-default">
                 <Plus className="size-4" />
               </span>
-            </button>
+            </Button>
             <Textarea
               variant="bare"
               ref={box}
@@ -2053,29 +2053,28 @@ function Composer({
             {extra}
             {tools}
             {busy && !ready ? (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
                 title={`${t('chatView.stop')} (Esc)`}
                 aria-label={t('chatView.stop')}
                 onClick={onStop}
-                className="grid size-8 shrink-0 place-items-center rounded-control text-default transition-colors duration-120 hover:bg-hover"
               >
                 <Stop className="size-4" />
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
+                variant={ready ? 'primary' : 'quiet'}
+                size="icon-sm"
                 type="button"
                 title={`${t('chatView.send')} (↵)`}
                 aria-label={t('chatView.send')}
                 disabled={!ready}
                 onClick={go}
-                className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-control transition-colors duration-120 disabled:pointer-events-none',
-                  ready ? 'bg-control-primary text-control-primary hover:brightness-90' : 'text-muted opacity-50',
-                )}
               >
                 <ArrowUp className="size-4" />
-              </button>
+              </Button>
             )}
           </div>
         </div>

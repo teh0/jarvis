@@ -4,6 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { Settings } from '@/components/design/icons'
 import { AiGauge } from '@/components/bureau/aiGauge'
 import { Record, useSpotify } from '../../TaskbarPlayer'
+import { Button } from '@/components/ui/button'
 
 /**
  * The user bar (GLOSSARY.md, « L'écran »), as Discord's: 56 px floating over the bottom of both left columns, a step
@@ -25,33 +26,36 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
         <span className="truncate text-row leading-5 font-semibold text-default">{name}</span>
         {song ? (
           <span className="flex min-w-0 items-center gap-1.5">
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="flex shrink-0"
+              className="flex"
               onClick={() => void window.atelier.spotify.command('playpause').then(setSong)}
               title={t('shell.player.toggle')}
               aria-label={t('shell.player.toggle')}
             >
               <Record playing={song.playing} artwork={song.artwork} size={14} />
-            </button>
-            <button type="button" className="min-w-0 truncate text-left text-small text-muted transition-colors duration-120 hover:text-default" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
+            </Button>
+            <Button variant="link" size="inline" type="button" className="min-w-0 truncate text-small" onClick={() => void window.atelier.spotify.open()} title={t('shell.player.open', { track: song.track, artist: song.artist })}>
               {song.track} — {song.artist}
-            </button>
+            </Button>
           </span>
         ) : (
           <span className="truncate font-mono text-small text-faint">{version && t('shell.version', { version })}</span>
         )}
       </div>
       <AiGauge />
-      <button
+      <Button
+        variant="quiet"
+        size="icon-sm"
         type="button"
         onClick={onSettings}
         title={`${t('shell.settings')}  (⌘,)`}
         aria-label={t('shell.settings')}
-        className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default"
       >
         <Settings className="size-[18px]" />
-      </button>
+      </Button>
     </div>
   )
 }

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
 
 type DemoAttempt = Awaited<ReturnType<Window['atelier']['demo']>>['attempts'][number]
 
@@ -227,10 +228,10 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
                         </div>
                         {x.screenshot && (
                           <div className="flex flex-col items-start gap-2">
-                            <button type="button" aria-expanded={!!output[x.id]} onClick={() => setOutput({ ...output, [x.id]: !output[x.id] })} className="-ml-1.5 flex h-7 items-center gap-1 rounded-control px-1.5 text-small text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
+                            <Button variant="quiet" size="xs" type="button" aria-expanded={!!output[x.id]} onClick={() => setOutput({ ...output, [x.id]: !output[x.id] })} className="-ml-1.5 gap-1 px-1.5 font-normal text-subtle has-[>svg]:px-1.5">
                               <ChevronRight className={cn('size-3.5 transition-transform duration-120', output[x.id] && 'rotate-90')} />
                               {tr(terminal ? 'demo.showOutput' : 'demo.showCapture')}
-                            </button>
+                            </Button>
                             {output[x.id] && (
                               <button type="button" onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-[240px] w-full max-w-[640px] overflow-y-auto rounded-control text-left">
                                 <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="w-full object-contain object-top" />

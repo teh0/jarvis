@@ -218,7 +218,6 @@ export default function McpSection({
               <Button
         variant="quiet"
         size="icon-sm"
-        
         onClick={() => drop(name)}
         title={t('mcpSection.remove')}
         aria-label={t('mcpSection.removeNamed', { name: c?.name ?? name })}
@@ -329,14 +328,16 @@ function TokenDialog({
                 {f?.label ?? <span className="font-mono text-muted">{n}</span>}
               </span>
               {f?.link && (
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
                   onClick={() => window.open(f.link)}
-                  className="flex shrink-0 items-center gap-1 text-muted hover:text-default"
+                  className="flex items-center gap-1"
                 >
                   {t('mcpSection.createIt')}
                   <SquareArrowOutUpRight className="size-3" />
-                </button>
+                </Button>
               )}
             </span>
             <Input

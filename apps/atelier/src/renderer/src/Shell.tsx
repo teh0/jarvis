@@ -32,6 +32,7 @@ import Browser from './Browser'
 import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
 import Trash from './Trash'
+import { Button } from '@/components/ui/button'
 
 /** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
 type Place =
@@ -362,14 +363,16 @@ export default function Shell({
             <DialogPrimitive.Title className="sr-only">{t('shell.settings')}</DialogPrimitive.Title>
             {settings && renderApp('settings', undefined, () => setSettings(false))}
             <DialogPrimitive.Close asChild>
-              <button
+              <Button
+                variant="quiet"
+                size="icon"
                 type="button"
                 title={`${t('shell.closeSettings')}  (Esc)`}
                 aria-label={t('shell.closeSettings')}
-                className="absolute top-6 right-6 grid size-9 place-items-center rounded-full border border-muted text-muted transition-colors duration-120 hover:bg-hover hover:text-default"
+                className="absolute top-6 right-6 rounded-full border-muted"
               >
                 <X className="size-4" />
-              </button>
+              </Button>
             </DialogPrimitive.Close>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
@@ -593,9 +596,9 @@ function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel:
         <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
         <span className="min-w-0 flex-1 truncate text-row font-semibold text-default">{title}</span>
         {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted">{projectName}</span>}
-        <button type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+        <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} >
           <X className="size-4" />
-        </button>
+        </Button>
       </header>
       <div className="flex min-h-0 flex-1 flex-col">
         {panel.kind === 'ticket' ? (

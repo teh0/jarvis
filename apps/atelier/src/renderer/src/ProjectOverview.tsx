@@ -378,9 +378,9 @@ function Recent({ commits, discussions, missions, onOpen, onMore }: { commits: {
       <span className="flex items-baseline justify-between gap-3 pr-1">
         <Title>{t('overview.recent')}</Title>
         {discussions.length > 0 && (
-          <button type="button" onClick={onMore} className="text-small text-muted transition-colors duration-120 hover:text-default">
+          <Button variant="link" size="inline" type="button" onClick={onMore} className="text-small">
             {t('overview.all')}
-          </button>
+          </Button>
         )}
       </span>
       <ul className="flex flex-col gap-0.5 rounded-card border border-muted bg-base-lower p-1.5">

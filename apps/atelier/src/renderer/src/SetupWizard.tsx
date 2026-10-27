@@ -310,9 +310,9 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
                 {home(c.path)}
               </span>
               {!primary && i > 0 && (
-                <button type="button" className="shrink-0 text-small text-muted opacity-0 transition-opacity duration-120 group-hover/row:opacity-100 hover:text-default" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
+                <Button variant="link" size="inline" type="button" className="shrink-0 text-small opacity-0 transition-opacity duration-120 group-hover/row:opacity-100" onClick={() => setChosen((l) => [c, ...l.filter((x) => x.path !== c.path)])}>
                   {t('tunnel.code.makePrimary')}
-                </button>
+                </Button>
               )}
               <Button variant="quiet" size="icon-xs" aria-label={t('tunnel.code.remove')} title={t('tunnel.code.remove')} onClick={() => setChosen((l) => l.filter((x) => x.path !== c.path))}>
                 <X />

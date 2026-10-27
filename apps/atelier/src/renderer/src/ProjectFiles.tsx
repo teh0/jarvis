@@ -7,6 +7,7 @@ import { parseDiff, type DiffLine } from './lib/diff'
 import { langOfFile, useTokens, type Token } from '@/components/design/code'
 import { openAtLine, useEditors } from './lib/editors'
 import type { DiffRange } from '../../shared/types'
+import { Button } from '@/components/ui/button'
 
 /** A file of the explorer: its path, its git mark (U new, M modified, D deleted, nothing), its time. */
 export type FolderFile = { path: string; mark: 'U' | 'M' | 'D' | ''; changedAt: number; /** lines added and removed, in Modifs */ stat?: [number, number] }
@@ -270,9 +271,9 @@ export function FileReader({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className={cn('flex h-8 shrink-0 items-center gap-3 border-b border-text-strong/6 text-small', onBack ? 'pr-4 pl-2' : 'px-4')}>
         {onBack && (
-          <button type="button" onClick={onBack} className="-mr-1 flex size-6 shrink-0 items-center justify-center rounded-md text-muted hover:bg-hover hover:text-default" title={t('files.back')} aria-label={t('files.back')}>
+          <Button variant="quiet" size="icon-xs" type="button" onClick={onBack} className="-mr-1" title={t('files.back')} aria-label={t('files.back')}>
             <ArrowLeft className="size-3.5" />
-          </button>
+          </Button>
         )}
         {/* The folder gives way, never the file's name. */}
         <span className="flex min-w-0 flex-1 font-mono" title={path}>
@@ -287,9 +288,9 @@ export function FileReader({
           </span>
         )}
         {defaultEditor && (
-          <button type="button" onClick={() => void openAtLine(`${cwd}/${path}`, firstChange)} className="text-muted hover:text-default">
+          <Button variant="link" size="inline" type="button" onClick={() => void openAtLine(`${cwd}/${path}`, firstChange)} >
             {t('changes.openIn', { editor: defaultEditor.name })}
-          </button>
+          </Button>
         )}
       </div>
       <div ref={body} className="min-h-0 flex-1 overflow-auto py-2 font-mono text-small leading-[1.7]">

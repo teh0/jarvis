@@ -3,6 +3,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
+import { Button } from '@/components/ui/button'
 
 /**
  * The window I open when I need you (a question, a secret): a medium modal centred over the shell, the veil dimming it,
@@ -61,14 +62,16 @@ export function AskWindow({
             </div>
             {aside}
             <DialogPrimitive.Close asChild>
-              <button
+              <Button
+                variant="quiet"
+                size="icon-sm"
                 type="button"
                 title={`${closeLabel}  (Esc)`}
                 aria-label={closeLabel}
-                className="grid size-8 shrink-0 place-items-center rounded-full text-muted transition-colors duration-120 hover:bg-hover hover:text-default focus-visible:ring-2 focus-visible:ring-focus/50 focus-visible:outline-none"
+                className="rounded-full"
               >
                 <X className="size-4" />
-              </button>
+              </Button>
             </DialogPrimitive.Close>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5">{children}</div>

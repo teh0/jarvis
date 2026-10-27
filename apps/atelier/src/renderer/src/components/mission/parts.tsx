@@ -14,6 +14,7 @@ import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { PlainTabs } from '@/components/design/plainTabs'
 import { Pill } from '@/components/ui/pill'
+import { Button } from '@/components/ui/button'
 
 export { PlainTabs }
 
@@ -89,13 +90,12 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   const tree = (m.folder ?? '').split('/').filter(Boolean).pop() ?? ''
   const row = 'flex min-h-9 min-w-0 items-center gap-3 rounded-control px-2'
   const label = 'w-24 shrink-0 text-small text-subtle'
-  const act = 'grid size-7 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default'
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type="button" title={t('missionSalon.details.button')} aria-label={t('missionSalon.details.button')} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 outline-none hover:bg-hover hover:text-default data-[state=open]:bg-selected data-[state=open]:text-default">
+        <Button variant="quiet" size="icon-sm" type="button" title={t('missionSalon.details.button')} aria-label={t('missionSalon.details.button')} className="data-[state=open]:bg-selected data-[state=open]:text-default">
           <InfoIcon className="size-[18px]" />
-        </button>
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
         <div className={row}>
@@ -107,9 +107,9 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
             <span className={label}>{t('missionSalon.details.branch')}</span>
             <GitBranch className="size-3.5 shrink-0 text-muted" />
             <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.branch}>{copied ? t('missionSalon.details.copied') : m.branch}</span>
-            <button type="button" className={act} title={t('missionSalon.details.copy')} aria-label={t('missionSalon.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
+            <Button variant="quiet" size="icon-md" type="button"  title={t('missionSalon.details.copy')} aria-label={t('missionSalon.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
               <Copy className="size-3.5" />
-            </button>
+            </Button>
           </div>
         ) : (
           <p className="px-2 py-2 text-small text-subtle">{t('missionSalon.details.noBranch')}</p>
@@ -118,9 +118,9 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
           <div className={row}>
             <span className={label}>{t('missionSalon.details.folder')}</span>
             <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.folder}>{tree}</span>
-            <button type="button" className={act} title={t('missionSalon.details.reveal')} aria-label={t('missionSalon.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
+            <Button variant="quiet" size="icon-md" type="button"  title={t('missionSalon.details.reveal')} aria-label={t('missionSalon.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
               <FolderOpen className="size-3.5" />
-            </button>
+            </Button>
           </div>
         )}
         {diff && (diff.plus > 0 || diff.minus > 0) && (
@@ -300,13 +300,15 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
           </span>
         )}
         {x.status === 'waiting' && (
-          <button
+          <Button
+            variant="quiet"
+            size="inline"
             type="button"
             onClick={() => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer())}
-            className="relative -mr-1.5 h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-warning-text transition-colors duration-120 hover:bg-warning/14"
+            className="relative -mr-1.5 h-6 rounded-sm px-1.5 text-small text-warning-text hover:bg-warning/14 hover:text-warning-text"
           >
             {t(kind === 'test' ? 'missionSalon.ticket.test' : kind === 'release' ? 'missionSalon.ticket.release' : 'missionSalon.ticket.answer')}
-          </button>
+          </Button>
         )}
       </span>
     </article>
@@ -322,9 +324,9 @@ function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }
 /** A panel's × . */
 export function CloseButton({ onClick, label }: { onClick: () => void; label: string }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} title={label} aria-label={label} className="grid size-8 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default">
+    <Button variant="quiet" size="icon-sm" type="button" onClick={onClick} title={label} aria-label={label} >
       <X className="size-4" />
-    </button>
+    </Button>
   )
 }
 

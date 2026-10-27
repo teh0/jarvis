@@ -143,9 +143,9 @@ export default function Browser({
             aria-label={t('browser.address')}
             className="h-full min-w-0 flex-1 bg-transparent font-mono text-small text-default outline-none placeholder:text-faint"
           />
-          <button type="button" className="grid h-full w-8 place-items-center rounded-r-sm text-muted transition-colors duration-120 hover:bg-hover hover:text-default" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
+          <Button variant="quiet" size="icon-sm" type="button" className="h-full w-8 rounded-none rounded-r-sm" onClick={() => webviewRef.current?.reload()} title={t('browser.reload')} aria-label={t('browser.reload')}>
             {loading ? <Loader2 className="size-4 animate-spin motion-reduce:animate-none" /> : <RotateCw className="size-4" />}
-          </button>
+          </Button>
         </span>
         <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!mounted} onClick={() => window.open(address, '_blank')} title={t('browser.openInSystem')} aria-label={t('browser.openInSystem')}>
           <ExternalLink />

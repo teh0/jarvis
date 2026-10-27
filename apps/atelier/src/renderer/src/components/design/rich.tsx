@@ -7,6 +7,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { CodeBlock, CopyButton, codeComponents } from './code'
 import { Code, InfoIcon, Maximize2, TriangleAlert, Idea, ChartBar } from './icons'
+import { Button } from '@/components/ui/button'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: « il affiche des graphs, des
@@ -45,15 +46,17 @@ function Figure({
 /** A small ghost toggle in a figure's head (« Code », « Tableau »). */
 function HeadButton({ on, onClick, icon: Icon, label }: { on?: boolean; onClick: () => void; icon: typeof Code; label: string }): React.JSX.Element {
   return (
-    <button
+    <Button
+      variant="quiet"
+      size="xs"
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={cn('flex h-6 items-center gap-1.5 px-1.5 font-sans text-small transition-colors duration-120 hover:bg-hover hover:text-default', on ? 'text-default' : 'text-muted')}
+      className={cn('h-6 rounded-none px-1.5 font-sans font-normal has-[>svg]:px-1.5', on && 'text-default')}
     >
       <Icon className="size-3.5" />
       <span>{label}</span>
-    </button>
+    </Button>
   )
 }
 

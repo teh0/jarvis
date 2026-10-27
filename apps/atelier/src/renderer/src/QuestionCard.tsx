@@ -170,10 +170,10 @@ function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window' | 'ca
       </span>
       {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className={cn('text-subtle', size === 'window' ? 'text-reading' : 'text-body')} />}
       {rest && (
-        <button type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 flex h-7 w-fit items-center gap-1 rounded-control px-1.5 text-small font-medium text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
+        <Button variant="quiet" size="xs" type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 w-fit gap-1 px-1.5 text-subtle has-[>svg]:px-1.5">
           <ChevronRight className={cn('size-3.5 transition-transform duration-120', detail && 'rotate-90')} />
           {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
-        </button>
+        </Button>
       )}
     </div>
   )
@@ -367,10 +367,10 @@ function QuestionView({
             </div>
           ))}
           {cut && onMore && (
-            <button type="button" onClick={onMore} className="flex h-8 w-fit items-center gap-1.5 rounded-control px-2.5 text-small font-medium text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
+            <Button variant="quiet" size="sm" type="button" onClick={onMore} className="w-fit px-2.5 text-small text-subtle has-[>svg]:px-2.5">
               {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
               <ChevronRight className="size-3.5" />
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -396,10 +396,10 @@ function QuestionView({
             />
           ))}
           {links[links.length - 1].trim() && (
-            <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-subtle transition-colors duration-120 hover:text-default">
+            <Button variant="link" size="inline" type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-subtle">
               <Plus className="size-3.5" />
               {t('questionCard.addLink')}
-            </button>
+            </Button>
           )}
         </div>
       ) : (
@@ -478,9 +478,9 @@ function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): React.JS
 /** A quiet text button: muted, brighter under the pointer. */
 function Quiet({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="flex h-7 items-center gap-1.5 rounded-control px-2 text-small text-subtle transition-colors duration-120 hover:bg-hover hover:text-default">
+    <Button variant="quiet" size="xs" type="button" onClick={onClick} className="px-2 font-normal text-subtle has-[>svg]:px-2">
       {children}
-    </button>
+    </Button>
   )
 }
 

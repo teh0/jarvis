@@ -4,6 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { ChevronDown, Plus } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Count } from '@/components/ui/pill'
+import { Button } from '@/components/ui/button'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
@@ -68,15 +69,17 @@ export function Category({
           <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </button>
         {onAdd && (
-          <button
+          <Button
+            variant="link"
+            size="icon-xs"
             type="button"
             onClick={onAdd}
             title={addLabel}
             aria-label={addLabel}
-            className="grid size-5 shrink-0 place-items-center rounded-control text-muted transition-colors duration-120 hover:text-default"
+            className="size-5"
           >
             <Plus className="size-4" />
-          </button>
+          </Button>
         )}
       </div>
       {!folded && <div className="mt-1 flex flex-col gap-0.5">{children}</div>}

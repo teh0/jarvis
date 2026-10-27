@@ -1,8 +1,10 @@
+import { cn } from 'cn'
 import { useEffect, useState } from 'react'
 import type { Components } from 'react-markdown'
 import type { HighlighterCore } from 'shiki/core'
 import { t } from '../../../../shared/i18n'
 import { Check, Copy } from './icons'
+import { Button } from '@/components/ui/button'
 
 /**
  * Code as an editor shows it (Shiki: VS Code's grammars and themes), in every Markdown Jarvis
@@ -78,7 +80,9 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
 export function CopyButton({ text, label = true, className }: { text: string; label?: boolean; className?: string }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   return (
-    <button
+    <Button
+      variant="quiet"
+      size="xs"
       type="button"
       title={copied ? t('code.copied') : t('code.copy')}
       aria-label={t('code.copy')}
@@ -87,11 +91,11 @@ export function CopyButton({ text, label = true, className }: { text: string; la
         setCopied(true)
         setTimeout(() => setCopied(false), 1400)
       }}
-      className={`flex h-6 items-center gap-1.5 rounded px-1.5 font-sans text-small text-muted hover:bg-hover hover:text-default ${className ?? ''}`}
+      className={cn('h-6 rounded-xs px-1.5 font-sans font-normal has-[>svg]:px-1.5', className)}
     >
       {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
       {label && <span>{copied ? t('code.copied') : t('code.copy')}</span>}
-    </button>
+    </Button>
   )
 }
 

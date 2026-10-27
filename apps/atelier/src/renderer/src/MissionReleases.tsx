@@ -9,6 +9,7 @@ import { PaneEmpty } from './MissionDashboard'
 import { proofTests } from './releaseProof'
 import { Check, ChevronRight, ExternalLink, X } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
+import { Button } from '@/components/ui/button'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -138,9 +139,9 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
         {more && <ChevronRight className={cn('size-4 shrink-0 text-muted transition-transform duration-150', open && 'rotate-90')} />}
       </button>
       {ask && (
-        <button type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-[6px] px-1.5 py-0.5 text-small font-medium text-warning-text transition-colors duration-120 hover:bg-warning/14">
+        <Button variant="quiet" size="inline" type="button" onClick={() => ctx.say?.(t('mission.releases.askMe'))} className="mb-1 ml-10 self-start rounded-sm px-1.5 py-0.5 text-small text-warning-text hover:bg-warning/14 hover:text-warning-text">
           {t('mission.releases.askBrain')}
-        </button>
+        </Button>
       )}
       {open && (
         <div className="flex flex-col gap-2.5 pt-1 pr-3 pb-4 pl-10 text-small">
@@ -154,10 +155,10 @@ function ShipmentRow({ s, stage, withPart, idOf, prs, open, onToggle, ctx, ask }
           {links.length > 0 && (
             <p className="flex flex-wrap gap-x-4 gap-y-1">
               {links.map((l, k) => (
-                <button key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:text-default hover:underline">
+                <Button variant="link" size="inline" key={`${k}:${l.url}`} type="button" title={l.url} onClick={() => ctx.openInside(l.url)} className="inline-flex items-center gap-1 text-default underline-offset-2 hover:underline">
                   {l.label}
                   <ExternalLink className="size-3 text-muted" />
-                </button>
+                </Button>
               ))}
             </p>
           )}

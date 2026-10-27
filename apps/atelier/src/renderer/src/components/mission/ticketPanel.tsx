@@ -62,7 +62,6 @@ export function TicketPanel({
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
-  const step = 'grid size-8 place-items-center rounded-control text-muted transition-colors duration-120 hover:bg-hover hover:text-default disabled:opacity-30 disabled:hover:bg-transparent'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
@@ -79,12 +78,12 @@ export function TicketPanel({
         <span className="flex shrink-0 items-center">
           {(prev || next) && (
             <>
-              <button type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className={step}>
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className="disabled:opacity-30">
                 <ChevronUpIcon className="size-4" />
-              </button>
-              <button type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className={step}>
+              </Button>
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className="disabled:opacity-30">
                 <ChevronDown className="size-4" />
-              </button>
+              </Button>
             </>
           )}
           {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}

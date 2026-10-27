@@ -5,6 +5,7 @@ import type { MissionView } from '../../../../shared/entities'
 import { foldSteps, missionMarks, type MissionMark, type StepMark } from './marks'
 import { stepWord, ticketWord } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
+import { Button } from '@/components/ui/button'
 
 const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -30,9 +31,9 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
     <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
       <StateDot state="neutral" className="-ml-[18px]" />
       <span className="min-w-0 truncate">
-        <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
+        <Button variant="link" size="inline" type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
           {shortId(projectName, ticket.number)}
-        </button>
+        </Button>
         {' · '}
         {run.map((x) => stepWord(x.step)).join(' → ')}
         <span className="text-default"> · {ticket.title}</span>
@@ -65,9 +66,9 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
         {before}
         {ticket && after !== undefined && (
           <>
-            <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
+            <Button variant="link" size="inline" type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
               {id}
-            </button>
+            </Button>
             {after}
           </>
         )}

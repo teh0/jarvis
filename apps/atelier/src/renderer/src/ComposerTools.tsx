@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Check, ChevronDown, Download } from '@/components/design/icons'
 import { UsageBreakdown, dollars, useContextWindow, useSessionUsage } from './SessionUsage'
 import { Progress } from '@/components/ui/progress'
+import { Button } from '@/components/ui/button'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
@@ -21,9 +22,9 @@ export function ComposerTools({ chatKey, session, onExport }: { chatKey: string;
       {session && (
         <HoverCard openDelay={150} closeDelay={120}>
           <HoverCardTrigger asChild>
-            <button type="button" aria-label={percent === null ? t('composer.context') : t('chatView.context', { percent })} className="grid size-8 shrink-0 place-items-center transition-colors duration-120 hover:bg-hover">
+            <Button variant="ghost" size="icon-sm" type="button" aria-label={percent === null ? t('composer.context') : t('chatView.context', { percent })} >
               <ContextRing percent={percent ?? 0} />
-            </button>
+            </Button>
           </HoverCardTrigger>
           <HoverCardContent align="end" side="top" className="w-[400px] overflow-hidden p-0">
             <div className="flex flex-col gap-1.5 px-4 pt-3 pb-2">
@@ -103,11 +104,11 @@ export function ModelButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <button type="button" className="flex h-8 shrink-0 items-center gap-1.5 px-2 text-body transition-colors duration-120 hover:bg-hover data-[state=open]:bg-hover">
+        <Button variant="ghost" size="sm" type="button" className="rounded-none px-2 font-normal has-[>svg]:px-2 data-[state=open]:bg-hover">
           <span className="font-medium text-default">{name}</span>
           {effort && <span className="text-muted">{t(`composer.effort.${effort}`)}</span>}
           <ChevronDown className="size-3.5 text-faint" />
-        </button>
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" side="top" className="min-w-[240px]">
         <DropdownMenuLabel>{t('composer.model')}</DropdownMenuLabel>
