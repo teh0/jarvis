@@ -217,8 +217,8 @@ export default function App(): React.JSX.Element {
         toast.custom(
           (id) => (
             <DesktopToast
-              title={t('bureau.trashBalloon')}
-              line={t('bureau.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
+              title={t('desktop.trashBalloon')}
+              line={t('desktop.trashBalloonLine', { count: o.count, size: gigabytes(o.bytes) })}
               onOpen={() => {
                 toast.dismiss(id)
                 navigation.current?.openApp('trash')

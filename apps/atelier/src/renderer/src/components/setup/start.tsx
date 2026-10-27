@@ -113,7 +113,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     else setError(t('tunnel.failed'))
   }
   // Neutral until the kind is chosen; then « Nouveau projet » or « Importer un projet ».
-  const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('bureau.addProject')
+  const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
   const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
   const steps = startSteps(kind, page, go, page === 'prepared')
 

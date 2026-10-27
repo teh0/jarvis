@@ -173,9 +173,9 @@ export default function Shell({
       (id) => (
         <DesktopToast
           square={<ProjectSquare project={w.project} name={w.projectName} size={28} />}
-          title={`${t(`bureau.verb.${w.kind}`)} · ${w.label}`}
+          title={`${t(`desktop.verb.${w.kind}`)} · ${w.label}`}
           tone="attention"
-          line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
+          line={w.kind === 'release' ? t('desktop.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('desktop.toastTest') : w.detail || t('desktop.toastQuestion')}
           onOpen={() => {
             toast.dismiss(id)
             openChannel(w.project, w.session)
@@ -271,7 +271,7 @@ export default function Shell({
               </>
             ) : place.kind === 'tool' ? (
               <>
-                <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`bureau.app.${place.tool}`)} sub={project.name} />
+                <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`desktop.app.${place.tool}`)} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(place.tool, project, () => go({ kind: 'overview', project: project.path }))}</div>
               </>
             ) : place.kind === 'sample' ? (
@@ -328,7 +328,7 @@ export default function Shell({
       <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>
         {setup && (
           <DialogContent
-            heading={setupProject ? `${t(`bureau.app.${setup.app}`)} - ${setupProject.name}` : t('bureau.app.setup')}
+            heading={setupProject ? `${t(`desktop.app.${setup.app}`)} - ${setupProject.name}` : t('desktop.app.setup')}
             className="h-[min(780px,calc(100%-4rem))] w-[min(1240px,calc(100%-4rem))] max-w-none overflow-hidden rounded-control sm:max-w-none"
             bodyClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
             onInteractOutside={(e) => e.preventDefault()}

@@ -25,7 +25,7 @@ type Waiting = { key: string; project: string; projectName: string; session: str
 export function recapOf(home: HomeData | null, talks: Talk[]): { waiting: Waiting[]; working: number } {
   const declared = home?.waiting ?? []
   const waiting: Waiting[] = [
-    ...declared.map((w) => ({ key: `${w.mission}:${w.kind}:${w.detail}`, project: w.project, projectName: w.projectName, session: w.session, verb: t(`bureau.verb.${w.kind}`), title: w.label, detail: w.detail })),
+    ...declared.map((w) => ({ key: `${w.mission}:${w.kind}:${w.detail}`, project: w.project, projectName: w.projectName, session: w.session, verb: t(`desktop.verb.${w.kind}`), title: w.label, detail: w.detail })),
     // A mission's brain asking without a declared wait: its question all the same.
     ...(home?.missions ?? []).filter((m) => m.status !== 'done' && m.state === 'asks' && !declared.some((w) => w.session === m.session)).map((m) => ({ key: m.id, project: m.project, projectName: m.projectName, session: m.session, verb: t('shell.recap.answer'), title: m.title || t('shell.untitled'), detail: '' })),
     ...talks.filter((d) => d.state === 'asks').map((d) => ({ key: d.session, project: d.project, projectName: d.projectName, session: d.session, verb: t('shell.recap.answer'), title: d.title || t('shell.untitled'), detail: '' })),

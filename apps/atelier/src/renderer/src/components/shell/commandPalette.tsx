@@ -52,10 +52,10 @@ export default function CommandPalette({
   const app = (a: AppId): void => desk?.openApp(a)
   const missions = (home?.missions ?? []).filter((m) => m.status !== 'done')
   const apps: [AppIconId, AppId | 'browser', string][] = [
-    ['browser', 'browser', tr('bureau.app.browser')],
-    ['device', 'device', tr('bureau.app.device')],
-    ['tasks', 'tasks', tr('bureau.app.tasks')],
-    ['settings', 'settings', tr('bureau.app.settings')],
+    ['browser', 'browser', tr('desktop.app.browser')],
+    ['device', 'device', tr('desktop.app.device')],
+    ['tasks', 'tasks', tr('desktop.app.tasks')],
+    ['settings', 'settings', tr('desktop.app.settings')],
   ]
   return (
     // Dialog + Command rather than CommandDialog: the latter forces 48 px rows
@@ -69,7 +69,7 @@ export default function CommandPalette({
           <CommandList className="max-h-[400px] p-2">
             <CommandEmpty>{tr('palette.noResults')}</CommandEmpty>
             {projects.length > 0 && (
-              <CommandGroup heading={tr('bureau.projects')}>
+              <CommandGroup heading={tr('desktop.projects')}>
                 {projects.map((p) => (
                   <CommandItem key={p.path} value={`projet ${p.name}`} onSelect={run(() => desk?.openProject(p.path))}>
                     <ProjectSquare project={p.path} name={p.name} size={20} />
@@ -80,11 +80,11 @@ export default function CommandPalette({
               </CommandGroup>
             )}
             {missions.length > 0 && (
-              <CommandGroup heading={tr('bureau.gadget')}>
+              <CommandGroup heading={tr('desktop.gadget')}>
                 {missions.map((m) => (
                   <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))}>
                     <StateDot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-[5px]" />
-                    <span className="min-w-0 flex-1 truncate">{m.title || tr('bureau.discussion')}</span>
+                    <span className="min-w-0 flex-1 truncate">{m.title || tr('desktop.discussion')}</span>
                     <Kind>{m.projectName}</Kind>
                   </CommandItem>
                 ))}
@@ -103,7 +103,7 @@ export default function CommandPalette({
               {projects.map((p) => (
                 <CommandItem key={p.path} value={`nouvelle mission ${p.name}`} onSelect={run(() => desk?.startMission(p.path))}>
                   <Rocket />
-                  <span className="min-w-0 flex-1 truncate">{tr('bureau.newMissionIn', { name: p.name })}</span>
+                  <span className="min-w-0 flex-1 truncate">{tr('desktop.newMissionIn', { name: p.name })}</span>
                   <Kind>{tr('palette.kind.command')}</Kind>
                 </CommandItem>
               ))}
@@ -113,9 +113,9 @@ export default function CommandPalette({
                 <Kind>{tr('palette.kind.command')}</Kind>
               </CommandItem>
               {import.meta.env.DEV && (
-                <CommandItem value={`kit ${tr('bureau.app.kit')}`} onSelect={run(() => app('kit'))}>
+                <CommandItem value={`kit ${tr('desktop.app.kit')}`} onSelect={run(() => app('kit'))}>
                   <AppIcon app="kit" />
-                  <span className="min-w-0 flex-1 truncate">{tr('bureau.app.kit')}</span>
+                  <span className="min-w-0 flex-1 truncate">{tr('desktop.app.kit')}</span>
                   <Kind>{tr('palette.kind.app')}</Kind>
                 </CommandItem>
               )}

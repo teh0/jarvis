@@ -52,7 +52,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
   const pr = x.prs.find((p) => p.own) ?? x.prs[0]
-  const id = shortId(ctx.projectName, x.number) || t('bureau.ticket')
+  const id = shortId(ctx.projectName, x.number) || t('desktop.ticket')
   const waiting = x.status === 'waiting'
   // What it does, in words, when it waits on nobody: the step and the agent's phrase; or its demo's count.
   const phrase = run ? (

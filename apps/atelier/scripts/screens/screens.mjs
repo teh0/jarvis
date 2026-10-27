@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 const fr = JSON.parse(readFileSync(new URL('../../src/shared/i18n/fr.json', import.meta.url), 'utf8'))
 
 /** The board's lanes in the sample mission: upcoming, running, waiting, shipped. The waiting one has every tab. */
-const WAITING_CARD = `section[aria-label="${fr.missionSalon.board}"] section:nth-of-type(3) article button`
+const WAITING_CARD = `section[aria-label="${fr.missionChannel.board}"] section:nth-of-type(3) article button`
 const board = (shelf) => async (s, t) => {
   await s.setLocal('jarvis.mission.shelf', shelf)
   await s.go({ kind: 'sample', project: t.project })
@@ -68,7 +68,7 @@ export const screens = [
  */
 export const masks = [
   { selector: `button[aria-label="${fr.shell.player.toggle}"]`, up: 1 },
-  { selector: `[aria-label="${fr.bureau.aiTitle}"]`, up: 0 },
+  { selector: `[aria-label="${fr.desktop.aiTitle}"]`, up: 0 },
   { selector: 'span', text: fr.shell.recap.kpi.plan, up: 1 },
 ]
 

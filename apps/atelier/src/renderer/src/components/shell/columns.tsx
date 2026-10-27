@@ -112,7 +112,7 @@ export function ProjectColumn({
           {PROJECT_TOOLS.map((id) => (
             <DropdownMenuItem key={id} onSelect={() => go({ kind: 'tool', project: project.path, tool: id })}>
               <AppIcon app={id} />
-              {t(`bureau.app.${id}`)}
+              {t(`desktop.app.${id}`)}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
@@ -153,7 +153,7 @@ export function ProjectColumn({
           })}
           {missions && missions.length === 0 && <EmptyState inline className="px-2">{t('shell.empty')}</EmptyState>}
           {/* A mission's channel on a mission of five tickets, one in each state: in development only. */}
-          {SHOW_SAMPLE && <ChannelRow name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
+          {SHOW_SAMPLE && <ChannelRow name={t('missionChannel.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>
       </div>
     </>

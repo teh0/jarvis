@@ -29,7 +29,7 @@ export function DesktopToast({ square, title, line, tone = 'neutral', onOpen, on
         </span>
       </Pressable>
       <span className="toast-close absolute top-2 right-2">
-        <WindowButton role="close" label={t('bureau.close')} onClick={onClose} />
+        <WindowButton role="close" label={t('desktop.close')} onClick={onClose} />
       </span>
     </div>
   )

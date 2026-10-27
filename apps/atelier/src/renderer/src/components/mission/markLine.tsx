@@ -51,11 +51,11 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
   const ticket = 'ticket' in mark ? mark.ticket : null
   const id = ticket ? shortId(projectName, ticket.number) : ''
   const words =
-    mark.kind === 'go' ? t('missionSalon.mark.go')
-    : mark.kind === 'done' ? t('missionSalon.mark.done')
-    : mark.kind === 'step' ? t('missionSalon.mark.step', { id, step: stepWord(mark.step) })
-    : mark.kind === 'waiting' && ticket ? t('missionSalon.mark.waiting', { id, what: ticketWord(ticket).toLowerCase() })
-    : t(`missionSalon.mark.${mark.kind}`, { id })
+    mark.kind === 'go' ? t('missionChannel.mark.go')
+    : mark.kind === 'done' ? t('missionChannel.mark.done')
+    : mark.kind === 'step' ? t('missionChannel.mark.step', { id, step: stepWord(mark.step) })
+    : mark.kind === 'waiting' && ticket ? t('missionChannel.mark.waiting', { id, what: ticketWord(ticket).toLowerCase() })
+    : t(`missionChannel.mark.${mark.kind}`, { id })
   const dot = mark.kind === 'waiting' ? 'attention' : mark.kind === 'shipped' || mark.kind === 'done' ? 'success' : 'neutral'
   // The id inside the words, a link to the ticket.
   const [before, after] = id ? words.split(id) : [words, undefined]

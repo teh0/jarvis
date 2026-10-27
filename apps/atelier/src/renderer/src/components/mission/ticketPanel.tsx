@@ -23,7 +23,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 /** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
 export function ago(date: string | number, now = Date.now()): string {
   const r = relativeTime(date, now)
-  return r === t('format.justNow') ? r : t('missionSalon.ago', { time: r })
+  return r === t('format.justNow') ? r : t('missionChannel.ago', { time: r })
 }
 
 export { ticketTab, type TicketTab } from './ticketTab'
@@ -66,7 +66,7 @@ export function TicketPanel({
   next?: () => void
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
-  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
+  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionChannel.ticket.tabs.${k}`) }))
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-start gap-3 border-b border-muted py-4 pr-3 pl-8">
@@ -83,15 +83,15 @@ export function TicketPanel({
         <span className="flex shrink-0 items-center">
           {(prev || next) && (
             <>
-              <Button variant="quiet" size="icon-sm" type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className="disabled:opacity-30">
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!prev} onClick={prev} title={t('missionChannel.ticket.prev')} aria-label={t('missionChannel.ticket.prev')} className="disabled:opacity-30">
                 <ChevronUpIcon className="size-4" />
               </Button>
-              <Button variant="quiet" size="icon-sm" type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className="disabled:opacity-30">
+              <Button variant="quiet" size="icon-sm" type="button" disabled={!next} onClick={next} title={t('missionChannel.ticket.next')} aria-label={t('missionChannel.ticket.next')} className="disabled:opacity-30">
                 <ChevronDown className="size-4" />
               </Button>
             </>
           )}
-          {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}
+          {onClose && <CloseButton onClick={onClose} label={t('missionChannel.ticket.close')} />}
         </span>
       </header>
       <div className="flex min-h-0 flex-1">
@@ -105,7 +105,7 @@ export function TicketPanel({
               callId={agent.id}
               known={{ type: agent.agent, task: agent.description, at: agent.started_at }}
               onClose={() => onAgent(null)}
-              back={t('missionSalon.ticket.backTo', { tab: t(`missionSalon.ticket.tabs.${tab}`) })}
+              back={t('missionChannel.ticket.backTo', { tab: t(`missionChannel.ticket.tabs.${tab}`) })}
             />
           ) : (
             <>
@@ -143,15 +143,15 @@ function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; tick
   const at = step ? TICKET_STEPS.indexOf(step as (typeof TICKET_STEPS)[number]) : -1
   const share = x.status === 'shipped' ? 1 : at >= 0 && x.status !== 'upcoming' ? (at + 1) / TICKET_STEPS.length : 0
   const sentence =
-    x.status === 'shipped' ? t('missionSalon.ticket.shipped', { ago: ago(x.updated_at, now) })
-    : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionSalon.ticket.dropped'))
-    : !x.status || x.status === 'upcoming' ? t('missionSalon.ticket.notStarted')
+    x.status === 'shipped' ? t('missionChannel.ticket.shipped', { ago: ago(x.updated_at, now) })
+    : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionChannel.ticket.dropped'))
+    : !x.status || x.status === 'upcoming' ? t('missionChannel.ticket.notStarted')
     : null
   return (
     <div className="flex flex-col gap-3 pt-5">
       <div className="flex min-w-0 items-baseline gap-2 text-body">
         <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
-        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-subtle">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
+        {at >= 0 && x.status !== 'shipped' && x.status !== 'upcoming' && <span className="truncate text-subtle">{t('missionChannel.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
       </div>
       {share > 0 && (
         <div className="h-[3px] overflow-hidden rounded-full bg-border-normal" aria-hidden>
@@ -183,20 +183,20 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
             {tab !== 'demo' && (
               <Button variant="secondary" size="sm" onClick={() => onTab('demo')}>
                 <Play />
-                {t('missionSalon.ticket.test')}
+                {t('missionChannel.ticket.test')}
               </Button>
             )}
-            <Button variant="secondary" size="sm" title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</Button>
+            <Button variant="secondary" size="sm" title={t('missionChannel.ticket.notOkHint')} onClick={onAnswer}>{t('missionChannel.ticket.notOk')}</Button>
             {ctx.say && (
-              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-strong [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
+              <Button size="sm" title={t('missionChannel.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-strong [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
                 <Check />
-                {t('missionSalon.ticket.ok')}
+                {t('missionChannel.ticket.ok')}
               </Button>
             )}
           </>
         )}
-        {kind === 'release' && tab !== 'release' && <Button size="sm" onClick={() => onTab('release')}>{t('missionSalon.ticket.release')}</Button>}
-        {kind === 'question' && <Button size="sm" onClick={onAnswer}>{t('missionSalon.ticket.answer')}</Button>}
+        {kind === 'release' && tab !== 'release' && <Button size="sm" onClick={() => onTab('release')}>{t('missionChannel.ticket.release')}</Button>}
+        {kind === 'question' && <Button size="sm" onClick={onAnswer}>{t('missionChannel.ticket.answer')}</Button>}
       </span>
     </footer>
   )
@@ -221,13 +221,13 @@ function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { miss
       </section>
     )
   return (
-    <aside aria-label={t('missionSalon.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
+    <aside aria-label={t('missionChannel.members.title')} className="flex w-[272px] shrink-0 flex-col overflow-y-auto bg-base-lower px-2 pb-4">
       {runs.length === 0 ? (
-        <p className="px-2 pt-5 text-small text-subtle">{t('missionSalon.members.none')}</p>
+        <p className="px-2 pt-5 text-small text-subtle">{t('missionChannel.members.none')}</p>
       ) : (
         <>
-          {group(t('missionSalon.members.working'), working)}
-          {group(t('missionSalon.members.done'), done)}
+          {group(t('missionChannel.members.working'), working)}
+          {group(t('missionChannel.members.done'), done)}
         </>
       )}
     </aside>
@@ -241,7 +241,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
   return (
     <Pressable
       onClick={onOpen}
-      title={t('missionSalon.members.open')}
+      title={t('missionChannel.members.open')}
       aria-current={selected || undefined}
       className={cn('flex w-full min-w-0 items-start gap-3 rounded-control px-2 py-2 text-left transition-colors duration-120 hover:bg-hover', selected && 'bg-selected hover:bg-selected')}
     >
@@ -301,8 +301,8 @@ export function MemberList({ mission: m, ctx, now }: { mission: MissionView; ctx
     )
   return (
     <div className="flex flex-col px-2 pb-4">
-      {group(t('missionSalon.members.working'), working)}
-      {group(t('missionSalon.members.done'), done)}
+      {group(t('missionChannel.members.working'), working)}
+      {group(t('missionChannel.members.done'), done)}
     </div>
   )
 }
@@ -313,7 +313,7 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
   const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
   return (
-    <Pressable onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
+    <Pressable onClick={open} title={t('missionChannel.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">

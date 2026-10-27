@@ -16,7 +16,7 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
     <IdentityBand
       project={project}
       name={name}
-      crumb={<span className="font-sans text-body">{t('bureau.discussion')}</span>}
+      crumb={<span className="font-sans text-body">{t('desktop.discussion')}</span>}
       // 48 px, the height of the shell's heads beside it (GLOSSARY.md, « L'écran »).
       className="h-12 justify-center py-0"
       inline={

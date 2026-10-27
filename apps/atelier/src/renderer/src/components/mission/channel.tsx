@@ -32,7 +32,7 @@ export function MissionSampleChannel(): React.JSX.Element {
       ctx={{ ...sample.ctx, say: () => undefined }}
       events={sample.events}
       conversation={(marks: FeedMark[] = []) => (
-        <div id="mission-conversation" className="relative h-full min-h-0" aria-label={t('missionSalon.sample')}>
+        <div id="mission-conversation" className="relative h-full min-h-0" aria-label={t('missionChannel.sample')}>
           <ConversationPreview s={talk.working} since={talk.since} cwd={talk.cwd} marks={marks} />
         </div>
       )}

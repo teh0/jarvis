@@ -11,9 +11,9 @@ import { PageHeader } from '@/components/ui/section-header'
 export function AppScreen({ app }: { app: 'trash' | 'consumption' | 'kit' }): React.JSX.Element {
   return (
     <>
-      <PageHeader size="shell" mark={<AppIcon app={app} />} title={t(`bureau.app.${app}`)} />
+      <PageHeader size="shell" mark={<AppIcon app={app} />} title={t(`desktop.app.${app}`)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {app === 'trash' ? <Trash /> : app === 'kit' ? <KitPage /> : <EmptyState icon={ChartBar}>{t('bureau.tokens.soon')}</EmptyState>}
+        {app === 'trash' ? <Trash /> : app === 'kit' ? <KitPage /> : <EmptyState icon={ChartBar}>{t('desktop.tokens.soon')}</EmptyState>}
       </div>
     </>
   )

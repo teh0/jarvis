@@ -32,7 +32,7 @@ import { SetupFiles, Apply } from '@/components/setup/apply'
  */
 export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
   const { session, failure, asks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
-  const title = revision ? t('bureau.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
+  const title = revision ? t('desktop.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
   // A project made here (« Créer un projet »): its column says « Emplacement » where an import says its source.
   const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
   if (session)

@@ -49,7 +49,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
   const kept = sorted.filter((x) => x.status !== 'dropped')
   const shipped = kept.filter((x) => x.status === 'shipped').length
   return (
-    <span className="flex min-w-0 shrink items-center gap-2" title={t('bureau.shipped', { shipped, total: kept.length })}>
+    <span className="flex min-w-0 shrink items-center gap-2" title={t('desktop.shipped', { shipped, total: kept.length })}>
       {/* A cell per ticket kept: the dropped ones are not part of the count, nor of the strip (twenty dropped made it
           spill out of a mission's card). */}
       <span className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden" aria-hidden>

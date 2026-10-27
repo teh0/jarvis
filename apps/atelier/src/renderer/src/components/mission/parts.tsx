@@ -95,39 +95,39 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="quiet" size="icon-sm" type="button" title={t('missionSalon.details.button')} aria-label={t('missionSalon.details.button')} className="data-[state=open]:bg-selected data-[state=open]:text-default">
+        <Button variant="quiet" size="icon-sm" type="button" title={t('missionChannel.details.button')} aria-label={t('missionChannel.details.button')} className="data-[state=open]:bg-selected data-[state=open]:text-default">
           <InfoIcon className="size-[18px]" />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
         <div className={row}>
-          <span className={label}>{t('missionSalon.details.id')}</span>
+          <span className={label}>{t('missionChannel.details.id')}</span>
           <span className="min-w-0 flex-1 truncate font-mono text-small text-default">{missionId(projectName, m.number)}</span>
         </div>
         {m.branch ? (
           <div className={row}>
-            <span className={label}>{t('missionSalon.details.branch')}</span>
+            <span className={label}>{t('missionChannel.details.branch')}</span>
             <GitBranch className="size-3.5 shrink-0 text-muted" />
-            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.branch}>{copied ? t('missionSalon.details.copied') : m.branch}</span>
-            <Button variant="quiet" size="icon-md" type="button"  title={t('missionSalon.details.copy')} aria-label={t('missionSalon.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
+            <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.branch}>{copied ? t('missionChannel.details.copied') : m.branch}</span>
+            <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.copy')} aria-label={t('missionChannel.details.copy')} onClick={() => (window.atelier.copyToClipboard(m.branch ?? ''), setCopied(true))}>
               <Copy className="size-3.5" />
             </Button>
           </div>
         ) : (
-          <p className="px-2 py-2 text-small text-subtle">{t('missionSalon.details.noBranch')}</p>
+          <p className="px-2 py-2 text-small text-subtle">{t('missionChannel.details.noBranch')}</p>
         )}
         {tree && (
           <div className={row}>
-            <span className={label}>{t('missionSalon.details.folder')}</span>
+            <span className={label}>{t('missionChannel.details.folder')}</span>
             <span className="min-w-0 flex-1 truncate font-mono text-small text-default" title={m.folder}>{tree}</span>
-            <Button variant="quiet" size="icon-md" type="button"  title={t('missionSalon.details.reveal')} aria-label={t('missionSalon.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
+            <Button variant="quiet" size="icon-md" type="button"  title={t('missionChannel.details.reveal')} aria-label={t('missionChannel.details.reveal')} onClick={() => window.atelier.revealInFinder(m.folder ?? '')}>
               <FolderOpen className="size-3.5" />
             </Button>
           </div>
         )}
         {diff && (diff.plus > 0 || diff.minus > 0) && (
           <div className={row}>
-            <span className={label}>{t('missionSalon.details.diff')}</span>
+            <span className={label}>{t('missionChannel.details.diff')}</span>
             <span className="font-mono text-small tabular-nums">
               <span className="text-success-text">+{diff.plus}</span> <span className="text-danger-text">−{diff.minus}</span>
             </span>
@@ -136,7 +136,7 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
         <div className="mt-1 border-t border-muted pt-1">
           <Pressable onClick={onReleases} className={cn(row, 'w-full text-left text-body text-default transition-colors duration-120 hover:bg-hover hover:text-default')}>
             <Rocket className="size-4 shrink-0 text-muted" />
-            {t('missionSalon.details.releases')}
+            {t('missionChannel.details.releases')}
           </Pressable>
         </div>
       </PopoverContent>
@@ -150,7 +150,7 @@ const PANE_VIEWS: PaneView[] = ['feed', 'files', 'releases', 'note']
 
 /** The head's quiet words that open them, the open one lit; a click on it again closes the panel. */
 export function PaneTabs({ current, onPick }: { current: PaneView | null; onPick: (v: PaneView) => void }): React.JSX.Element {
-  return <Tabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionSalon.tabs.${id}`) }))} value={current} onChange={onPick} label={t('missionSalon.views')} />
+  return <Tabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionChannel.tabs.${id}`) }))} value={current} onChange={onPick} label={t('missionChannel.views')} />
 }
 
 /** One of the panel's views: the agents as a member list, else the dashboard's own. */
@@ -200,10 +200,10 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
   // Folded, the lanes in the order they ask something of you.
   const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((lane) => ({ lane, n: m.tickets.filter((x) => laneOf(x) === lane).length })).filter((c) => c.n > 0)
   return (
-    <section aria-label={t('missionSalon.board')} className={cn('flex shrink-0 flex-col border-b border-muted', !folded && 'h-1/3 min-h-[200px]')}>
+    <section aria-label={t('missionChannel.board')} className={cn('flex shrink-0 flex-col border-b border-muted', !folded && 'h-1/3 min-h-[200px]')}>
       <Pressable onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
         <ChevronDown className={cn('size-4 shrink-0 text-muted transition-transform duration-150 group-hover:text-default', folded && '-rotate-90')} />
-        <span className="text-body font-medium text-default">{t('missionSalon.tabs.tickets')}</span>
+        <span className="text-body font-medium text-default">{t('missionChannel.tabs.tickets')}</span>
         {folded && (
           <span className="flex min-w-0 items-center gap-3 pl-2">
             {counts.map(({ lane, n }) => (
@@ -309,7 +309,7 @@ function TicketTile({ ticket: x, mission: m, ctx, selected, onOpen }: { ticket: 
             onClick={() => (kind === 'test' ? onOpen('demo') : kind === 'release' ? onOpen('release') : focusMissionComposer())}
             className="relative -mr-1.5 h-6 rounded-sm px-1.5 text-small text-warning-text hover:bg-warning/14 hover:text-warning-text"
           >
-            {t(kind === 'test' ? 'missionSalon.ticket.test' : kind === 'release' ? 'missionSalon.ticket.release' : 'missionSalon.ticket.answer')}
+            {t(kind === 'test' ? 'missionChannel.ticket.test' : kind === 'release' ? 'missionChannel.ticket.release' : 'missionChannel.ticket.answer')}
           </Button>
         )}
       </span>
