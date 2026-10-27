@@ -69,11 +69,11 @@ export function Category({
           onClick={toggle}
           aria-expanded={!folded}
           title={t('shell.fold', { name })}
-          className="flex min-w-0 flex-1 items-center gap-1 text-row font-medium text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
+          className="flex min-w-0 flex-1 items-center gap-1 text-[12px] leading-4 font-semibold tracking-[0.04em] text-muted-foreground uppercase transition-colors duration-120 hover:text-[var(--strong-foreground)]"
         >
-          {icon && <span className="mr-1.5 grid size-5 shrink-0 place-items-center [&_svg]:size-4">{icon}</span>}
+          {icon && <span className="mr-1 grid size-4 shrink-0 place-items-center [&_svg]:size-3.5">{icon}</span>}
           <span className="truncate">{name}</span>
-          <ChevronDown className={cn('size-3.5 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
+          <ChevronDown className={cn('size-3 shrink-0 transition-transform duration-150', folded && '-rotate-90')} />
         </button>
         {onAdd && (
           <button

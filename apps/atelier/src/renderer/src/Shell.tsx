@@ -534,6 +534,7 @@ function ProjectColumn({
       </DropdownMenu>
       <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-[76px]">
         <SalonRow mark={<LayoutDashboard />} name={t('shell.overview')} selected={place.kind === 'overview'} onClick={() => go({ kind: 'overview', project: project.path })} />
+        <hr className="mx-2 mt-2 border-shell-hairline" />
         <Category id="project.discussions" name={t('shell.group.discussions')} icon={<Chat />} onAdd={onStart} addLabel={t('shell.newDiscussion')}>
           {place.kind === 'new' && <SalonRow name={t('shell.starting')} selected onClick={() => undefined} />}
           {talks.map((d) => (
