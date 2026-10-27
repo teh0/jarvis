@@ -189,7 +189,8 @@ principe.
 
 Jarvis prend la structure de Discord en une seule fenêtre. Il n'y a plus de bureau, de barre des
 tâches ni de fenêtres flottantes : l'OS façon Windows est abandonné. La forme se rapproche de Discord,
-avec une identité propre à Jarvis.
+avec une identité propre à Jarvis. La DA cubique d'avant (angles droits, carrés en guise de
+contrôles ou d'états) s'en va : tout est arrondi, sauf le logo vivant en cellules.
 
 **Accueil** — l'écran hors de tout projet. Au centre, le récap : ce qui t'attend (avec le verbe
 qui y mène), en cours, la semaine en chiffres, devant le logo de Jarvis vivant en cellules. À
