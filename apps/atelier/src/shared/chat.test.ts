@@ -211,6 +211,16 @@ describe('a subagent moved to the background', () => {
     expect(s.items.filter((x) => x.kind === 'agentDone')).toHaveLength(1)
     expect(s.items.some((x) => x.kind === 'you')).toBe(false)
   })
+  it('knows when it was sent, when it came back, and what it spent', () => {
+    const sent = { ...call, timestamp: '2026-10-23T22:11:15.000Z' }
+    const spent = {
+      ...back,
+      timestamp: '2026-10-23T22:11:48.000Z',
+      message: { content: back.message.content.replace('</task-notification>', '<usage><subagent_tokens>30084</subagent_tokens><tool_uses>10</tool_uses><duration_ms>28323</duration_ms></usage>\n</task-notification>') },
+    }
+    const agent = chatOf([sent, placeholder, spent]).items.find((x) => x.kind === 'agent')
+    expect(agent?.kind === 'agent' && [agent.at, agent.endedAt, agent.progress?.tools, agent.progress?.durationMs]).toEqual(['2026-10-23T22:11:15.000Z', Date.parse('2026-10-23T22:11:48.000Z'), 10, 28323])
+  })
   it('a subagent waited for in the foreground gets no « back » line', () => {
     const answered = { type: 'user', uuid: 'u3', message: { content: [{ type: 'tool_result', tool_use_id: 'agent1', content: 'Fini.' }] } }
     const s = chatOf([call, answered, { type: 'system', subtype: 'task_notification', tool_use_id: 'agent1', status: 'completed' }])

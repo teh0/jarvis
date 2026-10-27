@@ -42,7 +42,8 @@ export type ChatItem =
   | { kind: 'tools'; id: string; calls: ToolCall[] }
   /** a subagent: its call, what it did (live, when it runs in the foreground), and its progress */
   /** `working`: a subagent in the background, from its start to its end (the SDK's task_* events, live only) */
-  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number }
+  /** `at`: when it was sent (ISO), `endedAt`: when it came back (ms), both from the records when they say it */
+  | { kind: 'agent'; id: string; call: ToolCall; items: ChatItem[]; progress: AgentProgress | null; working?: boolean; /** its task in the SDK, to stop it */ taskId?: string; startedAt?: number; at?: string; endedAt?: number }
   /** a subagent came back, at the point in time it did: its name and the call to go back to */
   | { kind: 'agentDone'; id: string; callId: string; name: string; summary: string; failed: boolean }
   | { kind: 'question'; id: string; call: ToolCall; questions: { header: string; question: string; box?: string }[] }
@@ -155,7 +156,7 @@ function target(s: ChatState, parent: unknown): ChatItem[] {
   return s.items
 }
 
-function addCall(s: ChatState, into: ChatItem[], block: Json): void {
+function addCall(s: ChatState, into: ChatItem[], block: Json, at?: string): void {
   const call: ToolCall = {
     id: String(block.id ?? nextId(s)),
     name: String(block.name ?? ''),
@@ -165,7 +166,7 @@ function addCall(s: ChatState, into: ChatItem[], block: Json): void {
   }
   s.calls.set(call.id, call)
   if (AGENT_TOOLS.includes(call.name)) {
-    const item = { kind: 'agent' as const, id: call.id, call, items: [], progress: null }
+    const item = { kind: 'agent' as const, id: call.id, call, items: [], progress: null, ...(at ? { at } : {}) }
     s.agents.set(call.id, item)
     into.push(item)
     return
@@ -309,7 +310,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           if (into === s.items) s.streaming = ''
         } else if (b.type === 'thinking' && String(b.thinking ?? '').trim())
           into.push({ kind: 'thinking', id: nextId(s), text: String(b.thinking), ...thoughtFor(main ? s.thinkingSince : 0, ts) })
-        else if (b.type === 'tool_use') addCall(s, into, b)
+        else if (b.type === 'tool_use') addCall(s, into, b, at.at)
       }
       // A record that is only thoughts (a redacted one, then its summary) keeps the thinking's start.
       if (main && !thoughtOnly && Number.isFinite(ts)) s.thinkingSince = ts
@@ -326,6 +327,9 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
           if (!call) continue
           call.result = AGENT_TOOLS.includes(call.name) ? reportOf(textOf(b.content)) : textOf(b.content)
           call.status = b.is_error === true ? 'error' : 'done'
+          // A subagent that answered its call: what it spent, and when it came back.
+          const agent = s.agents.get(call.id)
+          if (agent && !/^Async agent launched/i.test(call.result)) landUsage(agent, textOf(b.content), ts)
         }
       // The line Claude Code adds to name the image it kept (« [Image: source: …] ») is the thumbnail's, not words.
       const said = (Array.isArray(content) ? (content as Json[]).filter((b) => b.type === 'text').map((b) => String(b.text ?? '')).join('\n') : textOf(content))
@@ -343,7 +347,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // takes it — the same on a reading of the transcript as live, where the SDK's task_notification said it first.
       if (said.trimStart().startsWith('<task-notification>')) {
         const tag = (name: string): string => new RegExp(`<${name}>([\\s\\S]*?)(?:</${name}>|$)`).exec(said)?.[1]?.trim() ?? ''
-        agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')))
+        agentBack(s, tag('tool-use-id'), tag('status') === 'failed', reportOf(tag('result')), said, ts)
         return s
       }
       if (said.trimStart().startsWith(FROM_JARVIS.trim())) {
@@ -362,7 +366,7 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
       // A subagent's progress while it works: its last tool, its tools, its tokens, its time.
       // A subagent's end: one in the background ends long after its call returned.
       if (r.subtype === 'task_notification') {
-        agentBack(s, String(r.tool_use_id ?? ''), r.status === 'failed', '')
+        agentBack(s, String(r.tool_use_id ?? ''), r.status === 'failed', '', '', Number.isFinite(ts) ? ts : Date.now())
         return s
       }
       if (r.subtype === 'task_progress' || r.subtype === 'task_started') {
@@ -397,6 +401,25 @@ export function reduceChat(s: ChatState, r: ChatRecord): ChatState {
     default:
       return s
   }
+}
+
+/**
+ * What a subagent spent, as Claude Code writes it under its report (`<usage>` — its tool uses, its time), and when it
+ * came back: the agent's line says « 12 actions · 54 s » once it's done.
+ */
+function landUsage(agent: Extract<ChatItem, { kind: 'agent' }>, raw: string, at: number): void {
+  if (Number.isFinite(at)) agent.endedAt = at
+  const usage = /<usage>([\s\S]*?)<\/usage>/.exec(raw)?.[1]
+  if (!usage) return
+  const n = (name: string): number | null => {
+    const m = new RegExp(`${name}>?:?\\s*(\\d+)`).exec(usage)
+    return m ? Number(m[1]) : null
+  }
+  const tools = n('tool_uses')
+  const durationMs = n('duration_ms')
+  const tokens = n('subagent_tokens') ?? n('total_tokens')
+  const p = agent.progress ?? { tools: 0, tokens: 0, durationMs: 0, lastTool: '', summary: '' }
+  agent.progress = { ...p, tools: tools ?? p.tools, tokens: tokens ?? p.tokens, durationMs: durationMs ?? p.durationMs }
 }
 
 /** How long a thought took, in whole seconds, when both ends are known and a second at least passed. */
@@ -493,13 +516,14 @@ export function stepState(b: Extract<Block, { kind: 'step' }>): 'waitingOnYou' |
  * A subagent that worked in the background came back (Theo, 2026-10-21): its block stops working and takes its report
  * — its call answered only a placeholder when it was moved —, and a line says it in the thread at that point, once.
  */
-function agentBack(s: ChatState, callId: string, failed: boolean, report: string): void {
+function agentBack(s: ChatState, callId: string, failed: boolean, report: string, raw = '', at = NaN): void {
   const agent = s.agents.get(callId)
   if (!agent) return
   // Only one that went on in the background has something to say here: a foreground one answered its call.
   const moved = agent.working === true || /^Async agent launched/i.test(agent.call.result)
   if (!moved) return
   agent.working = false
+  landUsage(agent, raw, at)
   if (report) agent.call.result = report
   if (failed) agent.call.status = 'error'
   const summary = report.split('\n').find((l) => l.trim()) ?? ''
