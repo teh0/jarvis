@@ -292,7 +292,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <PaneEmpty text={t('mission.peek.noDemo')} />}
+        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <PaneEmpty text={t(waitingTest && !decision ? 'mission.peek.noDemoTest' : 'mission.peek.noDemo')} />}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
       {ctx.say && decision && (state.played || waitingTest) && (

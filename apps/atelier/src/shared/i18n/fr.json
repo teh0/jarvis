@@ -1861,6 +1861,7 @@
       "release": "Livraison",
       "noPlan": "Pas encore de plan : il s'écrit à l'étape plan.",
       "noDemo": "Pas encore de scénario de test : il s'écrit à l'étape démo.",
+      "noDemoTest": "Pas de scénario écrit pour ce ticket : teste-le avec la consigne ci-dessous.",
       "noBody": "Pas encore de ticket écrit : Jarvis le rédige quand il le prend."
     },
     "backToBoard": "Tickets",

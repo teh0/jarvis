@@ -9,7 +9,8 @@ import type { TicketTab } from './ticketTab'
 import PlanView from '../../PlanView'
 import { desktopSurface } from '@/components/bureau/windows'
 import { Prose } from '@/components/design/prose'
-import { ChevronDown, ChevronUpIcon } from '@/components/design/icons'
+import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/design/icons'
+import { Button } from '@/components/ui/button'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { CloseButton, PlainTabs, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 
@@ -23,11 +24,12 @@ export { ticketTab, type TicketTab } from './ticketTab'
 
 /**
  * A ticket opened over the salon (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey.
- * Under it two columns as a Discord channel: at the left one block — its state in words and where it is, a thin line
- * of how far it went, what it waits on you for and the one button that answers —, then plain tabs: the ticket, its
- * plan, its demo, its release; at the right its agents, always in view. An agent picked there opens its thread in the
- * left column (`agent`), « ← » back to the tab; « Répondre » and « Ça ne va pas… » go to the conversation's box
- * (`onAnswer`).
+ * Under it two columns as a Discord channel: at the left its state in words and where it is over a thin line of how
+ * far it went, then plain tabs: the ticket, its plan, its demo, its release, scrolling between them and, when the
+ * ticket waits on you, the bar pinned at the bottom that says what for and answers it, whatever the tab (Theo,
+ * 2026-10-27: « c'est bizarre de mettre les boutons de test à l'extérieur de l'onglet démo »); at the right its
+ * agents, always in view. An agent picked there opens its thread in the left column (`agent`), « ← » back to the tab;
+ * « Répondre » and « Ça ne va pas… » go to the conversation's box (`onAnswer`).
  */
 export function TicketPanel({
   mission: m,
@@ -103,7 +105,7 @@ export function TicketPanel({
           ) : (
             <>
               <div className="flex shrink-0 flex-col px-8">
-                <StateBlock mission={m} ticket={x} ctx={ctx} now={now} onTab={onTab} onAnswer={onAnswer} />
+                <StateBlock mission={m} ticket={x} now={now} />
                 <div className="-ml-2.5 flex pt-4 pb-2">
                   <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
                 </div>
@@ -116,6 +118,7 @@ export function TicketPanel({
               </div>
             </>
           )}
+          {x.status === 'waiting' && <WaitBar ticket={x} ctx={ctx} tab={agent ? null : tab} onTab={onTab} onAnswer={onAnswer} />}
         </div>
         <TicketAgents mission={m} ticket={x.id} ctx={ctx} now={now} selected={agent?.id ?? ''} onOpen={onAgent} />
       </div>
@@ -125,20 +128,15 @@ export function TicketPanel({
 
 /**
  * The ticket's state, with no surface of its own: its state in a word of its tone and where it is (« Étape 5 sur 6 ·
- * ton test »), a thin line of how far it went, then in a sentence what it waits on you for — and the buttons, one
- * filled at most —, or that it is shipped, dropped, not started. Its agent at work is in the column at the right.
+ * ton test »), a thin line of how far it went, or in a sentence that it is shipped, dropped, not started. What it
+ * waits on you for is in the bar at the bottom (`WaitBar`); its agent at work in the column at the right.
  */
-function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { mission: MissionView; ticket: TicketRow; ctx: Ctx; now: number; onTab: (tab: TicketTab) => void; onAnswer: () => void }): React.JSX.Element {
+function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; ticket: TicketRow; now: number }): React.JSX.Element {
   const tone = ticketTone(x)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
   const at = step ? TICKET_STEPS.indexOf(step as (typeof TICKET_STEPS)[number]) : -1
-  const kind = x.wait_kind || 'question'
-  const id = shortId(ctx.projectName, x.number)
   const share = x.status === 'shipped' ? 1 : at >= 0 && x.status !== 'upcoming' ? (at + 1) / TICKET_STEPS.length : 0
-  const action = 'h-8 shrink-0 rounded-control px-3 text-body font-medium transition-colors duration-120'
-  const quiet = cn(action, 'text-[var(--reading-foreground)] hover:bg-shell-hover hover:text-[var(--strong-foreground)]')
-  const primary = cn(action, 'bg-[var(--state-active)] text-white hover:bg-[color-mix(in_oklab,var(--state-active),black_12%)]')
   const sentence =
     x.status === 'shipped' ? t('missionSalon.ticket.shipped', { ago: ago(x.updated_at, now) })
     : x.status === 'dropped' ? (x.drop_reason ? plainText(x.drop_reason) : t('missionSalon.ticket.dropped'))
@@ -155,27 +153,47 @@ function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { miss
           <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--shell-card-meta)' : TONE[tone] }} />
         </div>
       )}
-      {x.status === 'waiting' && x.wait_text && (
-        <div className="max-h-[132px] overflow-y-auto text-body text-[var(--reading-foreground)]">
-          <Prose text={x.wait_text} />
-        </div>
-      )}
       {sentence && <p className="text-body text-[var(--reading-foreground)]">{sentence}</p>}
-      {x.status === 'waiting' && (
-        <div className="-mb-1 flex flex-wrap items-center gap-1">
-          {kind === 'test' && (
-            <>
-              <button type="button" className={primary} onClick={() => onTab('demo')}>{t('missionSalon.ticket.test')}</button>
-              <span className="flex-1" />
-              <button type="button" className={quiet} title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</button>
-              {ctx.say && <button type="button" className={quiet} title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>{t('missionSalon.ticket.ok')}</button>}
-            </>
-          )}
-          {kind === 'release' && <button type="button" className={primary} onClick={() => onTab('release')}>{t('missionSalon.ticket.release')}</button>}
-          {kind === 'question' && <button type="button" className={primary} onClick={onAnswer}>{t('missionSalon.ticket.answer')}</button>}
-        </div>
-      )}
     </div>
+  )
+}
+
+/**
+ * What the ticket waits on you for, pinned at the bottom of its modal's left column as Discord's dialog footer, so
+ * the answer is at hand whatever the tab: the sentence at the left, two lines at most; the buttons at the right, one
+ * filled. Your test: « Tester » opens the demo, « Ça ne va pas… » goes to the conversation's box, « C'est bon »
+ * says so. Your yes to the release: « Voir la livraison ». A question: « Répondre ». A button that would open the tab
+ * already open is left out.
+ */
+function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; ctx: Ctx; tab: TicketTab | null; onTab: (tab: TicketTab) => void; onAnswer: () => void }): React.JSX.Element {
+  const kind = x.wait_kind || 'question'
+  const id = shortId(ctx.projectName, x.number)
+  const text = x.wait_text ? plainText(x.wait_text) : ''
+  return (
+    <footer className="flex min-h-16 shrink-0 items-center gap-6 bg-[var(--shell-side)] py-3 pr-4 pl-8">
+      <p className="line-clamp-2 min-w-0 flex-1 text-row text-[var(--reading-foreground)]" title={text}>{text}</p>
+      <span className="flex shrink-0 items-center gap-2">
+        {kind === 'test' && (
+          <>
+            {tab !== 'demo' && (
+              <Button variant="secondary" size="sm" onClick={() => onTab('demo')}>
+                <Play />
+                {t('missionSalon.ticket.test')}
+              </Button>
+            )}
+            <Button variant="secondary" size="sm" title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</Button>
+            {ctx.say && (
+              <Button size="sm" title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))} className="border-transparent bg-[var(--wait-ok)] bg-none text-white [text-shadow:none] [--wait-ok:color-mix(in_oklab,var(--state-success)_72%,black)] hover:bg-[color-mix(in_oklab,var(--wait-ok),black_12%)] hover:brightness-100">
+                <Check />
+                {t('missionSalon.ticket.ok')}
+              </Button>
+            )}
+          </>
+        )}
+        {kind === 'release' && tab !== 'release' && <Button size="sm" onClick={() => onTab('release')}>{t('missionSalon.ticket.release')}</Button>}
+        {kind === 'question' && <Button size="sm" onClick={onAnswer}>{t('missionSalon.ticket.answer')}</Button>}
+      </span>
+    </footer>
   )
 }
 
