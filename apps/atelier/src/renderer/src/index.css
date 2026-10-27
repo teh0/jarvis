@@ -19,7 +19,7 @@
 :root,
 .light {
   color-scheme: light;
-  --radius: 0px;                 /* angulaire : des composants à angles droits, comme les cellules (Theo, 2026-10-16) */
+  --radius: 8px;                 /* arrondi, aux formes de Discord (Theo, 2026-10-27 : l'angulaire « cubique » ne va pas avec) */
 
   /* Les quatre surfaces, un rôle chacune (langage.md, « Surfaces »). Des gris
      sans teinte, à pas réguliers en oklch : on distingue les zones d'un coup
@@ -295,17 +295,17 @@
   --spacing-row: 12px;
   --spacing-section: 32px;
 
-  /* Every corner square (Theo, 2026-10-16: « unifier les angles, des composants angulaires »): one
-     place, so every rounded-* follows. Only rounded-full stays round (avatars, dots). */
-  --radius-chip: 0px;
-  --radius-button: 0px;
-  --radius-card: 0px;
-  --radius-xs: 0px;
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 0px;
+  /* Every corner, in one place so every rounded-* follows: rounded as Discord since 2026-10-27 (Theo: the square
+     corners of 2026-10-16 read « cubiques » beside its forms). */
+  --radius-chip: 6px;
+  --radius-button: 8px;
+  --radius-card: 12px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
   /* The shell's forms (GLOSSARY.md, « L'écran »): a control, a project's square. */
   --radius-control: 8px;
   --radius-small: 6px;            /* a project's square at 20–24 px in a row */
@@ -397,12 +397,12 @@
   .doc strong { font-weight: 600; color: var(--strong-foreground); }
   .doc a { color: var(--state-active-text); text-decoration: none; }
   .doc a:hover { text-decoration: underline; }
-  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 0; padding: 1px 4px; color: var(--strong-foreground); }
-  .doc pre { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: var(--muted); border: 1px solid var(--border); border-radius: 0; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
+  .doc code { font-family: var(--font-mono); font-size: 0.85em; background: rgb(255 255 255 / 0.06); border: 0; border-radius: 4px; padding: 1px 4px; color: var(--strong-foreground); }
+  .doc pre { font-family: var(--font-mono); font-size: 12px; line-height: 18px; background: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 10px 0; overflow-x: auto; }
   .doc pre code { background: none; border: 0; padding: 0; font-size: inherit; }
   .doc blockquote { border-left: 2px solid var(--border); padding-left: 12px; margin: 8px 0; color: var(--muted-foreground); }
   .doc hr { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
-  .doc img { border: 1px solid var(--border); border-radius: 0; margin: 8px 0; max-width: 100%; }
+  .doc img { border: 1px solid var(--border); border-radius: 8px; margin: 8px 0; max-width: 100%; }
   .doc table { font-size: 13px; line-height: 20px; border-collapse: collapse; margin: 10px 0; }
   .doc th, .doc td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; vertical-align: top; }
   .doc th { font-weight: 600; background: var(--muted); }
@@ -459,7 +459,7 @@
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
 .code-block { margin: 8px 0; max-width: 100%; border: 1px solid var(--border); background: var(--muted); }
 .code-block .code-shiki { margin: 0; border: 0; background: transparent; }
-.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 0; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-small); line-height: 1.6; }
+.code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-small); line-height: 1.6; }
 .code-shiki pre, pre.code-shiki { margin: 0; padding: 10px 12px; background: transparent !important; white-space: pre; }
 .code-shiki code { background: transparent; padding: 0; font-size: inherit; }
 .code-shiki .shiki span { color: var(--shiki-light); }
@@ -502,7 +502,7 @@
   font-size: 0.86em;
   font-weight: 450;
   padding: 0.1em 0.38em;
-  border-radius: 0;
+  border-radius: 4px;
   /* A tint, no border: twenty in a paragraph must not make a grid. */
   background: color-mix(in oklab, var(--foreground) 8%, transparent);
   color: color-mix(in oklab, var(--foreground) 88%, transparent);
@@ -566,7 +566,7 @@
   .bureau-prose strong { font-weight: 600; color: var(--strong-foreground); }
   .bureau-prose a { color: var(--state-active-text); text-decoration: none; }
   .bureau-prose a:hover { text-decoration: underline; text-underline-offset: 2px; }
-  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 0; background: color-mix(in oklab, var(--reading-foreground) 9%, transparent); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bureau-prose code:not(pre code) { font-family: var(--font-mono); font-size: 0.86em; font-weight: 400; padding: 2px 5px; border-radius: 4px; background: color-mix(in oklab, var(--reading-foreground) 9%, transparent); color: var(--strong-foreground); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
   .bureau-prose a code:not(pre code) { color: inherit; }
   .bureau-prose blockquote { margin: 12px 0; padding: 0 0 0 12px; border-left: 2px solid var(--bureau-filet-fort); color: var(--bureau-ink-muted); }
   .bureau-prose blockquote p { margin: 6px 0; }

@@ -475,7 +475,7 @@ export function Dot({ state, className }: { state: 'neutral' | 'active' | 'atten
       aria-hidden
       className={cn(
         // Its colour settles in 120 ms when a row ends.
-        'size-1.5 shrink-0 transition-colors duration-120', // a cell, square (langage.md, « Cases vivantes »)
+        'size-1.5 shrink-0 rounded-full transition-colors duration-120', // a dot, round as the shell's forms (2026-10-27)
         state === 'active' && 'bg-[var(--state-active)]',
         state === 'attention' && 'bg-[var(--state-attention)]',
         state === 'success' && 'bg-[var(--state-success)]',

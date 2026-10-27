@@ -20,20 +20,21 @@
   --bureau-mono: 'Google Sans Code', 'Geist Mono Variable', ui-monospace, monospace;
   --bureau-schema: dark;
 
-  /* ── Radii: none (2026-10-16, « unifier les angles, des composants angulaires »; back on 2026-10-26) ── */
-  --bureau-r-fenetre: 0px;
-  --bureau-r-controle: 0px;
-  --bureau-r-menu: 0px;
-  --bureau-r-entree: 0px;
-  --bureau-r-item: 0px;
-  --bureau-r-carte: 0px;
-  --bureau-r-popup: 0px;
-  --bureau-r-onglet: 0;
-  --bureau-r-icone: 0px;
-  --bureau-r-icone-projet: 0px;
-  --bureau-r-demarrer: 0px;
-  --bureau-r-tache: 0px;
-  --bureau-r-selection: 0px;
+  /* ── Radii: rounded as Discord (Theo, 2026-10-27: the square corners of 2026-10-16 read « cubiques » beside its
+     forms) — 8 px a control, 12 px a window or a square, 10 px what floats ── */
+  --bureau-r-fenetre: 12px;
+  --bureau-r-controle: 8px;
+  --bureau-r-menu: 10px;
+  --bureau-r-entree: 6px;
+  --bureau-r-item: 4px;
+  --bureau-r-carte: 10px;
+  --bureau-r-popup: 10px;
+  --bureau-r-onglet: 8px 8px 0 0;
+  --bureau-r-icone: 12px;
+  --bureau-r-icone-projet: 22%;
+  --bureau-r-demarrer: 8px;
+  --bureau-r-tache: 8px;
+  --bureau-r-selection: 8px;
 
   /* ── The floor and its steps: neutral; the floor near black, a window's body clearly lighter to read on (Theo,
      2026-10-26: « il faudrait que le fond soit plus clair, même pour la lisibilité des textes »), its bars — title,
@@ -291,9 +292,10 @@
 [data-os='jarvis'] .bureau-fenetre[data-inactive] .bureau-feux .bureau-feu[data-ctl] { color: var(--bureau-ink-faint); }
 /* The tab that is up reads its name at 500; a project's « + » in the Jarvis menu waits under the pointer. */
 [data-os='jarvis'] .bureau-tache[data-on] { font-weight: 500; }
-/* The gauges in cells, as on 2026-10-22 (« la jauge en cases : forfait, contexte, tâches, étapes »): squares of 6 px with
-   2 px between, the unlit ones faint, the lit ones in the gauge's tone; no frame. Unknown, the cells at their faintest. */
-[data-os='jarvis'] .bureau-jauge { width: 54px; height: 6px; border: 0; background: var(--bureau-jauge-vide); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+/* The gauge, round (Theo, 2026-10-27: the cells read « cubiques » beside Discord's forms): a 40 × 6 px pill, its
+   well faint, what is left filled in the gauge's tone from the left; no frame. Unknown, the well at its faintest. */
+[data-os='jarvis'] .bureau-jauge { width: 40px; height: 6px; border: 0; border-radius: 999px; background: var(--bureau-jauge-vide); }
+[data-os='jarvis'] .bureau-jauge > i { border-radius: 999px; }
 [data-os='jarvis'] .bureau-jauge[data-vide] { background: var(--bureau-jauge-creux); }
 [data-os='jarvis'] .bureau-jauge[data-vide='expire'] { background: color-mix(in oklab, var(--bureau-jauge-expire) 45%, transparent); }
 /* Jarvis's mark on the desktop (components/bureau/logoCells.tsx): white cells at rest, lifted whole by a slow pulse
@@ -308,3 +310,5 @@
 /* Under a maximised window, nothing to see: its cells stop rather than repaint at each frame. */
 .logo-cells[data-paused] .logo-cell { animation-play-state: paused; }
 @media (prefers-reduced-motion: reduce) { .logo-cell { animation: none; opacity: 0.5; } }
+/* A count is a pill, as Discord's (2026-10-27). */
+[data-os='jarvis'] .bureau-pastille { border-radius: 999px; }

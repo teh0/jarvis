@@ -27,8 +27,7 @@ export type StateName =
   | 'stopped'
 
 type Tone = 'neutral' | 'active' | 'attention' | 'success' | 'danger'
-/** Each state's cells on a 3 × 3 grid (Theo, 2026-10-16: icons « organiques, minimalistes,
- *  futuristes », in Jarvis's world of cells): a colony filling up — a seed, a row, a ring, a block. */
+/** Each state's shape, named after the cells it was drawn in until 2026-10-27; now round (`ROUND`). */
 type Shape = 'seed' | 'row' | 'ring' | 'glider' | 'signal' | 'block' | 'cross' | 'slash'
 export const STATES: Record<StateName, { word: string; tone: Tone; shape: Shape }> = {
   todo: { word: t('design.state.todo'), tone: 'neutral', shape: 'seed' },
@@ -51,9 +50,9 @@ const TEXT_TONE: Record<Tone, string> = {
 }
 
 /**
- * A state's icon: a 3 × 3 grid of cells, the state in which ones are lit — read without color (color
- * blindness, black-and-white screenshot). Only « active » lives: a glider churning on the spot — Geist
- * only animates what is working; still for whoever turned motion off.
+ * A state's icon: a round mark whose shape says the state — read without color (color blindness, black-and-white
+ * screenshot). Only « active » lives: it breathes — Geist only animates what is working; still for whoever turned
+ * motion off.
  */
 /**
  * Motion held still: « active » keeps its colour and its shape, without churning — one place moves on a
@@ -77,19 +76,10 @@ export function StateIcon({
   const still = useContext(StillMotion)
   const { shape } = STATES[state]
   const tone: Tone = muted ? 'neutral' : STATES[state].tone
-  // The cells of 2026-10-22, back from the bureau's glossy jewel (Theo, 2026-10-26: « il faut vraiment qu'on ait le
-  // même design »).
+  // Round, as the shell's forms; « active » alone breathes, still where motion is held.
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], className)}>
-      {shape === 'glider' && still
-        ? grid(GLIDER[0], 'still')
-        : shape === 'glider'
-          ? GLIDER.map((phase, k) => (
-              <g key={k} className="state-glider" style={{ animationDelay: `${k * 0.18}s` }}>
-                {grid(phase, `g${k}`)}
-              </g>
-            ))
-          : grid(CELLS[shape])}
+    <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], shape === 'glider' && !still && 'animate-pulse motion-reduce:animate-none', className)}>
+      {ROUND[shape]}
     </svg>
   )
 }
@@ -102,29 +92,45 @@ const ICON_TONE: Record<Tone, string> = {
   danger: 'text-state-danger',
 }
 
-/** The lit cells of each shape, as [row, column]; the glider's four phases, living on the spot. */
-const CELLS: Record<Exclude<Shape, 'glider'>, [number, number][]> = {
-  seed: [[1, 1]],
-  row: [[1, 0], [1, 1], [1, 2]],
-  ring: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2], [2, 0], [2, 1], [2, 2]],
-  signal: [[0, 1], [1, 0], [1, 1], [1, 2], [2, 1]],
-  block: [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
-  cross: [[0, 0], [0, 2], [1, 1], [2, 0], [2, 2]],
-  slash: [[0, 2], [1, 1], [2, 0]],
+/**
+ * Each shape drawn round (Theo, 2026-10-27: the cells read « cubiques » beside Discord's forms): a ring, a half, a
+ * ring round a dot, a disc; told apart without colour all the same.
+ */
+const ROUND: Record<Shape, React.ReactNode> = {
+  seed: <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />,
+  row: (
+    <>
+      <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M7 4.25a2.75 2.75 0 0 1 0 5.5z" fill="currentColor" />
+    </>
+  ),
+  ring: (
+    <>
+      <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="7" cy="7" r="1.6" fill="currentColor" />
+    </>
+  ),
+  glider: <circle cx="7" cy="7" r="4.5" fill="currentColor" />,
+  signal: (
+    <>
+      <circle cx="7" cy="7" r="5.75" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.45" />
+      <circle cx="7" cy="7" r="3.5" fill="currentColor" />
+    </>
+  ),
+  block: <circle cx="7" cy="7" r="5" fill="currentColor" />,
+  cross: (
+    <>
+      <circle cx="7" cy="7" r="5" fill="currentColor" />
+      <path d="M5.2 5.2l3.6 3.6M8.8 5.2l-3.6 3.6" stroke="var(--background)" strokeWidth="1.4" strokeLinecap="round" />
+    </>
+  ),
+  slash: (
+    <>
+      <circle cx="7" cy="7" r="4.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M4.2 9.8l5.6-5.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </>
+  ),
 }
-const GLIDER: [number, number][][] = [
-  [[0, 1], [1, 2], [2, 0], [2, 1], [2, 2]],
-  [[0, 0], [0, 2], [1, 1], [1, 2], [2, 1]],
-  [[0, 2], [1, 0], [1, 2], [2, 1], [2, 2]],
-  [[0, 0], [1, 1], [1, 2], [2, 0], [2, 1]],
-]
-
-/** 3 cells of 4 with 1 between: the 14-unit square; the unlit ones barely there. */
-const cell = (r: number, c: number, lit: boolean, key: string): React.JSX.Element => (
-  <rect key={key} x={c * 5} y={r * 5} width="4" height="4" rx="0.8" fill="currentColor" opacity={lit ? 1 : 0.16} />
-)
-const grid = (lit: [number, number][], key = ''): React.JSX.Element[] =>
-  [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => cell(r, c, lit.some(([a, b]) => a === r && b === c), `${key}${r}${c}`)))
 
 /**
  * A state: icon + word. `showWord={false}` keeps only the icon, with the word
