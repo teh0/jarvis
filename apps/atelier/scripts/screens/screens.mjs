@@ -9,12 +9,12 @@ import { readFileSync } from 'node:fs'
 
 const fr = JSON.parse(readFileSync(new URL('../../src/shared/i18n/fr.json', import.meta.url), 'utf8'))
 
-/** The sample mission's tickets in the right panel, grouped by state: the waiting one, first, has every tab. */
-const WAITING_ROW = `aside section[aria-label="${fr.mission.home.group.waiting}"] button`
+/** The sample mission's tickets in the right panel, grouped by state: the waiting one, first in progress, has every tab. */
+const WAITING_ROW = `aside section[aria-label="${fr.mission.home.group.running}"] button`
 const mission = async (s, t) => s.go({ kind: 'sample', project: t.project })
 const ticketList = async (s, t) => {
   await mission(s, t)
-  await s.click('[role=tab]', { text: fr.missionChannel.tabs.tickets })
+  await s.click(`[role=tab][aria-label^="${fr.missionChannel.tabs.tickets}"]`)
 }
 const ticketTab = (index) => async (s, t) => {
   await ticketList(s, t)
@@ -28,6 +28,13 @@ export const screens = [
   { name: 'discussion', open: (s, t) => s.go({ kind: 'channel', project: t.project, session: t.discussion }) },
   { name: 'mission', open: mission },
   { name: 'mission-tickets', open: ticketList },
+  {
+    name: 'mission-journal',
+    open: async (s, t) => {
+      await mission(s, t)
+      await s.click(`[role=tab][aria-label="${fr.missionChannel.tabs.feed}"]`)
+    },
+  },
   { name: 'ticket-ticket', open: ticketTab(0) },
   { name: 'ticket-plan', open: ticketTab(1) },
   { name: 'ticket-demo', open: ticketTab(2) },

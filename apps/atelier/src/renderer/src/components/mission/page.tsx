@@ -10,6 +10,7 @@ import { TicketList, ticketOrder } from './ticketList'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
+import { MissionJournal } from './journal'
 
 /** What the page's right panel holds: one of the mission's views. */
 type Pane = { kind: 'view'; view: PaneView }
@@ -94,7 +95,9 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
             <div className="min-h-0 flex-1 overflow-hidden">
               {pane.view === 'tickets' ?
                 <TicketList mission={m} ctx={ctx} onOpen={(id) => openTicket(id)} />
-              : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} now={now} />}
+              : pane.view === 'feed' ?
+                <MissionJournal mission={m} ctx={ctx} now={now} onTicket={(id) => openTicket(id)} />
+              : <BoardBody view={pane.view} mission={m} asking={asking} ctx={ctx} events={events} />}
             </div>
           </aside>
         )}

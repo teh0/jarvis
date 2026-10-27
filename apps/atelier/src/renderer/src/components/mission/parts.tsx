@@ -8,7 +8,6 @@ import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
 import { Copy, FolderFill, FolderOpen, GitBranch, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
-import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
@@ -168,14 +167,8 @@ export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneV
   )
 }
 
-/** One of the panel's views but the tickets (mission/ticketList.tsx): the agents as a member list, else the dashboard's own. */
-export function BoardBody({ view, mission, asking, ctx, events, now }: { view: Exclude<PaneView, 'tickets'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; now: number }): React.JSX.Element {
-  if (view === 'feed')
-    return (
-      <div className="h-full overflow-y-auto">
-        <MemberList mission={mission} ctx={ctx} now={now} />
-      </div>
-    )
+/** One of the panel's views but the tickets (mission/ticketList.tsx) and the journal (mission/journal.tsx): the dashboard's own. */
+export function BoardBody({ view, mission, asking, ctx, events }: { view: Exclude<PaneView, 'tickets' | 'feed'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[] }): React.JSX.Element {
   return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} />
 }
 

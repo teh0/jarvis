@@ -117,7 +117,7 @@ export function Stream({
 }
 
 /** '26 octobre 2026', between two days: a hairline, the date in its middle. */
-function DayLine({ iso }: { iso: string }): React.JSX.Element {
+export function DayLine({ iso }: { iso: string }): React.JSX.Element {
   return (
     <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
       <span className="h-px flex-1 bg-border-muted" aria-hidden />

@@ -1,3 +1,4 @@
+import { cn } from 'cn'
 import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import type { FeedMark } from '@/components/conversation/blocks'
@@ -45,9 +46,10 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
 
 /**
  * A moment of the mission in one line of meta ink, under the messages' column: a small dot (amber when it waits on
- * you, green when shipped), the words with the ticket's id a link to it, its title, the hour.
+ * you, green when shipped), the words with the ticket's id a link to it, its title, the hour. `compact`, in the journal:
+ * the hour first, the dot in an agent's face's place, no indent.
  */
-function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectName: string; onOpen: (id: string) => void }): React.JSX.Element {
+export function MarkLine({ mark, projectName, onOpen, compact = false }: { mark: MissionMark; projectName: string; onOpen: (id: string) => void; compact?: boolean }): React.JSX.Element {
   const ticket = 'ticket' in mark ? mark.ticket : null
   const id = ticket ? shortId(projectName, ticket.number) : ''
   const words =
@@ -59,9 +61,11 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
   const dot = mark.kind === 'waiting' ? 'attention' : mark.kind === 'shipped' || mark.kind === 'done' ? 'success' : 'neutral'
   // The id inside the words, a link to the ticket.
   const [before, after] = id ? words.split(id) : [words, undefined]
+  const hour = HOUR.format(new Date(mark.at))
   return (
-    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
-      <StateDot state={dot} className="-ml-[18px]" />
+    <div className={cn('flex min-h-6 items-center text-small text-subtle', compact ? 'gap-2 px-2' : 'gap-3 pr-4 pl-[72px]')}>
+      {compact && <span className="w-10 shrink-0 text-faint tabular-nums">{hour}</span>}
+      {compact ? <span className="grid size-5 shrink-0 place-items-center"><StateDot state={dot} /></span> : <StateDot state={dot} className="-ml-[18px]" />}
       <span className="min-w-0 truncate">
         {before}
         {ticket && after !== undefined && (
@@ -74,7 +78,7 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
         )}
         {ticket && <span className="text-default"> · {ticket.title}</span>}
       </span>
-      <span className="shrink-0 tabular-nums">{HOUR.format(new Date(mark.at))}</span>
+      {!compact && <span className="shrink-0 tabular-nums">{hour}</span>}
     </div>
   )
 }

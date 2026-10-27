@@ -9,7 +9,6 @@ import { AgentThread } from '@/components/conversation/agentThread'
 import { useAgentNow } from '@/components/conversation/agents'
 import type { TicketTab } from './ticketTab'
 import PlanView from './plan'
-import { navigation } from '@/lib/navigation'
 import { Prose } from '@/components/content/prose'
 import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
@@ -277,59 +276,4 @@ function RailDoing({ run, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element {
 /** An agent's state in words: at work, done, failed, gave a question back, stopped. */
 function runWord(r: RunRow): string {
   return r.ended_at ? t(`mission.agents.outcome.${r.outcome || 'done'}` as MessageKey) : t('mission.agents.working')
-}
-
-/**
- * The agents as Discord's member list: 'At work' then 'Worked on it', each its face with its role's
- * colour, its role and its ticket's id, under it one line — what it did, how it ended, how long —, when in words at
- * the right; a click opens its thread in the shell's panel.
- */
-export function MemberList({ mission: m, ctx, now }: { mission: MissionView; ctx: Ctx; now: number }): React.JSX.Element {
-  const runs = m.runs.filter((r) => !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
-  if (runs.length === 0) return <EmptyState inline className="px-4">{t('mission.agents.none')}</EmptyState>
-  const working = runs.filter((r) => !r.ended_at)
-  const done = runs.filter((r) => r.ended_at)
-  const idOf = (r: RunRow): string => shortId(ctx.projectName, m.tickets.find((x) => x.id === r.ticket)?.number)
-  const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
-    list.length === 0 ? null : (
-      <section className="flex flex-col">
-        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-subtle">{title}</h3>
-        {list.map((r) => (
-          <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={idOf(r)} />
-        ))}
-      </section>
-    )
-  return (
-    <div className="flex flex-col px-2 pb-4">
-      {group(t('missionChannel.members.working'), working)}
-      {group(t('missionChannel.members.done'), done)}
-    </div>
-  )
-}
-
-function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: number; ticketId: string }): React.JSX.Element {
-  const author = { kind: 'agent' as const, role: roleOf(r.agent) }
-  const running = !r.ended_at
-  const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
-  const open = (): void => void navigation.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
-  return (
-    <Pressable onClick={open} title={t('missionChannel.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-hover', !running && 'opacity-90')}>
-      <AuthorAvatar author={author} size={32} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-body font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
-          {ticketId && <span className="shrink-0 font-mono text-small text-subtle">{ticketId}</span>}
-        </span>
-        <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
-          {running && <StateDot state="active" pulse />}
-          <span className="min-w-0 truncate">{r.description}</span>
-          <span aria-hidden>·</span>
-          <span className={cn('shrink-0', r.outcome === 'failed' && 'text-danger-text')}>{runWord(r)}</span>
-          <span aria-hidden>·</span>
-          <span className="shrink-0">{formatDuration(ms)}</span>
-        </span>
-      </span>
-      <span className="shrink-0 self-start pt-0.5 text-small text-subtle" title={r.started_at}>{ago(r.started_at, now)}</span>
-    </Pressable>
-  )
 }
