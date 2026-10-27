@@ -32,7 +32,7 @@ const buttonVariants = cva(
         sm: "h-8 gap-1.5 px-3 text-body has-[>svg]:px-2.5",
         lg: "h-10 px-6 text-body has-[>svg]:px-4",
         // Inside a line: no box of its own, the line's size and flow.
-        inline: "inline gap-1 rounded-xs text-left whitespace-normal",
+        inline: "inline-block gap-1 rounded-xs border-0 text-left whitespace-normal",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-md": "size-7",
         "icon-sm": "size-8",

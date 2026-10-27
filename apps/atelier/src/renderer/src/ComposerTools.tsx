@@ -104,7 +104,7 @@ export function ModelButton({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" type="button" className="rounded-none px-2 font-normal has-[>svg]:px-2 data-[state=open]:bg-hover">
+        <Button variant="ghost" size="sm" type="button" className="rounded-none border-0 px-2 font-normal has-[>svg]:px-2 data-[state=open]:bg-hover">
           <span className="font-medium text-default">{name}</span>
           {effort && <span className="text-muted">{t(`composer.effort.${effort}`)}</span>}
           <ChevronDown className="size-3.5 text-faint" />
