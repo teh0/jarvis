@@ -2,7 +2,7 @@ import { shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import type { FeedMark } from '../../ChatThread'
 import type { MissionView } from '../../../../shared/entities'
-import { missionMarks, type MissionMark } from './marks'
+import { foldSteps, missionMarks, type MissionMark, type StepMark } from './marks'
 import { stepWord, ticketWord } from './parts'
 
 const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -13,9 +13,32 @@ const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digi
  * after is told.
  */
 export function missionFeedMarks(m: MissionView, projectName: string, onOpen: (id: string) => void): FeedMark[] {
-  return missionMarks(m)
-    .filter((x) => x.kind !== 'created')
-    .map((mark) => ({ id: mark.id, at: mark.at, node: <MarkLine mark={mark} projectName={projectName} onOpen={onOpen} /> }))
+  return foldSteps(missionMarks(m).filter((x) => x.kind !== 'created')).map((run) =>
+    run.length === 1
+      ? { id: run[0].id, at: run[0].at, node: <MarkLine mark={run[0]} projectName={projectName} onOpen={onOpen} /> }
+      : { id: run[0].id, at: run[0].at, node: <StepsLine run={run as StepMark[]} projectName={projectName} onOpen={onOpen} /> },
+  )
+}
+
+/** A ticket's steps launched one after the other, in one line: « LAR-5 · plan → code → relecture · its title », the span of hours. */
+function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName: string; onOpen: (id: string) => void }): React.JSX.Element {
+  const ticket = run[0].ticket
+  const from = HOUR.format(new Date(run[0].at))
+  const to = HOUR.format(new Date(run[run.length - 1].at))
+  return (
+    <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-[var(--shell-card-meta)]">
+      <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: 'var(--shell-card-line-strong)' }} />
+      <span className="min-w-0 truncate">
+        <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-[var(--reading-foreground)] hover:underline">
+          {shortId(projectName, ticket.number)}
+        </button>
+        {' · '}
+        {run.map((x) => stepWord(x.step)).join(' → ')}
+        <span className="text-[var(--reading-foreground)]"> · {ticket.title}</span>
+      </span>
+      <span className="shrink-0 tabular-nums">{from === to ? from : `${from}–${to}`}</span>
+    </div>
+  )
 }
 
 /**

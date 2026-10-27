@@ -206,6 +206,10 @@
   --jarvis-mark-shadow: rgb(0 0 0 / 0.45);
 }
 
+/* A selection reads as one, the accent's blue, focused or not (Theo, 2026-10-27, took the window-unfocused grey left
+   on a paragraph for a dark highlight style). */
+.bureau ::selection { background: color-mix(in oklab, var(--state-active) 40%, transparent); color: var(--strong-foreground); }
+
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
    variables au lieu d'en figer la valeur, donc le mode sombre bascule tout. */
 @theme inline {
@@ -565,7 +569,7 @@
    keeps its, a wall of grey was the complaint (Theo, 2026-10-25: « très brut de décoffrage »).
    ─────────────────────────────────────────────────────────────────────────── */
 @layer components {
-  .bureau-prose { position: relative; max-width: 70ch; font-size: var(--text-reading); line-height: 1.7; color: var(--reading-foreground); overflow-wrap: anywhere; }
+  .bureau-prose { position: relative; max-width: none; font-size: var(--text-reading); line-height: 1.7; color: var(--reading-foreground); overflow-wrap: anywhere; }
   .bureau-prose > :first-child { margin-top: 0; }
   .bureau-prose > :last-child { margin-bottom: 0; }
   .bureau-prose p { margin: 14px 0; }
@@ -602,7 +606,7 @@
   .bureau-prose th { font-weight: 600; color: var(--strong-foreground); background: color-mix(in oklab, var(--reading-foreground) 5%, transparent); }
   /* A cell that is a number (ChatThread `tableCells`): mono, on the right, so a column compares. */
   .bureau-prose td[data-number] { font-family: var(--font-mono); font-size: var(--text-small); text-align: right; }
-  .bureau-prose .code-block { margin: 16px 0; overflow: hidden; border-color: var(--bureau-filet); border-radius: var(--bureau-r-controle); background: var(--bureau-bloc); }
+  .bureau-prose .code-block { max-width: 800px; margin: 16px 0; overflow: hidden; border-color: var(--bureau-filet); border-radius: var(--bureau-r-controle); background: var(--bureau-bloc); }
   /* Its « Copier » waits under the pointer. */
   .bureau-prose .code-block button { opacity: 0; transition: opacity 120ms; }
   .bureau-prose .code-block:hover button, .bureau-prose .code-block button:focus-visible, [data-hover] .bureau-prose .code-block button { opacity: 1; }

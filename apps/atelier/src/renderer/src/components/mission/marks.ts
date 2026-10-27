@@ -28,3 +28,19 @@ export function missionMarks(m: MissionView): MissionMark[] {
   if (m.done_at) out.push({ kind: 'done', id: `done-${m.id}`, at: m.done_at })
   return out.sort((a, b) => a.at.localeCompare(b.at))
 }
+
+export type StepMark = Extract<MissionMark, { kind: 'step' }>
+/** Within half an hour, the steps of one ticket that follow each other are one moment (Theo: four near-identical lines). */
+const FOLD_MS = 30 * 60 * 1000
+
+/** The marks in runs: a ticket's steps one after the other in one run, every other mark alone. */
+export function foldSteps(marks: MissionMark[]): MissionMark[][] {
+  const out: MissionMark[][] = []
+  for (const mark of marks) {
+    const last = out.at(-1)
+    const prev = last?.at(-1)
+    if (last && prev && mark.kind === 'step' && prev.kind === 'step' && prev.ticket.id === mark.ticket.id && Date.parse(mark.at) - Date.parse(prev.at) <= FOLD_MS) last.push(mark)
+    else out.push([mark])
+  }
+  return out
+}
