@@ -71,7 +71,7 @@ export default function QuestionCard({
           <span className="font-display text-small tracking-tight text-[var(--state-attention-text)]">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>
           <span className="flex gap-1" aria-hidden>
             {qs.map((_, k) => (
-              <i key={k} className={cn('block size-1.5 transition-colors duration-300', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
+              <i key={k} className={cn('block size-1.5 rounded-full transition-colors duration-300', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
             ))}
           </span>
         </span>
@@ -105,7 +105,7 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
     <section
       data-question
       className={cn(
-        'flex min-w-0 flex-col gap-4 overflow-hidden border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
+        'flex min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
         waiting && 'question-waiting',
       )}
     >
@@ -323,7 +323,7 @@ function Open({
                       }
                     }}
                     placeholder={q.input?.placeholder?.trim() || t('questionCard.link')}
-                    className="h-10 w-full border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 font-mono text-body text-[var(--strong-foreground)] outline-none placeholder:font-sans placeholder:text-[var(--bureau-ink-faint)] focus:border-[var(--bureau-filet-focus)]"
+                    className="h-10 w-full rounded-control border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 font-mono text-body text-[var(--strong-foreground)] outline-none placeholder:font-sans placeholder:text-[var(--bureau-ink-faint)] focus:border-[var(--bureau-filet-focus)]"
                   />
                 ))}
                 {links[links.length - 1].trim() && (
@@ -348,7 +348,7 @@ function Open({
                 }}
                 rows={3}
                 placeholder={q.input?.placeholder?.trim() || t('questionCard.yourWords')}
-                className={cn('w-full resize-none border bg-[var(--bureau-creux)] px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none placeholder:text-[var(--bureau-ink-faint)]', q.options.length > 0 && 'mt-1', 'border-[var(--bureau-filet)] focus:border-[var(--bureau-filet-focus)]')}
+                className={cn('w-full resize-none rounded-control border bg-[var(--bureau-creux)] px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none placeholder:text-[var(--bureau-ink-faint)]', q.options.length > 0 && 'mt-1', 'border-[var(--bureau-filet)] focus:border-[var(--bureau-filet-focus)]')}
               />
             ) : (
               // Your own words: this row opens the card's field, for this question alone.
@@ -423,7 +423,7 @@ function Row({
         'flex w-full min-w-0 items-start gap-3 text-left transition-colors duration-120',
         // Picked: the focus rule on the lifted surface; under the pointer or the arrows: the strong rule.
         framed
-          ? cn('border px-4 py-3', on ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : lit ? 'border-[var(--bureau-filet-fort)]' : 'border-[var(--bureau-filet)]')
+          ? cn('rounded-control border px-4 py-3', on ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : lit ? 'border-[var(--bureau-filet-fort)]' : 'border-[var(--bureau-filet)]')
           : cn('px-4 py-1.5', lit ? 'text-[var(--strong-foreground)]' : ''),
       )}
     >
@@ -433,14 +433,14 @@ function Row({
   )
 }
 
-/** A square to tick, as on 2026-10-22, for one answer or several: hollow, a filled square inside once taken. */
+/** A round to pick, for one answer or several: hollow, a dot inside once taken (round since 2026-10-27). */
 function Mark({ on }: { kind?: 'dot' | 'box'; on: boolean }): React.JSX.Element {
   return (
     <span
       aria-hidden
-      className={cn('mt-[3px] grid size-3.5 shrink-0 place-items-center border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--bureau-ink-faint)]')}
+      className={cn('mt-[3px] grid size-3.5 shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--bureau-ink-faint)]')}
     >
-      {on && <span className="size-1.5 bg-[var(--strong-foreground)]" />}
+      {on && <span className="size-1.5 rounded-full bg-[var(--strong-foreground)]" />}
     </span>
   )
 }

@@ -91,7 +91,7 @@ export default function ProjectPage({
         }
       />
       {f && !inRepo && section === 'foundation' && (
-        <div className="mx-4 mt-4 overflow-hidden border border-[var(--bureau-ambre-bord)]">
+        <div className="mx-4 mt-4 overflow-hidden rounded-card border border-[var(--bureau-ambre-bord)]">
           <Banner
             title={underway ? t('projectBanner.underway') : t('projectBanner.none')}
             detail={underway ? t('projectBanner.underwayDetail') : t('projectBanner.noneDetail')}

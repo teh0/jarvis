@@ -338,7 +338,7 @@ export function MissionsPane({
           <button
             type="button"
             onClick={onStart}
-            className="flex min-h-[220px] items-center justify-center gap-2 border border-[var(--bureau-filet)] bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] bg-[length:6px_6px] text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:border-[var(--bureau-filet-fort)] hover:text-[var(--strong-foreground)]"
+            className="flex min-h-[220px] items-center justify-center gap-2 rounded-card border border-[var(--bureau-filet)] bg-[radial-gradient(rgb(255_255_255/0.07)_1px,transparent_1px)] bg-[length:6px_6px] text-body text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:border-[var(--bureau-filet-fort)] hover:text-[var(--strong-foreground)]"
           >
             <Plus className="size-3.5" />
             {t('missions.start')}
@@ -371,7 +371,7 @@ function MissionCard({ mission: m, group, projectName, onOpen }: { mission: Miss
       type="button"
       onClick={onOpen}
       className={cn(
-        'flex min-h-[220px] min-w-0 flex-col border bg-[var(--bureau-fenetre)] p-4 text-left outline-none transition-colors duration-120 focus-visible:border-[var(--bureau-filet-focus)]',
+        'flex min-h-[220px] min-w-0 flex-col rounded-card border bg-[var(--bureau-fenetre)] p-4 text-left outline-none transition-colors duration-120 focus-visible:border-[var(--bureau-filet-focus)]',
         waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]',
       )}
     >

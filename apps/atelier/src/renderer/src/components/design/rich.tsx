@@ -70,7 +70,7 @@ function Enlarged({ onClose, children }: { onClose: () => void; children: React.
   }, [onClose])
   return (
     <div className="anim-apparait fixed inset-0 z-50 flex cursor-zoom-out items-center justify-center bg-[var(--bureau-visionneuse)]/85 p-12" onClick={onClose}>
-      <div className="rich-enlarged max-h-full max-w-full overflow-auto border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-8">{children}</div>
+      <div className="rich-enlarged max-h-full max-w-full overflow-auto rounded-card border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-8">{children}</div>
     </div>
   )
 }
@@ -315,7 +315,7 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
                 </text>
               ) : null,
             )}
-            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} fill="var(--bureau-survol)" />}
+            {at !== null && spec.type === 'bar' && <rect x={left + band * at} y={PAD.top} width={band} height={h} rx={4} fill="var(--bureau-survol)" />}
             {at !== null && spec.type !== 'bar' && <line x1={cx(at)} x2={cx(at)} y1={PAD.top} y2={PAD.top + h} stroke="var(--bureau-filet-fort)" strokeWidth={1} shapeRendering="crispEdges" />}
             {spec.type === 'bar'
               ? series.map((s, k) =>
@@ -323,7 +323,7 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
                     // Nothing that day: no bar, the baseline says it.
                     if (v === null || v === 0) return null
                     const bx = cx(i) - groupW / 2 + k * (barW + 2)
-                    return <rect key={`${k}-${i}`} x={bx} y={Math.min(y(v), y(0))} width={barW} height={Math.max(1, Math.abs(y(v) - y(0)))} fill={color(k)} />
+                    return <rect key={`${k}-${i}`} x={bx} y={Math.min(y(v), y(0))} width={barW} height={Math.max(1, Math.abs(y(v) - y(0)))} rx={Math.min(3, barW / 2)} fill={color(k)} />
                   }),
                 )
               : series.map((s, k) => {
@@ -346,13 +346,13 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
           )}
           {at !== null && !across && (
             <div
-              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
+              className="pointer-events-none absolute top-2 z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]"
               style={cx(at) > width / 2 ? { right: width - cx(at) + 12 } : { left: cx(at) + 12 }}
             >
               <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
               {series.map((s, k) => (
                 <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
-                  <i aria-hidden className="size-2 shrink-0" style={{ background: color(k) }} />
+                  <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: color(k) }} />
                   {series.length > 1 && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>}
                   <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
                 </span>
@@ -377,7 +377,7 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
         <div className="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-3 text-small text-[var(--bureau-ink-muted)]">
           {series.map((s, k) => (
             <span key={k} className="flex items-center gap-1.5">
-              <i aria-hidden className={cn('shrink-0', spec.type === 'bar' ? 'size-2' : 'h-0.5 w-3')} style={{ background: color(k) }} />
+              <i aria-hidden className={cn('shrink-0 rounded-full', spec.type === 'bar' ? 'size-2' : 'h-0.5 w-3')} style={{ background: color(k) }} />
               {s.name}
             </span>
           ))}
@@ -440,7 +440,7 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
           const name = String(label)
           return (
             <g key={i} onMouseEnter={() => setAt(i)}>
-              <rect x={0} y={top} width={width} height={rowH} fill={at === i ? 'var(--bureau-survol)' : 'transparent'} />
+              <rect x={0} y={top} width={width} height={rowH} rx={4} fill={at === i ? 'var(--bureau-survol)' : 'transparent'} />
               <text x={labelW - 12} y={top + rowH / 2} dy="0.32em" textAnchor="end" className="rich-label">
                 {name.length > fit ? `…${name.slice(name.length - fit + 1)}` : name}
                 <title>{name}</title>
@@ -453,7 +453,7 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
                 const len = Math.max(1, Math.abs(sx(v) - sx(0)))
                 return (
                   <g key={k}>
-                    <rect x={x0} y={by} width={len} height={thick} fill={`var(--viz-${k + 1})`} />
+                    <rect x={x0} y={by} width={len} height={thick} rx={Math.min(3, thick / 2)} fill={`var(--viz-${k + 1})`} />
                     {one && (
                       <text x={x0 + len + 6} y={by + thick / 2} dy="0.32em" className="rich-axis">
                         {fmt(v, unit)}
@@ -467,11 +467,11 @@ function BarsAcross({ spec, width, at, setAt, lo, hi }: { spec: ChartSpec; width
         })}
       </svg>
       {at !== null && !one && (
-        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]" style={{ top: at * rowH + rowH + 8, right: 12 }}>
+        <div className="pointer-events-none absolute z-10 flex min-w-[140px] flex-col gap-1 rounded-control border border-[var(--bureau-filet-fort)] bg-[var(--bureau-cadre)] px-3 py-2 text-small shadow-[var(--bureau-ombre-flottant)]" style={{ top: at * rowH + rowH + 8, right: 12 }}>
           <span className="font-medium text-[var(--strong-foreground)]">{x[at]}</span>
           {series.map((s, k) => (
             <span key={k} className="flex items-center gap-2 text-[var(--reading-foreground)]">
-              <i aria-hidden className="size-2 shrink-0" style={{ background: `var(--viz-${k + 1})` }} />
+              <i aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: `var(--viz-${k + 1})` }} />
               <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-muted)]">{s.name}</span>
               <span className="ml-auto font-mono tabular-nums">{s.data[at] === null ? '—' : fmt(s.data[at] as number, unit)}</span>
             </span>

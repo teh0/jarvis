@@ -1518,7 +1518,7 @@ function Composer({
       {offer && (
         <div className="anim-apparait flex items-center gap-2 rounded-[var(--bureau-r-carte)] border border-state-attention/50 bg-[var(--state-attention-bg)] px-2 py-1.5 text-small">
           <button type="button" onClick={() => setEnlarged(offer.url)} title={t('chatView.enlarge')} className="shrink-0 cursor-zoom-in">
-            <img src={offer.url} alt="" className="h-9 w-14 rounded-none border border-[var(--bureau-filet-fort)] object-cover" />
+            <img src={offer.url} alt="" className="h-9 w-14 rounded-sm border border-[var(--bureau-filet-fort)] object-cover" />
           </button>
           <span className="min-w-0 flex-1">
             <b className="font-medium text-[var(--strong-foreground)]">{t(offer.copied ? 'chatView.copiedTitle' : 'chatView.screenshotTitle')}</b>

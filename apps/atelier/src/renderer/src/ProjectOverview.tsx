@@ -67,7 +67,7 @@ export function ProjectOverview({
       <header className="flex items-start gap-5">
         <ProjectSquare project={project.path} name={project.name} size={64} />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h1 className="font-display text-display text-[var(--strong-foreground)]">{project.name}</h1>
+          <h1 className="text-display font-semibold text-[var(--strong-foreground)]">{project.name}</h1>
           {overview?.about && <p className="max-w-[68ch] text-reading text-[var(--reading-foreground)]">{plainText(overview.about)}</p>}
           {/* The branch, the missions, the last shipment are the band's, above: not twice. Its repo alone, a way out. */}
           {project.slug && (
@@ -93,7 +93,7 @@ export function ProjectOverview({
                 key={k}
                 type="button"
                 onClick={() => onOpen(w.session)}
-                className="group flex min-w-0 items-center gap-4 border border-[var(--bureau-ambre-bord)] bg-[var(--state-attention-bg)] px-4 py-3 text-left transition-colors duration-120 hover:border-[var(--state-attention)]"
+                className="group flex min-w-0 items-center gap-4 rounded-control border border-[var(--bureau-ambre-bord)] bg-[var(--state-attention-bg)] px-4 py-3 text-left transition-colors duration-120 hover:border-[var(--state-attention)]"
               >
                 <StateIcon state="waitingOnYou" size={14} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -119,7 +119,7 @@ export function ProjectOverview({
           {running.length === 0 ? (
             <p className="text-body text-[var(--bureau-ink-muted)]">{t('overview.noMission')}</p>
           ) : (
-            <div className="flex flex-col border border-[var(--bureau-filet)]">
+            <div className="flex flex-col overflow-hidden rounded-card border border-[var(--bureau-filet)]">
               {running.slice(0, 5).map((m, k) => (
                 <MissionRow key={m.id} mission={m} projectName={project.name} first={k === 0} onOpen={() => onOpen(m.session)} />
               ))}
@@ -128,7 +128,7 @@ export function ProjectOverview({
         </section>
         <section className="flex min-w-0 flex-col gap-3">
           <SectionTitle>{t('overview.fortnight')}</SectionTitle>
-          <div className="grid grid-cols-3 border border-[var(--bureau-filet)]">
+          <div className="grid grid-cols-3 rounded-card border border-[var(--bureau-filet)]">
             <Figure value={commits.length} label={t('overview.commits', { count: commits.length })} />
             <Figure value={ours.filter((d) => Date.now() - Date.parse(d.updated_at) < 14 * 86_400_000).length} label={t('overview.discussions')} border />
             <Figure value={shipped} label={t('overview.shipped', { count: shipped })} border />
@@ -213,7 +213,7 @@ function CommitChart({ commits }: { commits: { at: string }[] }): React.JSX.Elem
     return JSON.stringify({ type: 'bar', x: days, series: [{ name: t('overview.commitsSeries'), data: counts }] })
   }, [commits])
   return (
-    <div className="border border-[var(--bureau-filet)] px-2 pt-2">
+    <div className="rounded-card border border-[var(--bureau-filet)] px-2 pt-2">
       <Chart source={source} bare height={150} />
     </div>
   )

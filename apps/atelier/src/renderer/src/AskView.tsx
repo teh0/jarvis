@@ -83,7 +83,7 @@ export function splitContext(md: string): { lead: string; rest: string } {
 }
 
 const PROSE =
-  'prose prose-sm min-w-0 max-w-none text-body leading-relaxed text-muted-foreground prose-headings:text-body prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-none prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-small prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
+  'prose prose-sm min-w-0 max-w-none text-body leading-relaxed text-muted-foreground prose-headings:text-body prose-headings:text-foreground prose-strong:text-foreground prose-p:my-1.5 prose-li:my-0.5 prose-code:rounded-xs prose-code:bg-muted prose-code:px-1 prose-code:py-0.5 prose-code:font-mono prose-code:text-small prose-code:before:content-none prose-code:after:content-none prose-pre:max-w-full prose-pre:overflow-x-auto prose-pre:bg-muted prose-pre:text-foreground [&_pre_code]:bg-transparent [&_pre_code]:p-0 dark:prose-invert'
 
 /** The recommended choice, marked. */
 /**
@@ -94,7 +94,7 @@ export function RecommendedPill({ className }: { className?: string }): React.JS
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 border border-state-success/40 bg-state-success/10 px-1.5 py-[1px] align-middle font-display text-caption tracking-tight text-state-success-text',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-chip border border-state-success/40 bg-state-success/10 px-1.5 py-[1px] align-middle font-display text-caption tracking-tight text-state-success-text',
         className,
       )}
     >
@@ -111,7 +111,7 @@ export function Inline({ text }: { text: string }): React.JSX.Element {
       remarkPlugins={[remarkGfm]}
       components={{
         p: ({ children }) => <>{children}</>,
-        code: ({ children }) => <code className="rounded-none bg-muted px-1 py-0.5 font-mono text-small">{children}</code>,
+        code: ({ children }) => <code className="rounded-xs bg-muted px-1 py-0.5 font-mono text-small">{children}</code>,
       }}
     >
       {text}
@@ -370,7 +370,7 @@ export function AskView({
                   className={cn(
                     // Several answers: a square to tick; one: a round to pick.
                     'mt-[2px] flex size-4 shrink-0 items-center justify-center border',
-                    'rounded-none',
+                    'rounded-xs',
                     picked ? 'border-transparent bg-foreground text-background' : 'border-muted-foreground/50',
                   )}
                 >
@@ -516,7 +516,7 @@ function Catalogue({
                     {(o.stacks ?? []).length > 0 && hasLogo(o.stacks![0]) ? (
                       <StackLogo stack={o.stacks![0]} size={16} />
                     ) : (
-                      <span className={cn('size-3.5 shrink-0 border', picked && 'border-transparent bg-foreground')} />
+                      <span className={cn('size-3.5 shrink-0 rounded-full border', picked && 'border-transparent bg-foreground')} />
                     )}
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-body font-medium">{name}</span>

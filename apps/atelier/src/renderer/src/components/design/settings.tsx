@@ -43,7 +43,7 @@ export function SettingsSection({
 
 /** The rows of a section in one frame, as on 2026-10-22: a 1 px rule round them, a fine rule between two. */
 export function RowGroup({ children, className }: { children: React.ReactNode; className?: string }): React.JSX.Element {
-  return <div className={cn('flex flex-col divide-y divide-[var(--bureau-filet)] border border-[var(--bureau-filet)]', className)}>{children}</div>
+  return <div className={cn('flex flex-col divide-y divide-[var(--bureau-filet)] overflow-hidden rounded-card border border-[var(--bureau-filet)]', className)}>{children}</div>
 }
 
 /**

@@ -248,7 +248,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const at = x.step ? TICKET_STEPS.indexOf(x.step) : -1
   return (
     <article
-      className={cn('bureau-rang flex h-[148px] min-w-0 shrink-0 flex-col border bg-[var(--bureau-fenetre)]', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
+      className={cn('bureau-rang flex h-[148px] min-w-0 shrink-0 flex-col overflow-hidden rounded-control border bg-[var(--bureau-fenetre)]', waiting ? 'border-[var(--bureau-ambre-bord)]' : 'border-[var(--bureau-filet)]')}
       data-on={selected ? '' : undefined}
     >
       <button type="button" onClick={() => onOpen()} className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-hidden px-3 pt-2.5 pb-3 text-left outline-none">
@@ -268,7 +268,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
           {TICKET_STEPS.map((step, i) => {
             const done = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
             const current = x.status !== 'shipped' && i === at && (x.status === 'running' || waiting)
-            return <i key={step} className={cn('block size-1.5', done ? 'bg-[var(--bureau-ink-muted)]' : current ? (waiting ? 'bg-[var(--state-attention)]' : 'bg-[var(--state-active)]') : 'bg-[var(--bureau-jauge-vide)]')} />
+            return <i key={step} className={cn('block size-1.5 rounded-full', done ? 'bg-[var(--bureau-ink-muted)]' : current ? (waiting ? 'bg-[var(--state-attention)]' : 'bg-[var(--state-active)]') : 'bg-[var(--bureau-jauge-vide)]')} />
           })}
         </span>
         <span className={cn('flex min-w-0 items-center gap-1.5 truncate text-small font-medium', waiting ? 'text-state-attention-text' : x.status === 'running' ? 'text-state-active-text' : x.status === 'shipped' ? 'text-state-success-text' : 'text-[var(--bureau-ink-muted)]')}>

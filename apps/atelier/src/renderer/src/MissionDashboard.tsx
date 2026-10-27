@@ -154,8 +154,8 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
       {/* Alone in its window, what it waits on you for in the amber box; inside its mission's, the mission's head says
           it already (Theo, 2026-10-26: « tout retirer »): nothing but its title and its steps. */}
       {waiting && !onBack && (
-        <p className="mt-4 flex min-w-0 items-center gap-2.5 border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
-          <span aria-hidden className="size-1.5 shrink-0 bg-[var(--state-attention)]" />
+        <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-control border border-[var(--bureau-ambre-bord)] bg-[image:var(--bureau-ambre-bandeau)] px-3 py-2 text-body">
+          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-[var(--state-attention)]" />
           <span className="shrink-0 font-medium text-state-attention-text">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
           {x.wait_text && <span className="min-w-0 truncate text-[var(--bureau-ink)]" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>}
         </p>

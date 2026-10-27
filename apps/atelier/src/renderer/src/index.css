@@ -259,7 +259,7 @@
 
   --font-sans: "Geist", system-ui, sans-serif;
   --font-mono: "Google Sans Code", ui-monospace, monospace;
-  /* Square letters for the few big figures and titles that set the tone (Theo, 2026-10-16): never for running text. */
+  /* Square letters for a big figure, a fact (Theo, 2026-10-16): never a title, never running text (2026-10-27). */
   --font-display: "Martian Mono", ui-monospace, monospace;
 
   /* ── The type scale ──────────────────────────────────────────────────────
@@ -267,7 +267,7 @@
    * Back to the scale of 2026-10-22 (Theo, 2026-10-26: « je voudrais qu'on reparte de la belle UI que j'avais faite
    * à l'époque […] il faut vraiment qu'on ait le même design »): tight, Geist label-13 / copy-13 — the interface at
    * 13, what one reads at 14, a fact at 12; a section's title at 15 and a view's at 20, Geist at 600. Martian Mono
-   * (`font-display`) only for the big titles and figures that set the tone, `text-display` at 26; never running text.
+   * (`font-display`) only for the big figures and facts, never a title nor running text (2026-10-27); `text-display` at 26.
    */
   --text-caption: 11px;          /* keys, tiny counts */
   --text-caption--line-height: 16px;
@@ -282,7 +282,7 @@
   --text-title: 20px;            /* a view's title, a ticket's: Geist at 600 */
   --text-title--line-height: 28px;
   --text-title--letter-spacing: -0.01em;
-  --text-display: 26px;          /* the thing a window is about, a big figure: Martian Mono */
+  --text-display: 26px;          /* the thing a window is about, in Geist at 600; a big figure adds `font-display` */
   --text-display--line-height: 36px;
   --text-display--letter-spacing: -0.025em;
   --text-row: 14px;              /* a row of the shell's columns, a salon, a recap's line (Discord reads at 14–16) */
@@ -319,10 +319,6 @@
 @layer base {
   * { @apply border-border outline-ring/50; }
   html, body, #root { height: 100%; }
-  /* Martian Mono for the few big titles and figures that set the tone (langage.md, « Typographie »): `text-display`
-     only — a section's or a view's title stays in Geist at 600, as on 2026-10-22. Here because a text token carries
-     no family. */
-  .text-display { font-family: var(--font-display); }
   /* Les chiffres se comparent en colonne : chiffres tabulaires partout (Geist). */
   .font-mono, kbd, time { font-variant-numeric: tabular-nums; }
   body {

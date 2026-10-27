@@ -9,14 +9,14 @@ import { Check, X } from '@/components/design/icons'
  */
 export type CheckState = 'todo' | 'done' | 'running' | 'failed' | 'blocked'
 
-/** The box: hollow to do, ticked green once done, a red cross failed, amber blocked, a blue square that breathes at work. */
+/** The box: hollow to do, ticked green once done, a red cross failed, amber blocked, a blue dot that breathes at work. */
 export function CheckBox({ state, size = 14, className }: { state: CheckState; size?: number; className?: string }): React.JSX.Element {
   return (
     <span
       aria-hidden
       style={{ width: size, height: size }}
       className={cn(
-        'grid shrink-0 place-items-center border transition-colors duration-120',
+        'grid shrink-0 place-items-center rounded-xs border transition-colors duration-120',
         state === 'todo' && 'border-[var(--bureau-ink-faint)]',
         state === 'done' && 'border-[var(--state-success)] bg-[var(--state-success)] text-[var(--bureau-scene)]',
         state === 'failed' && 'border-[var(--state-danger)] bg-[var(--state-danger)] text-[var(--bureau-scene)]',
@@ -27,8 +27,8 @@ export function CheckBox({ state, size = 14, className }: { state: CheckState; s
     >
       {state === 'done' && <Check style={{ width: size - 4, height: size - 4 }} />}
       {state === 'failed' && <X style={{ width: size - 4, height: size - 4 }} />}
-      {state === 'blocked' && <span className="size-1.5 bg-current" />}
-      {state === 'running' && <span className="size-1.5 animate-pulse bg-[var(--state-active)] motion-reduce:animate-none" />}
+      {state === 'blocked' && <span className="size-1.5 rounded-full bg-current" />}
+      {state === 'running' && <span className="size-1.5 animate-pulse rounded-full bg-[var(--state-active)] motion-reduce:animate-none" />}
     </span>
   )
 }

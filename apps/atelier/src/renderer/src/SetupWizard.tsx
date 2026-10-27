@@ -172,7 +172,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
           <ol className="flex flex-col gap-4 text-body text-[var(--reading-foreground)]">
             {([['one', FolderOpen], ['two', Idea], ['three', Book]] as const).map(([k, Icon]) => (
               <li key={k} className="flex items-start gap-3">
-                <span className="flex size-7 shrink-0 items-center justify-center border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-control border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
                   <Icon className="size-4 text-[var(--bureau-ink-muted)]" aria-hidden />
                 </span>
                 <span className="pt-0.5">{t(`assistant.welcome.${k}`)}</span>
@@ -198,10 +198,10 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
               aria-checked={kind === k}
               onClick={() => setKind(k)}
               onDoubleClick={() => (setKind(k), setPage(k === 'create' ? 'name' : 'source'))}
-              className={cn('flex min-h-[180px] flex-col gap-3 border p-5 text-left transition-colors duration-120', kind === k ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')}
+              className={cn('flex min-h-[180px] flex-col gap-3 rounded-card border p-5 text-left transition-colors duration-120', kind === k ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--bureau-filet)] hover:border-[var(--bureau-filet-fort)]')}
             >
               <span className="flex items-center justify-between">
-                <span className="flex size-10 items-center justify-center border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
+                <span className="flex size-10 items-center justify-center rounded-control border border-[var(--bureau-carre-bord)] bg-[var(--bureau-panneau)]">
                   <Icon className="size-5 text-[var(--reading-foreground)]" aria-hidden />
                 </span>
                 <CheckBox state={kind === k ? 'done' : 'todo'} />
@@ -220,7 +220,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       <InstallerFrame title={title} steps={steps} heading={t('tunnel.name.title')} lead={t('tunnel.name.lead')} onEnter={() => void createHere()} onEscape={onClose} buttons={<InstallerButtons onClose={onClose} onBack={() => setPage('type')} onNext={() => void createHere()} nextDisabled={!place?.empty || making} nextLabel={making ? t('assistant.making') : t('assistant.next')} />}>
         <div className="flex max-w-[60ch] flex-col gap-3">
           {place && (
-            <span className={cn('flex h-11 items-center gap-3 border px-3', place.empty ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--state-danger)]')}>
+            <span className={cn('flex h-11 items-center gap-3 rounded-control border px-3', place.empty ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : 'border-[var(--state-danger)]')}>
               <Folder className="size-4 shrink-0 text-[var(--bureau-ink-muted)]" aria-hidden />
               <span className="shrink-0 text-body font-medium text-[var(--strong-foreground)]">{place.path.split('/').pop()}</span>
               <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]" title={place.path}>
