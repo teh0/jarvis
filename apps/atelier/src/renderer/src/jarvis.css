@@ -271,12 +271,11 @@
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item'] { transition: background-color 120ms ease, color 120ms ease; }
 [data-os='jarvis'] .bureau-tokens [data-slot='context-menu-item']:focus,
 [data-os='jarvis'] .bureau-tokens [data-slot='dropdown-menu-item']:focus { background: var(--bureau-highlight); color: var(--bureau-ink-strong); }
-/* A project's picture fills its square to the rule: square like it. The logo's own square (the
-   bar's « Jarvis », a toast from Jarvis) stays at 90°: it is the mark. */
+/* A project's picture fills its square to the rule, its corners with it. The logo's frame rounds as every square
+   (2026-10-27): only its cells, the mark, stay square. */
 [data-os='jarvis'] .bureau-carre > img { border-radius: max(0px, calc(var(--carre-r, var(--bureau-r-icone)) - 1px)); }
 /* The desktop's icons select on a lifted surface, square, a solid rule (XP keeps its dashed frame). */
 [data-os='jarvis'] .bureau-icone { border-style: solid; }
-[data-os='jarvis'] .bureau-carre[data-logo] { border-radius: 0; }
 /* Code in the dark: Shiki's dark colours, the console's included. */
 [data-os='jarvis'] .bureau .tok,
 [data-os='jarvis'] .bureau .code-shiki .shiki span,

@@ -83,7 +83,7 @@ export function MissionHeader({
         <h1 className="min-w-0 shrink truncate text-body font-semibold text-[var(--strong-foreground)]" title={title}>
           {title}
         </h1>
-        <span className={cn('shrink-0 font-mono text-small', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word.toLowerCase()}</span>
+        <span className={cn('shrink-0 text-small', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word.toLowerCase()}</span>
         {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
         {m.branch && <BranchFact branch={m.branch} folder={m.folder ?? ''} />}
         {diff && (diff.plus > 0 || diff.minus > 0) && (

@@ -26,9 +26,9 @@ import { Dot } from './ChatThread'
  */
 const SECRET = /xp|2001|messenger/i
 
-/** A result's kind, in mono grey at the end of its row. */
+/** A result's kind, a word in grey at the end of its row. */
 function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
-  return <span className="ml-auto shrink-0 pl-4 font-mono text-small font-normal text-[var(--bureau-ink-faint)]">{children}</span>
+  return <span className="ml-auto shrink-0 pl-4 text-small font-normal text-[var(--bureau-ink-faint)]">{children}</span>
 }
 
 export default function Palette({
