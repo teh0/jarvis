@@ -3,7 +3,7 @@ import { Avatar, githubPicture } from '@/components/ui/avatar'
 import { t } from '../../../../shared/i18n'
 import { Settings } from '@/components/ui/icons'
 import { AiGauge } from '@/components/shell/aiGauge'
-import { Record, useSpotify } from '../../TaskbarPlayer'
+import { Record, useSpotify } from './player'
 import { Button } from '@/components/ui/button'
 
 /**

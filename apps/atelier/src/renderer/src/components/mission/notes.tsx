@@ -1,7 +1,7 @@
 // A mission's internal note: its entries by day, who wrote each, typed in as they come.
 import { useEffect, useRef, useState } from 'react'
 import type { MissionView, NoteEntry } from '../../../../shared/entities'
-import { Inline } from '@/AskView'
+import { Inline } from '@/components/question/ask'
 import { t } from '../../../../shared/i18n'
 import { Prose } from '@/components/content/prose'
 import { EmptyState } from '@/components/ui/empty-state'

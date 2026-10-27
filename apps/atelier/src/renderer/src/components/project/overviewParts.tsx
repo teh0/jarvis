@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Card } from '@/components/ui/card'
 import { ChartBar, Chat, GitBranch, Globe, LogoGithub, Rocket, type LucideIcon } from '@/components/ui/icons'
-import StackLogo from '@/StackLogo'
+import StackLogo from '@/components/project/stackLogo'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { SectionHeader } from '@/components/ui/section-header'
 

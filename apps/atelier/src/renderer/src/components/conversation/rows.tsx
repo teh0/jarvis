@@ -12,7 +12,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { AnsweredQuestion } from '@/components/question/answered'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
-import { refsPlugin, type Refs } from '@/refs'
+import { refsPlugin, type Refs } from '@/components/conversation/refs'
 import { StateDot } from '@/components/ui/state-dot'
 import { type Ctx, AgentVoice } from '@/components/conversation/blocks'
 

@@ -1,8 +1,8 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import type { MissionView, RunRow } from '../../../../shared/entities'
 import { t } from '../../../../shared/i18n'
-import { claimTickets } from '../../ticketClaims'
-import { useNow } from '../../useSessionThread'
+import { claimTickets } from './ticketClaims'
+import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, boardOrder, CloseButton, MissionHead, PaneTabs, TicketShelf, type PaneView, type MissionSalonProps } from './parts'
@@ -46,7 +46,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
   }
   const now = useNow(m.runs.some((r) => !r.ended_at))
 
-  // A ticket of this mission named anywhere opens here, in its modal (ticketClaims.ts).
+  // A ticket of this mission named anywhere opens here, in its modal (mission/ticketClaims.ts).
   const mine = useRef<Set<string>>(new Set())
   mine.current = new Set(m.tickets.map((x) => x.id))
   const openRef = useRef(openTicket)
@@ -97,7 +97,7 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
 }
 
 /**
- * A ticket open over the salon, a large modal as the settings are (Shell.tsx): Échap, the × or a click on the veil
+ * A ticket open over the salon, a large modal as the settings are (shell/shell.tsx): Échap, the × or a click on the veil
  * closes it; as tall as what it shows, from 560 px so its tabs don't make it jump, its content scrolling inside. It
  * opens on the tab its state calls for (`ticketTab`), the next and previous tickets too. « Répondre » and « Ça ne va
  * pas… » close it and put you in the conversation's box.

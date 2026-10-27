@@ -2,7 +2,7 @@
 import { t } from '../../../../shared/i18n'
 import { AppIcon } from '@/components/shell/appIcon'
 import { ChartBar } from '@/components/ui/icons'
-import Trash from '@/Trash'
+import Trash from '@/components/shell/trash'
 import { EmptyState } from '@/components/ui/empty-state'
 import { KitPage } from '@/components/ui/kit-page'
 import { PageHeader } from '@/components/ui/section-header'

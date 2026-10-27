@@ -3,8 +3,8 @@ import { createContext, useMemo, useRef } from 'react'
 import type { Components } from 'react-markdown'
 import type { ChatItem, ChatState, ToolCall } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
-import type { Refs } from '@/refs'
-import { PrHover, TicketHover } from '@/Peek'
+import type { Refs } from '@/components/conversation/refs'
+import { PrHover, TicketHover } from '@/components/mission/peek'
 import type { Author } from '@/components/conversation/members'
 import { targetOf, editStat } from '@/components/conversation/tools'
 
@@ -50,7 +50,7 @@ export type Ctx = {
   project: string
   /** a web link: in Jarvis's browser */
   openInside?: (url: string) => void
-  /** the tickets and PRs of the board it names, made links (refs.ts) */
+  /** the tickets and PRs of the board it names, made links (conversation/refs.ts) */
   refs?: Refs
 }
 
@@ -81,7 +81,7 @@ export function useLinks(onOpenInside: (url: string) => void): Components {
           {children}
         </a>
       )
-      // A ticket or a PR: what it is, on hover (Peek.tsx).
+      // A ticket or a PR: what it is, on hover (mission/peek.tsx).
       if (href?.startsWith('jarvis://ticket/')) return <TicketHover id={href.slice(16)}>{link}</TicketHover>
       if (href && PR_URL.test(href)) return <PrHover url={href}>{link}</PrHover>
       return link

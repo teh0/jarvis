@@ -169,7 +169,7 @@
 .phase-en-cours { animation: phase-en-cours 1.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .phase-en-cours { animation: none; left: 0; width: 100%; } }
 
-/* Someone at work, as Discord's « … écrit »: three dots rising in turn (ChatThread.tsx, `TypingDots`). */
+/* Someone at work, as Discord's « … écrit »: three dots rising in turn (conversation/thread.tsx, `TypingDots`). */
 .typing-dots { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
 .typing-dots i { width: 5px; height: 5px; border-radius: 9999px; background: currentColor; animation: typing-dot 1.4s ease-in-out infinite both; }
 .typing-dots i:nth-child(2) { animation-delay: 0.2s; }
@@ -429,7 +429,7 @@
   .state-glider { animation: none; }
 }
 
-/* A round's question coming in (QuestionCard.tsx): from the right when the round goes on, from the left when it goes
+/* A round's question coming in (question/card.tsx): from the right when the round goes on, from the left when it goes
    back; 240 ms, eased out; nothing under reduced motion. */
 @keyframes question-in-next {
   from { opacity: 0; transform: translateX(32px); }
@@ -445,7 +445,7 @@
   .question-in-next, .question-in-back { animation: none; }
 }
 
-/* A question waiting on you (QuestionCard.tsx; Theo, 2026-10-26: « pas le border jaune, plus subtil et animé, le border
+/* A question waiting on you (question/card.tsx; Theo, 2026-10-26: « pas le border jaune, plus subtil et animé, le border
    qui pulse, toujours dans la finesse »): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
    reduced motion, the faint amber stays. */
 @keyframes question-waiting {
@@ -488,7 +488,7 @@
    it takes the button's ink on a faint fill of it, no rule. */
 /* A count, a pill in amber. */
 .bureau-pastille { border-radius: 999px; background: var(--warning); color: var(--text-on-warning); text-shadow: none; }
-/* The record in the player (TaskbarPlayer.tsx): its grooves, a 1 px rim, the ground showing through its hole; one
+/* The record in the player (shell/player.tsx): its grooves, a 1 px rim, the ground showing through its hole; one
    turn in four seconds while it plays. `transform` alone: the compositor's. */
 .bureau-disque { background: conic-gradient(var(--bg-surface-higher), var(--border-active) 25%, var(--bg-surface-higher) 50%, var(--border-active) 75%, var(--bg-surface-higher)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-strong) 20%, transparent); animation: bureau-disque 4s linear infinite; animation-play-state: paused; will-change: transform; }
 .bureau-disque[data-playing] { animation-play-state: running; }

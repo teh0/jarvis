@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Check, X } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
-import { FileReader } from '@/ProjectFiles'
-import { useApply } from '@/useSetup'
-import { SetupExplorer } from '@/SetupExplorer'
+import { FileReader } from '@/components/project/files'
+import { useApply } from '@/components/setup/useSetup'
+import { SetupExplorer } from '@/components/setup/explorer'
 import { SectionHeader } from '@/components/ui/section-header'
 
 /**

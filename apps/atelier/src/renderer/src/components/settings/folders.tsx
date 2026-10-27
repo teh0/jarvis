@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Folder, Plus } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
-import PathChip from '@/PathChip'
+import PathChip from '@/components/settings/pathChip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'

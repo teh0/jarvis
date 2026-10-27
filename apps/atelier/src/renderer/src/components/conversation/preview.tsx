@@ -2,7 +2,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { Ask } from '../../../../shared/entities'
 import type { ChatState } from '../../../../shared/chat'
-import QuestionCard from '@/QuestionCard'
+import QuestionCard from '@/components/question/card'
 import { COLUMN, type FeedMark, INDENT, type Ctx, useLinks } from '@/components/conversation/blocks'
 import { TypingLine } from '@/components/conversation/agents'
 import { BackToPresent, Stream } from '@/components/conversation/stream'

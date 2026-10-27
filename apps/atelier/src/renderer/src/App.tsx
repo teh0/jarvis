@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import { claimed } from './ticketClaims'
+import { claimed } from './components/mission/ticketClaims'
 import type { Survey, Project, GhState } from '../../shared/types'
-import LinkChooser from './LinkChooser'
-import Shell from './Shell'
+import LinkChooser from './components/shell/linkChooser'
+import Shell from './components/shell/shell'
 import { DesktopToast } from '@/components/ui/toast'
 import { ErrorDialog } from '@/components/shell/errorDialog'
 import { navigation, isProjectTool } from '@/lib/navigation'
 import { gigabytes } from '../../shared/format'
 import { Toaster } from '@/components/ui/sonner'
 import { toast } from 'sonner'
-import ProjectPage from './ProjectPage'
+import ProjectPage from './components/project/page'
 import { FOUNDATION_VERSION } from '../../shared/foundationVersion'
-import { SetupAssistant } from './SetupWizard'
+import { SetupAssistant } from './components/setup/wizard'
 import { SetupStart } from '@/components/setup/start'
-import SecretRequests from './SecretRequests'
-import SettingsWindow, { openSettings } from './Settings'
+import SecretRequests from './components/question/secretRequests'
+import SettingsWindow, { openSettings } from './components/settings/window'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
-import CommandPalette from './Palette'
+import CommandPalette from './components/shell/commandPalette'
 import { t } from '../../shared/i18n'
 
 /** « Plus tard » on the version balloon, remembered per project for the version it was said for. */
@@ -57,7 +57,7 @@ const rememberUpdate = (version: string): void => {
 
 /**
  * Jarvis in one window shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27; the desktop of 2026-10-24 is no longer
- * mounted): this reads the projects, listens to what the main process says, and draws the shell (Shell.tsx), with what
+ * mounted): this reads the projects, listens to what the main process says, and draws the shell (shell/shell.tsx), with what
  * floats over it — ⌘K, the balloons, the error box, a session's secret request.
  */
 export default function App(): React.JSX.Element {
@@ -167,7 +167,7 @@ export default function App(): React.JSX.Element {
 
   /**
    * A ticket opens in its mission: the mission's window, whose explorer then opens the ticket once it has read its
-   * tickets (it claims them, ticketClaims.ts) — or, if it never does, the ticket's own window beside it. A ticket of
+   * tickets (it claims them, mission/ticketClaims.ts) — or, if it never does, the ticket's own window beside it. A ticket of
    * no mission opens nothing.
    */
   const openMissionOf = (id: string): void => {

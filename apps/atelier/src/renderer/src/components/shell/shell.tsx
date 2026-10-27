@@ -1,0 +1,343 @@
+import { useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import type { HomeData } from '../../../../shared/home'
+import type { Project } from '../../../../shared/types'
+import { t } from '../../../../shared/i18n'
+import { navigation, isProjectTool, type AppId } from '@/lib/navigation'
+import { DesktopToast } from '@/components/ui/toast'
+import { ProjectSquare } from '@/components/project/projectSquare'
+import { JarvisMark } from '@/components/ui/jarvis-mark'
+import { play } from '@/components/shell/sounds'
+import { AppIcon } from '@/components/shell/appIcon'
+import { LayoutDashboard, X } from '@/components/ui/icons'
+import { Dialog, DialogClose, DialogContent, DialogSheet } from '@/components/ui/dialog'
+import { ProjectRail } from '@/components/shell/projectRail'
+import { UserBar } from '@/components/shell/userBar'
+import { HomeRecap, greetingOf } from '@/components/shell/homeRecap'
+import { waitingIn, waitingOn, type Talk } from '@/components/shell/lists'
+import type { Mission } from '../../lib/missions'
+import { ProjectOverview } from '../project/overview'
+import Conversation from '../conversation/conversation'
+import { Me } from '@/components/conversation/members'
+import { ShellPanel } from '@/components/shell/panelSlot'
+import { MissionSampleSalon } from '@/components/mission/salon'
+import { Button } from '@/components/ui/button'
+import { PageHeader } from '@/components/ui/section-header'
+import { type Place, type Panel, PLACE, LAST, read, keep, settled, projectOf } from '@/components/shell/place'
+import { HomeColumn, ProjectColumn } from '@/components/shell/columns'
+import { AppScreen } from '@/components/shell/appScreen'
+import { SidePanel } from '@/components/shell/sidePanel'
+
+/**
+ * Jarvis in one window, shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27): no desktop, no bar, no floating
+ * window. At the left the column of projects, then the side column — Accueil's salons of every project by state, or
+ * the project's own: its overview, its discussions, its missions —, the user bar floating over the bottom of both;
+ * the main area in the middle; the browser or the device in a panel at the right. The settings are a large modal
+ * over it, adding a project is a dialog. It answers `navigation` as the desktop did, so a notification, the ⌘K or
+ * the main process still lead somewhere: a mission to its salon, a ticket to its mission's salon and its panel.
+ */
+export default function Shell({
+  projects,
+  account,
+  onSearch,
+  renderApp,
+  removeProject,
+}: {
+  projects: Project[]
+  /** your GitHub account, for the user bar */
+  account: string | null
+  onSearch: () => void
+  /** one of Jarvis's screens: the settings, a project's tool, the setup */
+  renderApp: (app: AppId, project: Project | undefined, close: () => void) => React.ReactNode
+  removeProject: (project: Project) => void
+}): React.JSX.Element {
+  // What every project does, and the discussions that never became missions: read every four seconds.
+  const [home, setHome] = useState<HomeData | null>(null)
+  const [discussions, setDiscussions] = useState<Awaited<ReturnType<typeof window.atelier.discussions>>>([])
+  useEffect(() => {
+    let alive = true
+    const tick = (): void => {
+      void window.atelier.home().then((d) => alive && setHome(d)).catch(() => undefined)
+      void window.atelier.discussions().then((d) => alive && setDiscussions(d)).catch(() => undefined)
+    }
+    tick()
+    const timer = setInterval(tick, 4000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [])
+  const ofMission = new Set((home?.missions ?? []).map((m) => m.session))
+  const talks: Talk[] = discussions.flatMap((d) => {
+    const p = projects.find((x) => x.path === d.project)
+    return p && !ofMission.has(d.session) ? [{ ...d, projectName: p.name }] : []
+  })
+
+  const [place, setPlace] = useState<Place>(() => settled(read<Place>(PLACE, { kind: 'home' })))
+  // Where each project was left: coming back to it goes there, as Discord does with a server's channel.
+  const last = useRef<Record<string, Place>>(read(LAST, {}))
+  const go = (p: Place): void => {
+    setPlace(p)
+    const project = projectOf(p)
+    if (project) {
+      last.current = { ...last.current, [project]: settled(p) }
+      keep(LAST, last.current)
+    }
+  }
+  useEffect(() => keep(PLACE, settled(place)), [place])
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const [settings, setSettings] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
+  const [setup, setSetup] = useState<{ app: 'setup' | 'revise'; project: string } | null>(null)
+
+  // The project on screen; one removed meanwhile sends back to Accueil.
+  const here = projectOf(place)
+  const project = here ? projects.find((p) => p.path === here) : undefined
+  useEffect(() => {
+    if (here && projects.length > 0 && !project) setPlace({ kind: 'home' })
+  }, [here, projects, project])
+
+  // Its missions, read every two seconds while it is on screen.
+  const [missions, setMissions] = useState<Mission[] | null>(null)
+  useEffect(() => {
+    setMissions(null)
+    if (!here) return
+    let alive = true
+    const tick = (): void => void window.atelier.mission.list(here).then((l) => alive && setMissions(l)).catch(() => undefined)
+    tick()
+    const timer = setInterval(tick, 2000)
+    return () => {
+      alive = false
+      clearInterval(timer)
+    }
+  }, [here])
+
+  const openProject = (path: string): void => go(last.current[path] && projects.some((p) => p.path === path) ? last.current[path] : { kind: 'overview', project: path })
+  const openSalon = (path: string, session: string): void => go({ kind: 'salon', project: path, session })
+  const startMission = (path: string): void => go({ kind: 'new', project: path, n: Date.now() })
+  const openApp = (app: AppId, path = ''): void => {
+    if (app === 'settings') return setSettings(true)
+    if (app === 'setup' || app === 'revise') return setSetup({ app, project: path })
+    if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
+    if (app === 'device') return setPanel({ kind: 'device', url: '' })
+    if (app === 'trash' || app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
+    // The task manager is gone with the desktop (GLOSSARY.md): Accueil says what runs.
+    go({ kind: 'home' })
+  }
+
+  // The shell's gestures, for what lives outside it: a session's page, a link, a notification, the ⌘K.
+  const surface = useRef({ openProject, openSalon, startMission, openApp, setPanel })
+  surface.current = { openProject, openSalon, startMission, openApp, setPanel }
+  useEffect(() => {
+    navigation.current = {
+      openUrl: (url, project = '') => surface.current.setPanel({ kind: 'page', url, project }),
+      showDevice: (url) => surface.current.setPanel({ kind: 'device', url }),
+      openTicket: (project, session, ticket, label) => {
+        surface.current.openSalon(project, session)
+        surface.current.setPanel({ kind: 'ticket', project, session, ticket, label })
+      },
+      // A project whose setup isn't over opens on its setup assistant.
+      openProject: (project) =>
+        void window.atelier
+          .foundation(project)
+          .then((r) => (r.source === 'repo' && r.foundation ? surface.current.openProject(project) : surface.current.openApp('setup', project)))
+          .catch(() => surface.current.openProject(project)),
+      openMission: (project, session) => surface.current.openSalon(project, session),
+      startMission: (project) => surface.current.startMission(project),
+      openApp: (app, project) => surface.current.openApp(app, project),
+      openAgent: (a) => surface.current.setPanel({ kind: 'agent', ...a }),
+    }
+    return () => {
+      navigation.current = null
+    }
+  }, [])
+
+  // What starts waiting on you, told once: a toast — the project's square, the verb, one line —, a click opens the
+  // salon; one short chime for what arrived together. Not for what already waited when Jarvis opened.
+  const told = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!home) return
+    const key = (w: HomeData['waiting'][number]): string => `${w.mission}:${w.kind}:${w.detail}`
+    const now = new Set(home.waiting.map(key))
+    if (told.current === null) {
+      told.current = now
+      return
+    }
+    const fresh = home.waiting.filter((w) => !told.current?.has(key(w)))
+    if (fresh.length) play('message')
+    for (const w of fresh) showWaiting(w)
+    told.current = now
+  }, [home])
+  const showWaiting = (w: HomeData['waiting'][number]): void =>
+    void toast.custom(
+      (id) => (
+        <DesktopToast
+          square={<ProjectSquare project={w.project} name={w.projectName} size={28} />}
+          title={`${t(`bureau.verb.${w.kind}`)} · ${w.label}`}
+          tone="attention"
+          line={w.kind === 'release' ? t('bureau.toastRelease', { detail: w.detail }) : w.kind === 'demo' ? t('bureau.toastTest') : w.detail || t('bureau.toastQuestion')}
+          onOpen={() => {
+            toast.dismiss(id)
+            openSalon(w.project, w.session)
+          }}
+          onClose={() => toast.dismiss(id)}
+        />
+      ),
+      { duration: 8000, unstyled: true },
+    )
+  // A handle for a script that drives Jarvis in development (scripts/capture.mjs, `window.jarvisDemo`).
+  useEffect(() => {
+    const w = window as unknown as { jarvisDemo?: { showWaiting: typeof showWaiting; go: typeof go; setPanel: typeof setPanel } }
+    w.jarvisDemo = { showWaiting, go, setPanel }
+    return () => {
+      delete w.jarvisDemo
+    }
+  })
+
+  const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? ''
+  const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
+
+  return (
+    <Me.Provider value={{ account }}>
+    <div ref={root} className="absolute inset-0 flex flex-col overflow-hidden">
+      {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
+          whisper — the header below says it in full. */}
+      <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-base-lowest text-small text-faint select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
+        {project ? <ProjectSquare project={project.path} name={project.name} size={14} radius="4px" /> : <JarvisMark size={14} />}
+        <span className="truncate">{project ? project.name : t('shell.home')}</span>
+      </div>
+
+      <div className="relative flex min-h-0 flex-1 bg-base-lowest">
+        <ProjectRail
+          projects={projects}
+          selected={place.kind === 'home' ? '' : here}
+          waitingIn={(path) => waitingIn(home, talks, path)}
+          onHome={() => go({ kind: 'home' })}
+          onProject={openProject}
+          onAdd={() => openApp('setup')}
+        />
+
+        <div className="flex min-w-0 flex-1 overflow-hidden rounded-tl-control border-t border-l border-muted">
+          <aside className="flex w-[248px] shrink-0 flex-col border-r border-muted bg-base-lower select-none">
+            {project ? (
+              <ProjectColumn
+                project={project}
+                place={place}
+                missions={missions}
+                talks={talks.filter((d) => d.project === project.path && !(missions ?? []).some((m) => m.session === d.session))}
+                waitingOn={(session) => waitingOn(home, talks, session)}
+                go={go}
+                onStart={() => startMission(project.path)}
+                onRemove={() => {
+                  go({ kind: 'home' })
+                  removeProject(project)
+                }}
+              />
+            ) : (
+              <HomeColumn home={home} talks={talks} place={place} onSearch={onSearch} onOpen={openSalon} />
+            )}
+          </aside>
+
+          <main className="flex min-w-0 flex-1 flex-col bg-base-lower">
+            {place.kind === 'home' || !project ? (
+              place.kind === 'app' ? (
+                <AppScreen app={place.app} />
+              ) : (
+                <>
+                  <PageHeader size="shell" mark={<JarvisMark size={20} />} title={t('shell.home')} sub={home ? greetingOf(home, talks) : undefined} />
+                  <HomeRecap home={home} talks={talks} projects={projects} onOpen={openSalon} onProject={openProject} />
+                </>
+              )
+            ) : place.kind === 'overview' ? (
+              <>
+                <PageHeader size="shell" mark={<LayoutDashboard />} title={t('shell.overview')} sub={project.name} />
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                  <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col">
+                    <ProjectOverview
+                      project={project}
+                      missions={missions}
+                      onOpen={(session) => openSalon(project.path, session)}
+                      onStart={() => startMission(project.path)}
+                      onDevice={() => setPanel({ kind: 'device', url: '' })}
+                      onEntry={(entry) => {
+                        // The lists are the side column's now: the most recent of them opens.
+                        const first = entry === 'missions' ? (missions ?? []).find((m) => m.status !== 'done')?.session : talks.find((d) => d.project === project.path)?.session
+                        if (first) openSalon(project.path, first)
+                        else startMission(project.path)
+                      }}
+                    />
+                  </div>
+                </div>
+              </>
+            ) : place.kind === 'tool' ? (
+              <>
+                <PageHeader size="shell" mark={<AppIcon app={place.tool} />} title={t(`bureau.app.${place.tool}`)} sub={project.name} />
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(place.tool, project, () => go({ kind: 'overview', project: project.path }))}</div>
+              </>
+            ) : place.kind === 'sample' ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
+                  <MissionSampleSalon />
+                </ShellPanel.Provider>
+              </div>
+            ) : place.kind === 'salon' || place.kind === 'new' ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
+                <Conversation
+                  key={place.kind === 'salon' ? `${project.path}:${place.session}` : `${project.path}:new:${place.n}`}
+                  projects={projects}
+                  title={place.kind === 'salon' ? ((missions ?? []).find((m) => m.session === place.session)?.title ?? talks.find((d) => d.session === place.session)?.title ?? '') : t('shell.starting')}
+                  target={place.kind === 'salon' ? { project: project.path, session: place.session, fresh: false, n: 0 } : { project: project.path, session: null, fresh: true, n: place.n }}
+                  // A fresh discussion becomes its salon once its session exists.
+                  onSession={(session) => {
+                    if (place.kind === 'new' && session) go({ kind: 'salon', project: project.path, session })
+                  }}
+                />
+                </ShellPanel.Provider>
+              </div>
+            ) : null}
+          </main>
+
+          {panel && <SidePanel panel={panel} projectName={panel.kind === 'device' ? '' : nameOf(panel.project)} projects={projects} onChange={setPanel} onClose={() => setPanel(null)} />}
+        </div>
+
+        <UserBar account={account} onSettings={() => setSettings(true)} />
+      </div>
+
+      {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Échap, the × or a click on the veil
+          closes them. Drawn inside the shell, so its tokens hold. */}
+      <Dialog open={settings} onOpenChange={setSettings}>
+        <DialogSheet container={root.current} title={t('shell.settings')} className="h-[min(900px,90%)] w-[min(1400px,90%)]">
+          {settings && renderApp('settings', undefined, () => setSettings(false))}
+          <DialogClose asChild>
+            <Button
+              variant="quiet"
+              size="icon"
+              type="button"
+              title={`${t('shell.closeSettings')}  (Esc)`}
+              aria-label={t('shell.closeSettings')}
+              className="absolute top-6 right-6 rounded-full border-muted"
+            >
+              <X className="size-4" />
+            </Button>
+          </DialogClose>
+        </DialogSheet>
+      </Dialog>
+
+      {/* Adding a project, or its setup: the setup assistant in a centred dialog. */}
+      <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>
+        {setup && (
+          <DialogContent
+            heading={setupProject ? `${t(`bureau.app.${setup.app}`)} - ${setupProject.name}` : t('bureau.app.setup')}
+            className="h-[min(780px,calc(100%-4rem))] w-[min(1240px,calc(100%-4rem))] max-w-none overflow-hidden rounded-control sm:max-w-none"
+            bodyClassName="flex min-h-0 flex-1 flex-col gap-0 overflow-y-auto p-0"
+            onInteractOutside={(e) => e.preventDefault()}
+          >
+            {renderApp(setup.app, setupProject, () => setSetup(null))}
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
+    </Me.Provider>
+  )
+}

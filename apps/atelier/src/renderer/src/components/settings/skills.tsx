@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Idea } from '@/components/ui/icons'
 import type { SkillNode } from '../../../../shared/skillMap'
 import { t } from '../../../../shared/i18n'
-import SkillTree from '@/SkillTree'
+import SkillTree from '@/components/settings/skillTree'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**

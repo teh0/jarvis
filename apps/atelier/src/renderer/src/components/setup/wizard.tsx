@@ -1,0 +1,233 @@
+import type { Project } from '../../../../shared/types'
+import type { Ask } from '../../../../shared/entities'
+import type { ProjectSketch } from '../../../../shared/sketch'
+import { t } from '../../../../shared/i18n'
+import { Button } from '@/components/ui/button'
+import { Check, CheckFilled } from '@/components/ui/icons'
+import { navigation } from '@/lib/navigation'
+import { FactRows, InstallerButtons, InstallerFrame, type InstallerStep } from '@/components/setup/installer'
+import ChatThread from '../conversation/thread'
+import { Kbd } from '@/components/ui/kbd'
+import { StateDot } from '@/components/ui/state-dot'
+import { Inline } from '../question/ask'
+import { nowOf, useApply, useSetup } from './useSetup'
+import { useChat } from '../conversation/useChat'
+import { SectionHeader } from '@/components/ui/section-header'
+import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
+import { SetupFiles, Apply } from '@/components/setup/apply'
+
+/**
+ * Bringing a project into Jarvis (langage.md, « Jarvis OS », slice 4 of the redesign): the structure of a setup
+ * program of the era, which Theo kept — « il faut envisager plus d'étapes » — in the bureau's clothes. Every step down
+ * the left (welcome, the code, the reading of the folder, what Jarvis understood, each chapter of the interview, the
+ * end), the current one lit; the page at the right says what Jarvis read and understood before it asks anything —
+ * one chapter a step, never a lone question —; « Précédent » and « Suivant » at the bottom. Where Jarvis works, the
+ * page shows its live line and the rows of what it reads; a question comes in the conversation's own card.
+ */
+
+/**
+ * The installer once the project exists: the reading of the folder (its live line and its log), what Jarvis
+ * understood, then each chapter — what is known, the question in its card —, Jarvis's writing between them; the end
+ * page. « Parler à Jarvis » opens the conversation beside the page, for whatever doesn't fit a question.
+ */
+export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
+  const { session, failure, asks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
+  const title = revision ? t('bureau.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
+  // A project made here (« Créer un projet »): its column says « Emplacement » where an import says its source.
+  const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
+  if (session)
+    return (
+      <Journey
+        project={project}
+        title={title}
+        created={created}
+        chatKey={session.key}
+        cwd={session.cwd}
+        folder={session.folder}
+        alive={session.alive}
+        ask={asks[0] ?? null}
+        sketch={sketch}
+        done={done}
+        changed={changed}
+        applied={applied}
+        onApplied={setApplied}
+        onResume={start}
+        onClose={onClose}
+      />
+    )
+  return (
+    <InstallerFrame
+      title={title}
+      steps={journey([{ name: t('assistant.step.reading'), look: 'current' }, ...later(created ? NEW : EVERY)], created)}
+      heading={t('assistant.step.reading')}
+      lead={t('assistant.reading.sub', { name: project.name })}
+      hint={t('assistant.hint.reading')}
+      onEscape={onClose}
+      buttons={<InstallerButtons onClose={onClose} closeLabel={t('common.close')} />}
+    >
+      {failure ? (
+        <p className="text-small text-danger-text">{failure}</p>
+      ) : (
+        <span className="flex h-8 items-center gap-2 font-mono text-small text-muted" role="status">
+          <StateDot state="active" pulse />
+          {t('assistant.starting')}
+        </span>
+      )}
+    </InstallerFrame>
+  )
+}
+
+/**
+ * The setup as a conversation (Theo, 2026-10-26: « l'installation devrait être une conversation, et Jarvis mène une
+ * véritable enquête un peu comme grilling »): the installer's frame and column stay, its page becomes the conversation
+ * — what Jarvis read, what it understood, its questions in rounds in their cards, your answers in your words — and at
+ * the right what the inquiry has established (`SetupTracker`). No page to turn: the column follows the chapters as the
+ * session goes; once every chapter is done and nothing waits, the end comes — what is written, applying it, the project.
+ */
+function Journey({
+  project,
+  title,
+  created,
+  chatKey,
+  cwd,
+  folder,
+  alive,
+  ask,
+  sketch,
+  done,
+  changed,
+  applied,
+  onApplied,
+  onResume,
+  onClose,
+}: {
+  project: Project
+  title: string
+  created: boolean
+  chatKey: string
+  cwd: string
+  folder: string
+  alive: boolean
+  ask: Ask | null
+  sketch: ProjectSketch
+  done: boolean
+  changed: number
+  applied: string | null
+  onApplied: (url: string) => void
+  onResume: () => void
+  onClose: () => void
+}): React.JSX.Element {
+  const { s } = useChat(chatKey, project.path)
+  const chapters = sketch.chapters.filter((c) => c.state !== 'skipped' && c.name !== READING)
+  const active = sketch.chapters.find((c) => c.state === 'active')
+  const { helpers } = nowOf(s.items, cwd)
+  const working = s.busy || helpers !== '' || s.items.some((x) => (x.kind === 'tools' && x.calls.some((c) => c.status === 'running')) || (x.kind === 'agent' && x.working === true))
+  const creating = active?.name === 'Créer'
+
+
+  // The column: the reading of the folder first for an import, then the chapters as the session declared them.
+  const declared = sketch.chapters.filter((c) => c.state !== 'skipped')
+  const listed = declared.length ? declared : (created ? NEW : [READING, ...EVERY]).map((n) => ({ name: n, state: 'pending' as const, note: '' }))
+  const chapterSteps: InstallerStep[] = listed.map((c) => ({
+    name: c.name === READING ? t('assistant.step.reading') : c.name,
+    look: c.state === 'done' ? 'done' : c.state === 'active' ? 'current' : 'later',
+    waiting: c.state === 'active' && ask !== null,
+  }))
+  const finishing = done && !ask
+  const steps = journey(chapterSteps, created, finishing)
+  const apply = useApply(project.path, onApplied)
+
+  // ── The end: what is written, what remains, applying it, opening the project ──
+  if (finishing)
+    return (
+      <InstallerFrame
+        title={title}
+        steps={steps}
+        hint={t('assistant.hint.end')}
+        onEscape={onClose}
+        onEnter={() => {
+          navigation.current?.openProject(project.path)
+          onClose()
+        }}
+        buttons={
+          <>
+            <Button variant="quiet" size="sm" onClick={onClose}>
+              {t('common.close')}
+            </Button>
+            <Button
+              size="sm"
+              className="pr-2"
+              onClick={() => {
+                navigation.current?.openProject(project.path)
+                onClose()
+              }}
+            >
+              {t('setupView.toProject')}
+              <Kbd aria-hidden className="ml-1">↩</Kbd>
+            </Button>
+          </>
+        }
+      >
+        <div className="flex max-w-[64ch] flex-col gap-6 pt-2">
+          {/* The 48 px check on the success ground: the one piece of colour on the page. */}
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-success/15" aria-hidden>
+            <Check className="size-6 text-success" />
+          </span>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-title font-semibold text-default">{t('assistant.end.title')}</h2>
+            <p className="text-body text-muted">{t('setupView.readyTitle', { name: project.name })}</p>
+          </div>
+          {chapters.some((c) => c.state === 'done') && (
+            <section className="flex flex-col">
+              <SectionHeader className="flex h-7 items-center px-0">{t('assistant.end.written')}</SectionHeader>
+              <FactRows rows={chapters.filter((c) => c.state === 'done').map((c) => [c.name, c.note || t('assistant.done'), CheckFilled])} />
+            </section>
+          )}
+          {sketch.todo.length > 0 && (
+            <section className="flex flex-col">
+              <SectionHeader className="flex h-7 items-center px-0" count={sketch.todo.length}>{t('assistant.understood.todo')}</SectionHeader>
+              {sketch.todo.map((x) => (
+                <span key={x} className="flex min-h-6 items-center gap-2 text-body text-default">
+                  <StateDot state="todo" />
+                  <Inline text={x} />
+                </span>
+              ))}
+            </section>
+          )}
+          {(changed > 0 || applied !== null) && <Apply apply={apply} changed={changed} applied={applied} />}
+        </div>
+      </InstallerFrame>
+    )
+
+  // ── The inquiry: the conversation, what it has established beside it ──
+  const chapter = active && active.name !== READING ? active.name : ''
+  const hint = !alive ? t('assistant.hint.stopped') : ask ? t('assistant.hint.question') : creating ? t('assistant.hint.create') : working ? t('assistant.hint.writing', { name: chapter || t('assistant.step.reading') }) : t('assistant.hint.yourTurn')
+  return (
+    <InstallerFrame
+      title={title}
+      steps={steps}
+      bare
+      hint={hint}
+      onEscape={onClose}
+      // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
+      // 2026-10-26: « tu crois que ça donne envie de lire ? je ne mettrais rien tant qu'on ne modifie pas le code »).
+      aside={changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
+      // No page to turn in a conversation: « Fermer » (the setup goes on where it was when the window comes back), and
+      // « Reprendre » when the session stopped.
+      buttons={
+        <>
+          {!alive && (
+            <Button variant="secondary" size="sm" onClick={onResume}>
+              {t('setupView.resume')}
+            </Button>
+          )}
+          <Button variant="quiet" size="sm" onClick={onClose} title={t('assistant.closeWhy')}>
+            {t('common.close')}
+          </Button>
+        </>
+      }
+    >
+      <ChatThread chatKey={chatKey} project={project.path} cwd={cwd} folder={folder} ask={ask} onOpenInside={(u) => navigation.current?.openUrl(u, project.path)} />
+    </InstallerFrame>
+  )
+}

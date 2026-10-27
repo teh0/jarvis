@@ -4,7 +4,7 @@ import type { MissionView, TicketRow } from '../../../../shared/entities'
 import type { TrailEvent } from '../../../../shared/trail'
 import { plainText, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
-import { focusMissionComposer, MissionDashboard } from '../../MissionDashboard'
+import { focusMissionComposer, MissionDashboard } from './dashboard'
 import type { Ctx, PeekTab } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import { useAgentNow } from '@/components/conversation/agents'
@@ -332,7 +332,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
   )
 }
 
-/** What a mission's salon is given by the conversation's host (Chat.tsx). */
+/** What a mission's salon is given by the conversation's host (conversation/conversation.tsx). */
 export type MissionSalonProps = {
   mission: MissionView
   projectName: string

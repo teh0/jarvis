@@ -398,7 +398,7 @@
   --shadow-high: var(--elevation-high);
 }
 
-/* A project's banner (ProjectOverview.tsx), drawn from the hue of its path (`--hue`, and `--hue-2` 60° on): two glows
+/* A project's banner (project/overview.tsx), drawn from the hue of its path (`--hue`, and `--hue-2` 60° on): two glows
    over a slanted ground, the same in every theme. */
 .project-banner {
   background:

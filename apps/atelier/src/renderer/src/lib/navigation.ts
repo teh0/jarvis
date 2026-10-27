@@ -7,7 +7,7 @@ export const isProjectTool = (app: string): app is ProjectTool => (PROJECT_TOOLS
 
 /**
  * The shell's gestures, for what lives outside it (a session's page, a link clicked in a conversation, a notification,
- * the ⌘K): the shell (Shell.tsx) sets them while it is on screen, null otherwise.
+ * the ⌘K): the shell (shell/shell.tsx) sets them while it is on screen, null otherwise.
  */
 export const navigation: {
   current: null | {

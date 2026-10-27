@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { Inline, splitContext, splitQuestion, type AskQuestion } from '@/AskView'
+import { Inline, splitContext, splitQuestion, type AskQuestion } from '@/components/question/ask'
 import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
 import { cardClass } from '@/components/ui/card'
