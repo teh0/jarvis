@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import type { LucideIcon } from "@/components/design/icons"
+import type { LucideIcon } from "@/components/ui/icons"
 
 /**
  * The kit's one empty state. By default a composition centred in what is left of the pane (Theo: « on n'a pas envie

@@ -7,7 +7,7 @@ import StackLogo, { hasLogo } from '@/StackLogo'
 import { Kbd, Shortcut } from '@/components/ui/kbd'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
-import { ArrowLeft, ChevronRight, Plus } from '@/components/design/icons'
+import { ArrowLeft, ChevronRight, Plus } from '@/components/ui/icons'
 import { Pill } from '@/components/ui/pill'
 import { Head, Mark } from '@/components/question/frame'
 

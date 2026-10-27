@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Components } from 'react-markdown'
 import type { HighlighterCore } from 'shiki/core'
 import { t } from '../../../../shared/i18n'
-import { Check, Copy } from './icons'
+import { Check, Copy } from '../ui/icons'
 import { Button } from '@/components/ui/button'
 
 /**

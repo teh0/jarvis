@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { ChevronDown, Plus } from '@/components/design/icons'
+import { ChevronDown, Plus } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Count } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'

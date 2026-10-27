@@ -1,7 +1,7 @@
 // A subagent's own thread, in the right-hand panel.
 import { useLayoutEffect, useRef } from 'react'
 import { cn } from 'cn'
-import { ArrowLeft, X } from '@/components/design/icons'
+import { ArrowLeft, X } from '@/components/ui/icons'
 import { chatOf, type ChatItem, type ChatState } from '../../../../shared/chat'
 import { useChat } from '@/useChat'
 import { formatDuration } from '../../../../shared/format'

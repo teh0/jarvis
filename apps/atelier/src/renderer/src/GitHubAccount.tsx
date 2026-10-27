@@ -3,9 +3,9 @@ import type { GhState } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { StateLabel } from '@/components/design/state'
-import { AccountSquare, RowGroup, SettingsRow } from '@/components/design/settings'
-import { Login, Locked, LogoGithub } from '@/components/design/icons'
+import { StateLabel } from '@/components/ui/state'
+import { AccountSquare, RowGroup, SettingsRow } from '@/components/settings/section'
+import { Login, Locked, LogoGithub } from '@/components/ui/icons'
 import { EmptyState } from '@/components/ui/empty-state'
 
 type Scope = { name: string; reason: string; required: boolean }

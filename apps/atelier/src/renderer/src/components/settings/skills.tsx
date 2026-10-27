@@ -1,6 +1,6 @@
 // The settings' section « Skills »: the map of the skills.
 import { useEffect, useState } from 'react'
-import { Idea } from '@/components/design/icons'
+import { Idea } from '@/components/ui/icons'
 import type { SkillNode } from '../../../../shared/skillMap'
 import { t } from '../../../../shared/i18n'
 import SkillTree from '@/SkillTree'

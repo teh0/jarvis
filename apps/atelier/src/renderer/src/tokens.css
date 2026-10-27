@@ -86,7 +86,7 @@
   --palette-viz-7: oklch(0.4331 calc(0.1671 * var(--saturation-factor)) 283.62);
   --palette-viz-8: oklch(0.6226 calc(0.1909 * var(--saturation-factor)) 24.91);
   /* A ticket's phases, muted (chroma ≤ 0.09), far from the states' hues. */
-  /* Jarvis's mark as the app icon draws it (scripts/icon.py, components/design/jarvisMark.tsx): a near-black plate
+  /* Jarvis's mark as the app icon draws it (scripts/icon.py, components/ui/jarvis-mark.tsx): a near-black plate
      lighter at its top, a faint cell texture, a thin light rim, five off-white squares with their glow. */
   --palette-mark-top: oklch(0.2359 calc(0.0038 * var(--saturation-factor)) 286.11);
   --palette-mark-bottom: oklch(0.1349 calc(0.0024 * var(--saturation-factor)) 286.07);

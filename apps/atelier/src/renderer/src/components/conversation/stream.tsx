@@ -1,7 +1,7 @@
 // The thread's stream: its days, its groups of lines, each line and its actions, a subagent's work opened under it.
 import { useContext, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowDown, Check, ChevronRight, Copy, Reply } from '@/components/design/icons'
+import { ArrowDown, Check, ChevronRight, Copy, Reply } from '@/components/ui/icons'
 import type { ChatItem, ChatState } from '../../../../shared/chat'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'

@@ -7,7 +7,7 @@ import { keptCardOf } from '../../../../shared/keptAsk'
 import { t } from '../../../../shared/i18n'
 import { Inline, optionLabel, splitCost, splitQuestion, withOptions, type AskQuestion } from '@/AskView'
 import { Pressable } from '@/components/ui/pressable'
-import { Check, ChevronRight, Minus } from '@/components/design/icons'
+import { Check, ChevronRight, Minus } from '@/components/ui/icons'
 import { QuestionFrame, Head, Mark } from '@/components/question/frame'
 
 /**

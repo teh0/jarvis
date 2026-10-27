@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { SquareArrowOutUpRight } from '@/components/design/icons'
+import { SquareArrowOutUpRight } from '@/components/ui/icons'
 import ServiceMark from './ServiceMark'
 import type { Proposal } from '../../shared/mcp'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { StateLabel } from '@/components/design/state'
-import { RowGroup } from '@/components/design/settings'
+import { StateLabel } from '@/components/ui/state'
+import { RowGroup } from '@/components/settings/section'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**

@@ -1,4 +1,4 @@
-import { Clipboard, FolderOpen, SquareArrowOutUpRight } from '@/components/design/icons'
+import { Clipboard, FolderOpen, SquareArrowOutUpRight } from '@/components/ui/icons'
 import {
   DropdownMenu,
   DropdownMenuContent,

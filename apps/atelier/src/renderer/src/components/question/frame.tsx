@@ -3,10 +3,10 @@ import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { Inline, splitContext, splitQuestion, type AskQuestion } from '@/AskView'
-import { Prose } from '@/components/design/prose'
+import { Prose } from '@/components/content/prose'
 import { Button } from '@/components/ui/button'
 import { cardClass } from '@/components/ui/card'
-import { Check, ChevronRight } from '@/components/design/icons'
+import { Check, ChevronRight } from '@/components/ui/icons'
 
 /** The question's frame in the stream: the kit's top card with a hairline, breathing to a faint amber while it waits. */
 export function QuestionFrame({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {

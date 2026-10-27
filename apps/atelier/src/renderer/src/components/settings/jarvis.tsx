@@ -1,13 +1,13 @@
 // The settings' section « Jarvis »: its version and its updates.
 import { useEffect, useState } from 'react'
-import { Bot, RotateCw } from '@/components/design/icons'
+import { Bot, RotateCw } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { cn } from 'cn'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { Tabs } from '@/components/ui/tabs'
 import { newer, type UpdateState } from '../../../../shared/update'
-import { StateIcon } from '@/components/design/state'
+import { StateIcon } from '@/components/ui/state'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**

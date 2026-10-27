@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { LogoFigma, Plus, SquareArrowOutUpRight, X } from '@/components/design/icons'
+import { LogoFigma, Plus, SquareArrowOutUpRight, X } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RelativeTime } from '@/components/design/misc'
-import { RowGroup, SettingsRow } from '@/components/design/settings'
+import { RelativeTime } from '@/components/ui/misc'
+import { RowGroup, SettingsRow } from '@/components/settings/section'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import {
   accountOfLink, guessAccount, isFigmaLink, nameFromLink, targetsFrame, type FigmaAccount, type FigmaFile,

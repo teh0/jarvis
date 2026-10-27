@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Loader2, Smartphone } from '@/components/design/icons'
+import { Loader2, Smartphone } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { t } from '../../shared/i18n'
 

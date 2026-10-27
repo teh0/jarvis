@@ -17,7 +17,7 @@ import { SectionHeader } from '@/components/ui/section-header'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
 import { Tabs } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { Grid } from '@/components/design/icons'
+import { Grid } from '@/components/ui/icons'
 
 const THEMES = ['ash', 'dark', 'onyx'] as const
 const BUTTONS = ['primary', 'secondary', 'danger', 'ghost', 'quiet', 'link'] as const

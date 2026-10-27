@@ -4,9 +4,9 @@ import rehypeKatex from 'rehype-katex'
 import 'katex/dist/katex.min.css'
 import { t } from '../../../../shared/i18n'
 import { codeComponents } from './code'
-import { InfoIcon, TriangleAlert, Idea } from './icons'
-import { Diagram } from '@/components/design/diagram'
-import { Chart } from '@/components/design/chart'
+import { InfoIcon, TriangleAlert, Idea } from '../ui/icons'
+import { Diagram } from '@/components/content/diagram'
+import { Chart } from '@/components/content/chart'
 
 /**
  * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: « il affiche des graphs, des

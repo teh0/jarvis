@@ -1,7 +1,7 @@
 // A screen of Jarvis that belongs to no project, in the main area.
 import { t } from '../../../../shared/i18n'
 import { AppIcon } from '@/components/shell/appIcon'
-import { ChartBar } from '@/components/design/icons'
+import { ChartBar } from '@/components/ui/icons'
 import Trash from '@/Trash'
 import { EmptyState } from '@/components/ui/empty-state'
 import { KitPage } from '@/components/ui/kit-page'

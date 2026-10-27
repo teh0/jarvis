@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { Check, X } from '@/components/design/icons'
+import { Check, X } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Pressable } from '@/components/ui/pressable'
 

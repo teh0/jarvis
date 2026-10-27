@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { CodeBlock, CopyButton } from '@/components/design/code'
-import { ChartBar } from '@/components/design/icons'
-import { Figure, HeadButton } from '@/components/design/figure'
+import { CodeBlock, CopyButton } from '@/components/content/code'
+import { ChartBar } from '@/components/ui/icons'
+import { Figure, HeadButton } from '@/components/content/figure'
 
 // ── A chart (```chart, JSON) ───────────────────────────────────────────────
 

@@ -1,6 +1,6 @@
 // The frame of a drawn block in a message (a diagram, a chart) and the buttons on its head.
 import { cn } from 'cn'
-import { Code } from '@/components/design/icons'
+import { Code } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 
 // ── The frame every drawing shares ─────────────────────────────────────────

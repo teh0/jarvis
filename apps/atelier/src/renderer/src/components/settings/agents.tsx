@@ -1,10 +1,10 @@
 // The settings' section « Agents »: the model and effort of each kind of session.
 import { useEffect, useState } from 'react'
-import { Brain, Check, ChevronDown, UserMultiple } from '@/components/design/icons'
+import { Brain, Check, ChevronDown, UserMultiple } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../../../shared/models'
 
 /**

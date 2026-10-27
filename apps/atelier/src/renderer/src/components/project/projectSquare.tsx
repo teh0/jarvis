@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { useProjectIcon } from '@/components/design/projectIcon'
+import { useProjectIcon } from '@/components/project/projectIcon'
 
 /** The corner a square takes from its size: 10 px on the desktop's 48, 6 px on a toast's 28, 4 px on a tab's 16. */
 export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radius-xl)' : size >= 28 ? 'var(--radius-lg)' : 'var(--radius-md)')

@@ -1,9 +1,9 @@
 // What a change did: a file's diff card, and the card that ends a turn with the files it touched.
 import { useState } from 'react'
-import { langOfFile, useTokens } from '@/components/design/code'
-import { FileMenu } from '@/components/design/openWith'
+import { langOfFile, useTokens } from '@/components/content/code'
+import { FileMenu } from '@/components/ui/open-with'
 import { cn } from 'cn'
-import { Code, FileJson, FileText, ImageIcon, type LucideIcon } from '@/components/design/icons'
+import { Code, FileJson, FileText, ImageIcon, type LucideIcon } from '@/components/ui/icons'
 import { formatDuration } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'

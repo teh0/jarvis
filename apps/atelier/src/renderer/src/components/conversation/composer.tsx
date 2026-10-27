@@ -1,7 +1,7 @@
 // The thread's composer: its box, its pasted images and its drafts kept per conversation.
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/design/icons'
+import { ArrowUp, FileText, Notification, Plus, Quotes, Stop, X } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'

@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import type { LucideIcon } from '@/components/design/icons'
+import type { LucideIcon } from '@/components/ui/icons'
 
 /**
  * One row of a pane's list, 40 px (langage.md, « Aucun filet dans une liste »): a 16 px icon of its kind in the soft

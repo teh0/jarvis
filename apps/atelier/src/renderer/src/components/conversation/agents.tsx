@@ -1,7 +1,7 @@
 // A subagent in the thread: its live line, its log, who is typing.
 import { useEffect, useState } from 'react'
 import { cn } from 'cn'
-import { ChevronRight } from '@/components/design/icons'
+import { ChevronRight } from '@/components/ui/icons'
 import { categoryOf, chatOf, type Category, type ChatItem, type ChatState } from '../../../../shared/chat'
 import { formatDuration } from '../../../../shared/format'
 import { useNow } from '@/useSessionThread'

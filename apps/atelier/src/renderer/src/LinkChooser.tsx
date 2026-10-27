@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, Globe } from '@/components/design/icons'
+import { ExternalLink, Globe } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { t } from '../../shared/i18n'
 import { navigation } from '@/lib/navigation'

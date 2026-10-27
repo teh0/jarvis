@@ -4,7 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import type { Project } from '../../shared/types'
 import type { Piece } from '../../shared/setupPieces'
 import { t } from '../../shared/i18n'
-import { RowGroup } from '@/components/design/settings'
+import { RowGroup } from '@/components/settings/section'
 import { cardClass } from '@/components/ui/card'
 
 /**

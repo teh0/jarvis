@@ -1,7 +1,7 @@
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { ToolCall } from '../../../../shared/chat'
-import { Commit, Globe, GitPullRequest, Ticket } from '@/components/design/icons'
+import { Commit, Globe, GitPullRequest, Ticket } from '@/components/ui/icons'
 import { Card } from '@/components/ui/card'
 
 /**

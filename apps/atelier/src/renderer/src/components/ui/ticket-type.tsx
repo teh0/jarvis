@@ -1,4 +1,4 @@
-import { Box, Bug } from '@/components/design/icons'
+import { Box, Bug } from '@/components/ui/icons'
 import { cn } from 'cn'
 import { model, type TicketType } from '../../../../shared/templates'
 

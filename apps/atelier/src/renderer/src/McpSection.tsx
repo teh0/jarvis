@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/components/design/icons'
+import { FileJson, KeyRound, Plus, SquareArrowOutUpRight, Trash2 } from '@/components/ui/icons'
 import ServiceMark from './ServiceMark'
 import McpProposals, { useEnvHas } from './McpProposals'
 import {
@@ -25,8 +25,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { StateLabel } from '@/components/design/state'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { StateLabel } from '@/components/ui/state'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { openAtLine } from './lib/editors'
 import { cn } from 'cn'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'

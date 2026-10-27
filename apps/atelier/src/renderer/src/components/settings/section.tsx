@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
-import type { LucideIcon } from '@/components/design/icons'
+import type { LucideIcon } from '@/components/ui/icons'
 
 /**
  * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when

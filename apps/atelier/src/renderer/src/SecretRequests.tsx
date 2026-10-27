@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { AskTile, AskWindow } from '@/components/design/askWindow'
-import { KeyRound, Locked } from '@/components/design/icons'
+import { AskTile, AskWindow } from '@/components/question/window'
+import { KeyRound, Locked } from '@/components/ui/icons'
 
 type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[number]
 

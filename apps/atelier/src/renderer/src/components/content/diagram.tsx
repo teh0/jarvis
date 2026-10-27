@@ -1,10 +1,10 @@
 // A mermaid diagram drawn in a message, in the theme's colours.
 import { useEffect, useId, useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import { CodeBlock, CopyButton } from '@/components/design/code'
-import { Code, Maximize2 } from '@/components/design/icons'
+import { CodeBlock, CopyButton } from '@/components/content/code'
+import { Code, Maximize2 } from '@/components/ui/icons'
 import { Lightbox } from '@/components/ui/dialog'
-import { Figure, HeadButton } from '@/components/design/figure'
+import { Figure, HeadButton } from '@/components/content/figure'
 
 // ── A diagram (Mermaid) ────────────────────────────────────────────────────
 

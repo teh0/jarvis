@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import { Check } from "@/components/design/icons"
+import { Check } from "@/components/ui/icons"
 import { Pressable } from "@/components/ui/pressable"
 
 /** One swatch: its id, its name under it, and the classes that paint its fill (a theme's class and a ground). */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { ArrowLeft, ArrowRight, ExternalLink, Globe, Loader2, RotateCw, TriangleAlert } from '@/components/design/icons'
+import { ArrowLeft, ArrowRight, ExternalLink, Globe, Loader2, RotateCw, TriangleAlert } from '@/components/ui/icons'
 import { t } from '../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'

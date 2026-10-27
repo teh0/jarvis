@@ -1,10 +1,10 @@
 // The settings' section « Éditeurs »: the editor files open in.
 import { useEffect, useState } from 'react'
-import { Check, Code } from '@/components/design/icons'
+import { Check, Code } from '@/components/ui/icons'
 import { setDefaultEditor, useEditors } from '@/lib/editors'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**

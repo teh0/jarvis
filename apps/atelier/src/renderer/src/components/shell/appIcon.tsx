@@ -1,4 +1,4 @@
-import { Activity, Brain, ChartBar, FileText, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/design/icons'
+import { Activity, Brain, ChartBar, FileText, Globe, Grid, ImageIcon, KeyRound, Palette, Plus, RotateCw, Server, Settings, Smartphone, Tag, Trash2, type LucideIcon } from '@/components/ui/icons'
 import type { AppId } from '@/lib/navigation'
 
 /** What a screen shows before its name when it belongs to no project: a Carbon icon per screen of Jarvis, a globe for a web page, a tag for a ticket, a palette for the skin. */

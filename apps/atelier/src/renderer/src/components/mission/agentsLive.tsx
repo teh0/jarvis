@@ -1,7 +1,7 @@
 // The feed of a mission's agents at work, each run with its journal.
 import { useEffect, useRef, useState } from 'react'
 import { cn } from 'cn'
-import { agentEmoji } from '@/components/design/agentEmoji'
+import { agentEmoji } from '@/components/mission/agentEmoji'
 import type { TrailEvent } from '../../../../shared/trail'
 import type { MissionView, RunRow } from '../../../../shared/entities'
 import { formatDuration, shortId } from '../../../../shared/format'

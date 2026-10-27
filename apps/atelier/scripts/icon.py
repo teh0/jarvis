@@ -1,5 +1,5 @@
 # Jarvis.app's icon: the logo — the Game of Life glider in the phase that reads as a J
-# (components/design/jarvisMark.tsx) — laid on a Mac icon plate: a rounded square of 824 px in 1024,
+# (components/ui/jarvis-mark.tsx) — laid on a Mac icon plate: a rounded square of 824 px in 1024,
 # almost black, with a barely visible grid of cells like Jarvis's living background.
 # Usage: python3 scripts/icon.py (needs Pillow) → build/icon.png
 from PIL import Image, ImageDraw, ImageFilter

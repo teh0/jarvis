@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { MissionView, NoteEntry } from '../../../../shared/entities'
 import { Inline } from '@/AskView'
 import { t } from '../../../../shared/i18n'
-import { Prose } from '@/components/design/prose'
+import { Prose } from '@/components/content/prose'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /** The mission in a sentence: its brief's first paragraph, or the goal of a mission from before the brief. */

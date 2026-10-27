@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowUp, Quotes } from '@/components/design/icons'
+import { ArrowUp, Quotes } from '@/components/ui/icons'
 import type { Ask } from '../../shared/entities'
 import type { ChatItem } from '../../shared/chat'
 import { useChat } from './useChat'

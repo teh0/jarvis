@@ -3,7 +3,7 @@ import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
-import { X } from "@/components/design/icons"
+import { X } from "@/components/ui/icons"
 import { t } from "../../../../shared/i18n"
 
 function Dialog({

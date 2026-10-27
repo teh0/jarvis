@@ -4,9 +4,9 @@ import type { ProjectOverviewData, RepoLink } from '../../../../shared/types'
 import type { HomeData } from '../../../../shared/home'
 import { formatTokens } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
-import { RelativeTime } from '@/components/design/misc'
+import { RelativeTime } from '@/components/ui/misc'
 import { Panel, Tile } from '@/components/shell/homeRecap'
-import { GitBranch, GitPullRequest, Globe, Rocket, Task, type LucideIcon } from '@/components/design/icons'
+import { GitBranch, GitPullRequest, Globe, Rocket, Task, type LucideIcon } from '@/components/ui/icons'
 import { SectionHeader } from '@/components/ui/section-header'
 
 const DAY = 86_400_000

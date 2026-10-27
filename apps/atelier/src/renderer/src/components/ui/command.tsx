@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 import { cn } from "cn"
-import { SearchIcon } from "@/components/design/icons"
+import { SearchIcon } from "@/components/ui/icons"
 import { MENU_ROW, MENU_SEPARATOR } from "@/components/ui/menu"
 
 import {

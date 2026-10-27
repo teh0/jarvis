@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Clipboard, ClipboardCheck, FolderOpen } from '@/components/design/icons'
-import { OpenWithItems } from '@/components/design/openWith'
+import { Clipboard, ClipboardCheck, FolderOpen } from '@/components/ui/icons'
+import { OpenWithItems } from '@/components/ui/open-with'
 import { Pill } from '@/components/ui/pill'
 import { t } from '../../shared/i18n'
 import {

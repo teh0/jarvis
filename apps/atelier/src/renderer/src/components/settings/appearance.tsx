@@ -1,10 +1,10 @@
 // The settings' section « Apparence »: the theme and the density.
-import { Palette } from '@/components/design/icons'
+import { Palette } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { useAppearance } from '@/components/theme'
 import { Swatches } from '@/components/ui/swatches'
 import { DENSITIES, THEMES } from '../../../../shared/appearance'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { Tabs } from '@/components/ui/tabs'
 
 /**

@@ -2,7 +2,7 @@ import { t } from '../../../../shared/i18n'
 import { WindowButton } from './window-button'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Pressable } from '@/components/ui/pressable'
-import { CheckFilled, TriangleAlert } from '@/components/design/icons'
+import { CheckFilled, TriangleAlert } from '@/components/ui/icons'
 
 /** What a toast tells: it waits on you (amber sign), something is done (green check), a plain word from Jarvis (no sign). */
 export type ToastTone = 'attention' | 'succes' | 'neutre'

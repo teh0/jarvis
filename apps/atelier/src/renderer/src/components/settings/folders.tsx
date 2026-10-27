@@ -1,11 +1,11 @@
 // The settings' section « Dossiers »: the folders Jarvis looks in, and the worktrees.
 import { useEffect, useState } from 'react'
-import { Folder, Plus } from '@/components/design/icons'
+import { Folder, Plus } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import PathChip from '@/PathChip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { RowGroup, SettingsRow, SettingsSection } from '@/components/design/settings'
+import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/section'
 import { EmptyState } from '@/components/ui/empty-state'
 
 export function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): React.JSX.Element {

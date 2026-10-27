@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
-import { X } from '@/components/design/icons'
+import { X } from '@/components/ui/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogSheet, DialogTitle } from '@/components/ui/dialog'

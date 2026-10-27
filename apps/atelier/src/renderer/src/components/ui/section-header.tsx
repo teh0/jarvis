@@ -1,6 +1,6 @@
 import * as React from "react"
 import { cn } from "cn"
-import type { LucideIcon } from "@/components/design/icons"
+import type { LucideIcon } from "@/components/ui/icons"
 
 /**
  * The kit's title over a group (a recap's section, a pane's breakdown, a page of the installer): its words at 15 px
