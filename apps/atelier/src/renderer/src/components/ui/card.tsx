@@ -1,45 +1,61 @@
 import * as React from "react"
 import { cn } from "cn"
+import { Pressable } from "@/components/ui/pressable"
 
 /**
- * shadcn's card in the bureau (langage.md, « Le bureau »): a white frame of the window's blue, barely rounded, a
- * hairline shadow — no glass any more, the terrain under it is gone.
+ * The kit's card, as Discord's: its height said by its lightness, never by a shadow (shadows are for what floats: a
+ * menu, a popup). Three grounds: `sunken`, a step under the page with a soft rule (a thing to do from here);
+ * `raised`, the page's lifted surface with a hairline (a document, a panel's frame); `top`, the brightest surface
+ * without a rule (an embed in the conversation). A clickable card lifts one step under the pointer.
  */
-/** The frame itself, for what must stay its own element (a clickable card, an article). */
-const cardClass = "rounded-[var(--radius-md)] border border-subtle bg-surface-high text-default"
-/** A whole panel's ground (the tool area, a column of the board): the window's pale blue. */
-const glassClass = "bg-base-low"
+const TONE = {
+  sunken: "border border-muted bg-base-lower",
+  raised: "border border-subtle bg-surface-high text-default",
+  top: "bg-surface-highest",
+} as const
+const LIFT = {
+  sunken: "hover:bg-surface-higher",
+  raised: "hover:bg-surface-higher",
+  top: "hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]",
+} as const
 
-/**
- * The panel: the glass, square. `thinking`: while Jarvis thinks, a very light pulse inside it, on the
- * terrain's beat (`.pouls-interne`) — the light running round its edge made one dizzy (Theo). One card for every panel of Jarvis.
- */
-function Card({ className, thinking = false, children, ...props }: React.ComponentProps<"div"> & { thinking?: boolean }) {
+type Tone = keyof typeof TONE
+
+/** A card's classes, for an element that must stay its own (an article, a link). */
+function cardClass(tone: Tone = "raised", interactive = false): string {
+  return cn("rounded-card", TONE[tone], interactive && cn("transition-colors duration-120", LIFT[tone]))
+}
+
+function Card({
+  tone = "raised",
+  onClick,
+  href,
+  className,
+  children,
+}: {
+  tone?: Tone
+  onClick?: () => void
+  href?: string
+  className?: string
+  children: React.ReactNode
+}): React.JSX.Element {
+  if (href)
+    return (
+      <a data-slot="card" href={href} className={cn(cardClass(tone, true), "no-underline", className)}>
+        {children}
+      </a>
+    )
+  if (onClick)
+    return (
+      <Pressable data-slot="card" onClick={onClick} className={cn(cardClass(tone, true), "text-left", className)}>
+        {children}
+      </Pressable>
+    )
   return (
-    <div
-      data-slot="card"
-      className={cn("relative flex flex-col", cardClass, thinking && "pouls-interne", className)}
-      {...props}
-    >
+    <div data-slot="card" className={cn(cardClass(tone), className)}>
       {children}
     </div>
   )
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-header" className={cn("flex items-baseline gap-2 px-4 pt-3.5 pb-2", className)} {...props} />
-}
-
-function CardTitle({ className, ...props }: React.ComponentProps<"h2">) {
-  return <h2 data-slot="card-title" className={cn("text-body font-semibold", className)} {...props} />
-}
-
-function CardDescription({ className, ...props }: React.ComponentProps<"span">) {
-  return <span data-slot="card-description" className={cn("truncate text-small text-muted", className)} {...props} />
-}
-
-function CardContent({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="card-content" className={cn("flex flex-col pb-2", className)} {...props} />
-}
-
-export { cardClass, glassClass, Card, CardHeader, CardTitle, CardDescription, CardContent }
+export { Card, cardClass }

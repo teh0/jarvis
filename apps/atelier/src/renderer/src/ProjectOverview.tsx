@@ -13,6 +13,7 @@ import { navigation } from '@/lib/navigation'
 import { Panel, Tile } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Card } from '@/components/ui/card'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
 import StackLogo from './StackLogo'
 import { StateDot, type DotState } from '@/components/ui/state-dot'
@@ -210,7 +211,7 @@ function LinkPill({ icon: Icon, label, mono = false, onClick }: { icon: LucideIc
 /** One thing to do from here: its icon on a round ground, its word, a grey line of what or where. */
 function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: LucideIcon; label: string; sub: string; mono?: boolean; onClick: () => void }): React.JSX.Element {
   return (
-    <Pressable onClick={onClick} className="group flex min-w-0 items-center gap-3 rounded-card border border-muted bg-base-lower px-3.5 py-3 text-left transition-colors duration-120 hover:bg-surface-higher">
+    <Card tone="sunken" onClick={onClick} className="group flex min-w-0 items-center gap-3 px-3.5 py-3">
       <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface-higher text-default transition-colors duration-120 group-hover:bg-selected group-hover:text-default">
         <Icon className="size-[18px]" />
       </span>
@@ -218,7 +219,7 @@ function Action({ icon: Icon, label, sub, mono = false, onClick }: { icon: Lucid
         <span className="truncate text-row font-medium text-default">{label}</span>
         <span className={cn('truncate text-muted', mono ? 'font-mono text-caption' : 'text-small')}>{sub}</span>
       </span>
-    </Pressable>
+    </Card>
   )
 }
 

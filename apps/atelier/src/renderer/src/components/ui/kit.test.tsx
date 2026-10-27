@@ -14,6 +14,7 @@ import { Tabs } from './tabs'
 import { Dialog, DialogSheet, Lightbox } from './dialog'
 import { EmptyState } from './empty-state'
 import { Row } from './row'
+import { Card } from './card'
 import { PageHeader, SectionHeader } from './section-header'
 
 afterEach(cleanup)
@@ -296,6 +297,24 @@ describe('SectionHeader and PageHeader', () => {
     expect(getByRole('heading').className).not.toContain('uppercase')
     rerender(<PageHeader title="Fondation" lead="Ce que Jarvis sait du projet" />)
     expect(container.querySelector('header')?.getAttribute('title')).toBe('Ce que Jarvis sait du projet')
+    expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('Card', () => {
+  it('says its height by its ground, lifts under the pointer when clickable, and becomes a link with an address', async () => {
+    const onClick = vi.fn()
+    const { container, getByRole, rerender } = render(<Card tone="sunken">Note</Card>)
+    const still = container.firstElementChild as HTMLElement
+    expect(still.className).toContain('bg-base-lower')
+    expect(still.className).not.toContain('shadow')
+    expect(still.className).not.toContain('hover:')
+    rerender(<Card tone="sunken" onClick={onClick}>Ouvrir</Card>)
+    await userEvent.click(getByRole('button', { name: 'Ouvrir' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+    expect(getByRole('button').className).toContain('hover:bg-surface-higher')
+    rerender(<Card tone="raised" href="https://example.com">Lien</Card>)
+    expect(getByRole('link', { name: 'Lien' }).className).toContain('bg-surface-high')
     expect(nonRoles(container)).toEqual([])
   })
 })

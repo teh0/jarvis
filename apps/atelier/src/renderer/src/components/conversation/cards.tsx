@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import type { ToolCall } from '../../../../shared/chat'
 import { Commit, Globe, GitPullRequest, Ticket } from '@/components/design/icons'
-import { Pressable } from '@/components/ui/pressable'
+import { Card } from '@/components/ui/card'
 
 /**
  * Result cards (GLOSSARY.md, « Carte de résultat »), as Discord's embeds: what a turn produced, set apart from the
@@ -98,30 +98,11 @@ export function Embed({
       </span>
     </span>
   )
-  const frame = cn(
-    'group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 rounded-card bg-surface-highest p-3 text-left',
-    (onClick || href) && 'transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--bg-surface-highest),var(--text-strong)_4%)]',
-    className,
-  )
-  if (href)
-    return (
-      <a href={href} className={cn(frame, 'no-underline')}>
-        {head}
-        {children}
-      </a>
-    )
-  if (onClick)
-    return (
-      <Pressable onClick={onClick} className={frame}>
-        {head}
-        {children}
-      </Pressable>
-    )
   return (
-    <div className={frame}>
+    <Card tone="top" href={href} onClick={onClick} className={cn('group/embed flex w-fit max-w-[min(520px,100%)] min-w-[260px] flex-col gap-2 p-3 text-left', className)}>
       {head}
       {children}
-    </div>
+    </Card>
   )
 }
 
