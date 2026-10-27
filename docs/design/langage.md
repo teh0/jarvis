@@ -482,7 +482,7 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
 - **Un agent** : une ligne là où il a démarré — son point, l'emoji de son rôle (`agentEmoji`), son rôle, ce qu'il
   fait (la même phrase que la carte du ticket), depuis quand ; rentré, « planner a fini · 4 min › ». Dans une
   discussion elle s'ouvre sur son travail (ses mots en plus petit et plus gris que les miens) ; dans une mission
-  elle mène au journal.
+  elle mène au journal. *Proposé le 2026-10-27, en maquette (Système › L'équipe) : un fil, voir « L'équipe ».*
 - **Un événement** sans que personne parle (une mémoire retenue, une interruption, une erreur) : une ligne grise.
 - **Le bilan d'un tour** : un filet « A travaillé 6 min 40 s », puis, sur une carte de la surface du cadre, les
   fichiers que j'ai changés — une ligne de 28 px chacun avec l'icône de sa sorte et ses comptes — lus dans git à
@@ -513,6 +513,35 @@ et sur la même ligne sa branche en mono gris ; rien d'autre.
   Tout cela s'éteint si le Mac demande moins de mouvement.
 - **« ↓ Nouveaux messages »** : une pastille sur la surface du cadre (filet de 1 px) au-dessus de la zone de
   saisie, seulement quand le fil a grandi pendant que tu étais remonté ; un clic redescend.
+
+## L'équipe
+
+*Proposition du 2026-10-27, en maquette dans Système › L'équipe, pas encore dans les discussions.* Theo : « quand Jarvis
+délègue une tâche, on ne voit pas le sous-agent travailler », « la notion de cerveau principal et de sous-agent peut
+tellement être exploitée », « l'agent de recherche du web en Spider-Man », le niveau de détail de Discord.
+
+- **Chaque sous-agent est un membre** (`components/design/crew.tsx`) : un visage dessiné de la main de la corbeille
+  sur une case teintée de sa couleur, un nom qui dit son métier, une couleur (`--viz-*`, sur sa case et le rail de son
+  fil, jamais sur ses mots). Jarvis, les carrés du logo dont l'un luit du bleu d'un réacteur ; le Chercheur, une
+  araignée au bout de son fil ; le Relecteur, un bouclier rond ; le Codeur, un marteau ; le Maçon, la brique qu'il
+  pose ; l'Enquêteur, une fourmi ; le Planificateur, un œil dans un cercle de marques ; la Démo, un drone ; le
+  Livreur, une fusée ; l'Archiviste, une plume sur le livre de la fondation ; l'Éclaireur, des jumelles ; le Renfort,
+  une tête de robot. **Un clin d'œil, jamais le héros** : ni costume, ni logo, ni nom d'un personnage.
+- **Ses gestes se jouent une fois**, sur un moment, jamais en boucle : il **arrive** (sa case surgit, l'araignée
+  descend, la fourmi entre en marchant, l'œil cligne, le drone monte), il **agit** (le marteau frappe à chaque
+  fichier, la brique se pose, l'araignée rebondit sur son fil), il **a fini** (le bouclier fait un tour, la fusée
+  décolle, la plume signe, les autres hochent ; une coche se trace à son coin), il **échoue** (sa case tremble, un
+  carré rouge à son coin). Pendant qu'il travaille, un carré bleu qui respire à son coin. Tout s'éteint si le Mac
+  demande moins de mouvement.
+- **Quand Jarvis l'envoie, un fil naît sous son message**, comme sur Discord (`components/design/thread.tsx`) : son
+  visage à 22 px, son nom, sa tâche en mots, son temps ; dessous, relié par un rail en équerre de sa couleur, une
+  carte vivante — trois points qui sautent et ce qu'il fait en ce moment, qui luit ; rentré, les premiers mots de
+  son compte rendu ; en échec, un rail rouge — et « 14 actions · Ouvrir le fil › ».
+- **Le fil s'ouvre à côté de la conversation** : sa tête (son visage à 40 px, son nom, son métier, sa tâche, « Envoyé
+  par Jarvis à 14:09 · 54 s »), puis son travail avec les lignes mêmes de la conversation, qui grandit pendant
+  qu'il travaille ; en bas, ses trois points et « Le Chercheur travaille ». La conversation continue à gauche.
+- **Qui travaille**, au bout de la ligne d'identité : leurs visages qui se chevauchent, chacun avec son carré bleu,
+  et « 2 au travail » — la liste des membres en ligne d'un serveur. Rien quand personne ne travaille.
 
 ## La question
 

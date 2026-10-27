@@ -11,7 +11,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { STATES, StateLabel, type StateName } from '@/components/design/state'
 import { SettingsRow, SettingsSection, RowGroup, Segments, EmptyRow } from '@/components/design/settings'
-import { TitleBar, TitleMark, WindowButton } from '@/components/bureau/window'
+import { TitleBar, TitleMark, TitleSlot, WindowButton } from '@/components/bureau/window'
 import { WindowBand, WindowColumn } from '@/components/bureau/column'
 import { DesktopToast } from '@/components/bureau/toast'
 import { DESKTOP_ICON, DESKTOP_LABEL, ProjectSquare } from '@/components/bureau/projectSquare'
@@ -20,9 +20,11 @@ import { AiGaugeView } from '@/components/bureau/aiGauge'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
 import { TaskbarPlayerView } from './TaskbarPlayer'
-import { ConversationPreview, ConversationHeader, NowLine, Dot } from './ChatThread'
+import { ConversationPreview, ConversationHeader, NowLine, Dot, AgentWorkOf } from './ChatThread'
+import { CREW_LIST, CrewAvatar, crewName, crewOf, type Member, type Moment } from '@/components/design/crew'
+import { CrewPresence, ThreadCard, ThreadPane } from '@/components/design/thread'
 import type { ChatState } from '../../shared/chat'
-import { sampleConversation } from '@/components/design/conversationSample'
+import { sampleConversation, sampleThread } from '@/components/design/conversationSample'
 import { ContextRing, ModelButton } from './ComposerTools'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleProject } from '@/components/design/projectSample'
@@ -45,13 +47,14 @@ import { EmptyState, PaneHead } from '@/components/bureau/pane'
 import { Book, Bot, Code, Folder, FolderOpen, GitBranch, KeyRound, LogoFigma, Plug, Recycle, Trash2, type LucideIcon } from '@/components/design/icons'
 
 /** The page's sections, in the order the column lists them: each one a piece of the language, shown on sample data. */
-type Section = 'bureau' | 'window' | 'conversation' | 'question' | 'mission' | 'project' | 'installer' | 'settings' | 'lists' | 'buttons' | 'states' | 'icons' | 'typography'
-const SECTIONS: Section[] = ['bureau', 'window', 'conversation', 'question', 'mission', 'project', 'installer', 'settings', 'lists', 'buttons', 'states', 'icons', 'typography']
+type Section = 'bureau' | 'window' | 'conversation' | 'crew' | 'question' | 'mission' | 'project' | 'installer' | 'settings' | 'lists' | 'buttons' | 'states' | 'icons' | 'typography'
+const SECTIONS: Section[] = ['bureau', 'window', 'conversation', 'crew', 'question', 'mission', 'project', 'installer', 'settings', 'lists', 'buttons', 'states', 'icons', 'typography']
 /** Each section's icon in the column, the Carbon one the piece itself wears where it has one. */
 const SECTION_ICON: Record<Section, LucideIcon> = {
   bureau: Icons.Screen,
   window: Icons.Layers,
   conversation: Icons.Bot,
+  crew: Icons.Bot,
   question: Icons.Idea,
   mission: Icons.Rocket,
   project: Icons.Folder,
@@ -99,6 +102,7 @@ function Page({ section }: { section: Section }): React.JSX.Element {
       {section === 'bureau' && <BureauSection />}
       {section === 'window' && <WindowSection />}
       {section === 'conversation' && <ConversationSection />}
+      {section === 'crew' && <CrewSection />}
       {section === 'question' && <QuestionSection />}
       {section === 'mission' && <MissionSection />}
       {section === 'project' && <ProjectSection />}
@@ -384,6 +388,102 @@ function LongReply({ s, cwd, footer }: { s: ChatState; cwd: string; footer: Reac
     <div ref={box} className="flex min-h-0 flex-1 flex-col">
       <ConversationPreview s={s} cwd={cwd} header={<ConversationHeader project="/Users/theo/Sites/basta" name="Basta" facts={[t('system.sample.branch')]} />} footer={footer} hover unseen atTop />
     </div>
+  )
+}
+
+/**
+ * The crew: every member at 48 px with its trade, its four moments to replay; then a discussion where Jarvis sent two
+ * of them and a third came back failed — the researcher's thread lives (its line changes, its count climbs, its
+ * face acts on each step), then comes back and starts again; its thread is open beside, growing with it.
+ */
+function CrewSection(): React.JSX.Element {
+  return (
+    <div className="flex flex-col gap-6">
+      <Label>{t('system.crewSample.roster')}</Label>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2">
+        {CREW_LIST.map((m) => (
+          <RosterCard key={m.id} member={m} />
+        ))}
+      </div>
+      <Label>{t('system.crewSample.inThread')}</Label>
+      <CrewDiscussion />
+    </div>
+  )
+}
+
+const MOMENTS: Exclude<Moment, null>[] = ['arrive', 'act', 'done', 'fail']
+
+function RosterCard({ member }: { member: Member }): React.JSX.Element {
+  const [played, setPlayed] = useState<{ moment: Moment; n: number }>({ moment: 'arrive', n: 0 })
+  return (
+    <div className="flex items-center gap-3 border border-[var(--bureau-filet)] bg-[var(--bureau-fenetre)] p-3">
+      <CrewAvatar key={played.n} member={member} size={48} moment={played.moment} />
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="text-body font-medium text-[var(--strong-foreground)]">{crewName(member)}</span>
+        <span className="truncate font-mono text-small text-[var(--bureau-ink-faint)]">{t(`crew.${member.id}.trade` as never)}</span>
+        <span className="flex gap-1">
+          {MOMENTS.map((m) => (
+            <button key={m} type="button" onClick={() => setPlayed((p) => ({ moment: m, n: p.n + 1 }))} className="px-1.5 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:bg-[var(--bureau-survol)] hover:text-[var(--strong-foreground)]">
+              {t(`system.crewSample.moments.${m}` as never)}
+            </button>
+          ))}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/** The sample's clock: one step every 1.8 s, the researcher back after the last, a pause, and again. */
+function CrewDiscussion(): React.JSX.Element {
+  const steps = t('system.crewSample.now').split('|')
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    const timer = setInterval(() => setStep((k) => (k >= steps.length + 3 ? 0 : k + 1)), 1800)
+    return () => clearInterval(timer)
+  }, [steps.length])
+  const back = step >= steps.length
+  const researcher = crewOf('researcher')
+  const reviewer = crewOf('reviewer')
+  const implementer = crewOf('implementer')
+  const reviewerBack = step >= 4
+  const [open, setOpen] = useState(true)
+  const working = [...(back ? [] : [{ member: researcher, now: steps[step] }]), ...(reviewerBack ? [] : [{ member: reviewer, now: t('system.crewSample.task2') }])]
+  return (
+    <Sample title={`${t('bureau.discussion')} · Basta`} width={1180} height={660}>
+      <TitleSlot.Provider value={null}>
+        <ConversationHeader project="/Users/theo/Sites/basta" name="Basta" facts={[t('system.sample.branch')]} crew={<CrewPresence members={working} />} />
+      </TitleSlot.Provider>
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto px-6 py-6">
+          <div className="ml-auto max-w-[75%] bg-[var(--bureau-bubble)] px-4 py-2.5 text-reading text-[var(--strong-foreground)]">{t('system.crewSample.you')}</div>
+          <Prose text={t('system.crewSample.prose')} className="text-reading" />
+          <div className="flex flex-col gap-3">
+            <ThreadCard
+              key={step === 0 ? 'again' : 'on'}
+              member={researcher}
+              task={t('system.crewSample.task1')}
+              state={back ? 'done' : 'working'}
+              now={steps[Math.min(step, steps.length - 1)]}
+              report={back ? t('system.crewSample.report1') : undefined}
+              actions={Math.min(step + 1, steps.length)}
+              elapsedMs={(Math.min(step, steps.length) + 1) * 9_000}
+              moment={back ? (step === steps.length ? 'done' : null) : step === 0 ? 'arrive' : 'act'}
+              open={open}
+              onOpen={() => setOpen((o) => !o)}
+            />
+            <ThreadCard member={reviewer} task={t('system.crewSample.task2')} state={reviewerBack ? 'done' : 'working'} now={t('system.sample.agentNow')} report={reviewerBack ? t('system.crewSample.report2') : undefined} actions={reviewerBack ? 9 : 4} elapsedMs={reviewerBack ? 41_000 : 22_000} moment={step === 4 ? 'done' : null} />
+            <ThreadCard member={implementer} task={t('system.crewSample.task3')} state="failed" report={t('system.crewSample.report3')} actions={23} elapsedMs={252_000} />
+          </div>
+        </div>
+        {open && (
+          <div className="w-[480px] shrink-0 border-l border-[var(--bureau-filet)]">
+            <ThreadPane member={researcher} task={t('system.crewSample.task1')} state={back ? 'done' : 'working'} sentAt="14:09" elapsedMs={(Math.min(step, steps.length) + 1) * 9_000} onClose={() => setOpen(false)}>
+              <AgentWorkOf log={sampleThread(Math.min(step, steps.length) + 2)} cwd="/Users/theo/Sites/basta" />
+            </ThreadPane>
+          </div>
+        )}
+      </div>
+    </Sample>
   )
 }
 

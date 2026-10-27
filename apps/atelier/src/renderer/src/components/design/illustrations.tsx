@@ -40,9 +40,9 @@ function Inks({ id }: { id: string }): React.JSX.Element {
   )
 }
 
-const LINE = { stroke: '#000', strokeOpacity: 0.45, strokeWidth: 0.7 }
+export const LINE = { stroke: '#000', strokeOpacity: 0.45, strokeWidth: 0.7 }
 
-function Art({ className, children }: { className?: string; children: (id: string) => React.ReactNode }): React.JSX.Element {
+export function Art({ className, children }: { className?: string; children: (id: string) => React.ReactNode }): React.JSX.Element {
   const id = `il${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
     <svg viewBox="0 0 48 48" aria-hidden className={cn('shrink-0 drop-shadow-[0_1.5px_2px_rgb(0_0_0/0.45)]', className)}>

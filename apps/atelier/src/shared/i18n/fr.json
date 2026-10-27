@@ -855,6 +855,33 @@
     "total": "Total consommé",
     "cacheAside": "Sans compter {{cache}} relus du cache."
   },
+  "crew": {
+    "presence_one": "{{count}} au travail",
+    "presence_other": "{{count}} au travail",
+    "thread": {
+      "actions_one": "{{count}} action",
+      "actions_other": "{{count}} actions",
+      "open": "Ouvrir le fil",
+      "asks": "Il te pose une question",
+      "done": "A fini",
+      "failed": "A échoué",
+      "sent": "Envoyé par Jarvis à {{at}}",
+      "working": "{{name}} travaille",
+      "close": "Fermer le fil"
+    },
+    "jarvis": { "name": "Jarvis", "trade": "le cerveau, qui envoie l'équipe" },
+    "researcher": { "name": "Le Chercheur", "trade": "lit le web et la doc" },
+    "reviewer": { "name": "Le Relecteur", "trade": "juge le travail des autres" },
+    "implementer": { "name": "Le Codeur", "trade": "code un ticket, test d'abord" },
+    "builder": { "name": "Le Maçon", "trade": "pose une tâche du plan" },
+    "investigator": { "name": "L'Enquêteur", "trade": "va chercher un fait dans le code" },
+    "planner": { "name": "Le Planificateur", "trade": "voit le chemin avant le code" },
+    "demo": { "name": "La Démo", "trade": "regarde l'app tourner pour de vrai" },
+    "release": { "name": "Le Livreur", "trade": "met en production" },
+    "archivist": { "name": "L'Archiviste", "trade": "tient la fondation à jour" },
+    "scout": { "name": "L'Éclaireur", "trade": "jette un œil rapide au code" },
+    "helper": { "name": "Le Renfort", "trade": "un coup de main" }
+  },
   "purge": {
     "title": "Dossiers de travail à libérer",
     "description": "Chaque dossier est une copie du dépôt avec ses installations. Son code est dans main, sa branche reste : rien n'est perdu. Décoche ceux que tu veux garder.",
@@ -958,6 +985,24 @@
     "typographyLead": "Geist pour l’interface, Geist Mono pour tout ce qui vient de la machine : identifiant, branche, chemin, durée, compteur. Six tailles nommées par ce qu’elles servent, pas par leurs pixels.",
     "type": { "micro": "compteurs, pastilles, touches", "note": "métadonnées : identifiant, temps, branche", "ui": "l’interface : listes, boutons, menus", "lecture": "ce qu’on lit vraiment : ticket, plan, journal", "page": "le titre d’une page", "titre": "le titre d’une étape", "sample": "Je lance la mission avec ce ticket unique ?", "mono": "BAS-12 · feat/jauge-ia · 2 min 13 s · 42 k · +81 −3" },
     "conversation": "La conversation",
+    "crew": "L'équipe",
+    "crewLead": "Chaque sous-agent est un membre de l'équipe : un visage dessiné de la main de la corbeille, un nom qui dit son métier, une couleur. Un clin d'œil, jamais le héros. Ses gestes se jouent une fois : il arrive, il agit, il a fini, il échoue. Quand Jarvis l'envoie, un fil naît sous son message ; un clic l'ouvre à côté de la conversation.",
+    "crewSample": {
+      "you": "Le mock de l'API Stripe ne marche plus depuis qu'on est passés à Vitest 3, tu peux regarder ?",
+      "prose": "J'envoie le Chercheur lire ce qui a changé dans les mocks de Vitest 3, et le Relecteur relire le test qui casse.",
+      "brief": "Find out how module mocking changed in Vitest 3 for the version this project runs (package.json): vi.mock hoisting, factories, vi.hoisted. Hand back what to change, with links.",
+      "said": "Vitest 3 hoists vi.mock above the imports, but a factory can no longer read a variable declared in the file: it must come from vi.hoisted.",
+      "task1": "lit la doc des mocks de Vitest 3",
+      "task2": "relit le test du paiement",
+      "task3": "corrige le mock de Stripe",
+      "report1": "Vitest 3 remonte vi.mock au-dessus des imports : sa fabrique ne voit plus une variable du fichier, elle doit venir de vi.hoisted. Trois liens.",
+      "report2": "Le test lit encore `stripeMock` déclaré dans le fichier : avec Vitest 3, la fabrique de vi.mock ne le voit plus. Rien d'autre.",
+      "report3": "Le test passe en local mais casse en CI : `STRIPE_KEY` manque dans l'environnement de test.",
+      "now": "Cherche « vitest 3 vi.mock hoisting »|Lit vitest.dev/guide/mocking|Lit vitest.dev/api/vi#vi-mock|Écrit ce qu'il a trouvé|Lit package.json|Cherche « vitest 3.2 vi.hoisted »|Lit github.com/vitest-dev/vitest/releases",
+      "moments": { "arrive": "Arrive", "act": "Agit", "done": "Fini", "fail": "Échoue" },
+      "roster": "Les membres",
+      "inThread": "Le fil, ouvert"
+    },
     "conversationLead": "Une discussion jouée pièce par pièce : ton message, la prose, les outils en lignes, une rafale repliée, une commande en échec, un agent, la ligne en direct, le bilan d'un tour, la zone de saisie. Puis une longue réponse lue au repos : la marque de Jarvis au départ du tour, des titres, des listes, du code, une citation, un tableau, la rangée d'actions sous le pointeur, la pastille des nouveaux messages.",
     "sample": {
       "you": "Ajoute une jauge de consommation de l'IA dans la barre, comme une batterie.",

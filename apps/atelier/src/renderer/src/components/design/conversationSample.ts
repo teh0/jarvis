@@ -123,3 +123,29 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
   ])
   return { working, asking, answered, reading, ask, round, since: Date.now() - 83_000, cwd }
 }
+
+/**
+ * A subagent's thread for the System page (L'équipe): the researcher sent to read Vitest 3's docs on mocking — its brief,
+ * two searches, three pages read, a file of the project, its words between; `upTo` cuts it where the sample's clock is,
+ * so the open thread grows as the card's line changes.
+ */
+export function sampleThread(upTo = Infinity): ChatState {
+  let n = 0
+  const uuid = (): string => `fil-${++n}`
+  const call = (id: string, name: string, input: Record<string, unknown>): Record<string, unknown>[] => [
+    { type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] } },
+    { type: 'user', uuid: uuid(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] } },
+  ]
+  const said = (text: string): Record<string, unknown>[] => [{ type: 'assistant', uuid: uuid(), message: { role: 'assistant', content: [{ type: 'text', text }] } }]
+  const steps: Record<string, unknown>[][] = [
+    [{ type: 'user', uuid: uuid(), message: { role: 'user', content: t('system.crewSample.brief') } }],
+    call('w1', 'WebSearch', { query: 'vitest 3 vi.mock hoisting module factory' }),
+    call('f1', 'WebFetch', { url: 'https://vitest.dev/guide/mocking', prompt: '…' }),
+    call('f2', 'WebFetch', { url: 'https://vitest.dev/api/vi#vi-mock', prompt: '…' }),
+    said(t('system.crewSample.said')),
+    call('r1', 'Read', { file_path: '/Users/theo/Sites/basta/package.json' }),
+    call('w2', 'WebSearch', { query: 'vitest 3.2 vi.hoisted changelog' }),
+    call('f3', 'WebFetch', { url: 'https://github.com/vitest-dev/vitest/releases/tag/v3.2.0', prompt: '…' }),
+  ]
+  return chatOf(steps.slice(0, upTo).flat())
+}

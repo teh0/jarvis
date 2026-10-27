@@ -1058,12 +1058,31 @@ export function SubagentWork({
   running: boolean
   onOpenInside: (url: string) => void
 }): React.JSX.Element {
-  const links = useLinks(onOpenInside)
   const log = useAgentLog(chatKey, project, callId, running, true)
+  if (!log) return <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('chatView.agentStarting')}</p>
+  return <AgentWorkOf log={log} cwd={cwd} chatKey={chatKey} project={project} onOpenInside={onOpenInside} compact={compact} />
+}
+
+/** A subagent's work from its thread as read (`useAgentLog`), or given (the System page's sample). */
+export function AgentWorkOf({
+  log,
+  cwd,
+  chatKey = '',
+  project = '',
+  onOpenInside = () => undefined,
+  compact = false,
+}: {
+  log: ChatState
+  cwd: string
+  chatKey?: string
+  project?: string
+  onOpenInside?: (url: string) => void
+  compact?: boolean
+}): React.JSX.Element {
+  const links = useLinks(onOpenInside)
   const ctx: Ctx = { cwd, links, chatKey, project }
   // Its brief, folded: the row already says its task, the work is what's looked at.
   const [brief, setBrief] = useState(false)
-  if (!log) return <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('chatView.agentStarting')}</p>
   const [first, ...rest] = log.items
   const briefed = first?.kind === 'you'
   const items = (briefed ? rest : log.items).filter((x) => !compact || x.kind !== 'thinking')
@@ -1636,7 +1655,7 @@ function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null 
  * shares — the project's square, its name, « › Discussion » — and on the same line, in mono grey, its facts: the
  * branch the discussion works on. One row, nothing else.
  */
-export function ConversationHeader({ project, name, facts = [] }: { project: string; name: string; facts?: Fact[] }): React.JSX.Element {
+export function ConversationHeader({ project, name, facts = [], crew }: { project: string; name: string; facts?: Fact[]; /** who of the crew works right now, at the row's end */ crew?: React.ReactNode }): React.JSX.Element {
   const any = facts.some((f) => (typeof f === 'string' ? f !== '' : !!f && f.text !== ''))
   return (
     <IdentityBand
@@ -1644,10 +1663,20 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
       name={name}
       crumb={t('bureau.discussion')}
       inline={
-        any && (
+        (any || crew) && (
           <>
-            <span aria-hidden className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">·</span>
-            <Facts items={facts} className="min-w-0" />
+            {any && (
+              <>
+                <span aria-hidden className="shrink-0 font-mono text-small text-[var(--bureau-ink-faint)]">·</span>
+                <Facts items={facts} className="min-w-0" />
+              </>
+            )}
+            {crew && (
+              <>
+                <span className="min-w-0 flex-1" />
+                {crew}
+              </>
+            )}
           </>
         )
       }
