@@ -9,15 +9,16 @@ import { readFileSync } from 'node:fs'
 
 const fr = JSON.parse(readFileSync(new URL('../../src/shared/i18n/fr.json', import.meta.url), 'utf8'))
 
-/** The board's lanes in the sample mission: upcoming, running, waiting, shipped. The waiting one has every tab. */
-const WAITING_CARD = `section[aria-label="${fr.missionChannel.board}"] section:nth-of-type(3) article button`
-const board = (shelf) => async (s, t) => {
-  await s.setLocal('jarvis.mission.shelf', shelf)
-  await s.go({ kind: 'sample', project: t.project })
+/** The sample mission's tickets in the right panel, grouped by state: the waiting one, first, has every tab. */
+const WAITING_ROW = `aside section[aria-label="${fr.mission.home.group.waiting}"] button`
+const mission = async (s, t) => s.go({ kind: 'sample', project: t.project })
+const ticketList = async (s, t) => {
+  await mission(s, t)
+  await s.click('[role=tab]', { text: fr.missionChannel.tabs.tickets })
 }
 const ticketTab = (index) => async (s, t) => {
-  await board('open')(s, t)
-  await s.click(WAITING_CARD)
+  await ticketList(s, t)
+  await s.click(WAITING_ROW)
   await s.click('[role=dialog] [role=tab]', { index })
 }
 
@@ -25,8 +26,8 @@ export const screens = [
   { name: 'home', open: (s) => s.go({ kind: 'home' }) },
   { name: 'project-overview', open: (s, t) => s.go({ kind: 'overview', project: t.project }) },
   { name: 'discussion', open: (s, t) => s.go({ kind: 'channel', project: t.project, session: t.discussion }) },
-  { name: 'mission-board-open', open: board('open') },
-  { name: 'mission-board-folded', open: board('folded') },
+  { name: 'mission', open: mission },
+  { name: 'mission-tickets', open: ticketList },
   { name: 'ticket-ticket', open: ticketTab(0) },
   { name: 'ticket-plan', open: ticketTab(1) },
   { name: 'ticket-demo', open: ticketTab(2) },
@@ -34,7 +35,7 @@ export const screens = [
   {
     name: 'right-panel',
     open: async (s, t) => {
-      await board('open')(s, t)
+      await mission(s, t)
       await s.click('button', { text: fr.conversation.openThread })
     },
   },

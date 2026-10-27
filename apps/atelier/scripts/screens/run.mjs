@@ -25,7 +25,7 @@ const PORT = process.env.JARVIS_CDP || '9341'
 /** The instant every renderer clock shows: far enough ahead that test data is in its past. */
 const FROZEN_AT = 'new Date(2027, 5, 1, 12, 0, 0).getTime()'
 /** Local keys a screen may change, put back at the end. */
-const KEPT_KEYS = ['jarvis.shell.place', 'jarvis.shell.last', 'jarvis.mission.shelf']
+const KEPT_KEYS = ['jarvis.shell.place', 'jarvis.shell.last']
 
 const [mode, ...rest] = process.argv.slice(2)
 if (mode !== 'record' && mode !== 'compare') {
