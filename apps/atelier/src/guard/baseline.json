@@ -79,10 +79,9 @@
     "files": {}
   },
   "filesOver400Lines": {
-    "total": 7,
+    "total": 6,
     "files": {
       "apps/atelier/src/renderer/src/ChatThread.tsx": 1,
-      "apps/atelier/src/renderer/src/components/design/rich.tsx": 1,
       "apps/atelier/src/renderer/src/MissionDashboard.tsx": 1,
       "apps/atelier/src/renderer/src/QuestionCard.tsx": 1,
       "apps/atelier/src/renderer/src/Settings.tsx": 1,

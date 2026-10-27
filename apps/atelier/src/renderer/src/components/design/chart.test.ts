@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chartOf, ticksOf } from './rich'
+import { chartOf, ticksOf } from './chart'
 
 describe('a chart the AI writes', () => {
   it('reads its spec, bars by default, at most eight series, odd values as gaps', () => {
