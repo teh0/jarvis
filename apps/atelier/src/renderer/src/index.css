@@ -173,6 +173,24 @@
 
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+   The shell (GLOSSARY.md, « L'écran », 2026-10-27): one window shaped as Discord, in our neutral greys. Declared
+   once on the root, from the skin's own values (jarvis.css), so a `.light` zone inside can't reset them. The column
+   of projects is the darkest, the side column a step up, the main area another, what floats over them (the user bar)
+   one more. Rounded as Discord: 8 px for a control, 12 px for a project's square. Red is the count badge's alone.
+   ─────────────────────────────────────────────────────────────────────────── */
+:root {
+  --shell-rail: oklch(0.135 0 0);
+  --shell-side: oklch(0.165 0 0);
+  --shell-main: oklch(0.19 0 0);
+  --shell-raised: oklch(0.225 0 0);
+  --shell-hover: rgb(255 255 255 / 0.045);
+  --shell-selected: rgb(255 255 255 / 0.085);
+  --shell-hairline: oklch(0.235 0 0);
+  --shell-badge: var(--bureau-danger);
+  --shell-shadow: 0 6px 20px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
    variables au lieu d'en figer la valeur, donc le mode sombre bascule tout. */
 @theme inline {
@@ -201,6 +219,14 @@
   --color-surface-work: var(--surface-work);
   --color-surface-raised: var(--surface-raised);
   --color-surface-stage: var(--surface-stage);
+  --color-shell-rail: var(--shell-rail);
+  --color-shell-side: var(--shell-side);
+  --color-shell-main: var(--shell-main);
+  --color-shell-raised: var(--shell-raised);
+  --color-shell-hover: var(--shell-hover);
+  --color-shell-selected: var(--shell-selected);
+  --color-shell-hairline: var(--shell-hairline);
+  --color-shell-badge: var(--shell-badge);
 
   --color-stroke: var(--stroke);
   --color-success: var(--success);
@@ -259,6 +285,8 @@
   --text-display: 26px;          /* the thing a window is about, a big figure: Martian Mono */
   --text-display--line-height: 36px;
   --text-display--letter-spacing: -0.025em;
+  --text-row: 14px;              /* a row of the shell's columns, a salon, a recap's line (Discord reads at 14–16) */
+  --text-row--line-height: 20px;
 
   /* ── Space, three steps (langage.md, « Ce qui tient tout ») ─────────────────
    * Inside a line, between two lines, between two sections; a title sits
@@ -278,9 +306,14 @@
   --radius-lg: 0px;
   --radius-xl: 0px;
   --radius-2xl: 0px;
+  /* The shell's forms (GLOSSARY.md, « L'écran »): a control, a project's square. */
+  --radius-control: 8px;
+  --radius-small: 6px;            /* a project's square at 20–24 px in a row */
+  --radius-square: 12px;
 
   --shadow-card: 0 4px 8px rgb(2 6 23 / 0.05);
   --shadow-raised: 0 4px 8px rgb(2 6 23 / 0.1);
+  --shadow-shell: var(--shell-shadow);
 }
 
 @layer base {
