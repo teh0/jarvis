@@ -3,14 +3,14 @@ import { TICKET_STEPS, type MissionView, type RunRow, type TicketRow } from '../
 import { formatDuration, plainText, relativeTime, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { model } from '../../../../shared/templates'
-import { focusMissionComposer, PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx, type PeekTab } from '../../MissionDashboard'
+import { PaneEmpty, TicketDemo, TicketDetail, TicketRelease, type Ctx, type PeekTab } from '../../MissionDashboard'
 import { useAgentNow } from '../../ChatThread'
 import PlanView from '../../PlanView'
 import { desktopSurface } from '@/components/bureau/windows'
 import { Prose } from '@/components/design/prose'
 import { ChevronDown, ChevronUpIcon } from '@/components/design/icons'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
-import { CloseButton, PlainTabs, StateChip, stepWord, ticketTone, ticketWord, TONE } from './parts'
+import { CloseButton, PlainTabs, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 
 /** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
 export function ago(date: string | number, now = Date.now()): string {
@@ -22,10 +22,11 @@ export function ago(date: string | number, now = Date.now()): string {
 export type TicketTab = 'work' | PeekTab
 
 /**
- * A ticket opened beside the conversation, read like a Discord profile panel: its title, then its id and kind in small
- * grey; one block on a card — its state, its steps as dots on a thread with the current one named once, what it waits
- * on you for or what its agent does, the buttons that answer —; then plain tabs: its agents as a member list, the
- * ticket, its plan, its demo, its release.
+ * A ticket opened over the salon (Theo, 2026-10-27), read like a page: its title, then its id, kind and age in grey; one
+ * block — its state in words and where it is, a thin line of how far it went, what it waits on you for or what its
+ * agent does, the one button that answers —; then plain tabs: its agents, the ticket, its plan, its demo, its release.
+ * An agent picked in its list opens in its place (`onAgent`); « Répondre » and « Ça ne va pas… » go to the
+ * conversation's box (`onAnswer`).
  */
 export function TicketPanel({
   mission: m,
@@ -35,6 +36,8 @@ export function TicketPanel({
   tab,
   onTab,
   onClose,
+  onAgent,
+  onAnswer,
   prev,
   next,
 }: {
@@ -45,48 +48,51 @@ export function TicketPanel({
   tab: TicketTab
   onTab: (tab: TicketTab) => void
   onClose?: () => void
+  onAgent?: (run: RunRow) => void
+  onAnswer: () => void
   prev?: () => void
   next?: () => void
 }): React.JSX.Element {
   const id = shortId(ctx.projectName, x.number)
   const tabs = (['work', 'ticket', 'plan', 'demo', 'release'] as const).map((k) => ({ id: k, name: t(`missionSalon.ticket.tabs.${k}`) }))
-  const step = 'grid size-7 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)] disabled:opacity-40 disabled:hover:bg-transparent'
+  const step = 'grid size-8 place-items-center rounded-control text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)] disabled:opacity-30 disabled:hover:bg-transparent'
   return (
-    <div className="flex h-full min-h-0 flex-col bg-shell-main">
-      <header className="flex shrink-0 flex-col gap-1 px-4 pt-3 pb-4">
-        <div className="flex h-8 min-w-0 items-center gap-1">
-          <span className="flex-1" />
-          {(prev || next) && (
-            <>
-              <button type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className={step}>
-                <ChevronUpIcon className="size-4" />
-              </button>
-              <button type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className={step}>
-                <ChevronDown className="size-4" />
-              </button>
-            </>
-          )}
-          {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex shrink-0 flex-col px-8 pt-6">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <h2 className="text-[20px] leading-7 font-semibold text-[var(--strong-foreground)]">{x.title}</h2>
+            <p className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+              <span className="font-mono">{id}</span>
+              <span aria-hidden>·</span>
+              <span className="truncate">{model(x.type).name}</span>
+              <span aria-hidden>·</span>
+              <span className="shrink-0" title={x.updated_at}>{ago(x.updated_at, now)}</span>
+            </p>
+          </div>
+          <span className="-mr-3 flex shrink-0 items-center">
+            {(prev || next) && (
+              <>
+                <button type="button" disabled={!prev} onClick={prev} title={t('missionSalon.ticket.prev')} aria-label={t('missionSalon.ticket.prev')} className={step}>
+                  <ChevronUpIcon className="size-4" />
+                </button>
+                <button type="button" disabled={!next} onClick={next} title={t('missionSalon.ticket.next')} aria-label={t('missionSalon.ticket.next')} className={step}>
+                  <ChevronDown className="size-4" />
+                </button>
+              </>
+            )}
+            {onClose && <CloseButton onClick={onClose} label={t('missionSalon.ticket.close')} />}
+          </span>
         </div>
-        <h2 className="line-clamp-2 text-[18px] leading-6 font-semibold text-[var(--strong-foreground)]" title={x.title}>
-          {x.title}
-        </h2>
-        <p className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
-          <span className="font-mono">{id}</span>
-          <span aria-hidden>·</span>
-          <span className="truncate">{model(x.type).name}</span>
-          <span aria-hidden>·</span>
-          <span className="shrink-0" title={x.updated_at}>{ago(x.updated_at, now)}</span>
-        </p>
-        <StateBlock mission={m} ticket={x} ctx={ctx} now={now} onTab={onTab} />
+        <StateBlock mission={m} ticket={x} ctx={ctx} now={now} onTab={onTab} onAnswer={onAnswer} />
+        <div className="-ml-2.5 flex pt-5 pb-2">
+          <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
+        </div>
       </header>
-      <div className="flex shrink-0 border-b border-shell-hairline px-3 pb-2">
-        <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {tab === 'work' && <MemberList mission={m} ctx={ctx} now={now} ticket={x.id} />}
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
+        {tab === 'work' && <MemberList mission={m} ctx={ctx} now={now} ticket={x.id} onOpen={onAgent} />}
         {tab === 'ticket' && <TicketDetail ticket={x} />}
-        {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-5 py-4"><Prose text={x.plan} /></div>} /> : <PaneEmpty text={t('mission.peek.noPlan')} />)}
+        {tab === 'plan' && (x.plan?.trim() ? <PlanView text={x.plan} document={<div className="px-2 py-4"><Prose text={x.plan} /></div>} /> : <PaneEmpty text={t('mission.peek.noPlan')} />)}
         {tab === 'demo' && <TicketDemo ticket={x} ctx={ctx} decision={false} />}
         {tab === 'release' && <TicketRelease ticket={x} runs={m.runs} ctx={ctx} mission={m} />}
       </div>
@@ -95,31 +101,33 @@ export function TicketPanel({
 }
 
 /**
- * The ticket's one block, on a card without a coloured rule: its state in a chip and where it is (« Étape 5 sur 6 · ton
- * test »), its steps as dots on a thread, then in a sentence what it waits on you for — and the buttons — or what its
- * agent does, or that it is shipped.
+ * The ticket's one block, on a surface a step up with no line around it: its state in a word of its tone and where it
+ * is (« Étape 5 sur 6 · ton test »), a thin line of how far it went, then in a sentence what it waits on you for — and
+ * the buttons, one filled at most — or what its agent does, or that it is shipped.
  */
-function StateBlock({ mission: m, ticket: x, ctx, now, onTab }: { mission: MissionView; ticket: TicketRow; ctx: Ctx; now: number; onTab: (tab: TicketTab) => void }): React.JSX.Element {
+function StateBlock({ mission: m, ticket: x, ctx, now, onTab, onAnswer }: { mission: MissionView; ticket: TicketRow; ctx: Ctx; now: number; onTab: (tab: TicketTab) => void; onAnswer: () => void }): React.JSX.Element {
   const tone = ticketTone(x)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
   const at = step ? TICKET_STEPS.indexOf(step as (typeof TICKET_STEPS)[number]) : -1
   const kind = x.wait_kind || 'question'
   const id = shortId(ctx.projectName, x.number)
+  const share = x.status === 'shipped' ? 1 : at >= 0 && x.status !== 'upcoming' ? (at + 1) / TICKET_STEPS.length : 0
   const action = 'h-8 shrink-0 rounded-control px-3 text-body font-medium transition-colors duration-120'
-  const quiet = cn(action, 'bg-shell-raised text-[var(--reading-foreground)] hover:bg-[color-mix(in_oklab,var(--shell-raised),white_6%)] hover:text-[var(--strong-foreground)]')
-  const primary = cn(action, 'bg-[var(--state-active)] text-[var(--strong-foreground)] hover:bg-[color-mix(in_oklab,var(--state-active),black_12%)]')
+  const quiet = cn(action, 'text-[var(--reading-foreground)] hover:bg-shell-hover hover:text-[var(--strong-foreground)]')
+  const primary = cn(action, 'bg-[var(--state-active)] text-white hover:bg-[color-mix(in_oklab,var(--state-active),black_12%)]')
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] p-3">
-      <div className="flex min-w-0 items-center gap-2">
-        <StateChip tone={tone}>{ticketWord(x)}</StateChip>
-        <span className="flex-1" />
+    <div className="mt-5 flex flex-col gap-3 rounded-[10px] bg-[var(--shell-card)] px-4 pt-3.5 pb-4">
+      <div className="flex min-w-0 items-baseline gap-2 text-body">
+        <span className={cn('font-medium', TONE_TEXT[tone])}>{ticketWord(x)}</span>
         {at >= 0 && x.status !== 'shipped' && <span className="truncate text-small text-[var(--shell-card-meta)]">{t('missionSalon.ticket.stepOf', { n: at + 1, total: TICKET_STEPS.length, step: stepWord(step) })}</span>}
       </div>
-      <Stepper ticket={x} at={at} />
+      <div className="h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
+        <i className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: tone === 'neutral' ? 'var(--shell-card-meta)' : TONE[tone] }} />
+      </div>
       {x.status === 'waiting' ? (
         x.wait_text ? (
-          <div className="max-h-[120px] overflow-y-auto text-body text-[var(--reading-foreground)]">
+          <div className="max-h-[132px] overflow-y-auto text-body text-[var(--reading-foreground)]">
             <Prose text={x.wait_text} />
           </div>
         ) : null
@@ -131,17 +139,17 @@ function StateBlock({ mission: m, ticket: x, ctx, now, onTab }: { mission: Missi
         </p>
       )}
       {x.status === 'waiting' && (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="-mb-1 flex flex-wrap items-center gap-1">
           {kind === 'test' && (
             <>
               <button type="button" className={primary} onClick={() => onTab('demo')}>{t('missionSalon.ticket.test')}</button>
               <span className="flex-1" />
-              <button type="button" className={quiet} title={t('missionSalon.ticket.notOkHint')} onClick={(e) => focusMissionComposer(e.currentTarget)}>{t('missionSalon.ticket.notOk')}</button>
+              <button type="button" className={quiet} title={t('missionSalon.ticket.notOkHint')} onClick={onAnswer}>{t('missionSalon.ticket.notOk')}</button>
               {ctx.say && <button type="button" className={quiet} title={t('missionSalon.ticket.okHint')} onClick={() => ctx.say?.(t('mission.action.ok', { id }))}>{t('missionSalon.ticket.ok')}</button>}
             </>
           )}
           {kind === 'release' && <button type="button" className={primary} onClick={() => onTab('release')}>{t('missionSalon.ticket.release')}</button>}
-          {kind === 'question' && <button type="button" className={primary} onClick={(e) => focusMissionComposer(e.currentTarget)}>{t('missionSalon.ticket.answer')}</button>}
+          {kind === 'question' && <button type="button" className={primary} onClick={onAnswer}>{t('missionSalon.ticket.answer')}</button>}
         </div>
       )}
     </div>
@@ -162,39 +170,17 @@ function AgentSentence({ run, ctx, now }: { run: RunRow; ctx: Ctx; now: number }
   )
 }
 
-/** The six steps as dots on a thin thread: passed filled, the current one larger in its state's colour, the rest hollow. */
-function Stepper({ ticket: x, at }: { ticket: TicketRow; at: number }): React.JSX.Element {
-  const tone = ticketTone(x)
-  return (
-    <div className="relative flex h-3 items-center justify-between" aria-hidden>
-      <i className="absolute inset-x-1 top-1/2 block h-px -translate-y-1/2 bg-[var(--shell-card-line)]" />
-      {TICKET_STEPS.map((s, i) => {
-        const done = x.status === 'shipped' || (i < at && x.status !== 'upcoming')
-        const current = x.status !== 'shipped' && i === at && (x.status === 'running' || x.status === 'waiting')
-        return (
-          <i
-            key={s}
-            title={stepWord(s)}
-            className={cn('relative block rounded-full', current ? 'size-3 ring-4' : 'size-2', !done && !current && 'border border-[var(--shell-card-line-strong)] bg-[var(--shell-card)]')}
-            style={done ? { background: 'var(--shell-card-meta)' } : current ? { background: TONE[tone], ['--tw-ring-color' as string]: `color-mix(in oklab, ${TONE[tone]} 22%, transparent)` } : undefined}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
 /** An agent's state in words: at work, done, failed, gave a question back, stopped. */
 function runWord(r: RunRow): string {
   return r.ended_at ? t(`mission.agents.outcome.${r.outcome || 'done'}` as MessageKey) : t('mission.agents.working')
 }
 
 /**
- * The agents as Discord's member list: « Au travail — 1 » then « Ont travaillé — 4 », each its face with its role's
+ * The agents as Discord's member list: « Au travail » then « Ont travaillé », each its face with its role's
  * colour, its role, under it one line — what it did, how it ended, how long —, when in words at the right; a click
  * opens its thread. Of one ticket, or of the whole mission (its ticket's id beside its name).
  */
-export function MemberList({ mission: m, ctx, now, ticket }: { mission: MissionView; ctx: Ctx; now: number; ticket?: string }): React.JSX.Element {
+export function MemberList({ mission: m, ctx, now, ticket, onOpen }: { mission: MissionView; ctx: Ctx; now: number; ticket?: string; /** where an agent opens; else in the shell's panel */ onOpen?: (run: RunRow) => void }): React.JSX.Element {
   const runs = m.runs.filter((r) => (!ticket || r.ticket === ticket) && !r.parent).sort((a, b) => b.started_at.localeCompare(a.started_at))
   if (runs.length === 0) return <PaneEmpty text={t(ticket ? 'mission.agents.noneTicket' : 'mission.agents.none')} />
   const working = runs.filter((r) => !r.ended_at)
@@ -203,31 +189,31 @@ export function MemberList({ mission: m, ctx, now, ticket }: { mission: MissionV
   const group = (title: string, list: RunRow[]): React.JSX.Element | null =>
     list.length === 0 ? null : (
       <section className="flex flex-col">
-        <h3 className="px-2 pt-4 pb-1.5 text-caption font-semibold tracking-[0.02em] text-[var(--shell-card-meta)] uppercase">{title}</h3>
+        <h3 className="px-2 pt-4 pb-1 text-small font-medium text-[var(--shell-card-meta)]">{title}</h3>
         {list.map((r) => (
-          <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={ticket ? '' : idOf(r)} />
+          <Member key={r.id} run={r} ctx={ctx} now={now} ticketId={ticket ? '' : idOf(r)} onOpen={onOpen} />
         ))}
       </section>
     )
   return (
     <div className="flex flex-col px-2 pb-4">
-      {group(t('missionSalon.members.working', { count: working.length }), working)}
-      {group(t('missionSalon.members.done', { count: done.length }), done)}
+      {group(t('missionSalon.members.working'), working)}
+      {group(t('missionSalon.members.done'), done)}
     </div>
   )
 }
 
-function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: number; ticketId: string }): React.JSX.Element {
+function Member({ run: r, ctx, now, ticketId, onOpen }: { run: RunRow; ctx: Ctx; now: number; ticketId: string; onOpen?: (run: RunRow) => void }): React.JSX.Element {
   const author = { kind: 'agent' as const, role: roleOf(r.agent) }
   const running = !r.ended_at
   const ms = Math.max(0, (r.ended_at ? Date.parse(r.ended_at) : now) - Date.parse(r.started_at))
-  const open = (): void => desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at })
+  const open = (): void => (onOpen ? onOpen(r) : desktopSurface.current?.openAgent?.({ chatKey: ctx.chatKey, project: ctx.project, cwd: ctx.cwd, callId: r.id, type: r.agent, task: r.description, at: r.started_at }))
   return (
     <button type="button" onClick={open} title={t('missionSalon.members.open')} className={cn('flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-control px-2 py-1.5 text-left transition-colors duration-120 hover:bg-shell-hover', !running && 'opacity-90')}>
       <AuthorAvatar author={author} size={32} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex min-w-0 items-baseline gap-2">
-          <span className="truncate text-row font-semibold" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
+          <span className="truncate text-row font-medium" style={{ color: authorColor(author) }}>{roleName(author.role)}</span>
           {ticketId && <span className="shrink-0 font-mono text-small text-[var(--shell-card-meta)]">{ticketId}</span>}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">

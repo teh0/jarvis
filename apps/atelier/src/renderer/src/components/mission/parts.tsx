@@ -25,7 +25,7 @@ export { PlainTabs }
 
 export type Tone = 'attention' | 'active' | 'success' | 'neutral'
 export const TONE: Record<Tone, string> = { attention: 'var(--state-attention)', active: 'var(--state-active)', success: 'var(--state-success)', neutral: 'var(--state-neutral)' }
-const TONE_TEXT: Record<Tone, string> = { attention: 'text-state-attention-text', active: 'text-state-active-text', success: 'text-state-success-text', neutral: 'text-[var(--shell-card-meta)]' }
+export const TONE_TEXT: Record<Tone, string> = { attention: 'text-state-attention-text', active: 'text-state-active-text', success: 'text-state-success-text', neutral: 'text-[var(--shell-card-meta)]' }
 
 /** A ticket's tone: amber when it waits on you, blue at work, green shipped, grey otherwise. */
 export function ticketTone(x: TicketRow): Tone {

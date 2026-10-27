@@ -2185,8 +2185,8 @@
     "laneEmpty": "Rien ici.",
     "ago": "il y a {{time}}",
     "members": {
-      "working": "Au travail — {{count}}",
-      "done": "Ont travaillé — {{count}}",
+      "working": "Au travail",
+      "done": "Ont travaillé",
       "open": "Ouvrir son fil"
     },
     "ticket": {
