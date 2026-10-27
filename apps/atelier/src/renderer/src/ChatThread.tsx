@@ -562,6 +562,8 @@ function Stream({
   const out: React.JSX.Element[] = []
   // The marks in their time's order, each before the first group said after it; the rest at the end.
   const pending = [...marks].sort((a, b) => a.at.localeCompare(b.at))
+  // Marks that follow each other read as one block: tight between them, a group's gap around them.
+  let afterMark = false
   const markUntil = (at: string | null): void => {
     while (pending.length > 0 && (at === null || pending[0].at <= at)) {
       const m = pending.shift()
@@ -570,12 +572,15 @@ function Stream({
       if (mDay && mDay !== day) {
         out.push(<DayLine key={`day-${m.id}`} iso={m.at} />)
         day = mDay
+        afterMark = false
       }
-      out.push(<div key={`mark-${m.id}`} className="mt-[17px] first:mt-0">{m.node}</div>)
+      out.push(<div key={`mark-${m.id}`} className={afterMark ? 'mt-0.5' : 'mt-[17px] first:mt-0'}>{m.node}</div>)
+      afterMark = true
     }
   }
   for (const g of groups) {
     if (g.at) markUntil(g.at)
+    afterMark = false
     const gDay = dayOf(g.at)
     if (gDay && gDay !== day) {
       out.push(<DayLine key={`day-${g.id}`} iso={g.at} />)

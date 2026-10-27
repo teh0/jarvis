@@ -4,24 +4,19 @@ import { ConversationPreview, type FeedMark } from '../../ChatThread'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleConversation } from '@/components/design/conversationSample'
 import { MissionPageA } from './pageA'
-import { MissionSalonB } from './salonB'
-import { SHOW_SWITCHER, useMissionVariant, VariantSwitcher } from './variant'
 import type { MissionSalonProps } from './parts'
 
-/** A mission's salon in the version chosen, the switcher over it while both are compared. */
+/** A mission's salon: its page (pageA.tsx), the version Theo chose on 2026-10-27. */
 export function MissionSalon(props: MissionSalonProps): React.JSX.Element {
-  const [variant, setVariant] = useMissionVariant()
-  return (
-    <div className="relative flex h-full min-h-0 flex-col">
-      {variant === 'a' ? <MissionPageA {...props} /> : <MissionSalonB {...props} />}
-      {SHOW_SWITCHER && <VariantSwitcher value={variant} onChange={setVariant} />}
-    </div>
-  )
+  return <MissionPageA {...props} />
 }
 
+/** Whether the System page's sample mission is listed in a project's column: never in a built Jarvis. */
+export const SHOW_SAMPLE = !import.meta.env.PROD
+
 /**
- * The System page's mission (missionSample.ts: five tickets, one in each state, agents at work) in the salon, for the
- * comparison without a real session (Theo, 2026-10-27: « dans ta démo il faudrait mettre plusieurs tickets »). Its
+ * The System page's mission (missionSample.ts: five tickets, one in each state, agents at work) in the salon, to see
+ * every state of a ticket without a real session (Theo, 2026-10-27: « dans ta démo il faudrait mettre plusieurs tickets »). Its
  * conversation is the sample's, its box sends nowhere.
  */
 export function MissionSampleSalon(): React.JSX.Element {

@@ -25,7 +25,7 @@ export type TicketTab = 'work' | PeekTab
  * A ticket opened beside the conversation, read like a Discord profile panel: its title, then its id and kind in small
  * grey; one block on a card — its state, its steps as dots on a thread with the current one named once, what it waits
  * on you for or what its agent does, the buttons that answer —; then plain tabs: its agents as a member list, the
- * ticket, its plan, its demo, its release. The same in both versions of the salon.
+ * ticket, its plan, its demo, its release.
  */
 export function TicketPanel({
   mission: m,

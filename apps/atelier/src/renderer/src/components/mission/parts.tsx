@@ -17,7 +17,7 @@ import { PlainTabs } from '@/components/design/plainTabs'
 export { PlainTabs }
 
 /**
- * The pieces both proposals of a mission's salon are built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
+ * The pieces a mission's salon is built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
  * in a chip, its progress, its details behind a button, the segmented tabs of its board, the board's lanes and their
  * ticket cards, the live strip, a panel's frame. Rounded, a card one step lighter than its ground with its whole
  * hairline, its kind in a tinted tile — never a rail at its side.
@@ -371,15 +371,6 @@ export function LiveStrip({ mission: m, events, onOpen }: { mission: MissionView
   )
 }
 
-/** A panel at the salon's right, as the shell's: its own width, a hairline at its left. */
-export function SidePane({ wide = false, children, label }: { wide?: boolean; children: React.ReactNode; label: string }): React.JSX.Element {
-  return (
-    <aside aria-label={label} className={cn('flex shrink-0 flex-col border-l border-shell-hairline bg-shell-main', wide ? 'w-[min(680px,52%)]' : 'w-[min(520px,44%)]')}>
-      {children}
-    </aside>
-  )
-}
-
 /** A panel's × . */
 export function CloseButton({ onClick, label }: { onClick: () => void; label: string }): React.JSX.Element {
   return (
@@ -389,7 +380,7 @@ export function CloseButton({ onClick, label }: { onClick: () => void; label: st
   )
 }
 
-/** What both versions of a mission's salon are given by the conversation's host (Chat.tsx). */
+/** What a mission's salon is given by the conversation's host (Chat.tsx). */
 export type MissionSalonProps = {
   mission: MissionView
   projectName: string

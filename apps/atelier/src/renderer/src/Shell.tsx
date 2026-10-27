@@ -27,8 +27,7 @@ import Conversation from './Chat'
 import { AgentThread } from './ChatThread'
 import { Me } from '@/components/conversation/members'
 import { ShellPanel } from '@/components/shell/panelSlot'
-import { MissionSampleSalon } from '@/components/mission/salon'
-import { SHOW_SWITCHER } from '@/components/mission/variant'
+import { MissionSampleSalon, SHOW_SAMPLE } from '@/components/mission/salon'
 import Browser from './Browser'
 import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
@@ -41,7 +40,7 @@ type Place =
   | { kind: 'tool'; project: string; tool: ProjectTool }
   | { kind: 'salon'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }
-  /** in development only: the System page's mission in the salon, to compare its versions with five tickets */
+  /** in development only: the System page's mission in the salon, with its five tickets */
   | { kind: 'sample'; project: string }
   | { kind: 'app'; app: 'system' | 'trash' | 'consumption' }
 
@@ -72,7 +71,7 @@ const keep = (key: string, value: unknown): void => {
   }
 }
 /** A fresh discussion isn't remembered as such: it comes back on its project's overview. */
-const settled = (p: Place): Place => (p.kind === 'new' || (p.kind === 'sample' && !SHOW_SWITCHER) ? { kind: 'overview', project: p.project } : p)
+const settled = (p: Place): Place => (p.kind === 'new' || (p.kind === 'sample' && !SHOW_SAMPLE) ? { kind: 'overview', project: p.project } : p)
 const projectOf = (p: Place): string | null => ('project' in p ? p.project : null)
 
 /**
@@ -559,8 +558,8 @@ function ProjectColumn({
             )
           })}
           {missions && missions.length === 0 && <EmptyRow />}
-          {/* The two versions of a mission's salon, compared on a mission of five tickets: in development only. */}
-          {SHOW_SWITCHER && <SalonRow mark={<Rocket />} name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
+          {/* A mission's salon on a mission of five tickets, one in each state: in development only. */}
+          {SHOW_SAMPLE && <SalonRow mark={<Rocket />} name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>
       </div>
     </>

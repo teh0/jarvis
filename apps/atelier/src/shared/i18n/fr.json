@@ -2166,13 +2166,6 @@
     }
   },
   "missionSalon": {
-    "variant": {
-      "label": "Maquette à comparer",
-      "a": "Version A · La page de mission",
-      "b": "Version B · Le salon",
-      "prev": "Version précédente (←)",
-      "next": "Version suivante (→)"
-    },
     "details": {
       "button": "Détails de la mission",
       "id": "Mission",
@@ -2188,9 +2181,7 @@
     "sample": "Mission d'exemple",
     "sampleRow": "Exemple · 5 tickets (maquette)",
     "board": "Tableau",
-    "boardHint": "Les tickets, le journal, les fichiers, les livraisons et la note",
     "backToBoard": "Revenir au tableau",
-    "tickets": "Les tickets de la mission",
     "tabs": {
       "tickets": "Tickets",
       "feed": "Journal",
@@ -2243,8 +2234,7 @@
       "shipped": "J'ai livré {{id}}",
       "dropped": "J'ai abandonné {{id}}",
       "go": "Feu vert : je lance la mission",
-      "done": "J'ai terminé la mission",
-      "open": "Ouvrir le fil"
+      "done": "J'ai terminé la mission"
     }
   }
 }

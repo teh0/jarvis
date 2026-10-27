@@ -1,7 +1,7 @@
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 
 /**
- * What a mission's tickets did, as moments of its story (the salon of a mission, version B): read from the facts the
+ * What a mission's tickets did, as moments of its story (the salon of a mission): read from the facts the
  * board already holds — a ticket's creation, the first agent sent to each of its steps, where it stands now (waiting on
  * you, shipped, dropped, at its last change) —, never kept apart. The mission's own green light and its end too.
  */

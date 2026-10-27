@@ -1,15 +1,10 @@
-import { useContext, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
 import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { prefixOf } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Copy, FolderOpen, GitBranch, MoreHorizontal, Rocket } from '@/components/design/icons'
-import { IdentityRow } from './identityRow'
-import { TitleSlot } from './window'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
 export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
@@ -44,88 +39,6 @@ export function missionId(projectName: string, number: number | null | undefined
 }
 
 /**
- * The top of a mission's window as on 2026-10-22 (Theo, 2026-10-26: « il faut vraiment qu'on ait le même design […]
- * tout ne se joue pas dans le changement micro des composants, mais aussi de leur composition »): one line of 40 px —
- * the mission's title at 600 in the strong ink, its state in one mono word (amber when it waits on you), its progress
- * in cells and « 0/1 livrés », its branch and its worktree in mono grey, the diff; at the right « Tout arrêter » while
- * something runs and its gestures in a « … » menu. The identity goes up into the window's title bar. What waits on you
- * is told by the state word here and by the ticket's card on the board, not by a banner.
- */
-export function MissionHeader({
-  mission: m,
-  projectName,
-  asking,
-  diff = null,
-  onStopAll,
-  onShowReleases,
-}: {
-  mission: MissionView
-  projectName: string
-  asking: boolean
-  /** the branch's diff, read from git by the host; null before it is known */
-  diff?: { plus: number; minus: number } | null
-  /** « Tout arrêter »: its brain and all its agents stop, once confirmed */
-  onStopAll?: () => void
-  /** « Voir les livraisons »: the explorer goes to that view */
-  onShowReleases?: () => void
-}): React.JSX.Element {
-  const state = missionState(m, asking)
-  // « Tout arrêter » while something runs, whatever the word says: an agent at work also while a ticket waits on you.
-  const running = m.runs.some((r) => !r.ended_at) || m.tickets.some((x) => x.status === 'running')
-  const title = m.title || t('mission.untitled')
-  const slot = useContext(TitleSlot)
-  const identity = <IdentityRow project={m.project} name={projectName} crumb={missionId(projectName, m.number)} />
-  return (
-    <>
-      {slot && createPortal(identity, slot)}
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 whitespace-nowrap">
-        {!slot && identity}
-        <h1 className="min-w-0 shrink truncate text-body font-semibold text-[var(--strong-foreground)]" title={title}>
-          {title}
-        </h1>
-        <span className={cn('shrink-0 text-small', state.attention ? 'text-state-attention-text' : 'text-[var(--bureau-ink-muted)]')}>{state.word.toLowerCase()}</span>
-        {m.tickets.length > 0 && <ProgressStrip tickets={m.tickets} />}
-        {m.branch && <BranchFact branch={m.branch} folder={m.folder ?? ''} />}
-        {diff && (diff.plus > 0 || diff.minus > 0) && (
-          <span className="shrink-0 font-mono text-small tabular-nums">
-            <span className="text-diff-add-text">+{diff.plus}</span> <span className="text-diff-remove-text">−{diff.minus}</span>
-          </span>
-        )}
-        <span className="min-w-0 flex-1" />
-        {onStopAll && running && <StopAll onStop={onStopAll} />}
-        <MissionMenu mission={m} onShowReleases={onShowReleases} />
-      </header>
-    </>
-  )
-}
-
-/** The branch and the worktree in mono grey, as one fact; a click copies the branch, « Copié » for a second and a half. */
-function BranchFact({ branch, folder }: { branch: string; folder: string }): React.JSX.Element {
-  const [copied, setCopied] = useState(false)
-  useEffect(() => {
-    if (!copied) return
-    const timer = setTimeout(() => setCopied(false), 1500)
-    return () => clearTimeout(timer)
-  }, [copied])
-  const tree = folder.split('/').filter(Boolean).pop() ?? ''
-  return (
-    <button
-      type="button"
-      title={`${t('mission.menu.copyBranch')}${folder ? ` — ${folder}` : ''}`}
-      onClick={() => {
-        window.atelier.copyToClipboard(branch)
-        setCopied(true)
-      }}
-      className="flex min-w-0 shrink items-center gap-1.5 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--bureau-ink)]"
-    >
-      <GitBranch className="size-3.5 shrink-0" />
-      <span className="truncate">{copied ? t('code.copied') : branch}</span>
-      {tree && tree !== branch && <span className="truncate text-[var(--bureau-ink-faint)]">· {tree}</span>}
-    </button>
-  )
-}
-
-/**
  * The mission’s progress at a glance: one 6 px cell per ticket kept, in the ticket’s order, in its state’s colour —
  * shipped green, at work blue, waiting on you amber, to come unlit; the dropped ones left out —, then « 2/5 livrés ».
  * Nothing before the first ticket.
@@ -155,40 +68,6 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
       </span>
       <span className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
     </span>
-  )
-}
-
-/** The mission's gestures, in a « … » menu: its folder, its branch, its releases. A PR of its own, it has none to open. */
-function MissionMenu({ mission: m, onShowReleases }: { mission: MissionView; onShowReleases?: () => void }): React.JSX.Element | null {
-  if (!m.folder && !m.branch && !onShowReleases) return null
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon-xs" className="text-[var(--bureau-ink-muted)]" aria-label={t('mission.menu.actions')}>
-          <MoreHorizontal />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56 text-body">
-        {m.folder && (
-          <DropdownMenuItem onSelect={() => window.atelier.revealInFinder(m.folder ?? '')}>
-            <FolderOpen />
-            {t('mission.menu.reveal')}
-          </DropdownMenuItem>
-        )}
-        {m.branch && (
-          <DropdownMenuItem onSelect={() => window.atelier.copyToClipboard(m.branch ?? '')}>
-            <Copy />
-            {t('mission.menu.copyBranch')}
-          </DropdownMenuItem>
-        )}
-        {onShowReleases && (
-          <DropdownMenuItem onSelect={onShowReleases}>
-            <Rocket />
-            {t('mission.menu.releases')}
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

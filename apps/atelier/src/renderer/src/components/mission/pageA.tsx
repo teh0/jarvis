@@ -7,6 +7,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/componen
 import { Task } from '@/components/design/icons'
 import { BoardBody, BoardHead, boardOrder, HeadButton, LiveStrip, MissionHead, TicketLanes, type BoardView, type MissionSalonProps } from './parts'
 import { TicketPanel, type TicketTab } from './ticketPanel'
+import { missionFeedMarks } from './markLine'
 
 /** Where the board stands: one of its views, or a ticket's sheet. */
 type Place = { kind: 'view'; view: BoardView } | { kind: 'ticket'; id: string; tab: TicketTab }
@@ -70,6 +71,8 @@ export function MissionPageA({ mission: m, projectName, asking, diff, ctx, event
     </section>
   )
 
+  const marks = missionFeedMarks(m, projectName, (id) => go({ kind: 'ticket', id, tab: 'work' }))
+
   return (
     <div className="flex h-full min-h-0 flex-col bg-shell-main">
       <MissionHead
@@ -83,11 +86,11 @@ export function MissionPageA({ mission: m, projectName, asking, diff, ctx, event
       />
       <div className="min-h-0 flex-1">
         {shell.open ? (
-          conversation()
+          conversation(marks)
         ) : (
           <ResizablePanelGroup orientation="horizontal" className="h-full">
             <ResizablePanel id="conversation" defaultSize="38" minSize="360px" className="min-h-0 overflow-hidden">
-              {conversation()}
+              {conversation(marks)}
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel id="board" defaultSize="62" minSize="320px" className="min-h-0 overflow-hidden border-l border-shell-hairline">

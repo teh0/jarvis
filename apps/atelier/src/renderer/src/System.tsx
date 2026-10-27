@@ -30,9 +30,8 @@ import { sampleProject } from '@/components/design/projectSample'
 import { sampleSetup } from '@/components/design/setupSample'
 import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ToolRows } from '@/components/bureau/installer'
 import { ProjectFrame, MissionsPane } from './ProjectWindow'
-import { MissionHeader } from '@/components/bureau/missionHeader'
 import type { ProjectEntry } from '@/components/bureau/windows'
-import { MissionTabs, TicketBoard } from './MissionExplorer'
+import { MissionHead, TicketLanes } from '@/components/mission/parts'
 import { AgentsLive, FileRows, PaneTitle, TicketHead } from './MissionDashboard'
 import { ReleaseList } from './MissionReleases'
 import PlanView from './PlanView'
@@ -437,15 +436,14 @@ function SecretSample(): React.JSX.Element {
   )
 }
 
-/** The mission's window on a sample: its head, its tabs, its tickets on the board, the journal, the files, the releases, the plan, a ticket's head. */
+/** A mission on a sample: its head, its tickets on the board, the journal, the files, the releases, the plan, a ticket's head. */
 function MissionSection(): React.JSX.Element {
   const [mission] = useState(sampleMission)
   return (
     <Sample title={`${mission.mission.title} - Basta`} width={960}>
-      <MissionHeader mission={mission.mission} projectName="Basta" asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} onShowReleases={() => undefined} />
-      <MissionTabs current="tickets" />
+      <MissionHead mission={mission.mission} projectName="Basta" asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} onReleases={() => undefined} />
       <div className="h-[300px]">
-        <TicketBoard mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
+        <TicketLanes mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(200px,38%)] border-t border-[var(--bureau-filet)]">
         <div className="flex min-h-0 flex-col">
