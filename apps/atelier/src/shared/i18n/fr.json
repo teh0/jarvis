@@ -1941,6 +1941,10 @@
     "starting": "Nouvelle discussion",
     "untitled": "Sans titre",
     "empty": "Rien ici pour l'instant.",
+    "kind": {
+      "mission": "Mission · {{project}}",
+      "discussion": "Discussion · {{project}}"
+    },
     "projectMenu": "Le menu de {{name}}",
     "reveal": "Afficher dans le Finder",
     "remove": "Retirer de Jarvis",

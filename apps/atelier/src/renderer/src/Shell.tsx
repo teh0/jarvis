@@ -405,15 +405,22 @@ function AppScreen({ app, renderApp }: { app: 'system' | 'trash' | 'consumption'
 
 /**
  * Accueil's column: the search on its well (the ⌘K), then the discussions and missions of every project by state —
- * what waits on you, what I am doing, the rest lately —, each row with its project's square.
+ * what waits on you, what I am doing, the rest lately —, each row on two lines as Discord's direct messages: its
+ * project's square, its title, then what it is (a mission, a discussion) and of which project.
  */
 function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: HomeData | null; talks: Talk[]; place: Place; onSearch: () => void; onOpen: (project: string, session: string) => void }): React.JSX.Element {
   const groups = homeGroups(home, talks)
   const row = (s: HomeSalon): React.JSX.Element => (
     <SalonRow
       key={s.key}
-      mark={<ProjectSquare project={s.project} name={s.projectName} size={20} radius="var(--radius-small)" />}
+      mark={<ProjectSquare project={s.project} name={s.projectName} size={32} radius="var(--radius-control)" />}
       name={s.title || t('shell.untitled')}
+      sub={
+        <>
+          {s.kind === 'mission' ? <Rocket /> : <Chat />}
+          <span className="truncate">{t(s.kind === 'mission' ? 'shell.kind.mission' : 'shell.kind.discussion', { project: s.projectName })}</span>
+        </>
+      }
       title={`${s.title || t('shell.untitled')} · ${s.projectName}`}
       selected={place.kind === 'salon' && place.session === s.session}
       waiting={s.waiting}

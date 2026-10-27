@@ -90,11 +90,13 @@ export function Category({
 
 /**
  * A salon's row: its mark (an icon, or a project's square on Accueil), its name, then at the right the red count
- * when something waits on you in it, else its state's dot — blue while I work, nothing at rest.
+ * when something waits on you in it, else its state's dot — blue while I work, nothing at rest. With a second line
+ * (Accueil, as Discord's direct messages) it grows to 44 px, its mark to 32, the line small and muted under the name.
  */
 export function SalonRow({
   mark,
   name,
+  sub,
   selected = false,
   waiting = 0,
   working = false,
@@ -104,6 +106,8 @@ export function SalonRow({
 }: {
   mark: React.ReactNode
   name: string
+  /** a second line, small and muted: what kind of salon it is and where */
+  sub?: React.ReactNode
   selected?: boolean
   /** how many things wait on you in it */
   waiting?: number
@@ -120,14 +124,22 @@ export function SalonRow({
       title={title ?? name}
       aria-current={selected ? 'page' : undefined}
       className={cn(
-        'flex h-[34px] w-full min-w-0 items-center gap-2.5 rounded-control px-2 text-left text-row transition-colors duration-120',
+        'flex w-full min-w-0 items-center rounded-control px-2 text-left text-row transition-colors duration-120',
+        sub ? 'h-11 gap-3' : 'h-[34px] gap-2.5',
         selected ? 'bg-shell-selected text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
         waiting > 0 && !selected && 'font-semibold text-[var(--strong-foreground)]',
         muted && !selected && waiting === 0 && 'text-[var(--bureau-ink-faint)]',
       )}
     >
-      <span className="grid size-5 shrink-0 place-items-center [&_svg]:size-4">{mark}</span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <span className={cn('grid shrink-0 place-items-center [&_svg]:size-4', sub ? 'size-8' : 'size-5')}>{mark}</span>
+      {sub ? (
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate leading-5">{name}</span>
+          <span className="flex min-w-0 items-center gap-1 text-small font-normal text-[var(--bureau-ink-faint)] [&_svg]:size-3 [&_svg]:shrink-0">{sub}</span>
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+      )}
       {waiting > 0 ? <CountBadge n={waiting} /> : working ? <i aria-hidden className="size-2 shrink-0 rounded-full bg-state-active" /> : null}
     </button>
   )
