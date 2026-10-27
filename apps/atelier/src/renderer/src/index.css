@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
+@import "./tokens.css";
 
 /* Le sombre, sauf dans une zone forcée en clair (`.light`, la page Système montre les deux côte à côte). */
 @custom-variant dark (&:is(.dark *):not(:is(.light *)));

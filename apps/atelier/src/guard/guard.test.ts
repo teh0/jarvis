@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { COUNTERS, type Counter } from './measure'
+import { COUNTERS, missingRoles, type Counter } from './measure'
 import { readSources } from './sources'
 
 type Entry = { total: number; files: Record<string, number> }
@@ -45,4 +45,10 @@ describe('the guard: nothing removed comes back', () => {
       expect(now.total, `${name} went down from ${was.total} to ${now.total}: lock it in with GUARD_LOWER=1 pnpm vitest run src/guard`).toBe(was.total)
     })
   }
+})
+
+describe('the themes: every role has a value in Ash, Dark and Onyx', () => {
+  it('leaves no role without a value', () => {
+    expect(missingRoles(sources), 'a role misses in a theme block of renderer/src/tokens.css').toEqual([])
+  })
 })

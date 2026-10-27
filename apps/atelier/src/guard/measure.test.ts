@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COUNTERS, type Source } from './measure'
+import { COUNTERS, missingRoles, type Source } from './measure'
 
 const R = 'apps/atelier/src/renderer/src/'
 const count = (name: keyof typeof COUNTERS, sources: Source[]): number => COUNTERS[name](sources).length
@@ -85,5 +85,29 @@ describe('what the guard counts', () => {
     ]
     expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--color-muted', '--muted', '--shell-main'])
     expect(count('nonRoleColorVarRefs', files)).toBe(1)
+  })
+
+  it('lets the token file hold the palette and the utilities of the roles, and only it', () => {
+    const files = [
+      src(
+        `${R}tokens.css`,
+        ':root { --palette-grey-190: oklch(0.19 0 0); --tint: oklch(0.2 0 0); } :root { --bg-base-low: var(--palette-grey-190); } @theme inline { --background-color-base-low: var(--bg-base-low); --text-color-x: var(--palette-grey-190); }',
+      ),
+      src(`${R}index.css`, '.a { --palette-red: #f00; }'),
+      src(`${R}A.tsx`, '<i className="bg-[var(--bg-base-low)] text-[var(--palette-grey-190)]" />'),
+    ]
+    expect(COUNTERS.nonRoleColorVars(files).sort()).toEqual(['--palette-red', '--text-color-x'])
+    expect(COUNTERS.nonRoleColorVarRefs(files)).toEqual([`${R}A.tsx: var(--palette-grey-190)`])
+  })
+})
+
+describe('the themes', () => {
+  it('names each role a theme leaves without a value', () => {
+    const tokens = src(
+      `${R}tokens.css`,
+      ':root { --palette-a: #000; }\n:root,\n.theme-ash { --bg-frame: #000; --text-strong: #fff; }\n.theme-dark { --bg-frame: #111; --text-strong: #eee; }\n.theme-onyx { --bg-frame: #000; }',
+    )
+    expect(missingRoles([tokens], ['--bg-frame', '--text-strong'])).toEqual(['--text-strong: onyx'])
+    expect(missingRoles([], ['--bg-frame'])).toEqual(['--bg-frame: ash', '--bg-frame: dark', '--bg-frame: onyx'])
   })
 })

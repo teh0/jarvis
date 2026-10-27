@@ -63,28 +63,46 @@ const ARBITRARY = /(?<![\w-])(?:[\w-]+:)*!?([a-z][a-z0-9-]*)-\[([^\]\s]+)\]/g
 const COLOUR_ARBITRARY = new RegExp(`^(?:${COLOUR_UTILITY})$`)
 const isColourValue = (v: string): boolean => /^(?:var\(--|#|rgb|hsl|oklch|oklab|color-mix|color:|image:)/.test(v)
 
-/** CSS custom properties whose value is a colour, followed through `var()`: name → value. */
-function colourVars(sources: Source[]): Map<string, string> {
-  const defined = new Map<string, string>()
+/** The token file: the palette, the roles in each theme, the utilities pointing at them (renderer/src/tokens.css). */
+export const TOKENS = `${RENDERER}tokens.css`
+
+/** CSS custom properties whose value is a colour, followed through `var()`: name → its value and the file defining it. */
+function colourVars(sources: Source[]): Map<string, { value: string; path: string }> {
+  const defined = new Map<string, { value: string; path: string }>()
   for (const s of sources) {
     if (!s.path.startsWith(RENDERER) || !s.path.endsWith('.css')) continue
-    for (const m of s.text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) if (!defined.has(m[1])) defined.set(m[1], m[2].trim())
+    for (const m of s.text.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) if (!defined.has(m[1])) defined.set(m[1], { value: m[2].trim(), path: s.path })
   }
-  const colour = new Map<string, string>()
+  const colour = new Map<string, { value: string; path: string }>()
   const direct = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color-mix)\(|^(?:transparent|currentColor|white|black)$/
   for (let grew = true; grew; ) {
     grew = false
-    for (const [name, value] of defined) {
+    for (const [name, def] of defined) {
       if (colour.has(name)) continue
-      const refs = [...value.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])
-      if (!direct.test(value) && !refs.some((r) => colour.has(r))) continue
-      colour.set(name, value)
+      const refs = [...def.value.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])
+      if (!direct.test(def.value) && !refs.some((r) => colour.has(r))) continue
+      colour.set(name, def)
       grew = true
     }
   }
   return colour
 }
-const isRole = (name: string, value: string): boolean => ROLES.includes(name) || (name.startsWith('--color-') && ROLES.some((r) => value === `var(${r})`))
+/** A Tailwind utility's variable: `--color-*`, or a family's own namespace (`--background-color-*`, `--shadow-*`…). */
+const UTILITY = /^--(?:color|background-color|text-color|border-color|shadow)-/
+/** A role; inside the token file, also the palette and a utility that points at a role. */
+const isRole = (name: string, def: { value: string; path: string }): boolean =>
+  ROLES.includes(name) ||
+  (def.path === TOKENS && (/^--(?:palette-|tint$)/.test(name) || (UTILITY.test(name) && ROLES.some((r) => def.value === `var(${r})`))))
+
+const THEMES = { ash: /(?:^|\n):root,\s*\.theme-ash\s*\{([^}]*)\}/, dark: /(?:^|\n)\.theme-dark\s*\{([^}]*)\}/, onyx: /(?:^|\n)\.theme-onyx\s*\{([^}]*)\}/ }
+/** Each role a theme of the token file leaves without a value, as `role: theme`. */
+export function missingRoles(sources: Source[], roles: readonly string[] = ROLES): string[] {
+  const text = sources.find((s) => s.path === TOKENS)?.text.replace(/\/\*[\s\S]*?\*\//g, '') ?? ''
+  const missing: string[] = []
+  for (const role of roles)
+    for (const [theme, block] of Object.entries(THEMES)) if (!new RegExp(`(?:^|[\\s;])${role}\\s*:`).test(text.match(block)?.[1] ?? '')) missing.push(`${role}: ${theme}`)
+  return missing
+}
 
 // ── French ────────────────────────────────────────────────────────────────
 
@@ -144,11 +162,11 @@ export const COUNTERS = {
   frenchStrings: (sources: Source[]): string[] =>
     sources.filter((s) => isScript(s.path) && !isTest(s.path)).flatMap((s) => hits(s, stringsOf(s).filter((x) => x.trim().length > 2 && isFrenchSentence(x)).map((x) => x.slice(0, 60)))),
   /** Colour variables defined in the renderer's CSS that are not roles (nor a Tailwind alias of one). */
-  nonRoleColorVars: (sources: Source[]): string[] => [...colourVars(sources)].filter(([name, value]) => !isRole(name, value)).map(([name]) => name),
+  nonRoleColorVars: (sources: Source[]): string[] => [...colourVars(sources)].filter(([name, def]) => !isRole(name, def)).map(([name]) => name),
   /** Components reaching for a colour variable that is not a role. */
   nonRoleColorVarRefs: (sources: Source[]): string[] => {
     const colours = colourVars(sources)
-    return inStrings(sources, inRenderer, /var\((--[\w-]+)\)/g, (m) => colours.has(m[1]) && !isRole(m[1], colours.get(m[1]) ?? ''))
+    return inStrings(sources, inRenderer, /var\((--[\w-]+)\)/g, (m) => colours.has(m[1]) && !ROLES.includes(m[1]))
   },
 } satisfies Record<string, (sources: Source[]) => string[]>
 
