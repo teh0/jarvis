@@ -1451,7 +1451,7 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
       <button
         type="button"
         onClick={() => openAgentThread(ctx, item)}
-        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card bg-shell-raised px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_4%)]"
+        className="group/agent @container flex min-w-0 flex-1 flex-col gap-1 rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] px-3 py-2.5 text-left transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]"
       >
         <span className="flex min-w-0 items-center gap-2">
           <AuthorAvatar author={author} size={24} />
@@ -1460,16 +1460,16 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
           </span>
           <span className="min-w-0 truncate text-row text-[var(--reading-foreground)]">{s(c.input.description)}</span>
           <span className="flex-1" />
-          {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-muted-foreground tabular-nums">{formatDuration(elapsed)}</span>}
+          {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-[var(--shell-card-meta)] tabular-nums">{formatDuration(elapsed)}</span>}
         </span>
         <span className="flex min-w-0 items-center gap-2 pl-8 text-body">
           {running ? <TypingDots className="text-[var(--reading-foreground)]" /> : failed && <Dot state="danger" />}
-          <span className={cn('min-w-0 flex-1 truncate', running ? 'text-[var(--reading-foreground)]' : 'text-muted-foreground')}>
+          <span className={cn('min-w-0 flex-1 truncate', running ? 'text-[var(--reading-foreground)]' : 'text-[var(--shell-card-meta)]')}>
             {failed && <span className="text-[var(--state-danger-text)]">{t('conversation.agent.failed')}{said && ' · '}</span>}
             {!failed && asks && <span className="text-[var(--reading-foreground)]">{t('conversation.agent.asks')}{said && ' · '}</span>}
             {said}
           </span>
-          <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground transition-colors duration-120 group-hover/agent:text-[var(--strong-foreground)]">
+          <span className="flex shrink-0 items-center gap-1 text-small text-[var(--shell-card-meta)] transition-colors duration-120 group-hover/agent:text-[var(--strong-foreground)]">
             {actions > 0 && <span className="font-mono tabular-nums @max-[400px]:hidden">{t('conversation.agent.actions', { count: actions })} ·</span>}
             {t('conversation.openThread')}
             <ChevronRight className="size-3.5" />
@@ -1679,7 +1679,7 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
             const Icon = fileKindIcon(f.file)
             return (
               <span key={f.path} className="flex h-7 min-w-0 shrink-0 items-center gap-2.5">
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <Icon className="size-4 shrink-0 text-[var(--shell-card-meta)]" aria-hidden />
                 <span className="min-w-0 truncate text-[var(--reading-foreground)]" title={f.path}>{f.file.slice(common.length)}</span>
                 <span className="ml-auto shrink-0 pl-3 tabular-nums">
                   <span className="text-diff-add-text">+{f.plus}</span> <span className="text-diff-remove-text">−{f.minus}</span>
@@ -1689,7 +1689,7 @@ function RunEnd({ durationMs, files, source = 'edits', fresh = false }: { durati
           })}
         </div>
         {many && (
-          <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left text-small text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+          <button type="button" onClick={() => setAll((x) => !x)} className="flex h-7 items-center gap-2 text-left text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
             <Chevron className={cn(all && 'rotate-90')} />
             {all ? t('chatView.fewerFiles') : t('chatView.moreFiles', { count: files.length - FILES_SHOWN })}
           </button>
