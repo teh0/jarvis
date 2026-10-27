@@ -5,7 +5,7 @@ import { t } from '../../../../shared/i18n'
 /**
  * The atelier's CLOSED vocabulary of states. A state = an icon + a word + a
  * tone, never color alone (Primer StateLabel, Geist StatusDot). See
- * docs/design/langage.md, « États ».
+ * docs/design/langage.md, 'States'.
  *
  * Two families that share the same drawing:
  * - a ticket's BOARD state (decision 010): todo, in progress, waiting on you,
@@ -51,13 +51,13 @@ const TEXT_TONE: Record<Tone, string> = {
 
 /**
  * A state's icon: a round mark whose shape says the state — read without color (color blindness, black-and-white
- * screenshot). Only « active » lives: it breathes — Geist only animates what is working; still for whoever turned
+ * screenshot). Only 'active' lives: it breathes — Geist only animates what is working; still for whoever turned
  * motion off.
  */
 /**
- * Motion held still: « active » keeps its colour and its shape, without churning — one place moves on a
- * screen, where the work is done; everywhere else the state is only told (Theo, 2026-10-19: « on abuse
- * de ce loading, je ne sais pas où regarder »).
+ * Motion held still: 'active' keeps its colour and its shape, without churning — one place moves on a
+ * screen, where the work is done; everywhere else the state is only told (Theo, 2026-10-19: this loading was
+ * overused, he didn't know where to look).
  */
 export const StillMotion = createContext(false)
 
@@ -76,7 +76,7 @@ export function StateIcon({
   const still = useContext(StillMotion)
   const { shape } = STATES[state]
   const tone: Tone = muted ? 'neutral' : STATES[state].tone
-  // Round, as the shell's forms; « active » alone breathes, still where motion is held.
+  // Round, as the shell's forms; 'active' alone breathes, still where motion is held.
   return (
     <svg width={size} height={size} viewBox="0 0 14 14" aria-hidden className={cn('shrink-0', ICON_TONE[tone], shape === 'glider' && !still && 'animate-pulse motion-reduce:animate-none', className)}>
       {ROUND[shape]}
@@ -93,7 +93,7 @@ const ICON_TONE: Record<Tone, string> = {
 }
 
 /**
- * Each shape drawn round (Theo, 2026-10-27: the cells read « cubiques » beside Discord's forms): a ring, a half, a
+ * Each shape drawn round (Theo, 2026-10-27: the cells read 'cubic' beside Discord's forms): a ring, a half, a
  * ring round a dot, a disc; told apart without colour all the same.
  */
 const ROUND: Record<Shape, React.ReactNode> = {
@@ -141,7 +141,7 @@ const ROUND: Record<Shape, React.ReactNode> = {
  * at most two places per screen: where the state is read (the ticket header, a
  * list's column) and where you act (the banner). Everywhere else — tabs,
  * properties, attempts, dock — the state is a reminder: same shape, same word,
- * in neutral (docs/design/langage.md, « Couleur »).
+ * in neutral (docs/design/langage.md, 'Colour').
  */
 export function StateLabel({
   state,
@@ -154,7 +154,7 @@ export function StateLabel({
 }: {
   state: StateName
   showWord?: boolean
-  /** replaces the vocabulary word, to be more specific (« Actif · 2 agents ») */
+  /** replaces the vocabulary word, to be more specific ('Active · 2 agents') */
   label?: string
   /** at interface size (13 px) rather than metadata size (12 px) */
   large?: boolean

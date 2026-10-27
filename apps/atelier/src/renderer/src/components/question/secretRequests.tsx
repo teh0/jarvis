@@ -8,7 +8,7 @@ type Request = Awaited<ReturnType<typeof window.atelier.secrets.requests>>[numbe
 
 /**
  * A session asked for a secret (`secret_request`): the window a question opens, over everything, wherever you are
- * in Jarvis — a tinted key, the name and the field, « Ranger » and « Ne pas donner » at the foot. The value pasted here goes straight to the project's store; the session only learns that it's
+ * in Jarvis — a tinted key, the name and the field, 'Store' and 'Don't give' at the foot. The value pasted here goes straight to the project's store; the session only learns that it's
  * stored. When the project's own `.env` files already hold the name, one click takes it from the one you pick (never
  * guessed when there are several): read by the main process, never shown.
  */
@@ -53,7 +53,7 @@ export function SecretWindow({
 }): React.JSX.Element {
   const [value, setValue] = useState('')
   return (
-    // The question's window (askWindow.tsx): Escape, the × or the veil refuse, as « Ne pas donner ».
+    // The question's window (askWindow.tsx): Escape, the × or the veil refuse, as 'Don't give'.
     <AskWindow
       open
       onClose={onClose ?? (() => answer(null))}

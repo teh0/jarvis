@@ -4,7 +4,7 @@ import type { DiscussionState } from '../../../../shared/discussion'
 /** A discussion as the shell lists it: one that never became a mission, with its project's name. */
 export type Talk = { session: string; project: string; projectName: string; title: string; updated_at: string; state: DiscussionState }
 
-/** A channel on Accueil's column: a mission or a discussion of any project. */
+/** A channel on Home's column: a mission or a discussion of any project. */
 export type HomeChannel = { key: string; kind: 'mission' | 'discussion'; project: string; projectName: string; session: string; title: string; waiting: number; working: boolean }
 
 /** How many things wait on you in one session: its mission's waits, or the discussion's question. */
@@ -16,7 +16,7 @@ export const waitingIn = (home: HomeData | null, talks: Talk[], project: string)
   (home?.waiting ?? []).filter((w) => w.project === project).length + talks.filter((d) => d.project === project && d.state === 'asks').length
 
 /**
- * Accueil's column, every project at once, by state (GLOSSARY.md, « L'écran »): what waits on you, what I am doing,
+ * Home's column, every project at once, by state (GLOSSARY.md, 'The screen'): what waits on you, what I am doing,
  * and the rest — missions not done, then discussions by their last move —, a dozen at most.
  */
 export function homeGroups(home: HomeData | null, talks: Talk[]): { waiting: HomeChannel[]; running: HomeChannel[]; recent: HomeChannel[] } {

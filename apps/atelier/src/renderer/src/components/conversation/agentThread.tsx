@@ -17,8 +17,8 @@ import { useAgentLog, TypingDots, agentState, capitalize } from '@/components/co
 import { Stream } from '@/components/conversation/stream'
 
 /**
- * A subagent's thread (GLOSSARY.md, « Fil »), in the right panel as a Discord thread: its head — its face, its role,
- * its task, « Envoyé par Jarvis à 14:09 · 54 s » —, then its work as messages: my brief, its words, its calls folded,
+ * A subagent's thread (GLOSSARY.md, 'Thread'), in the right panel as a Discord thread: its head — its face, its role,
+ * its task, 'Sent by Jarvis at 14:09 · 54 s' —, then its work as messages: my brief, its words, its calls folded,
  * its report; growing while it works. Read from its own transcript; the main conversation stays on the left.
  */
 export function AgentThread({
@@ -37,7 +37,7 @@ export function AgentThread({
   /** what its line knew: its type, its task, when it was sent — for an agent sent by another one */
   known?: { type: string; task: string; at: string }
   onClose: () => void
-  /** where `onClose` goes back to, when it does (a ticket's tab): « ← » before its face instead of × at the right */
+  /** where `onClose` goes back to, when it does (a ticket's tab): '←' before its face instead of × at the right */
   back?: string
 }): React.JSX.Element {
   const { s } = useChat(chatKey, project)

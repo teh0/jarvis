@@ -35,8 +35,8 @@ export function Event({ danger = false, children }: { danger?: boolean; children
 }
 
 /**
- * Your words, as any message on Discord: plain text on the left under your name, a quote you sent with them (« > … »,
- * from « Citer » or « Répondre ») as a quote block above. Jarvis's kickoff of a subagent's thread (`jarvis`) is Markdown.
+ * Your words, as any message on Discord: plain text on the left under your name, a quote you sent with them ('> …',
+ * from 'Quote' or 'Reply') as a quote block above. Jarvis's kickoff of a subagent's thread (`jarvis`) is Markdown.
  */
 export function YourWords({ item, ctx, jarvis = false }: { item: Extract<ChatItem, { kind: 'you' }>; ctx: Ctx; jarvis?: boolean }): React.JSX.Element {
   if (jarvis) return <Brief text={item.text} ctx={ctx} />
@@ -120,7 +120,7 @@ export const MessageProse = memo(function MessageProse({
 }): React.JSX.Element {
   return (
     // Bare, the feed's whole width as Discord's (Theo, 2026-10-27), with a rhythm (index.css `.chat-prose`): a long
-    // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: « très brut de décoffrage »).
+    // answer reads as paragraphs, not as a block (Theo, 2026-10-14, then 2026-10-25: a raw block reads as unfinished).
     <div className={cn('chat-prose min-w-0', className)} data-streaming={streaming ? '' : undefined}>
       <Markdown remarkPlugins={[remarkGfm, ...richRemark, [refsPlugin, { refs }]]} rehypePlugins={richRehype} components={{ ...links, ...codeComponents, ...richComponents, ...tableCells }} urlTransform={keepJarvisLinks}>
         {text}
@@ -136,7 +136,7 @@ export function Said({ text, ctx }: { text: string; ctx: Ctx }): React.JSX.Eleme
 }
 
 /** What I thought, folded under one grey line; never open by itself. */
-/** « A réfléchi 3 s › »: a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
+/** 'Thought for 3 s ›': a grey folded line, its time when the records give it (shared/chat.ts, `thinkingSince`). */
 export function Thinking({ text, seconds }: { text: string; seconds?: number }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
@@ -181,7 +181,7 @@ export function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }):
   )
 }
 
-/** What you sent, as you saw it (Theo, 2026-10-19: « l'image n'apparaît pas »): its thumbnails. */
+/** What you sent, as you saw it (Theo, 2026-10-19: the image sent must show): its thumbnails. */
 function Thumbnails({ images }: { images: string[] }): React.JSX.Element | null {
   if (images.length === 0) return null
   return (

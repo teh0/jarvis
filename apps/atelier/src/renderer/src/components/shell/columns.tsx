@@ -1,4 +1,4 @@
-// The shell's side column: Accueil's, or a project's.
+// The shell's side column: Home's, or a project's.
 import type { HomeData } from '../../../../shared/home'
 import type { Project } from '../../../../shared/types'
 import { t } from '../../../../shared/i18n'
@@ -17,7 +17,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import type { Place } from '@/components/shell/place'
 
 /**
- * Accueil's column: the search on its well (the ⌘K), then the discussions and missions of every project by state —
+ * Home's column: the search on its well (the ⌘K), then the discussions and missions of every project by state —
  * what waits on you, what I am doing, the rest lately —, each row on two lines as Discord's direct messages: its
  * project's square, its title, then what it is (a mission, a discussion) and of which project.
  */
@@ -71,8 +71,8 @@ export function HomeColumn({ home, talks, place, onSearch, onOpen }: { home: Hom
 
 /**
  * A project's column: its name as the head, a click opens its menu — foundation, memory, Figma, secrets, MCP, then
- * the Finder and « Retirer de Jarvis » —; the channel « aperçu » first, then its discussions and its missions, each
- * category with its « + ». A mission's rows go as the project window listed them: what waits on you first, the done
+ * the Finder and 'Remove from Jarvis' —; the 'overview' channel first, then its discussions and its missions, each
+ * category with its '+'. A mission's rows go as the project window listed them: what waits on you first, the done
  * ones last and fainter.
  */
 export function ProjectColumn({

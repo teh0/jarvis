@@ -35,7 +35,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 
 /**
  * A repo's MCP servers, as settings rows: name, command or URL in mono,
- * credentials state. The file is the last row; « Modifier le fichier » opens it
+ * credentials state. The file is the last row; 'Edit the file' opens it
  * in the default editor, and it is read again on return.
  *
  * The atelier has no format of its own — it writes the same `.mcp.json` as

@@ -23,7 +23,7 @@ const ICONS: Record<AppIconId, LucideIcon> = {
   ticket: Tag,
 }
 
-/** The same icon in the bar's tab, in the « Jarvis » menu, in a window's title: one per screen (langage.md, « Uniformiser »). */
+/** The same icon in the bar's tab, in the 'Jarvis' menu, in a window's title: one per screen (langage.md, 'Make it uniform'). */
 export function AppIcon({ app, className }: { app: AppIconId; className?: string }): React.JSX.Element {
   const Icon = ICONS[app]
   return <Icon className={className} aria-hidden />

@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import type { Panel } from '@/components/shell/place'
 
 /**
- * The right-hand panel (GLOSSARY.md, « Panneau de droite »): the browser, the device or a mission's ticket beside the
+ * The right-hand panel (GLOSSARY.md, 'Right-hand panel'): the browser, the device or a mission's ticket beside the
  * main area, one at a time; its head says what it holds, its × closes it.
  */
 export function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel: Panel; projectName: string; projects: Project[]; onChange: (p: Panel) => void; onClose: () => void }): React.JSX.Element {

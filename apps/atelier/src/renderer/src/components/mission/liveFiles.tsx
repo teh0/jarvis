@@ -12,8 +12,8 @@ import { EmptyState } from '@/components/ui/empty-state'
  * output in a dark frame of its own —, or a file's change with its lines, green and red as in Modifs.
  */
 /**
- * The files the mission's agents are writing, live (Theo, 2026-10-22: « un affichage comme actuellement dans Jarvis,
- * inutile d'afficher tout »): each change as the conversation shows one — the file, its count, its first lines
+ * The files the mission's agents are writing, live (Theo, 2026-10-22: shown as Jarvis already shows them,
+ * no need to show everything): each change as the conversation shows one — the file, its count, its first lines
  * coloured —, the newest on top, with who wrote it and when.
  */
 /** A path outside the mission's folder, as one reads it: its repository's folder and on, the home and worktrees folders cut. */
@@ -40,7 +40,7 @@ export function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; e
 
 /**
  * The files the mission changed, one row each — its path in mono, its `+n −m` in the diff's colours, when —, the
- * newest on top: the live pane's right side, every change in sight; a click opens it whole in « Fichiers ».
+ * newest on top: the live pane's right side, every change in sight; a click opens it whole in 'Files'.
  */
 export function LiveFileList({ mission: m, cwd, events, onOpen }: { mission: MissionView; cwd: string; events?: TrailEvent[]; onOpen: () => void }): React.JSX.Element {
   const files = useLiveFiles(m.folder || cwd, events, m.session)
@@ -68,8 +68,8 @@ export function FileRows({ files, onOpen }: { files: { path: string; title?: str
 type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '+' | '-' | ' '; text: string }[]; /** written outside the mission's folder (another repository): `path` is absolute */ outside?: boolean }
 
 /**
- * The files the mission changed, read from its folder and git, not from the agents' tools (Theo, 2026-10-23: « je ne
- * vois aucun fichier modifié en live », « fais quelque chose de robuste »): an agent that writes through a script, a
+ * The files the mission changed, read from its folder and git, not from the agents' tools (Theo, 2026-10-23: no
+ * changed file showed live; make it robust): an agent that writes through a script, a
  * formatter or a generator changes files all the same. Every 2 s, the branch against main and what lies uncommitted;
  * a file whose count of lines changed is seen anew goes on top with the time it was seen. Its lines: what is
  * uncommitted when there is some — the work as it happens —, else what the branch brings.
@@ -77,7 +77,7 @@ type LiveFile = { path: string; at: number; committed: boolean; lines: { sign: '
 function useLiveFiles(cwd: string, events: TrailEvent[] = [], session = ''): LiveFile[] {
   const fromGit = useGitFiles(cwd)
   // What the agents wrote outside the mission's folder — another repository of the project, a worktree of it —, which
-  // its git can't see (Theo, 2026-10-24: « les fichiers en live »): told by the hooks, each file its last change.
+  // its git can't see (Theo, 2026-10-24: the files, live): told by the hooks, each file its last change.
   const outside = useMemo(() => {
     const byFile = new Map<string, LiveFile>()
     for (const e of events) {

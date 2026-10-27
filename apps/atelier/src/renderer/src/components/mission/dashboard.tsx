@@ -30,7 +30,7 @@ export function MissionDashboard({
   view: Exclude<Activity, 'tickets'>
   asking?: boolean
   ctx: Ctx
-  /** an agent asked for from the conversation: « En direct » comes forward on it */
+  /** an agent asked for from the conversation: the 'Live' view comes forward on it */
   agentFocus?: { id: string; n: number } | null
   /** the hooks' trail of the mission's conversation: its live feed */
   events?: TrailEvent[]

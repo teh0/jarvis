@@ -3,10 +3,10 @@ import type { TicketRow } from '../../../../shared/entities'
 import { shortId } from '../../../../shared/format'
 
 /**
- * What a conversation names of the board, made links (Theo, 2026-10-21: « quand on hover le nom d'un ticket dans
- * la conv, ça met en preview le ticket », « quand on hover une ref de PR, cliquer et être redirigé vers la PR »):
- * a ticket's id (« APP-14 ») opens its page, a PR's (« #165 », « appwin-infra#46 ») its GitHub page. Only what
- * the project's board really has: a « #3 » in a list stays text.
+ * What a conversation names of the board, made links (Theo, 2026-10-21: hovering a ticket's name in
+ * the conversation previews the ticket, a PR ref can be clicked through to the PR):
+ * a ticket's id ('APP-14') opens its page, a PR's ('#165', 'appwin-infra#46') its GitHub page. Only what
+ * the project's board really has: a '#3' in a list stays text.
  */
 export type Refs = { re: RegExp; href: Map<string, string> } | null
 
@@ -20,7 +20,7 @@ export function buildRefs(tickets: readonly TicketRow[], projectName: string): R
     for (const p of t.prs) href.set(p.own ? `#${p.number}` : `${p.repo.split('/').pop()}#${p.number}`, p.url)
   }
   if (href.size === 0) return null
-  // The longest first: « appwin-infra#46 » before a « #46 » of the project's own.
+  // The longest first: 'appwin-infra#46' before a '#46' of the project's own.
   const keys = [...href.keys()].sort((a, b) => b.length - a.length).map(escape)
   return { re: new RegExp(`(?<![\\w#/-])(${keys.join('|')})(?![\\w-])`, 'g'), href }
 }

@@ -11,8 +11,8 @@ import { Check, ChevronRight, Minus } from '@/components/ui/icons'
 import { QuestionFrame, Head, Mark } from '@/components/question/frame'
 
 /**
- * A question asked earlier and what became of it (Theo, 2026-10-26: « très neutre, c'est bizarre »): a head that says
- * it — a green check, « 3 questions répondues » —, then each question's short name and your answer under it, read at a
+ * A question asked earlier and what became of it (Theo, 2026-10-26: too neutral, it felt odd): a head that says
+ * it — a green check, '3 questions answered' —, then each question's short name and your answer under it, read at a
  * glance; a click opens the questions whole, the answer marked. Words written instead of picking are shown as yours.
  * A question gone unanswered (the session closed under it) says so in words, never the connection's error.
  */

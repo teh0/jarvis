@@ -1,4 +1,4 @@
-// The settings' section « Éditeurs »: the editor files open in.
+// The settings' section 'Editors': the editor files open in.
 import { useEffect, useState } from 'react'
 import { Check, Code } from '@/components/ui/icons'
 import { setDefaultEditor, useEditors } from '@/lib/editors'
@@ -8,7 +8,7 @@ import { RowGroup, SettingsRow, SettingsSection } from '@/components/settings/se
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
- * The editors found, and the one opened by default — ⌘K, a ticket's « Ouvrir »
+ * The editors found, and the one opened by default — ⌘K, a ticket's 'Open'
  * button, the diff. The others stay one level down.
  */
 export function EditorsSection(): React.JSX.Element {

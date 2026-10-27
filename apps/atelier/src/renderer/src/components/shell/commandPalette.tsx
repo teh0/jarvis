@@ -12,11 +12,11 @@ import { ProjectSquare } from '@/components/project/projectSquare'
 import { StateDot } from '@/components/ui/state-dot'
 
 /**
- * The search, ⌘K (langage.md, « Raccourcis »; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
- * with the Search glyph and « Tape pour chercher… », under it what matches in rows of 36 px — the projects with their
+ * The search, ⌘K (langage.md, 'Shortcuts'; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
+ * with the Search glyph and 'Type to search…', under it what matches in rows of 36 px — the projects with their
  * square, the missions under way with their dot, the applications with their Carbon icon, the commands —, each with
  * its kind in mono grey at the right; the row that is lit sits on the lifted surface, Enter opens it. At the foot, a
- * bar of key hints: ↩ ouvrir · ↑↓ naviguer · ⌘K fermer.
+ * bar of key hints: ↩ open · ↑↓ navigate · ⌘K close.
  */
 
 /** A result's kind, a word in grey at the end of its row. */

@@ -6,8 +6,8 @@ import { IdentityBand } from '@/components/shell/identityRow'
 // ── The facts in the chrome, and the sample ────────────────────────────────
 
 /**
- * A discussion's head under the window's title bar (langage.md, « La conversation »): the identity row every window
- * shares — the project's square, its name, « › Discussion » — and on the same line, in mono grey, its facts: the
+ * A discussion's head under the window's title bar (langage.md, 'The conversation'): the identity row every window
+ * shares — the project's square, its name, '› Discussion' — and on the same line, in mono grey, its facts: the
  * branch the discussion works on. One row, nothing else.
  */
 export function ConversationHeader({ project, name, facts = [] }: { project: string; name: string; facts?: Fact[] }): React.JSX.Element {
@@ -17,7 +17,7 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
       project={project}
       name={name}
       crumb={<span className="font-sans text-body">{t('desktop.discussion')}</span>}
-      // 48 px, the height of the shell's heads beside it (GLOSSARY.md, « L'écran »).
+      // 48 px, the height of the shell's heads beside it (GLOSSARY.md, 'The screen').
       className="h-12 justify-center py-0"
       inline={
         any && (

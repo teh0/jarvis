@@ -3,14 +3,14 @@ import { cn } from 'cn'
 import type { LucideIcon } from '@/components/ui/icons'
 
 /**
- * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
- * it needs one, an action at its right (« Ajouter… »); then its rows. No frame, no coloured title, no rule after it:
+ * A section of a settings page (langage.md, 'Settings'): its name in the strong ink, a grey lead under it when
+ * it needs one, an action at its right ('Add…'); then its rows. No frame, no coloured title, no rule after it:
  * the text makes the hierarchy. With an icon it is the pane's head — the icon at 20 px in the soft ink, the name in
  * `text-title` at 500, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`); without,
  * a section's title in `text-heading` at 500.
  */
 /**
- * The settings' page a section sits in (the modal, GLOSSARY.md « L'écran »), by its title: there a section's title is
+ * The settings' page a section sits in (the modal, GLOSSARY.md 'The screen'), by its title: there a section's title is
  * bigger, a hairline separates two sections, and a section named as its page doesn't repeat the page's title.
  */
 export const SettingsPage = createContext<string | null>(null)
@@ -31,7 +31,7 @@ export function SettingsSection({
   title: string
   /** one grey line of what the section holds */
   lead?: React.ReactNode
-  /** a section action, right of the title (« Ajouter… ») */
+  /** a section action, right of the title ('Add…') */
   action?: React.ReactNode
   children: React.ReactNode
   className?: string

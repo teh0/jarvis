@@ -30,7 +30,7 @@ export function Figure({
   )
 }
 
-/** A small ghost toggle in a figure's head (« Code », « Tableau »). */
+/** A small ghost toggle in a figure's head ('Code', 'Table'). */
 export function HeadButton({ on, onClick, icon: Icon, label }: { on?: boolean; onClick: () => void; icon: typeof Code; label: string }): React.JSX.Element {
   return (
     <Button

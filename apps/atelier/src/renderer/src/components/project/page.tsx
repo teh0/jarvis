@@ -77,7 +77,7 @@ export default function ProjectPage({
 
   return (
     <div className="flex min-h-full flex-col">
-      {/* The pane's head: the tool's icon and name, one grey line of what it holds; « Réviser » when the foundation can be. */}
+      {/* The pane's head: the tool's icon and name, one grey line of what it holds; 'Revise' when the foundation can be. */}
       <PageHeader
         icon={TOOL_ICON[section]}
         title={t(`appSidebar.${section}`)}

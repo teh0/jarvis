@@ -22,7 +22,7 @@ export function missionFeedMarks(m: MissionView, projectName: string, onOpen: (i
   )
 }
 
-/** A ticket's steps launched one after the other, in one line: « LAR-5 · plan → code → relecture · its title », the span of hours. */
+/** A ticket's steps launched one after the other, in one line: 'LAR-5 · plan → code → review · its title', the span of hours. */
 function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName: string; onOpen: (id: string) => void }): React.JSX.Element {
   const ticket = run[0].ticket
   const from = HOUR.format(new Date(run[0].at))

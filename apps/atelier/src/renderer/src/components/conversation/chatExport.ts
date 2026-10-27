@@ -3,8 +3,8 @@ import { answerOf } from '../../../../shared/reply'
 import { t } from '../../../../shared/i18n'
 
 /**
- * A conversation as plain text, to keep or pass on (Theo, 2026-10-26: « un bouton pour exporter une conversation, un
- * format brut fera l'affaire, ou même un txt »): its title, then each thing said under who said it and when; what I
+ * A conversation as plain text, to keep or pass on (Theo, 2026-10-26: a button to export a conversation, a raw
+ * format or even a .txt will do): its title, then each thing said under who said it and when; what I
  * did in between, one line a call, indented; a question with its answer. Thinking stays out: it was never said.
  */
 export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) => string, now = new Date()): string {
@@ -59,7 +59,7 @@ export function chatText(items: ChatItem[], title: string, call: (c: ToolCall) =
   return `${out.join('\n').replace(/\n{3,}/g, '\n\n').trim()}\n`
 }
 
-/** « 26 oct. 2026, 17:02 », or the hour alone. */
+/** '26 oct. 2026, 17:02', or the hour alone. */
 function when(iso: string, full = false): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''

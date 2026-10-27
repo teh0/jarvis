@@ -12,14 +12,14 @@ import { QuestionFrame } from '@/components/question/frame'
 import { QuestionView } from '@/components/question/view'
 import './card.css'
 
-/** The questions whose window was closed (« plus tard »): it doesn't open again by itself when the card remounts. */
+/** The questions whose window was closed ('later'): it doesn't open again by itself when the card remounts. */
 const later = new Set<string>()
 
 /**
- * A question I ask you (GLOSSARY.md; « Pouvoirs de Jarvis »): a real window opens over the shell, and the message where I
+ * A question I ask you (GLOSSARY.md; 'Jarvis's powers'): a real window opens over the shell, and the message where I
  * ask carries the same question as a card in the stream — answered from either, the same way (`answer`). The window: my
- * face, « Jarvis te demande », where it comes from, a round's steps, the × that leaves it for later (the question stays,
- * its card in the stream). The card: a tinted tile, the same rows, compact, « Ouvrir » to bring the window back. A round
+ * face, 'Jarvis asks you', where it comes from, a round's steps, the × that leaves it for later (the question stays,
+ * its card in the stream). The card: a tinted tile, the same rows, compact, 'Open' to bring the window back. A round
  * folds each answered question and goes out whole once every question has its answer.
  */
 export default function QuestionCard({
@@ -76,7 +76,7 @@ export default function QuestionCard({
     q,
     onAnswer: (r: string) => answer(open, r),
     onSkip: () => answer(open, skippedAnswer(q)),
-    // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
+    // 'Decide for me' (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
     onDecide: () => answer(open, t('creation.question.decided')),
     onBack: open > 0 ? back : undefined,
   }

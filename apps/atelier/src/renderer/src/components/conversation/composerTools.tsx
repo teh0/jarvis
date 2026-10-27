@@ -11,7 +11,7 @@ import { Pressable } from '@/components/ui/pressable'
 
 /**
  * What the composer says of the conversation, in its own bar at the right of the send, as ChatGPT and Codex put it
- * (Theo, 2026-10-26: « pas fan de cet affichage des infos en bas du textarea ») — no more mono line under the box:
+ * (Theo, 2026-10-26: no info line under the textarea) — no more mono line under the box:
  * a ring for the context, which opens on what it consumed and the export; the model and its effort, a real menu.
  */
 export function ComposerTools({ chatKey, session, onExport }: { chatKey: string; session: string; onExport?: () => void }): React.JSX.Element {
@@ -67,7 +67,7 @@ export function ContextRing({ percent }: { percent: number }): React.JSX.Element
 
 let listed: Promise<ModelChoice[]> | null = null
 
-/** The model and its effort, « Opus Élevé ⌄ », as ChatGPT's; a choice holds for this conversation, from its next answer. */
+/** The model and its effort, 'Opus High ⌄', as ChatGPT's; a choice holds for this conversation, from its next answer. */
 function ModelMenu({ chatKey }: { chatKey: string }): React.JSX.Element | null {
   const [models, setModels] = useState<ModelChoice[]>([])
   const [now, setNow] = useState<{ model: string; effort: Effort | '' } | null>(null)

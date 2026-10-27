@@ -24,7 +24,7 @@ type Start = 'welcome' | 'type' | 'source' | 'others' | 'prepared' | 'name'
 type Kind = 'import' | 'create'
 
 /**
- * The installer's column before the project exists, by kind (Theo, 2026-10-26: « faire étape par étape », the three
+ * The installer's column before the project exists, by kind (Theo, 2026-10-26: go step by step, the three
  * paths): to import, the source, the other repos, then the reading, what I understood, the interview and the end; a
  * repo already prepared, its own page then the end; to create, the name and the place, then the interview and the end.
  */
@@ -46,7 +46,7 @@ function startSteps(kind: Kind | null, at: Start, go: Partial<Record<Start, () =
 
 /**
  * The installer's pages before the project exists (Theo, 2026-10-26), one step a page as an OS's installer: the
- * welcome; the kind — « Importer un projet » or « Créer un projet », two cards —; to import, the repo on this Mac
+ * welcome; the kind — 'Import a project' or 'Create a project', two cards —; to import, the repo on this Mac
  * (one, the primary), then the others it lives in (a front and an API…, optional), then: a repo already set up for
  * Jarvis (`.jarvis/`) gets its own page — add it as it is, make a pass again, or cancel —, any other goes on to the
  * reading; to create, the project's name and where its folder goes, then the interview. The project made, the same
@@ -98,7 +98,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
       setPage('prepared')
     } else void make('setup')
   }
-  // « Créer un projet »: an empty folder picked (or made) in the Mac's dialog, made a repo, then the project.
+  // 'Create a project': an empty folder picked (or made) in the Mac's dialog, made a repo, then the project.
   const pickPlace = async (): Promise<void> => {
     const f = await window.atelier.tunnel.pickEmpty()
     if (f) setPlace(f)
@@ -112,7 +112,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
     if (p) onDone(p, 'setup')
     else setError(t('tunnel.failed'))
   }
-  // Neutral until the kind is chosen; then « Nouveau projet » or « Importer un projet ».
+  // Neutral until the kind is chosen; then 'New project' or 'Import a project'.
   const title = kind === 'create' ? t('assistant.title.new') : kind === 'import' ? t('assistant.title.import') : t('desktop.addProject')
   const go: Partial<Record<Start, () => void>> = { welcome: () => setPage('welcome'), type: () => setPage('type'), source: () => setPage('source'), others: () => setPage('others') }
   const steps = startSteps(kind, page, go, page === 'prepared')
@@ -282,7 +282,7 @@ export function SetupStart({ onClose, onDone }: { onClose: () => void; onDone: (
   )
 }
 
-/** This Mac's repos in one list with a search, the ones already in Jarvis greyed; « Parcourir » for any other folder. */
+/** This Mac's repos in one list with a search, the ones already in Jarvis greyed; 'Browse' for any other folder. */
 function RepoList({ repos, chosen, onChoose, onBrowse, browseLabel }: { repos: Repo[] | null; chosen: Chosen[]; onChoose: (path: string) => void; onBrowse: () => void; browseLabel: string }): React.JSX.Element {
   const [query, setQuery] = useState('')
   const shown = useMemo(() => {

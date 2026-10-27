@@ -8,8 +8,8 @@ import { Count } from '@/components/ui/pill'
 import { Pressable } from '@/components/ui/pressable'
 
 /**
- * The column of projects (GLOSSARY.md, « L'écran »), as Discord's servers: 72 px, Jarvis's face at the top for
- * Accueil (the app icon's plate, `JarvisMark`), a short rule, a 40 px square per project with 12 px corners, and the « + » that adds one at the end of the
+ * The column of projects (GLOSSARY.md, 'The screen'), as Discord's servers: 72 px, Jarvis's face at the top for
+ * Home (the app icon's plate, `JarvisMark`), a short rule, a 40 px square per project with 12 px corners, and the '+' that adds one at the end of the
  * list. At a square's left, Discord's pill says where you are — a dot when something waits on you in it, 20 px under
  * the pointer, 40 px for the one on screen —; what waits is counted in red on its bottom right corner.
  */
@@ -22,7 +22,7 @@ export function ProjectRail({
   onAdd,
 }: {
   projects: Project[]
-  /** the project on screen; '' for Accueil, null for neither */
+  /** the project on screen; '' for Home, null for neither */
   selected: string | null
   waitingIn: (project: string) => number
   onHome: () => void

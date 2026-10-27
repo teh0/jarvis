@@ -20,7 +20,7 @@ import { newer } from '../../shared/update'
 import CommandPalette from './components/shell/commandPalette'
 import { t } from '../../shared/i18n'
 
-/** « Plus tard » on the version balloon, remembered per project for the version it was said for. */
+/** 'Later' on the version balloon, remembered per project for the version it was said for. */
 const LATER = 'jarvis.foundationVersion.later'
 const laterFor = (path: string): number => {
   try {
@@ -56,7 +56,7 @@ const rememberUpdate = (version: string): void => {
 }
 
 /**
- * Jarvis in one window shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27; the desktop of 2026-10-24 is no longer
+ * Jarvis in one window shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27; the desktop of 2026-10-24 is no longer
  * mounted): this reads the projects, listens to what the main process says, and draws the shell (shell/shell.tsx), with what
  * floats over it — ⌘K, the balloons, the error box, a session's secret request.
  */
@@ -118,10 +118,10 @@ export default function App(): React.JSX.Element {
   const [survey, setSurvey] = useState<Survey | null>(null)
   const [projects, setProjects] = useState<Project[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // Bringing a project in, or analysing it again, is the setup assistant's window (langage.md, « Le bureau »).
+  // Bringing a project in, or analysing it again, is the setup assistant's window (langage.md, 'The desktop').
   const newProject = (): void => navigation.current?.openApp('setup')
   const setUp = (p: Project, revision = false): void => navigation.current?.openApp(revision ? 'revise' : 'setup', p.path)
-  // « Fais la mise en place » in a discussion: its setup opens.
+  // 'Do the setup' in a discussion: its setup opens.
   useEffect(
     () =>
       window.atelier.onSetupOpen((path) => {
@@ -133,7 +133,7 @@ export default function App(): React.JSX.Element {
     [],
   )
   // A foundation written for an older version of what Jarvis expects (shared/foundationVersion.ts): XP's balloon
-  // offers to analyse the project again, once per project and per version — its ✕ is « plus tard », remembered for
+  // offers to analyse the project again, once per project and per version — its ✕ is 'later', remembered for
   // that version.
   const versionChecked = useRef(new Set<string>())
   useEffect(() => {
@@ -190,7 +190,7 @@ export default function App(): React.JSX.Element {
       setTimeout(claim, 200)
     })
   }
-  // A ticket named anywhere (« jarvis://ticket/… », a « LAR-4 » link, its preview): its mission's window, brought to
+  // A ticket named anywhere ('jarvis://ticket/…', a 'LAR-4' link, its preview): its mission's window, brought to
   // the front, which opens it in its explorer.
   useEffect(() => {
     const open = (e: Event): void => openMissionOf((e as CustomEvent<string>).detail)
@@ -333,7 +333,7 @@ export default function App(): React.JSX.Element {
         }
       />
 
-      {/* Projects that couldn't be read: XP's error box over the desktop, the machine's words in it, « Réessayer ». */}
+      {/* Projects that couldn't be read: XP's error box over the desktop, the machine's words in it, 'Retry'. */}
       <ErrorDialog open={error !== null} title={t('app.readFailed')} line={t('app.readFailedLine')} detail={error ?? undefined} onRetry={reload} onClose={() => setError(null)} />
 
       {/* A session asked for a secret: its card, wherever you are. */}

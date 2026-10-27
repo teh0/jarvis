@@ -35,7 +35,7 @@ type RiskFilter = 'all' | 'risky' | 'safe'
 /**
  * The inventory of MCP servers and plaintext secrets, as a dense table: server,
  * project, declaration, risk. Filters at the top, no title: the sidebar already
- * says where you are. See docs/design/langage.md, « Tableau de données ». The
+ * says where you are. See docs/design/langage.md, 'Data table'. The
  * GitHub account isn't here: it lives in settings, in a single place.
  */
 export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Element {

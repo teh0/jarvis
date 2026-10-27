@@ -14,7 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 type Secret = Awaited<ReturnType<typeof window.atelier.secrets.list>>[number]
 
 /**
- * A project's secrets (« Les secrets d'un projet »): what Jarvis needs to work on
+ * A project's secrets ('A project's secrets'): what Jarvis needs to work on
  * it (a tool's token, the test account's password), names only. A value goes in
  * (typed here, or pasted in a session's request) and never comes back to the
  * screen. The app's own variables stay in its `.env` files. The studio's secrets show too,

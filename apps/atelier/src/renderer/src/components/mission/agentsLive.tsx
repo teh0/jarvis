@@ -17,16 +17,16 @@ import type { Ctx } from '@/components/mission/types'
 import { noteDate } from '@/components/mission/notes'
 
 /**
- * The mission's journal of agents (Theo, 2026-10-24: « qu'on comprenne qu'on a affaire à un journal qui recense le
- * travail des agents », « pas de cadre pour chaque agent »): a log — one mono row each, the newest on top: when it
+ * The mission's journal of agents (Theo, 2026-10-24: it must read as a journal of the agents'
+ * work, with no frame around each agent): a log — one mono row each, the newest on top: when it
  * started, its dot, its role, its ticket, its task, how it ended and how long; the one at work says what it does right
  * now in the reading ink beside a dot that breathes, one that failed has a red dot. A click opens its work just under
  * it, in the conversation's rows. The brain's own last gestures, rows too. No icon, no card, no avatar.
  */
 export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { mission: MissionView; ctx: Ctx; events: TrailEvent[]; ticket?: string; focus?: { id: string; n: number } | null }): React.JSX.Element {
   const now = useNow(m.runs.some((r) => !r.ended_at))
-  // Each agent, and under it the agents it sent — a builder per task, a reviewer, a researcher (Theo, 2026-10-24: « les
-  // agents ne s'affichent pas tous dans le direct ») —; one whose sender isn't known stands on its own.
+  // Each agent, and under it the agents it sent — a builder per task, a reviewer, a researcher (Theo, 2026-10-24: not
+  // every agent showed in the live view) —; one whose sender isn't known stands on its own.
   const mine = m.runs.filter((r) => !ticket || r.ticket === ticket)
   const ids = new Set(mine.map((r) => r.id))
   const runs = mine.filter((r) => !r.parent || !ids.has(r.parent)).sort((a, b) => b.started_at.localeCompare(a.started_at))
@@ -43,7 +43,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
       brainAll.push(e)
     }
   }
-  // One feed (Theo, 2026-10-26: « un seul feed plutôt qu'agent et cerveau séparés »): the agents and the brain's own
+  // One feed (Theo, 2026-10-26: one feed rather than agents and brain apart): the agents and the brain's own
   // gestures together, the newest on top, each with the emoji of its kind.
   const time = (at: string | number): number => (typeof at === 'number' ? at : Date.parse(at))
   const feed = [
@@ -102,7 +102,7 @@ function AgentTree({ run: r, depth, childrenOf, mission, ctx, now, focus, hour }
 /** One agent's row in the journal; its work under it once opened. */
 function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; mission: MissionView; ctx: Ctx; now: number; focus: { id: string; n: number } | null; hour: string }): React.JSX.Element {
   const running = !r.ended_at
-  // Folded by default, at work or not (Theo, 2026-10-24); a click, or « Voir en direct » from the conversation, opens it.
+  // Folded by default, at work or not (Theo, 2026-10-24); a click, or 'See live' from the conversation, opens it.
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -117,8 +117,8 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
   // At work but writing nothing for a quarter of an hour or more: said in amber, the sentinel having told the brain.
   const silent = running && r.silent_for ? Math.round(r.silent_for / 60_000) : 0
   const ended = silent ? t('mission.agents.silent', { min: silent }) : running ? '' : t(`mission.agents.outcome.${r.outcome || 'done'}` as Parameters<typeof t>[0])
-  // What it does right now, the same words as on its ticket's row (Theo : « on ne peut pas voir une phrase qui dit
-  // ce que fait l'agent ? »).
+  // What it does right now, the same words as on its ticket's row (Theo: a sentence must say
+  // what the agent is doing).
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, r.id, running)
   return (
     <div ref={box} className="flex min-w-0 flex-col">

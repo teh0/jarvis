@@ -3,7 +3,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 
 /**
  * The error box (components/ui/alert-dialog.tsx): the title in the header band, what went wrong in grey under it,
- * what the machine answered in mono on the well; « Réessayer » when it can be tried again, « OK » to close. No icon:
+ * what the machine answered in mono on the well; 'Retry' when it can be tried again, 'OK' to close. No icon:
  * the words say it.
  */
 export function ErrorDialog({

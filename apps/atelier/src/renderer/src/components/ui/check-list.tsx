@@ -4,9 +4,8 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Pressable } from '@/components/ui/pressable'
 
 /**
- * The one shape of a list of things to get done, in every tab of a ticket (Theo, 2026-10-26: « on ne voit pas vraiment
- * de clarté dans la liste des éléments […] pas obligé d'utiliser l'icône de la grille verte 3 × 3, une case cochée
- * ferait l'affaire »): « Fini quand », the plan's tasks and their steps, the demo's scenarios. A rounded box at the
+ * The one shape of a list of things to get done, in every tab of a ticket (Theo, 2026-10-26: the list of items lacked clarity, and a
+ * ticked box does the job, no need for the green 3 × 3 grid icon): 'Done when', the plan's tasks and their steps, the demo's scenarios. A rounded box at the
  * start, the words, one fact in grey at the right; a click opens what is under it.
  */
 export type CheckState = 'todo' | 'done' | 'running' | 'failed' | 'blocked'

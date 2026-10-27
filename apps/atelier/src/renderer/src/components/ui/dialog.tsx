@@ -46,7 +46,7 @@ function DialogOverlay({
   )
 }
 
-/** The × that closes a dialog, a quiet icon button: its meaning in its label and tooltip (Échap closes it too). */
+/** The × that closes a dialog, a quiet icon button: its meaning in its label and tooltip (Escape closes it too). */
 function DialogCloseButton({ className }: { className?: string }) {
   return (
     <DialogPrimitive.Close asChild>
@@ -111,7 +111,7 @@ const SHEET =
 
 /**
  * A large modal over the window, as Discord's settings (GLOSSARY.md): the veil and one surface on the window's
- * ground, its size given by the screen (`className`). Échap, a click on the veil or the screen's × closes it.
+ * ground, its size given by the screen (`className`). Escape, a click on the veil or the screen's × closes it.
  * `title`: what a screen reader names it, when the screen draws no title of its own (`DialogTitle` then). `above`:
  * over another modal (a question asked while the settings are open).
  */
@@ -139,7 +139,7 @@ function DialogSheet({
 }
 
 /**
- * A picture in full over everything, as Discord's: the page dimmed under it, a click anywhere or Échap closes it.
+ * A picture in full over everything, as Discord's: the page dimmed under it, a click anywhere or Escape closes it.
  * `label`: what a screen reader names it.
  */
 function Lightbox({ label, onClose, children, className }: { label: string; onClose: () => void; children: React.ReactNode; className?: string }) {

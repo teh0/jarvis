@@ -9,7 +9,7 @@ import { useNow } from '../../lib/useNow'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
- * A mission's ticket in a desktop window of its own (langage.md, « Jarvis OS »: one window per thing): its sheet, read
+ * A mission's ticket in a desktop window of its own (langage.md, 'Jarvis OS': one window per thing): its sheet, read
  * live from its mission — its title, its facts, its state once, its plan, its test, its release.
  */
 export default function TicketWindow({ project, session, ticket }: { project: Project; session: string; ticket: string }): React.JSX.Element {

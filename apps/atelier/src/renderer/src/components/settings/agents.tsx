@@ -1,4 +1,4 @@
-// The settings' section « Agents »: the model and effort of each kind of session.
+// The settings' section 'Agents': the model and effort of each kind of session.
 import { useEffect, useState } from 'react'
 import { Brain, Check, ChevronDown, UserMultiple } from '@/components/ui/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'

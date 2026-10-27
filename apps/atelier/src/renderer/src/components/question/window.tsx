@@ -74,7 +74,7 @@ export function AskWindow({
   )
 }
 
-/** A round's place in the window's head: « 2 / 4 » and a small round step per question, the answered ones green. */
+/** A round's place in the window's head: '2 / 4' and a small round step per question, the answered ones green. */
 export function RoundSteps({ at, count, done, bare = false }: { at: number; count: number; done: (k: number) => boolean; /** the steps alone, the place said elsewhere */ bare?: boolean }): React.JSX.Element {
   return (
     <span className="flex shrink-0 items-center gap-2.5" aria-label={t('questionCard.ofRound', { n: at + 1, count })}>

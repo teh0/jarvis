@@ -22,8 +22,8 @@ import type { Ctx } from '@/components/mission/types'
 /** A ticket's file in the mission's folder, read as it changes: its plan, its test scenario. */
 /**
  * The ticket's demo as the ticket page shows it: its steps, what the AI saw, its screenshots, yours to tick. Above
- * it, « Lancer la démo IA »: the brain is asked to send its demo agent to play it (Theo, 2026-10-22: « je n'ai plus
- * le bouton pour lancer les tests avec l'IA ») — the mission's brain decides, the button only says it for you.
+ * it, 'Launch the AI demo': the brain is asked to send its demo agent to play it (Theo, 2026-10-22: the button to
+ * run the tests with the AI was gone) — the mission's brain decides, the button only says it for you.
  */
 export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: TicketRow; ctx: Ctx; /** its foot carries the decision; false where the decision stands elsewhere (a ticket's thread) */ decision?: boolean }): React.JSX.Element | null {
   const [state, setState] = useState<{ played: boolean; running: boolean } | null>(null)
@@ -44,7 +44,7 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
   const waitingTest = x.status === 'waiting' && x.wait_kind === 'test'
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Read in the order of a test (Theo, 2026-10-24: « tu comprends ce qu'on doit faire ? »): one sentence on what
+      {/* Read in the order of a test (Theo, 2026-10-24: it must be clear what to do): one sentence on what
           to do, the steps the AI played, then the decision at the bottom, where a task ends. */}
       {state.played && decision && (
         <p className={cn('shrink-0 px-4 py-2 text-body', waitingTest ? 'border-b border-warning/50 bg-warning/12 text-default' : 'border-b border-subtle text-default')}>
@@ -108,13 +108,13 @@ export function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: Ticke
 }
 
 /**
- * A ticket opened over the dashboard (Theo, 2026-10-22: « afficher un autre panel par-dessus », « j'ai
- * toujours besoin de voir en direct ce qui est fait dans le repo »): where it stands, the agent at work
+ * A ticket opened over the dashboard (Theo, 2026-10-22: another panel on top, while still
+ * seeing live what is done in the repo): where it stands, the agent at work
  * with its work as it goes — files changed with their lines, commands with their output —, each step
  * that ran with its hand-back, and the ticket's own text.
  */
 export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
-  // A page to read (Theo, 2026-10-26: « il y a énormément d'information »): its text — the need, « Fini quand » as
+  // A page to read (Theo, 2026-10-26: there was far too much information): its text — the need, 'Done when' as
   // boxes, what stays open, the technical part folded —, else the request it came from, else one grey line. Its
   // steps are the journal's, never repeated here.
   return (
@@ -136,8 +136,8 @@ const SECTIONS: { match: RegExp; open: boolean; checks?: boolean }[] = [
 ]
 
 /**
- * A ticket's text as a plain document (Theo, 2026-10-24: « les sections en fenêtre dépliante alourdissent ») : each
- * `##` section a heading and its text under it, no frame, no icon; « Fini quand » as lines to tick, ticked whole
+ * A ticket's text as a plain document (Theo, 2026-10-24: sections in collapsible frames weigh it down): each
+ * `##` section a heading and its text under it, no frame, no icon; 'Done when' as lines to tick, ticked whole
  * once shipped; what was decided and found, the technical part, folded at the end behind one quiet link.
  */
 function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.Element {
@@ -192,8 +192,8 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
 }
 
 /**
- * The six steps of a ticket as a progress bar (Theo, 2026-10-26: « avant on avait une progress bar avec des barres pour
- * chaque step… là c'est un vieux texte », what the XP band did well): one segment per step, 6 px high, 2 px apart,
+ * The six steps of a ticket as a progress bar (Theo, 2026-10-26: it used to be a progress bar with a segment
+ * per step, now it's plain old text — what the XP band did well): one segment per step, 6 px high, 2 px apart,
  * 4 px of radius — the ones done filled green, the one it is at blue (amber when it waits on you), the ones to come
  * hollow with a 1 px rule —, and under them the step names in sans, the current one in the strong ink with the
  * time spent on it. As wide as its row, as on 2026-10-22.
@@ -205,7 +205,7 @@ export function StepBar({ ticket: x, runs = [], now = Date.now(), className }: {
   // How long the current step has run: its live agent's start, else since the ticket last moved (it waits on you).
   const live = runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const since = live ? live.started_at : waiting ? x.updated_at : ''
-  // Short (« 48 min », « 2 h »): it sits under a 80 px segment.
+  // Short ('48 min', '2 h'): it sits under a 80 px segment.
   const elapsed = since && (x.status === 'running' || waiting) ? relativeTime(since, now) : ''
   return (
     <span className={cn('flex w-full min-w-0 shrink flex-col gap-1.5', className)} aria-label={x.step ? t(`mission.step.${x.step}` as Parameters<typeof t>[0]) : undefined}>

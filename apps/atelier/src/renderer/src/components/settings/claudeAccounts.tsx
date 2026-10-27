@@ -66,7 +66,7 @@ export function useClaudeAccounts(watching: boolean, onChanged: () => void = () 
   }
 }
 
-/** « Session 12 % · Semaine 40 % »: an account's first two windows, as people say them. */
+/** 'Session 12 % · Week 40 %': an account's first two windows, as people say them. */
 const windowsOf = (a: ClaudeAccountView): string =>
   a.windows
     .slice(0, 2)
@@ -74,9 +74,9 @@ const windowsOf = (a: ClaudeAccountView): string =>
     .join(' · ')
 
 /**
- * Réglages › Comptes › Claude: the accounts in the Control Panel's frame, as GitHub's and Figma's beside it — each a
- * row (its email, its plan and windows, the one in use ticked), « Utiliser » to move onto another, « Oublier » to drop
- * it; « Ajouter un compte » logs one in through the browser.
+ * Settings › Accounts › Claude: the accounts in the Control Panel's frame, as GitHub's and Figma's beside it — each a
+ * row (its email, its plan and windows, the one in use ticked), 'Use' to move onto another, 'Forget' to drop
+ * it; 'Add an account' logs one in through the browser.
  */
 export default function ClaudeAccounts(): React.JSX.Element {
   const a = useClaudeAccounts(true)

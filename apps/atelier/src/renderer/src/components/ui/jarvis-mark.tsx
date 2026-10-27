@@ -18,8 +18,8 @@ const UNIT = 440 / 14
 const START = (PLATE - 14 * UNIT) / 2
 
 /**
- * Jarvis's face, drawn as the app icon (build/icon.png, Theo 2026-10-27: « un jeu d'ombre et de nuance de couleur qui le
- * rend beaucoup plus moderne »): the near-black plate lighter at its top, a faint texture of cells brighter at its
+ * Jarvis's face, drawn as the app icon (build/icon.png, Theo 2026-10-27: a play of shadow and shades of colour makes it
+ * much more modern): the near-black plate lighter at its top, a faint texture of cells brighter at its
  * centre, a thin light rim, the J's five off-white squares each with its soft glow, a shadow under the plate. Crisp from
  * 20 to 64 px: the cells grow coarser as it shrinks and leave below 28 px, the glow and the rim keep a pixel at least.
  * `working`: its squares breathe in turn (jarvis-mark.css, still under reduced motion).

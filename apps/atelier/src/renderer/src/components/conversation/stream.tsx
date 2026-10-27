@@ -14,7 +14,7 @@ import { CompactWork, Burst } from '@/components/conversation/burst'
 import { RunEnd } from '@/components/conversation/changes'
 import { openAgentThread, useAgentLog, AgentLine } from '@/components/conversation/agents'
 
-/** « ↓ Nouveaux messages » or « Revenir au présent », over the box: you're up reading; a click goes back down. */
+/** '↓ New messages' or 'Back to the present', over the box: you're up reading; a click goes back down. */
 export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: boolean }): React.JSX.Element {
   return (
     <div className="pointer-events-none relative z-30 flex justify-center">
@@ -30,7 +30,7 @@ export function BackToPresent({ onClick, fresh }: { onClick: () => void; fresh: 
 }
 
 /**
- * The conversation as Discord draws it: a line between two days, « Nouveau » where you stopped reading, then each
+ * The conversation as Discord draws it: a line between two days, 'New' where you stopped reading, then each
  * group under its head. What wasn't there when the conversation opened comes in with a short fade.
  */
 export function Stream({
@@ -47,7 +47,7 @@ export function Stream({
   ctx: Ctx
   /** the text just written live: already in, no fade */
   streamed?: string
-  /** the first item you haven't seen: the « Nouveau » line before it */
+  /** the first item you haven't seen: the 'New' line before it */
   unread?: string
   /** a subagent's thread: whose words these are */
   voice?: Author | null
@@ -116,7 +116,7 @@ export function Stream({
   return <>{out}</>
 }
 
-/** « 26 octobre 2026 », between two days: a hairline, the date in its middle. */
+/** '26 octobre 2026', between two days: a hairline, the date in its middle. */
 function DayLine({ iso }: { iso: string }): React.JSX.Element {
   return (
     <div role="separator" className="mx-4 mt-6 mb-2 flex h-0 items-center first:mt-2">
@@ -127,7 +127,7 @@ function DayLine({ iso }: { iso: string }): React.JSX.Element {
   )
 }
 
-/** « Nouveau »: where you stopped reading, a red hairline with its label at the right, as Discord's. */
+/** 'New': where you stopped reading, a red hairline with its label at the right, as Discord's. */
 function UnreadLine(): React.JSX.Element {
   return (
     <div data-unread role="separator" aria-label={t('conversation.unread')} className="relative mt-4 mr-4 ml-4 flex h-0 items-center">
@@ -140,7 +140,7 @@ function UnreadLine(): React.JSX.Element {
 /**
  * One line of a group, as a Discord message: the first carries the head — the face in the 72 px gutter, the name in
  * its colour, the time —, the others show their time in the gutter under the pointer. A message (your words, mine, an
- * agent's line) lights up under the pointer and shows its actions at its top right: Répondre, Copier, Ouvrir le fil.
+ * agent's line) lights up under the pointer and shows its actions at its top right: Reply, Copy, Open thread.
  */
 function BlockLine({
   block: b,
@@ -226,8 +226,8 @@ function BlockLine({
 }
 
 /**
- * A message's actions, floating at its top right under the pointer as Discord's: Répondre (the message quoted in the
- * box), Copier, and on an agent's line Ouvrir le fil.
+ * A message's actions, floating at its top right under the pointer as Discord's: Reply (the message quoted in the
+ * box), Copy, and on an agent's line Open thread.
  */
 function LineActions({ text, agent, ctx }: { text: string; agent: Extract<ChatItem, { kind: 'agent' }> | null; ctx: Ctx }): React.JSX.Element {
   const quote = useContext(QuoteTo)
@@ -310,7 +310,7 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
 
 /**
  * A subagent's work as it goes — what it read, ran, wrote, said —, the chat's own rows: in a ticket's
- * card, under its phase (Theo, 2026-10-19: « mettre plus en évidence le travail des sous-agents »).
+ * card, under its phase (Theo, 2026-10-19: the subagents' work must stand out more).
  */
 export function SubagentWork({
   chatKey,

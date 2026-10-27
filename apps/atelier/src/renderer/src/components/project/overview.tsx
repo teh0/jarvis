@@ -17,8 +17,8 @@ import { RepoHealth, Fortnight } from '@/components/project/overviewStats'
 const MOBILE = ['Expo', 'React Native', 'Flutter', 'iOS', 'Android']
 
 /**
- * A project at a glance, its channel « aperçu » (GLOSSARY.md, « L'écran »; Theo, 2026-10-27: « c'est très vide et pas
- * très bien construit »): who it is in a banner as a Discord server's — a soft ground drawn from its picture or its
+ * A project at a glance, its 'overview' channel (GLOSSARY.md, 'The screen'; Theo, 2026-10-27: the page was empty and
+ * poorly built): who it is in a banner as a Discord server's — a soft ground drawn from its picture or its
  * name, its square over it, its name, its README's sentence, its stacks, its links —; what one does from here in a
  * row of action cards; what waits on you; what runs beside the state of its repo — branch, last commit, branches,
  * pull requests, last delivery and what is on its way —; its fortnight in four figures against the one before; what

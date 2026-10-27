@@ -9,8 +9,8 @@ import { Diagram } from '@/components/content/diagram'
 import { Chart } from '@/components/content/chart'
 
 /**
- * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: « il affiche des graphs, des
- * schémas ») — no tool, a block in its text that the screen draws: a ```mermaid diagram, a ```chart of numbers,
+ * What the AI draws in its Markdown, as ChatGPT and Claude do (Theo, 2026-10-26: it should draw charts
+ * and diagrams) — no tool, a block in its text that the screen draws: a ```mermaid diagram, a ```chart of numbers,
  * $math$, a callout (`> [!NOTE]`). It streams with the reply, stays in the transcript and the export, and reads as
  * text in a terminal. Until a block parses (a diagram still being written), it shows as code.
  */

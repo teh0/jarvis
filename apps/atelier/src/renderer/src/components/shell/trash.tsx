@@ -13,8 +13,8 @@ import { EmptyState } from '@/components/ui/empty-state'
 const COLS = 'grid-cols-[20px_minmax(0,1.6fr)_minmax(0,0.8fr)_72px_minmax(0,1.3fr)]'
 
 /**
- * The trash's window (langage.md, « Jarvis OS »): a quiet toolbar — « Vider la corbeille », « Supprimer », « Ouvrir
- * dans le Finder » in plain words —, a head row in mono grey, then one list of `.list-row` rows (what it was, its
+ * The trash's window (langage.md, 'Jarvis OS'): a quiet toolbar — 'Empty the trash', 'Delete', 'Open
+ * in Finder' in plain words —, a head row in mono grey, then one list of `.list-row` rows (what it was, its
  * project, its size, its state in a word: what holds uncommitted work keeps its amber dot and can't be ticked, git
  * would refuse it), and a line of facts at the foot. Removing asks first.
  */
@@ -23,7 +23,7 @@ export default function Trash(): React.JSX.Element {
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [confirm, setConfirm] = useState<PurgeItem[] | null>(null)
   const [running, setRunning] = useState(false)
-  // A freeing as it goes (Theo, 2026-10-26: « on ne voit pas de progression »): the one being freed, those freed.
+  // A freeing as it goes (Theo, 2026-10-26: the progress must show): the one being freed, those freed.
   const [progress, setProgress] = useState<PurgeProgress | null>(null)
   useEffect(() => window.atelier.onPurgeProgress(setProgress), [])
   const [last, setLast] = useState<PurgeResult[] | null>(null)
@@ -48,7 +48,7 @@ export default function Trash(): React.JSX.Element {
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-high text-body text-default">
-      {/* The toolbar, 44 px: each gesture a word with its icon; « Vider la corbeille » is the only one that stands out. */}
+      {/* The toolbar, 44 px: each gesture a word with its icon; 'Empty the trash' is the only one that stands out. */}
       <div className="flex h-11 shrink-0 items-center gap-1.5 border-b border-subtle bg-base-lowest px-3">
         <Button variant="secondary" size="sm" disabled={safe.length === 0 || running} onClick={() => setConfirm(safe)}>
           <Recycle />

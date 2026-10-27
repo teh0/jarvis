@@ -15,7 +15,7 @@ export function missionMarks(m: MissionView): MissionMark[] {
   if (m.go_at) out.push({ kind: 'go', id: `go-${m.id}`, at: m.go_at })
   for (const x of m.tickets) {
     out.push({ kind: 'created', id: `created-${x.id}`, at: x.created_at, ticket: x })
-    // Each step once, when its first agent left: a builder per task is still the one step « code ».
+    // Each step once, when its first agent left: a builder per task is still the one step 'code'.
     let last = ''
     const runs = m.runs.filter((r) => r.ticket === x.id && !r.parent && r.step).sort((a, b) => a.started_at.localeCompare(b.started_at))
     for (const r of runs) {

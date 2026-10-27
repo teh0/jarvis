@@ -24,11 +24,11 @@ export function writeSeen(key: string, at: string): void {
     all[key] = at
     localStorage.setItem(SEEN, JSON.stringify(all))
   } catch {
-    /* private window: no « Nouveau » next time */
+    /* private window: no 'New' line next time */
   }
 }
 
-/** A message's text handed to the box as a quote: « Répondre » on a message, « Citer » on a passage. */
+/** A message's text handed to the box as a quote: 'Reply' on a message, 'Quote' on a passage. */
 export const QuoteTo = createContext<((text: string) => void) | null>(null)
 
 /** The thread's column: the whole width, as Discord's, and a short one sits at the bottom; each line keeps its own gutter (`INDENT`). */
@@ -195,7 +195,7 @@ export const DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'l
 const SHORT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 export const FULL = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeStyle: 'short' })
 
-/** A head's time, as Discord says it: « Aujourd'hui à 14:09 », « Hier à 09:12 », else « 23/10/2026 22:11 ». */
+/** A head's time, as Discord says it: 'Today at 14:09', 'Yesterday at 09:12', else '23/10/2026 22:11'. */
 export function headTime(iso: string): string {
   const d = new Date(iso)
   const hour = HOUR.format(d)

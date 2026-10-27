@@ -4,10 +4,10 @@ import { Progress } from '@/components/ui/progress'
 export type BarPart = { n: number; tone: 'done' | 'active' | 'attention' | 'danger' }
 
 /**
- * The head of every side panel — Démo, Plan, Ticket, Modifs (Theo, 2026-10-21: « uniformiser la structure et la
- * hiérarchie d'info, ramener une cohérence visuelle »): where it stands in one sentence with its state, the one
+ * The head of every side panel — Demo, Plan, Ticket, Changes (Theo, 2026-10-21: one structure and
+ * information hierarchy for all, for visual consistency): where it stands in one sentence with its state, the one
  * action of the moment on its right; under it, one thin bar and its count; under that, what's secondary, small.
- * No state icon in it (Theo, 2026-10-21: « ambigu, le bloc vert »): the sentence and the bar say where it stands.
+ * No state icon in it (Theo, 2026-10-21: the green block was ambiguous): the sentence and the bar say where it stands.
  */
 export function PanelHead({
   title,

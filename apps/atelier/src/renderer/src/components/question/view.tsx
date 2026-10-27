@@ -20,7 +20,7 @@ const CARD_ROWS = 5
 /**
  * One question open, in the window or in the card: its head, its choices stacked as rows (each its name, then its
  * reason under it, the recommended one marked; logos for technologies; a family's heading when the agent grouped them),
- * a field for your own words always at the bottom, « Passer » and « Répondre » at the foot. 1–9 pick, ↑↓ move, ↵
+ * a field for your own words always at the bottom, 'Skip' and 'Answer' at the foot. 1–9 pick, ↑↓ move, ↵
  * answers — the window's keys while it is open, else the card's (Esc passes there; in the window Esc closes it).
  */
 export function QuestionView({
@@ -56,7 +56,7 @@ export function QuestionView({
   // The lit row (pointer or arrows): the recommended one first, else the first; past the last row, the field.
   const [hi, setHi] = useState(Math.max(0, recommended))
   const [picked, setPicked] = useState<string[]>(() => names.filter((_, k) => q.options[k].recommended === true))
-  // One answer: a click picks it, « Répondre » sends it, the recommended one picked from the start; a double-click sends.
+  // One answer: a click picks it, 'Answer' sends it, the recommended one picked from the start; a double-click sends.
   const [chosen, setChosen] = useState(recommended)
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
@@ -190,7 +190,7 @@ export function QuestionView({
   const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
   const body = (
     <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
-      {/* The card's own head already says « Jarvis te demande »: the question comes straight under it. */}
+      {/* The card's own head already says 'Jarvis asks you': the question comes straight under it. */}
       <Head q={q} size={inWindow ? 'window' : 'card'} />
       {count > 0 && (
         <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-1' : 'gap-0.5', !inWindow && '-mx-2.5')}>
@@ -208,7 +208,7 @@ export function QuestionView({
           )}
         </div>
       )}
-      {/* Your own words, always: « Autre chose… », or the field the question asks for (a link, a piece of text). ↵ sends. */}
+      {/* Your own words, always: 'Something else…', or the field the question asks for (a link, a piece of text). ↵ sends. */}
       {linkField ? (
         <div className="flex flex-col gap-2">
           {links.map((l, k) => (

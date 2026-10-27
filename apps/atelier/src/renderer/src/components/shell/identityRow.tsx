@@ -2,9 +2,9 @@ import { cn } from 'cn'
 import { ProjectSquare } from '../project/projectSquare'
 
 /**
- * The identity row every window shares (Theo, 2026-10-26, on the mission's head: « pas de logo du projet, doublon
- * d'affichage du nom de la mission »): the project's square at 20 px, its name, then — for a thing of the project — a
- * « › » and the thing's identifier in mono grey (« APP-M1 », « APP-7 », « Discussion »). The name is in the strong
+ * The identity row every window shares (Theo, 2026-10-26, on the mission's head: no project logo, and the mission's name
+ * not shown twice): the project's square at 20 px, its name, then — for a thing of the project — a
+ * '›' and the thing's identifier in mono grey ('APP-M1', 'APP-7', 'Discussion'). The name is in the strong
  * ink when the window is the project's own, in grey when it only places the thing. What stands at the right (a state
  * word, a menu) comes after a blank. The window's title bar carries the thing's title: the row never repeats it.
  */
@@ -22,7 +22,7 @@ export function IdentityRow({
   name: string
   /** the square drawn otherwise (the project's window makes it a button that takes an image) */
   square?: React.ReactNode
-  /** the thing's identifier, in mono grey after a « › » */
+  /** the thing's identifier, in mono grey after a '›' */
   crumb?: React.ReactNode
   /** what follows the identifier on the same line (a discussion's facts) */
   children?: React.ReactNode

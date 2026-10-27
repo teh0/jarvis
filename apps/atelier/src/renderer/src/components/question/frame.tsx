@@ -26,8 +26,8 @@ export function QuestionFrame({ waiting, children }: { waiting: boolean; childre
 }
 
 /**
- * The question, why I ask, the rest behind « Lire le détail » (Theo, 2026-10-26: « avant il y avait l'explication réduite
- * et on pouvait la lire en cliquant pour développer »): never a wall of text. In the window, the question in large type.
+ * The question, why I ask, the rest behind 'Read the details' (Theo, 2026-10-26: the explanation used to be collapsed
+ * and one could click to expand it): never a wall of text. In the window, the question in large type.
  */
 export function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window' | 'card' | 'answered'; muted?: boolean }): React.JSX.Element {
   const { question, context } = splitQuestion(q)

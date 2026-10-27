@@ -2,7 +2,7 @@
 import type { ProjectTool } from '@/lib/navigation'
 import { SHOW_SAMPLE } from '@/components/mission/channel'
 
-/** Where the main area is: Accueil, a project's overview or one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
+/** Where the main area is: Home, a project's overview or one of its tools, a channel, a fresh discussion, a screen of Jarvis. */
 export type Place =
   | { kind: 'home' }
   | { kind: 'overview'; project: string }
@@ -18,7 +18,7 @@ export type Panel =
   | { kind: 'page'; url: string; project: string; title?: string }
   | { kind: 'device'; url: string }
   | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
-  /** a subagent's thread (GLOSSARY.md, « Fil »): its conversation, its call */
+  /** a subagent's thread (GLOSSARY.md, 'Thread'): its conversation, its call */
   | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
 
 export const PLACE = 'jarvis.shell.place'

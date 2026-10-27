@@ -1,4 +1,4 @@
-// The settings' section « Téléphone »: the Telegram bot and its steps.
+// The settings' section 'Phone': the Telegram bot and its steps.
 import { useEffect, useState } from 'react'
 import { Smartphone } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'

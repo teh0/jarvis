@@ -17,14 +17,14 @@ type SessionState = { key: string; folder: string; session: string; alive: boole
 export type DiscussionTarget = { project: string; session: string | null; fresh: boolean; n: number }
 
 /**
- * The « nouvelle discussion » already started, by its request's number: coming back to the page
+ * The 'new discussion' already started, by its request's number: coming back to the page
  * mounts the screen again with the same request, which must resume the discussion, not start
- * another (Theo, 2026-10-15: « quand je change de page, ça coupe la conv »).
+ * another (Theo, 2026-10-15: changing page must not cut the conversation).
  */
 let freshStarted = -1
 
 /**
- * A discussion or a mission, in its desktop window (langage.md, « Le bureau »): the discussion's session, its
+ * A discussion or a mission, in its desktop window (langage.md, 'The desktop'): the discussion's session, its
  * conversation, and once it is a mission, the mission's explorer beside it. The window's title bar names it.
  */
 export default function Conversation({
@@ -86,7 +86,7 @@ export default function Conversation({
   }, [d?.session])
 
   // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git every fifteen
-  // seconds (langage.md: « les faits à côté des affirmations »).
+  // seconds (langage.md: 'facts beside claims').
   const where = useBranch(mission ? '' : project?.path ?? '')
   const diff = useBranchDiff(mission ? mission.folder || d?.cwd || '' : '')
 

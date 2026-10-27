@@ -1,4 +1,4 @@
-// The settings' section « Apparence »: the theme and the density.
+// The settings' section 'Appearance': the theme and the density.
 import { Palette } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
 import { useAppearance } from '@/components/theme'

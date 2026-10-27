@@ -3,18 +3,18 @@ import { SETUP_CHAPTERS } from '../../../../shared/setupChapters'
 import { t } from '../../../../shared/i18n'
 import type { InstallerStep } from '@/components/setup/installer'
 
-/** The import's first chapter: the installer draws it as its own step, « Analyse du dossier ». */
+/** The import's first chapter: the installer draws it as its own step, 'Folder analysis'. */
 export const READING = 'Lecture du projet'
 
 
 /** The chapters every setup goes through, before the session says its own. */
 export const EVERY = SETUP_CHAPTERS.filter((c) => c.for === 'every').map((c) => c.name)
-/** A new project's chapters: every one, « Créer » (the skeleton) in its place. */
+/** A new project's chapters: every one, 'Create' (the skeleton) in its place. */
 export const NEW = SETUP_CHAPTERS.filter((c) => c.for !== 'import').map((c) => c.name)
 
 /**
- * The setup's column once the project exists (Theo, 2026-10-26: « l'installation devrait être une conversation […] Jarvis
- * mène une véritable enquête »): the installer's pages done — welcome, kind, then the source and the other repos, or
+ * The setup's column once the project exists (Theo, 2026-10-26: the setup should be a conversation, Jarvis
+ * leading a real inquiry): the installer's pages done — welcome, kind, then the source and the other repos, or
  * the place —, then the chapters of the inquiry as the session declares them (the reading of the folder first for an
  * import), each done, current or to come, the amber dot on the one a question waits in, then the end.
  */

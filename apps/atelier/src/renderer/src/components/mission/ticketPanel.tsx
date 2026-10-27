@@ -20,7 +20,7 @@ import { CloseButton, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from '
 import { StateDot } from '@/components/ui/state-dot'
 import { EmptyState } from '@/components/ui/empty-state'
 
-/** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
+/** '2 d ago', 'just now': a time in words, in Geist. */
 export function ago(date: string | number, now = Date.now()): string {
   const r = relativeTime(date, now)
   return r === t('format.justNow') ? r : t('missionChannel.ago', { time: r })
@@ -33,9 +33,9 @@ export { ticketTab, type TicketTab } from './ticketTab'
  * Under it two columns as a Discord channel: at the left its state in words and where it is over a thin line of how
  * far it went, then plain tabs: the ticket, its plan, its demo, its release, scrolling between them and, when the
  * ticket waits on you, the bar pinned at the bottom that says what for and answers it, whatever the tab (Theo,
- * 2026-10-27: « c'est bizarre de mettre les boutons de test à l'extérieur de l'onglet démo »); at the right its
- * agents, always in view. An agent picked there opens its thread in the left column (`agent`), « ← » back to the tab;
- * « Répondre » and « Ça ne va pas… » go to the conversation's box (`onAnswer`).
+ * 2026-10-27: the test buttons were odd outside the demo tab); at the right its
+ * agents, always in view. An agent picked there opens its thread in the left column (`agent`), '←' back to the tab;
+ * 'Reply' and 'Something's wrong…' go to the conversation's box (`onAnswer`).
  */
 export function TicketPanel({
   mission: m,
@@ -132,8 +132,8 @@ export function TicketPanel({
 }
 
 /**
- * The ticket's state, with no surface of its own: its state in a word of its tone and where it is (« Étape 5 sur 6 ·
- * ton test »), a thin line of how far it went, or in a sentence that it is shipped, dropped, not started. What it
+ * The ticket's state, with no surface of its own: its state in a word of its tone and where it is ('Step 5 of 6 ·
+ * your test'), a thin line of how far it went, or in a sentence that it is shipped, dropped, not started. What it
  * waits on you for is in the bar at the bottom (`WaitBar`); its agent at work in the column at the right.
  */
 function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; ticket: TicketRow; now: number }): React.JSX.Element {
@@ -166,8 +166,8 @@ function StateBlock({ mission: m, ticket: x, now }: { mission: MissionView; tick
 /**
  * What the ticket waits on you for, pinned at the bottom of its modal's left column as Discord's dialog footer, so
  * the answer is at hand whatever the tab: the sentence at the left, two lines at most; the buttons at the right, one
- * filled. Your test: « Tester » opens the demo, « Ça ne va pas… » goes to the conversation's box, « C'est bon »
- * says so. Your yes to the release: « Voir la livraison ». A question: « Répondre ». A button that would open the tab
+ * filled. Your test: 'Test' opens the demo, 'Something's wrong…' goes to the conversation's box, 'All good'
+ * says so. Your yes to the release: 'See the release'. A question: 'Reply'. A button that would open the tab
  * already open is left out.
  */
 function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; ctx: Ctx; tab: TicketTab | null; onTab: (tab: TicketTab) => void; onAnswer: () => void }): React.JSX.Element {
@@ -203,8 +203,8 @@ function WaitBar({ ticket: x, ctx, tab, onTab, onAnswer }: { ticket: TicketRow; 
 }
 
 /**
- * The ticket's agents at the right of its modal, as Discord's member list beside a channel: « Au travail », each its
- * disc with a live dot, its role, what it does now and for how long; then « Ont travaillé », its disc dimmed as an
+ * The ticket's agents at the right of its modal, as Discord's member list beside a channel: 'At work', each its
+ * disc with a live dot, its role, what it does now and for how long; then 'Worked on it', its disc dimmed as an
  * offline member, its role, what it did, how long it took. A click opens its thread in the left column.
  */
 function TicketAgents({ mission: m, ticket, ctx, now, selected, onOpen }: { mission: MissionView; ticket: string; ctx: Ctx; now: number; selected: string; onOpen: (run: RunRow) => void }): React.JSX.Element {
@@ -280,7 +280,7 @@ function runWord(r: RunRow): string {
 }
 
 /**
- * The agents as Discord's member list: « Au travail » then « Ont travaillé », each its face with its role's
+ * The agents as Discord's member list: 'At work' then 'Worked on it', each its face with its role's
  * colour, its role and its ticket's id, under it one line — what it did, how it ended, how long —, when in words at
  * the right; a click opens its thread in the shell's panel.
  */

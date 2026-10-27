@@ -3,7 +3,7 @@ import { stackInfo } from '../../../../shared/stacks'
 
 type Brand = { path: string; hex: string; title: string }
 
-/** A name as simple-icons titles compare: « Next.js », « nextjs » and « Next JS » meet. */
+/** A name as simple-icons titles compare: 'Next.js', 'nextjs' and 'Next JS' meet. */
 const norm = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '')
 
 /** Every brand of simple-icons by its normalised title, built once. */
@@ -17,8 +17,8 @@ const brands = (): Map<string, Brand> => {
 }
 
 /**
- * A stack's brand and colour: the studio's list first (a name that doesn't match its brand, « React
- * Native » → React), then any of simple-icons' 3,000 brands by its name — whatever the agent proposes
+ * A stack's brand and colour: the studio's list first (a name that doesn't match its brand, 'React
+ * Native' → React), then any of simple-icons' 3,000 brands by its name — whatever the agent proposes
  * (Theo, 2026-10-16). Null: no logo to draw.
  */
 export function logoOf(stack: string): { brand: Brand; tint: string } | null {

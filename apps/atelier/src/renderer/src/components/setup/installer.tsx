@@ -9,12 +9,12 @@ import { StateDot } from '@/components/ui/state-dot'
 import { Kbd } from '@/components/ui/kbd'
 
 /**
- * The installer's frame (langage.md, « L'installeur »; Theo kept the setup program's structure — « il faut envisager
- * plus d'étapes » — and dropped its era clothes): a header band of 44 px with the title and one grey fact (« étape
- * 3 / 8 »), every step listed at the left in the project window's column — rows of 36 px, the number on a 20 px cap,
+ * The installer's frame (langage.md, 'The installer'; Theo kept the setup program's structure — it needs more
+ * steps — and dropped its era clothes): a header band of 44 px with the title and one grey fact ('step
+ * 3 / 8'), every step listed at the left in the project window's column — rows of 36 px, the number on a 20 px cap,
  * the current one on the lifted surface at 500, the done ones grey with a check in the cap's place, the ones to come
  * pale, an amber dot on the step that waits on you —, the page at the right under its title (`text-title` 600) and its
- * lead, and a footer under a rule: what happens next in grey at the left, « Précédent » and « Suivant » (the one
+ * lead, and a footer under a rule: what happens next in grey at the left, 'Previous' and 'Next' (the one
  * filled button, its ↩ on a cap) at the right.
  */
 
@@ -45,7 +45,7 @@ export function InstallerFrame({
 }: {
   /** the page is a conversation: no margin, no scroll of its own, it fills the space */
   bare?: boolean
-  /** « Nouveau projet », « Importer un projet » */
+  /** 'New project', 'Import a project' */
   title: string
   steps: InstallerStep[]
   /** the step's title, in the strong ink; none on the welcome and the end */
@@ -56,10 +56,10 @@ export function InstallerFrame({
   children: React.ReactNode
   /** beside the page: the conversation */
   aside?: React.ReactNode
-  /** after the hint: « Parler à Jarvis » */
+  /** after the hint: 'Talk to Jarvis' */
   left?: React.ReactNode
   buttons: React.ReactNode
-  /** ↩ outside a field, ⌘↩ anywhere: « Suivant » */
+  /** ↩ outside a field, ⌘↩ anywhere: 'Next' */
   onEnter?: () => void
   onEscape?: () => void
   className?: string
@@ -159,7 +159,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
   )
 }
 
-/** « Précédent » (ghost) and « Suivant » (the one filled button, ↩ on a cap); « Fermer » before them when asked. */
+/** 'Previous' (ghost) and 'Next' (the one filled button, ↩ on a cap); 'Close' before them when asked. */
 export function InstallerButtons({
   onBack,
   onNext,

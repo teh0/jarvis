@@ -5,7 +5,7 @@ import { StateIcon } from './state'
  * header, with ONE action. It stays visible wherever you are in the page — tab,
  * scroll — because an agent that asks a question is blocked until it gets an
  * answer. No animation: amber is enough, and amber is used for nothing else
- * (docs/design/langage.md, « Bannière »).
+ * (docs/design/langage.md, 'Banner').
  */
 export function Banner({
   title,

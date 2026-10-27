@@ -1,5 +1,5 @@
 /**
- * Who opens a ticket named anywhere (a « LAR-4 » link, its preview, the terminal): a screen that holds it claims
+ * Who opens a ticket named anywhere (a 'LAR-4' link, its preview, the terminal): a screen that holds it claims
  * it — a mission's page opens its own tickets in its window (Theo, 2026-10-22) —, else the app opens its page.
  */
 const claims = new Set<(id: string) => boolean>()

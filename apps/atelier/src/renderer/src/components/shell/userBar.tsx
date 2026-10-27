@@ -7,7 +7,7 @@ import { Record, useSpotify } from './player'
 import { Button } from '@/components/ui/button'
 
 /**
- * The user bar (GLOSSARY.md, « L'écran »), as Discord's: 56 px floating over the bottom of both left columns, a step
+ * The user bar (GLOSSARY.md, 'The screen'), as Discord's: 56 px floating over the bottom of both left columns, a step
  * lighter than them, 8 px corners, a soft shadow. You at its left — your GitHub face, your name, and under it what
  * plays as Discord says what one listens to (the record turns, a click on it plays or pauses, on the words opens
  * Spotify), else Jarvis's version —; the AI gauge and the gear of the settings at its right.

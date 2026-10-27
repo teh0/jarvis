@@ -1,4 +1,4 @@
-// The settings' section « Dossiers »: the folders Jarvis looks in, and the worktrees.
+// The settings' section 'Folders': the folders Jarvis looks in, and the worktrees.
 import { useEffect, useState } from 'react'
 import { Folder, Plus } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'

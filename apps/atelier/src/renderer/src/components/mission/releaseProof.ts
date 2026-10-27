@@ -1,6 +1,6 @@
 /**
  * A shipment's proof in a few words, when it can be read for sure (Theo, 2026-10-27: no raw machine text on a row):
- * the tests a runner reported passing — node's « # pass 8 » with « # fail 0 », vitest's or jest's « 8 passed » with
+ * the tests a runner reported passing — node's '# pass 8' with '# fail 0', vitest's or jest's '8 passed' with
  * no failure —, else nothing and the row says no more.
  */
 export function proofTests(proof: string): number | null {

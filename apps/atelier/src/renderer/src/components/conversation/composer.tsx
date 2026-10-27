@@ -14,8 +14,8 @@ import { Pill } from '@/components/ui/pill'
 export type Pasted = { mediaType: string; data: string; url: string }
 
 /**
- * What you started writing in a conversation, kept while you go elsewhere (Theo, 2026-10-21: « je bascule sur un
- * autre écran, je perds mon message »): per conversation, its text and files kept across a reload too, its images
+ * What you started writing in a conversation, kept while you go elsewhere (Theo, 2026-10-21: switching to another
+ * screen must not lose the message): per conversation, its text and files kept across a reload too, its images
  * (too heavy to store) while Jarvis stays open.
  */
 type Draft = { text: string; images: Pasted[]; files: { name: string; path: string }[] }
@@ -47,8 +47,8 @@ const keepDraft = (key: string, d: Draft): void => {
 }
 
 /**
- * The box, as Discord's (GLOSSARY.md, « Message »): one rounded bar at the bottom — the « + » that joins a file at
- * its left, what you write, « Envoyer un message dans #channel », then the Wizz, the context and the model, the send —;
+ * The box, as Discord's (GLOSSARY.md, 'Message'): one rounded bar at the bottom — the '+' that joins a file at
+ * its left, what you write, 'Send a message in #channel', then the Wizz, the context and the model, the send —;
  * a quote waiting above it, joined to it, until it goes with your next message.
  */
 export function Composer({
@@ -111,8 +111,8 @@ export function Composer({
   const box = useRef<HTMLTextAreaElement>(null)
   useEffect(() => box.current?.focus(), [])
   // The box grows with what you write, up to a third of the screen — measured again when its width changes: measured
-  // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: « la zone de
-  // chat est devenue énorme »).
+  // while its panel was still opening, narrow, it kept a wrapped placeholder's height (Theo, 2026-10-22: the chat box
+  // had grown huge).
   useEffect(() => {
     const el = box.current
     if (!el) return
@@ -242,7 +242,7 @@ export function Composer({
           addFiles(e.dataTransfer.files)
         }}
       >
-        {/* The quote waiting, joined to the top of the bar as Discord's « Réponse à … ». */}
+        {/* The quote waiting, joined to the top of the bar as Discord's 'Replying to …'. */}
         {quote && (
           <div className="flex min-w-0 items-start gap-2.5 rounded-t-control bg-input py-2 pr-2 pl-2.5">
             <Pill tone="plain" className="gap-1 px-2">
@@ -269,7 +269,7 @@ export function Composer({
           />
           {attached}
           <div className="flex min-w-0 items-end gap-1 px-2 py-1.5">
-            {/* The « + » at the left, as Discord's: join a file. */}
+            {/* The '+' at the left, as Discord's: join a file. */}
             <Button variant="link" size="icon-sm" type="button" title={t('conversation.attach')} aria-label={t('conversation.attach')} onClick={() => picker.current?.click()} className="group/plus">
               <span className="grid size-6 place-items-center rounded-full bg-text-muted text-bg-frame transition-colors duration-120 group-hover/plus:bg-text-default">
                 <Plus className="size-5" />

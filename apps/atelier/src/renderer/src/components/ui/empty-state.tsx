@@ -3,8 +3,8 @@ import { cn } from "cn"
 import type { LucideIcon } from "@/components/ui/icons"
 
 /**
- * The kit's one empty state. By default a composition centred in what is left of the pane (Theo: « on n'a pas envie
- * de lire »): its icon at 32 px in the pale ink, one sentence in grey on a reading measure, the one gesture under it.
+ * The kit's one empty state. By default a composition centred in what is left of the pane (Theo: a dense pane puts
+ * people off reading): its icon at 32 px in the pale ink, one sentence in grey on a reading measure, the one gesture under it.
  * `inline`: a list with nothing yet, or a message, as one grey line at a row's height, its gesture at the right;
  * its side padding follows the list it sits in (`className`).
  */

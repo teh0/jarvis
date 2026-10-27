@@ -17,7 +17,7 @@ const ROOMY = 1.3
 /**
  * A board to move around in, the way Figma shows a frame (Theo, 2026-10-14): what it holds keeps
  * its size whatever the window — nothing squeezes —, and one moves inside it. Drag or scroll to
- * pan, pinch or ⌘ + scroll to zoom; « Ajuster » brings the drawing back into view. It opens fitted
+ * pan, pinch or ⌘ + scroll to zoom; 'Fit' brings the drawing back into view. It opens fitted
  * (never under 75 %), and follows the window's size until the person moves it. A tall drawing, read
  * top to bottom, fits its width only (a little bigger than its size when there's room) and opens on its
  * top: one scrolls down it.

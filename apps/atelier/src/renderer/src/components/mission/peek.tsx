@@ -12,8 +12,8 @@ import { t } from '../../../../shared/i18n'
 import { Pressable } from '@/components/ui/pressable'
 
 /**
- * A look without going there (Theo, 2026-10-21: « une preview du board sans avoir à l'ouvrir, pour éviter les
- * allers-retours »): a ticket, a PR, on hover. Each card reads its facts as
+ * A look without going there (Theo, 2026-10-21: a preview of the board without opening it, to avoid
+ * going back and forth): a ticket, a PR, on hover. Each card reads its facts as
  * it opens, and again while it stays open.
  */
 

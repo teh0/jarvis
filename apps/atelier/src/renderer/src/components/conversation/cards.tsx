@@ -5,7 +5,7 @@ import { Commit, Globe, GitPullRequest, Ticket } from '@/components/ui/icons'
 import { Card } from '@/components/ui/card'
 
 /**
- * Result cards (GLOSSARY.md, « Carte de résultat »), as Discord's embeds: what a turn produced, set apart from the
+ * Result cards (GLOSSARY.md, 'Result card'), as Discord's embeds: what a turn produced, set apart from the
  * words — a quiet rounded card, its kind in a tinted tile, a title, a small line of facts. Only
  * what the calls say for sure: a commit's own line printed by git, a PR's link printed by gh or linked to a ticket, a
  * mission's ticket written on its map, a page opened in the preview. Nothing guessed from prose.
@@ -28,7 +28,7 @@ export function resultsOf(calls: ToolCall[], seen: Set<number>): Result[] {
     const name = c.name.split('__').pop() ?? c.name
     if (c.name === 'Bash') {
       const command = s(c.input.command)
-      // « [main 79cc0a3] Le nombre d'articles » then « 2 files changed, 12 insertions(+) »: git's own words.
+      // '[main 79cc0a3] The number of articles' then '2 files changed, 12 insertions(+)': git's own words.
       if (/\bgit\b[^|;]*\bcommit\b/.test(command)) {
         const m = /^\[([^\]\s]+)(?: \([^)]*\))? ([0-9a-f]{7,40})\] (.+)$/m.exec(c.result)
         // A quiet commit (`-q`) followed by `git log --oneline -1`: its sha and subject, no branch.
@@ -62,9 +62,9 @@ export function resultsOf(calls: ToolCall[], seen: Set<number>): Result[] {
 }
 
 /**
- * The card's frame: a rounded surface a visible step lighter than the page (Theo, 2026-10-27: « attention aux contrastes
- * faibles »), no rule around it (« une lourdeur pesante »), no rail at its side (Theo, 2026-10-27: « ce
- * genre de border gauche, toutes les IA l'utilisent ») — what kind it is said by a small rounded tile at the start of
+ * The card's frame: a rounded surface a visible step lighter than the page (Theo, 2026-10-27: beware of weak
+ * contrast), no rule around it (it weighs the card down), no rail at its side (Theo, 2026-10-27: a left border is
+ * what every AI screen uses) — what kind it is said by a small rounded tile at the start of
  * its head, tinted with its colour, the icon in that colour; then its title and a muted line of facts, what it holds
  * under them.
  */

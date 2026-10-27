@@ -1,13 +1,13 @@
 /**
- * The one language of everything that floats over a screen (langage.md; Theo, 2026-10-26: « il
- * n'y a rien de soigné… peu d'espace, peu de contraste, aucune icône »): a menu, a right click, a select, the ⌘K, a
+ * The one language of everything that floats over a screen (langage.md; Theo, 2026-10-26: nothing
+ * looked cared for — little space, little contrast, no icon): a menu, a right click, a select, the ⌘K, a
  * popover. A panel on the window's surface, a 1 px rule, 8 px corners, 8 px of air inside, a soft shadow; it comes in
  * a 120 ms fade with a 4 px rise. Inside, rows of 36 px with a 16 px icon slot at the left, the label in the strong
  * ink at 500, the shortcut on a key cap at the right; a group opens on a small uppercase mono label; a separator is a
  * 1 px rule with 6 px of margin. The shadcn components (components/ui) wear these classes, and nothing else does.
  */
 
-/** The panel: surface, rule, radius, air, shadow, the bureau's tokens and font. */
+/** The panel: surface, rule, radius, air, shadow, the desktop's (`.bureau`) tokens and font. */
 export const MENU_PANEL =
   'rounded-lg border border-subtle bg-surface-high p-2 text-default shadow-menu'
 

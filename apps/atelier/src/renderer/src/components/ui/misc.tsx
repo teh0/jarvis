@@ -6,7 +6,7 @@ import { Pressable } from '@/components/ui/pressable'
 
 /**
  * The small building blocks of the language: an identifier, a time, a shortcut.
- * See docs/design/langage.md, « Formats » and « Raccourcis ».
+ * See docs/design/langage.md, 'Formats' and 'Shortcuts'.
  */
 
 /** A machine identifier — "BAS-12", a hash, a branch — in mono. */
@@ -34,10 +34,10 @@ export function Ident({
 export type Fact = string | { text: string; copy: string; title?: string } | null | undefined | false
 
 /**
- * A line of facts in mono grey (langage.md, « les faits à côté des affirmations »): a few machine facts — a project,
+ * A line of facts in mono grey (langage.md, 'facts beside the claims'): a few machine facts — a project,
  * a branch, a worktree, an id — separated by a middle dot, the count of a diff in its two colours, then the facts
  * that come after it (how long, who works). A fact given with `copy` is a quiet button: a click copies it and the
- * fact says « Copié » for a moment. Empty facts are skipped; without any, nothing is drawn.
+ * fact says 'Copied' for a moment. Empty facts are skipped; without any, nothing is drawn.
  */
 export function Facts({
   items,
@@ -78,7 +78,7 @@ export function Facts({
   )
 }
 
-/** A fact that copies on a click: the text, lighter under the pointer; « Copié » for a second and a half once clicked. */
+/** A fact that copies on a click: the text, lighter under the pointer; 'Copied' for a second and a half once clicked. */
 function CopyFact({ fact }: { fact: { text: string; copy: string; title?: string } }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   useEffect(() => {

@@ -17,23 +17,23 @@ import { READING, EVERY, NEW, journey, later } from '@/components/setup/steps'
 import { SetupFiles, Apply } from '@/components/setup/apply'
 
 /**
- * Bringing a project into Jarvis (langage.md, « Jarvis OS », slice 4 of the redesign): the structure of a setup
- * program of the era, which Theo kept — « il faut envisager plus d'étapes » — in the bureau's clothes. Every step down
+ * Bringing a project into Jarvis (langage.md, 'Jarvis OS', slice 4 of the redesign): the structure of a setup
+ * program of the era, which Theo kept — it needs more steps — in the desktop's clothes. Every step down
  * the left (welcome, the code, the reading of the folder, what Jarvis understood, each chapter of the interview, the
  * end), the current one lit; the page at the right says what Jarvis read and understood before it asks anything —
- * one chapter a step, never a lone question —; « Précédent » and « Suivant » at the bottom. Where Jarvis works, the
+ * one chapter a step, never a lone question —; 'Previous' and 'Next' at the bottom. Where Jarvis works, the
  * page shows its live line and the rows of what it reads; a question comes in the conversation's own card.
  */
 
 /**
  * The installer once the project exists: the reading of the folder (its live line and its log), what Jarvis
  * understood, then each chapter — what is known, the question in its card —, Jarvis's writing between them; the end
- * page. « Parler à Jarvis » opens the conversation beside the page, for whatever doesn't fit a question.
+ * page. 'Talk to Jarvis' opens the conversation beside the page, for whatever doesn't fit a question.
  */
 export function SetupAssistant({ project, revision = false, onClose }: { project: Project; revision?: boolean; onClose: () => void }): React.JSX.Element {
   const { session, failure, asks, sketch, changed, applied, setApplied, start, done } = useSetup(project.path, revision)
   const title = revision ? t('desktop.app.revise') : sketch.chapters.some((c) => c.name === READING) ? t('assistant.title.import') : t('assistant.title.new')
-  // A project made here (« Créer un projet »): its column says « Emplacement » where an import says its source.
+  // A project made here ('Create a project'): its column says 'Location' where an import says its source.
   const created = !revision && sketch.chapters.length > 0 && !sketch.chapters.some((c) => c.name === READING)
   if (session)
     return (
@@ -78,8 +78,8 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
 }
 
 /**
- * The setup as a conversation (Theo, 2026-10-26: « l'installation devrait être une conversation, et Jarvis mène une
- * véritable enquête un peu comme grilling »): the installer's frame and column stay, its page becomes the conversation
+ * The setup as a conversation (Theo, 2026-10-26: the setup should be a conversation, Jarvis leading a real
+ * inquiry, a bit like grilling): the installer's frame and column stay, its page becomes the conversation
  * — what Jarvis read, what it understood, its questions in rounds in their cards, your answers in your words — and at
  * the right what the inquiry has established (`SetupTracker`). No page to turn: the column follows the chapters as the
  * session goes; once every chapter is done and nothing waits, the end comes — what is written, applying it, the project.
@@ -210,10 +210,10 @@ function Journey({
       hint={hint}
       onEscape={onClose}
       // Nothing beside the conversation until the code changes; then the project's tree with what changed (Theo,
-      // 2026-10-26: « tu crois que ça donne envie de lire ? je ne mettrais rien tant qu'on ne modifie pas le code »).
+      // 2026-10-26: nothing worth reading there until the code changes).
       aside={changed > 0 || creating ? <SetupFiles project={project} cwd={cwd} sketch={sketch} /> : undefined}
-      // No page to turn in a conversation: « Fermer » (the setup goes on where it was when the window comes back), and
-      // « Reprendre » when the session stopped.
+      // No page to turn in a conversation: 'Close' (the setup goes on where it was when the window comes back), and
+      // 'Resume' when the session stopped.
       buttons={
         <>
           {!alive && (

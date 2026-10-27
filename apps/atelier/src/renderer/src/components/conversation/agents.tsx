@@ -17,7 +17,7 @@ import type { Ctx } from '@/components/conversation/blocks'
 import './agents.css'
 
 /**
- * A subagent's thread, in the right panel (GLOSSARY.md, « Fil »). What its line knows goes with it: an agent sent by
+ * A subagent's thread, in the right panel (GLOSSARY.md, 'Thread'). What its line knows goes with it: an agent sent by
  * another agent isn't in the main conversation, its thread would not know its role or its task.
  */
 export function openAgentThread(ctx: Ctx, item: Extract<ChatItem, { kind: 'agent' }>): void {
@@ -50,14 +50,14 @@ export function useAgentLog(chatKey: string, project: string, callId: string, ru
   return log
 }
 
-/** What a subagent does right now, in a few words (« Lit activation.service.ts »): its last call, read as it goes. */
+/** What a subagent does right now, in a few words ('Reads activation.service.ts'): its last call, read as it goes. */
 export function useAgentNow(chatKey: string, project: string, cwd: string, callId: string, running: boolean): { text: string; id: string; kind: Category | '' } {
   const log = useAgentLog(chatKey, project, callId, running, false)
   const last = [...(log?.calls.values() ?? [])].at(-1)
   return last ? { text: `${verbOf(last.name)} ${targetOf(last, cwd)}`.trim(), id: last.id, kind: categoryOf(last.name) } : { text: '', id: '', kind: '' }
 }
 
-/** A subagent's report, in a few words: past its « Status: » line, without its « Proof: » label, its first line said. */
+/** A subagent's report, in a few words: past its 'Status:' line, without its 'Proof:' label, its first line said. */
 export function reportExcerpt(report: string): string {
   const line = report
     .split('\n')
@@ -66,7 +66,7 @@ export function reportExcerpt(report: string): string {
   return (line ?? '').replace(/^(Proof|Preuve|Learned|Résultat)\s*:\s*/i, '').replace(/[*#>`]/g, '')
 }
 
-/** The three dots of someone at work, as Discord's « … écrit ». */
+/** The three dots of someone at work, as Discord's '… is typing'. */
 export function TypingDots({ className }: { className?: string }): React.JSX.Element {
   return (
     <span className={cn('typing-dots', className)} aria-hidden>
@@ -88,10 +88,10 @@ export function agentState(item: Extract<ChatItem, { kind: 'agent' }>, now: numb
 }
 
 /**
- * A subagent in the conversation (GLOSSARY.md, « Agent dans le fil »): one live line under the message of mine that
+ * A subagent in the conversation (GLOSSARY.md, 'Agent in the thread'): one live line under the message of mine that
  * sent it, as a thread's start on Discord — its face, its role in its colour, its task in words, for how long; while
  * it works the dots and what it does right now, once back the first words of its report, a red mark when it failed;
- * « n actions · Ouvrir le fil › » opens its thread in the right panel.
+ * 'n actions · Open thread ›' opens its thread in the right panel.
  */
 export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; ctx: Ctx }): React.JSX.Element {
   const c = item.call
@@ -148,9 +148,9 @@ export function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agen
 export const capitalize = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1)
 
 /**
- * Who works right now, just above the box as Discord's « … écrit » (GLOSSARY.md): « Le Chercheur et le Relecteur
- * travaillent… » after their dots while subagents do, « Jarvis écrit… » after my face breathing while I do alone; an empty
- * strip otherwise, so the box never moves.
+ * Who works right now, just above the box as Discord's '… is typing' (GLOSSARY.md): 'The Researcher and the
+ * Reviewer are working…' after their dots while subagents do, 'Jarvis is writing…' after my face breathing while I
+ * do alone; an empty strip otherwise, so the box never moves.
  */
 export function TypingLine({ s, hidden = false }: { s: ChatState; hidden?: boolean }): React.JSX.Element {
   const roles = [...new Set([...s.agents.values()].filter((a) => a.call.status === 'running' || a.working === true).map((a) => roleOf(a.call.input.subagent_type)))]

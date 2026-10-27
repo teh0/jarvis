@@ -1,4 +1,4 @@
-// The settings' section « Jarvis »: its version and its updates.
+// The settings' section 'Jarvis': its version and its updates.
 import { useEffect, useState } from 'react'
 import { Bot, RotateCw } from '@/components/ui/icons'
 import { t } from '../../../../shared/i18n'
@@ -11,7 +11,7 @@ import { StateIcon } from '@/components/ui/state'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
- * Jarvis itself: its version, and its update (« version locale », main/update.ts).
+ * Jarvis itself: its version, and its update ('local version', main/update.ts).
  * A newer `jarvis-v*` tag on the repo is built on this Mac, then swapped in.
  */
 export function JarvisSection(): React.JSX.Element {

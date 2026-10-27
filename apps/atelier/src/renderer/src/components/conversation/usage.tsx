@@ -77,8 +77,8 @@ export function useSessionUsage(session: string): SessionUsage | null {
 }
 
 /**
- * Where the tokens went (Theo, 2026-10-23: « le détail de la consommation par agent et session principale, la
- * proportion »), as horizontal bars rather than a table: a small title, one row of 28 px for the conversation and one
+ * Where the tokens went (Theo, 2026-10-23: the detail of consumption per agent and main session, as
+ * shares), as horizontal bars rather than a table: a small title, one row of 28 px for the conversation and one
  * for each role its agents played, heaviest first — its name at the left on 120 px, a 6 px bar of its share in the one
  * active hue on a well, its tokens and its share in mono at the right —, the agents of a role in grey rows under it
  * with a thinner bar, the total under a rule. Cache reads aside, as in the total.

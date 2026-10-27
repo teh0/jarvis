@@ -10,8 +10,8 @@ import { Pressable } from '@/components/ui/pressable'
 const TONE: Record<'ok' | 'attention' | 'danger', ProgressTone> = { ok: 'default', attention: 'attention', danger: 'danger' }
 
 /**
- * The AI's consumption in the bar (Theo, 2026-10-23: « rajouter dès maintenant la consommation IA »; 2026-10-25:
- * « il manque la batterie pour montrer l'état de consommation d'IA »): what is left of the week's Claude plan, read
+ * The AI's consumption in the bar (Theo, 2026-10-23: show the AI's consumption right away; 2026-10-25:
+ * a battery must show the state of AI consumption): what is left of the week's Claude plan, read
  * every thirty seconds and when the account changes (`usePlan`), drawn by `AiGaugeView`.
  */
 export function AiGauge(): React.JSX.Element {
@@ -29,10 +29,10 @@ function remainingOf(plan: PlanWindow[] | null): { left: number | null; tone: 'o
 
 /**
  * The gauge itself: a 28 × 10 px well with a 1 px rule, filled from the left with what is left of the week, grey,
- * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card — its title names the plan (« forfait
- * Max ») — details every window of the plan — the five hours, the week, a model's own — with what is used and when it
+ * amber under 20 %, red under 5 %; the share in mono beside it. Hovered, a card — its title names the plan ('Max
+ * plan') — details every window of the plan — the five hours, the week, a model's own — with what is used and when it
  * starts over. With no plan known (no Claude login read yet), the well alone is drawn, dashed and faint, nothing beside
- * it (Theo, 2026-10-25: an empty well with « — » read as a bug), and the card says so. The account's token expired:
+ * it (Theo, 2026-10-25: an empty well with '—' read as a bug), and the card says so. The account's token expired:
  * the dashed rule turns amber — said once, there — and the card says whose token, since when, and the command that
  * refreshes it, to copy. The endpoint refusing: the last windows stay, the card says it in grey. The bar's.
  */

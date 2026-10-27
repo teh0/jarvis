@@ -24,10 +24,10 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 }
 
 /**
- * The Plan tab (langage.md, « Jarvis OS »): the tasks as a numbered plain list — the one at work in the strong ink,
+ * The Plan tab (langage.md, 'Jarvis OS'): the tasks as a numbered plain list — the one at work in the strong ink,
  * a done one grey with a check glyph, the rest in the reading ink —, each opening on a click on what it shows, its
  * boxes ticking as the builder goes, and what only the builder needs. One grey line on top says where it stands;
- * « Texte » shows the plan as written. A plan without tasks (a verdict, missing information) stays a document.
+ * 'Text' shows the plan as written. A plan without tasks (a verdict, missing information) stays a document.
  */
 export default function PlanView({
   text,
@@ -136,7 +136,7 @@ export default function PlanView({
 }
 
 /**
- * A task of the list, as every list of a ticket (`CheckRow`, Theo, 2026-10-26: « une case cochée ferait l'affaire »):
+ * A task of the list, as every list of a ticket (`CheckRow`, Theo, 2026-10-26: a ticked box is enough):
  * its box — ticked once done, a blue square at work, hollow before —, its title, its steps' count in mono at the right.
  * Opened, under it: what you'll see, its steps as smaller boxes, what only the builder needs.
  */

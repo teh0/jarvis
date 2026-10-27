@@ -8,7 +8,7 @@ import { CheckFilled, TriangleAlert } from '@/components/ui/icons'
 export type ToastTone = 'attention' | 'success' | 'neutral'
 
 /**
- * A toast (langage.md, « Le bureau »; it replaces XP's balloon): a 360 px card bottom right, above the bar — a plain
+ * A toast (langage.md, 'The desktop'; it replaces XP's balloon): a 360 px card bottom right, above the bar — a plain
  * floating surface with its subtle rule, a 28 px square (the project's, else Jarvis's mark), the verb in white at 500
  * after a small sign of what it tells (amber only for what waits on you, no left rail), one grey line under it (two
  * at most), a small × —, 12 px corners, the shadow of what floats. Sonner slides it in over 160 ms and keeps it a few seconds; a click anywhere on it does what

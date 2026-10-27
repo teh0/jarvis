@@ -17,9 +17,9 @@ import { BackToPresent, Stream } from '@/components/conversation/stream'
 import { type Pasted, Composer, Wizz } from '@/components/conversation/composer'
 
 /**
- * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, « Message », 2026-10-27): every message on the
+ * Jarvis in a chat (decision 024), with Discord's codes (GLOSSARY.md, 'Message', 2026-10-27): every message on the
  * left under its author — you, Jarvis, each subagent as a member of the team —, a message's lines grouped under one
- * head while the same author goes on, a line between two days, « Nouveau » where you stopped reading. My technical
+ * head while the same author goes on, a line between two days, 'New' where you stopped reading. My technical
  * work folds into one sentence inside my message, the call running on one line under it; a subagent is one live line
  * under the message that sent it, its thread in the right panel; what a turn produced, a card. The same session as the
  * terminal, read from its transcript, then live.
@@ -46,9 +46,9 @@ export default function ChatThread({
   ask: Ask | null
   /** a web link: in Jarvis's browser, beside the conversation */
   onOpenInside: (url: string) => void
-  /** the channel's name, for the composer's « Envoyer un message dans #… » */
+  /** the channel's name, for the composer's 'Send a message in #…' */
   title?: string
-  /** where the last message read is kept (its session): none, no « Nouveau » */
+  /** where the last message read is kept (its session): none, no 'New' line */
   seenKey?: string
   /** what happened beside the words (a mission's tickets), set in the stream at its time */
   marks?: FeedMark[]
@@ -57,8 +57,8 @@ export default function ChatThread({
   // What I last wrote live: once whole, its message takes its place without coming in a second time.
   const streamed = useRef('')
   if (s.streaming) streamed.current = s.streaming
-  // Its Claude session, for the composer's footer — every chat, not the discussion's alone (Theo, 2026-10-19: « partout
-  // où il y en a »). None before the first message: asked again until there is.
+  // Its Claude session, for the composer's footer — every chat, not the discussion's alone (Theo, 2026-10-19: wherever
+  // there is a chat). None before the first message: asked again until there is.
   const [session, setSession] = useState('')
   useEffect(() => {
     setSession('')
@@ -72,8 +72,8 @@ export default function ChatThread({
     }
   }, [chatKey])
 
-  // Where you stopped reading (Theo, 2026-10-27: « très important »): the first message of someone else newer than the
-  // last one you saw, read once when the conversation opens; the « Nouveau » line stays there until you leave.
+  // Where you stopped reading (Theo, 2026-10-27: very important): the first message of someone else newer than the
+  // last one you saw, read once when the conversation opens; the 'New' line stays there until you leave.
   const unread = useRef<string | null>(null)
   if (unread.current === null && loads > 0) {
     const last = seenKey ? readSeen(seenKey) : ''
@@ -84,7 +84,7 @@ export default function ChatThread({
   // Stuck to the bottom until you scroll up to read. What arrives pushes the conversation up
   // smoothly (Theo, 2026-10-14, after Factory's chat): each frame covers part of the way left, so a
   // new message slides into place instead of the thread jumping. Opening a conversation goes
-  // straight to its end — or to the « Nouveau » line, when there is one.
+  // straight to its end — or to the 'New' line, when there is one.
   const scroller = useRef<HTMLDivElement>(null)
   const stuck = useRef(true)
   const jumped = useRef(false)
@@ -94,7 +94,7 @@ export default function ChatThread({
   }, [loads])
   const following = useRef(0)
   // Scrolled up to read while the stream grew: a pill says so, and leads back down (Theo, 2026-10-21). Far up, the
-  // same pill says « Revenir au présent », as Discord's.
+  // same pill says 'Back to the present', as Discord's.
   const [unseen, setUnseen] = useState(false)
   const [far, setFar] = useState(false)
   useEffect(() => {
@@ -113,7 +113,7 @@ export default function ChatThread({
     z.scrollTo({ top: z.scrollHeight, behavior: 'smooth' })
   }
   // Before the frame is painted: opening a conversation shows its end at once, never its top then a jump
-  // (Theo, 2026-10-21: « à l'ouverture d'un ticket l'affichage est très brut »).
+  // (Theo, 2026-10-21: a ticket must not open on a raw display).
   useLayoutEffect(() => {
     const z = scroller.current
     if (!z || !stuck.current || jumped.current) return
@@ -142,7 +142,7 @@ export default function ChatThread({
   }
   useEffect(follow)
   // What grows without a render of the thread — the box shrinking back once a long message is sent, a block laid out
-  // late — follows too (Theo, 2026-10-26: « quand je finis d'écrire un message un peu gros, ça ne scrolle pas en bas »).
+  // late — follows too (Theo, 2026-10-26: after a long message is sent, the thread must scroll to the bottom).
   useEffect(() => {
     const z = scroller.current
     if (!z) return
@@ -155,10 +155,10 @@ export default function ChatThread({
 
   // A passage quoted (Theo, 2026-10-27): above the box until sent, then a Markdown quote at the head of the message.
   const [quote, setQuote] = useState('')
-  // « Citer » over a selection in a message.
+  // 'Quote' over a selection in a message.
   const [cite, setCite] = useState<{ text: string; x: number; y: number } | null>(null)
   const thread = useRef<HTMLDivElement>(null)
-  // The selection gone (a click elsewhere, a key), its « Citer » goes with it.
+  // The selection gone (a click elsewhere, a key), its 'Quote' goes with it.
   useEffect(() => {
     const gone = (): void => {
       if (!window.getSelection()?.toString().trim()) setCite(null)
@@ -182,9 +182,9 @@ export default function ChatThread({
     stuck.current = true
     setUnseen(false)
     // A question waits: the session hears nothing else until it's answered — a message would wait
-    // behind it, read too late. Your words go in its place (Theo, 2026-10-17: « couper la phase de
-    // question pour apporter des précisions »): an answer, a precision or a question of yours — never
-    // taken for every answer (Theo, 2026-10-19: « je suis obligé de skip toutes les questions »).
+    // behind it, read too late. Your words go in its place (Theo, 2026-10-17: you can break into
+    // the question phase to add details): an answer, a precision or a question of yours — never
+    // taken for every answer (Theo, 2026-10-19: no skipping every question to say something).
     if (ask && text && images.length === 0) {
       void window.atelier.replyAsk(folder, ask.qid, wroteInstead(ask.questions, text))
       return
@@ -220,8 +220,8 @@ export default function ChatThread({
     }
   }
 
-  // Your last message, kept in sight at the top once the thread has scrolled past it (Theo, 2026-10-20: « fixe en haut
-  // l'aperçu de mon dernier message quand il n'est plus visible »): what I'm answering stays in mind; a click goes back.
+  // Your last message, kept in sight at the top once the thread has scrolled past it (Theo, 2026-10-20: pin a preview
+  // of my last message at the top once it's out of sight): what I'm answering stays in mind; a click goes back.
   const lastYou = s.items.findLast((x): x is Extract<ChatItem, { kind: 'you' }> => x.kind === 'you')
   const [youAbove, setYouAbove] = useState(false)
   useEffect(() => {
@@ -237,8 +237,8 @@ export default function ChatThread({
     <QuoteTo.Provider value={setQuote}>
       <div ref={thread} data-thread className="relative flex h-full min-h-0 flex-col">
         <div ref={scroller} onScroll={onScroll} onWheel={onWheel} onMouseUp={onSelect} className="relative min-h-0 flex-1 overflow-y-auto">
-          {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: « ça prête à confusion car on
-              dirait que c'est un message dans le flux »). */}
+          {/* A band across the top with its shadow, never a bubble (Theo, 2026-10-26: a bubble is
+              confusing, it looks like a message in the feed). */}
           {lastYou && youAbove && (
             <div className="sticky top-0 z-20 h-0">
               <Pressable
@@ -281,7 +281,7 @@ export default function ChatThread({
           </Pressable>
         )}
         {(unseen || far) && <BackToPresent onClick={toEnd} fresh={unseen} />}
-        {/* Who works right now, above the box as Discord's « … écrit » (GLOSSARY.md): nothing when nobody does. */}
+        {/* Who works right now, above the box as Discord's '… is typing' (GLOSSARY.md): nothing when nobody does. */}
         <TypingLine s={s} hidden={!!ask} />
         <Composer
           draftKey={`${chatKey}:${session}`}

@@ -16,8 +16,8 @@ import './burst.css'
 export const CompactWork = createContext(false)
 
 /**
- * Tool calls in a row fold into one sentence inside my message (Theo, 2026-10-27, Discord's codes) — « J'ai lu 6
- * fichiers et lancé 3 commandes › » — that opens on the rows; what failed and what still runs stay in sight under it.
+ * Tool calls in a row fold into one sentence inside my message (Theo, 2026-10-27, Discord's codes) — 'I read 6
+ * files and ran 3 commands ›' — that opens on the rows; what failed and what still runs stay in sight under it.
  * `live`: the burst I'm in, whose last call keeps its line under the sentence.
  */
 export function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ctx; live?: boolean }): React.JSX.Element {
@@ -30,8 +30,8 @@ export function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ct
   const failed = rest.filter((c) => c.status === 'error')
   const done = rest.filter((c) => c.status === 'done')
   const folds = done.length > 0
-  // Under the sentence, one line that stays (Theo, 2026-10-26: « il affiche très rapidement une commande avant de
-  // l'enlever, comme un blink »): the call running, else the last one done until the next begins. The next call takes
+  // Under the sentence, one line that stays (Theo, 2026-10-26: a command must not flash on screen and vanish
+  // like a blink): the call running, else the last one done until the next begins. The next call takes
   // the same line — its words change in place — instead of a row that appears, then folds away a moment later.
   // Once the burst is behind me, its last call folds into the sentence too.
   const tail = folds && !compact ? (running[0] ?? (live ? done.at(-1) : undefined)) : undefined
@@ -92,9 +92,9 @@ const LONG_RUN = 3000
 /**
  * One call, one line: its dot, its verb in words, its target in mono, its count when it changed a file, how long it
  * has run while it does, a chevron to its raw detail. While it runs, its verb shimmers and its target is in the strong
- * ink; done, both go quiet (Theo, 2026-10-26: « améliore le visuel de ces agents qui tournent »). A command's terminal
- * opens by itself, unfolding, only once it has run three seconds (« s'ouvre quelques ms avant de se réduire, ça
- * saccade »), and folds once it's done, unless you opened it.
+ * ink; done, both go quiet (Theo, 2026-10-26: running agents must look better). A command's terminal
+ * opens by itself, unfolding, only once it has run three seconds (opening a few ms before folding again stutters),
+ * and folds once it's done, unless you opened it.
  */
 function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element {
   const running = call.status === 'running'

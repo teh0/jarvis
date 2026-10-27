@@ -13,9 +13,9 @@ import { EmptyState } from '@/components/ui/empty-state'
 const errorText = (e: Error): string => e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
 
 /**
- * Réglages › Comptes › Figma: the studio's account, each client who invites
- * us. Two lines per account, each with its state: « Affichage », the web
- * connection its tickets' Figma tabs use, and « Accès MCP », the token through
+ * Settings › Accounts › Figma: the studio's account, each client who invites
+ * us. Two lines per account, each with its state: 'Display', the web
+ * connection its tickets' Figma tabs use, and 'MCP access', the token through
  * which sessions read its designs. An account may have only one of the two.
  */
 export default function FigmaAccounts(): React.JSX.Element {

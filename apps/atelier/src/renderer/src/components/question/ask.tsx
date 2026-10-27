@@ -26,8 +26,8 @@ export const optionLabel = (s: string): string => s.replace(/\s*\((recommand[ée
 export const withOptions = (q: AskQuestion): AskQuestion => (Array.isArray(q.options) ? q : { ...q, options: [] })
 
 /**
- * « Passer »: no answer — never the recommendation in its place (Theo, 2026-10-19: « il considère que
- * chaque skip prend la proposition par défaut »). The recommendation is picked like any option.
+ * 'Skip': no answer — never the recommendation in its place (Theo, 2026-10-19: a skip must not be taken as
+ * accepting the default proposal). The recommendation is picked like any option.
  */
 export function skippedAnswer(_given: AskQuestion): string {
   return t('creation.question.skipped')
@@ -35,7 +35,7 @@ export function skippedAnswer(_given: AskQuestion): string {
 
 /**
  * The cost deserves its own line: it's what settles the choice. The agent phrases it as it likes;
- * a leading « Recommandé : » is dropped, the card already says it.
+ * a leading 'Recommended:' is dropped, the card already says it.
  */
 export function splitCost(d: string): { why: string; cost: string } {
   const text = d.replace(/^\s*recommand[ée]\s*:\s*/i, '')
@@ -61,7 +61,7 @@ export function splitQuestion(q: AskQuestion): { question: string; context: stri
   return { question: raw.slice(d + 2, i + 1).trim(), context: raw.slice(0, d + 1).trim() }
 }
 
-/** The context's first block, shown; the rest behind « Lire le détail ». */
+/** The context's first block, shown; the rest behind 'Read the details'. */
 export function splitContext(md: string): { lead: string; rest: string } {
   const blocks = md.trim().split(/\n\s*\n/)
   return { lead: blocks[0] ?? '', rest: blocks.slice(1).join('\n\n') }

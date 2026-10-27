@@ -77,7 +77,7 @@ export function Explorer({
     ...[...d.dirs.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
       .flatMap((top) => {
-        // A chain of folders that hold only one folder reads as one row (« apps/api/src »), as VS Code shows it.
+        // A chain of folders that hold only one folder reads as one row ('apps/api/src'), as VS Code shows it.
         let sub = top
         let label = top.name
         while (sub.files.length === 0 && sub.dirs.size === 1 && !words?.get(sub.path)) {
@@ -156,8 +156,8 @@ type Row = DiffLine & { at: number }
 type Piece = { kind: 'row'; row: Row } | { kind: 'fold'; at: number; rows: Row[] } | { kind: 'gap'; text: string }
 
 /**
- * A file of the project, read as an editor shows it (Theo, 2026-10-17: « mieux afficher les
- * fichiers »): its code coloured, one line number, a bar in the margin where it changed — green added,
+ * A file of the project, read as an editor shows it (Theo, 2026-10-17: files should
+ * read better): its code coloured, one line number, a bar in the margin where it changed — green added,
  * red removed, the removed lines kept faint in place —; long stretches unchanged fold into one line you
  * open. `against`: since its last commit (`worktree`), or since the branch left its base (`branch`).
  */
@@ -178,11 +178,11 @@ export function FileReader({
   range?: DiffRange
   /** the project's folder: only what isn't committed */
   local?: boolean
-  /** its git mark, when known (the Fichiers tool): an unchanged file reads as itself, not as « new » */
+  /** its git mark, when known (the Files tool): an unchanged file reads as itself, not as 'new' */
   mark?: FolderFile['mark']
   /** back to the tree: an arrow before its name */
   onBack?: () => void
-  /** being written now: read often, each line that just arrived lights up and comes into view (Theo, 2026-10-20: « l'effet waouh ») */
+  /** being written now: read often, each line that just arrived lights up and comes into view (Theo, 2026-10-20: the wow effect) */
   live?: boolean
 }): React.JSX.Element {
   const [d, setD] = useState<{ text: string; truncated: boolean } | null>(null)

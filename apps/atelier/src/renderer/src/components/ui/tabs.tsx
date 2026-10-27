@@ -6,7 +6,7 @@ import { Pressable } from "@/components/ui/pressable"
 export type Tab<T extends string> = { id: T; name: string; icon?: React.ReactNode; count?: number }
 
 /**
- * The kit's one set of tabs, as Discord's (its Friends page: « En ligne · Tous · En attente »): plain words in a row,
+ * The kit's one set of tabs, as Discord's (its Friends page: 'Online · All · Pending'): plain words in a row,
  * no track around them; the chosen one on a soft rounded fill, the others grey and lit under the pointer. For a
  * panel's views (`role="tab"`) and for a choice among a few values (`role="radio"`: the language, a filter). A bar
  * that holds them (a rule under it, a way back before them) belongs to the screen, not to the tabs.

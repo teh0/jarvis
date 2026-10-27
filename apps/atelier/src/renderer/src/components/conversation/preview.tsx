@@ -37,7 +37,7 @@ export function ConversationPreview({
   onReply?: (text: string) => void
   /** as under the pointer: the action row of each message shown */
   hover?: boolean
-  /** the « new messages » pill shown */
+  /** the 'new messages' pill shown */
   unseen?: boolean
   /** opened at its top, not its end */
   atTop?: boolean

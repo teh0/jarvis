@@ -14,10 +14,10 @@ import { useEditors } from '../../lib/editors'
 import { t } from '../../../../shared/i18n'
 
 /**
- * « Ouvrir dans » in a menu: the default editor as a direct action, the others
+ * 'Open in' in a menu: the default editor as a direct action, the others
  * one level down. A list of six editors in every menu meant six lines to read
- * to always pick the same one. The default editor is set in Réglages ›
- * Éditeurs; with no choice, it's the first one found.
+ * to always pick the same one. The default editor is set in Settings ›
+ * Editors; with no choice, it's the first one found.
  */
 export function OpenWithItems({ path }: { path: string }): React.JSX.Element | null {
   const { defaultEditor, others } = useEditors()
@@ -48,8 +48,8 @@ export function OpenWithItems({ path }: { path: string }): React.JSX.Element | n
 }
 
 /**
- * A file's name you click (Theo, 2026-10-21: « cliquer sur le titre d'un fichier pour l'ouvrir dans le Finder ou
- * dans un IDE, ces petits détails qui font la différence pour un dev »): open it in the editor, show it in the
+ * A file's name you click (Theo, 2026-10-21: clicking a file's title should open it in the Finder or an IDE —
+ * the small details that make the difference for a dev): open it in the editor, show it in the
  * Finder, copy its path.
  */
 export function FileMenu({ path, label, children, className }: { path: string; /** how it's named on top of the menu: from the project's root, else its last folders */ label?: string; children: React.ReactNode; className?: string }): React.JSX.Element {

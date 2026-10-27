@@ -16,7 +16,7 @@ export type ChartSpec = {
   x: (string | number)[]
   /** at most 8; one is enough */
   series: { name: string; data: (number | null)[] }[]
-  /** after each value: « % », « ms », « € » */
+  /** after each value: '%', 'ms', '€' */
   unit?: string
 }
 
@@ -44,7 +44,7 @@ export function ticksOf(lo: number, hi: number, whole = false): number[] {
   if (max === min) return [0, 1]
   const raw = (max - min) / 5
   const mag = 10 ** Math.floor(Math.log10(raw))
-  // Counts (all whole) never get « 0,5 » of a commit: their step is at least 1.
+  // Counts (all whole) never get '0.5' of a commit: their step is at least 1.
   const step = Math.max(whole ? 1 : 0, ([1, 2, 5, 10].find((m) => m * mag >= raw) ?? 10) * mag)
   const out: number[] = []
   for (let v = Math.floor(min / step) * step; v <= max + step * 1e-9; v += step) out.push(Number(v.toPrecision(12)))

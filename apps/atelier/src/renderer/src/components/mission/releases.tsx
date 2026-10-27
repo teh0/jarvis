@@ -27,7 +27,7 @@ export default function MissionReleases({
   mission: MissionView
   ctx: Ctx
   ticket?: string | null
-  /** the brain has a question open: the page's banner carries it, with its « Répondre » */
+  /** the brain has a question open: the page's banner carries it, with its 'Reply' */
   asking?: boolean
 }): React.JSX.Element | null {
   const [r, setR] = useState<Releases | null | undefined>(undefined)

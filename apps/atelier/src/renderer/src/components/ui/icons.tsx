@@ -95,7 +95,7 @@ import {
 } from '@carbon/icons-react'
 
 /**
- * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: « ça manque d'icônes pour illustrer les onglets »,
+ * Jarvis's icons: IBM's Carbon (Theo, 2026-10-16; 2026-10-26: the tabs lacked icons to illustrate them,
  * so a tab and a column entry carry one too, 14 and 16 px, in their own ink) — straight, technical shapes, of a piece with the
  * cells — in place of Lucide, under the names the screens already used. A screen imports from here,
  * never from a library: changing the set is this one file. Sized by their class (size-3.5…), like
@@ -203,7 +203,7 @@ export const Keyboard = icon(CKeyboard)
 export const Layers = icon(CLayers)
 export const Return = icon(CReturn)
 export const Screen = icon(CScreen)
-// 2026-10-26, the pass on the windows (langage.md, « Les icônes »): a pane's head, a row's kind, a button's verb.
+// 2026-10-26, the pass on the windows (langage.md, 'Icons'): a pane's head, a row's kind, a button's verb.
 export const Catalog = icon(CCatalog)
 export const ChartBar = icon(CChartBar)
 export const CheckFilled = icon(CCheckmarkFilled)

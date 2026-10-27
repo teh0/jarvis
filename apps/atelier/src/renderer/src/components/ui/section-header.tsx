@@ -4,7 +4,7 @@ import type { LucideIcon } from "@/components/ui/icons"
 
 /**
  * The kit's title over a group (a recap's section, a pane's breakdown, a page of the installer): its words at 15 px
- * and 600 in the default ink, how many after them in grey mono (nothing at zero; « 3/8 » too), the section's gesture
+ * and 600 in the default ink, how many after them in grey mono (nothing at zero; '3/8' too), the section's gesture
  * at the right. Never small capitals with a dash: those are the side column's categories alone.
  */
 function SectionHeader({
@@ -29,7 +29,7 @@ function SectionHeader({
 
 /**
  * The kit's head of a page or a pane: a bar of 40 px on its rule — its icon, its name at 600 in the default ink, what
- * stands at its right (« Réviser la fondation »). The lead, when given, is the bar's tooltip: the page says what it
+ * stands at its right ('Review the foundation'). The lead, when given, is the bar's tooltip: the page says what it
  * holds by what it shows.
  *
  * `size="shell"`: the main area's head, 48 px, aligned with the side column's — its `mark` at 20 px (any node: the

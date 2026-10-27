@@ -16,8 +16,8 @@ export function missionLead(m: Pick<MissionView, 'goal' | 'brief'>): string {
 const NOTE_LABEL = { decision: 'mission.noteDecision', learned: 'mission.noteLearned', followup: 'mission.noteFollowup', pending: 'mission.notePending' } as const
 
 /**
- * The mission's note (Theo, 2026-10-27: « ça fonctionne, mais c'est pas sexy »), read as a page: a column of 680 px at
- * most; the brief first, its opening paragraph as a lead, its parts (Dedans, Dehors, Fini quand) under small headings;
+ * The mission's note (Theo, 2026-10-27: it works but it isn't appealing), read as a page: a column of 680 px at
+ * most; the brief first, its opening paragraph as a lead, its parts ('In', 'Out', 'Done when') under small headings;
  * then what came on the way, day by day, newest first: the hour in grey, the kind in a grey word, the sentence — who
  * decided it, in grey at its end. The newest types on as it arrives. No pill, no colour, no count.
  */
@@ -82,13 +82,13 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
 
 const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
-/** Who said it, when a line ends on it (« … — la personne. », « … — la personne (feu vert du 24/10). »): set apart. */
+/** Who said it, when a line ends on it ('… — the person.', '… — the person (go-ahead of 24/10).'): set apart. */
 export function splitWho(text: string): [string, string] {
   const m = /\s+—\s+(la personne(?:\s*\([^)]*\))?)\.?\s*$/i.exec(text)
   return m ? [text.slice(0, m.index).replace(/[.\s]+$/, ''), m[1]] : [text, '']
 }
 
-/** « 16:20 » today, « hier 16:20 », else « 21 oct. 16:20 ». */
+/** '16:20' today, 'yesterday 16:20', else '21 Oct. 16:20'. */
 export function noteDate(iso: string): string {
   const d = new Date(iso)
   const hour = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
@@ -101,7 +101,7 @@ export function noteDate(iso: string): string {
   return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${hour}`
 }
 
-/** A day of the note: « Aujourd'hui », « Hier », else « 24 oct. ». */
+/** A day of the note: 'Today', 'Yesterday', else '24 Oct.'. */
 function noteDay(iso: string): string {
   const d = new Date(iso)
   const day = (x: Date): string => x.toDateString()

@@ -34,7 +34,7 @@ export function recapOf(home: HomeData | null, talks: Talk[]): { waiting: Waitin
   return { waiting, working: busy.length + talks.filter((d) => d.state === 'working').length }
 }
 
-/** The header's sentence, in my first person: « Bonjour. Une chose t'attend. Je suis libre pour la suite. » */
+/** The header's sentence, in my first person: 'Hello. One thing waits on you. I'm free for what comes next.' */
 export function greetingOf(home: HomeData | null, talks: Talk[], now = Date.now()): string {
   const { waiting, working } = recapOf(home, talks)
   const hour = new Date(now).getHours()
@@ -45,15 +45,15 @@ export function greetingOf(home: HomeData | null, talks: Talk[], now = Date.now(
   ].join(' ')
 }
 
-/** « 2026-10-27 »: a local day, as the main process keys the tokens (home.ts, `dayOf`). */
+/** '2026-10-27': a local day, as the main process keys the tokens (home.ts, `dayOf`). */
 const dayKey = (d: Date): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /**
- * Accueil (GLOSSARY.md, « L'écran »), every project at once, a dev's control room: the week in figures — shipped, at
+ * Home (GLOSSARY.md, 'The screen'), every project at once, a dev's control room: the week in figures — shipped, at
  * work, waiting on you, tokens, the plan's week —, what waits on you with the verb that leads there, the missions under
  * way with their progress, each project in a row, and the fourteen days in two aligned charts — tickets shipped and
- * tokens, one axis each (Theo, 2026-10-27: « l'accueil est encore un peu timide […] on pourrait y mettre plus de
- * stats »).
+ * tokens, one axis each (Theo, 2026-10-27: Home was still a little timid and could hold
+ * more stats).
  */
 export function HomeRecap({
   home,
@@ -155,7 +155,7 @@ const RANK: Record<MissionState, number> = { waiting: 0, working: 1, discussion:
 
 const sum = (a: number[]): number => a.reduce((s, v) => s + v, 0)
 
-/** « +2 sur la semaine d'avant », « −18 % … », « comme la semaine d'avant »: grey, up is neither good nor bad here. */
+/** '+2 on the week before', '−18 % …', 'same as the week before': grey, up is neither good nor bad here. */
 function delta(now: number, before: number, share: boolean): string {
   if (now === before) return t('shell.recap.kpi.same')
   const sign = now > before ? '+' : '−'

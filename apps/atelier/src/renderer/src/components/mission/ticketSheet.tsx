@@ -33,21 +33,21 @@ function TabBar({ lead, children }: { lead: React.ReactNode; children: React.Rea
   )
 }
 
-/** The word of a ticket's state (langage.md, « États »): what it asks of you, said once in its head. */
+/** The word of a ticket's state (langage.md, 'States'): what it asks of you, said once in its head. */
 function ticketState(x: TicketRow): { word: string; attention: boolean } {
   const status = x.status || 'upcoming'
   return { word: t(`mission.ticketState.${status}`), attention: status === 'waiting' }
 }
 
 /**
- * A ticket's head, read like its mission's (Theo, 2026-10-26: « très peu de jeu sur les tailles », « on stack un peu
- * trop »): in its own window its identity is in the title bar — the project's square, its name, « › », its id —; in
- * its mission's window a quiet « ← Tickets › LAR-5 » leads back to the board. Then its title, the largest thing (24 px
+ * A ticket's head, read like its mission's (Theo, 2026-10-26: too little play on sizes, too much
+ * stacking): in its own window its identity is in the title bar — the project's square, its name, '›', its id —; in
+ * its mission's window a quiet '← Tickets › LAR-5' leads back to the board. Then its title, the largest thing (24 px
  * alone, 20 inside the mission), its state in one word and its gestures at the right; what it waits on you for in the
  * amber box, else what its agent does now; its six steps (`StepBar`); its properties in chips — its kind, its branch
  * (copied on a click), its worktree, its PR.
  */
-export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools, onBack }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now?: number; /** buttons of its own, at the right */ tools?: React.ReactNode; /** in its mission's window: « ← Tickets », back to the board */ onBack?: () => void }): React.JSX.Element {
+export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools, onBack }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; now?: number; /** buttons of its own, at the right */ tools?: React.ReactNode; /** in its mission's window: '← Tickets', back to the board */ onBack?: () => void }): React.JSX.Element {
   const state = ticketState(x)
   const run = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent).at(-1)
   const step = x.step || run?.step || ''
@@ -109,7 +109,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
         </div>
       </div>
       {/* Alone in its window, what it waits on you for in the amber box; inside its mission's, the mission's head says
-          it already (Theo, 2026-10-26: « tout retirer »): nothing but its title and its steps. */}
+          it already (Theo, 2026-10-26: remove it all): nothing but its title and its steps. */}
       {waiting && !onBack && (
         <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-control border border-warning/45 bg-warning/10 px-3 py-2 text-body">
           <StateDot state="attention" />
@@ -124,7 +124,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
 }
 
 /**
- * A ticket's sheet (langage.md, « Jarvis OS »): its head — the same band as the mission's —, then quiet text tabs —
+ * A ticket's sheet (langage.md, 'Jarvis OS'): its head — the same band as the mission's —, then quiet text tabs —
  * the ticket, its plan, its test, its release —, each a page. In its own desktop window (TicketWindow), or in its
  * mission's explorer (MissionExplorer).
  */
@@ -141,7 +141,7 @@ export function TicketSheet({
   next,
   events: _events,
 }: {
-  /** the trail: given, an « En direct » tab shows this ticket's work as it happens */
+  /** the trail: given, a 'Live' tab shows this ticket's work as it happens */
   events?: TrailEvent[]
   mission: MissionView
   ticket: TicketRow
@@ -151,14 +151,14 @@ export function TicketSheet({
   onTab: (t: PeekTab) => void
   /** buttons of its own, top right */
   tools?: React.ReactNode
-  /** in its mission's window: « ← Tickets », back to the board */
+  /** in its mission's window: '← Tickets', back to the board */
   onBack?: () => void
   /** in its mission's window: the tickets before and after it on the board */
   prev?: () => void
   next?: () => void
 }): React.JSX.Element {
   const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: <PeekIcon of={PEEK_ICON[id]} /> }))
-  // In its mission's window, one bar only (Theo, 2026-10-26: « on a du mal à comprendre la logique de navigation »):
+  // In its mission's window, one bar only (Theo, 2026-10-26: the navigation logic was hard to follow):
   // the way back, the ticket's id with its neighbours, then its own tabs — the mission's tabs step aside. Esc goes back.
   useEffect(() => {
     if (!onBack) return

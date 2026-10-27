@@ -26,7 +26,7 @@ export function useTrail(id: string): { events: TrailEvent[]; since: number } {
 }
 
 /**
- * A command's result, in words (Theo, 2026-10-20: « le terminal qui parle »): the tests counted, a build's
+ * A command's result, in words (Theo, 2026-10-20: a terminal that talks): the tests counted, a build's
  * verdict, the errors found; otherwise only whether it went. The raw output stays a click away.
  */
 export function outcomeOf(c: { state?: 'running' | 'done' | 'failed'; output?: string }): { tone: 'running' | 'ok' | 'ko'; text: string } {
@@ -37,7 +37,7 @@ export function outcomeOf(c: { state?: 'running' | 'done' | 'failed'; output?: s
     const all = [...out.matchAll(re)]
     return all.length ? Number(all[all.length - 1][1]) : null
   }
-  // Gradle, XCTest, node:test (« # pass 2 », « ℹ fail 1 »), then the « N passed / N failed » most runners print (vitest, jest, pytest, cargo).
+  // Gradle, XCTest, node:test ('# pass 2', 'ℹ fail 1'), then the 'N passed / N failed' most runners print (vitest, jest, pytest, cargo).
   const gradle = out.match(/(\d+) tests? completed(?:, (\d+) failed)?/)
   const xctest = out.match(/Executed (\d+) tests?, with (\d+) failures?/)
   const passed = gradle ? Number(gradle[1]) - Number(gradle[2] ?? 0) : xctest ? Number(xctest[1]) - Number(xctest[2]) : (n(/(?:#|ℹ) pass (\d+)/g) ?? n(/(\d+) passed/g))

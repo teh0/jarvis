@@ -77,7 +77,7 @@ function Fact({ icon: Icon, label, wide = false, children }: { icon: LucideIcon;
   )
 }
 
-/** « +2 vs 14 j d'avant », grey: more is neither good nor bad here. */
+/** '+2 vs the 14 days before', grey: more is neither good nor bad here. */
 const versus = (now: number, before: number): string =>
   now === before ? t('overview.kpi.same') : t('overview.kpi.delta', { delta: `${now > before ? '+' : '−'}${Math.abs(now - before)}` })
 

@@ -32,8 +32,8 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 }
 
 /**
- * A step's mark, round as a checklist's in a task app (Theo, 2026-10-27: « on ne voit pas bien clairement les
- * sous-étapes »): a green disc ticked once passed, a red one crossed failed, an amber ring blocked, a blue ring that
+ * A step's mark, round as a checklist's in a task app (Theo, 2026-10-27: the sub-steps
+ * must read clearly): a green disc ticked once passed, a red one crossed failed, an amber ring blocked, a blue ring that
  * turns while it's played, an empty ring to play.
  */
 function StepMark({ status, running = false }: { status: DemoStepStatus; running?: boolean }): React.JSX.Element {
@@ -46,7 +46,7 @@ function StepMark({ status, running = false }: { status: DemoStepStatus; running
 }
 
 /**
- * A ticket's Démo tab (decision 015): the current attempt as step rows — the
+ * A ticket's Demo tab (decision 015): the current attempt as step rows — the
  * state, the action, the expected result, the duration, the screenshot —, then
  * earlier attempts, collapsed. Screenshots come from the database
  * (`atelier://demo/<step>`), and enlarge on click.
@@ -56,7 +56,7 @@ function StepMark({ status, running = false }: { status: DemoStepStatus; running
  */
 type DemoProps = {
   ticket: string
-  /** plain (Theo, 2026-10-24: « simplifie vraiment »): its host says where it stands; no head, no group title for one place */
+  /** plain (Theo, 2026-10-24: keep it really simple): its host says where it stands; no head, no group title for one place */
   plain?: boolean
   /** plain, its host saying nothing of it: one line on top, how many steps passed, and a thin line */
   summary?: boolean
@@ -65,7 +65,7 @@ type DemoProps = {
 type DemoStep = DemoAttempt['steps'][number]
 
 /**
- * A test run, as test tools show one (Theo, 2026-10-19: « il faut vraiment que ce soit pratique ») —
+ * A test run, as test tools show one (Theo, 2026-10-19: it must be truly practical) —
  * TestRail's run, Playwright's steps: at the top, the attempt (a menu), a bar of the steps' colours, the
  * counts; then the steps by where they're played, the one at hand unfolded — what to do, what must show,
  * what the AI saw and its screenshot. ↑ ↓ move from one step to the next.
@@ -95,7 +95,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
   const running = a?.state === 'running' ? steps.find((x) => x.status === 'todo')?.id : undefined
   const step = steps.find((x) => x.id === zoom)
 
-  // Read in a moment: nothing until then, then it fades in (no « reading » line swapped out).
+  // Read in a moment: nothing until then, then it fades in (no 'reading' line swapped out).
   if (!d) return <></>
   if (!a) return <p className="px-4 py-3 text-body text-muted">{tr('demo.none')}</p>
 
@@ -105,7 +105,7 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
   const failedOnly = count((x) => x.status === 'failed')
   const waiting = count((x) => x.status === 'todo' || x.status === 'blocked')
   const todo = todoOf(a.todo)
-  // The steps by where they're played (Theo, 2026-10-21: « très compact et indigeste »).
+  // The steps by where they're played (Theo, 2026-10-21: it was too compact and hard to digest).
   const groups = groupBySurface(steps)
   // Where it stands, in a sentence.
   const said = [
@@ -263,8 +263,8 @@ export default function Demo({ ticket, plain = false, summary = false }: DemoPro
 }
 /**
  * Where a step is played: what the session declared with the scenario (`surface`). A scenario written before it
- * declared one is read from how its steps start (« iOS : … », « Au back-office, … ») — a fallback for those
- * only, it guesses (Theo, 2026-10-21: « solide plutôt que bricolé »).
+ * declared one is read from how its steps start ('iOS: …', 'In the back office, …') — a fallback for those
+ * only, it guesses (Theo, 2026-10-21: solid rather than hacked together).
  */
 function surfaceOf(x: Pick<DemoStep, 'action' | 'surface'>): { name: string; rest: string } {
   const labelled = /^\s*([A-Za-zÀ-ÿ][\w À-ÿ.+-]{1,24}?)\s*:\s+(.*)$/s.exec(x.action)
@@ -301,7 +301,7 @@ function groupBySurface(steps: DemoStep[]): Surface[] {
  * A surface's steps, under its name and how it stands: open while something there waits on you or fails, folded
  * once all passed.
  */
-function SurfaceGroup({ name, steps, running, current, children, bare = false }: { name: string; steps: DemoStep[]; running?: number; /** alone: no title, its steps only */ bare?: boolean; /** it holds the step at hand: the one group open (Theo, 2026-10-21: « indigeste ») */ current: boolean; children: React.ReactNode }): React.JSX.Element {
+function SurfaceGroup({ name, steps, running, current, children, bare = false }: { name: string; steps: DemoStep[]; running?: number; /** alone: no title, its steps only */ bare?: boolean; /** it holds the step at hand: the one group open (Theo, 2026-10-21: all open was hard to digest) */ current: boolean; children: React.ReactNode }): React.JSX.Element {
   const waiting = steps.filter((x) => x.status !== 'ok').length
   const failed = steps.filter((x) => x.status === 'failed').length
   const [open, setOpen] = useState(current || steps.some((x) => x.id === running))

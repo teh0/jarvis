@@ -5,7 +5,7 @@ import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Avatar, githubPicture } from '@/components/ui/avatar'
 
 /**
- * Who speaks in a conversation (GLOSSARY.md, « Message »): you, Jarvis, and each subagent as a member of the team —
+ * Who speaks in a conversation (GLOSSARY.md, 'Message'): you, Jarvis, and each subagent as a member of the team —
  * its role in French, read from its agent type (agents/*.md), a colour of its own taken from the chart tokens, a
  * round face. The faces are placeholders (a disc and an initial) until the characters are drawn.
  */
@@ -15,7 +15,7 @@ export type Author = { kind: 'you' } | { kind: 'jarvis' } | { kind: 'agent'; rol
 export const ROLES = ['researcher', 'planner', 'builder', 'implementer', 'reviewer', 'investigator', 'demo', 'foundation-updater', 'release'] as const
 export type Role = (typeof ROLES)[number] | 'agent'
 
-/** An agent type as the Agent tool names it (« jarvis:planner », « planner », « Explore »): its role, else « agent ». */
+/** An agent type as the Agent tool names it ('jarvis:planner', 'planner', 'Explore'): its role, else 'agent'. */
 export function roleOf(type: unknown): Role {
   const bare = (typeof type === 'string' ? type : '').split(':').pop()?.toLowerCase() ?? ''
   return (ROLES as readonly string[]).includes(bare) ? (bare as Role) : 'agent'
@@ -37,7 +37,7 @@ const COLOR: Record<Role, string> = {
 
 export const roleColor = (role: Role): string => COLOR[role]
 export const roleName = (role: Role): string => t(`conversation.role.${role}` as MessageKey)
-/** « le Chercheur », « l'Implémenteur »: the role inside a sentence. */
+/** 'the Researcher', 'the Implementer' (with the French article): the role inside a sentence. */
 export const roleThe = (role: Role): string => t(`conversation.the.${role}` as MessageKey)
 
 /** Who you are, for your messages: your GitHub account, given by the shell (the same as the user bar). */

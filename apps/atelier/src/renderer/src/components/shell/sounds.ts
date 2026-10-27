@@ -1,5 +1,5 @@
 /**
- * The bureau's sounds (langage.md, « Le bureau »): played, never recorded — synthesised here, so nothing of anyone's
+ * The desktop's sounds (langage.md, 'The desktop'): played, never recorded — synthesised here, so nothing of anyone's
  * is copied. A chime when something starts waiting on you, a buzz for a wizz. The tray's speaker silences them,
  * remembered.
  */

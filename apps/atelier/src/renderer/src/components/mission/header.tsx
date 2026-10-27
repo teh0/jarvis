@@ -21,9 +21,9 @@ export function missionStatus(m: MissionView, asking: boolean): MissionStatus {
 }
 
 /**
- * The one word that says where the mission stands (langage.md, « États : un vocabulaire fermé », read at the
- * mission's level): « T'attend » when something waits on you — the only amber —, else « Terminée », « Au travail »,
- * « En pause » or « En discussion », from its status.
+ * The one word that says where the mission stands (langage.md, 'States: a closed vocabulary', read at the
+ * mission's level): 'waiting on you' when something waits on you — the only amber —, else 'done', 'at work',
+ * 'paused' or 'in discussion', from its status.
  */
 export function missionState(m: MissionView, asking: boolean): { word: string; attention: boolean } {
   const status = missionStatus(m, asking)
@@ -33,14 +33,14 @@ export function missionState(m: MissionView, asking: boolean): { word: string; a
   return { word: t(m.status === 'paused' ? 'mission.state.paused' : 'mission.state.discussion'), attention: false }
 }
 
-/** A mission's identifier: the project's prefix and its number, « APP-M1 »; without a number, « Mission ». */
+/** A mission's identifier: the project's prefix and its number, 'APP-M1'; without a number, 'Mission'. */
 export function missionId(projectName: string, number: number | null | undefined): string {
   return number ? `${prefixOf(projectName)}-M${number}` : t('mission.id')
 }
 
 /**
  * The mission’s progress at a glance: one 6 px cell per ticket kept, in the ticket’s order, in its state’s colour —
- * shipped green, at work blue, waiting on you amber, to come unlit; the dropped ones left out —, then « 2/5 livrés ».
+ * shipped green, at work blue, waiting on you amber, to come unlit; the dropped ones left out —, then '2/5 shipped'.
  * Nothing before the first ticket.
  */
 export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.Element | null {
@@ -64,7 +64,7 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
 }
 
 /**
- * The full stop (Theo, 2026-10-24: « on est d'accord qu'il n'y a aucun moyen de stopper la conversation totale ? »):
+ * The full stop (Theo, 2026-10-24: there was no way to stop the whole conversation):
  * the brain, its agents and their commands, all at once — asked once more before it happens.
  */
 export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {

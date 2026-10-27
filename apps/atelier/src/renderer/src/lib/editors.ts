@@ -7,7 +7,7 @@ import { defaultEditor } from '../../../shared/editors'
  *
  * Read once: the list doesn't move during a session, and the default only
  * changes through settings, which go through `setDefaultEditor`. Every
- * « Ouvrir » menu — ⌘K, a ticket's header, a path, the diff — reads from here,
+ * 'Open' menu — ⌘K, a ticket's header, a path, the diff — reads from here,
  * to offer the same editor in the same place.
  */
 export type Editors = { editors: Editor[]; defaultEditor: Editor | null; others: Editor[] }

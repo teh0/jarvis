@@ -120,7 +120,7 @@ export default function Browser({
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col">
-      {/* The toolbar (langage.md, « Jarvis OS »): back and forward as quiet icon buttons, the address on a well with
+      {/* The toolbar (langage.md, 'Jarvis OS'): back and forward as quiet icon buttons, the address on a well with
           its globe, reload at its end; the page in the Mac's browser at the right. */}
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-subtle bg-base-lowest px-2">
         <Button variant="quiet" size="icon-sm" className="disabled:opacity-30" disabled={!canGoBack} onClick={() => webviewRef.current?.goBack()} title={t('browser.back')} aria-label={t('browser.back')}>

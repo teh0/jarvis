@@ -9,8 +9,8 @@ import { Pressable } from '@/components/ui/pressable'
 import { Row } from '@/components/ui/row'
 
 /**
- * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
- * lower case, its « ⌄ » folding it, a « + » at its right —; a channel's row — 34 px, 8 px corners, a soft ground under
+ * The pieces of the shell's columns (GLOSSARY.md, 'The screen'), at Discord's proportions: a category — a word at 14 px in
+ * lower case, its '⌄' folding it, a '+' at its right —; a channel's row — 34 px, 8 px corners, a soft ground under
  * the pointer, a lifted one for the channel on screen, its name in bold while something in it waits on you —; the red
  * count, the one red of the screen.
  */
@@ -37,7 +37,7 @@ export function useFolded(key: string): [boolean, () => void] {
   return [folded, toggle]
 }
 
-/** A category: its word and its « ⌄ », a click folds it; its « + » at the right when it can start something. */
+/** A category: its word and its '⌄', a click folds it; its '+' at the right when it can start something. */
 export function Category({
   id,
   name,
@@ -89,9 +89,9 @@ export function Category({
 }
 
 /**
- * A channel's row: its mark (an icon, or a project's square on Accueil), its name, then at the right the red count
+ * A channel's row: its mark (an icon, or a project's square on Home), its name, then at the right the red count
  * when something waits on you in it, else its state's dot — blue while I work, nothing at rest. With a second line
- * (Accueil, as Discord's direct messages) it grows to 44 px, its mark to 32, the line small and muted under the name.
+ * (Home, as Discord's direct messages) it grows to 44 px, its mark to 32, the line small and muted under the name.
  */
 export function ChannelRow({
   mark,

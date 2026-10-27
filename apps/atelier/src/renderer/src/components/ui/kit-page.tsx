@@ -25,7 +25,7 @@ const PILLS: PillTone[] = ['neutral', 'active', 'attention', 'success', 'danger'
 const DOTS: DotState[] = ['neutral', 'todo', 'active', 'attention', 'success', 'danger']
 
 /**
- * The kit page, in development only (⌘K « Kit »): every piece of components/ui and every colour role, drawn side by
+ * The kit page, in development only (⌘K 'Kit'): every piece of components/ui and every colour role, drawn side by
  * side in Ash, Dark and Onyx — each column under its theme's class — to see at a glance what a theme breaks.
  */
 export function KitPage(): React.JSX.Element {

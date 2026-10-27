@@ -60,7 +60,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
       alive = false
     }
   }, [code, language])
-  // Over it, its language and « Copier » (Theo, 2026-10-21: « des petits blocs utilitaires, copier le code »).
+  // Over it, its language and 'Copy' (Theo, 2026-10-21: small utility blocks, a code block can be copied).
   return (
     <div className="code-block not-prose">
       <div className="flex h-8 items-center gap-2 border-b border-subtle/70 pr-1.5 pl-3 font-mono text-small text-muted">
@@ -76,7 +76,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string }): React
   )
 }
 
-/** « Copier », and « Copié » for a moment once done. */
+/** 'Copy', and 'Copied' for a moment once done. */
 export function CopyButton({ text, label = true, className }: { text: string; label?: boolean; className?: string }): React.JSX.Element {
   const [copied, setCopied] = useState(false)
   return (

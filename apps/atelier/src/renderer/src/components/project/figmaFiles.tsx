@@ -13,7 +13,7 @@ import { t } from '../../../../shared/i18n'
 import { EmptyState } from '@/components/ui/empty-state'
 
 /**
- * A project's Figma files (Réglages › Projet › Figma): one name and one link
+ * A project's Figma files (Settings › Project › Figma): one name and one link
  * per row, and the Figma account it depends on — its tab opens in that
  * account's connection, its sessions read it through that account's
  * Framelink. A ticket's Figma tab opens on the first one when the ticket has
@@ -132,7 +132,7 @@ export default function ProjectFigmaFiles({
       ))}
       {files && files.length === 0 && <EmptyState inline>{t('projectFigmaFiles.none')}</EmptyState>}
       {!files && <EmptyState inline>{t('settings.reading')}</EmptyState>}
-      {/* The form, after the rows: 36 px fields, the link in mono, « Ajouter » the one filled button. */}
+      {/* The form, after the rows: 36 px fields, the link in mono, 'Add' the one filled button. */}
       <form
         className="mt-4 flex items-center gap-3 px-3"
         onSubmit={(e) => {

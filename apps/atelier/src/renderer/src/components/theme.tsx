@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from 'react'
 import { DEFAULT_APPEARANCE, applyAppearance, mergeAppearance, type Appearance } from '../../../shared/appearance'
 
 /**
- * The theme and the density (Réglages › Apparence), the one place that puts them on <html>: kept in Jarvis's settings,
+ * The theme and the density (Settings › Appearance), the one place that puts them on <html>: kept in Jarvis's settings,
  * read before the first paint (main.tsx), changed at once without reloading. Portals live under <html>, so they follow.
  */
 export function readAppearance(): Appearance {

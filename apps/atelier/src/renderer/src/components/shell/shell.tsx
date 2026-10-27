@@ -29,8 +29,8 @@ import { AppScreen } from '@/components/shell/appScreen'
 import { SidePanel } from '@/components/shell/sidePanel'
 
 /**
- * Jarvis in one window, shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27): no desktop, no bar, no floating
- * window. At the left the column of projects, then the side column — Accueil's channels of every project by state, or
+ * Jarvis in one window, shaped as Discord (GLOSSARY.md, 'The screen', 2026-10-27): no desktop, no bar, no floating
+ * window. At the left the column of projects, then the side column — Home's channels of every project by state, or
  * the project's own: its overview, its discussions, its missions —, the user bar floating over the bottom of both;
  * the main area in the middle; the browser or the device in a panel at the right. The settings are a large modal
  * over it, adding a project is a dialog. It answers `navigation` as the desktop did, so a notification, the ⌘K or
@@ -90,7 +90,7 @@ export default function Shell({
   const root = useRef<HTMLDivElement>(null)
   const [setup, setSetup] = useState<{ app: 'setup' | 'revise'; project: string } | null>(null)
 
-  // The project on screen; one removed meanwhile sends back to Accueil.
+  // The project on screen; one removed meanwhile sends back to Home.
   const here = projectOf(place)
   const project = here ? projects.find((p) => p.path === here) : undefined
   useEffect(() => {
@@ -121,7 +121,7 @@ export default function Shell({
     if (path && isProjectTool(app)) return go({ kind: 'tool', project: path, tool: app })
     if (app === 'device') return setPanel({ kind: 'device', url: '' })
     if (app === 'trash' || app === 'consumption' || app === 'kit') return go({ kind: 'app', app })
-    // The task manager is gone with the desktop (GLOSSARY.md): Accueil says what runs.
+    // The task manager is gone with the desktop (GLOSSARY.md): Home says what runs.
     go({ kind: 'home' })
   }
 
@@ -304,7 +304,7 @@ export default function Shell({
         <UserBar account={account} onSettings={() => setSettings(true)} />
       </div>
 
-      {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Échap, the × or a click on the veil
+      {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Escape, the × or a click on the veil
           closes them. Drawn inside the shell, so its tokens hold. */}
       <Dialog open={settings} onOpenChange={setSettings}>
         <DialogSheet container={root.current} title={t('shell.settings')} className="h-[min(900px,90%)] w-[min(1400px,90%)]">

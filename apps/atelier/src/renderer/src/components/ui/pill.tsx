@@ -21,8 +21,8 @@ const SIZE = {
 } as const
 
 /**
- * The kit's pill: a word on a faint ground of its tone, round, the state's dot before it when `dot` (« T'attend »,
- * « En cours », a lane's name). 24 px; 20 px `sm` beside a title.
+ * The kit's pill: a word on a faint ground of its tone, round, the state's dot before it when `dot` ('Waiting on you',
+ * 'In progress', a lane's name). 24 px; 20 px `sm` beside a title.
  */
 export function Pill({ tone = 'neutral', dot = false, size = 'md', className, children, ...props }: React.ComponentProps<'span'> & { tone?: PillTone; dot?: boolean; size?: keyof typeof SIZE }): React.JSX.Element {
   return (
@@ -34,7 +34,7 @@ export function Pill({ tone = 'neutral', dot = false, size = 'md', className, ch
 }
 
 /**
- * A number on its own: `alert`, what waits on you, white on red and round, « 99+ » past 99, nothing at zero; `quiet`,
+ * A number on its own: `alert`, what waits on you, white on red and round, '99+' past 99, nothing at zero; `quiet`,
  * how many there are, grey and mono, nothing at zero unless `zero`.
  */
 export function Count({ n, tone = 'quiet', zero = false, className }: { n: number; tone?: 'alert' | 'quiet'; zero?: boolean; className?: string }): React.JSX.Element | null {

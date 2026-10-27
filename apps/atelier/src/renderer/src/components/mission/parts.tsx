@@ -21,7 +21,7 @@ import { Pressable } from '@/components/ui/pressable'
 
 
 /**
- * The pieces a mission's channel is built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
+ * The pieces a mission's channel is built from (GLOSSARY.md, 'The screen'): its 48 px head, its state
  * in a chip, its progress, its details behind a button, the segmented tabs of its board, the board's lanes and their
  * ticket cards, the live strip, a panel's frame. Rounded, a card one step lighter than its ground with its whole
  * hairline, its kind in a tinted tile — never a rail at its side.
@@ -43,7 +43,7 @@ export const stepWord = (step: string): string => t(`mission.step.${step}` as Me
 
 /**
  * The head of a mission's channel, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
- * right the views it opens, « Tout arrêter » while something runs, and its details behind a button.
+ * right the views it opens, 'Stop everything' while something runs, and its details behind a button.
  */
 export function MissionHead({
   mission: m,
@@ -181,7 +181,7 @@ const readFolded = (): boolean => {
 }
 
 /**
- * The mission's tickets over its conversation, the whole width (Theo, 2026-10-27): one line — a chevron, « Tickets »,
+ * The mission's tickets over its conversation, the whole width (Theo, 2026-10-27): one line — a chevron, 'Tickets',
  * how many are shipped — and under it the four lanes. Folded, the line alone says how many stand in each lane. Folded or
  * not is remembered for whoever looks.
  */
@@ -237,7 +237,7 @@ function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number
 
 /**
  * The tickets in four lanes side by side — to come, at work, waiting on you, shipped — as Notion's board (Theo,
- * 2026-10-27: « mettre en évidence les colonnes »): each a tall rounded column faintly tinted with its colour, its name in
+ * 2026-10-27: make the columns stand out): each a tall rounded column faintly tinted with its colour, its name in
  * a pill over its cards, which carry the same tint a step stronger. A lane too full scrolls in itself, too many for the
  * width scroll sideways.
  */
@@ -265,7 +265,7 @@ export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { m
 }
 
 /**
- * A ticket as a card, a step lighter than the channel (Theo, 2026-10-27: « on voit trop que c'est l'IA qui l'a fait »):
+ * A ticket as a card, a step lighter than the channel (Theo, 2026-10-27: it looked too obviously AI-made):
  * its title first; under it in one grey line what its agent does now, what it waits on you for, its demo's count; at
  * its foot its id in mono and its age, and the faces of the agents at work on it — or, when it waits on you, the word
  * that answers. Its lane already says its state. The whole card opens it.

@@ -6,19 +6,19 @@ import { t, type MessageKey } from '../../../../shared/i18n'
 
 const shortName = (name: string): string => name.split('__').pop() ?? name
 
-/** A call's verb, in French when we know it: « Lit », « Lance », « Cherche ». */
+/** A call's verb, in French when we know it: 'reads', 'runs', 'searches'. */
 export function verbOf(name: string): string {
   const key = `chatView.tool.${isJarvis(name) ? shortName(name) : name}` as MessageKey
   const v = t(key)
   if (v !== key) return v
-  // Another server's tool: « server · tool ».
+  // Another server's tool: 'server · tool'.
   const parts = name.split('__')
   return parts.length >= 3 ? `${parts[1]} · ${parts.slice(2).join('__')}` : name
 }
 
 /**
- * A command without the agent's own words, made readable (Theo, 2026-10-23: « ces lignes de commande ne sont pas
- * parlantes »): an agent that names no description sends `cd <its folder> && …`, cut on screen before saying
+ * A command without the agent's own words, made readable (Theo, 2026-10-23: these command lines
+ * say nothing): an agent that names no description sends `cd <its folder> && …`, cut on screen before saying
  * anything. The leading `cd` goes, the folder's paths turn relative, the spaces fold.
  */
 export function readableCommand(command: string, cwd: string): string {
@@ -60,13 +60,13 @@ export function targetOf(c: ToolCall, cwd: string): string {
   return typeof first === 'string' ? first : ''
 }
 
-/** A search's target reads in quotes: « Cherche "worktree" ». */
+/** A search's target reads in quotes: 'Searches "worktree"'. */
 export function shownTarget(c: ToolCall, cwd: string): string {
   const target = targetOf(c, cwd)
   return target && ['Grep', 'Glob', 'WebSearch', 'ToolSearch'].includes(c.name) ? `"${target}"` : target
 }
 
-/** « J'ai lu 4 fichiers et fait 2 recherches »: calls in a few words, in the order they came. */
+/** 'I read 4 files and ran 2 searches': calls in a few words, in the order they came. */
 export function burstSentence(calls: ToolCall[]): string {
   const counts = new Map<Category, number>()
   for (const c of calls) counts.set(categoryOf(c.name), (counts.get(categoryOf(c.name)) ?? 0) + 1)

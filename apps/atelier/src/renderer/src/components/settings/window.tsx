@@ -68,7 +68,7 @@ const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp', 'skills']
 let asked: SectionId | null = null
 
 /**
- * The settings' window, on one of its sections (a toast's « Clique ici… »): opened, or brought to the front if it is,
+ * The settings' window, on one of its sections (a toast's 'Click here…'): opened, or brought to the front if it is,
  * and turned to that section either way.
  */
 export function openSettings(section: SectionId): void {
@@ -78,7 +78,7 @@ export function openSettings(section: SectionId): void {
 }
 
 /**
- * The settings, as Discord's (GLOSSARY.md, « L'écran »): the inside of a large modal over the window. At the left a
+ * The settings, as Discord's (GLOSSARY.md, 'The screen'): the inside of a large modal over the window. At the left a
  * column on the side surface — you (your face, your name, the Jarvis you run), a search over the entries, the entries
  * under small group titles with their icons, the parts of the selected one indented on a line —; at the right the
  * entry's title, then its sections with a hairline between two, one setting a row: its label, its value or control.

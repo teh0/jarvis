@@ -6,14 +6,14 @@ import './projectSquare.css'
 export const squareRadius = (size: number): string => (size >= 48 ? 'var(--radius-xl)' : size >= 28 ? 'var(--radius-lg)' : 'var(--radius-md)')
 
 /**
- * A project as a drawn square (langage.md, « Jarvis OS »: the logo's square is the motif): 48 px on the desktop, a
+ * A project as a drawn square (langage.md, 'Jarvis OS': the logo's square is the motif): 48 px on the desktop, a
  * 1 px rule, its picture inside when it has one, else its initial in mono; smaller in the bar's menu, in a toast, on
  * a tab, with a corner that follows its size (`--square-radius`). What waits on you in it is counted once, in amber, on
  * its corner — the only place the square says it.
  */
 /**
- * A desktop icon (Theo, 2026-10-26: « très gros, très grossiers »): a 48 px square over its name in 13 px at 500, on
- * an 80 px column, as a Mac lays out its desktop. The project, « Ajouter un projet » and the trash share it.
+ * A desktop icon (Theo, 2026-10-26: icons must be big and bold): a 48 px square over its name in 13 px at 500, on
+ * an 80 px column, as a Mac lays out its desktop. The project, 'Add a project' and the trash share it.
  */
 export const DESKTOP_SQUARE = 48
 

@@ -5,8 +5,8 @@ import { t } from '../../../../shared/i18n'
 import { navigation } from '@/lib/navigation'
 
 /**
- * A web link clicked anywhere in Jarvis (Theo, 2026-10-19: « ça aurait dû me proposer de l'ouvrir dans le
- * nav interne ou à l'extérieur, comme Orca »): a small menu where it was clicked — Jarvis's browser (a window of the
+ * A web link clicked anywhere in Jarvis (Theo, 2026-10-19: it should offer to open it in the built-in
+ * browser or outside, as Orca does): a small menu where it was clicked — Jarvis's browser (a window of the
  * desktop), or the Mac's. ⌘-click goes straight outside. One place for every link; a link the screen missed and that
  * would take the window away comes here too, sent by the main process (`link:navigate`).
  */

@@ -7,7 +7,7 @@ import { model, type TicketType } from '../../../../shared/templates'
  * board, header, creation, ⌘K. "Feature" and "Bug", the template names
  * (`shared/templates.ts`): one vocabulary, no abbreviation. No color — color is
  * reserved for states, and a bug is not an error of the tool. See
- * docs/design/langage.md, « Type d'un ticket ».
+ * docs/design/langage.md, 'Ticket type'.
  */
 export function TypeIcon({ type, className }: { type: TicketType; className?: string }): React.JSX.Element {
   const I = type === 'bug' ? Bug : Box
