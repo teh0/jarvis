@@ -453,7 +453,7 @@
 .anim-tache-faite { animation: tache-faite 0.9s ease-out; }
 
 /* Code blocks (components/design/code.tsx): our frame, Shiki's colours, light or dark with the theme. */
-.code-block { margin: 8px 0; max-width: 100%; border: 1px solid var(--border); background: var(--muted); }
+.code-block { margin: 8px 0; max-width: 100%; overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); }
 .code-block .code-shiki { margin: 0; border: 0; background: transparent; }
 .code-shiki { margin: 8px 0; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--muted); font-family: var(--font-mono); font-size: var(--text-small); line-height: 1.6; }
 .code-shiki pre, pre.code-shiki { margin: 0; padding: 10px 12px; background: transparent !important; white-space: pre; }

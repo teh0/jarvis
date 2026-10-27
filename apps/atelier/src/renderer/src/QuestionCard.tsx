@@ -478,7 +478,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
   return (
     <Card waiting={false}>
       <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-2 py-1 text-left transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
-        <span className={cn('grid size-5 shrink-0 place-items-center', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-[var(--bureau-survol)] text-[var(--bureau-ink-faint)]')}>
+        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-[var(--bureau-survol)] text-[var(--bureau-ink-faint)]')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
         <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-[var(--strong-foreground)]' : 'font-normal text-[var(--bureau-ink-muted)]')}>{title}</span>
