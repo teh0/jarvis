@@ -1,6 +1,5 @@
-import { useContext, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Plus, RotateCw, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
+import { useEffect, useRef, useState } from 'react'
+import { Bot, Brain, Check, ChevronDown, Code, Folder, Idea, LogoFigma, LogoGithub, Palette, Plug, Plus, RotateCw, Search, Smartphone, UserAvatar, UserMultiple, type LucideIcon } from '@/components/design/icons'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import type { GhState, Survey } from '../../shared/types'
 import { setDefaultEditor, useEditors } from './lib/editors'
@@ -17,15 +16,14 @@ import { toastSkin } from '@/components/bureau/toast'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
-import { RowGroup, SettingsRow, EmptyRow, SettingsSection, Segments } from '@/components/design/settings'
+import { RowGroup, SettingsRow, EmptyRow, SettingsSection, SettingsPage, Segments } from '@/components/design/settings'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { TelegramStatus } from '../../shared/telegram'
 import { desktopSurface } from '@/components/bureau/windows'
-import { WindowColumn } from '@/components/bureau/column'
-import { TitleSlot } from '@/components/bureau/window'
+import { Avatar } from '@/components/shell/userBar'
 import { CountCap } from '@/components/bureau/pane'
 
 export type SectionId =
@@ -56,6 +54,18 @@ const SECTIONS: { id: SectionId; title: string; group: string; icon: LucideIcon 
   { id: 'editors', title: t('settings.sections.editors'), group: t('settings.groups.machine'), icon: Code },
 ]
 
+/** The parts of an entry, shown under it while it is the one on screen: a click scrolls to that part. */
+const SUBS: Partial<Record<SectionId, { id: string; title: string }[]>> = {
+  folders: [
+    { id: 'roots', title: t('settings.folders.title') },
+    { id: 'worktrees', title: t('settings.worktrees.title') },
+  ],
+  phone: [
+    { id: 'bot', title: t('settings.phone.bot') },
+    { id: 'steps', title: t('settings.phone.steps') },
+  ],
+}
+
 /** The sections that take the whole pane: a data table, a board to move around in. */
 const FULL_WIDTH_SECTIONS: SectionId[] = ['mcp', 'skills']
 
@@ -73,9 +83,10 @@ export function openSettings(section: SectionId): void {
 }
 
 /**
- * The settings (langage.md, « Jarvis OS », slice 5 of the redesign): the project window's frame — a header band
- * « Réglages » with the build it runs in mono grey, a column of plain words grouped under small titles, the section
- * at the right with its title in the strong ink, a grey lead, its fields and lists on `.bureau-rang` rows.
+ * The settings, as Discord's (GLOSSARY.md, « L'écran »): the inside of a large modal over the window. At the left a
+ * column on the side surface — you (your face, your name, the Jarvis you run), a search over the entries, the entries
+ * under small group titles with their icons, the parts of the selected one indented on a line —; at the right the
+ * entry's title, then its sections with a hairline between two, one setting a row: its label, its value or control.
  */
 export default function Settings({
   gh,
@@ -104,66 +115,140 @@ export default function Settings({
     return () => window.removeEventListener('jarvis:settings-section', go)
   }, [])
   const build = useUpdateState()?.current
-  const slot = useContext(TitleSlot)
-  const groups = [...new Set(SECTIONS.map((s) => s.group))]
+  const [query, setQuery] = useState('')
+  const [sub, setSub] = useState('')
+  const content = useRef<HTMLDivElement>(null)
+  const choose = (id: SectionId): void => {
+    setSection(id)
+    setSub(SUBS[id]?.[0]?.id ?? '')
+    content.current?.scrollTo({ top: 0 })
+  }
+  const toSub = (id: string): void => {
+    setSub(id)
+    content.current?.querySelector(`#settings-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  // The search keeps the entries whose word, group or sub-entries hold what is typed, accents aside.
+  const fold = (v: string): string => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+  const shown = SECTIONS.filter((x) => !query.trim() || [x.title, x.group, ...(SUBS[x.id] ?? []).map((y) => y.title)].some((w) => fold(w).includes(fold(query.trim()))))
+  const groups = [...new Set(shown.map((s) => s.group))]
   const wide = FULL_WIDTH_SECTIONS.includes(section)
+  const page = SECTIONS.find((x) => x.id === section)
+  const name = gh?.account ?? t('shell.you')
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col text-[var(--bureau-ink)]">
-      {/* In the window's title bar, no band under it (Theo, 2026-10-26: « on stack un peu trop »): « Réglages », and
-          which Jarvis runs with the commit it is built from, in mono grey. */}
-      {slot &&
-        createPortal(
-          <span className="flex min-w-0 items-center gap-3">
-            <span className="shrink-0 text-reading font-medium">{t('settings.title')}</span>
-            {build && <span className="truncate font-mono text-caption text-[var(--bureau-ink-muted)]">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
-          </span>,
-          slot,
-        )}
-      <div className="flex min-h-0 flex-1">
-        <WindowColumn
-          label={t('settings.nav')}
-          entry={section}
-          onEntry={setSection}
-          groups={groups.map((g) => ({ title: g, entries: SECTIONS.filter((x) => x.group === g).map((x) => ({ id: x.id, name: x.title, icon: x.icon })) }))}
-        />
-        <main className={cn('flex min-h-0 min-w-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
-          {section === 'skills' ? (
-            <SkillsSection />
-          ) : (
-            <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[800px] px-8 py-7')}>
-              {section === 'mcp' &&
-                (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
-              {section === 'appearance' && <AppearanceSection />}
-              {section === 'claude' && (
-                <SettingsSection icon={UserAvatar} title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
-                  <ClaudeAccounts />
-                </SettingsSection>
-              )}
-              {section === 'github' && (
-                <SettingsSection icon={LogoGithub} title={t('settings.sections.github')} lead={t('settings.github.lead')}>
-                  <GitHubAccount gh={gh} reload={reloadGh} />
-                </SettingsSection>
-              )}
-              {section === 'figma' && (
-                <SettingsSection icon={LogoFigma} title={t('settings.sections.figma')} lead={t('settings.figma.lead')}>
-                  <FigmaAccounts />
-                </SettingsSection>
-              )}
-              {section === 'agents' && <AgentsSection />}
-              {section === 'folders' && (
-                <>
-                  <FoldersSection reloadProjects={reloadProjects} />
-                  <WorktreesSection />
-                </>
-              )}
-              {section === 'editors' && <EditorsSection />}
-              {section === 'jarvis' && <JarvisSection />}
-              {section === 'phone' && <PhoneSection />}
-            </div>
-          )}
-        </main>
-      </div>
+    <div className="flex min-h-0 flex-1 text-[var(--bureau-ink)]">
+      <nav aria-label={t('settings.nav')} className="flex w-[248px] shrink-0 flex-col overflow-y-auto border-r border-shell-hairline bg-shell-side px-3 pt-5 pb-4">
+        {/* Who you are, as Discord's settings open on: your face, your name, the Jarvis you run. */}
+        <div className="flex items-center gap-3 px-2 pb-4">
+          <Avatar account={gh?.account ?? null} name={name} size={40} />
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-row leading-5 font-semibold text-[var(--strong-foreground)]">{name}</span>
+            {build && <span className="truncate font-mono text-caption text-[var(--bureau-ink-faint)]">{[`Jarvis ${build.version}`, build.commit?.slice(0, 7)].filter(Boolean).join(' · ')}</span>}
+          </span>
+        </div>
+        <label className="mb-1 flex h-8 shrink-0 items-center gap-2 rounded-control bg-shell-rail px-2.5 text-muted-foreground focus-within:text-[var(--reading-foreground)]">
+          <Search className="size-4 shrink-0" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && shown[0]) choose(shown[0].id)
+            }}
+            placeholder={t('settings.search')}
+            aria-label={t('settings.search')}
+            className="min-w-0 flex-1 bg-transparent text-body text-[var(--strong-foreground)] outline-none placeholder:text-muted-foreground"
+          />
+        </label>
+        {shown.length === 0 && <p className="px-2 py-3 text-body text-[var(--bureau-ink-faint)]">{t('settings.searchNone')}</p>}
+        {groups.map((g) => (
+          <div key={g} className="flex flex-col gap-0.5 pt-4">
+            <span className="px-2.5 pb-1 text-small font-semibold text-[var(--bureau-ink-faint)]">{g}</span>
+            {shown
+              .filter((x) => x.group === g)
+              .map((x) => {
+                const on = x.id === section
+                const subs = SUBS[x.id] ?? []
+                return (
+                  <div key={x.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => choose(x.id)}
+                      aria-current={on ? 'page' : undefined}
+                      className={cn(
+                        'flex h-9 w-full items-center gap-2.5 rounded-control px-2.5 text-left text-salon transition-colors duration-120',
+                        on ? 'bg-shell-selected font-medium text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--reading-foreground)]',
+                      )}
+                    >
+                      <x.icon className="size-[18px] shrink-0" aria-hidden />
+                      <span className="min-w-0 flex-1 truncate">{x.title}</span>
+                    </button>
+                    {/* The selected entry's own parts, indented on a line: a click goes to that part. */}
+                    {on && subs.length > 0 && (
+                      <div className="my-1 ml-[19px] flex flex-col border-l-2 border-shell-hairline">
+                        {subs.map((y) => (
+                          <button
+                            key={y.id}
+                            type="button"
+                            onClick={() => toSub(y.id)}
+                            className={cn(
+                              '-ml-0.5 flex h-8 items-center border-l-2 pl-3 text-left text-body transition-colors duration-120',
+                              sub === y.id ? 'border-[var(--strong-foreground)] text-[var(--strong-foreground)]' : 'border-transparent text-muted-foreground hover:text-[var(--reading-foreground)]',
+                            )}
+                          >
+                            <span className="truncate">{y.title}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+          </div>
+        ))}
+      </nav>
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-shell-main">
+        <header className="shrink-0 px-10 pt-8 pb-5 pr-20">
+          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.01em] text-[var(--strong-foreground)]">{page?.title}</h1>
+        </header>
+        <SettingsPage.Provider value={page?.title ?? ''}>
+          <div ref={content} className={cn('flex min-h-0 flex-1 flex-col', wide ? '' : 'overflow-y-auto')}>
+            {section === 'skills' ? (
+              <SkillsSection />
+            ) : (
+              <div className={cn('flex flex-col', wide ? 'min-h-0 flex-1' : 'max-w-[820px] px-10 pb-12')}>
+                {section === 'mcp' &&
+                  (survey ? <McpInventory inv={survey} /> : <EmptyRow>{t('app.loadingMcp')}</EmptyRow>)}
+                {section === 'appearance' && <AppearanceSection />}
+                {section === 'claude' && (
+                  <SettingsSection icon={UserAvatar} title={t('settings.sections.claude')} lead={t('footer.accounts.note')}>
+                    <ClaudeAccounts />
+                  </SettingsSection>
+                )}
+                {section === 'github' && (
+                  <SettingsSection icon={LogoGithub} title={t('settings.sections.github')} lead={t('settings.github.lead')}>
+                    <GitHubAccount gh={gh} reload={reloadGh} />
+                  </SettingsSection>
+                )}
+                {section === 'figma' && (
+                  <SettingsSection icon={LogoFigma} title={t('settings.sections.figma')} lead={t('settings.figma.lead')}>
+                    <FigmaAccounts />
+                  </SettingsSection>
+                )}
+                {section === 'agents' && <AgentsSection />}
+                {section === 'folders' && (
+                  <>
+                    <FoldersSection reloadProjects={reloadProjects} />
+                    <WorktreesSection />
+                  </>
+                )}
+                {section === 'editors' && <EditorsSection />}
+                {section === 'jarvis' && <JarvisSection />}
+                {section === 'phone' && <PhoneSection />}
+              </div>
+            )}
+          </div>
+        </SettingsPage.Provider>
+      </main>
     </div>
   )
 }
@@ -337,7 +422,7 @@ function FoldersSection({ reloadProjects }: { reloadProjects: () => void }): Rea
   }
 
   return (
-    <SettingsSection icon={Folder} title={t('settings.folders.title')} lead={t('settings.folders.lead')}>
+    <SettingsSection id="roots" icon={Folder} title={t('settings.folders.title')} lead={t('settings.folders.lead')}>
       <RowGroup>
         {(roots ?? []).map((r) => (
           <SettingsRow key={r} icon={Folder} label={<PathChip path={r} />}>
@@ -397,7 +482,7 @@ function WorktreesSection(): React.JSX.Element {
   }, [])
 
   return (
-    <SettingsSection title={t('settings.worktrees.title')}>
+    <SettingsSection id="worktrees" title={t('settings.worktrees.title')}>
       <RowGroup>
         <SettingsRow
           label={t('settings.worktrees.folder')}
@@ -565,7 +650,7 @@ function PhoneSection(): React.JSX.Element {
   const command = `/start ${s.code}`
   return (
     <>
-      <SettingsSection icon={Smartphone} title={t('settings.sections.phone')} lead={t('settings.phone.intro')}>
+      <SettingsSection id="bot" icon={Smartphone} title={t('settings.sections.phone')} lead={t('settings.phone.intro')}>
         <RowGroup>
           <SettingsRow label={t('settings.phone.token')} description={s.hasToken && !changing ? t('settings.phone.tokenStored', { bot: s.bot }) : t('settings.phone.tokenHelp')}>
             {s.hasToken && !changing && (
@@ -641,7 +726,7 @@ function PhoneSection(): React.JSX.Element {
           )}
         </RowGroup>
       </SettingsSection>
-      <SettingsSection title={t('settings.phone.steps')}>
+      <SettingsSection id="steps" title={t('settings.phone.steps')}>
         <RowGroup>
           {(['step1', 'step2', 'step3', 'step4'] as const).map((k, i) => (
             <div key={k} className="flex min-h-9 items-center gap-3 px-3 py-1.5">

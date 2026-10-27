@@ -15,6 +15,7 @@ import { ChartBar, Chat, ChevronDown, FolderOpen, LayoutDashboard, Rocket, Searc
 import { Shortcut } from '@/components/design/misc'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { Dialog as DialogPrimitive } from 'radix-ui'
 import { ProjectRail } from '@/components/shell/projectRail'
 import { Category, EmptyRow, SalonRow } from '@/components/shell/rows'
 import { UserBar } from '@/components/shell/userBar'
@@ -69,8 +70,8 @@ const projectOf = (p: Place): string | null => ('project' in p ? p.project : nul
  * Jarvis in one window, shaped as Discord (GLOSSARY.md, « L'écran », 2026-10-27): no desktop, no bar, no floating
  * window. At the left the column of projects, then the side column — Accueil's salons of every project by state, or
  * the project's own: its overview, its discussions, its missions —, the user bar floating over the bottom of both;
- * the main area in the middle; the browser or the device in a panel at the right. The settings take the whole
- * window, adding a project is a dialog. It answers `desktopSurface` as the desktop did, so a notification, the ⌘K or
+ * the main area in the middle; the browser or the device in a panel at the right. The settings are a large modal
+ * over it, adding a project is a dialog. It answers `desktopSurface` as the desktop did, so a notification, the ⌘K or
  * the main process still lead somewhere: a mission to its salon, a ticket to its mission's salon and its panel.
  */
 export default function Shell({
@@ -124,6 +125,7 @@ export default function Shell({
   useEffect(() => keep(PLACE, settled(place)), [place])
   const [panel, setPanel] = useState<Panel | null>(null)
   const [settings, setSettings] = useState(false)
+  const root = useRef<HTMLDivElement>(null)
   const [setup, setSetup] = useState<{ app: 'setup' | 'revise'; project: string } | null>(null)
 
   // The project on screen; one removed meanwhile sends back to Accueil.
@@ -187,16 +189,6 @@ export default function Shell({
     }
   }, [])
 
-  // The settings close on Échap, as Discord's.
-  useEffect(() => {
-    if (!settings) return
-    const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog],[role=menu]')) setSettings(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [settings])
-
   // What starts waiting on you, told once: a toast — the project's square, the verb, one line —, a click opens the
   // salon; one short chime for what arrived together. Not for what already waited when Jarvis opened.
   const told = useRef<Set<string> | null>(null)
@@ -243,7 +235,7 @@ export default function Shell({
   const setupProject = setup ? projects.find((p) => p.path === setup.project) : undefined
 
   return (
-    <div className="bureau light absolute inset-0 flex flex-col overflow-hidden">
+    <div ref={root} className="bureau light absolute inset-0 flex flex-col overflow-hidden">
       {/* The strip under the Mac's three buttons, as Discord's: it drags the window and says where you are, in a
           whisper — the header below says it in full. */}
       <div className="flex h-10 shrink-0 items-center justify-center gap-1.5 bg-shell-rail text-caption text-[var(--bureau-ink-faint)] select-none" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties}>
@@ -338,25 +330,30 @@ export default function Shell({
         <UserBar account={account} onSettings={() => setSettings(true)} />
       </div>
 
-      {/* The settings, the whole window (GLOSSARY.md): Échap or the × at the top right closes them. */}
-      {settings && (
-        <div className="absolute inset-0 z-40 flex flex-col bg-shell-main">
-          <div className="h-10 shrink-0 bg-shell-rail" style={{ WebkitAppRegion: 'drag' } as React.CSSProperties} />
-          <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp('settings', undefined, () => setSettings(false))}</div>
-          <button
-            type="button"
-            onClick={() => setSettings(false)}
-            title={`${t('shell.closeSettings')}  (Esc)`}
-            aria-label={t('shell.closeSettings')}
-            className="absolute top-14 right-5 flex flex-col items-center gap-1 text-caption font-semibold text-muted-foreground transition-colors duration-120 hover:text-[var(--strong-foreground)]"
+      {/* The settings, a large modal over the window as Discord's (GLOSSARY.md): Échap, the × or a click on the veil
+          closes them. Drawn inside the shell, so its tokens hold. */}
+      <DialogPrimitive.Root open={settings} onOpenChange={setSettings}>
+        <DialogPrimitive.Portal container={root.current}>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[rgb(0_0_0/0.6)] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <DialogPrimitive.Content
+            aria-describedby={undefined}
+            className="fixed top-1/2 left-1/2 z-40 flex h-[min(900px,90%)] w-[min(1400px,90%)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-card border border-shell-hairline bg-shell-main shadow-shell outline-none duration-150 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95"
           >
-            <span className="grid size-9 place-items-center rounded-full border-2 border-current">
-              <X className="size-4" />
-            </span>
-            <span className="uppercase">{t('shell.escape')}</span>
-          </button>
-        </div>
-      )}
+            <DialogPrimitive.Title className="sr-only">{t('shell.settings')}</DialogPrimitive.Title>
+            {settings && renderApp('settings', undefined, () => setSettings(false))}
+            <DialogPrimitive.Close asChild>
+              <button
+                type="button"
+                title={`${t('shell.closeSettings')}  (Esc)`}
+                aria-label={t('shell.closeSettings')}
+                className="absolute top-6 right-6 grid size-9 place-items-center rounded-full border border-shell-hairline text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]"
+              >
+                <X className="size-4" />
+              </button>
+            </DialogPrimitive.Close>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
 
       {/* Adding a project, or its setup: the setup assistant in a centred dialog. */}
       <Dialog open={setup !== null} onOpenChange={(o) => !o && setSetup(null)}>

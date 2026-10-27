@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
 
@@ -8,7 +9,14 @@ import type { LucideIcon } from '@/components/design/icons'
  * `text-title` at 500, the lead in `text-body` — the same head as a project's tool (pane.tsx `PaneHead`); without,
  * a section's title in `text-heading` at 500.
  */
+/**
+ * The settings' page a section sits in (the modal, GLOSSARY.md « L'écran »), by its title: there a section's title is
+ * bigger, a hairline separates two sections, and a section named as its page doesn't repeat the page's title.
+ */
+export const SettingsPage = createContext<string | null>(null)
+
 export function SettingsSection({
+  id,
   icon: _icon,
   title,
   lead,
@@ -16,6 +24,8 @@ export function SettingsSection({
   children,
   className,
 }: {
+  /** where a sub-entry of the settings' column scrolls to */
+  id?: string
   /** the section's icon, 16 px before its name */
   icon?: LucideIcon
   title: string
@@ -27,8 +37,24 @@ export function SettingsSection({
   className?: string
 }): React.JSX.Element {
   // As on 2026-10-22: the section's name at 15 px and 600, no icon, its lead in one grey line; its rows in a frame.
+  const page = useContext(SettingsPage)
+  if (page !== null)
+    return (
+      <section id={id && `settings-${id}`} className={cn('flex scroll-mt-4 flex-col gap-4 border-t border-shell-hairline py-8 first:border-t-0 first:pt-0', className)}>
+        <header className="flex flex-col gap-1.5">
+          {(title !== page || action) && (
+            <span className="flex min-h-7 items-center gap-3">
+              {title !== page && <h2 className="min-w-0 flex-1 text-[18px] leading-7 font-semibold text-[var(--strong-foreground)]">{title}</h2>}
+              {action}
+            </span>
+          )}
+          {lead && <p className="max-w-[70ch] text-body text-muted-foreground">{lead}</p>}
+        </header>
+        {children}
+      </section>
+    )
   return (
-    <section className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
+    <section id={id && `settings-${id}`} className={cn('mb-8 flex flex-col gap-3 last:mb-0', className)}>
       <header className="flex flex-col gap-1">
         <span className="flex min-h-7 items-center gap-3">
           <h2 className="min-w-0 flex-1 text-heading font-semibold text-[var(--strong-foreground)]">{title}</h2>

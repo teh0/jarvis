@@ -55,11 +55,11 @@ export function UserBar({ account, onSettings }: { account: string | null; onSet
   )
 }
 
-/** Your face: GitHub's picture of your account, round, 32 px; your initial on the lifted ground without one. */
-function Avatar({ account, name }: { account: string | null; name: string }): React.JSX.Element {
+/** Your face: GitHub's picture of your account, round, 32 px by default; your initial on the lifted ground without one. */
+export function Avatar({ account, name, size = 32 }: { account: string | null; name: string; size?: number }): React.JSX.Element {
   const [failed, setFailed] = useState(false)
   return (
-    <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-shell-selected text-body font-semibold text-[var(--strong-foreground)]" aria-hidden>
+    <span style={{ width: size, height: size }} className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-shell-selected text-body font-semibold text-[var(--strong-foreground)]" aria-hidden>
       {account && !failed ? <img src={`https://github.com/${account}.png?size=64`} alt="" draggable={false} className="size-full object-cover" onError={() => setFailed(true)} /> : name.charAt(0).toUpperCase()}
     </span>
   )

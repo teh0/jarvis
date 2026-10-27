@@ -361,6 +361,8 @@
   "settings": {
     "title": "Réglages",
     "nav": "Sections des réglages",
+    "search": "Rechercher",
+    "searchNone": "Aucun réglage ne correspond.",
     "groups": {
       "atelier": "Jarvis",
       "accounts": "Comptes",
@@ -407,6 +409,7 @@
       "languageHelp": "Celle que Jarvis parle avec toi, dans le chat, les questions et les tickets. Les sessions suivantes la prennent."
     },
     "phone": {
+      "bot": "Le bot",
       "intro": "Parle-moi depuis ton téléphone, par Telegram : un sujet par mission, dans un groupe privé où il n’y a que toi et ton bot. Rien n’est ouvert sur ce Mac : c’est moi qui vais chercher tes messages.",
       "token": "Jeton du bot",
       "tokenHelp": "Celui que @BotFather t’a donné. Je le range chiffré dans le trousseau du Mac, sans jamais le réafficher.",
