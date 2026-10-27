@@ -1270,6 +1270,77 @@
       "resume": "Reprendre"
     }
   },
+  "conversation": {
+    "jarvis": "Jarvis",
+    "placeholder": "Envoyer un message dans #{{salon}}",
+    "today": "Aujourd'hui à {{time}}",
+    "yesterday": "Hier à {{time}}",
+    "reply": "Répondre",
+    "copy": "Copier",
+    "copied": "Copié",
+    "openThread": "Ouvrir le fil",
+    "quote": "Citer",
+    "removeQuote": "Retirer la citation",
+    "quoting": "Tu cites",
+    "unread": "Nouveau",
+    "toPresent": "Revenir au présent",
+    "newMessages": "Nouveaux messages",
+    "attach": "Joindre un fichier",
+    "typing": {
+      "jarvis": "Jarvis écrit",
+      "one": "{{names}} travaille",
+      "many": "{{names}} travaillent",
+      "and": " et "
+    },
+    "role": {
+      "researcher": "Chercheur",
+      "planner": "Planificateur",
+      "builder": "Constructeur",
+      "implementer": "Implémenteur",
+      "reviewer": "Relecteur",
+      "investigator": "Enquêteur",
+      "demo": "Démo",
+      "foundation-updater": "Fondation",
+      "release": "Livraison",
+      "agent": "Agent"
+    },
+    "the": {
+      "researcher": "le Chercheur",
+      "planner": "le Planificateur",
+      "builder": "le Constructeur",
+      "implementer": "l'Implémenteur",
+      "reviewer": "le Relecteur",
+      "investigator": "l'Enquêteur",
+      "demo": "la Démo",
+      "foundation-updater": "la Fondation",
+      "release": "la Livraison",
+      "agent": "l'Agent"
+    },
+    "agent": {
+      "actions_one": "{{count}} action",
+      "actions_other": "{{count}} actions",
+      "failed": "A échoué",
+      "asks": "M'a rendu une question",
+      "starting": "Démarre…",
+      "stop": "Arrêter",
+      "sentBy": "Envoyé par Jarvis à {{time}}",
+      "brief": "Sa consigne",
+      "report": "Son compte rendu",
+      "role": "Membre de l'équipe · {{role}}",
+      "noWork": "Je n'ai pas encore la trace de son travail : seulement sa tâche et, une fois fini, son compte rendu.",
+      "close": "Fermer le fil"
+    },
+    "card": {
+      "commit": "Commit {{sha}}",
+      "commitMeta": "{{branch}} · {{sha}}",
+      "pr": "Pull request #{{number}}",
+      "prMeta": "{{repo}} · #{{number}}",
+      "ticket": "Ticket {{position}} · {{title}}",
+      "ticketMeta": "Écrit sur la carte de la mission",
+      "preview": "Aperçu ouvert",
+      "open": "Ouvrir"
+    }
+  },
   "chatView": {
     "msnWizz": "Wizz",
     "msnWizzTitle": "Secouer Jarvis : il fait le point tout de suite",
@@ -1392,10 +1463,10 @@
     "agentFailedLine": "{{name}} a échoué",
     "agentAsksLine": "{{name}} m'a rendu une question",
     "agentReport": "Son compte rendu",
-    "thought": "A réfléchi",
-    "thoughtFor": "A réfléchi {{duration}}",
+    "thought": "J'ai réfléchi",
+    "thoughtFor": "J'ai réfléchi {{duration}}",
     "asked": "A demandé",
-    "worked": "A travaillé {{duration}}",
+    "worked": "J'ai travaillé {{duration}}",
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",
     "fromGit": "d'après git",
@@ -1416,7 +1487,8 @@
       "thinking": "Je réfléchis…"
     },
     "burst": {
-      "sentence": "A {{parts}}",
+      "sentence": "J'ai {{parts}}",
+      "and": " et ",
       "read_one": "lu {{count}} fichier",
       "read_other": "lu {{count}} fichiers",
       "search_one": "fait {{count}} recherche",

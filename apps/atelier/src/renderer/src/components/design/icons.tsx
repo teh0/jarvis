@@ -95,6 +95,10 @@ import {
   Terminal as CTerminal,
   Tree as CTree,
   Download as CDownload,
+  Reply as CReply,
+  Quotes as CQuotes,
+  Commit as CCommit,
+  Ticket as CTicket,
 } from '@carbon/icons-react'
 
 /**
@@ -119,6 +123,10 @@ const icon = (C: ComponentType<any>): LucideIcon => {
 }
 
 export const Activity = icon(CActivity)
+export const Reply = icon(CReply)
+export const Quotes = icon(CQuotes)
+export const Commit = icon(CCommit)
+export const Ticket = icon(CTicket)
 export const Book = icon(CBook)
 export const Bot = icon(CBot)
 export const Code = icon(CCode)
