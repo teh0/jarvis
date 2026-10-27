@@ -285,14 +285,14 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
     <div className="flex h-full min-h-0 flex-col">
       {/* Read in the order of a test (Theo, 2026-10-24: « tu comprends ce qu'on doit faire ? »): one sentence on what
           to do, the steps the AI played, then the decision at the bottom, where a task ends. */}
-      {state.played && (
-        <p className={cn('shrink-0 px-4 py-2 text-body', !decision ? 'text-[var(--shell-card-meta)]' : waitingTest ? 'border-b border-state-attention/50 bg-[var(--state-attention-bg)] text-[var(--strong-foreground)]' : 'border-b border-[var(--bureau-filet)] text-[var(--reading-foreground)]')}>
+      {state.played && decision && (
+        <p className={cn('shrink-0 px-4 py-2 text-body', waitingTest ? 'border-b border-state-attention/50 bg-[var(--state-attention-bg)] text-[var(--strong-foreground)]' : 'border-b border-[var(--bureau-filet)] text-[var(--reading-foreground)]')}>
           {x.demo ? t('mission.action.played', { ok: x.demo.ok, total: x.demo.total }) : ''}
-          {waitingTest && decision && ` ${t('mission.action.lead')}`}
+          {waitingTest && ` ${t('mission.action.lead')}`}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {state.played ? <Demo ticket={x.id} plain /> : <PaneEmpty text={t('mission.peek.noDemo')} />}
+        {state.played ? <Demo ticket={x.id} plain summary={!decision} /> : <PaneEmpty text={t('mission.peek.noDemo')} />}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
       {ctx.say && decision && (state.played || waitingTest) && (

@@ -858,6 +858,16 @@
     "attempt": "Tentative {{n}}",
     "planning": "La session lit le ticket et la fondation du projet, puis écrit son plan de vérification.",
     "seen": "Constaté",
+    "summary_one": "{{count}} étape sur {{total}} réussie",
+    "summary_other": "{{count}} étapes sur {{total}} réussies",
+    "result": {
+      "ok": "réussie",
+      "failed": "échouée",
+      "blocked": "bloquée",
+      "running": "en cours"
+    },
+    "showOutput": "Voir la sortie",
+    "showCapture": "Voir la capture",
     "enlarge": "Agrandir la capture"
   },
   "browser": {

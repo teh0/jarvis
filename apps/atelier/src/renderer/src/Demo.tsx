@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react'
-import { ChevronDown, ChevronRight, Circle } from '@/components/design/icons'
+import { Check, ChevronDown, ChevronRight, Circle, X } from '@/components/design/icons'
 import { Inline } from './AskView'
 import { cn } from 'cn'
 import { PanelHead } from '@/components/design/panel'
 import { StateIcon, type StateName } from '@/components/design/state'
-import { CheckBox, type CheckState } from '@/components/design/checkList'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { todoOf, type DemoState, type DemoStepStatus } from '../../shared/demo'
 import { t as tr } from '../../shared/i18n'
@@ -31,17 +30,17 @@ const DEMO_STEP_STATE: Record<DemoStepStatus, { state: StateName; label: string 
 }
 
 /**
- * A step's mark in a list: the box every list of a ticket draws (`CheckBox`, Theo, 2026-10-26: « pas obligé
- * d'utiliser l'icône de la grille verte 3 × 3, une case cochée ferait l'affaire ») — ticked green passed, a red cross
- * failed, amber blocked, a blue square that breathes while it's the one at hand, hollow to do.
+ * A step's mark, round as a checklist's in a task app (Theo, 2026-10-27: « on ne voit pas bien clairement les
+ * sous-étapes »): a green disc ticked once passed, a red one crossed failed, an amber ring blocked, a blue ring that
+ * turns while it's played, an empty ring to play.
  */
-const STEP_BOX: Record<DemoStepStatus, CheckState> = { todo: 'todo', ok: 'done', failed: 'failed', blocked: 'blocked' }
-function StepCell({ status, running = false, className }: { status: DemoStepStatus; running?: boolean; className?: string }): React.JSX.Element {
-  return (
-    <span aria-label={DEMO_STEP_STATE[status].label} className={cn('shrink-0', className)}>
-      <CheckBox state={running && status === 'todo' ? 'running' : STEP_BOX[status]} />
-    </span>
-  )
+function StepMark({ status, running = false }: { status: DemoStepStatus; running?: boolean }): React.JSX.Element {
+  const box = 'grid size-[18px] shrink-0 place-items-center rounded-full'
+  if (running && status === 'todo') return <span aria-label={tr('demo.result.running')} className={cn(box, 'animate-spin border-2 border-[var(--state-active)] border-t-transparent motion-reduce:animate-none')} />
+  if (status === 'ok') return <span aria-label={DEMO_STEP_STATE.ok.label} className={cn(box, 'bg-[var(--state-success)] text-[var(--shell-main)]')}><Check className="size-3" /></span>
+  if (status === 'failed') return <span aria-label={DEMO_STEP_STATE.failed.label} className={cn(box, 'bg-[var(--state-danger)] text-[var(--shell-main)]')}><X className="size-3" /></span>
+  if (status === 'blocked') return <span aria-label={DEMO_STEP_STATE.blocked.label} className={cn(box, 'border-2 border-[var(--state-attention)]')}><i className="size-1.5 rounded-full bg-[var(--state-attention)]" /></span>
+  return <span aria-label={DEMO_STEP_STATE.todo.label} className={cn(box, 'border-[1.5px] border-[var(--shell-card-line-strong)]')} />
 }
 
 /**
@@ -57,6 +56,8 @@ type DemoProps = {
   ticket: string
   /** plain (Theo, 2026-10-24: « simplifie vraiment »): its host says where it stands; no head, no group title for one place */
   plain?: boolean
+  /** plain, its host saying nothing of it: one line on top, how many steps passed, and a thin line */
+  summary?: boolean
 }
 
 type DemoStep = DemoAttempt['steps'][number]
@@ -67,13 +68,13 @@ type DemoStep = DemoAttempt['steps'][number]
  * counts; then the steps by where they're played, the one at hand unfolded — what to do, what must show,
  * what the AI saw and its screenshot. ↑ ↓ move from one step to the next.
  */
-export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.Element {
+export default function Demo({ ticket, plain = false, summary = false }: DemoProps): React.JSX.Element {
   const [d, setD] = useState<{ attempts: DemoAttempt[] } | null>(null)
   const [attemptId, setAttemptId] = useState<number | null>(null)
-  const [selected, setSelected] = useState<number | null>(null)
-  const [zoom, setZoom] = useState(false)
-  // The step at hand unfolds in place; a click on it folds it back.
-  const [opened, setOpened] = useState(true)
+  // Each step folded or unfolded by a click; until then, unfolded only when it failed or is blocked.
+  const [opened, setOpened] = useState<Record<number, boolean>>({})
+  const [output, setOutput] = useState<Record<number, boolean>>({})
+  const [zoom, setZoom] = useState<number | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -89,25 +90,8 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
   const attempts = d?.attempts ?? []
   const a = attempts.find((x) => x.id === attemptId) ?? attempts[0]
   const steps = a?.steps ?? []
-  // In the order they're shown: by surface.
-  const shown = groupBySurface(steps).flatMap((g) => g.steps)
   const running = a?.state === 'running' ? steps.find((x) => x.status === 'todo')?.id : undefined
-  const step = steps.find((x) => x.id === selected) ?? steps.find((x) => x.id === running) ?? steps.find((x) => x.status === 'failed') ?? steps.find((x) => x.status === 'todo') ?? steps[0]
-
-  const go = (delta: number): void => {
-    const list = shown.length ? shown : steps
-    const i = list.findIndex((x) => x.id === step?.id)
-    const next = list[Math.min(list.length - 1, Math.max(0, i + delta))]
-    if (next) setSelected(next.id)
-  }
-  // The keyboard, as a test runner's: ↑ ↓ to move — inside the panel only, once you've clicked in it: never the
-  // whole window's arrows (the conversation beside it scrolls).
-  const onKey = (e: React.KeyboardEvent): void => {
-    const typing = (e.target as HTMLElement | null)?.closest?.('textarea, input, [contenteditable="true"]')
-    if (typing) return
-    if (e.key === 'ArrowDown') { e.preventDefault(); go(1) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); go(-1) }
-  }
+  const step = steps.find((x) => x.id === zoom)
 
   // Read in a moment: nothing until then, then it fades in (no « reading » line swapped out).
   if (!d) return <></>
@@ -119,9 +103,8 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
   const failedOnly = count((x) => x.status === 'failed')
   const waiting = count((x) => x.status === 'todo' || x.status === 'blocked')
   const todo = todoOf(a.todo)
-  // The steps by where they're played (Theo, 2026-10-21: « très compact et indigeste »), each numbered once.
+  // The steps by where they're played (Theo, 2026-10-21: « très compact et indigeste »).
   const groups = groupBySurface(steps)
-  const numberOf = new Map(groups.flatMap((g) => g.steps).map((x, i) => [x.id, i + 1]))
   // Where it stands, in a sentence.
   const said = [
     // Passed with a capture: the AI played it.
@@ -131,7 +114,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
   ].filter(Boolean).join(' · ')
 
   return (
-    <div tabIndex={-1} onKeyDown={onKey} className="anim-fondu flex min-h-0 flex-1 flex-col outline-none">
+    <div className="anim-fondu flex min-h-0 flex-1 flex-col">
       {/* Where it stands, as every panel's head (PanelHead): a sentence, one bar, the one thing to do. */}
       {!(plain && attempts.length <= 1) && <PanelHead
         title={said || e.label}
@@ -152,7 +135,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
               {attempts.length > 1 && (
                 <DropdownMenuContent align="start" className="w-64">
                   {attempts.map((x) => (
-                    <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setSelected(null) }}>
+                    <DropdownMenuItem key={x.id} onSelect={() => { setAttemptId(x.id); setOpened({}) }}>
                       <StateIcon state={ATTEMPT_STATE[x.state].state} size={11} />
                       <span className="flex-1">{tr('demo.attempt', { n: x.attempt })}</span>
                       <span className="text-small text-muted-foreground">{ATTEMPT_STATE[x.state].label}</span>
@@ -167,6 +150,18 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
       />}
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {summary && plain && attempts.length <= 1 && steps.length > 0 && (
+          <div className="flex flex-col gap-2 px-3 pt-3 pb-2">
+            <p className="text-body text-[var(--reading-foreground)]">
+              {tr('demo.summary', { count: passed, total: steps.length })}
+              {failedOnly > 0 && <span className="text-state-danger-text"> · {tr('demo.v3.failed', { count: failedOnly })}</span>}
+            </p>
+            <div className="flex h-[3px] overflow-hidden rounded-full bg-[var(--shell-card-line)]" aria-hidden>
+              <i className="block h-full bg-[var(--state-success)]" style={{ width: `${(passed / steps.length) * 100}%` }} />
+              <i className="block h-full bg-[var(--state-danger)]" style={{ width: `${(failedOnly / steps.length) * 100}%` }} />
+            </div>
+          </div>
+        )}
         {(a.summary || todo.length > 0) && (
           <div className="border-b border-[var(--bureau-filet)] px-4 py-3 text-body leading-relaxed text-[var(--bureau-ink-muted)]">
             {a.summary && <p className="max-w-[70ch] text-[var(--reading-foreground)]">{a.summary}</p>}
@@ -187,71 +182,73 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
           <p className="px-4 py-3 text-body text-muted-foreground">{a.state === 'running' ? tr('demo.planning') : tr('demo.none')}</p>
         ) : (
           groups.map((g) => (
-            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.id === step?.id)} bare>
-              {g.steps.map((x) =>
-                x.id === step?.id && opened ? (
-                  <li key={x.id} className="mx-2 my-1 rounded-[var(--bureau-r-controle)] bg-[image:var(--bureau-liste-choisie)] px-3 py-3">
-                    <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
-                      <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{numberOf.get(x.id)}.</span>
-                      <span className="min-w-0 flex-1 text-reading leading-snug font-medium text-[var(--strong-foreground)]">
+            <SurfaceGroup key={g.name} name={g.name} steps={g.steps} running={running} current={g.steps.some((x) => x.status === 'failed' || x.id === running)} bare>
+              {g.steps.map((x) => {
+                const open = opened[x.id] ?? (x.status === 'failed' || x.status === 'blocked')
+                const terminal = /terminal|shell|console/i.test(x.surface)
+                const result = x.id === running ? tr('demo.result.running') : x.status === 'todo' ? '' : tr(`demo.result.${x.status}`)
+                return (
+                  <li key={x.id} className="flex flex-col">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      onClick={() => setOpened({ ...opened, [x.id]: !open })}
+                      className="flex w-full min-w-0 items-center gap-3 rounded-control px-3 py-2.5 text-left transition-colors duration-120 hover:bg-shell-hover"
+                    >
+                      <StepMark status={x.status} running={x.id === running} />
+                      <span className={cn('min-w-0 flex-1 text-[15px] leading-6 font-medium text-[var(--strong-foreground)]', !x.title && 'line-clamp-2')}>
                         <Inline text={x.title || g.label(x)} />
                       </span>
+                      {result && <span className={cn('shrink-0 text-small', x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--shell-card-meta)]')}>{result}</span>}
+                      <ChevronRight className={cn('size-4 shrink-0 text-[var(--shell-card-meta)] transition-transform duration-120', open && 'rotate-90')} />
                     </button>
-                    <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-body leading-[1.55]">
-                      {x.title && !plain && (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.toTest.do')}</span>
+                    {open && (
+                      <div className="flex flex-col gap-3 pt-0.5 pr-3 pb-4 pl-[42px] text-body leading-[1.55]">
+                        {x.title && !plain && (
                           <p className="text-[var(--reading-foreground)]">
                             <Inline text={g.label(x)} />
                           </p>
+                        )}
+                        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-8 gap-y-3">
+                          {(x.status !== 'ok' || !x.note) && (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-small text-[var(--shell-card-meta)]">{tr('demo.toTest.see')}</span>
+                              <p className="text-[var(--reading-foreground)]">
+                                <Inline text={x.expected} />
+                              </p>
+                            </div>
+                          )}
+                          {x.note && (
+                            <div className="flex flex-col gap-1">
+                              <span className="text-small text-[var(--shell-card-meta)]">{tr('demo.seen')}</span>
+                              <p className={cn(x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--reading-foreground)]')}>{x.note}</p>
+                            </div>
+                          )}
                         </div>
-                      )}
-                      <div className="flex flex-col gap-1">
-                        <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.toTest.see')}</span>
-                        <p className="text-[var(--reading-foreground)]">
-                          <Inline text={x.expected} />
-                        </p>
+                        {x.screenshot && (
+                          <div className="flex flex-col items-start gap-2">
+                            <button type="button" aria-expanded={!!output[x.id]} onClick={() => setOutput({ ...output, [x.id]: !output[x.id] })} className="-ml-1.5 flex h-7 items-center gap-1 rounded-control px-1.5 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+                              <ChevronRight className={cn('size-3.5 transition-transform duration-120', output[x.id] && 'rotate-90')} />
+                              {tr(terminal ? 'demo.showOutput' : 'demo.showCapture')}
+                            </button>
+                            {output[x.id] && (
+                              <button type="button" onClick={() => setZoom(x.id)} title={tr('demo.enlarge')} className="max-h-[240px] w-full max-w-[640px] overflow-y-auto rounded-control text-left">
+                                <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="w-full object-contain object-top" />
+                              </button>
+                            )}
+                          </div>
+                        )}
                       </div>
-                      {x.note && (
-                        <div className="flex flex-col gap-1">
-                          <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.seen')}</span>
-                          <p className={cn('text-body leading-relaxed', x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--reading-foreground)]')}>{x.note}</p>
-                        </div>
-                      )}
-                      {x.screenshot && (
-                        <button type="button" onClick={() => setZoom(true)} className="self-start rounded-[var(--bureau-r-controle)] border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] p-1 transition-colors duration-120 hover:border-[var(--bureau-filet-fort)]" title={tr('demo.enlarge')}>
-                          <img src={`atelier://demo/${x.id}?v=${encodeURIComponent(x.ended_at ?? '')}`} alt={tr('demo.screenshotAlt', { n: x.n })} className="max-h-[300px] w-auto object-contain" />
-                        </button>
-                      )}
-                    </div>
+                    )}
                   </li>
-                ) : (
-                  <li key={x.id}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelected(x.id)
-                        setOpened(true)
-                      }}
-                      className="bureau-rang flex w-full items-start gap-3 px-4 py-2 text-left"
-                    >
-                      <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 pt-px text-small text-[var(--shell-card-meta)] tabular-nums">{numberOf.get(x.id)}.</span>
-                      {/* Its name; a step written before names has its gesture, cut to two lines. */}
-                      <span className={cn('min-w-0 flex-1 text-body leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--reading-foreground)]')}>
-                        <Inline text={x.title || g.label(x)} />
-                      </span>
-                    </button>
-                  </li>
-                ),
-              )}
+                )
+              })}
             </SurfaceGroup>
           ))
         )}
       </div>
 
-      <Dialog open={zoom && !!step?.screenshot} onOpenChange={(o) => !o && setZoom(false)}>
+      <Dialog open={!!step?.screenshot} onOpenChange={(o) => !o && setZoom(null)}>
         <DialogContent className="max-w-[min(92vw,1200px)] sm:max-w-[min(92vw,1200px)]">
           <DialogHeader className="pr-10">
             <DialogTitle className="truncate">{step ? tr('demo.step', { n: step.n, action: step.action }) : ''}</DialogTitle>
@@ -311,7 +308,7 @@ function SurfaceGroup({ name, steps, running, current, children, bare = false }:
   useEffect(() => {
     if (current) setOpen(true)
   }, [current])
-  if (bare) return <ol className="py-1.5">{children}</ol>
+  if (bare) return <ol className="flex flex-col py-1">{children}</ol>
   return (
     <section className="flex flex-col pb-1">
       {/* The surface's title, as every group of rows: a mono grey word with where it stands, a chevron that folds it. */}
