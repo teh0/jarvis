@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { repoIcon, projectIcon, setProjectIcon, removeProjectIcon } from './projectIcon.js'
 
 beforeAll(() => {
-  process.env['ATELIER_BASE'] = join(mkdtempSync(join(tmpdir(), 'base-icone-')), 'atelier.db')
+  process.env['ATELIER_BASE'] = join(mkdtempSync(join(tmpdir(), 'icon-db-')), 'atelier.db')
 })
 
 /** A fake repo: each path gets as many bytes as given. */

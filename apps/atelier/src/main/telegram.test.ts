@@ -129,14 +129,14 @@ describe('the Telegram bridge', () => {
     tg.calls.length = 0
     tg.updates.push([
       message(4, `/start ${code}`, { chat: { id: -3003, type: 'supergroup', is_forum: true } }),
-      message(5, 'coucou', { chat: { id: -3003, type: 'supergroup', is_forum: true }, is_topic_message: true, message_thread_id: 101 }),
-      message(6, 'je ne suis pas Theo', { from: { id: 8 }, is_topic_message: true, message_thread_id: 101 }),
+      message(5, 'hello', { chat: { id: -3003, type: 'supergroup', is_forum: true }, is_topic_message: true, message_thread_id: 101 }),
+      message(6, "I'm not Theo", { from: { id: 8 }, is_topic_message: true, message_thread_id: 101 }),
     ])
     await bridge.pollOnce()
     expect(send).not.toHaveBeenCalled()
     expect(tg.calls.filter((c) => c.method !== 'getUpdates')).toEqual([])
 
-    // « Délier »: forgotten, a new code shown.
+    // "Unlink": forgotten, a new code shown.
     bridge.unlink()
     expect(bridge.status()).toMatchObject({ paired: false })
     expect(bridge.status().code).not.toBe(code)
@@ -147,29 +147,29 @@ describe('the Telegram bridge', () => {
     await bridge.tick()
     const m2 = store.topics().find((x) => x.key === 'm2') as Topic
     expect(m2.name).toBe('Basta · Onboarding')
-    tg.updates.push([message(7, 'Et le bouton retour ?', { is_topic_message: true, message_thread_id: m2.thread })])
+    tg.updates.push([message(7, 'And the back button?', { is_topic_message: true, message_thread_id: m2.thread })])
     await bridge.pollOnce()
-    expect(send).toHaveBeenCalledWith('m2', 'Et le bouton retour ?')
+    expect(send).toHaveBeenCalledWith('m2', 'And the back button?')
     expect(tg.calls.find((c) => c.method === 'setMessageReaction')?.params).toMatchObject({ chat_id: GROUP, message_id: 70, reaction: [{ type: 'emoji', emoji: '👀' }] })
   })
 
   it("sends the turn's last words as HTML, with one line for the work, never the tools", async () => {
     const { tg, bridge } = await setup()
     const records: ChatRecord[] = [
-      { type: 'assistant', message: { content: [{ type: 'text', text: 'Je regarde.' }, { type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'pnpm test' } }] } },
+      { type: 'assistant', message: { content: [{ type: 'text', text: 'Looking.' }, { type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'pnpm test' } }] } },
       { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] } },
       { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a1', name: 'Agent', input: { description: 'review' } }] } },
-      { type: 'assistant', parent_tool_use_id: 'a1', message: { content: [{ type: 'text', text: 'bavardage du sous-agent' }] } },
-      { type: 'result', subtype: 'success', result: 'C’est **fait** :\n\n```sh\npnpm test < /dev/null\n```' },
+      { type: 'assistant', parent_tool_use_id: 'a1', message: { content: [{ type: 'text', text: 'subagent chatter' }] } },
+      { type: 'result', subtype: 'success', result: 'It’s **done**:\n\n```sh\npnpm test < /dev/null\n```' },
     ]
     for (const r of records) bridge.onRecord('m1', r)
     await flushed(bridge)
     const out = tg.sent()
     expect(out).toHaveLength(1)
     expect(out[0].parse_mode).toBe('HTML')
-    expect(out[0].text).toBe('<i>✓ 1 commande · 1 agent</i>\n\nC’est <b>fait</b> :\n\n<pre><code class="language-sh">pnpm test &lt; /dev/null</code></pre>')
-    expect(out[0].text).not.toContain('bavardage')
-    expect(out[0].text).not.toContain('Je regarde')
+    expect(out[0].text).toBe('<i>✓ 1 commande · 1 agent</i>\n\nIt’s <b>done</b>:\n\n<pre><code class="language-sh">pnpm test &lt; /dev/null</code></pre>')
+    expect(out[0].text).not.toContain('chatter')
+    expect(out[0].text).not.toContain('Looking')
   })
 
   it('mirrors what was typed on the Mac, never what came from the phone', async () => {
@@ -181,25 +181,25 @@ describe('the Telegram bridge', () => {
       bridge.onRecord(key, { type: 'user', uuid: 'u1', message: { role: 'user', content: [{ type: 'text', text }] } })
       return true
     })
-    tg.updates.push([message(8, 'Depuis le téléphone', { is_topic_message: true, message_thread_id: m1.thread })])
+    tg.updates.push([message(8, 'From the phone', { is_topic_message: true, message_thread_id: m1.thread })])
     await bridge.pollOnce()
-    bridge.onRecord('m1', { type: 'user', uuid: 'u2', message: { role: 'user', content: [{ type: 'text', text: 'Depuis le Mac' }] } })
+    bridge.onRecord('m1', { type: 'user', uuid: 'u2', message: { role: 'user', content: [{ type: 'text', text: 'From the Mac' }] } })
     await flushed(bridge)
     const texts = tg.sent().map((x) => x.text)
-    expect(texts.join('\n')).not.toContain('Depuis le téléphone')
-    expect(texts).toContain('<b>Toi (sur le Mac) :</b> Depuis le Mac')
+    expect(texts.join('\n')).not.toContain('From the phone')
+    expect(texts).toContain('<b>Toi (sur le Mac) :</b> From the Mac')
   })
 
   it("masks the project's secrets in everything that leaves", async () => {
     const secret = 'sk_live_abcdef123456'
-    const { tg, bridge } = await setup({ mask: [secret], conversations: [mission('m1', `Clé ${secret}`)] })
-    bridge.onRecord('m1', { type: 'result', subtype: 'success', result: `La clé est ${secret}.` })
-    bridge.toMac('m1-session', `ranger ${secret}`)
+    const { tg, bridge } = await setup({ mask: [secret], conversations: [mission('m1', `Key ${secret}`)] })
+    bridge.onRecord('m1', { type: 'result', subtype: 'success', result: `The key is ${secret}.` })
+    bridge.toMac('m1-session', `tidy ${secret}`)
     await flushed(bridge)
     const all = JSON.stringify(tg.calls)
     expect(all).not.toContain(secret)
     expect(all).toContain(MASK)
-    expect(tg.sent().at(-1)?.text).toContain('<b>À faire sur le Mac :</b> ranger')
+    expect(tg.sent().at(-1)?.text).toContain('<b>À faire sur le Mac :</b> tidy')
   })
 
   it('keeps its place in the updates across a restart', async () => {

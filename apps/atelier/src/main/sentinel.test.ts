@@ -47,12 +47,12 @@ describe('the sentinel', () => {
 
   it('tells of an agent silent for a quarter of an hour, then once more at three quarters', () => {
     const told: string[] = []
-    const runs = [run({ id: 'rel', description: 'Livraison APP-32', agent: 'release' })]
+    const runs = [run({ id: 'rel', description: 'Release APP-32', agent: 'release' })]
     const memory = new Map<string, number>()
     const at = (ms: number) => deps({ runs: () => runs, lastSeen: () => T0, now: () => T0 + ms }, told)
     expect(sentinelTick(at(SILENT_MS - 1000), memory)).toEqual([])
     expect(sentinelTick(at(SILENT_MS), memory).map((n) => n.kind)).toEqual(['silent'])
-    expect(told[0]).toContain('« Livraison APP-32 » (release) has written nothing for 15 minutes')
+    expect(told[0]).toContain('« Release APP-32 » (release) has written nothing for 15 minutes')
     expect(sentinelTick(at(SILENT_MS + 60_000), memory)).toEqual([])
     expect(sentinelTick(at(SILENT_AGAIN_MS), memory).map((n) => n.kind)).toEqual(['silent'])
     expect(told[1]).toContain('still written nothing for 45 minutes')

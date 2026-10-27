@@ -8,14 +8,14 @@ import { readPr } from './pr.js'
 /**
  * A real git repo, a bare "origin" on disk, and a fake `gh` put at the front of
  * the PATH: nothing goes to GitHub. The fake `gh` logs its arguments and
- * answers according to the FAUX_GH variable.
+ * answers according to the FAKE_GH variable.
  */
 const FAKE_GH = `#!/bin/sh
-echo "$@" >> "$FAUX_GH_LOG"
+echo "$@" >> "$FAKE_GH_LOG"
 case "$1 $2" in
   "pr create")
     for a in "$@"; do :; done
-    case "$FAUX_GH" in
+    case "$FAKE_GH" in
       ok) echo "https://github.com/o/r/pull/7" ;;
       existe) echo 'a pull request for branch "b" into branch "main" already exists:' >&2; echo "https://github.com/o/r/pull/3" >&2; exit 1 ;;
       deconnecte) echo "To get started with GitHub CLI, please run:  gh auth login" >&2; exit 4 ;;
@@ -45,8 +45,8 @@ beforeEach(() => {
   chmodSync(join(bin, 'gh'), 0o755)
   log = join(tmpDir, 'gh.log')
   process.env.PATH = `${bin}:${PATH}`
-  process.env.FAUX_GH_LOG = log
-  process.env.FAUX_GH = 'ok'
+  process.env.FAKE_GH_LOG = log
+  process.env.FAKE_GH = 'ok'
 
   const origin = join(tmpDir, 'origin.git')
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])

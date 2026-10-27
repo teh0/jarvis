@@ -302,6 +302,6 @@ describe('a folder picked in the Finder', () => {
     const dir = folder()
     execFileSync('git', ['-C', dir, 'init'], { stdio: 'ignore' })
     expect(read(dir)).toBeNull()
-    expect(read(dir, 'mon-projet')).toMatchObject({ slug: 'mon-projet' })
+    expect(read(dir, 'my-project')).toMatchObject({ slug: 'my-project' })
   })
 })

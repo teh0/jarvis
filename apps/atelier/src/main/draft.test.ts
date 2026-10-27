@@ -19,7 +19,7 @@ import {
   settingsFile,
 } from './draft.js'
 
-describe('the « busy » marker', () => {
+describe('the "busy" marker', () => {
   beforeEach(() => {
     init(mkdtempSync(join(tmpdir(), 'atelier-draft-')))
     create('t1')

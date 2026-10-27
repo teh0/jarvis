@@ -113,7 +113,7 @@ describe('the sheet view as a list', () => {
 describe('the sheet in free-text parts', () => {
   const STEP = 'project sheet in free-text parts: view as a sentence, address in launch'
 
-  it("takes Basta's sheet over without loss: « Voir » becomes a sentence, the address joins « Lancer »", () => {
+  it("takes Basta's sheet over without loss: the \"view\" field becomes a sentence, the address joins \"launch\"", () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf(STEP))
     d.prepare(
@@ -146,12 +146,12 @@ describe('the sheet in free-text parts', () => {
       tried_at: '2026-10-10T10:00:00.000Z',
       updated_at: '2026-10-10T10:00:00.000Z',
     })
-    // Already in « Lancer »: not repeated. An empty list: an empty part.
+    // Already in "launch": not repeated. An empty list: an empty part.
     expect(d.prepare('select project, view, launch from project_sheet where project <> ? order by project').all('/basta')).toEqual([
       { project: '/site', view: 'Navigateur', launch: 'pnpm dev, sur http://localhost:3000' },
       { project: '/vide', view: '', launch: '' },
     ])
-    // The history is kept, its « Voir » values readable and revertible as text.
+    // The history is kept, its "view" values readable and revertible as text.
     expect(d.prepare('select field, value_before, value_after, source, reason from sheet_history order by id').all()).toEqual([
       { field: 'view', value_before: '', value_after: 'Simulateur iOS', source: 'demo', reason: 'fiche construite' },
       { field: 'view', value_before: 'Simulateur iOS', value_after: 'Simulateur iOS et navigateur', source: 'main', reason: '' },
@@ -176,7 +176,7 @@ describe('the set-up migration', () => {
 })
 
 describe('the step renamed mcp', () => {
-  it('moves a tunnel left on « Les connexions » to « Les serveurs MCP »', () => {
+  it('moves a tunnel left on the connections step to the MCP servers step', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('set-up step connections renamed mcp'))
     d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'connections', ''), ('/b', 'found', '')").run()
@@ -191,7 +191,7 @@ describe('the step renamed mcp', () => {
 })
 
 describe('the step renamed workflows', () => {
-  it('moves a tunnel left on « Les outils de l’IA » to « Les workflows »', () => {
+  it('moves a tunnel left on the AI tools step to the workflows step', () => {
     const d = new DatabaseSync(':memory:')
     migrate(d, STEP_NAMES.indexOf('set-up step tools renamed workflows'))
     d.prepare("insert into project_setup (project, step, updated_at) values ('/a', 'tools', ''), ('/b', 'mcp', '')").run()
@@ -272,7 +272,7 @@ describe('Figma accounts (ticket 18)', () => {
   })
 })
 
-describe('« Voir » as a sentence (the old fixed value, taken over)', () => {
+describe('the "view" field as a sentence (the old fixed value, taken over)', () => {
   it('turns the stored list, or an old single value, into a French sentence', () => {
     expect(viewAsSentence('["ios-simulator","browser"]')).toBe('Simulateur iOS et navigateur')
     expect(viewAsSentence('ios-simulator')).toBe('Simulateur iOS')
@@ -291,7 +291,7 @@ describe('« Voir » as a sentence (the old fixed value, taken over)', () => {
   })
 })
 
-describe('the address joins « Lancer »', () => {
+describe('the address joins "launch"', () => {
   it('is added after the launch text, unless already there', () => {
     expect(withAddress('pnpm dev', 'http://localhost:5173')).toBe('pnpm dev\n\nAdresse : http://localhost:5173')
     expect(withAddress('', 'http://localhost:5173')).toBe('Adresse : http://localhost:5173')

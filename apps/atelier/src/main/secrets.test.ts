@@ -89,7 +89,7 @@ describe('the secret store', () => {
 
   it('answers a request: the value goes to the project store, the request closes', () => {
     db.open(db.dbPath())
-      .prepare("insert into secret_request (project, name, why, created_at) values ('/p/basta', 'STRIPE_TEST_KEY', 'la démo paie', '')")
+      .prepare("insert into secret_request (project, name, why, created_at) values ('/p/basta', 'STRIPE_TEST_KEY', 'the demo pays', '')")
       .run()
     const [r] = s.pendingRequests()
     expect(r.name).toBe('STRIPE_TEST_KEY')

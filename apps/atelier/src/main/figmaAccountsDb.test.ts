@@ -22,7 +22,7 @@ describe('Figma accounts in the base', () => {
     // A link given its account at once.
     expect(addFigmaFile('/basta', '', 'https://www.figma.com/design/CCC/C', client.id)[2].account).toBe(client.id)
 
-    // Removing an account sends its links back to « no account ».
+    // Removing an account sends its links back to "no account".
     removeFigmaAccount(client.id)
     expect(figmaFiles('/basta').map((f) => f.account)).toEqual([studio.id, null, null])
     expect(() => addFigmaAccount('  ')).toThrow()

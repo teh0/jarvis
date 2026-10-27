@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { dataFolder } from './dataFolder.js'
 
 /**
- * The skills serve every project (Theo, 2026-10-16: « il faut que nos skills soient agnostiques »):
+ * The skills serve every project (2026-10-16: the skills must stay project-agnostic):
  * a project's or a person's name in them makes an agent think it is on that project, or must address
  * that person. The names are read as the test runs, never listed by hand: the projects Jarvis knows on
  * this Mac (dev and installed), their repositories, the git author, the test projects of `evals/`.
