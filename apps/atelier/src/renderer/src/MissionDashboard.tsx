@@ -24,6 +24,15 @@ import { TitleSlot } from '@/components/bureau/window'
 import { TextTabs } from '@/components/bureau/textTabs'
 import { model } from '../../shared/templates'
 
+/**
+ * The mission's box, to write what doesn't go: in a desktop window its own, else the one on screen (the shell has a
+ * single mission salon at a time).
+ */
+export function focusMissionComposer(from: HTMLElement): void {
+  const root: ParentNode = from.closest('.bureau-fenetre') ?? document
+  root.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
+}
+
 /** Where the mission's conversation is: what a ticket's live work is read from. */
 export type Ctx = { chatKey: string; project: string; projectName: string; cwd: string; openInside: (url: string) => void; /** an agent's work, live in the Flux */ showAgent?: (run: string) => void; /** words sent to the brain, as if typed */ say?: (text: string) => void }
 
@@ -255,7 +264,7 @@ export function TicketSheet({
  * it, « Lancer la démo IA »: the brain is asked to send its demo agent to play it (Theo, 2026-10-22: « je n'ai plus
  * le bouton pour lancer les tests avec l'IA ») — the mission's brain decides, the button only says it for you.
  */
-function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.JSX.Element | null {
+export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: TicketRow; ctx: Ctx; /** its foot carries the decision; false where the decision stands elsewhere (a ticket's thread) */ decision?: boolean }): React.JSX.Element | null {
   const [state, setState] = useState<{ played: boolean; running: boolean } | null>(null)
   const [asked, setAsked] = useState(false)
   useEffect(() => {
@@ -286,7 +295,7 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
         {state.played ? <Demo ticket={x.id} plain /> : <PaneEmpty text={t('mission.peek.noDemo')} />}
       </div>
       {/* The foot: replay on the left, a quiet link; the decision on the right, when the ticket waits on your test. */}
-      {ctx.say && (state.played || waitingTest) && (
+      {ctx.say && decision && (state.played || waitingTest) && (
         <footer className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--bureau-filet)] px-4 py-2">
           {state.played && (
             <button type="button" disabled={state.running || asked} onClick={() => (ctx.say?.(t('mission.demoAsk', { id })), setAsked(true))} className="text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)] disabled:text-[var(--bureau-ink-faint)]">
@@ -300,7 +309,7 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
                 variant="outline"
                 size="xs"
                 title={t('mission.action.notOkHint')}
-                onClick={(e) => (e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()}
+                onClick={(e) => focusMissionComposer(e.currentTarget)}
               >
                 {t('mission.action.notOk')}
               </Button>
@@ -320,7 +329,7 @@ function TicketDemo({ ticket: x, ctx }: { ticket: TicketRow; ctx: Ctx }): React.
  * A release belongs to the mission (it may carry several tickets, one in the middle to unblock the next);
  * the ticket shows the ones it went out in.
  */
-function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx; mission: MissionView }): React.JSX.Element {
+export function TicketRelease({ ticket: x, runs, ctx, mission }: { ticket: TicketRow; runs: RunRow[]; ctx: Ctx; mission: MissionView }): React.JSX.Element {
   const mine = runs.filter((r) => r.ticket === x.id && r.step === 'release' && !r.parent)
   return (
     <div className="flex flex-col">
@@ -632,7 +641,7 @@ function useGitFiles(cwd: string): LiveFile[] {
  * with its work as it goes — files changed with their lines, commands with their output —, each step
  * that ran with its hand-back, and the ticket's own text.
  */
-function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
+export function TicketDetail({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
   // A page to read (Theo, 2026-10-26: « il y a énormément d'information »): its text — the need, « Fini quand » as
   // boxes, what stays open, the technical part folded —, else the request it came from, else one grey line. Its
   // steps are the journal's, never repeated here.

@@ -4,7 +4,7 @@ import { TICKET_STEPS, type MissionView, type TicketRow } from '../../shared/ent
 import type { TrailEvent } from '../../shared/trail'
 import { formatDuration, plainText, shortId } from '../../shared/format'
 import { t } from '../../shared/i18n'
-import { LiveFileList, PaneTitle, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
+import { focusMissionComposer, LiveFileList, PaneTitle, TicketSheet, type Ctx, type PeekTab } from './MissionDashboard'
 import { Dot, useAgentNow } from './ChatThread'
 import { RelativeTime } from '@/components/design/misc'
 import { STATES, StateIcon, type StateName } from '@/components/design/state'
@@ -227,7 +227,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const kind = x.wait_kind || 'question'
   const write = (e: React.MouseEvent): void => {
     e.stopPropagation()
-    ;(e.currentTarget as HTMLElement).closest('.bureau-fenetre')?.querySelector<HTMLTextAreaElement>('#mission-conversation textarea')?.focus()
+    focusMissionComposer(e.currentTarget as HTMLElement)
   }
   // Under the title, in grey: the agent's phrase, what it waits for, or its demo's count.
   const facts = waiting ? (
@@ -290,7 +290,7 @@ function TicketCard({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
 }
 
 /** The agent at work on a ticket, on its card: its step, what it does right now in words, for how long in mono. */
-function AgentNow({ run, ctx, now, step }: { run: MissionView['runs'][number]; ctx: Ctx; now: number; step: string }): React.JSX.Element {
+export function AgentNow({ run, ctx, now, step }: { run: MissionView['runs'][number]; ctx: Ctx; now: number; step: string }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   return (
     <>

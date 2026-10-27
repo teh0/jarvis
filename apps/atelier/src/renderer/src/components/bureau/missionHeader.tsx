@@ -196,7 +196,7 @@ function MissionMenu({ mission: m, onShowReleases }: { mission: MissionView; onS
  * The full stop (Theo, 2026-10-24: « on est d'accord qu'il n'y a aucun moyen de stopper la conversation totale ? »):
  * the brain, its agents and their commands, all at once — asked once more before it happens.
  */
-function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
+export function StopAll({ onStop }: { onStop: () => void }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <>
