@@ -261,7 +261,7 @@ const fmt = (n: number, unit = '', compact = false): string => `${(compact && Ma
 const PAD = { top: 12, right: 16, bottom: 28 }
 
 /** A ```chart block: bars, a line or an area, its legend when it has two series, its values under the pointer, its table on demand. */
-export function Chart({ source, bare = false, height: H = 240 }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number }): React.JSX.Element {
+export function Chart({ source, bare = false, height: H = 240, gutter }: { source: string; /** the plot alone, without its frame (a page's own chart) */ bare?: boolean; height?: number; /** the axis labels' width, fixed so that stacked charts line up their days */ gutter?: number }): React.JSX.Element {
   const spec = useMemo(() => chartOf(source), [source])
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(560)
@@ -280,7 +280,7 @@ export function Chart({ source, bare = false, height: H = 240 }: { source: strin
   const ticks = ticksOf(Math.min(...values, 0), Math.max(...values, 0), values.every(Number.isInteger))
   const lo = ticks[0]
   const hi = ticks[ticks.length - 1]
-  const left = 12 + 7 * Math.max(...ticks.map((v) => fmt(v, '', true).length))
+  const left = gutter ?? 12 + 7 * Math.max(...ticks.map((v) => fmt(v, '', true).length))
   const w = width - left - PAD.right
   const h = H - PAD.top - PAD.bottom
   const y = (v: number): number => PAD.top + h - ((v - lo) / (hi - lo || 1)) * h

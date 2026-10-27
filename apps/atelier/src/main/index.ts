@@ -1878,10 +1878,15 @@ app.whenReady().then(() => {
     const nameOf = (path: string): string => projects.find((p) => p.path === path)?.name ?? path.split('/').pop() ?? path
     const usageTotal = (u: { input: number; cache: number; output: number }): number => u.input + u.cache + u.output
     const sessionsRead: string[] = []
+    // Each session's project, for its tokens by project.
+    const projectOfSession = new Map<string, string>()
     const tickets: HomeTicket[] = localTickets().map((t) => {
       // A ticket from before missions had its own session: what it weighed stays readable.
       const s = sessionFor(t.id, TICKET)
-      if (s) sessionsRead.push(s.id)
+      if (s) {
+        sessionsRead.push(s.id)
+        projectOfSession.set(s.id, t.project)
+      }
       // Where it stands is what its mission says (mission_ticket).
       const board: BoardState = t.status === 'waiting' ? 'waitingOnYou' : t.status === 'running' ? 'inProgress' : 'todo'
       const use = s ? transcript.consumption(s.id) : null
@@ -1947,6 +1952,7 @@ app.whenReady().then(() => {
       const path = transcript.transcriptPath(r.session)
       if (!p || !path) continue
       sessionsRead.push(r.session)
+      projectOfSession.set(r.session, p.path)
       // A mission is listed with the missions: one place each.
       if (missionOfSession(r.session)) continue
       let title = ''
@@ -1966,6 +1972,11 @@ app.whenReady().then(() => {
     const read = sessionsRead.map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x)
     const activity = activityOfFiles(read, since)
     const tokens = tokensOfFiles(read, since)
+    const projectTokens: Record<string, number> = {}
+    for (const p of projects) {
+      const files = sessionsRead.filter((x) => projectOfSession.get(x) === p.path).map((x) => transcript.transcriptPath(x)).filter((x): x is string => !!x)
+      projectTokens[p.path] = Object.values(tokensOfFiles(files, since)).reduce((a, b) => a + b, 0)
+    }
     return {
       tickets,
       missions,
@@ -1973,6 +1984,7 @@ app.whenReady().then(() => {
       discussions: discussions.slice(0, 8),
       activity,
       tokens,
+      projectTokens,
     }
   })
 

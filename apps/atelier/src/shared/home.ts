@@ -53,4 +53,6 @@ export type HomeData = {
   activity: Record<string, number>
   /** what the sessions consumed by « YYYY-MM-DD », subagents included, cache reads aside, over the last fourteen days */
   tokens: Record<string, number>
+  /** the same, by project path, summed over the fourteen days; absent from a main process older than the window */
+  projectTokens?: Record<string, number>
 }
