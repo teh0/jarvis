@@ -1,6 +1,6 @@
-// Ce que Jarvis.app sait d'elle-même : sa version (le tag d'où elle est
-// fabriquée, sinon celle du package suivie de « -dev »), son commit, et le
-// dépôt d'où la mise à jour tire les versions suivantes.
+// What Jarvis.app knows about itself: its version (the tag it is built from,
+// else the package's followed by `-dev`), its commit, and the repository the
+// updater pulls the next versions from.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

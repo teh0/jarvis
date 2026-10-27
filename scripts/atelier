@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
-# Relance Jarvis en tuant d'abord celui qui tourne.
+# Restarts Jarvis, killing the running one first.
 #
-# Sans ça on empile les instances : elles partagent toutes le même dossier de
-# données, donc la même base SQLite et les mêmes brouillons. On ne sait plus
-# laquelle on teste, et une vieille instance continue d'écrire avec du code d'il
-# y a une heure. Le verrou d'instance unique protège le lancement normal ; ce
-# script protège le développement, où chaque `pnpm dev` démarre son propre
-# serveur Vite et son propre Electron.
+# Without this, instances pile up: they all share the same data folder, hence
+# the same SQLite database and the same drafts. You no longer know which one you
+# are testing, and an old instance keeps writing with hour-old code. The
+# single-instance lock protects the normal launch; this script protects
+# development, where each `pnpm dev` starts its own Vite server and its own
+# Electron.
 set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-# Les serveurs MCP des sessions en cours tournent SUR LE MÊME BINAIRE que l'app
-# (Electron en mode node), donc leur ligne de commande porte le même motif. Un
-# `pkill -f` les emportait avec l'atelier, et la session affichait « The
-# atelier's MCP server reloaded and dropped its tools » — en plein milieu d'une
-# question posée à l'humain, qui repartait alors en tâche de fond. On les épargne
-# explicitement : ils appartiennent aux sessions Claude, pas à nous.
-nos_pids() {
+# The MCP servers of running sessions run ON THE SAME BINARY as the app
+# (Electron in node mode), so their command line carries the same pattern. A
+# `pkill -f` took them down with the atelier, and the session showed "The
+# atelier's MCP server reloaded and dropped its tools" — right in the middle of
+# a question asked to the human, which then went to the background. They are
+# spared explicitly: they belong to the Claude sessions, not to us.
+our_pids() {
   pgrep -f "internal/jarvis/.*electron" 2>/dev/null | while read -r pid; do
     case "$(ps -o command= -p "$pid" 2>/dev/null)" in
       *mcp/server.mjs*) ;;
@@ -25,14 +25,14 @@ nos_pids() {
   done
 }
 
-nos_pids | xargs -r kill 2>/dev/null || true
+our_pids | xargs -r kill 2>/dev/null || true
 sleep 2
-nos_pids | xargs -r kill -9 2>/dev/null || true
+our_pids | xargs -r kill -9 2>/dev/null || true
 
-reste=$(nos_pids | wc -l | tr -d ' ' || true)
-echo "instances restantes : ${reste:-0} · serveurs MCP épargnés : $(pgrep -f "mcp/server.mjs" 2>/dev/null | wc -l | tr -d ' ')"
+left=$(our_pids | wc -l | tr -d ' ' || true)
+echo "instances left: ${left:-0} · MCP servers spared: $(pgrep -f "mcp/server.mjs" 2>/dev/null | wc -l | tr -d ' ')"
 
 cd "$repo/apps/atelier"
-# Le port de débogage de scripts/capture (développement seulement).
+# The debugging port of scripts/capture.mjs (development only).
 export ATELIER_CDP="${ATELIER_CDP:-9339}"
 exec pnpm dev

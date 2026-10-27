@@ -1,0 +1,18 @@
+{
+  "session_id": "SESSION_ID",
+  "hook_event_name": "PreToolUse",
+  "tool_name": "AskUserQuestion",
+  "tool_input": {
+    "questions": [
+      {
+        "question": "La liste allégée sélectionne-t-elle le jsonb et teste != null côté client, ou la migration ajoute-t-elle une colonne booléenne calculée que la liste sélectionne seule ?",
+        "header": "Ce que sait la liste",
+        "multiSelect": false,
+        "options": [
+          { "label": "Une colonne booléenne calculée (recommandé)", "description": "La liste se veut un « payload léger » et exclut déjà les instructions et la nutrition pour cette raison. Ce que ça coûte : une migration à éprouver au lieu d'un add column relu à l'œil." },
+          { "label": "Tirer le jsonb et tester côté client", "description": "Aucune migration subtile. Ce que ça coûte : quelques centaines d'octets par recette sur toutes les recettes, contre l'intention affichée de la liste." }
+        ]
+      }
+    ]
+  }
+}
