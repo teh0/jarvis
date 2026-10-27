@@ -1,0 +1,62 @@
+// The shell's right-hand panel: the browser, the device, a mission's ticket or a subagent's thread.
+import { cn } from 'cn'
+import type { Project } from '../../../../shared/types'
+import { t } from '../../../../shared/i18n'
+import { AppIcon } from '@/components/bureau/appIcon'
+import { X } from '@/components/design/icons'
+import { AgentThread } from '@/ChatThread'
+import Browser from '@/Browser'
+import { DeviceStart } from '@/DeviceStart'
+import TicketWindow from '@/TicketWindow'
+import { Button } from '@/components/ui/button'
+import type { Panel } from '@/components/shell/place'
+
+/**
+ * The right-hand panel (GLOSSARY.md, « Panneau de droite »): the browser, the device or a mission's ticket beside the
+ * main area, one at a time; its head says what it holds, its × closes it.
+ */
+export function SidePanel({ panel, projectName, projects, onChange, onClose }: { panel: Panel; projectName: string; projects: Project[]; onChange: (p: Panel) => void; onClose: () => void }): React.JSX.Element {
+  const host = (u: string): string => {
+    try {
+      return new URL(u).host
+    } catch {
+      return u
+    }
+  }
+  const title = panel.kind === 'page' ? panel.title || (panel.url ? host(panel.url) : t('shell.panel.browser')) : panel.kind === 'device' ? t('shell.panel.device') : (panel.kind === 'ticket' && panel.label) || t('shell.panel.ticket')
+  const project = panel.kind === 'ticket' ? projects.find((p) => p.path === panel.project) : undefined
+  // A subagent's thread brings its own head: its face, its task, who sent it.
+  if (panel.kind === 'agent')
+    return (
+      <aside className="flex w-[min(520px,42%)] shrink-0 flex-col border-l border-muted bg-base-lower">
+        <AgentThread key={panel.callId} chatKey={panel.chatKey} project={panel.project} cwd={panel.cwd} callId={panel.callId} known={{ type: panel.type ?? '', task: panel.task ?? '', at: panel.at ?? '' }} onClose={onClose} />
+      </aside>
+    )
+  return (
+    <aside className={cn('flex shrink-0 flex-col border-l border-muted bg-base-lower', panel.kind === 'device' ? 'w-[420px]' : 'w-[min(560px,45%)]')}>
+      <header className="flex h-12 shrink-0 items-center gap-2.5 border-b border-subtle pr-2 pl-4 select-none">
+        <AppIcon app={panel.kind === 'page' ? 'browser' : panel.kind} className="size-4 shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 truncate text-body font-semibold text-default">{title}</span>
+        {projectName && <span className="max-w-[40%] shrink-0 truncate text-small text-muted">{projectName}</span>}
+        <Button variant="quiet" size="icon-sm" type="button" onClick={onClose} title={t('shell.panel.close')} aria-label={t('shell.panel.close')} >
+          <X className="size-4" />
+        </Button>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col">
+        {panel.kind === 'ticket' ? (
+          project ? <TicketWindow project={project} session={panel.session} ticket={panel.ticket} /> : null
+        ) : panel.kind === 'device' && !panel.url ? (
+          <DeviceStart onStarted={(url) => onChange({ kind: 'device', url })} />
+        ) : (
+          <Browser
+            key={panel.kind}
+            url={panel.url}
+            ticket={`discussion:${panel.kind === 'page' ? panel.project : 'device'}`.replace(/[^a-z0-9-]/gi, '-').slice(0, 80)}
+            onNavigate={(url) => onChange({ ...panel, url })}
+            onTitle={panel.kind === 'page' ? (title) => onChange({ ...panel, title }) : undefined}
+          />
+        )}
+      </div>
+    </aside>
+  )
+}

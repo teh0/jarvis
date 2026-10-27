@@ -1,0 +1,44 @@
+// Where the shell is and what its right-hand panel holds, and how both are remembered across launches.
+import type { ProjectTool } from '@/lib/navigation'
+import { SHOW_SAMPLE } from '@/components/mission/salon'
+
+/** Where the main area is: Accueil, a project's overview or one of its tools, a salon, a fresh discussion, a screen of Jarvis. */
+export type Place =
+  | { kind: 'home' }
+  | { kind: 'overview'; project: string }
+  | { kind: 'tool'; project: string; tool: ProjectTool }
+  | { kind: 'salon'; project: string; session: string }
+  | { kind: 'new'; project: string; n: number }
+  /** in development only: a sample mission in the salon, with its five tickets */
+  | { kind: 'sample'; project: string }
+  | { kind: 'app'; app: 'trash' | 'consumption' | 'kit' }
+
+/** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
+export type Panel =
+  | { kind: 'page'; url: string; project: string; title?: string }
+  | { kind: 'device'; url: string }
+  | { kind: 'ticket'; project: string; session: string; ticket: string; label: string }
+  /** a subagent's thread (GLOSSARY.md, « Fil »): its conversation, its call */
+  | { kind: 'agent'; project: string; chatKey: string; cwd: string; callId: string; type?: string; task?: string; at?: string }
+
+export const PLACE = 'jarvis.shell.place'
+export const LAST = 'jarvis.shell.last'
+
+export const read = <T,>(key: string, fallback: T): T => {
+  try {
+    const v = localStorage.getItem(key)
+    return v ? (JSON.parse(v) as T) : fallback
+  } catch {
+    return fallback
+  }
+}
+export const keep = (key: string, value: unknown): void => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch {
+    /* private window: not remembered */
+  }
+}
+/** A fresh discussion isn't remembered as such: it comes back on its project's overview. */
+export const settled = (p: Place): Place => (p.kind === 'new' || (p.kind === 'sample' && !SHOW_SAMPLE) ? { kind: 'overview', project: p.project } : p)
+export const projectOf = (p: Place): string | null => ('project' in p ? p.project : null)
