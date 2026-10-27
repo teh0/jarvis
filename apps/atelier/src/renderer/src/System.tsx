@@ -19,6 +19,7 @@ import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { AiGaugeView } from '@/components/bureau/aiGauge'
 import { ErrorDialog } from '@/components/bureau/errorDialog'
 import { TrashIcon } from './Trash'
+import { SecretWindow } from './SecretRequests'
 import { TaskbarPlayerView } from './TaskbarPlayer'
 import { ConversationPreview, ConversationHeader, NowLine, Dot } from './ChatThread'
 import type { ChatState } from '../../shared/chat'
@@ -401,12 +402,37 @@ function QuestionSection(): React.JSX.Element {
       <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={400}>
         <ConversationPreview s={sample.answered} cwd={sample.cwd} />
       </Sample>
+      {/* A session's request for a secret: the same window. */}
+      <SecretSample />
       {/* Every shape a question takes: its card here, its window on « Ouvrir ». */}
       {(['multi', 'field', 'link', 'rich', 'series'] as const).map((k) => (
         <Sample key={k} title={`${t('bureau.discussion')} · Basta`} width={760} height={k === 'rich' ? 760 : 620}>
           <ConversationPreview s={sample.asking} ask={sample.variants[k]} cwd={sample.cwd} onReply={() => undefined} />
         </Sample>
       ))}
+    </div>
+  )
+}
+
+/** The window of a secret request, on a sample: opened on a click, closed without answering anything. */
+function SecretSample(): React.JSX.Element {
+  const [open, setOpen] = useState(false)
+  const close = (): void => setOpen(false)
+  return (
+    <div className="flex w-full">
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <KeyRound />
+        {t('system.sample.secretOpen')}
+      </Button>
+      {open && (
+        <SecretWindow
+          request={{ name: 'STRIPE_SECRET_KEY', why: t('system.sample.secretWhy'), inEnv: ['.env.local'] }}
+          project="Basta"
+          onAnswer={close}
+          onFromEnv={close}
+          onClose={close}
+        />
+      )}
     </div>
   )
 }
