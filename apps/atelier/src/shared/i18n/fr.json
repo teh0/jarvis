@@ -1456,7 +1456,7 @@
       "confirm": "Tout arrêter"
     },
     "home": {
-      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" }
+      "group": { "upcoming": "À traiter", "running": "En cours", "shipped": "Livrés", "dropped": "Abandonnés" }
     },
     "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
@@ -1701,6 +1701,7 @@
     "views": "Ce que le panneau de droite ouvre",
     "tabs": {
       "tickets": "Tickets",
+      "ticketsCount": "Tickets · {{n}}",
       "feed": "Journal",
       "files": "Fichiers",
       "releases": "Livraisons",

@@ -6,7 +6,7 @@ import { useNow } from '../../lib/useNow'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { Dialog, DialogSheet } from '@/components/ui/dialog'
 import { BoardBody, CloseButton, MissionHead, PaneTabs, type PaneView, type MissionChannelProps } from './parts'
-import { TicketList, TicketSummary, ticketOrder } from './ticketList'
+import { TicketList, ticketOrder } from './ticketList'
 import { TicketPanel, ticketTab, type TicketTab } from './ticketPanel'
 import type { Ctx } from '@/components/mission/types'
 import { missionFeedMarks } from './markLine'
@@ -20,7 +20,7 @@ type Pane = { kind: 'view'; view: PaneView }
 type Sheet = { id: string; tab: TicketTab | null; agent: RunRow | null }
 
 /**
- * A mission's channel: its 48 px head — its tickets at a glance beside its state, the views it opens at the right —;
+ * A mission's channel: its 48 px head — its state, the views it opens at the right, the tickets' count on theirs —;
  * under it the conversation, and beside it the right panel when a view is open in it (tickets, journal, files,
  * releases, note; Theo, 2026-10-27: the tickets as one of those blocks, no board). One panel at a time, the shell's included (an agent's thread, a page): the
  * conversation stays where it is and only narrows. A ticket opens over it all, in a modal.
@@ -73,8 +73,14 @@ export function MissionPage({ mission: m, projectName, asking, diff, ctx, events
         diff={diff}
         onStopAll={onStopAll}
         onReleases={() => open({ kind: 'view', view: 'releases' })}
-        summary={<TicketSummary mission={m} onOpen={() => open(view === 'tickets' ? null : { kind: 'view', view: 'tickets' })} />}
-        right={<PaneTabs current={view} onPick={(v) => open(view === v ? null : { kind: 'view', view: v })} />}
+        right={
+          <PaneTabs
+            current={view}
+            onPick={(v) => open(view === v ? null : { kind: 'view', view: v })}
+            tickets={m.tickets.filter((x) => x.status !== 'dropped').length}
+            waiting={m.tickets.filter((x) => x.status === 'waiting').length}
+          />
+        }
       />
       <div className="flex min-h-0 flex-1">
         {/* Always here, in the same place: opening or closing a panel never draws it again. */}

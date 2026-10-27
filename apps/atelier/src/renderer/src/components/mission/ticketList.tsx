@@ -4,32 +4,44 @@ import { plainText, shortId } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import type { Ctx } from '@/components/mission/types'
 import { useAgentNow } from '@/components/conversation/agents'
-import { AuthorAvatar, roleOf } from '@/components/conversation/members'
 import { RelativeTime } from '@/components/ui/misc'
-import { Count, Pill } from '@/components/ui/pill'
-import { Row } from '@/components/ui/row'
-import { StateDot, type DotState } from '@/components/ui/state-dot'
+import { Count } from '@/components/ui/pill'
+import { Row, type Phase } from '@/components/ui/row'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Pressable } from '@/components/ui/pressable'
-import { ticketWord, type Tone } from './parts'
+import { CheckCircleFill, CircleDashedFill, PlayCircleFill, XCircleFill, type LucideIcon } from '@/components/ui/icons'
+import { TONE_TEXT, stepWord, ticketWord, type Tone } from './parts'
 
 /**
  * A mission's tickets as a list in the right panel (Theo, 2026-10-27: the tickets as one of the blocks at the right,
- * no board, but their state at a glance): grouped in the order they ask something of you — waiting on you, at work, to
- * come, shipped —, the dropped ones last.
+ * no board, but their state at a glance): grouped as they move — to do, in progress, shipped —, the dropped ones last.
+ * What waits on you is no group of its own (Theo: 'the state "waiting on you" changes the ticket's skin'): it stays in
+ * progress, first there, its row lit amber.
  */
-const GROUPS = ['waiting', 'running', 'upcoming', 'shipped', 'dropped'] as const
+const GROUPS = ['upcoming', 'running', 'shipped', 'dropped'] as const
 type Group = (typeof GROUPS)[number]
-const GROUP_TONE: Record<Exclude<Group, 'dropped'>, Tone> = { waiting: 'attention', running: 'active', upcoming: 'neutral', shipped: 'success' }
-const DOT: Record<Group, DotState> = { waiting: 'attention', running: 'active', upcoming: 'idle', shipped: 'success', dropped: 'neutral' }
+/** Each group's glyph before its word, in its state's ink: to do the dashed circle, in progress the play, shipped the check, dropped the cross (filled, as the head's). */
+const GROUP_ICON: Record<Group, [LucideIcon, Tone]> = {
+  upcoming: [CircleDashedFill, 'neutral'],
+  running: [PlayCircleFill, 'active'],
+  shipped: [CheckCircleFill, 'success'],
+  dropped: [XCircleFill, 'neutral'],
+}
 
-const groupOf = (x: TicketRow): Group => (x.status === 'waiting' || x.status === 'running' || x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming')
-const inGroup = (m: MissionView, g: Group): TicketRow[] => m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+const groupOf = (x: TicketRow): Group =>
+  x.status === 'waiting' || x.status === 'running' ? 'running' : x.status === 'shipped' || x.status === 'dropped' ? x.status : 'upcoming'
+const inGroup = (m: MissionView, g: Group): TicketRow[] =>
+  m.tickets.filter((x) => groupOf(x) === g).sort((a, b) => Number(b.status === 'waiting') - Number(a.status === 'waiting') || (a.number ?? 0) - (b.number ?? 0))
 
-/** The tickets in the list's order: by group, then by number — the order the modal's previous and next follow. */
+/** A ticket's step as the phase its row is lit with while it is at work; none for your test, nor before a step. */
+const PHASE: Partial<Record<string, Phase>> = { plan: 'plan', code: 'implement', review: 'review', demo: 'demo', release: 'release' }
+
+/** The tickets in the list's order: by group, what waits on you first, then by number — the order the modal's previous and next follow. */
 export const ticketOrder = (m: MissionView): TicketRow[] => GROUPS.flatMap((g) => inGroup(m, g))
 
-/** The groups, each a category as the side column's — its word small and grey as typed, how many beside it —, over its rows. */
+/**
+ * The groups, each a category as the side column's — its state's glyph, its word grey as typed, how many beside it —,
+ * over its rows, their text where the word starts.
+ */
 export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; ctx: Ctx; onOpen: (id: string) => void }): React.JSX.Element {
   if (m.tickets.length === 0) return <EmptyState>{t('mission.noTickets')}</EmptyState>
   return (
@@ -37,9 +49,11 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
       {GROUPS.map((g) => {
         const list = inGroup(m, g)
         if (list.length === 0) return null
+        const [Icon, tone] = GROUP_ICON[g]
         return (
           <section key={g} aria-label={t(`mission.home.group.${g}`)} className="flex flex-col pt-4 first:pt-1">
             <h3 className="flex h-6 items-center gap-1.5 px-2 text-body font-medium text-muted">
+              <Icon className={cn('size-4 shrink-0', TONE_TEXT[tone])} aria-hidden />
               {t(`mission.home.group.${g}`)}
               <span className="tabular-nums">{list.length}</span>
             </h3>
@@ -56,15 +70,17 @@ export function TicketList({ mission: m, ctx, onOpen }: { mission: MissionView; 
 }
 
 /**
- * A ticket's row: its state's dot at its left — the face of its agent while one works on it —, its title, under it in
- * grey its id and what it waits on you for, what its agent does now, or its age; at its right, when it waits on you,
- * 'Test' for a test, else the red count. The row opens it on the tab its state calls for.
+ * A ticket's row, no mark before it (its group says its state): its title where its group's word starts, under it in
+ * grey its id and what its agent does now, or its age. Its state changes its skin (the kit Row's `skin`): at work, the
+ * tint of its phase and a band of light crossing it, the phase named before what its agent does; waiting on you, a
+ * still amber, its title white and bold, what it waits for under it, 'Test' at its right for a test, else the red count. The row opens it on the tab its state calls for.
  */
 function TicketLine({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow; mission: MissionView; ctx: Ctx; onOpen: () => void }): React.JSX.Element {
-  const g = groupOf(x)
   const runs = m.runs.filter((r) => r.ticket === x.id && !r.ended_at && !r.parent)
   const run = runs[runs.length - 1]
-  const waiting = g === 'waiting'
+  const waiting = x.status === 'waiting'
+  const phase = x.status === 'running' ? PHASE[x.step ?? ''] : undefined
+  const word = x.step ? stepWord(x.step) : ''
   const line =
     waiting ? (x.wait_text ? plainText(x.wait_text) : ticketWord(x))
     : run ? <AgentDoing run={run} ctx={ctx} />
@@ -74,11 +90,16 @@ function TicketLine({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
     <Row
       onClick={onOpen}
       title={x.title}
-      mark={run ? <AuthorAvatar author={{ kind: 'agent', role: roleOf(run.agent) }} size={24} /> : <StateDot state={DOT[g]} size="lg" />}
       sub={
         <>
           <span className="shrink-0 font-mono">{shortId(ctx.projectName, x.number)}</span>
           <span aria-hidden>·</span>
+          {phase && word && (
+            <>
+              <span className="shrink-0">{word.charAt(0).toUpperCase() + word.slice(1)}</span>
+              <span aria-hidden>·</span>
+            </>
+          )}
           <span className="min-w-0 truncate">{line}</span>
         </>
       }
@@ -89,7 +110,8 @@ function TicketLine({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
           : <Count n={1} tone="alert" />
         : null
       }
-      className={cn('text-channel', waiting && 'font-semibold text-strong', g === 'dropped' && 'text-faint line-through')}
+      skin={waiting ? 'attention' : phase}
+      className={cn('pl-7.5 text-channel', x.status === 'dropped' && 'text-faint line-through')}
     >
       {x.title}
     </Row>
@@ -100,28 +122,4 @@ function TicketLine({ ticket: x, mission: m, ctx, onOpen }: { ticket: TicketRow;
 function AgentDoing({ run, ctx }: { run: MissionView['runs'][number]; ctx: Ctx }): React.JSX.Element {
   const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
   return <>{doing.text || run.description}</>
-}
-
-/**
- * The tickets at a glance in the mission's head: a pill per state that has any, in the order they ask something of
- * you, its count in it, then '1/5 shipped'. Narrow, the pills go and the count stays. A click opens the list.
- */
-export function TicketSummary({ mission: m, onOpen }: { mission: MissionView; onOpen: () => void }): React.JSX.Element | null {
-  const kept = m.tickets.filter((x) => x.status !== 'dropped')
-  if (kept.length === 0) return null
-  const shipped = kept.filter((x) => x.status === 'shipped').length
-  const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((g) => ({ g, n: inGroup(m, g).length })).filter((c) => c.n > 0)
-  return (
-    <Pressable onClick={onOpen} title={t('missionChannel.tabs.tickets')} className="flex min-w-0 shrink-0 items-center gap-1.5 rounded-control px-1.5 py-1 transition-colors duration-120 hover:bg-hover">
-      <span className="hidden items-center gap-1.5 @5xl:flex">
-        {counts.map(({ g, n }) => (
-          <Pill key={g} tone={GROUP_TONE[g]} dot size="sm">
-            {t(`mission.home.group.${g}`)}
-            <span className="tabular-nums">{n}</span>
-          </Pill>
-        ))}
-      </span>
-      <span className="shrink-0 pl-1 text-small text-subtle tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
-    </Pressable>
-  )
 }

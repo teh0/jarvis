@@ -7,13 +7,13 @@ import { MissionDashboard } from './dashboard'
 import type { Ctx } from '@/components/mission/types'
 import { missionId, missionState, StopAll } from '@/components/mission/header'
 import type { FeedMark } from '@/components/conversation/blocks'
-import { Copy, FolderOpen, GitBranch, InfoIcon, Rocket, X } from '@/components/ui/icons'
+import { Copy, FolderFill, FolderOpen, GitBranch, InfoFill, NotebookFill, PulseFill, Rocket, RocketLaunchFill, TicketFill, X, type LucideIcon } from '@/components/ui/icons'
 import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Tabs } from '@/components/ui/tabs'
-import { Pill } from '@/components/ui/pill'
+import { Count, Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
+import { Tooltip } from '@/components/ui/tooltip'
 
 
 /**
@@ -37,8 +37,8 @@ export function ticketWord(x: TicketRow): string {
 export const stepWord = (step: string): string => t(`mission.step.${step}` as MessageKey)
 
 /**
- * The head of a mission's channel, 48 px as the shell's other heads: the rocket, its title, its state in a chip, its
- * tickets at a glance; at the right the views it opens, 'Stop everything' while something runs, and its details behind a button.
+ * The head of a mission's channel, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
+ * right the views it opens, 'Stop everything' while something runs, and its details behind a button.
  */
 export function MissionHead({
   mission: m,
@@ -47,7 +47,6 @@ export function MissionHead({
   diff,
   onStopAll,
   onReleases,
-  summary,
   right,
 }: {
   mission: MissionView
@@ -56,8 +55,6 @@ export function MissionHead({
   diff: { plus: number; minus: number } | null
   onStopAll?: () => void
   onReleases: () => void
-  /** the tickets at a glance, beside its state */
-  summary?: React.ReactNode
   right?: React.ReactNode
 }): React.JSX.Element {
   const state = missionState(m, asking)
@@ -71,7 +68,6 @@ export function MissionHead({
         {title}
       </h1>
       <Pill tone={tone} dot>{state.word}</Pill>
-      {summary}
       <span className="min-w-0 flex-1" />
       {right}
       {onStopAll && running && <StopAll onStop={onStopAll} />}
@@ -93,11 +89,13 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   const label = 'w-24 shrink-0 text-small text-subtle'
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="quiet" size="icon-sm" type="button" title={t('missionChannel.details.button')} aria-label={t('missionChannel.details.button')} className="data-[state=open]:bg-selected data-[state=open]:text-default">
-          <InfoIcon className="size-[18px]" />
-        </Button>
-      </PopoverTrigger>
+      <Tooltip label={t('missionChannel.details.button')}>
+        <PopoverTrigger asChild>
+          <Button variant="glyph" size="glyph" type="button" aria-label={t('missionChannel.details.button')}>
+            <InfoFill />
+          </Button>
+        </PopoverTrigger>
+      </Tooltip>
       <PopoverContent align="end" sideOffset={6} className="w-[360px] rounded-card p-2">
         <div className={row}>
           <span className={label}>{t('missionChannel.details.id')}</span>
@@ -145,11 +143,29 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
 
 /** The views the right panel opens: the tickets, the agents' journal, the files, the releases, the note. */
 export type PaneView = 'tickets' | 'feed' | 'files' | 'releases' | 'note'
-const PANE_VIEWS: PaneView[] = ['tickets', 'feed', 'files', 'releases', 'note']
+const PANE_VIEWS: [PaneView, LucideIcon][] = [['tickets', TicketFill], ['feed', PulseFill], ['files', FolderFill], ['releases', RocketLaunchFill], ['note', NotebookFill]]
 
-/** The head's quiet words that open them, the open one lit; a click on it again closes the panel. */
-export function PaneTabs({ current, onPick }: { current: PaneView | null; onPick: (v: PaneView) => void }): React.JSX.Element {
-  return <Tabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionChannel.tabs.${id}`) }))} value={current} onChange={onPick} label={t('missionChannel.views')} />
+/**
+ * The head's icons that open them, as Discord's channel head (threads, pins, members): a filled grey glyph each, its
+ * name in the kit's tooltip under it, the open one in the strong ink, no ground; a click on it again closes the panel. The tickets' one
+ * says how many in its tooltip, and wears Discord's red badge on its corner when some wait on you.
+ */
+export function PaneTabs({ current, onPick, tickets, waiting }: { current: PaneView | null; onPick: (v: PaneView) => void; tickets: number; waiting: number }): React.JSX.Element {
+  return (
+    <div role="tablist" aria-label={t('missionChannel.views')} className="flex shrink-0 items-center gap-4">
+      {PANE_VIEWS.map(([id, Icon]) => {
+        const name = id === 'tickets' && tickets > 0 ? t('missionChannel.tabs.ticketsCount', { n: tickets }) : t(`missionChannel.tabs.${id}`)
+        return (
+          <Tooltip key={id} label={name}>
+            <Button variant="glyph" size="glyph" type="button" role="tab" aria-selected={current === id} aria-label={name} onClick={() => onPick(id)} className="relative">
+              <Icon />
+              {id === 'tickets' && <Count n={waiting} tone="alert" className="absolute -right-1.5 -bottom-1 ring-2 ring-bg-base-low" />}
+            </Button>
+          </Tooltip>
+        )
+      })}
+    </div>
+  )
 }
 
 /** One of the panel's views but the tickets (mission/ticketList.tsx): the agents as a member list, else the dashboard's own. */
