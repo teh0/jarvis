@@ -2,16 +2,19 @@ import { useEffect, useState } from 'react'
 import { cn } from 'cn'
 import { TICKET_STEPS, type MissionView, type TicketRow } from '../../../../shared/entities'
 import type { TrailEvent } from '../../../../shared/trail'
-import { plainText, shortId } from '../../../../shared/format'
+import { formatDuration, plainText, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { focusMissionComposer, MissionDashboard, type Ctx, type PeekTab } from '../../MissionDashboard'
-import { AgentNow } from '../../MissionExplorer'
 import { missionId, missionState, StopAll } from '@/components/bureau/missionHeader'
-import { Dot, type FeedMark } from '../../ChatThread'
+import { Dot, useAgentNow, type FeedMark } from '../../ChatThread'
 import { RelativeTime } from '@/components/design/misc'
-import { Activity as ActivityIcon, Copy, FileText, FolderOpen, GitBranch, InfoIcon, Notebook, Rocket, Task, Ticket, X, type LucideIcon } from '@/components/design/icons'
+import { Copy, FolderOpen, GitBranch, InfoIcon, Rocket, Task, Ticket, X, type LucideIcon } from '@/components/design/icons'
+import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { roleName, roleOf } from '@/components/conversation/members'
+import { PlainTabs } from '@/components/design/plainTabs'
+
+export { PlainTabs }
 
 /**
  * The pieces both proposals of a mission's salon are built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
@@ -196,41 +199,36 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   )
 }
 
-/** Segmented tabs, as Discord's: a rounded track, the chosen one on a lighter pill. */
-export function SegmentedTabs<T extends string>({ tabs, current, onPick, label, className }: { tabs: { id: T; name: string; icon?: LucideIcon; count?: number }[]; current: T | null; onPick: (id: T) => void; label: string; className?: string }): React.JSX.Element {
+/** The board's head, as Discord's Friends header: its icon and name, a hairline, the tabs; what closes it at the right. */
+export function BoardHead({ mission: m, view, onPick, right }: { mission: MissionView; view: BoardView | null; onPick: (v: BoardView) => void; right?: React.ReactNode }): React.JSX.Element {
   return (
-    <nav role="tablist" aria-label={label} className={cn('flex h-9 w-fit max-w-full shrink-0 items-center gap-0.5 overflow-x-auto rounded-control bg-shell-rail p-1 [scrollbar-width:none]', className)}>
-      {tabs.map((x) => (
-        <button
-          key={x.id}
-          type="button"
-          role="tab"
-          aria-selected={current === x.id}
-          onClick={() => onPick(x.id)}
-          className={cn(
-            'flex h-7 shrink-0 items-center gap-1.5 rounded-[6px] px-2.5 text-body whitespace-nowrap transition-colors duration-120',
-            current === x.id ? 'bg-[var(--shell-card)] font-medium text-[var(--strong-foreground)] shadow-[0_1px_2px_rgb(0_0_0/0.3)]' : 'text-muted-foreground hover:text-[var(--strong-foreground)]',
-          )}
-        >
-          {x.icon && <x.icon className="size-3.5 shrink-0" aria-hidden />}
-          {x.name}
-          {x.count !== undefined && <span className="font-mono text-caption text-[var(--shell-card-meta)] tabular-nums">{x.count}</span>}
-        </button>
-      ))}
-    </nav>
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-shell-hairline pr-2 pl-4">
+      <span className="flex shrink-0 items-center gap-2 text-row font-semibold text-[var(--strong-foreground)]">
+        <Task className="size-5 text-muted-foreground" />
+        {t('missionSalon.board')}
+      </span>
+      <i aria-hidden className="h-6 w-px shrink-0 bg-shell-hairline" />
+      <PlainTabs tabs={boardTabs(m)} current={view} onPick={onPick} label={t('missionSalon.board')} className="flex-1" />
+      {right}
+    </header>
   )
 }
 
 /** The board's views: its tickets, the journal, the files, the releases, the note. */
 export type BoardView = 'tickets' | 'feed' | 'files' | 'releases' | 'note'
-const BOARD_ICON: Record<BoardView, LucideIcon> = { tickets: Task, feed: ActivityIcon, files: FileText, releases: Rocket, note: Notebook }
-export function boardTabs(m: MissionView): { id: BoardView; name: string; icon: LucideIcon; count?: number }[] {
-  return (['tickets', 'feed', 'files', 'releases', 'note'] as const).map((id) => ({ id, name: t(`missionSalon.tabs.${id}`), icon: BOARD_ICON[id], count: id === 'tickets' ? m.tickets.length : undefined }))
+export function boardTabs(m: MissionView): { id: BoardView; name: string; count?: number }[] {
+  return (['tickets', 'feed', 'files', 'releases', 'note'] as const).map((id) => ({ id, name: t(`missionSalon.tabs.${id}`), count: id === 'tickets' ? m.tickets.length : undefined }))
 }
 
-/** One of the board's views other than the tickets: the dashboard's own. */
-export function BoardBody({ view, mission, asking, ctx, events, agentFocus }: { view: Exclude<BoardView, 'tickets'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; agentFocus: { id: string; n: number } | null }): React.JSX.Element {
-  return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} agentFocus={agentFocus} />
+/** One of the board's views other than the tickets: the agents as a member list, else the dashboard's own. */
+export function BoardBody({ view, mission, asking, ctx, events, now }: { view: Exclude<BoardView, 'tickets'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; now: number }): React.JSX.Element {
+  if (view === 'feed')
+    return (
+      <div className="h-full overflow-y-auto">
+        <MemberList mission={mission} ctx={ctx} now={now} />
+      </div>
+    )
+  return <MissionDashboard view={view} mission={mission} asking={asking} ctx={ctx} events={events} />
 }
 
 /** The lanes, in the order a ticket goes through them. */
@@ -285,7 +283,7 @@ function TicketTile({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
   const facts = waiting ? (
     <span className="min-w-0 truncate">{x.wait_text ? plainText(x.wait_text) : ticketWord(x)}</span>
   ) : run ? (
-    <AgentNow run={run} ctx={ctx} now={now} step={x.step || run.step} />
+    <RunFacts run={run} ctx={ctx} now={now} step={x.step || run.step} />
   ) : x.demo ? (
     <span className="min-w-0 truncate">{t('mission.demoBadge', { ok: x.demo.ok, total: x.demo.total })}</span>
   ) : x.status === 'dropped' && x.drop_reason ? (
@@ -295,14 +293,14 @@ function TicketTile({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
     <article
       className={cn(
         'flex min-w-0 shrink-0 flex-col rounded-card border bg-[var(--shell-card)] transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-card),white_4%)]',
-        selected ? 'border-[var(--shell-card-line-strong)]' : waiting ? 'border-[color-mix(in_oklab,var(--state-attention)_45%,var(--shell-card-line))]' : 'border-[var(--shell-card-line)]',
+        selected ? 'border-[var(--shell-card-line-strong)]' : 'border-[var(--shell-card-line)]',
       )}
     >
       <button type="button" onClick={() => onOpen()} className="flex min-w-0 flex-col gap-2 px-3 pt-3 pb-2.5 text-left outline-none">
         <span className="flex min-w-0 items-center gap-2.5">
           <Tile color={TONE[tone]} icon={Ticket} size={28} />
           <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--shell-card-meta)]">{shortId(ctx.projectName, x.number)}</span>
-          <RelativeTime date={x.updated_at} className="font-mono text-small text-[var(--shell-card-meta)]" />
+          <RelativeTime date={x.updated_at} className="text-small text-[var(--shell-card-meta)]" />
         </span>
         <span className={cn('line-clamp-2 text-row font-medium', x.status === 'dropped' ? 'text-[var(--shell-card-meta)] line-through' : 'text-[var(--strong-foreground)]')}>{x.title}</span>
         {facts && <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">{facts}</span>}
@@ -322,6 +320,19 @@ function TicketTile({ ticket: x, mission: m, ctx, now, selected, onOpen }: { tic
         )}
       </span>
     </article>
+  )
+}
+
+/** The agent at work on a card, in Geist: its step, what it does now, for how long. */
+function RunFacts({ run, ctx, now, step }: { run: MissionView['runs'][number]; ctx: Ctx; now: number; step: string }): React.JSX.Element {
+  const doing = useAgentNow(ctx.chatKey, ctx.project, ctx.cwd, run.id, true)
+  return (
+    <>
+      {step && <span className="shrink-0">{stepWord(step)}</span>}
+      {step && <span aria-hidden>·</span>}
+      <span className="min-w-0 truncate">{doing.text || run.description}</span>
+      <span className="shrink-0 tabular-nums">{formatDuration(Math.max(0, now - Date.parse(run.started_at)))}</span>
+    </>
   )
 }
 

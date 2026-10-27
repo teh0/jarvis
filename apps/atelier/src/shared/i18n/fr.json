@@ -1107,6 +1107,7 @@
       "t2": "La jauge dans la barre",
       "t3": "La carte au survol dit le forfait",
       "t4": "Sans forfait connu, un creux en pointillés",
+      "t5": "Le pourcentage à côté de la jauge",
       "t3wait": "La carte au survol est prête : lance Jarvis et passe le pointeur sur la jauge, puis dis si c'est bon.",
       "run1": "Construit la jauge",
       "run1now": "Lance pnpm test -- aiGauge",
@@ -1114,6 +1115,8 @@
       "run3": "Écrit le plan de la carte au survol",
       "run4": "Joue la démo de la carte",
       "run5": "Lit le forfait dans preload",
+      "run6": "Relit le pourcentage à côté de la jauge",
+      "run7": "Code le pourcentage",
       "decision1": "Le pourcentage reste à côté de la jauge : lisible sans survol.",
       "learned1": "Theo lit un creux vide comme un bug : sans donnée, dire pourquoi.",
       "followup1": "Mesurer le coût de la jauge sur le Mac au repos.",
@@ -2182,6 +2185,8 @@
       "releases": "Voir les livraisons",
       "noBranch": "Pas encore de branche : elle naît au feu vert."
     },
+    "sample": "Mission d'exemple",
+    "sampleRow": "Exemple · 5 tickets (maquette)",
     "board": "Tableau",
     "boardHint": "Les tickets, le journal, les fichiers, les livraisons et la note",
     "backToBoard": "Revenir au tableau",
@@ -2194,6 +2199,12 @@
       "note": "Note"
     },
     "laneEmpty": "Rien ici.",
+    "ago": "il y a {{time}}",
+    "members": {
+      "working": "Au travail — {{count}}",
+      "done": "Ont travaillé — {{count}}",
+      "open": "Ouvrir son fil"
+    },
     "live": {
       "open": "Voir le journal des agents"
     },
@@ -2210,6 +2221,13 @@
       "answer": "Répondre",
       "release": "Voir la livraison",
       "now": "En ce moment",
+      "stepOf": "Étape {{n}} sur {{total}} · {{step}}",
+      "notStarted": "Pas encore commencé : je m'y mets après les tickets en cours.",
+      "shipped": "Livré {{ago}}.",
+      "dropped": "Abandonné.",
+      "doing": "{{role}} {{what}}",
+      "prev": "Ticket précédent",
+      "next": "Ticket suivant",
       "tabs": {
         "work": "Agents",
         "ticket": "Ticket",

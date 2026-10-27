@@ -1,15 +1,15 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { t } from '../../../../shared/i18n'
-import { TicketSheet, type PeekTab } from '../../MissionDashboard'
 import { claimTickets } from '../../ticketClaims'
 import { useNow } from '../../useSessionThread'
 import { ShellPanel } from '@/components/shell/panelSlot'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Task } from '@/components/design/icons'
-import { BoardBody, boardOrder, boardTabs, HeadButton, LiveStrip, MissionHead, SegmentedTabs, TicketLanes, type BoardView, type MissionSalonProps } from './parts'
+import { BoardBody, BoardHead, boardOrder, HeadButton, LiveStrip, MissionHead, TicketLanes, type BoardView, type MissionSalonProps } from './parts'
+import { TicketPanel, type TicketTab } from './ticketPanel'
 
 /** Where the board stands: one of its views, or a ticket's sheet. */
-type Place = { kind: 'view'; view: BoardView } | { kind: 'ticket'; id: string; tab: PeekTab }
+type Place = { kind: 'view'; view: BoardView } | { kind: 'ticket'; id: string; tab: TicketTab }
 
 /**
  * Version A, « la page de mission, au propre »: the page Theo likes, rebuilt in the shell's language. The 48 px head
@@ -27,9 +27,7 @@ export function MissionPageA({ mission: m, projectName, asking, diff, ctx, event
     setPlace(p)
     shell.close()
   }
-  // An agent asked for from the conversation: the journal, on it.
-  const [agentFocus, setAgentFocus] = useState<{ id: string; n: number } | null>(null)
-  const here = { ...ctx, showAgent: (id: string) => (go({ kind: 'view', view: 'feed' }), setAgentFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }))) }
+  const here = ctx
 
   // A ticket of this mission named anywhere opens here, on the board (ticketClaims.ts).
   const mine = useRef<Set<string>>(new Set())
@@ -40,7 +38,7 @@ export function MissionPageA({ mission: m, projectName, asking, diff, ctx, event
     () =>
       claimTickets((id) => {
         if (!mine.current.has(id)) return false
-        goRef.current({ kind: 'ticket', id, tab: 'ticket' })
+        goRef.current({ kind: 'ticket', id, tab: 'work' })
         return true
       }),
     [],
@@ -55,15 +53,15 @@ export function MissionPageA({ mission: m, projectName, asking, diff, ctx, event
   }
   const board = (
     <section aria-label={t('missionSalon.board')} className="flex h-full min-h-0 flex-col bg-shell-main">
-      <div className="flex h-12 shrink-0 items-center border-b border-shell-hairline px-3">
-        <SegmentedTabs tabs={boardTabs(m)} current={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => setPlace({ kind: 'view', view: v })} label={t('missionSalon.board')} />
-      </div>
+      <BoardHead mission={m} view={place.kind === 'view' ? place.view : 'tickets'} onPick={(v) => setPlace({ kind: 'view', view: v })} />
       <div className="min-h-0 flex-1 overflow-hidden">
-        {place.kind === 'view' && place.view === 'tickets' && <TicketLanes mission={m} ctx={here} now={now} onOpen={(id, tab) => setPlace({ kind: 'ticket', id, tab: tab ?? 'ticket' })} />}
-        {place.kind === 'view' && place.view !== 'tickets' && <BoardBody view={place.view} mission={m} asking={asking} ctx={here} events={events} agentFocus={agentFocus} />}
+        {place.kind === 'view' && place.view === 'tickets' && <TicketLanes mission={m} ctx={here} now={now} onOpen={(id, tab) => setPlace({ kind: 'ticket', id, tab: tab ?? 'work' })} />}
+        {place.kind === 'view' && place.view !== 'tickets' && <BoardBody view={place.view} mission={m} asking={asking} ctx={here} events={events} now={now} />}
         {place.kind === 'ticket' &&
           (ticket ? (
-            <TicketSheet mission={m} ticket={ticket} ctx={here} now={now} tab={place.tab} onTab={(tab) => setPlace({ ...place, tab })} onBack={() => setPlace({ kind: 'view', view: 'tickets' })} prev={neighbour(-1)} next={neighbour(1)} events={events} />
+            <div className="mx-auto h-full max-w-[880px]">
+              <TicketPanel mission={m} ticket={ticket} ctx={here} now={now} tab={place.tab} onTab={(tab) => setPlace({ ...place, tab })} onBack={() => setPlace({ kind: 'view', view: 'tickets' })} backLabel={t('missionSalon.tabs.tickets')} prev={neighbour(-1)} next={neighbour(1)} />
+            </div>
           ) : (
             <p className="px-4 py-3 text-body text-muted-foreground">{t('mission.ticketGone')}</p>
           ))}

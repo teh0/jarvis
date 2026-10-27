@@ -5,8 +5,8 @@ import { t } from '../../../../shared/i18n'
 import type { Ctx } from '../../MissionDashboard'
 
 /**
- * A mission for the System page, in the rows a real one is read from (shared/entities.ts): its map, four tickets
- * one in each state, the agents it ran, what they changed, where it shipped — so the page shows the pieces of a
+ * A mission for the System page, in the rows a real one is read from (shared/entities.ts): its map, five tickets
+ * across every state, the agents it ran, what they changed, where it shipped — so the page shows the pieces of a
  * mission's window as they draw themselves, never a drawing of them. Beside conversationSample.ts.
  */
 export function sampleMission(): { mission: MissionView; ctx: Ctx; events: TrailEvent[]; files: { path: string; plus: number; minus: number; at: number }[]; releases: MissionReleases; plan: string } {
@@ -40,7 +40,8 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
   const tickets: TicketRow[] = [
     ticket(1, 't1', t('system.missionSample.t1'), { status: 'shipped', step: 'release', branch: 'feat/forfait', updated_at: at(11, 12), demo: { state: 'passed', ok: 3, total: 3 } }),
     ticket(2, 't2', t('system.missionSample.t2'), { status: 'running', step: 'code', branch: 'feat/jauge', updated_at: at(13, 58) }),
-    ticket(3, 't3', t('system.missionSample.t3'), { status: 'waiting', step: 'test', wait_kind: 'test', wait_text: t('system.missionSample.t3wait'), branch: 'feat/carte-survol', updated_at: at(13, 21), demo: { state: 'passed', ok: 4, total: 4 } }),
+    ticket(3, 't3', t('system.missionSample.t3'), { status: 'waiting', step: 'test', wait_kind: 'test', wait_text: t('system.missionSample.t3wait'), plan: t('system.missionSample.plan'), branch: 'feat/carte-survol', updated_at: at(13, 21), demo: { state: 'passed', ok: 4, total: 4 } }),
+    ticket(5, 't5', t('system.missionSample.t5'), { status: 'running', step: 'review', branch: 'feat/pourcentage', updated_at: at(13, 49) }),
     ticket(4, 't4', t('system.missionSample.t4'), { status: 'upcoming', detail: 'rough', updated_at: at(9, 40) }),
   ]
   const run = (id: string, more: Partial<RunRow>): RunRow => ({ id, session: 'apercu', mission: 'm-apercu', ticket: '', parent: '', step: '', agent: '', description: '', started_at: at(13, 0), ended_at: at(13, 10), outcome: 'done', summary: '', ...more })
@@ -49,6 +50,8 @@ export function sampleMission(): { mission: MissionView; ctx: Ctx; events: Trail
     run('r2', { ticket: 't3', step: 'demo', agent: 'demo', description: t('system.missionSample.run4'), started_at: at(13, 2), ended_at: at(13, 21) }),
     run('r3', { ticket: 't3', step: 'plan', agent: 'planner', description: t('system.missionSample.run3'), started_at: at(12, 20), ended_at: at(12, 31) }),
     run('r4', { ticket: 't1', step: 'review', agent: 'reviewer', description: t('system.missionSample.run2'), started_at: at(10, 48), ended_at: at(10, 55), outcome: 'failed' }),
+    run('r6', { ticket: 't5', step: 'review', agent: 'reviewer', description: t('system.missionSample.run6'), started_at: at(13, 49), ended_at: null, outcome: '' }),
+    run('r7', { ticket: 't5', step: 'code', agent: 'implementer', description: t('system.missionSample.run7'), started_at: at(13, 12), ended_at: at(13, 47) }),
     run('r5', { ticket: 't1', step: 'code', agent: 'implementer', description: t('system.missionSample.run5'), started_at: at(10, 4), ended_at: at(10, 40) }),
   ]
   const notes = [

@@ -27,6 +27,8 @@ import Conversation from './Chat'
 import { AgentThread } from './ChatThread'
 import { Me } from '@/components/conversation/members'
 import { ShellPanel } from '@/components/shell/panelSlot'
+import { MissionSampleSalon } from '@/components/mission/salon'
+import { SHOW_SWITCHER } from '@/components/mission/variant'
 import Browser from './Browser'
 import { DeviceStart } from './DeviceStart'
 import TicketWindow from './TicketWindow'
@@ -39,6 +41,8 @@ type Place =
   | { kind: 'tool'; project: string; tool: ProjectTool }
   | { kind: 'salon'; project: string; session: string }
   | { kind: 'new'; project: string; n: number }
+  /** in development only: the System page's mission in the salon, to compare its versions with five tickets */
+  | { kind: 'sample'; project: string }
   | { kind: 'app'; app: 'system' | 'trash' | 'consumption' }
 
 /** What the right-hand panel holds, one at a time: a web page, the device, a mission's ticket, a subagent's thread. */
@@ -68,7 +72,7 @@ const keep = (key: string, value: unknown): void => {
   }
 }
 /** A fresh discussion isn't remembered as such: it comes back on its project's overview. */
-const settled = (p: Place): Place => (p.kind === 'new' ? { kind: 'overview', project: p.project } : p)
+const settled = (p: Place): Place => (p.kind === 'new' || (p.kind === 'sample' && !SHOW_SWITCHER) ? { kind: 'overview', project: p.project } : p)
 const projectOf = (p: Place): string | null => ('project' in p ? p.project : null)
 
 /**
@@ -317,6 +321,12 @@ export default function Shell({
                 <MainHeader icon={<AppIcon app={place.tool} />} title={t(`bureau.app.${place.tool}`)} sub={project.name} />
                 <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{renderApp(place.tool, project, () => go({ kind: 'overview', project: project.path }))}</div>
               </>
+            ) : place.kind === 'sample' ? (
+              <div className="flex min-h-0 flex-1 flex-col">
+                <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
+                  <MissionSampleSalon />
+                </ShellPanel.Provider>
+              </div>
             ) : place.kind === 'salon' || place.kind === 'new' ? (
               <div className="flex min-h-0 flex-1 flex-col">
                 <ShellPanel.Provider value={{ open: panel !== null, close: () => setPanel(null) }}>
@@ -549,6 +559,8 @@ function ProjectColumn({
             )
           })}
           {missions && missions.length === 0 && <EmptyRow />}
+          {/* The two versions of a mission's salon, compared on a mission of five tickets: in development only. */}
+          {SHOW_SWITCHER && <SalonRow mark={<Rocket />} name={t('missionSalon.sampleRow')} selected={place.kind === 'sample'} muted onClick={() => go({ kind: 'sample', project: project.path })} />}
         </Category>
       </div>
     </>

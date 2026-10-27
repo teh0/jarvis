@@ -7,9 +7,7 @@ import ChatThread, { ConversationHeader, type FeedMark } from './ChatThread'
 import { desktopSurface } from '@/components/bureau/windows'
 import type { Ctx } from './MissionDashboard'
 import { useTrail } from './LiveTrail'
-import { MissionPageA } from '@/components/mission/pageA'
-import { MissionSalonB } from '@/components/mission/salonB'
-import { SHOW_SWITCHER, useMissionVariant, VariantSwitcher } from '@/components/mission/variant'
+import { MissionSalon } from '@/components/mission/salon'
 
 type SessionState = { key: string; folder: string; session: string; alive: boolean; cwd: string }
 
@@ -84,8 +82,6 @@ export default function Chat({
     const timer = setInterval(read, 1500)
     return () => clearInterval(timer)
   }, [d?.session])
-  // Two proposals of a mission's salon until one wins (components/mission/variant.tsx).
-  const [variant, setVariant] = useMissionVariant()
 
   // The facts of the head: a discussion's branch, read where it works; a mission's diff, read from git every fifteen
   // seconds (langage.md: « les faits à côté des affirmations »).
@@ -116,7 +112,7 @@ export default function Chat({
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-body text-muted-foreground">{t('chat.noProject')}</div>
 
-  // A mission's salon, in the version chosen: its own head, its conversation, its board and its panel.
+  // A mission's salon, in the version chosen (components/mission/salon.tsx): its head, its conversation, its board, its panel.
   if (mission && d) {
     const ctx: Ctx = { chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, say: (text) => void window.atelier.chat.send(d.key, text) }
     const props = {
@@ -137,12 +133,7 @@ export default function Chat({
         </div>
       ),
     }
-    return (
-      <div className="relative flex h-full flex-col">
-        {variant === 'a' ? <MissionPageA {...props} /> : <MissionSalonB {...props} />}
-        {SHOW_SWITCHER && <VariantSwitcher value={variant} onChange={setVariant} />}
-      </div>
-    )
+    return <MissionSalon {...props} />
   }
 
   return (
