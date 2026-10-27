@@ -2181,7 +2181,7 @@
     "sample": "Mission d'exemple",
     "sampleRow": "Exemple · 5 tickets (maquette)",
     "board": "Tableau",
-    "backToBoard": "Revenir au tableau",
+    "views": "Ce que le panneau de droite ouvre",
     "tabs": {
       "tickets": "Tickets",
       "feed": "Journal",
@@ -2196,12 +2196,8 @@
       "done": "Ont travaillé — {{count}}",
       "open": "Ouvrir son fil"
     },
-    "live": {
-      "open": "Voir le journal des agents"
-    },
     "ticket": {
       "close": "Fermer le fil",
-      "back": "Tableau",
       "step": "étape {{step}}",
       "waits": "T'attend · {{what}}",
       "test": "Tester",

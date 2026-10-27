@@ -6,12 +6,11 @@ import { formatDuration, plainText, shortId } from '../../../../shared/format'
 import { t, type MessageKey } from '../../../../shared/i18n'
 import { focusMissionComposer, MissionDashboard, type Ctx, type PeekTab } from '../../MissionDashboard'
 import { missionId, missionState, StopAll } from '@/components/bureau/missionHeader'
-import { Dot, useAgentNow, type FeedMark } from '../../ChatThread'
+import { useAgentNow, type FeedMark } from '../../ChatThread'
 import { RelativeTime } from '@/components/design/misc'
-import { Copy, FolderOpen, GitBranch, InfoIcon, Rocket, Task, Ticket, X, type LucideIcon } from '@/components/design/icons'
+import { ChevronDown, Copy, FolderOpen, GitBranch, InfoIcon, Rocket, Ticket, X, type LucideIcon } from '@/components/design/icons'
 import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { roleName, roleOf } from '@/components/conversation/members'
 import { PlainTabs } from '@/components/design/plainTabs'
 
 export { PlainTabs }
@@ -56,47 +55,9 @@ export function Tile({ color, icon: Icon, size = 32 }: { color: string; icon: Lu
   )
 }
 
-/** The mission's progress: a dot per ticket kept in its state's colour, then « 2/5 livrés ». */
-export function MissionProgress({ tickets }: { tickets: TicketRow[] }): React.JSX.Element | null {
-  const kept = [...tickets].filter((x) => x.status !== 'dropped').sort((a, b) => (a.position ?? a.number ?? 0) - (b.position ?? b.number ?? 0))
-  if (kept.length === 0) return null
-  const shipped = kept.filter((x) => x.status === 'shipped').length
-  return (
-    <span className="flex min-w-0 shrink-0 items-center gap-2" title={t('bureau.shipped', { shipped, total: kept.length })}>
-      <span className="flex items-center gap-1" aria-hidden>
-        {kept.slice(0, 16).map((x) => (
-          <i key={x.id} className="block size-2 rounded-full" style={{ background: ticketTone(x) === 'neutral' ? 'var(--shell-card-line-strong)' : TONE[ticketTone(x)] }} />
-        ))}
-      </span>
-      <span className="font-mono text-small text-[var(--shell-card-meta)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>
-    </span>
-  )
-}
-
-/** A round button of the head: its icon, its word when there is room; lit while what it opens is open. */
-export function HeadButton({ icon: Icon, label, on = false, onClick, hint }: { icon: LucideIcon; label?: string; on?: boolean; onClick?: () => void; hint?: string }): React.JSX.Element {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={hint ?? label}
-      aria-label={hint ?? label}
-      aria-pressed={on}
-      className={cn(
-        'flex h-8 shrink-0 items-center gap-1.5 rounded-control text-body font-medium transition-colors duration-120',
-        label ? 'px-2.5' : 'w-8 justify-center',
-        on ? 'bg-shell-selected text-[var(--strong-foreground)]' : 'text-muted-foreground hover:bg-shell-hover hover:text-[var(--strong-foreground)]',
-      )}
-    >
-      <Icon className="size-[18px] shrink-0" />
-      {label && <span>{label}</span>}
-    </button>
-  )
-}
-
 /**
- * The head of a mission's salon, 48 px as the shell's other heads: the rocket, its title, its state in a chip, its
- * progress; at the right what the version adds, « Tout arrêter » while something runs, and its details behind a button.
+ * The head of a mission's salon, 48 px as the shell's other heads: the rocket, its title, its state in a chip; at the
+ * right the views it opens, « Tout arrêter » while something runs, and its details behind a button.
  */
 export function MissionHead({
   mission: m,
@@ -126,7 +87,6 @@ export function MissionHead({
         {title}
       </h1>
       <StateChip tone={tone}>{state.word}</StateChip>
-      <MissionProgress tickets={m.tickets} />
       <span className="min-w-0 flex-1" />
       {right}
       {onStopAll && running && <StopAll onStop={onStopAll} />}
@@ -199,29 +159,17 @@ function MissionDetails({ mission: m, projectName, diff, onReleases }: { mission
   )
 }
 
-/** The board's head, as Discord's Friends header: its icon and name, a hairline, the tabs; what closes it at the right. */
-export function BoardHead({ mission: m, view, onPick, right }: { mission: MissionView; view: BoardView | null; onPick: (v: BoardView) => void; right?: React.ReactNode }): React.JSX.Element {
-  return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-shell-hairline pr-2 pl-4">
-      <span className="flex shrink-0 items-center gap-2 text-row font-semibold text-[var(--strong-foreground)]">
-        <Task className="size-5 text-muted-foreground" />
-        {t('missionSalon.board')}
-      </span>
-      <i aria-hidden className="h-6 w-px shrink-0 bg-shell-hairline" />
-      <PlainTabs tabs={boardTabs(m)} current={view} onPick={onPick} label={t('missionSalon.board')} className="flex-1" />
-      {right}
-    </header>
-  )
+/** The views the right panel opens: the agents' journal, the files, the releases, the note. */
+export type PaneView = 'feed' | 'files' | 'releases' | 'note'
+const PANE_VIEWS: PaneView[] = ['feed', 'files', 'releases', 'note']
+
+/** The head's quiet words that open them, the open one lit; a click on it again closes the panel. */
+export function PaneTabs({ current, onPick }: { current: PaneView | null; onPick: (v: PaneView) => void }): React.JSX.Element {
+  return <PlainTabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionSalon.tabs.${id}`) }))} current={current} onPick={onPick} label={t('missionSalon.views')} />
 }
 
-/** The board's views: its tickets, the journal, the files, the releases, the note. */
-export type BoardView = 'tickets' | 'feed' | 'files' | 'releases' | 'note'
-export function boardTabs(m: MissionView): { id: BoardView; name: string; count?: number }[] {
-  return (['tickets', 'feed', 'files', 'releases', 'note'] as const).map((id) => ({ id, name: t(`missionSalon.tabs.${id}`), count: id === 'tickets' ? m.tickets.length : undefined }))
-}
-
-/** One of the board's views other than the tickets: the agents as a member list, else the dashboard's own. */
-export function BoardBody({ view, mission, asking, ctx, events, now }: { view: Exclude<BoardView, 'tickets'>; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; now: number }): React.JSX.Element {
+/** One of the panel's views: the agents as a member list, else the dashboard's own. */
+export function BoardBody({ view, mission, asking, ctx, events, now }: { view: PaneView; mission: MissionView; asking: boolean; ctx: Ctx; events: TrailEvent[]; now: number }): React.JSX.Element {
   if (view === 'feed')
     return (
       <div className="h-full overflow-y-auto">
@@ -238,30 +186,87 @@ export const laneOf = (x: TicketRow): (typeof LANES)[number] => (x.status === 'r
 /** The tickets in the board's order: by lane, then by number. */
 export const boardOrder = (m: MissionView): TicketRow[] => LANES.flatMap((l) => m.tickets.filter((x) => laneOf(x) === l).sort((a, b) => (a.number ?? 0) - (b.number ?? 0)))
 
+const SHELF_KEY = 'jarvis.mission.shelf'
+const readFolded = (): boolean => {
+  try {
+    return localStorage.getItem(SHELF_KEY) === 'folded'
+  } catch {
+    return false
+  }
+}
+
 /**
- * The mission's tickets in four rounded lanes — to come, at work, waiting on you, shipped —, each a well one step
- * darker than the salon with its name and count, the tickets as cards standing out of it. Side by side; `stacked`, one
- * under the other (a panel's width).
+ * The mission's tickets over its conversation, the whole width (Theo, 2026-10-27): one line — a chevron, « Tickets »,
+ * how many are shipped — and under it the four lanes. Folded, the line alone says how many stand in each lane. Folded or
+ * not is remembered for whoever looks.
  */
-export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '', stacked = false }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string; stacked?: boolean }): React.JSX.Element {
-  if (m.tickets.length === 0) return <p className="px-4 py-4 text-body text-muted-foreground">{t('mission.noTickets')}</p>
+export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
+  const [folded, setFolded] = useState(readFolded)
+  const fold = (next: boolean): void => {
+    setFolded(next)
+    try {
+      localStorage.setItem(SHELF_KEY, next ? 'folded' : 'open')
+    } catch {
+      /* private window: not remembered */
+    }
+  }
+  const kept = m.tickets.filter((x) => x.status !== 'dropped')
+  const shipped = kept.filter((x) => x.status === 'shipped').length
+  // Folded, the lanes in the order they ask something of you.
+  const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((lane) => ({ lane, n: m.tickets.filter((x) => laneOf(x) === lane).length })).filter((c) => c.n > 0)
   return (
-    <div className={cn('h-full min-h-0', stacked ? 'flex flex-col gap-3 overflow-y-auto p-4' : 'grid auto-cols-[minmax(260px,1fr)] grid-flow-col items-start gap-3 overflow-x-auto p-4')}>
+    <section aria-label={t('missionSalon.board')} className="flex shrink-0 flex-col border-b border-shell-hairline">
+      <button type="button" onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
+        <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-[var(--strong-foreground)]', folded && '-rotate-90')} />
+        <span className="text-body font-semibold text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
+        {folded && (
+          <span className="flex min-w-0 items-center gap-4 pl-2 text-body text-[var(--reading-foreground)]">
+            {counts.map(({ lane, n }) => (
+              <span key={lane} className="flex shrink-0 items-center gap-1.5">
+                <LaneDot lane={lane} />
+                {t(`mission.home.group.${lane}`)}
+                <span className="text-[var(--shell-card-meta)] tabular-nums">{n}</span>
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="flex-1" />
+        {kept.length > 0 && <span className="shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>}
+      </button>
+      {!folded && (
+        <TicketLanes mission={m} ctx={ctx} now={now} onOpen={onOpen} selected={selected} />
+      )}
+    </section>
+  )
+}
+
+/** A lane's dot: amber when it waits on you, blue at work, green shipped, unlit to come. */
+function LaneDot({ lane }: { lane: (typeof LANES)[number] }): React.JSX.Element {
+  return <i aria-hidden className="block size-2 shrink-0 rounded-full" style={{ background: LANE_TONE[lane] === 'neutral' ? 'var(--shell-card-line-strong)' : TONE[LANE_TONE[lane]] }} />
+}
+
+/**
+ * The tickets in four lanes side by side — to come, at work, waiting on you, shipped —, each a name and its count over
+ * its cards, on the salon's own ground; a lane too full scrolls in itself, too many for the width scroll sideways.
+ */
+export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
+  if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted-foreground">{t('mission.noTickets')}</p>
+  return (
+    <div className="grid auto-cols-[minmax(232px,1fr)] grid-flow-col items-start gap-4 overflow-x-auto px-4 pb-3">
       {LANES.map((lane) => {
         const list = m.tickets.filter((x) => laneOf(x) === lane).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
-        if (stacked && list.length === 0) return null
         return (
-          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className={cn('flex min-w-0 flex-col rounded-card border border-shell-hairline bg-shell-side p-2', !stacked && 'max-h-full min-h-0')}>
-            <h3 className="flex h-8 shrink-0 items-center gap-2 px-1.5 text-body font-semibold text-[var(--strong-foreground)]">
-              <i aria-hidden className="block size-2 rounded-full" style={{ background: LANE_TONE[lane] === 'neutral' ? 'var(--shell-card-line-strong)' : TONE[LANE_TONE[lane]] }} />
+          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-w-0 flex-col">
+            <h3 className="flex h-7 shrink-0 items-center gap-2 text-small font-medium text-[var(--reading-foreground)]">
+              <LaneDot lane={lane} />
               {t(`mission.home.group.${lane}`)}
-              <span className="font-mono text-small font-normal text-[var(--shell-card-meta)] tabular-nums">{list.length}</span>
+              <span className="text-[var(--shell-card-meta)] tabular-nums">{list.length}</span>
             </h3>
-            <div className={cn('flex flex-col gap-2', !stacked && 'min-h-0 flex-1 overflow-y-auto')}>
+            <div className="flex max-h-[228px] flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
               {list.map((x) => (
                 <TicketTile key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
-              {list.length === 0 && <p className="px-1.5 pb-1 text-small text-[var(--shell-card-meta)]">{t('missionSalon.laneEmpty')}</p>}
+              {list.length === 0 && <p className="py-1 text-small text-[var(--shell-card-meta)]">{t('missionSalon.laneEmpty')}</p>}
             </div>
           </section>
         )
@@ -348,26 +353,6 @@ export function Steps({ ticket: x }: { ticket: TicketRow }): React.JSX.Element {
         return <i key={step} className="block size-1.5 rounded-full" style={{ background: done ? 'var(--shell-card-meta)' : current ? TONE[tone] : 'var(--shell-card-line-strong)' }} />
       })}
     </span>
-  )
-}
-
-/**
- * « En direct », a quiet strip at the foot: the agent at work and what it does beside a dot that breathes, or when the
- * mission last moved; a click opens the journal.
- */
-export function LiveStrip({ mission: m, events, onOpen }: { mission: MissionView; events: TrailEvent[]; onOpen: () => void }): React.JSX.Element {
-  const running = m.runs.filter((r) => !r.ended_at).sort((a, b) => b.started_at.localeCompare(a.started_at))
-  const mine = events.filter((e) => !e.session || e.session === m.session)
-  const last = mine.at(-1)
-  const hour = (n: number): string => new Date(n).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
-  return (
-    <button type="button" onClick={onOpen} title={t('missionSalon.live.open')} className="flex h-9 w-full shrink-0 items-center gap-2 border-t border-shell-hairline px-4 text-left text-small transition-colors duration-120 hover:bg-shell-hover">
-      {running.length > 0 ? <Dot state="active" className="animate-pulse motion-reduce:animate-none" /> : <i aria-hidden className="block size-1.5 rounded-full bg-[var(--shell-card-line-strong)]" />}
-      <span className="shrink-0 font-medium text-[var(--reading-foreground)]">{t('mission.live.title')}</span>
-      <span className="min-w-0 truncate text-[var(--shell-card-meta)]">
-        {running.length > 0 ? `${roleName(roleOf(running[0].agent))} · ${running[0].description}${running.length > 1 ? ` · ${t('mission.live.more', { count: running.length - 1 })}` : ''}` : last ? t('mission.details.quiet', { at: hour(last.at) }) : t('mission.live.idle')}
-      </span>
-    </button>
   )
 }
 

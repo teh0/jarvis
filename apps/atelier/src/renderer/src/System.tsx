@@ -31,7 +31,7 @@ import { sampleSetup } from '@/components/design/setupSample'
 import { FactRows, InstallerButtons, InstallerFrame, PageTitle, ToolRows } from '@/components/bureau/installer'
 import { ProjectFrame, MissionsPane } from './ProjectWindow'
 import type { ProjectEntry } from '@/components/bureau/windows'
-import { MissionHead, TicketLanes } from '@/components/mission/parts'
+import { MissionHead, TicketShelf } from '@/components/mission/parts'
 import { AgentsLive, FileRows, PaneTitle, TicketHead } from './MissionDashboard'
 import { ReleaseList } from './MissionReleases'
 import PlanView from './PlanView'
@@ -443,7 +443,7 @@ function MissionSection(): React.JSX.Element {
     <Sample title={`${mission.mission.title} - Basta`} width={960}>
       <MissionHead mission={mission.mission} projectName="Basta" asking={false} diff={{ plus: 124, minus: 9 }} onStopAll={() => undefined} onReleases={() => undefined} />
       <div className="h-[300px]">
-        <TicketLanes mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
+        <TicketShelf mission={mission.mission} ctx={mission.ctx} now={Date.now()} onOpen={() => undefined} selected="t2" />
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(200px,38%)] border-t border-[var(--bureau-filet)]">
         <div className="flex min-h-0 flex-col">

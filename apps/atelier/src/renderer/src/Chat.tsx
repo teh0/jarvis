@@ -112,7 +112,7 @@ export default function Chat({
   if (!project)
     return <div className="grid h-full place-items-center p-8 text-center text-body text-muted-foreground">{t('chat.noProject')}</div>
 
-  // A mission's salon, in the version chosen (components/mission/salon.tsx): its head, its conversation, its board, its panel.
+  // A mission's salon (components/mission/page.tsx): its head, its tickets, its conversation, its panel.
   if (mission && d) {
     const ctx: Ctx = { chatKey: d.key, project: project.path, projectName: project.name, cwd: mission.folder || d.cwd, openInside, say: (text) => void window.atelier.chat.send(d.key, text) }
     const props = {

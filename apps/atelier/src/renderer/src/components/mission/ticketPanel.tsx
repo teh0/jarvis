@@ -8,7 +8,7 @@ import { useAgentNow } from '../../ChatThread'
 import PlanView from '../../PlanView'
 import { desktopSurface } from '@/components/bureau/windows'
 import { Prose } from '@/components/design/prose'
-import { ArrowLeft, ChevronDown, ChevronUpIcon } from '@/components/design/icons'
+import { ChevronDown, ChevronUpIcon } from '@/components/design/icons'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { CloseButton, PlainTabs, StateChip, stepWord, ticketTone, ticketWord, TONE } from './parts'
 
@@ -35,8 +35,6 @@ export function TicketPanel({
   tab,
   onTab,
   onClose,
-  onBack,
-  backLabel,
   prev,
   next,
 }: {
@@ -47,9 +45,6 @@ export function TicketPanel({
   tab: TicketTab
   onTab: (tab: TicketTab) => void
   onClose?: () => void
-  /** back to the board it was opened from */
-  onBack?: () => void
-  backLabel?: string
   prev?: () => void
   next?: () => void
 }): React.JSX.Element {
@@ -60,12 +55,6 @@ export function TicketPanel({
     <div className="flex h-full min-h-0 flex-col bg-shell-main">
       <header className="flex shrink-0 flex-col gap-1 px-4 pt-3 pb-4">
         <div className="flex h-8 min-w-0 items-center gap-1">
-          {onBack && (
-            <button type="button" onClick={onBack} className="-ml-1.5 flex h-7 items-center gap-1.5 rounded-control px-1.5 text-body text-muted-foreground transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
-              <ArrowLeft className="size-4" />
-              {backLabel ?? t('missionSalon.ticket.back')}
-            </button>
-          )}
           <span className="flex-1" />
           {(prev || next) && (
             <>

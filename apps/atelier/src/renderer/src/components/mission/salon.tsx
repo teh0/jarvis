@@ -3,12 +3,12 @@ import { t } from '../../../../shared/i18n'
 import { ConversationPreview, type FeedMark } from '../../ChatThread'
 import { sampleMission } from '@/components/design/missionSample'
 import { sampleConversation } from '@/components/design/conversationSample'
-import { MissionPageA } from './pageA'
+import { MissionPage } from './page'
 import type { MissionSalonProps } from './parts'
 
-/** A mission's salon: its page (pageA.tsx), the version Theo chose on 2026-10-27. */
+/** A mission's salon: its page (page.tsx), the version Theo chose on 2026-10-27. */
 export function MissionSalon(props: MissionSalonProps): React.JSX.Element {
-  return <MissionPageA {...props} />
+  return <MissionPage {...props} />
 }
 
 /** Whether the System page's sample mission is listed in a project's column: never in a built Jarvis. */
