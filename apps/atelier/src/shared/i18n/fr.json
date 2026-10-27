@@ -1,6 +1,5 @@
 {
   "trash": {
-    "name": "Corbeille",
     "empty": "Vider la corbeille",
     "remove": "Supprimer",
     "finder": "Ouvrir dans le Finder",
@@ -18,7 +17,6 @@
     "localCommits_other": "{{count}} commits locaux, gardés sur leur branche",
     "status_one": "{{count}} élément · {{size}}",
     "status_other": "{{count}} éléments · {{size}}",
-    "removing": "Suppression en cours…",
     "removingOf": "Suppression {{n}} sur {{count}}",
     "freeing": "suppression…",
     "freed": "supprimé",
@@ -49,15 +47,6 @@
       "chapters": "L’entretien",
       "end": "Terminé"
     },
-    "purpose": {
-      "product": "Ce que fait le produit, pour qui, et ce qu’il n’est pas.",
-      "rules": "Ce qui ne doit jamais arriver, et ce qui reste à ta décision.",
-      "technique": "Les parties du projet, leurs technologies, et comment le code se range.",
-      "create": "Je pose le squelette du projet que nous avons décidé.",
-      "signin": "Le compte de test avec lequel je me connecte à l’app pour mes démos.",
-      "release": "Comment chaque partie part en production, et dans quel ordre.",
-      "tidy": "Ce qui ne colle pas au moule, puis le mode d’emploi du dépôt (AGENTS.md)."
-    },
     "welcome": {
       "title": "Bienvenue",
       "lead": "Trois choses, dans l’ordre, et ton projet est prêt pour Jarvis.",
@@ -68,63 +57,28 @@
     "hint": {
       "welcome": "Puis : importer ou créer",
       "stopped": "La session s’est arrêtée : relance-la à droite",
-      "code": "Je crée le projet et je lis son dossier",
       "reading": "Je lis le dossier",
-      "read": "Puis : ce que j’ai compris",
-      "understood": "Puis mes questions, chapitre par chapitre",
       "question": "Réponds dans la carte pour continuer",
       "writing": "J’écris le chapitre {{name}}",
       "create": "Je pose le squelette du projet",
       "yourTurn": "À toi : dis-moi la suite dans la conversation",
-      "look": "Réponse déjà envoyée",
       "end": "Tout est écrit sur la branche de la mise en place"
-    },
-    "fact": {
-      "folder": "dossier",
-      "branch": "branche",
-      "stacks": "stack"
     },
     "chosen": "Le code choisi",
     "onThisMac": "Les dépôts de ton Mac",
     "browse": "Parcourir…",
-    "newFolder": "Nouveau dossier…",
     "starting": "Je prépare la mise en place…",
     "reading": {
       "sub": "Je lis {{name}} pour comprendre ce qui existe déjà."
     },
-    "logEmpty": "Rien de lu pour l’instant.",
     "understood": {
-      "sub": "Vérifie-le avant que je te pose mes questions.",
-      "product": "Le produit",
-      "for": "Pour :",
-      "parts": "Les parties",
-      "toDecide": "à décider",
-      "read": "Ce que j’ai lu dans le code",
-      "nothingRead": "Le dossier ne m’a encore rien appris : nous partirons de tes réponses.",
-      "asks_one": "Il me reste {{count}} point à te demander.",
-      "asks_other": "Il me reste {{count}} points à te demander.",
-      "wrong": "Quelque chose est faux ? Dis-le-moi avec « Parler à Jarvis », en bas.",
       "todo": "À compléter plus tard"
-    },
-    "known": "Ce que je sais",
-    "noAnswer": "Rien de répondu dans ce chapitre.",
-    "own": "Ou réponds avec tes mots… ↩",
-    "sentKicker": "Ce que tu as répondu",
-    "sentHow": "Pour la changer, dis-le-moi avec « Parler à Jarvis ».",
-    "waitJarvis": "Je n’ai pas encore de question : attends que j’aie fini d’écrire.",
-    "create": {
-      "title": "Pose du squelette"
     },
     "end": {
       "title": "Le projet est prêt",
       "written": "Ce qui est écrit"
     },
     "applying": "J’applique…",
-    "talk": "Parler à Jarvis",
-    "hideTalk": "Masquer la conversation",
-    "conversation": "Conversation",
-    "changes_one": "Fichiers modifiés ({{count}})",
-    "changes_other": "Fichiers modifiés ({{count}})",
     "closeWhy": "Fermer la fenêtre : la mise en place garde où elle en est.",
     "applyTitle": "Appliquer les changements"
   },
@@ -148,49 +102,16 @@
     "ciRunning": "Vérifs en cours",
     "ciRed": "Vérifs en échec"
   },
-  "setupSession": {
-    "title": "Mise en place"
-  },
   "setupView": {
-    "state": {
-      "work": "Jarvis travaille",
-      "ask": "T’attend",
-      "idle": "À toi",
-      "done": "Fini"
-    },
     "resume": "Reprendre",
-    "stopped": "La mise en place est arrêtée. Reprends-la : Jarvis repart de ce qui est déjà écrit.",
-    "map": {
-      "title": "Le projet",
-      "empty": "Jarvis remplit ce panneau au fil de tes réponses.",
-      "product": "Produit",
-      "name": "Nom",
-      "pitch": "En une phrase",
-      "audience": "Pour qui",
-      "source": "Lu dans",
-      "stakes": "Enjeux",
-      "parts": "Parties",
-      "structure": "Structure",
-      "todo": "À compléter",
-      "answers": "Tes réponses"
-    },
-    "conversation": "Conversation",
-    "changes": "Modifs",
-    "structure": "Structure",
     "files": "Fichiers",
     "filesCount_one": "{{count}} fichier",
     "filesCount_other": "{{count}} fichiers",
     "toCommit_one": "{{count}} à commiter",
     "toCommit_other": "{{count}} à commiter",
     "emptyFolder": "Le dossier est encore vide : les fichiers apparaîtront ici au fur et à mesure.",
-    "unproven": "Déclaré fait, mais sa pièce n’est pas encore commitée.",
     "changedCount_one": "La mise en place a changé le dépôt : {{count}} modification, sur sa branche, pas encore en prod.",
     "changedCount_other": "La mise en place a changé le dépôt : {{count}} modifications, sur sa branche, pas encore en prod.",
-    "seeChanges": "Voir les modifs",
-    "helpers": "En lecture :",
-    "skeleton": {
-      "title": "Le socle se pose"
-    },
     "applyChanges": "Appliquer ces changements",
     "applyConfirm_one": "Une pull request de {{count}} commit s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
     "applyConfirm_other": "Une pull request de {{count}} commits s'ouvre vers {{base}} ({{folders}}). Rien n'est fusionné : tu la relis et la fusionnes sur GitHub.",
@@ -202,35 +123,15 @@
     "appliedLocal": "Appliqué : la mise en place est fusionnée dans ton dossier, sur ta branche principale. Rien n'est parti sur GitHub.",
     "openPr": "Voir la PR",
     "reading": "Je lis le dépôt avant la première question…",
-    "ready": "Le projet est prêt.",
     "toProject": "Ouvrir le projet",
-    "back": "Précédente",
-    "doneEyebrow": "Mise en place terminée",
     "publishTitle": "Pas encore de dépôt GitHub. Jarvis le crée et y pousse le projet :",
     "publishOwner": "Sous",
     "publishPrivate": "Privé",
     "publishPublic": "Public",
     "publish": "Créer le dépôt et pousser",
     "publishing": "Création du dépôt et envoi…",
-    "published": "Le projet est sur GitHub.",
     "localOnly": "Garder en local",
-    "readyTitle": "{{name}} est prêt pour Jarvis.",
-    "stage": "Étape {{n}} sur {{total}}",
-    "stageDone": "Étape finie : {{name}}",
-    "next": "Suivante",
-    "toCurrent": "Revenir à la question",
-    "sentAnswer": "Réponse déjà envoyée : pour la changer, dis-le à Jarvis dans la conversation (⌘J).",
-    "phase": {
-      "current": "Cette phase",
-      "done": "Phase terminée",
-      "nothing": "Rien de décidé encore.",
-      "read": "lu dans {{from}}",
-      "readCode": "lu dans le code",
-      "answered": "ta réponse",
-      "todo": "à compléter",
-      "open": "à voir",
-      "answer": "Ta réponse…"
-    }
+    "readyTitle": "{{name}} est prêt pour Jarvis."
   },
   "projectPiece": {
     "name": { "guardrails": "Garde-fous", "product": "Produit", "glossary": "Glossaire", "architecture": "Architecture", "signin": "Connexion", "release": "Livrer", "tidy": "Ménage" },
@@ -269,23 +170,11 @@
     "starting": "La discussion démarre…"
   },
   "toolArea": {
-    "browser": "Navigateur",
-    "simulator": "Simulateur",
-    "close": "Fermer la zone d’outils",
-    "widen": "Agrandir",
-    "narrow": "Remettre à sa largeur",
-    "newPage": "Nouvelle page",
     "noDevice": "Aucun appareil à l’écran. Jarvis le démarre, et l’arrête quand tu le quittes ; une session l’ouvre aussi quand elle lance l’app.",
     "deviceStarting": "L’appareil démarre…",
     "deviceFailed": "L’appareil n’a pas démarré.",
     "startIos": "Lancer le simulateur iOS",
-    "startAndroid": "Android",
-    "byJarvis": "Ouvert par Jarvis",
-    "rail": "Outils",
-    "changes": "Modifs",
-    "files": "Fichiers",
-    "hide": "Masquer ce bloc",
-    "new": "Ajouter un onglet"
+    "startAndroid": "Android"
   },
   "files": {
     "back": "Revenir aux fichiers"
@@ -356,7 +245,6 @@
     "lessDetail": "Replier le détail"
   },
   "settings": {
-    "title": "Réglages",
     "nav": "Sections des réglages",
     "search": "Rechercher",
     "searchNone": "Aucun réglage ne correspond.",
@@ -401,7 +289,6 @@
       "installBuild": "Fabriquer {{version}}",
       "restart": "Redémarrer pour installer",
       "installApps": "Installer dans Applications",
-      "sidebar": "{{version}} disponible",
       "language": "Langue",
       "languageHelp": "Celle que Jarvis parle avec toi, dans le chat, les questions et les tickets. Les sessions suivantes la prennent."
     },
@@ -639,29 +526,14 @@
     "tokenHelp": "Passé à gh sur son entrée standard, rangé dans le trousseau."
   },
   "projects": {
-    "add": "Ajouter un projet…",
-    "notConnected": "Non connecté",
-    "ghLogin": "GitHub CLI : lance « gh auth login ».",
-    "ghInstall": "GitHub CLI : installe-le avec « brew install gh ».",
-    "none": "Aucun projet.",
-    "monorepo": "monorepo",
     "changed_one": "{{count}} fichier modifié",
     "changed_other": "{{count}} fichiers modifiés",
     "toPush_one": "{{count}} commit à pousser",
     "toPush_other": "{{count}} commits à pousser",
     "toPull_one": "{{count}} commit à récupérer",
-    "toPull_other": "{{count}} commits à récupérer",
-    "issues_one": "{{count}} issue",
-    "issues_other": "{{count}} issues"
+    "toPull_other": "{{count}} commits à récupérer"
   },
   "projectPage": {
-    "chooseImage": "Choisir une image…",
-    "actions": "Actions sur ce projet",
-    "repoIcon": "Reprendre l'icône du dépôt",
-    "reveal": "Révéler dans le Finder",
-    "openGitHub": "Ouvrir sur GitHub",
-    "copyPath": "Copier le chemin",
-    "remove": "Retirer de Jarvis",
     "sections": "Parties du projet",
     "tabs": {
       "scopes": "Sous-projets",
@@ -695,22 +567,6 @@
     "linkPlaceholder": "https://www.figma.com/design/…"
   },
   "changes": {
-    "reading": "Lecture du dépôt…",
-    "noRepo": "Pas de dépôt git dans ce dossier.",
-    "nothingChanged": "Rien de changé depuis {{base}}.",
-    "commits": "Commits",
-    "since": "depuis {{base}}",
-    "local": "non commités",
-    "nothingLocal": "Rien de modifié en local : tout est commité.",
-    "live": "En direct",
-    "touch": {
-      "U": "créé",
-      "M": "modifié",
-      "D": "supprimé"
-    },
-    "count_one": "{{count}} fichier modifié",
-    "count_other": "{{count}} fichiers modifiés",
-    "changedFiles": "Fichiers modifiés",
     "openIn": "Ouvrir dans {{editor}}",
     "noTextDiff": "Pas de diff texte."
   },
@@ -718,7 +574,6 @@
     "progress": "{{done}} tâches sur {{total}} faites",
     "allDone_one": "La tâche est faite",
     "allDone_other": "Les {{count}} tâches sont faites",
-    "now": "En cours : {{n}}. {{title}}",
     "tasks": "Tâches",
     "view": "Affichage du plan",
     "asText": "Texte",
@@ -744,10 +599,6 @@
     "fortnight": "Ces 14 jours",
     "commits_one": "commit",
     "commits_other": "commits",
-    "commitsSeries": "Commits",
-    "discussions": "discussions",
-    "shipped_one": "ticket livré",
-    "shipped_other": "tickets livrés",
     "recent": "Récemment",
     "all": "Tout voir",
     "noAbout": "Pas encore de phrase pour le dire : la première ligne du README la donnera.",
@@ -846,7 +697,6 @@
       "ok": "Vérifiée"
     },
     "toTest": {
-      "do": "Ce que l'IA a fait",
       "see": "Attendu"
     },
     "playedIn": "Joué dans : {{where}}",
@@ -887,44 +737,14 @@
     "serverStarting": "Un serveur de développement met parfois quelques secondes à démarrer.",
     "retry": "Réessayer"
   },
-  "terminal": {
-    "ended": "— session terminée —",
-    "pickRepo": "Choisis un dépôt, puis démarre la session.",
-    "link": {
-      "title": "Ouvrir le lien",
-      "copy": "Copier le lien",
-      "system": "Navigateur système",
-      "inside": "Navigateur de Jarvis"
-    }
-  },
   "sessionUsage": {
-    "ifApi": "Si c'était l'API",
-    "tokens": "{{tokens}} consommés",
     "breakdown": "Où sont partis les tokens",
     "conversation": "La conversation",
     "total": "Total consommé",
     "cacheAside": "Sans compter {{cache}} relus du cache."
   },
   "purge": {
-    "title": "Dossiers de travail à libérer",
-    "description": "Chaque dossier est une copie du dépôt avec ses installations. Son code est dans main, sa branche reste : rien n'est perdu. Décoche ceux que tu veux garder.",
-    "reading": "Je mesure chaque dossier…",
-    "none": "Aucun dossier à libérer.",
-    "reason": { "shipped": "ticket livré", "merged": "PR mergée", "setupDone": "mise en place finie", "missionDone": "mission terminée" },
-    "finder": "Ouvrir dans le Finder",
-    "uncommitted_one": "{{count}} fichier non commité : git refusera de le supprimer, il est décoché.",
-    "uncommitted_other": "{{count}} fichiers non commités : git refusera de le supprimer, il est décoché.",
-    "localCommits_one": "{{count}} commit n'existe que sur sa branche locale : la branche reste, il n'est pas perdu.",
-    "localCommits_other": "{{count}} commits n'existent que sur sa branche locale : la branche reste, ils ne sont pas perdus.",
-    "picked_one": "{{count}} dossier choisi · {{size}}",
-    "picked_other": "{{count}} dossiers choisis · {{size}}",
-    "run": "Libérer {{size}}",
-    "later": "Plus tard",
-    "close": "Fermer",
-    "done": "{{size}} libérés.",
-    "removed": "Supprimé",
-    "kept": "Gardé",
-    "untouched": "Pas choisi"
+    "reason": { "shipped": "ticket livré", "merged": "PR mergée", "setupDone": "mise en place finie", "missionDone": "mission terminée" }
   },
   "app": {
     "readFailed": "La lecture a échoué",
@@ -1033,7 +853,6 @@
       "proseRich": "Voici le chemin du forfait jusqu'à la jauge, puis ta semaine.\n\n## Le chemin du forfait\n\n```mermaid\nflowchart LR\n  A[Claude Code] -->|plan toutes les minutes| B(Processus principal)\n  B --> C{Quota connu ?}\n  C -->|oui| D[Jauge : ce qui reste]\n  C -->|non| E[« Aucun forfait connu »]\n```\n\nLa jauge ne demande rien de plus : elle lit ce que le processus principal tient déjà.\n\n## Ta semaine\n\n```chart\n{\"type\":\"bar\",\"title\":\"Usage de la semaine\",\"unit\":\"%\",\"x\":[\"lun.\",\"mar.\",\"mer.\",\"jeu.\",\"ven.\",\"sam.\",\"dim.\"],\"series\":[{\"name\":\"Opus\",\"data\":[12,18,9,22,15,4,2]},{\"name\":\"Sonnet\",\"data\":[6,8,11,7,9,3,1]}]}\n```\n\n```chart\n{\"type\":\"line\",\"title\":\"Ce qui reste du forfait\",\"unit\":\"%\",\"x\":[\"lun.\",\"mar.\",\"mer.\",\"jeu.\",\"ven.\",\"sam.\",\"dim.\"],\"series\":[{\"name\":\"Reste\",\"data\":[100,82,64,55,33,18,14]}]}\n```\n\nLe reste suit $r = 100 - \\sum_{j=1}^{n} u_j$, et le seuil ambre tombe quand :\n\n$$\nr < 20\\,\\%\n$$\n\n> [!WARNING]\n> À ce rythme, tu passes sous 20 % jeudi soir. Garde Opus pour les tickets lourds.\n\n> [!TIP]\n> La jauge passe en rouge sous 5 % : rien à régler, c'est automatique.",
       "proseLong": "J'ai relu la jauge, son test et la carte au survol. Voilà ce que je vois.\n\n## Ce qui marche\n\n- La jauge se remplit depuis la gauche, dans un creux de 28 × 10 px, et passe en ambre sous 20 % puis en rouge sous 5 %.\n- Le forfait est lu toutes les minutes par `window.atelier.plan()` : rien de plus à demander au processus principal.\n- Deux tests sur trois passent : le remplissage et le seuil ambre.\n\n## Ce qui coince\n\nLe test de la carte au survol attend le mot « semaine » et lit « Aucun quota connu ». La carte ne dit pas de quel forfait elle parle quand il n'y en a pas :\n\n```ts\nconst label = plan ? t('gauge.weekLeft', { percent }) : t('gauge.unknown')\n```\n\n> Theo lit un creux vide comme un bug : sans donnée, dire pourquoi.\n\nTrois endroits lisent le forfait aujourd'hui :\n\n| Endroit | Lecture | Toutes les |\n| --- | --- | --- |\n| La barre | `plan()` | 60 s |\n| Réglages › Comptes | `plan()` | 300 s |\n| La page Système | un échantillon | — |\n\n## Ce que je propose\n\n1. Faire dire à la carte **« Aucun forfait connu cette semaine »** quand `plan` est vide, et relancer le test.\n2. Garder **une seule lecture** du forfait, dans `useSetup`, que la barre et les réglages partagent.\n3. Ne rien changer à la page Système : elle joue un échantillon.\n\nJe fais les deux premiers maintenant si tu me dis oui, ou tu préfères qu'on en parle d'abord ?"
     },
-    "mission": "La mission",
     "missionSample": {
       "title": "Jauge de l'IA dans la barre",
       "branch": "feat/jauge-ia",
@@ -1080,7 +899,7 @@
     "open": "ouvrir",
     "move": "naviguer",
     "close": "fermer",
-    "kind": { "project": "projet", "mission": "mission", "app": "application", "command": "commande" }
+    "kind": { "project": "projet", "app": "application", "command": "commande" }
   },
   "pathChip": {
     "openFolder": "Ouvrir ce dossier",
@@ -1234,7 +1053,6 @@
   "creation": {
     "open": "Ajouter un projet…",
     "question": {
-      "skip": "Passer",
       "decide": "Décide pour moi",
       "decided": "Décide pour moi : prends ta recommandation, et dis-moi en une ligne ce que tu as choisi.",
       "skipped": "Question passée, sans réponse : ne tranche pas à ma place, garde-la ouverte."
@@ -1246,7 +1064,6 @@
     "unchanged_other": "{{count}} lignes inchangées"
   },
   "ticketStory": {
-    "progress": "Progression",
     "v2": {
       "inProd": "en prod",
       "director": {
@@ -1258,8 +1075,7 @@
         "buildFailed": "Échec de la compilation",
         "failed": "Échec",
         "done": "Terminé"
-      },
-      "resume": "Reprendre"
+      }
     }
   },
   "conversation": {
@@ -1325,20 +1141,16 @@
       "stop": "Arrêter",
       "sentBy": "Envoyé par Jarvis à {{time}}",
       "brief": "Sa consigne",
-      "report": "Son compte rendu",
-      "role": "Membre de l'équipe · {{role}}",
       "noWork": "Je n'ai pas encore la trace de son travail : seulement sa tâche et, une fois fini, son compte rendu.",
       "close": "Fermer le fil"
     },
     "card": {
-      "commit": "Commit {{sha}}",
       "commitMeta": "{{branch}} · {{sha}}",
       "pr": "Pull request #{{number}}",
       "prMeta": "{{repo}} · #{{number}}",
       "ticket": "Ticket {{position}} · {{title}}",
       "ticketMeta": "Écrit sur la carte de la mission",
-      "preview": "Aperçu ouvert",
-      "open": "Ouvrir"
+      "preview": "Aperçu ouvert"
     }
   },
   "chatView": {
@@ -1350,34 +1162,21 @@
     "msnUnanswered": "Restée sans réponse : la conversation s'est coupée avant.",
     "msnKeptWaiting": "En attente de ta réponse, sans bloquer la suite.",
     "placeholder": "Écris à Jarvis…",
-    "placeholderBusy": "Ajoute quelque chose, il le lira en route…",
     "placeholderAsk": "Ou réponds en texte libre…",
     "fromJarvis": "Jarvis a écrit à la session",
     "send": "Envoyer",
     "stop": "Arrêter",
-    "working": "Jarvis travaille",
-    "scene": {
-      "greeting": "Qu'est-ce qu'on fait sur {{project}} aujourd'hui ?"
-    },
-    "copy": "Copier",
-    "copied": "Copié",
     "images_one": "{{count}} image",
     "images_other": "{{count}} images",
     "removeImage": "Retirer l'image",
     "removeFile": "Retirer le fichier",
-    "attach": "Joindre un fichier",
     "filesJoined": "Fichiers joints, lis-les :",
     "interrupted": "Interrompu.",
     "compacted": "La conversation a été résumée pour continuer.",
     "todos": "Tâches",
     "noOutput": "Rien en sortie.",
-    "agentEarlier_one": "Voir l'étape précédente",
-    "agentEarlier_other": "Voir les {{count}} étapes précédentes",
-    "agentStop": "Arrêter",
-    "agentTokens": "{{count}} tokens",
     "export": "Exporter la conversation en texte",
     "conversation": "Conversation",
-    "newMessages": "Nouveaux messages",
     "youSaid": "Ton message",
     "toYourMessage": "Revenir à ton message",
     "anImage": "une image",
@@ -1446,8 +1245,6 @@
       "plan_check": "Coche une case du plan",
       "plan_section": "Écrit une partie du plan"
     },
-    "agentTools_one": "{{count}} outil",
-    "agentTools_other": "{{count}} outils",
     "agentStarting": "Démarre…",
     "agentBrief": "Sa consigne",
     "pending": "En attente : Jarvis le lira après son action en cours.",
@@ -1459,13 +1256,8 @@
     "enlarge": "Voir en grand",
     "copiedTitle": "Image copiée",
     "copiedHint": "Depuis ton Mac ou ton iPhone : l'ajouter au message ?",
-    "agentDoneLine": "{{name}} a fini",
-    "agentFailedLine": "{{name}} a échoué",
-    "agentAsksLine": "{{name}} m'a rendu une question",
-    "agentReport": "Son compte rendu",
     "thought": "J'ai réfléchi",
     "thoughtFor": "J'ai réfléchi {{duration}}",
-    "asked": "A demandé",
     "worked": "J'ai travaillé {{duration}}",
     "filesChanged_one": "{{count}} fichier changé",
     "filesChanged_other": "{{count}} fichiers changés",
@@ -1474,18 +1266,6 @@
     "moreFiles_other": "Voir les {{count}} autres",
     "fewerFiles": "Replier",
     "context": "{{percent}} % du contexte",
-    "now": {
-      "read": "Je lis {{target}}",
-      "edit": "Je modifie {{target}}",
-      "bash": "Je lance {{target}}",
-      "search": "Je cherche {{target}}",
-      "web": "Je lis {{target}}",
-      "jarvis": "J'agis dans Jarvis : {{target}}",
-      "other": "J'utilise {{target}}",
-      "agent": "Je délègue à {{name}}",
-      "writing": "J'écris…",
-      "thinking": "Je réfléchis…"
-    },
     "burst": {
       "sentence": "J'ai {{parts}}",
       "and": " et ",
@@ -1512,77 +1292,7 @@
   },
   "home": {
     "releaseWaits": "{{stage}} de {{part}} attend ton oui",
-    "hello": {
-      "night": "Bonne nuit",
-      "morning": "Bonjour",
-      "afternoon": "Bon après-midi",
-      "evening": "Bonsoir"
-    },
-    "lead": {
-      "waiting_one": "Une chose t'attend. Le reste avance sans toi.",
-      "waiting_other": "{{count}} choses t'attendent. Le reste avance sans toi.",
-      "calm_one": "Rien ne t'attend. {{count}} ticket livré cette semaine.",
-      "calm_other": "Rien ne t'attend. {{count}} tickets livrés cette semaine."
-    },
-    "newDiscussion": "Nouvelle discussion",
-    "stats": {
-      "waiting": "T'attend",
-      "waitingQuestions_one": "{{count}} question",
-      "waitingQuestions_other": "{{count}} questions",
-      "waitingDemos_one": "{{count}} ticket à tester",
-      "waitingDemos_other": "{{count}} tickets à tester",
-      "waitingReleases_one": "{{count}} envoi à valider",
-      "waitingReleases_other": "{{count}} envois à valider",
-      "waitingNone": "rien à faire",
-      "working": "Missions",
-      "shipped": "Livrés · 7 j",
-      "shippedHint": "sur {{count}} tickets en tout",
-      "lead": "Délai médian",
-      "leadHint": "de la demande à la prod",
-      "weight": "Tokens",
-      "weightHint": "valeur API {{cost}}",
-      "workingMissions_one": "dont {{count}} au travail",
-      "workingMissions_other": "dont {{count}} au travail"
-    },
-    "waiting": "À toi",
-    "waitingEmpty": "Rien ne t'attend : Jarvis te le dira ici.",
-    "brainAsks": "Une question t'attend dans la mission.",
-    "activity": "Quand Jarvis travaille",
-    "activityHint": "14 derniers jours, par heure",
-    "activityTotal_one": "{{count}} réponse de Jarvis sur la période",
-    "activityTotal_other": "{{count}} réponses de Jarvis sur la période",
-    "activityCell_one": "{{day}}, {{hour}} h : {{count}} réponse",
-    "activityCell_other": "{{day}}, {{hour}} h : {{count}} réponses",
-    "less": "Moins",
-    "more": "Plus",
-    "missions": "Missions en cours",
-    "missionsEmpty": "Aucune mission en cours : une discussion devient une mission quand tu le décides.",
-    "missionStatus": {
-      "discussion": "En discussion",
-      "running": "En cours",
-      "paused": "En pause",
-      "done": "Terminée"
-    },
-    "discussions": "Discussions récentes",
-    "discussionsEmpty": "Aucune discussion pour l'instant.",
-    "ago": {
-      "now": "à l'instant",
-      "minutes_one": "il y a {{count}} min",
-      "minutes_other": "il y a {{count}} min",
-      "hours_one": "il y a {{count}} h",
-      "hours_other": "il y a {{count}} h",
-      "days_one": "il y a {{count}} j",
-      "days_other": "il y a {{count}} j"
-    },
-    "today": "auj."
-  },
-  "miniPlayer": {
-    "title": "Ce que joue Spotify",
-    "inSpotify": "Ouvrir dans Spotify",
-    "previous": "Morceau précédent",
-    "next": "Morceau suivant",
-    "play": "Lecture",
-    "pause": "Pause"
+    "waiting": "À toi"
   },
   "footer": {
     "used": "{{percent}} % utilisé",
@@ -1592,7 +1302,6 @@
     "week": "Semaine",
     "setupOf": "{{name}}",
     "discussionOf": "{{name}}",
-    "versionTitle": "La version de Jarvis qui tourne, et le commit dont elle est construite",
     "accounts": {
       "unknown": "Compte de ce Mac",
       "loggedOut": "déconnecté",
@@ -1614,11 +1323,8 @@
     "addHelp": "Un autre abonnement Claude, pour basculer quand celui-ci est à court."
   },
   "tunnel": {
-    "next": "Continuer",
     "failed": "Le projet n’a pas pu être ajouté.",
     "code": {
-      "title": "Où est le code du projet ?",
-      "lead": "Choisis son dossier sur ton Mac, ou ses dossiers s’il a plusieurs dépôts. Rien encore ? On le crée.",
       "primary": "Principal",
       "makePrimary": "Rendre principal",
       "remove": "Retirer",
@@ -1626,11 +1332,7 @@
       "search": "Chercher sur ton Mac",
       "looking": "Je cherche les dépôts sur ton Mac…",
       "none": "Aucun dépôt ici. Choisis un autre dossier, ou pars d’un dossier neuf.",
-      "inJarvis": "déjà dans Jarvis : {{name}}",
-      "other": "Un autre dossier…",
-      "new": "Un dossier neuf",
-      "newName": "Nom du dossier",
-      "create": "Créer"
+      "inJarvis": "déjà dans Jarvis : {{name}}"
     },
     "step": { "type": "Type", "source": "Source", "others": "Autres dépôts", "prepared": "Projet déjà préparé", "name": "Emplacement" },
     "type": {
@@ -1678,15 +1380,10 @@
     "untitled": "Sans titre",
     "id": "Mission",
     "shipped": "{{shipped}}/{{total}} livrés",
-    "since": "depuis {{time}}",
-    "agentsWorking_one": "{{count}} agent au travail",
-    "agentsWorking_other": "{{count}} agents au travail",
     "menu": {
-      "actions": "Actions sur cette mission",
       "reveal": "Ouvrir le dossier",
       "copyBranch": "Copier la branche",
-      "openPr": "Ouvrir la PR",
-      "releases": "Voir les livraisons"
+      "openPr": "Ouvrir la PR"
     },
     "ticketMenu": {
       "actions": "Actions sur ce ticket"
@@ -1716,8 +1413,6 @@
       "question": "Une question",
       "release": "Livraison à valider"
     },
-    "stepsDone": "Ses étapes",
-    "watchLive": "Voir en direct →",
     "filesEmpty": "Aucun fichier modifié pour l'instant : chaque fichier que la mission change arrive ici, quelle que soit la façon dont il a été écrit.",
       "filesBefore": "avant",
       "filesCommitted": "commité",
@@ -1732,15 +1427,13 @@
       "tests_other": "{{count}} tests passés",
       "askBrain": "Me le demander",
       "askMe": "Des envois attendent mon oui dans les livraisons : pose-moi la question, avec ce qui part et sa preuve.",
-      "gate": { "person": "ton oui", "external": "extérieur" },
+      "gate": { "person": "ton oui" },
       "state": { "running": "en cours", "done": "réussi", "failed": "échec", "waiting_person": "t'attend", "waiting_external": "attend l'extérieur", "rolled_back": "retour arrière" }
     },
     "demoBadge": "Démo IA {{ok}}/{{total}}",
     "demoAsked": "Demandé au cerveau : il envoie l'agent démo.",
     "demoRunning": "La démo IA tourne.",
     "demoAsk": "Lance la démo IA de {{id}} : que l'agent démo joue son scénario dans l'app et rende chaque étape, avec sa capture.",
-    "live": "En direct",
-    "brief": "Brief",
     "history": "En route",
     "noteDecision": "Décision",
     "noteLearned": "Appris",
@@ -1749,14 +1442,10 @@
     "yesterday": "hier",
     "today": "Aujourd'hui",
     "yesterdayDay": "Hier",
-    "address": "Adresse dans la mission",
     "body": { "more": "Voir la partie technique ({{parts}})", "less": "Masquer la partie technique" },
     "allTickets": "Tous les tickets",
     "previousTicket": "Ticket précédent",
     "nextTicket": "Ticket suivant",
-    "talk": {
-      "title": "Conversation"
-    },
     "state": { "discussion": "En discussion", "running": "Au travail", "paused": "En pause", "done": "Terminée", "waiting": "T'attend" },
     "stopAll": {
       "button": "Tout arrêter",
@@ -1767,50 +1456,28 @@
       "confirm": "Tout arrêter"
     },
     "home": {
-      "title": "Les tickets de la mission",
-      "count_one": "{{count}} ticket",
-      "count_other": "{{count}} tickets",
-      "short": { "waiting": "{{count}} t'attend", "running": "{{count}} en cours", "upcoming": "{{count}} à venir", "shipped": "{{count}} livré(s)" },
-      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" },
-      "emptyColumn": "Aucun ticket ici."
+      "group": { "waiting": "T'attend", "running": "En cours", "upcoming": "À venir", "shipped": "Livrés", "dropped": "Abandonnés" }
     },
     "noTickets": "Pas encore de ticket : le cerveau les écrit avec toi dans la conversation.",
     "action": {
-      "title": { "test": "{{id}} t'attend : ton test", "question": "{{id}} t'attend : une question", "release": "{{id}} t'attend : la livraison" },
       "ok": "C'est bon pour {{id}}.",
       "okButton": "Valider : fusionner",
       "okHint": "Le test est bon : Jarvis fusionne le ticket dans main, puis te redemande ton accord avant la mise en production.",
-      "demo": "Voir la démo",
       "played": "L'IA a joué ton scénario : {{ok}} étapes sur {{total}} réussies.",
       "lead": "Regarde-les, puis dis en bas si c'est bon.",
       "replay": "Rejouer la démo",
-      "release": "Voir la livraison",
       "notOk": "Signaler un problème",
-      "notOkHint": "Écris dans la conversation ce qui ne va pas : Jarvis corrige avant de te redemander.",
-      "answer": "Répondre"
+      "notOkHint": "Écris dans la conversation ce qui ne va pas : Jarvis corrige avant de te redemander."
     },
     "agents": {
       "none": "Aucun agent n'a encore travaillé : leur travail s'affichera ici, agent par agent.",
       "noneTicket": "Aucun agent n'a encore travaillé sur ce ticket.",
       "brain": "cerveau",
-      "journal_one": "Journal des agents · {{count}} passage, le plus récent en haut. Clique une ligne pour voir son travail.",
-      "journal_other": "Journal des agents · {{count}} passages, le plus récent en haut. Clique une ligne pour voir son travail.",
       "working": "au travail",
       "silent": "muet depuis {{min}} min",
       "outcome": { "done": "terminé", "failed": "échoué", "asks": "question rendue au cerveau", "stopped": "interrompu" }
     },
-    "live": {
-      "title": "En direct",
-      "idle": "rien ne tourne",
-      "files": "Fichiers modifiés",
-      "more_one": "{{count}} autre",
-      "more_other": "{{count}} autres",
-      "agents": "Agents"
-    },
     "filesEmptyShort": "Aucun fichier modifié pour l'instant.",
-    "details": {
-      "quiet": "Rien ne tourne · dernier mouvement à {{at}}"
-    },
     "peek": {
       "ticket": "Ticket",
       "plan": "Plan",
@@ -1822,24 +1489,13 @@
       "noBody": "Pas encore de ticket écrit : Jarvis le rédige quand il le prend."
     },
     "backToBoard": "Tickets",
-    "makeItButton": "En faire une mission",
-    "makeIt": "On en fait une mission : découpe-moi ça.",
     "ticketGone": "Ce ticket n'est plus dans la mission.",
     "feedEdit": "modifie"
   },
   "desktop": {
     "projects": "Projets",
-    "tools": "Outils",
-    "windows": "Fenêtres",
-    "systemGroup": "Système",
     "addProject": "Ajouter un projet",
     "gadget": "Missions en cours",
-    "waits": "t'attend",
-    "waitingCount_one": "{{count}} t'attend",
-    "waitingCount_other": "{{count}} t'attendent",
-    "minimise": "Réduire",
-    "maximise": "Agrandir",
-    "restore": "Restaurer",
     "close": "Fermer",
     "aiTitle": "Consommation de l'IA",
     "aiExpired": "Le jeton de {{account}} a expiré le {{date}} : ouvre Claude Code sur ce compte une fois pour le rafraîchir.",
@@ -1851,67 +1507,21 @@
     "aiReset": "repart à zéro dans {{reset}}",
     "aiShare": "{{percent}} %",
     "aiNone": "Aucun quota connu pour l'instant : je n'ai pas encore lu ton forfait Claude sur ce Mac.",
-    "search": "Rechercher",
     "discussion": "Discussion",
-    "newMission": "Nouvelle mission - {{name}}",
-    "newMissionShort": "Nouvelle mission",
     "shipped": "{{shipped}}/{{total}} tickets livrés",
-    "snapLeft": "Ancrer à gauche",
-    "snapRight": "Ancrer à droite",
-    "shortcuts": "Raccourcis",
-    "maximiseOrRestore": "Agrandir ou restaurer",
-    "nextWindow": "Fenêtre suivante",
-    "previousWindow": "Fenêtre précédente",
-    "switcher": "Le panneau des fenêtres",
-    "changeDesk": "Changer de bureau",
-    "sendTo": "Envoyer vers le bureau {{n}}",
-    "sendToNew": "Envoyer vers un nouveau bureau",
     "newMissionIn": "Nouvelle mission dans {{name}}",
-    "overview": "Vue d'ensemble",
-    "showDesktop": "Afficher le bureau",
-    "cascade": "Réorganiser en cascade",
-    "desks": "Bureaux",
-    "deskTitle_one": "Bureau {{n}} · {{count}} fenêtre (⌃{{n}})",
-    "deskTitle_other": "Bureau {{n}} · {{count}} fenêtres (⌃{{n}})",
-    "addDesk": "Ajouter un bureau",
-    "deskName": "Bureau {{n}}",
-    "deskCurrent": "· tu es ici",
-    "deskEmpty": "Aucune fenêtre sur ce bureau.",
     "toastQuestion": "Une question pour toi, dans la conversation.",
     "toastTest": "La démo est passée : à toi de tester.",
     "toastRelease": "{{detail}}",
     "verb": { "question": "Répondre", "demo": "Tester", "release": "Dire oui à la prod" },
-    "tokens": { "title": "Consommation", "lead": "7 jours", "unit": "tokens cette semaine", "detail": "Voir le détail", "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
-    "now": { "title": "En cours", "lead": "tous les projets", "none": "Rien ne tourne en ce moment.", "discussion": "discussion" },
-    "week": { "title": "Cette semaine", "lead": "tous les projets", "shipped": "livrés", "hoursWorked": "heures de travail", "running": "au travail", "waiting": "t'attendent", "lastShipped": "Derniers livrés", "hours": "Quand j'ai travaillé" },
-    "tab": { "tickets": "Tickets", "feed": "Journal des agents", "files": "Fichiers modifiés", "releases": "Livraisons", "note": "Note de mission" },
-    "missionCount_one": "{{count}} mission en cours",
-    "missionCount_other": "{{count}} missions en cours",
-    "soundOn": "Sons activés : cliquer pour les couper",
-    "soundOff": "Sons coupés : cliquer pour les remettre",
+    "tokens": { "soon": "La consommation détaillée arrive : par projet, par mission et par agent, jour après jour." },
     "ticket": "Ticket",
-    "wallpaper": "Fond d'écran",
-    "wall": { "hill": "Colline", "cells": "Cases vivantes", "sky": "Ciel", "aurora": "Aurore", "plain": "Bleu uni" },
-    "jump": { "missionsOf": "Missions de {{name}}", "newMission": "Nouvelle mission", "restore": "Restaurer", "closeWindow": "Fermer la fenêtre" },
-    "activity": { "tickets": "Tickets", "releases": "Livraisons", "note": "Note", "feed": "Agents", "files": "Fichiers" },
     "app": { "settings": "Réglages", "system": "Système", "tasks": "Gestionnaire des tâches", "foundation": "Fondation", "memory": "Mémoire", "figma": "Figma", "secrets": "Secrets", "mcp": "MCP", "browser": "Navigateur", "device": "Simulateur", "setup": "Ajout d’un projet", "revise": "Révision de la fondation", "trash": "Corbeille", "consumption": "Consommation", "kit": "Kit (développement)" },
-    "trashFull_one": "{{count}} dossier de travail fini peut être libéré",
-    "trashFull_other": "{{count}} dossiers de travail finis peuvent être libérés",
-    "trashEmpty": "La corbeille est vide",
-    "wallImage": "Choisir une image…",
-    "shippedOf": "{{n}}/{{total}} livrés",
     "trashBalloon": "La Corbeille est pleine",
     "trashBalloonLine_one": "{{count}} dossier de travail fini occupe {{size}} : son code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille.",
     "trashBalloonLine_other": "{{count}} dossiers de travail finis occupent {{size}} : leur code est dans main, rien n'y est perdu. Clique ici pour ouvrir la Corbeille."
   },
   "projectWindow": {
-    "column": "Les parties du projet",
-    "count_one": "{{count}} mission",
-    "count_other": "{{count}} missions",
-    "lastShipment": "dernière livraison {{date}}",
-    "search": "Rechercher une mission…",
-    "empty": "Aucune mission pour l'instant. Dis à Jarvis ce que tu veux faire.",
-    "tickets": "{{n}}/{{total}} tickets",
     "lead": {
       "overview": "Le projet d'un coup d'œil : ce qui t'attend, ce qui tourne, ce qui s'est passé.",
       "foundation": "Ce que Jarvis sait du projet et qui ne change pas d'une mission à l'autre : ses parties, ses garde-fous, son produit, son glossaire, ses décisions.",
@@ -1924,12 +1534,8 @@
     }
   },
   "missions": {
-    "start": "Nouvelle mission",
     "card": "Mission {{n}}",
-    "newDiscussion": "Nouvelle discussion",
-    "noDiscussion": "Aucune discussion sur ce projet pour l'instant. Pose une question à Jarvis, demande-lui quelque chose : tu la retrouveras ici.",
     "untitled": "Discussion sans titre",
-    "group": { "waiting": "T'attend", "working": "Au travail", "discussion": "En discussion", "paused": "En pause", "done": "Terminées" },
     "now": {
       "asks": "Une question t'attend dans la conversation.",
       "thinking": "Le cerveau réfléchit.",
@@ -1937,13 +1543,6 @@
       "done_one": "{{count}} ticket livré.",
       "done_other": "{{count}} tickets livrés."
     }
-  },
-  "round": {
-    "send": "Répondre",
-    "skip": "Passer",
-    "moreDetail": "Lire le détail",
-    "lessDetail": "Moins",
-    "own": "Ta réponse…"
   },
   "questionCard": {
     "eyebrow": "Question",
@@ -2020,11 +1619,8 @@
     "remove": "Retirer de Jarvis",
     "settings": "Réglages",
     "closeSettings": "Fermer les réglages",
-    "escape": "Échap",
     "you": "Toi",
     "version": "Jarvis {{version}}",
-    "waitingCount_one": "{{count}} chose t'attend",
-    "waitingCount_other": "{{count}} choses t'attendent",
     "player": {
       "open": "{{track}} — {{artist}} : ouvrir Spotify",
       "toggle": "Lecture ou pause"
@@ -2120,8 +1716,6 @@
     },
     "ticket": {
       "close": "Fermer le fil",
-      "step": "étape {{step}}",
-      "waits": "T'attend · {{what}}",
       "test": "Tester",
       "ok": "C'est bon",
       "okHint": "Le test est bon : je fusionne le ticket dans main, puis je te redemande ton accord avant la mise en production.",
@@ -2129,12 +1723,10 @@
       "notOkHint": "Écris-moi ce qui ne va pas : je corrige avant de te redemander.",
       "answer": "Répondre",
       "release": "Voir la livraison",
-      "now": "En ce moment",
       "stepOf": "Étape {{n}} sur {{total}} · {{step}}",
       "notStarted": "Pas encore commencé : je m'y mets après les tickets en cours.",
       "shipped": "Livré {{ago}}.",
       "dropped": "Abandonné.",
-      "doing": "{{role}} {{what}}",
       "prev": "Ticket précédent",
       "next": "Ticket suivant",
       "backTo": "Revenir à {{tab}}",
