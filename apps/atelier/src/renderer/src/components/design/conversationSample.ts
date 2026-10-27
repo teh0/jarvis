@@ -8,10 +8,21 @@ import { t } from '../../../../shared/i18n'
  * written here: what a real session writes, in the same shape — so the page shows the pieces as the window draws
  * them, never a drawing of them. `working`: a turn under way after a first one closed; `asking`: a question waiting
  * (`ask`, three choices); `round`: two questions in one card, the first already answered; `answered`: the same question
- * once answered, folded in the stream; `reading`: a long reply read at rest — headings, lists, code, a quote, a table,
+ * once answered, folded in the stream; `variants`: every shape a question takes (several answers, a field, a link, a
+ * catalogue of technologies, a round of four); `reading`: a long reply read at rest — headings, lists, code, a quote, a table,
  * a closing proposal — after a run that changed a file.
  */
-export function sampleConversation(): { working: ChatState; asking: ChatState; answered: ChatState; reading: ChatState; ask: Ask; round: Ask; since: number; cwd: string } {
+export function sampleConversation(): {
+  working: ChatState
+  asking: ChatState
+  answered: ChatState
+  reading: ChatState
+  ask: Ask
+  round: Ask
+  variants: Record<'multi' | 'field' | 'link' | 'rich' | 'series', Ask>
+  since: number
+  cwd: string
+} {
   const cwd = '/Users/theo/worktrees/basta/jauge-ia'
   const day = new Date()
   const at = (h: number, m: number, s = 0): string => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m, s).toISOString()
@@ -97,6 +108,52 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
       },
     ],
   }
+  // Each shape a question takes, for its window and its card.
+  type Q = Ask['questions'][number]
+  const several = round.questions[1]
+  const field: Q = {
+    header: '',
+    question: t('system.sample.fieldQuestion'),
+    lead: t('system.sample.fieldLead'),
+    input: { kind: 'text', placeholder: t('system.sample.fieldPlaceholder') },
+    options: [
+      { label: t('system.sample.fieldA'), why: t('system.sample.fieldAWhy'), recommended: true },
+      { label: t('system.sample.fieldB'), why: t('system.sample.fieldBWhy') },
+    ],
+  }
+  const link: Q = {
+    header: '',
+    question: t('system.sample.linkQuestion'),
+    lead: t('system.sample.linkLead'),
+    input: { kind: 'link', placeholder: t('system.sample.linkPlaceholder') },
+    options: [{ label: t('system.sample.linkNone'), why: t('system.sample.linkNoneWhy') }],
+  }
+  const lib = t('system.sample.groupLibraries')
+  const low = t('system.sample.groupLow')
+  const services = t('system.sample.groupServices')
+  const rich: Q = {
+    header: '',
+    question: t('system.sample.richQuestion'),
+    lead: t('system.sample.richLead'),
+    context: t('system.sample.richContext'),
+    options: [
+      { label: t('system.sample.richChart'), why: t('system.sample.richChartWhy'), cost: t('system.sample.richChartCost'), stacks: ['Chart.js'], group: lib, recommended: true },
+      { label: t('system.sample.richEcharts'), why: t('system.sample.richEchartsWhy'), cost: t('system.sample.richEchartsCost'), stacks: ['Apache ECharts'], group: lib },
+      { label: t('system.sample.richPlotly'), why: t('system.sample.richPlotlyWhy'), stacks: ['Plotly'], group: lib },
+      { label: t('system.sample.richObservable'), why: t('system.sample.richObservableWhy'), stacks: ['Observable'], group: lib },
+      { label: t('system.sample.richD3'), why: t('system.sample.richD3Why'), cost: t('system.sample.richD3Cost'), stacks: ['D3'], group: low },
+      { label: t('system.sample.richCanvas'), why: t('system.sample.richCanvasWhy'), stacks: ['Canvas'], group: low },
+      { label: t('system.sample.richVega'), why: t('system.sample.richVegaWhy'), stacks: ['Vega'], group: low },
+      { label: t('system.sample.richGrafana'), why: t('system.sample.richGrafanaWhy'), stacks: ['Grafana'], group: services },
+    ],
+  }
+  const variants = {
+    multi: { qid: 'apercu-multi', session: '', questions: [several] },
+    field: { qid: 'apercu-field', session: '', questions: [field] },
+    link: { qid: 'apercu-link', session: '', questions: [link] },
+    rich: { qid: 'apercu-rich', session: '', questions: [rich] },
+    series: { qid: 'apercu-series', session: '', questions: [question, several, field, link] },
+  }
   // The question answered: its card folded in the stream, the turn gone on.
   const answered = chatOf([
     ...first,
@@ -121,5 +178,5 @@ export function sampleConversation(): { working: ChatState; asking: ChatState; a
     user(t('system.sample.youRich'), at(14, 30)),
     said(t('system.sample.proseRich'), at(14, 30, 40)),
   ])
-  return { working, asking, answered, reading, ask, round, since: Date.now() - 83_000, cwd }
+  return { working, asking, answered, reading, ask, round, variants, since: Date.now() - 83_000, cwd }
 }

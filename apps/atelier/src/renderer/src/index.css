@@ -189,6 +189,13 @@
   --shell-hairline: oklch(0.235 0 0);
   --shell-badge: var(--bureau-danger);
   --shell-shadow: 0 6px 20px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.3);
+  /* A card in the stream (a result, an agent's line, a question): a step lighter than the main area, seen at a glance,
+     its whole 1 px rule drawn — never a rail at its side; its muted line readable on it (AA, 4.5:1 and more). */
+  --shell-card: oklch(0.245 0 0);
+  --shell-card-line: oklch(0.32 0 0);
+  --shell-card-line-strong: oklch(0.44 0 0);
+  --shell-card-meta: oklch(0.74 0 0);
+  --shell-row-on: rgb(255 255 255 / 0.085);
 }
 
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
@@ -699,10 +706,10 @@
    qui pulse, toujours dans la finesse »): its 1 px rule breathes from the plain rule to a faint amber, 2.4 s; under
    reduced motion, the faint amber stays. */
 @keyframes question-waiting {
-  0%, 100% { border-color: var(--bureau-filet); }
-  50% { border-color: color-mix(in oklab, var(--state-attention) 55%, var(--bureau-filet)); }
+  0%, 100% { border-color: var(--shell-card-line); }
+  50% { border-color: color-mix(in oklab, var(--state-attention) 55%, var(--shell-card-line)); }
 }
 .question-waiting { animation: question-waiting 2.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
-  .question-waiting { animation: none; border-color: color-mix(in oklab, var(--state-attention) 35%, var(--bureau-filet)); }
+  .question-waiting { animation: none; border-color: color-mix(in oklab, var(--state-attention) 35%, var(--shell-card-line)); }
 }

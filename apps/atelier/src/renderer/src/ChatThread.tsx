@@ -270,7 +270,7 @@ export default function ChatThread({
             <Stream s={s} known={known} ctx={ctx} streamed={streamed.current} unread={unread.current ?? ''} />
             {ask && (
               <div className={INDENT}>
-                <QuestionCard key={ask.qid} ask={ask} folderId={folder} />
+                <QuestionCard key={ask.qid} ask={ask} folderId={folder} from={[project.split('/').pop(), title && `#${title}`].filter(Boolean).join(' · ')} />
               </div>
             )}
           </div>
@@ -2189,7 +2189,7 @@ export function ConversationPreview({
           <Stream s={s} known={new Set(s.items.map((i) => i.id))} ctx={ctx} />
           {ask && (
             <div className={INDENT}>
-              <QuestionCard ask={ask} folderId="" onReply={onReply} answered={answered} />
+              <QuestionCard key={ask.qid} ask={ask} folderId="" onReply={onReply} answered={answered} from="Basta" window={false} />
             </div>
           )}
         </div>

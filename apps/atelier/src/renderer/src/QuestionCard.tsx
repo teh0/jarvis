@@ -5,28 +5,34 @@ import type { ChatItem } from '../../shared/chat'
 import { answerOf, formatReply, readReply, replyInOneLine } from '../../shared/reply'
 import { keptCardOf } from '../../shared/keptAsk'
 import { t } from '../../shared/i18n'
-import { AskView, Inline, RecommendedPill, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import { Inline, RecommendedPill, optionLabel, skippedAnswer, splitContext, splitCost, splitQuestion, withOptions, type AskQuestion } from './AskView'
+import StackLogo, { hasLogo } from './StackLogo'
 import { Prose } from '@/components/design/prose'
 import { Shortcut } from '@/components/design/misc'
+import { AskTile, AskWindow, RoundSteps } from '@/components/design/askWindow'
+import { AuthorAvatar } from '@/components/conversation/members'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Check, ChevronRight, Minus, Plus } from '@/components/design/icons'
+import { ArrowLeft, Check, ChevronRight, Help, Maximize2, Minus, Plus } from '@/components/design/icons'
+
+/** The questions whose window was closed (« plus tard »): it doesn't open again by itself when the card remounts. */
+const later = new Set<string>()
+/** Question windows open now: while one is, the cards in the stream leave the keys to it. */
+let windows = 0
 
 /**
- * The card a question is asked in (langage.md, « Les pièces de la conversation »; Theo, 2026-10-25: « le bloc "Jarvis
- * te demande" n'est pas du tout UX, ça permet d'afficher peu de choses »): in the stream, where I asked, on the panel
- * surface, its 1 px rule breathing to a faint amber while it waits (`question-waiting`). Its head: a mono amber eyebrow
- * (« Question », « Question 1/2 » in a round), the question in the strong ink, then why I ask as grey prose, as long as
- * it needs. Its choices as rows: a dot (a box when several answers go), the words, the reason in grey, « recommandé »
- * after the one I'd take. ↑↓ move, ↩ takes the lit row, 1–9 pick straight, Esc passes, Space ticks; your own words go in
- * the composer under the stream (« Autre… » puts the cursor there). A round folds each answered question to one line
- * and goes out whole once every question has its answer. A richer question (stacks, a catalogue, a field) keeps its
- * screen (AskView) under the same head.
+ * A question I ask you (GLOSSARY.md; « Pouvoirs de Jarvis »): a real window opens over the shell, and the message where I
+ * ask carries the same question as a card in the stream — answered from either, the same way (`answer`). The window: my
+ * face, « Jarvis te demande », where it comes from, a round's steps, the × that leaves it for later (the question stays,
+ * its card in the stream). The card: a tinted tile, the same rows, compact, « Ouvrir » to bring the window back. A round
+ * folds each answered question and goes out whole once every question has its answer.
  */
 export default function QuestionCard({
   ask,
   folderId,
   onReply,
   answered: given,
+  from = '',
+  window: opens = true,
 }: {
   ask: Ask
   folderId: string
@@ -34,6 +40,10 @@ export default function QuestionCard({
   onReply?: (text: string) => void
   /** answers already given in the round (the System page's sample) */
   answered?: Record<number, string>
+  /** where it comes from: the project and the salon */
+  from?: string
+  /** the window opens by itself when the question arrives (not on the System page's samples) */
+  window?: boolean
 }): React.JSX.Element {
   const reply = onReply ?? ((text: string) => void window.atelier.replyAsk(folderId, ask.qid, text))
   const qs = ask.questions.map((q) => withOptions(q as AskQuestion))
@@ -42,6 +52,11 @@ export default function QuestionCard({
   const [open, setOpen] = useState(() => Math.max(0, firstOpen(answers)))
   // Which way the round went last: the next question slides in from the right, the one before from the left.
   const [way, setWay] = useState<'next' | 'back' | null>(null)
+  const [windowed, setWindowed] = useState(opens && !later.has(ask.qid))
+  const close = (): void => {
+    later.add(ask.qid)
+    setWindowed(false)
+  }
 
   const answer = (i: number, r: string): void => {
     if (!r) return
@@ -52,60 +67,78 @@ export default function QuestionCard({
       setWay(next > i ? 'next' : 'back')
       return setOpen(next)
     }
+    setWindowed(false)
     reply(formatReply(ask.questions, all))
   }
+  const back = (): void => {
+    setWay('back')
+    setOpen(open - 1)
+  }
   const round = qs.length > 1
+  const q = qs[open]
+  const common = {
+    q,
+    onAnswer: (r: string) => answer(open, r),
+    onSkip: () => answer(open, skippedAnswer(q)),
+    // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
+    onDecide: () => answer(open, t('creation.question.decided')),
+    onBack: open > 0 ? back : undefined,
+  }
+  const slide = cn('min-w-0', way === 'next' && 'question-in-next', way === 'back' && 'question-in-back')
   return (
-    <Card waiting>
-      {/* A round says where it stands once, at its top: « Question 3 sur 3 » and a cell per question (Theo, 2026-10-26). */}
-      {round && (
-        <span className="flex items-center gap-3">
-          {/* Back to the one before (Theo, 2026-10-26: « donne la possibilité de revenir en arrière »): its answer is
-              asked again, the round goes out once each has one. */}
-          {open > 0 && (
-            <button type="button" onClick={() => (setWay('back'), setOpen(open - 1))} className="flex h-6 items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-              <ArrowLeft className="size-3.5" />
-              {t('questionCard.previous')}
-            </button>
-          )}
-          <span className="font-display text-small tracking-tight text-[var(--state-attention-text)]">{t('questionCard.ofRound', { n: open + 1, count: qs.length })}</span>
-          <span className="flex gap-1" aria-hidden>
-            {qs.map((_, k) => (
-              <i key={k} className={cn('block size-1.5 rounded-full transition-colors duration-300', answers[k] ? 'bg-[var(--state-success)]' : k === open ? 'bg-[var(--state-attention)]' : 'bg-[var(--bureau-jauge-vide)]')} />
-            ))}
+    <>
+      <Card waiting>
+        <span className="flex min-w-0 items-center gap-3">
+          <AskTile color="var(--state-attention)" icon={Help} />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-row font-semibold text-[var(--strong-foreground)]">{t('questionCard.asks')}</span>
+            <span className="truncate text-small text-[var(--shell-card-meta)]">
+              {round ? t('questionCard.ofRound', { n: open + 1, count: qs.length }) : q.header?.trim() || t('questionCard.eyebrow')}
+            </span>
           </span>
+          {round && <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} bare />}
+          <Button variant="ghost" size="xs" className="text-[var(--shell-card-meta)]" onClick={() => setWindowed(true)}>
+            <Maximize2 />
+            {t('questionCard.open')}
+          </Button>
         </span>
+        <div key={`${ask.qid}:${open}`} className={slide}>
+          <QuestionView {...common} frame="card" keys={!windowed} onMore={() => setWindowed(true)} />
+        </div>
+      </Card>
+      {windowed && (
+        <QuestionView
+          key={`${ask.qid}:${open}:window`}
+          {...common}
+          frame="window"
+          keys
+          layout={(body, footer) => (
+            <AskWindow
+              open
+              onClose={close}
+              face={<AuthorAvatar author={{ kind: 'jarvis' }} size={40} />}
+              title={t('questionCard.asks')}
+              from={from || undefined}
+              aside={round ? <RoundSteps at={open} count={qs.length} done={(k) => !!answers[k]} /> : undefined}
+              closeLabel={t('questionCard.later')}
+              footer={footer}
+            >
+              <div className={slide}>{body}</div>
+            </AskWindow>
+          )}
+        />
       )}
-      {qs.map((q, i) =>
-        i === open ? (
-          // A slide between two questions (Theo, 2026-10-26: « montrer qu'on change de question ») — none for the first.
-          <div key={`${ask.qid}:${i}`} className={cn('min-w-0', way === 'next' && 'question-in-next', way === 'back' && 'question-in-back')}>
-          <Open
-            q={q}
-            n={0}
-            inRound={round}
-            count={qs.length}
-            onAnswer={(r) => answer(i, r)}
-            onSkip={() => answer(i, skippedAnswer(q))}
-            // « Décide pour moi » (Theo, 2026-10-19: the person isn't the one working): this one goes to my own judgment.
-            onDecide={() => answer(i, t('creation.question.decided'))}
-          />
-          </div>
-        ) : // Neither the ones answered nor the ones to come are shown (Theo, 2026-10-26: « ça alourdit pour rien »): the
-        // head's cells say where the round stands, « Précédente » goes back.
-        null,
-      )}
-    </Card>
+    </>
   )
 }
 
-/** The frame: the panel surface, a 1 px rule that breathes to a faint amber while the question waits. */
+/** The card's frame in the stream: the feed cards' surface, its hairline breathing to a faint amber while it waits. */
 function Card({ waiting, children }: { waiting: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <section
       data-question
       className={cn(
-        'flex min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-[var(--bureau-filet)] bg-[var(--bureau-panneau)] px-6 py-5',
+        'flex w-full max-w-[640px] min-w-0 flex-col gap-4 overflow-hidden rounded-card border border-[var(--shell-card-line)] bg-[var(--shell-card)] p-4',
         waiting && 'question-waiting',
       )}
     >
@@ -115,29 +148,29 @@ function Card({ waiting, children }: { waiting: boolean; children: React.ReactNo
 }
 
 /**
- * The eyebrow, the question, why I ask: the head of a question, open or answered. Why I ask shows its first paragraph;
- * the rest waits behind « Lire le détail » (Theo, 2026-10-26: « avant il y avait l'explication réduite et on pouvait la
- * lire en cliquant pour développer » — the whole of it at once was indigestible).
+ * The question, why I ask, the rest behind « Lire le détail » (Theo, 2026-10-26: « avant il y avait l'explication réduite
+ * et on pouvait la lire en cliquant pour développer »): never a wall of text. In the window, the question in large type.
  */
-function Head({ q, n, count, waiting, eyebrow = true }: { q: AskQuestion; n: number; count: number; waiting: boolean; /** « Question » above: not in a round, whose head says it */ eyebrow?: boolean }): React.JSX.Element {
+function Head({ q, size, muted = false }: { q: AskQuestion; size: 'window' | 'card' | 'answered'; muted?: boolean }): React.JSX.Element {
   const { question, context } = splitQuestion(q)
   const lead = q.lead?.trim() || splitContext(context).lead
   const rest = q.lead?.trim() ? context : splitContext(context).rest
   const [detail, setDetail] = useState(false)
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      {eyebrow && (
-        <span className={cn('font-display text-small tracking-tight', waiting ? 'text-[var(--state-attention-text)]' : 'text-[var(--bureau-ink-faint)]')}>
-          {n > 0 ? t('questionCard.numbered', { n, count }) : t('questionCard.eyebrow')}
-        </span>
-      )}
-      <span className={cn('text-[17px] leading-6 font-semibold', waiting ? 'text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>
+    <div className="flex min-w-0 flex-col gap-2">
+      <span
+        className={cn(
+          'font-semibold',
+          size === 'window' ? 'text-[21px] leading-[28px] tracking-[-0.01em]' : 'text-[16px] leading-6',
+          muted ? 'text-[var(--reading-foreground)]' : 'text-[var(--strong-foreground)]',
+        )}
+      >
         <Inline text={question} />
       </span>
-      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className="text-body text-[var(--bureau-ink-muted)]" />}
+      {lead && <Prose text={detail && rest ? `${lead}\n\n${rest}` : lead} className={cn('text-[var(--shell-card-meta)]', size === 'window' ? 'text-reading' : 'text-body')} />}
       {rest && (
-        <button type="button" onClick={() => setDetail((d) => !d)} className="flex h-6 w-fit items-center gap-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-          <ChevronRight className={cn('size-3 transition-transform duration-120', detail && 'rotate-90')} />
+        <button type="button" onClick={() => setDetail((d) => !d)} className="-ml-1 flex h-7 w-fit items-center gap-1 rounded-control px-1.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+          <ChevronRight className={cn('size-3.5 transition-transform duration-120', detail && 'rotate-90')} />
           {detail ? t('questionDialog.lessDetail') : t('questionDialog.moreDetail')}
         </button>
       )}
@@ -145,106 +178,103 @@ function Head({ q, n, count, waiting, eyebrow = true }: { q: AskQuestion; n: num
   )
 }
 
-/** A richer question keeps its screen: technologies with their logos, a catalogue, a field to fill. */
-// A text field is the composer under the stream, as for any question: its proposals stay rows (Theo, 2026-10-26:
-// « chaque propal était en stack plutôt qu'alignée »). Only a link keeps its field, the named links it knows.
-const rich = (q: AskQuestion): boolean => q.options.some((o) => (o.stacks ?? []).length > 0) || (q.options.length > 6 && q.options.some((o) => o.group))
+/** Past this many choices the card shows the first ones and sends the rest to the window. */
+const CARD_ROWS = 5
 
-/** The question open now: its head, its rows, its keys. */
-function Open({
+/**
+ * One question open, in the window or in the card: its head, its choices stacked as rows (each its name, then its
+ * reason under it, the recommended one marked; logos for technologies; a family's heading when the agent grouped them),
+ * a field for your own words always at the bottom, « Passer » and « Répondre » at the foot. 1–9 pick, ↑↓ move, ↵
+ * answers — the window's keys while it is open, else the card's (Esc passes there; in the window Esc closes it).
+ */
+function QuestionView({
   q,
-  n,
-  inRound = false,
-  count,
+  frame,
+  keys,
   onAnswer,
   onSkip,
   onDecide,
+  onBack,
+  onMore,
+  layout,
 }: {
   q: AskQuestion
-  /** its number in a round, 0 alone */
-  n: number
-  /** in a round: the card's head says where it stands, the question has no eyebrow of its own */
-  inRound?: boolean
-  count: number
+  frame: 'window' | 'card'
+  /** its keys listened to */
+  keys: boolean
   onAnswer: (r: string) => void
   onSkip: () => void
   onDecide: () => void
+  /** in a round, back to the question before */
+  onBack?: () => void
+  /** the card: its window, for the choices it doesn't show */
+  onMore?: () => void
+  /** the window: where its body and its foot go */
+  layout?: (body: React.ReactNode, footer: React.ReactNode) => React.ReactNode
 }): React.JSX.Element {
+  const inWindow = frame === 'window'
   const multi = q.multiSelect === true
   const names = q.options.map((o) => optionLabel(o.label))
   const recommended = q.options.findIndex((o) => o.recommended === true)
-  // The lit row: the recommended one first, else the first; past the last row, « Autre… ».
+  const count = q.options.length
+  // The lit row (pointer or arrows): the recommended one first, else the first; past the last row, the field.
   const [hi, setHi] = useState(Math.max(0, recommended))
   const [picked, setPicked] = useState<string[]>(() => names.filter((_, k) => q.options[k].recommended === true))
-  // One answer: a click picks it, « Répondre » sends it (Theo, 2026-10-26: « il a fallu que j'appuie sur la card plutôt
-  // que sur le bouton valider »), the recommended one picked from the start; a double-click sends it at once.
+  // One answer: a click picks it, « Répondre » sends it, the recommended one picked from the start; a double-click sends.
   const [chosen, setChosen] = useState(recommended)
   const toggle = (name: string): void => setPicked((l) => (l.includes(name) ? l.filter((x) => x !== name) : [...l, name]))
   const box = useRef<HTMLDivElement>(null)
-  const other = q.options.length
-  // An answer only you have (`input: text`, Theo, 2026-10-26: « je ne comprends pas ce que je dois faire »): a real field
-  // in the card, its « Répondre » beside « Passer » — never a grey line that sends the cursor elsewhere.
-  // « Autre… » opens the same field in the card (Theo, 2026-10-26: « bizarre de l'écrire dans le textarea du chat global »,
-  // « ça a skip les prochaines questions »): the composer answers the whole round, this one answers this question only.
-  const [writing, setWriting] = useState(false)
-  const field = q.input?.kind === 'text' || writing
   const linkField = q.input?.kind === 'link'
   const [links, setLinks] = useState<string[]>([''])
-  const linkAnswer = links.map((l) => l.trim()).filter(Boolean).join('\n')
   const [own, setOwn] = useState('')
-  const area = useRef<HTMLTextAreaElement>(null)
-  const sendOwn = (): void => {
-    const said = linkField ? linkAnswer : own.trim()
-    if (said) onAnswer(said)
-  }
-  // « Autre… » goes to where your words are typed: the card's own field, opened when the question has none.
-  const toField = (): void => {
-    if (!q.input) setWriting(true)
-    box.current?.querySelector<HTMLElement>('textarea, input')?.focus()
-  }
-  useEffect(() => {
-    if (writing) area.current?.focus()
-  }, [writing])
+  const said = linkField ? links.map((l) => l.trim()).filter(Boolean).join('\n') : own.trim()
+  // Your own words go before a pick: typing in the field is answering with them.
+  const choice = multi ? picked.join(' · ') : chosen >= 0 ? names[chosen] : ''
+  const answer = said || choice
   const send = (): void => {
-    if (picked.length) onAnswer(picked.join(' · '))
+    if (answer) onAnswer(answer)
   }
+  const field = (): HTMLElement | null => box.current?.querySelector<HTMLElement>('[data-own]') ?? null
   const take = (k: number): void => {
-    if (k === other) return toField()
-    setWriting(false)
+    if (k === count) return void field()?.focus()
     setHi(k)
     if (multi) toggle(names[k])
     else setChosen(k)
   }
-  const sendChoice = (): void => {
-    if (multi) return send()
-    if (chosen >= 0) onAnswer(names[chosen])
-  }
-  // The arrows move the lit row, and with one answer the pick follows them.
   const step = (d: number): void => {
-    const next = (hi + d + other + 1) % (other + 1)
+    const next = (hi + d + count + 1) % (count + 1)
     setHi(next)
-    if (!multi && next < other) setChosen(next)
+    if (next === count) return void field()?.focus()
+    if (box.current?.contains(document.activeElement) && document.activeElement !== box.current) box.current.focus()
+    if (!multi) setChosen(next)
   }
-  // The keys work at once — caught on the window before the composer hears them (its Esc never stops a turn under a
-  // question) — unless one is typing: a field with words in it keeps every key, an empty one keeps the digits and Space.
+  // The keys work at once — caught on the window before the composer hears them — unless one is typing: a field with
+  // words in it keeps every key, an empty one keeps the digits and Space.
   useEffect(() => {
-    if (rich(q)) return
+    if (!inWindow) return
+    windows++
+    return () => {
+      windows--
+    }
+  }, [inWindow])
+  useEffect(() => {
+    if (!keys) return
     const onKey = (e: KeyboardEvent): void => {
+      if (!inWindow && windows > 0) return
       const el = e.target as HTMLElement | null
       const inField = !!el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT')
       const typing = inField && (el as HTMLInputElement).value.trim() !== ''
       if (typing || e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return
       const digit = Number(e.key)
       let handled = true
-      if (e.key === 'Escape' && writing) setWriting(false)
-      else if (e.key === 'Escape') onSkip()
+      if (e.key === 'Escape' && !inWindow) onSkip()
       else if (e.key === 'ArrowDown') step(1)
       else if (e.key === 'ArrowUp') step(-1)
       else if (e.key === 'Enter' && !e.shiftKey) {
-        if (hi === other) toField()
-        else sendChoice()
-      } else if (!inField && e.key === ' ' && multi && hi < other) toggle(names[hi])
-      else if (!inField && digit >= 1 && digit <= Math.min(9, other)) take(digit - 1)
+        if (!multi && chosen < 0 && hi < count) onAnswer(names[hi])
+        else send()
+      } else if (!inField && e.key === ' ' && multi && hi < count) toggle(names[hi])
+      else if (!inField && digit >= 1 && digit <= Math.min(9, count)) take(digit - 1)
       else handled = false
       if (!handled) return
       e.preventDefault()
@@ -253,202 +283,201 @@ function Open({
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
   })
-  // The card takes the focus when it shows — unless one is already writing somewhere.
+  // A question with only a field takes the cursor there; else the keys go to the question.
   useEffect(() => {
+    if (!keys) return
     const el = document.activeElement
-    if (el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
-    if ((field || linkField) && q.options.length === 0) box.current?.querySelector<HTMLElement>('textarea, input')?.focus()
+    if (!inWindow && el && (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') && (el as HTMLInputElement).value.trim() !== '') return
+    if (count === 0) field()?.focus()
     else box.current?.focus()
-  }, [q.question])
+  }, [q.question, keys])
 
-  return (
-    <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-3 outline-none">
-      <Head q={q} n={n} count={count} waiting eyebrow={!inRound} />
-      {rich(q) ? (
-        <AskView q={q} position={n || 1} total={count} onAnswer={onAnswer} secondary={{ label: t('questionCard.skip'), shortcut: 'Esc', run: onSkip }} onDecide={onDecide} bare />
-      ) : (
-        <>
-          <div role={multi ? 'group' : 'radiogroup'} className="flex flex-col gap-2">
-            {q.options.map((o, k) => {
-              const parsed = splitCost(o.description ?? '')
-              const why = o.why?.trim() || parsed.why
-              const cost = o.cost?.trim() || parsed.cost
-              return (
-                <Row
-                  key={names[k]}
-                  role={multi ? 'checkbox' : 'radio'}
-                  on={multi ? picked.includes(names[k]) : chosen === k}
-                  lit={hi === k}
-                  n={k + 1}
-                  onEnter={() => setHi(k)}
-                  onClick={() => take(k)}
-                  onDoubleClick={multi ? undefined : () => onAnswer(names[k])}
-                >
-                  <Mark kind={multi ? 'box' : 'dot'} on={multi ? picked.includes(names[k]) : chosen === k} />
-                  {/* Its words, then why and what it costs under them (Theo, 2026-10-26: « en stack plutôt qu'aligné »),
-                      as the question of 2026-10-22 drew them: « recommandé » a green pill, « Coût : » in amber. */}
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="flex flex-wrap items-center gap-2 text-body font-medium text-[var(--strong-foreground)]">
-                      <Inline text={names[k]} />
-                      {o.recommended === true && <RecommendedPill />}
-                    </span>
-                    {why && (
-                      <span className="text-body text-[var(--bureau-ink-muted)]">
-                        <Inline text={why} />
-                      </span>
-                    )}
-                    {cost && (
-                      <span className="text-small text-[var(--bureau-ink-muted)]">
-                        <span className="text-[var(--state-attention-text)]">{t('questionDialog.cost')}</span> <Inline text={cost} />
-                      </span>
-                    )}
-                  </span>
-                </Row>
-              )
-            })}
-            {linkField ? (
-              // A link (a mockup, a doc): boxed fields as the text's, one per link, « Ajouter un lien » for another.
-              <div className={cn('flex flex-col gap-2', q.options.length > 0 && 'mt-1')}>
-                {links.map((l, k) => (
-                  <input
-                    key={k}
-                    autoFocus={k === links.length - 1 && k > 0}
-                    value={l}
-                    onChange={(e) => setLinks((all) => all.map((x, i) => (i === k ? e.target.value : x)))}
-                    onFocus={() => setHi(other)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault()
-                        sendOwn()
-                      }
-                    }}
-                    placeholder={q.input?.placeholder?.trim() || t('questionCard.link')}
-                    className="h-10 w-full rounded-control border border-[var(--bureau-filet)] bg-[var(--bureau-creux)] px-3 font-mono text-body text-[var(--strong-foreground)] outline-none placeholder:font-sans placeholder:text-[var(--bureau-ink-faint)] focus:border-[var(--bureau-filet-focus)]"
-                  />
-                ))}
-                {links[links.length - 1].trim() && (
-                  <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-                    <Plus className="size-3.5" />
-                    {t('questionCard.addLink')}
-                  </button>
-                )}
-              </div>
-            ) : field ? (
-              // Its field, in the card: ↩ answers, ⇧↩ a new line.
-              <textarea
-                ref={area}
-                value={own}
-                onChange={(e) => setOwn(e.target.value)}
-                onFocus={() => setHi(other)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                    e.preventDefault()
-                    sendOwn()
-                  }
-                }}
-                rows={3}
-                placeholder={q.input?.placeholder?.trim() || t('questionCard.yourWords')}
-                className={cn('w-full resize-none rounded-control border bg-[var(--bureau-creux)] px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none placeholder:text-[var(--bureau-ink-faint)]', q.options.length > 0 && 'mt-1', 'border-[var(--bureau-filet)] focus:border-[var(--bureau-filet-focus)]')}
-              />
-            ) : (
-              // Your own words: this row opens the card's field, for this question alone.
-              <Row role="button" lit={hi === other} onEnter={() => setHi(other)} onClick={toField}>
-                <span className="size-3.5 shrink-0" aria-hidden />
-                <span className="min-w-0 flex-1 text-body leading-[18px] text-[var(--bureau-ink-muted)]">{t('questionCard.other')}</span>
-                {/* Always there, shown when lit: appearing, it made the row taller and the card jump under the pointer. */}
-                <Shortcut keys="↵" className={cn('text-[var(--bureau-ink-muted)] transition-opacity duration-120', hi === other ? 'opacity-100' : 'opacity-0')} />
-              </Row>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
-            <span className="flex-1" />
-            <Quiet onClick={onSkip}>
-              {t('questionCard.skip')}
-              <Shortcut keys="Esc" />
-            </Quiet>
-            {!field && !linkField && (
-              <Button size="xs" disabled={multi ? picked.length === 0 : chosen < 0} onClick={sendChoice}>
-                {t('questionCard.send')}
-                <Shortcut keys="↵" />
-              </Button>
-            )}
-            {(field || linkField) && (!multi || writing) && (
-              <Button size="xs" disabled={linkField ? !linkAnswer : !own.trim()} onClick={sendOwn}>
-                {t('questionCard.send')}
-                <Shortcut keys="↵" />
-              </Button>
-            )}
-          </div>
-        </>
+  // A long list in the card: its first rows, the rest in the window.
+  const cut = !inWindow && count > CARD_ROWS + 1
+  const shown = q.options.map((o, k) => ({ o, k })).filter(({ k }) => !cut || k < CARD_ROWS)
+  // Grouped by family when the agent laid out a wide choice as a catalogue (Theo, 2026-10-16).
+  const grouped = inWindow && count > 6 && q.options.some((o) => o.group)
+  const families = grouped ? [...new Set(q.options.map((o) => o.group || t('questionDialog.otherGroup')))] : ['']
+  const row = ({ o, k }: { o: AskQuestion['options'][number]; k: number }): React.JSX.Element => {
+    const parsed = splitCost(o.description ?? '')
+    const why = o.why?.trim() || parsed.why
+    const cost = o.cost?.trim() || parsed.cost
+    const on = !said && (multi ? picked.includes(names[k]) : chosen === k)
+    const stacks = (o.stacks ?? []).filter(hasLogo)
+    return (
+      <button
+        key={names[k]}
+        type="button"
+        role={multi ? 'checkbox' : 'radio'}
+        aria-checked={on}
+        onMouseEnter={() => setHi(k)}
+        onClick={() => take(k)}
+        onDoubleClick={multi ? undefined : () => onAnswer(names[k])}
+        className={cn(
+          'flex w-full min-w-0 items-start gap-3 rounded-control text-left transition-colors duration-120',
+          inWindow ? 'px-3 py-3' : 'px-2.5 py-2',
+          on ? 'bg-[var(--shell-row-on)]' : hi === k ? 'bg-shell-hover' : '',
+        )}
+      >
+        <Mark multi={multi} on={on} />
+        {stacks.length > 0 && (
+          <span className="flex shrink-0 items-center -space-x-1">
+            {stacks.slice(0, 3).map((st) => (
+              <span key={st} className="grid size-7 place-items-center rounded-control border border-shell-hairline bg-shell-side">
+                <StackLogo stack={st} size={16} />
+              </span>
+            ))}
+          </span>
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-row font-semibold text-[var(--strong-foreground)]">
+            <Inline text={names[k]} />
+            {o.recommended === true && <RecommendedPill />}
+          </span>
+          {why && (
+            <span className="text-body text-[var(--shell-card-meta)]">
+              <Inline text={why} />
+            </span>
+          )}
+          {cost && (
+            <span className="text-small text-[var(--shell-card-meta)]">
+              <span className="font-medium text-[var(--state-attention-text)]">{t('questionDialog.cost')}</span> <Inline text={cost} />
+            </span>
+          )}
+        </span>
+        {k < 9 && <kbd className="bureau-touche mt-0.5 shrink-0">{k + 1}</kbd>}
+      </button>
+    )
+  }
+
+  const fieldClass =
+    'w-full rounded-control border border-shell-hairline bg-shell-side px-3 py-2.5 text-reading text-[var(--strong-foreground)] outline-none transition-colors duration-120 placeholder:text-muted-foreground focus:border-[var(--shell-card-line-strong)]'
+  const placeholder = q.input?.placeholder?.trim() || (q.input?.kind === 'link' ? t('questionCard.link') : t('questionCard.otherThing'))
+  const body = (
+    <div ref={box} tabIndex={-1} className="flex min-w-0 flex-col gap-4 outline-none">
+      {/* The card's own head already says « Jarvis te demande »: the question comes straight under it. */}
+      <Head q={q} size={inWindow ? 'window' : 'card'} />
+      {count > 0 && (
+        <div role={multi ? 'group' : 'radiogroup'} className={cn('flex flex-col', inWindow ? 'gap-1' : 'gap-0.5', !inWindow && '-mx-2.5')}>
+          {families.map((g) => (
+            <div key={g} className="flex flex-col gap-1">
+              {grouped && <span className="px-3 pt-2 text-caption font-semibold tracking-wide text-muted-foreground uppercase">{g}</span>}
+              {shown.filter(({ o }) => !grouped || (o.group || t('questionDialog.otherGroup')) === g).map(row)}
+            </div>
+          ))}
+          {cut && onMore && (
+            <button type="button" onClick={onMore} className="flex h-8 w-fit items-center gap-1.5 rounded-control px-2.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
+              {t('questionDialog.catalogue', { count: count - CARD_ROWS })}
+              <ChevronRight className="size-3.5" />
+            </button>
+          )}
+        </div>
       )}
+      {/* Your own words, always: « Autre chose… », or the field the question asks for (a link, a piece of text). ↵ sends. */}
+      {linkField ? (
+        <div className="flex flex-col gap-2">
+          {links.map((l, k) => (
+            <input
+              key={k}
+              data-own={k === 0 ? '' : undefined}
+              autoFocus={k === links.length - 1 && k > 0}
+              value={l}
+              onChange={(e) => setLinks((all) => all.map((x, i) => (i === k ? e.target.value : x)))}
+              onFocus={() => setHi(count)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && said) {
+                  e.preventDefault()
+                  onAnswer(said)
+                }
+              }}
+              placeholder={placeholder}
+              className={cn(fieldClass, 'h-10 py-0 font-mono text-body placeholder:font-sans')}
+            />
+          ))}
+          {links[links.length - 1].trim() && (
+            <button type="button" onClick={() => setLinks((all) => [...all, ''])} className="flex h-7 w-fit items-center gap-1.5 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+              <Plus className="size-3.5" />
+              {t('questionCard.addLink')}
+            </button>
+          )}
+        </div>
+      ) : (
+        <textarea
+          data-own=""
+          value={own}
+          onChange={(e) => setOwn(e.target.value)}
+          onFocus={() => setHi(count)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && own.trim()) {
+              e.preventDefault()
+              onAnswer(own.trim())
+            }
+          }}
+          rows={1}
+          placeholder={placeholder}
+          className={cn(fieldClass, 'max-h-40 resize-none [field-sizing:content]', q.input?.kind === 'text' && count === 0 ? 'min-h-24' : 'min-h-10')}
+        />
+      )}
+    </div>
+  )
+  const footer = (
+    <>
+      {onBack && (
+        <Quiet onClick={onBack}>
+          <ArrowLeft className="size-3.5" />
+          {t('questionCard.previous')}
+        </Quiet>
+      )}
+      <Quiet onClick={onDecide}>{t('creation.question.decide')}</Quiet>
+      <span className="flex-1" />
+      {inWindow && count > 0 && <span className="hidden text-small text-muted-foreground md:inline">{t('questionCard.keys', { count: Math.min(9, count) })}</span>}
+      <Button variant="ghost" size={inWindow ? 'sm' : 'xs'} className="text-[var(--shell-card-meta)]" onClick={onSkip}>
+        {t('questionCard.skip')}
+        {!inWindow && <Shortcut keys="Esc" />}
+      </Button>
+      <Button size={inWindow ? 'sm' : 'xs'} disabled={!answer && !(count > 0 && !multi && hi < count)} onClick={() => (answer ? send() : onAnswer(names[hi]))}>
+        {t('questionCard.send')}
+        <Shortcut keys="↵" />
+      </Button>
+    </>
+  )
+  if (layout) return <>{layout(body, footer)}</>
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {body}
+      <div className="flex flex-wrap items-center gap-2">{footer}</div>
     </div>
   )
 }
 
-/**
- * A choice in its own frame, the frames stacked (the question of 2026-10-22): a 1 px rule, the lit one lifted with the
- * strong rule; its digit at the right. « Autre… » is a quiet line under them, without a frame.
- */
-function Row({
-  role,
-  on,
-  lit,
-  n,
-  onEnter,
-  onClick,
-  onDoubleClick,
-  children,
-}: {
-  role: 'radio' | 'checkbox' | 'button'
-  on?: boolean
-  lit: boolean
-  n?: number
-  onEnter: () => void
-  onClick: () => void
-  onDoubleClick?: () => void
-  children: React.ReactNode
-}): React.JSX.Element {
-  const framed = role !== 'button'
-  return (
-    <button
-      type="button"
-      role={role}
-      aria-checked={role === 'button' ? undefined : on}
-      data-on={lit || undefined}
-      onMouseEnter={onEnter}
-      onClick={onClick}
-      onDoubleClick={onDoubleClick}
-      className={cn(
-        'flex w-full min-w-0 items-start gap-3 text-left transition-colors duration-120',
-        // Picked: the focus rule on the lifted surface; under the pointer or the arrows: the strong rule.
-        framed
-          ? cn('rounded-control border px-4 py-3', on ? 'border-[var(--bureau-filet-focus)] bg-[var(--bureau-bubble)]' : lit ? 'border-[var(--bureau-filet-fort)]' : 'border-[var(--bureau-filet)]')
-          : cn('px-4 py-1.5', lit ? 'text-[var(--strong-foreground)]' : ''),
-      )}
-    >
-      {children}
-      {n !== undefined ? <span className="shrink-0 pt-0.5 font-mono text-caption text-[var(--bureau-ink-faint)] tabular-nums">{n}</span> : <span className="w-3 shrink-0" aria-hidden />}
-    </button>
-  )
-}
-
-/** A round to pick, for one answer or several: hollow, a dot inside once taken (round since 2026-10-27). */
-function Mark({ on }: { kind?: 'dot' | 'box'; on: boolean }): React.JSX.Element {
+/** A round to pick: for one answer a dot inside once taken; for several, a check in a filled round. */
+function Mark({ multi = false, on }: { multi?: boolean; on: boolean }): React.JSX.Element {
+  if (multi)
+    return (
+      <span
+        aria-hidden
+        className={cn(
+          'mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120',
+          on ? 'border-transparent bg-[var(--strong-foreground)] text-[var(--shell-rail)]' : 'border-[var(--shell-card-line-strong)]',
+        )}
+      >
+        {on && <Check className="size-3" />}
+      </span>
+    )
   return (
     <span
       aria-hidden
-      className={cn('mt-[3px] grid size-3.5 shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--bureau-ink-faint)]')}
+      className={cn('mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-120', on ? 'border-[var(--strong-foreground)]' : 'border-[var(--shell-card-line-strong)]')}
     >
-      {on && <span className="size-1.5 rounded-full bg-[var(--strong-foreground)]" />}
+      {on && <span className="size-2 rounded-full bg-[var(--strong-foreground)]" />}
     </span>
   )
 }
 
-/** A quiet text button: grey, brighter under the pointer. */
+/** A quiet text button: muted, brighter under the pointer. */
 function Quiet({ onClick, children }: { onClick: () => void; children: React.ReactNode }): React.JSX.Element {
   return (
-    <button type="button" onClick={onClick} className="flex h-6 items-center gap-1.5 px-1 text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+    <button type="button" onClick={onClick} className="flex h-7 items-center gap-1.5 rounded-control px-2 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
       {children}
     </button>
   )
@@ -477,12 +506,12 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
       : t('questionCard.answered')
   return (
     <Card waiting={false}>
-      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-[var(--bureau-r-item)] px-2 py-1 text-left transition-colors duration-120 hover:bg-[var(--bureau-survol)]">
-        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-[var(--bureau-survol)] text-[var(--bureau-ink-faint)]')}>
+      <button type="button" onClick={() => setOpen((o) => !o)} className="group/asked -mx-2 -my-1 flex min-w-0 items-center gap-2.5 rounded-control px-2 py-1 text-left transition-colors duration-120 hover:bg-shell-hover">
+        <span className={cn('grid size-5 shrink-0 place-items-center rounded-full', reply ? 'bg-[color-mix(in_oklab,var(--state-success)_18%,transparent)] text-state-success-text' : 'bg-shell-hover text-muted-foreground')}>
           {reply ? <Check className="size-3.5" /> : <Minus className="size-3.5" />}
         </span>
-        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-[var(--strong-foreground)]' : 'font-normal text-[var(--bureau-ink-muted)]')}>{title}</span>
-        <span className="flex shrink-0 items-center gap-1 text-small text-[var(--bureau-ink-faint)] transition-colors duration-120 group-hover/asked:text-[var(--bureau-ink-muted)]">
+        <span className={cn('min-w-0 flex-1 truncate text-body font-semibold', reply ? 'text-[var(--strong-foreground)]' : 'font-normal text-[var(--shell-card-meta)]')}>{title}</span>
+        <span className="flex shrink-0 items-center gap-1 text-small text-muted-foreground transition-colors duration-120 group-hover/asked:text-[var(--shell-card-meta)]">
           {t(open ? 'questionCard.less' : 'questionCard.detail')}
           <ChevronRight className={cn('size-3 transition-transform duration-120', open && 'rotate-90')} />
         </span>
@@ -492,14 +521,14 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
         <ul className="flex min-w-0 flex-col gap-3">
           {wrote ? (
             <li className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-small text-[var(--bureau-ink-muted)]">{t('questionCard.wrote')}</span>
+              <span className="text-small text-[var(--shell-card-meta)]">{t('questionCard.wrote')}</span>
               <span className="text-reading text-[var(--reading-foreground)]">« {reply} »</span>
             </li>
           ) : (
             qs.map((q, i) => (
               <li key={i} className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-small text-[var(--bureau-ink-muted)]">{q.header?.trim() || splitQuestion(q).question}</span>
-                <span className={cn('text-reading', givenOf(i) ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-faint)]')}>
+                <span className="truncate text-small text-[var(--shell-card-meta)]">{q.header?.trim() || splitQuestion(q).question}</span>
+                <span className={cn('text-reading', givenOf(i) ? 'text-[var(--reading-foreground)]' : 'text-muted-foreground')}>
                   <Inline text={givenOf(i) ? replyInOneLine(givenOf(i)) : t('questionCard.none')} />
                 </span>
               </li>
@@ -513,8 +542,8 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
           const names = q.options.map((o) => optionLabel(o.label))
           const picks = given.split(' · ')
           return (
-            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-[var(--bureau-filet)] pt-3">
-              <Head q={q} n={qs.length > 1 ? i + 1 : 0} count={qs.length} waiting={false} />
+            <div key={i} className="flex min-w-0 flex-col gap-2 border-t border-[var(--shell-card-line)] pt-3">
+              <Head q={q} size="answered" muted />
               {q.options.length > 0 && (
                 <div className="-mx-2 flex flex-col">
                   {q.options.map((o, k) => {
@@ -522,11 +551,11 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
                     const why = o.why?.trim() || splitCost(o.description ?? '').why
                     return (
                       <span key={names[k]} className="flex min-w-0 items-start gap-2.5 px-2 py-[5px]">
-                        <Mark kind={q.multiSelect ? 'box' : 'dot'} on={on} />
-                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-[var(--reading-foreground)]' : 'text-[var(--bureau-ink-muted)]')}>
+                        <Mark multi={q.multiSelect === true} on={on} />
+                        <span className={cn('min-w-0 flex-1 text-body leading-[18px]', on ? 'text-[var(--reading-foreground)]' : 'text-[var(--shell-card-meta)]')}>
                           <Inline text={names[k]} />
                           {why && (
-                            <span className="ml-2 text-small text-[var(--bureau-ink-faint)]">
+                            <span className="ml-2 text-small text-muted-foreground">
                               <Inline text={why} />
                             </span>
                           )}
@@ -538,7 +567,7 @@ export function AnsweredQuestion({ item }: { item: Extract<ChatItem, { kind: 'qu
               )}
               {/* Words of your own, or none: said in one grey line. */}
               {given && !names.some((x) => picks.includes(x)) && (
-                <span className="text-small text-[var(--bureau-ink-muted)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
+                <span className="text-small text-[var(--shell-card-meta)]">{t('chatView.msnAnswered', { reply: replyInOneLine(given) })}</span>
               )}
             </div>
           )

@@ -35,6 +35,7 @@ import {
   Folder as CFolder,
   FolderOpen as CFolderOpen,
   Grid as CGrid,
+  Help as CHelp,
   Idea as CIdea,
   Image as CImage,
   InProgress as CInProgress,
@@ -212,6 +213,7 @@ export const TriangleAlertIcon = icon(CWarningAlt)
 export const X = icon(CClose)
 export const Zap = icon(CFlash)
 export const Grid = icon(CGrid)
+export const Help = icon(CHelp)
 export const Keyboard = icon(CKeyboard)
 export const Layers = icon(CLayers)
 export const Return = icon(CReturn)

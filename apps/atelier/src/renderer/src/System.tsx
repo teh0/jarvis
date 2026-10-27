@@ -401,6 +401,12 @@ function QuestionSection(): React.JSX.Element {
       <Sample title={`${t('bureau.discussion')} · Basta`} width={760} height={400}>
         <ConversationPreview s={sample.answered} cwd={sample.cwd} />
       </Sample>
+      {/* Every shape a question takes: its card here, its window on « Ouvrir ». */}
+      {(['multi', 'field', 'link', 'rich', 'series'] as const).map((k) => (
+        <Sample key={k} title={`${t('bureau.discussion')} · Basta`} width={760} height={k === 'rich' ? 760 : 620}>
+          <ConversationPreview s={sample.asking} ask={sample.variants[k]} cwd={sample.cwd} onReply={() => undefined} />
+        </Sample>
+      ))}
     </div>
   )
 }
