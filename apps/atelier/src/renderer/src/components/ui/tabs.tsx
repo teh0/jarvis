@@ -1,42 +1,59 @@
-"use client"
-
 import * as React from "react"
 import { cn } from "cn"
-import { Tabs as TabsPrimitive } from "radix-ui"
+import { Pressable } from "@/components/ui/pressable"
+
+/** One tab: its id, its word, an optional icon before it and a count after it (nothing at zero). */
+export type Tab<T extends string> = { id: T; name: string; icon?: React.ReactNode; count?: number }
 
 /**
- * shadcn's tabs in Jarvis's look (langage.md, « Jarvis OS »): quiet text tabs on one rule, the active one in the strong
- * ink with a 1 px underline, the others grey and lit in 120 ms under the pointer — the arrows move between them
- * (Radix). For a window's sections; the tabs of documents and sessions stay the dock's (close, split, right click).
+ * The kit's one set of tabs, as Discord's (its Friends page: « En ligne · Tous · En attente »): plain words in a row,
+ * no track around them; the chosen one on a soft rounded fill, the others grey and lit under the pointer. For a
+ * panel's views (`role="tab"`) and for a choice among a few values (`role="radio"`: the language, a filter). A bar
+ * that holds them (a rule under it, a way back before them) belongs to the screen, not to the tabs.
  */
-function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return <TabsPrimitive.Root data-slot="tabs" className={cn("flex flex-col", className)} {...props} />
-}
-
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
+function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+  role = "tab",
+  className,
+}: {
+  tabs: Tab<T>[]
+  value: T | null
+  onChange: (id: T) => void
+  label: string
+  role?: "tab" | "radio"
+  className?: string
+}): React.JSX.Element {
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      className={cn("bureau-onglets-texte flex h-9 shrink-0 items-stretch gap-1 overflow-x-auto px-2", className)}
-      {...props}
-    />
-  )
-}
-
-function TabsTrigger({ className, children, ...props }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return (
-    <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
-      className={cn("bureau-onglet-texte flex shrink-0 items-center px-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus/50", className)}
-      {...props}
+    <div
+      role={role === "tab" ? "tablist" : "radiogroup"}
+      aria-label={label}
+      data-slot="tabs"
+      className={cn("flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]", className)}
     >
-      <span className="flex items-center gap-1.5">{children}</span>
-    </TabsPrimitive.Trigger>
+      {tabs.map((x) => {
+        const on = value === x.id
+        return (
+          <Pressable
+            key={x.id}
+            role={role}
+            {...(role === "tab" ? { "aria-selected": on } : { "aria-checked": on })}
+            onClick={() => onChange(x.id)}
+            className={cn(
+              "flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-row font-medium whitespace-nowrap transition-colors duration-120 [&_svg]:size-3.5 [&_svg]:shrink-0",
+              on ? "bg-selected text-default" : "text-muted hover:bg-hover hover:text-default",
+            )}
+          >
+            {x.icon}
+            {x.name}
+            {x.count !== undefined && x.count > 0 && <span className="text-small font-normal text-subtle tabular-nums">{x.count}</span>}
+          </Pressable>
+        )
+      })}
+    </div>
   )
 }
 
-function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content data-slot="tabs-content" className={cn("outline-none", className)} {...props} />
-}
-
-export { Tabs, TabsList, TabsTrigger, TabsContent }
+export { Tabs }

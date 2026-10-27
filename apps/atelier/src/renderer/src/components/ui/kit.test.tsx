@@ -10,6 +10,7 @@ import { Progress, Steps } from './progress'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
+import { Tabs } from './tabs'
 
 afterEach(cleanup)
 
@@ -195,5 +196,27 @@ describe('Pressable', () => {
     surface.focus()
     await userEvent.keyboard('{Enter}')
     expect(onClick).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Tabs', () => {
+  const tabs = [{ id: 'all', name: 'Tous', count: 3 }, { id: 'risky', name: 'Risqués', count: 0 }] as const
+  it('shows the chosen tab on the soft fill, its count, and picks another on click', async () => {
+    const onChange = vi.fn()
+    const { getByRole } = render(<Tabs label="Filtre" tabs={[...tabs]} value="all" onChange={onChange} />)
+    const all = getByRole('tab', { name: 'Tous 3' })
+    expect(all.getAttribute('aria-selected')).toBe('true')
+    expect(all.className).toContain('bg-selected')
+    const risky = getByRole('tab', { name: 'Risqués' })
+    expect(risky.className).toContain('hover:bg-hover')
+    await userEvent.click(risky)
+    expect(onChange).toHaveBeenCalledWith('risky')
+    expect(nonRoles(getByRole('tablist'))).toEqual([])
+  })
+
+  it('is a radio group when it chooses a value', () => {
+    const { getByRole } = render(<Tabs role="radio" label="Langue" tabs={[{ id: 'fr', name: 'Français' }, { id: 'en', name: 'English' }]} value="en" onChange={() => {}} />)
+    expect(getByRole('radiogroup', { name: 'Langue' })).toBeTruthy()
+    expect(getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true')
   })
 })

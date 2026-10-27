@@ -12,12 +12,11 @@ import { AuthorAvatar, roleOf } from '@/components/conversation/members'
 import { ChevronDown, Copy, FolderOpen, GitBranch, InfoIcon, Rocket, X } from '@/components/design/icons'
 import { MemberList } from './ticketPanel'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { PlainTabs } from '@/components/design/plainTabs'
+import { Tabs } from '@/components/ui/tabs'
 import { Pill } from '@/components/ui/pill'
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 
-export { PlainTabs }
 
 /**
  * The pieces a mission's salon is built from (GLOSSARY.md, « L'écran »): its 48 px head, its state
@@ -149,7 +148,7 @@ const PANE_VIEWS: PaneView[] = ['feed', 'files', 'releases', 'note']
 
 /** The head's quiet words that open them, the open one lit; a click on it again closes the panel. */
 export function PaneTabs({ current, onPick }: { current: PaneView | null; onPick: (v: PaneView) => void }): React.JSX.Element {
-  return <PlainTabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionSalon.tabs.${id}`) }))} current={current} onPick={onPick} label={t('missionSalon.views')} />
+  return <Tabs tabs={PANE_VIEWS.map((id) => ({ id, name: t(`missionSalon.tabs.${id}`) }))} value={current} onChange={onPick} label={t('missionSalon.views')} />
 }
 
 /** One of the panel's views: the agents as a member list, else the dashboard's own. */

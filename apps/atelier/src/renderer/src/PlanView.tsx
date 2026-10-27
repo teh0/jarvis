@@ -3,7 +3,7 @@ import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { PlainTabs } from '@/components/design/plainTabs'
+import { Tabs } from '@/components/ui/tabs'
 import { ChevronRight } from '@/components/design/icons'
 import { StateDot } from '@/components/ui/state-dot'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
@@ -88,10 +88,10 @@ export default function PlanView({
         <span className="min-w-0 flex-1 truncate text-small text-subtle">
           {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
         </span>
-        <PlainTabs
+        <Tabs
           label={t('planView.view')}
-          current={mode}
-          onPick={setMode}
+          value={mode}
+          onChange={setMode}
           tabs={[
             { id: 'tasks', name: t('planView.tasks') },
             { id: 'text', name: t('planView.asText') },

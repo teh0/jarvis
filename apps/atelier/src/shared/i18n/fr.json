@@ -658,6 +658,7 @@
     "openGitHub": "Ouvrir sur GitHub",
     "copyPath": "Copier le chemin",
     "remove": "Retirer de Jarvis",
+    "sections": "Parties du projet",
     "tabs": {
       "scopes": "Sous-projets",
       "mcp": "MCP",

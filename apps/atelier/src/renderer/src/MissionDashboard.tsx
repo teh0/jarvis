@@ -20,7 +20,7 @@ import { Pressable } from '@/components/ui/pressable'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
 import { IdentityRow } from '@/components/bureau/identityRow'
-import { TextTabs } from '@/components/bureau/textTabs'
+import { Tabs } from '@/components/ui/tabs'
 import { model } from '../../shared/templates'
 import { Steps } from '@/components/ui/progress'
 
@@ -77,6 +77,17 @@ export function MissionDashboard({
 export type PeekTab = 'ticket' | 'plan' | 'demo' | 'release'
 /** Each tab's icon, 14 px before its word. */
 const PEEK_ICON: Record<PeekTab, LucideIcon> = { ticket: FileText, plan: ListChecked, demo: Play, release: Rocket }
+const Icon = ({ of: Of }: { of: LucideIcon }): React.JSX.Element => <Of aria-hidden />
+
+/** A ticket's bar: what stands before its tabs (its way back, its type), then the tabs, on the band's ground over a rule. */
+function TabBar({ lead, children }: { lead: React.ReactNode; children: React.ReactNode }): React.JSX.Element {
+  return (
+    <nav className="flex h-10 shrink-0 items-center gap-1 overflow-x-auto border-b border-subtle bg-base-lowest px-3 [scrollbar-width:none]">
+      {lead}
+      {children}
+    </nav>
+  )
+}
 
 /** The word of a ticket's state (langage.md, « États »): what it asks of you, said once in its head. */
 function ticketState(x: TicketRow): { word: string; attention: boolean } {
@@ -202,7 +213,7 @@ export function TicketSheet({
   prev?: () => void
   next?: () => void
 }): React.JSX.Element {
-  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: PEEK_ICON[id] }))
+  const tabs = (['ticket', 'plan', 'demo', 'release'] as const).map((id) => ({ id, name: t(`mission.peek.${id}`), icon: <Icon of={PEEK_ICON[id]} /> }))
   // In its mission's window, one bar only (Theo, 2026-10-26: « on a du mal à comprendre la logique de navigation »):
   // the way back, the ticket's id with its neighbours, then its own tabs — the mission's tabs step aside. Esc goes back.
   useEffect(() => {
@@ -232,9 +243,9 @@ export function TicketSheet({
   )
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface-high">
-      {onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} lead={lead} />}
+      {onBack && <TabBar lead={lead}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
       <TicketHead ticket={x} mission={m} ctx={ctx} now={now} tools={tools} onBack={onBack} />
-      {!onBack && <TextTabs tabs={tabs} current={tab} onPick={onTab} lead={<span className="mr-2 self-center border-r border-subtle pr-3 font-mono text-small text-muted">{model(x.type).name}</span>} />}
+      {!onBack && <TabBar lead={<span className="mr-2 self-center border-r border-subtle pr-3 font-mono text-small text-muted">{model(x.type).name}</span>}><Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} /></TabBar>}
       <div className="bureau-page min-h-0 flex-1 overflow-y-auto">
         {tab === 'ticket' && <TicketDetail key={x.id} ticket={x} />}
         {tab === 'plan' &&

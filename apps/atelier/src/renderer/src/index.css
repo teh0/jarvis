@@ -471,12 +471,6 @@
 /* A panel's head band, a page's ground. */
 .bureau-bandeau { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }
 .bureau-page { background: var(--bg-surface-high); }
-/* Quiet text tabs (ui/tabs.tsx, the mission's explorer): on one rule, each a word, grey, lit under the pointer in
-   120 ms; the active one in the strong ink with a 1 px underline that sits on the rule. */
-.bureau-onglets-texte { background: var(--bg-base-lowest); border-bottom: 1px solid var(--border-subtle); }
-.bureau-onglet-texte { position: relative; color: var(--text-muted); border-bottom: 1px solid transparent; margin-bottom: -1px; transition: color 120ms ease, border-color 120ms ease; }
-.bureau-onglet-texte:hover { color: var(--text-default); }
-.bureau-onglet-texte[aria-selected='true'], .bureau-onglet-texte[data-state='active'] { color: var(--text-strong); border-bottom-color: var(--border-selected); }
 /* A row of a list: a lift under the pointer, the chosen one on a lifted surface; the one that waits on you on the
    amber ground with its rule, said once. */
 .bureau-rang { transition: background-color 120ms ease; }

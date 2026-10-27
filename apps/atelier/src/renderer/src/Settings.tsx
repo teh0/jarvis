@@ -17,7 +17,8 @@ import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { Input } from '@/components/ui/input'
 import { cn } from 'cn'
-import { RowGroup, SettingsRow, EmptyRow, SettingsSection, SettingsPage, Segments } from '@/components/design/settings'
+import { RowGroup, SettingsRow, EmptyRow, SettingsSection, SettingsPage } from '@/components/design/settings'
+import { Tabs } from '@/components/ui/tabs'
 import { newer, type UpdateState } from '../../shared/update'
 import { StateIcon } from '@/components/design/state'
 import { SESSION_KINDS, type Effort, type ModelChoice, type SessionAgent, type SessionAgents } from '../../shared/models'
@@ -277,7 +278,7 @@ function AppearanceSection(): React.JSX.Element {
                 {t('bureau.skin.back')}
               </Button>
             )}
-            <Segments label={t('settings.appearance.os')} value={skin} options={skins} onChoose={persist} />
+            <Tabs role="radio" label={t('settings.appearance.os')} value={skin} tabs={skins} onChange={persist} />
           </div>
         </SettingsRow>
       </RowGroup>
@@ -561,14 +562,14 @@ function JarvisSection(): React.JSX.Element {
     <SettingsSection icon={Bot} title={t('settings.sections.jarvis')} lead={t('settings.jarvis.lead')}>
       <RowGroup>
         <SettingsRow label={t('settings.jarvis.language')} description={t('settings.jarvis.languageHelp')}>
-          <Segments
+          <Tabs role="radio"
             label={t('settings.jarvis.language')}
             value={language}
-            options={[
+            tabs={[
               { id: 'French', name: 'Français' },
               { id: 'English', name: 'English' },
             ]}
-            onChoose={(v) => {
+            onChange={(v) => {
               setLanguage(v)
               void window.atelier.setLanguage(v)
             }}

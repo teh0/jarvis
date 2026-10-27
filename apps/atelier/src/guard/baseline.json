@@ -21,7 +21,7 @@
     }
   },
   "arbitrarySizeValues": {
-    "total": 171,
+    "total": 170,
     "files": {
       "apps/atelier/src/renderer/src/ChatThread.tsx": 33,
       "apps/atelier/src/renderer/src/components/bureau/identityRow.tsx": 1,
@@ -33,7 +33,6 @@
       "apps/atelier/src/renderer/src/components/design/banner.tsx": 2,
       "apps/atelier/src/renderer/src/components/design/checkList.tsx": 3,
       "apps/atelier/src/renderer/src/components/design/panel.tsx": 3,
-      "apps/atelier/src/renderer/src/components/design/plainTabs.tsx": 1,
       "apps/atelier/src/renderer/src/components/design/rich.tsx": 2,
       "apps/atelier/src/renderer/src/components/design/settings.tsx": 1,
       "apps/atelier/src/renderer/src/components/mission/markLine.tsx": 2,
@@ -103,7 +102,7 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 283,
+    "total": 273,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
       "apps/atelier/src/main/pr.test.ts": 2,
@@ -122,7 +121,6 @@
       "apps/atelier/src/renderer/src/components/bureau/pane.tsx": 2,
       "apps/atelier/src/renderer/src/components/bureau/projectSquare.tsx": 4,
       "apps/atelier/src/renderer/src/components/bureau/sounds.ts": 1,
-      "apps/atelier/src/renderer/src/components/bureau/textTabs.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/toast.tsx": 3,
       "apps/atelier/src/renderer/src/components/bureau/window.tsx": 2,
       "apps/atelier/src/renderer/src/components/design/conversationSample.ts": 1,
@@ -132,8 +130,7 @@
       "apps/atelier/src/renderer/src/components/design/settings.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/alert-dialog.tsx": 1,
       "apps/atelier/src/renderer/src/components/ui/dialog.tsx": 1,
-      "apps/atelier/src/renderer/src/components/ui/tabs.tsx": 2,
-      "apps/atelier/src/renderer/src/index.css": 108,
+      "apps/atelier/src/renderer/src/index.css": 103,
       "apps/atelier/src/renderer/src/McpInventory.tsx": 1,
       "apps/atelier/src/renderer/src/McpProposals.tsx": 1,
       "apps/atelier/src/renderer/src/MissionDashboard.tsx": 4,

@@ -4,7 +4,8 @@ import { isExposed, type Survey, type Server } from '../../shared/types'
 import { t } from '../../shared/i18n'
 import { StateLabel } from '@/components/design/state'
 import { RelativeTime } from '@/components/design/misc'
-import { RowGroup, EmptyRow, Segments } from '@/components/design/settings'
+import { RowGroup, EmptyRow } from '@/components/design/settings'
+import { Tabs } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
 
 /** A declaration's risk, in the state vocabulary: icon and word. */
@@ -52,15 +53,15 @@ export default function McpInventory({ inv }: { inv: Survey }): React.JSX.Elemen
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-14 shrink-0 items-center gap-3 border-b border-subtle px-5">
-        <Segments
+        <Tabs role="radio"
           label={t('mcpInventory.filterByRisk')}
           value={filter}
-          options={[
+          tabs={[
             { id: 'all', name: t('mcpInventory.all', { total: rows.length }) },
             { id: 'risky', name: t('mcpInventory.risky', { risky: riskyCount }) },
             { id: 'safe', name: t('mcpInventory.safe', { safe: rows.length - riskyCount }) },
           ]}
-          onChoose={setFilter}
+          onChange={setFilter}
         />
         <label className="flex h-9 w-64 items-center gap-2 rounded-md border border-subtle bg-base-lower px-3 text-body text-muted transition-colors duration-120 focus-within:border-active">
           <Search className="size-4 shrink-0 text-faint" />

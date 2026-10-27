@@ -3,7 +3,8 @@ import { Login, Logout, Plus, SquareArrowOutUpRight } from '@/components/design/
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StateLabel } from '@/components/design/state'
-import { AccountSquare, RowGroup, SettingsRow, EmptyRow, Segments } from '@/components/design/settings'
+import { AccountSquare, RowGroup, SettingsRow, EmptyRow } from '@/components/design/settings'
+import { Tabs } from '@/components/ui/tabs'
 import { daysLeft, TOKEN_DAYS, TOKEN_SCOPES, type FigmaAccount, type FigmaDisplayState } from '../../shared/figma'
 import { areFigmaAccountsAvailable, loadFigmaAccounts } from './lib/figma'
 import { t } from '../../shared/i18n'
@@ -278,11 +279,11 @@ function TokenForm({ id, onSaved }: { id: number; onSaved: () => void }): React.
         </Button>
         <span className="flex-1" />
         <span className="text-small text-muted">{t('figmaAccounts.duration')}</span>
-        <Segments
+        <Tabs role="radio"
           label={t('figmaAccounts.duration')}
           value={days}
-          options={TOKEN_DAYS.map((d) => ({ id: String(d), name: t('figmaAccounts.days', { count: d }) }))}
-          onChoose={setDays}
+          tabs={TOKEN_DAYS.map((d) => ({ id: String(d), name: t('figmaAccounts.days', { count: d }) }))}
+          onChange={setDays}
         />
       </div>
       <div className="flex items-center gap-3">

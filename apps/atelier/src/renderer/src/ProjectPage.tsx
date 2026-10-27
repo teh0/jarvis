@@ -15,9 +15,8 @@ import { Button } from '@/components/ui/button'
 import { navigation, type ProjectTool } from '@/lib/navigation'
 import { EmptyRow } from '@/components/design/settings'
 import { PaneHead } from '@/components/bureau/pane'
-import { Count } from '@/components/ui/pill'
 import { Book, Brain, KeyRound, LogoFigma, Plug, type LucideIcon } from '@/components/design/icons'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs } from '@/components/ui/tabs'
 
 /**
  * One of a project's tools, the pane at the right of the project's window: its head — its icon at
@@ -104,29 +103,29 @@ export default function ProjectPage({
           />
         </div>
       )}
-      {sectionTabs.length > 1 && <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="">
-        {/* On the window's surface, under the pane's head: the band's surface belongs to the window's header alone. */}
-        <TabsList className="bg-transparent px-2">
-          {(
-            [
-              ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
-              ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map(
-                (p) => [p.id as Tab, p.name, null] as const,
-              ),
-              ['decisions', t('projectDocs.decisionsTab'), decisions],
-              ['memory', t('projectDocs.memoryTab'), memories],
-              ['secrets', t('projectSecrets.tab'), null],
-              ['mcp', t('projectPage.tabs.mcp'), servers],
-              ['figma', t('projectPage.tabs.figma'), figmas],
-            ] as const
-          ).filter(([id]) => sectionTabs.includes(id)).map(([id, label, n]) => (
-            <TabsTrigger key={id} value={id}>
-              {label}
-              {n !== null && <Count n={n} />}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>}
+      {/* On the window's surface, under the pane's head: the band's surface belongs to the window's header alone. */}
+      {sectionTabs.length > 1 && (
+        <nav className="flex h-9 shrink-0 items-center border-b border-subtle px-2">
+          <Tabs
+            label={t('projectPage.sections')}
+            value={tab}
+            onChange={setTab}
+            tabs={(
+              [
+                ['scopes', t('projectPage.tabs.scopes'), project.scopes.length],
+                ...PIECES.filter((p) => !['tidy', 'agents'].includes(p.id)).map(
+                  (p) => [p.id as Tab, p.name, undefined] as const,
+                ),
+                ['decisions', t('projectDocs.decisionsTab'), decisions],
+                ['memory', t('projectDocs.memoryTab'), memories],
+                ['secrets', t('projectSecrets.tab'), undefined],
+                ['mcp', t('projectPage.tabs.mcp'), servers],
+                ['figma', t('projectPage.tabs.figma'), figmas],
+              ] as const
+            ).filter(([id]) => sectionTabs.includes(id)).map(([id, name, count]) => ({ id, name, count: count ?? undefined }))}
+          />
+        </nav>
+      )}
       <div className="flex min-h-0 flex-1 flex-col px-4 py-4">
 
       {/* The parts as the repo shows them today: detected, never kept in a config; rows without a rule between them. */}

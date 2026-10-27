@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'react'
 import { cn } from 'cn'
 import type { LucideIcon } from '@/components/design/icons'
-import { Pressable } from '@/components/ui/pressable'
 
 /**
  * A section of a settings page (langage.md, « Les réglages »): its name in the strong ink, a grey lead under it when
@@ -126,42 +125,6 @@ export function EmptyRow({
     <div className={cn('flex min-h-10 items-center gap-3 px-3 py-1.5 text-body text-muted', className)}>
       <span className="min-w-0 flex-1">{children}</span>
       {action}
-    </div>
-  )
-}
-
-/**
- * A choice among a few values, as quiet text segments on one well: the language, a filter. The chosen one sits on the
- * lifted surface in the strong ink; the others grey, lit under the pointer in 120 ms.
- */
-export function Segments<T extends string>({
-  value,
-  options,
-  onChoose,
-  label,
-}: {
-  value: T
-  options: { id: T; name: string; icon?: React.ReactNode }[]
-  onChoose: (v: T) => void
-  label: string
-}): React.JSX.Element {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-px rounded-sm border border-subtle bg-base-lower p-px">
-      {options.map((o) => (
-        <Pressable
-          key={o.id}
-          role="radio"
-          aria-checked={value === o.id}
-          onClick={() => onChoose(o.id)}
-          className={cn(
-            'inline-flex h-7 items-center gap-1.5 rounded-[calc(var(--radius-sm)-1px)] px-3 text-body whitespace-nowrap outline-none transition-colors duration-120 focus-visible:bg-hover [&_svg]:size-3.5',
-            value === o.id ? 'bg-surface-highest text-default' : 'text-muted hover:bg-hover hover:text-default',
-          )}
-        >
-          {o.icon}
-          {o.name}
-        </Pressable>
-      ))}
     </div>
   )
 }

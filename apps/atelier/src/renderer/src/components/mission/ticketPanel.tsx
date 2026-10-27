@@ -13,7 +13,8 @@ import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/design/ico
 import { Button } from '@/components/ui/button'
 import { Pressable } from '@/components/ui/pressable'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
-import { CloseButton, PlainTabs, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
+import { Tabs } from '@/components/ui/tabs'
+import { CloseButton, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
 import { StateDot } from '@/components/ui/state-dot'
 
 /** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
@@ -108,7 +109,7 @@ export function TicketPanel({
               <div className="flex shrink-0 flex-col px-8">
                 <StateBlock mission={m} ticket={x} now={now} />
                 <div className="-ml-2.5 flex pt-4 pb-2">
-                  <PlainTabs tabs={tabs} current={tab} onPick={onTab} label={x.title} />
+                  <Tabs tabs={tabs} value={tab} onChange={onTab} label={x.title} />
                 </div>
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
