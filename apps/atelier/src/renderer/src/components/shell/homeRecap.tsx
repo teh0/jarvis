@@ -8,6 +8,7 @@ import { Chart } from '@/components/design/rich'
 import { formatTokens, plainText } from '../../../../shared/format'
 import { resetIn, usePlan } from '../../lib/plan'
 import type { Talk } from './lists'
+import { StateDot } from '@/components/ui/state-dot'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -162,7 +163,7 @@ export function Tile({ label, value, foot, tone, live = false, children }: { lab
     <div className={cn('flex min-w-0 flex-col gap-1 rounded-card border bg-base-lower px-4 py-3.5', tone === 'attention' ? 'border-warning/45' : 'border-muted')}>
       <span className="flex items-center gap-2 truncate text-body text-muted">
         {label}
-        {live && <i aria-hidden className="size-2 shrink-0 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
+        {live && <StateDot state="active" size="md" pulse />}
       </span>
       <span className={cn('mb-1 font-display text-display font-medium', tone === 'attention' ? 'text-warning-text' : 'text-default')}>{value}</span>
       {children}
@@ -225,7 +226,7 @@ function MissionRow({ mission: m, state, onClick }: { mission: HomeMission; stat
   return (
     <Row project={m.project} projectName={m.projectName} title={m.title || t('shell.untitled')} detail={detail} onClick={onClick}>
       <span className={cn('hidden shrink-0 items-center gap-1.5 text-small font-medium @lg:flex', state === 'waiting' ? 'text-warning-text' : state === 'working' ? 'text-accent-text' : 'font-normal text-muted')}>
-        <i aria-hidden className={cn('size-2 rounded-full', state === 'waiting' ? 'bg-warning' : state === 'working' ? 'animate-pulse bg-accent motion-reduce:animate-none' : 'bg-text-muted/50')} />
+        <StateDot state={state === 'waiting' ? 'attention' : state === 'working' ? 'active' : 'neutral'} pulse={state === 'working'} size="md" />
         {where}
       </span>
       <span className="flex w-28 shrink-0 items-center gap-2" title={t('shell.recap.progress', { shipped: m.shipped, total: m.total })}>

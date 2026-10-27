@@ -13,7 +13,8 @@ import { RelativeTime } from '@/components/design/misc'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { navigation } from '@/lib/navigation'
 import { FactRows, InstallerButtons, InstallerFrame, LogoSquare, PageTitle, ReturnCap, type InstallerStep, type StepLook } from '@/components/bureau/installer'
-import ChatThread, { Dot } from './ChatThread'
+import ChatThread from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import { Inline } from './AskView'
 import { FileReader } from './ProjectFiles'
 import { nowOf, useApply, useSetup } from './useSetup'
@@ -424,7 +425,7 @@ export function SetupAssistant({ project, revision = false, onClose }: { project
         <p className="text-small text-danger-text">{failure}</p>
       ) : (
         <span className="flex h-8 items-center gap-2 font-mono text-small text-muted" role="status">
-          <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
+          <StateDot state="active" pulse />
           {t('assistant.starting')}
         </span>
       )}
@@ -543,7 +544,7 @@ function Journey({
               <PageTitle count={sketch.todo.length}>{t('assistant.understood.todo')}</PageTitle>
               {sketch.todo.map((x) => (
                 <span key={x} className="flex min-h-6 items-center gap-2 text-body text-default">
-                  <Dot state="todo" />
+                  <StateDot state="todo" />
                   <Inline text={x} />
                 </span>
               ))}
@@ -683,7 +684,7 @@ function Apply({ apply: a, changed, applied }: { apply: ReturnType<typeof useApp
           </span>
           {a.step === 'applying' ? (
             <span className="flex h-6 items-center gap-2 font-mono text-small text-muted" role="status">
-              <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
+              <StateDot state="active" pulse />
               {t('assistant.applying')}
             </span>
           ) : (

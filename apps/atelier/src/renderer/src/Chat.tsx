@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Ask, MissionView } from '../../shared/entities'
 import type { Project } from '../../shared/types'
 import { t } from '../../shared/i18n'
-import { Dot } from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import ChatThread, { ConversationHeader, type FeedMark } from './ChatThread'
 import { navigation } from '@/lib/navigation'
 import type { Ctx } from './MissionDashboard'
@@ -141,7 +141,7 @@ export default function Chat({
       <ConversationHeader project={project.path} name={project.name} facts={[where]} />
       {failure && (
         <div className="flex min-h-8 shrink-0 items-center gap-2 border-b border-subtle px-4 font-mono text-small text-muted">
-          <Dot state="danger" />
+          <StateDot state="danger" />
           <span className="min-w-0 truncate">{failure}</span>
         </div>
       )}

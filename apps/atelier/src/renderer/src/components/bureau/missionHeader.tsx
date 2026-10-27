@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { cn } from 'cn'
 import type { MissionView, TicketRow } from '../../../../shared/entities'
 import { prefixOf } from '../../../../shared/format'
 import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { StateDot } from '@/components/ui/state-dot'
 
 /** A mission's status, from what Jarvis sees: free to talk, an agent at work, waiting on you, failed, done. */
 export type Statut = 'disponible' | 'actif' | 'attention' | 'danger' | 'termine'
@@ -54,16 +54,8 @@ export function ProgressStrip({ tickets }: { tickets: TicketRow[] }): React.JSX.
           spill out of a mission's card). */}
       <span className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden" aria-hidden>
         {kept.map((x) => (
-          <i
-            key={x.id}
-            className={cn(
-              'block size-1.5 rounded-full transition-colors duration-120', // a dot per ticket, round since 2026-10-27
-              x.status === 'shipped' && 'bg-success',
-              x.status === 'running' && 'bg-accent',
-              x.status === 'waiting' && 'bg-warning',
-              (x.status === 'upcoming' || !x.status) && 'bg-text-strong/12',
-            )}
-          />
+          // A dot per ticket.
+          <StateDot key={x.id} state={x.status === 'shipped' ? 'success' : x.status === 'running' ? 'active' : x.status === 'waiting' ? 'attention' : 'idle'} />
         ))}
       </span>
       <span className="shrink-0 font-mono text-small text-muted tabular-nums">{t('mission.shipped', { shipped, total: kept.length })}</span>

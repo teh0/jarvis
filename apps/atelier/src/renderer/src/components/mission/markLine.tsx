@@ -4,6 +4,7 @@ import type { FeedMark } from '../../ChatThread'
 import type { MissionView } from '../../../../shared/entities'
 import { foldSteps, missionMarks, type MissionMark, type StepMark } from './marks'
 import { stepWord, ticketWord } from './parts'
+import { StateDot } from '@/components/ui/state-dot'
 
 const HOUR = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
 
@@ -27,7 +28,7 @@ function StepsLine({ run, projectName, onOpen }: { run: StepMark[]; projectName:
   const to = HOUR.format(new Date(run[run.length - 1].at))
   return (
     <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
-      <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: 'var(--border-active)' }} />
+      <StateDot state="neutral" className="-ml-[18px]" />
       <span className="min-w-0 truncate">
         <button type="button" onClick={() => onOpen(ticket.id)} className="font-mono text-default hover:underline">
           {shortId(projectName, ticket.number)}
@@ -54,12 +55,12 @@ function MarkLine({ mark, projectName, onOpen }: { mark: MissionMark; projectNam
     : mark.kind === 'step' ? t('missionSalon.mark.step', { id, step: stepWord(mark.step) })
     : mark.kind === 'waiting' && ticket ? t('missionSalon.mark.waiting', { id, what: ticketWord(ticket).toLowerCase() })
     : t(`missionSalon.mark.${mark.kind}`, { id })
-  const dot = mark.kind === 'waiting' ? 'var(--warning)' : mark.kind === 'shipped' || mark.kind === 'done' ? 'var(--success)' : 'var(--border-active)'
+  const dot = mark.kind === 'waiting' ? 'attention' : mark.kind === 'shipped' || mark.kind === 'done' ? 'success' : 'neutral'
   // The id inside the words, a link to the ticket.
   const [before, after] = id ? words.split(id) : [words, undefined]
   return (
     <div className="flex min-h-6 items-center gap-3 pr-4 pl-[72px] text-small text-subtle">
-      <i aria-hidden className="-ml-[18px] block size-1.5 shrink-0 rounded-full" style={{ background: dot }} />
+      <StateDot state={dot} className="-ml-[18px]" />
       <span className="min-w-0 truncate">
         {before}
         {ticket && after !== undefined && (

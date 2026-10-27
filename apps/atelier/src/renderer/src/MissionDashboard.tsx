@@ -13,7 +13,8 @@ import { outcomeOf } from './LiveTrail'
 import PlanView from './PlanView'
 import Demo from './Demo'
 import MissionReleases from './MissionReleases'
-import { ChangeCard, Dot, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
+import { ChangeCard, readableCommand, SubagentWork, useAgentNow } from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { ArrowLeft, ChevronDown, ChevronUpIcon, Copy, FileText, FolderOpen, GitPullRequest, ListChecked, MoreHorizontal, Play, Rocket, type LucideIcon } from '@/components/design/icons'
@@ -154,7 +155,7 @@ export function TicketHead({ ticket: x, mission: m, ctx, now = Date.now(), tools
           it already (Theo, 2026-10-26: « tout retirer »): nothing but its title and its steps. */}
       {waiting && !onBack && (
         <p className="mt-4 flex min-w-0 items-center gap-2.5 rounded-control border border-warning/45 bg-warning/10 px-3 py-2 text-body">
-          <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-warning" />
+          <StateDot state="attention" />
           <span className="shrink-0 font-medium text-warning-text">{t(`mission.wait.${x.wait_kind || 'question'}`)}</span>
           {x.wait_text && <span className="min-w-0 truncate text-default" title={plainText(x.wait_text)}>{plainText(x.wait_text)}</span>}
         </p>
@@ -381,7 +382,7 @@ export function AgentsLive({ mission: m, ctx, events, ticket, focus = null }: { 
         ) : e ? (
           <span key={`${e.id ?? e.file}:${k}`} className={JOURNAL_ROW}>
             <span className={JOURNAL_FACT}>{hour(e.at)}</span>
-            <Dot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
+            <StateDot state={e.kind === 'command' && e.state === 'failed' ? 'danger' : e.kind === 'command' && e.state === 'running' ? 'active' : 'neutral'} />
             <span className="flex min-w-0 items-baseline gap-2">
               <span aria-hidden className="shrink-0">{agentEmoji('brain')}</span>
               <span className="shrink-0 font-medium text-strong">{t('mission.agents.brain')}</span>
@@ -444,7 +445,7 @@ function AgentRun({ run: r, mission: m, ctx, now, focus, hour }: { run: RunRow; 
     <div ref={box} className="flex min-w-0 flex-col">
       <button type="button" onClick={() => setOpen((o) => !o)} className={cn(JOURNAL_ROW, 'bureau-rang w-full')} data-on={open ? '' : undefined}>
         <span className={JOURNAL_FACT}>{hour}</span>
-        <Dot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} className={cn(running && 'animate-pulse motion-reduce:animate-none')} />
+        <StateDot state={running ? 'active' : failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} pulse={running} />
         <span className="flex min-w-0 items-baseline gap-2">
           <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
           <span className="shrink-0 font-medium text-strong">{r.agent}</span>
@@ -749,7 +750,7 @@ function DoneStep({ run: r, ctx }: { run: RunRow; ctx: Ctx }): React.JSX.Element
   return (
     <div className="flex flex-col">
       <button type="button" onClick={() => setOpen((o) => !o)} className="bureau-rang flex h-9 w-full min-w-0 items-center gap-2.5 px-4 text-left text-body text-default" data-on={open ? '' : undefined}>
-        <Dot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
+        <StateDot state={failed ? 'danger' : r.outcome === 'stopped' ? 'neutral' : 'success'} />
         <span aria-hidden className="shrink-0">{agentEmoji(r.agent)}</span>
         <span className="shrink-0 font-medium text-strong">{r.step ? t(`mission.step.${r.step}` as Parameters<typeof t>[0]) : r.agent}</span>
         <span className="min-w-0 flex-1 truncate">{r.description || r.agent}</span>

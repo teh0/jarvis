@@ -25,6 +25,7 @@ import { Facts, type Fact } from '@/components/design/misc'
 import { IdentityBand } from '@/components/bureau/identityRow'
 import { navigation } from '@/lib/navigation'
 import { JarvisMark } from '@/components/design/jarvisMark'
+import { StateDot } from '@/components/ui/state-dot'
 import { AuthorAvatar, authorColor, roleName, roleOf, roleThe, useAuthorName, type Author } from '@/components/conversation/members'
 import { Embed, ResultCard, resultsOf } from '@/components/conversation/cards'
 
@@ -820,26 +821,6 @@ function Item({ item, ctx }: { item: ChatItem; ctx: Ctx }): React.JSX.Element | 
   }
 }
 
-/** A 6 px state dot at the left of a row: at rest, at work, waiting on you, succeeded, failed; hollow for what is still to do. */
-export function Dot({ state, className }: { state: 'neutral' | 'active' | 'attention' | 'success' | 'danger' | 'todo'; className?: string }): React.JSX.Element {
-  return (
-    <i
-      aria-hidden
-      className={cn(
-        // Its colour settles in 120 ms when a row ends.
-        'size-1.5 shrink-0 rounded-full transition-colors duration-120', // a dot, round as the shell's forms (2026-10-27)
-        state === 'active' && 'bg-accent',
-        state === 'attention' && 'bg-warning',
-        state === 'success' && 'bg-success',
-        state === 'danger' && 'bg-danger',
-        state === 'neutral' && 'bg-text-faint',
-        state === 'todo' && 'border border-text-faint',
-        className,
-      )}
-    />
-  )
-}
-
 /** A row of the stream: 28 px, mono at `text-small`, grey; the dot, then its words; a chevron at the right when it opens. */
 const ROW = 'flex h-7 w-full min-w-0 items-center gap-2 rounded-xs px-1.5 text-left font-mono text-small text-default'
 const ROW_HOVER = 'transition-colors duration-120 hover:bg-hover'
@@ -852,7 +833,7 @@ function Chevron({ className }: { className?: string }): React.JSX.Element {
 function Event({ danger = false, children }: { danger?: boolean; children: React.ReactNode }): React.JSX.Element {
   return (
     <p className={cn('flex min-w-0 items-start gap-2 px-1 text-small leading-[22px]', danger ? 'text-danger-text' : 'text-muted')}>
-      <Dot state={danger ? 'danger' : 'neutral'} className="mt-2" />
+      <StateDot state={danger ? 'danger' : 'neutral'} className="mt-2" />
       <span className="min-w-0">{children}</span>
     </p>
   )
@@ -1071,7 +1052,7 @@ function Burst({ calls, ctx, live = false }: { calls: ToolCall[]; ctx: Ctx; live
         folded.length > 0 && (
           <Collapsible open={open} onOpenChange={setOpen}>
             <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-              <Dot state="neutral" />
+              <StateDot state="neutral" />
               <span className="min-w-0 flex-1 truncate font-sans text-body text-muted">{burstSentence(folded)}</span>
               <Chevron className="group-data-[state=open]/row:rotate-90" />
             </CollapsibleTrigger>
@@ -1161,7 +1142,7 @@ function ToolRow({ call, ctx }: { call: ToolCall; ctx: Ctx }): React.JSX.Element
   return (
     <Collapsible open={open} onOpenChange={setChosen} className="flex min-w-0 flex-col">
       <CollapsibleTrigger className={cn(ROW, ROW_HOVER, 'group/row')}>
-        <Dot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
+        <StateDot state={running ? 'active' : call.status === 'error' ? 'danger' : 'neutral'} />
         <span className={cn('shrink-0 font-sans text-body', running ? 'bureau-luit' : 'text-muted')}>{verbOf(call.name)}</span>
         <span className={cn('min-w-0 truncate transition-colors duration-200', running ? 'text-default' : call.status === 'error' ? 'text-default' : 'text-muted')} title={(typeof call.input.description === 'string' && call.input.description) || targetOf(call, ctx.cwd)}>
           {shownTarget(call, ctx.cwd)}
@@ -1291,7 +1272,7 @@ export function ChangeCard({
   return (
     <div className="flex min-w-0 flex-col">
       <div className={cn(ROW, 'px-0')}>
-        {state !== 'done' && <Dot state={state === 'running' ? 'active' : 'danger'} />}
+        {state !== 'done' && <StateDot state={state === 'running' ? 'active' : 'danger'} />}
         <FileMenu path={path || file} label={label} className="min-w-0 truncate text-default outline-none hover:underline">
           {label}
         </FileMenu>
@@ -1486,7 +1467,7 @@ function AgentLine({ item, ctx }: { item: Extract<ChatItem, { kind: 'agent' }>; 
           {elapsed >= 1000 && <span className="shrink-0 font-mono text-small text-subtle tabular-nums">{formatDuration(elapsed)}</span>}
         </span>
         <span className="flex min-w-0 items-center gap-2 pl-8 text-body">
-          {running ? <TypingDots className="text-default" /> : failed && <Dot state="danger" />}
+          {running ? <TypingDots className="text-default" /> : failed && <StateDot state="danger" />}
           <span className={cn('min-w-0 flex-1 truncate', running ? 'text-default' : 'text-subtle')}>
             {failed && <span className="text-danger-text">{t('conversation.agent.failed')}{said && ' · '}</span>}
             {!failed && asks && <span className="text-default">{t('conversation.agent.asks')}{said && ' · '}</span>}
@@ -1586,7 +1567,7 @@ export function AgentThread({
           )}
         </div>
         <span className={cn('flex items-center gap-1.5 text-small text-muted', back ? 'pl-[76px]' : 'pl-[42px]')}>
-          {state.failed && <Dot state="danger" />}
+          {state.failed && <StateDot state="danger" />}
           {sentAt && t('conversation.agent.sentBy', { time: sentAt })}
           {state.elapsed >= 1000 && <span className="font-mono tabular-nums">· {formatDuration(state.elapsed)}</span>}
         </span>
@@ -1665,7 +1646,7 @@ function Todos({ item }: { item: Extract<ChatItem, { kind: 'todos' }> }): React.
       </span>
       {item.todos.map((x, k) => (
         <span key={k} className="flex h-[22px] min-w-0 items-center gap-2">
-          <Dot state={x.status === 'completed' ? 'neutral' : x.status === 'in_progress' ? 'active' : 'todo'} />
+          <StateDot state={x.status === 'completed' ? 'neutral' : x.status === 'in_progress' ? 'active' : 'todo'} />
           <span className={cn('min-w-0 truncate', x.status === 'completed' ? 'text-faint line-through' : x.status === 'in_progress' ? 'text-default' : 'text-default')}>
             {x.status === 'in_progress' && x.activeForm ? x.activeForm : x.content}
           </span>

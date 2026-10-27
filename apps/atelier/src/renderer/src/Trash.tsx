@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Check, FolderOpen, Recycle, Trash2 } from '@/components/design/icons'
 import { EmptyState } from '@/components/bureau/pane'
-import { Dot } from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import { gigabytes } from '../../shared/format'
 
 const COLS = 'grid-cols-[20px_minmax(0,1.6fr)_minmax(0,0.8fr)_72px_minmax(0,1.3fr)]'
@@ -100,12 +100,12 @@ export default function Trash(): React.JSX.Element {
                 <span className="text-right font-mono text-small text-muted tabular-nums">{gigabytes(x.bytes)}</span>
                 {now || freed ? (
                   <span className={cn('flex min-w-0 items-center gap-2 font-mono text-small', now ? 'text-accent-text' : 'text-success-text')}>
-                    {now ? <Dot state="active" /> : <Check className="size-3.5" />}
+                    {now ? <StateDot state="active" /> : <Check className="size-3.5" />}
                     <span className="truncate">{t(now ? 'trash.freeing' : 'trash.freed')}</span>
                   </span>
                 ) : (
                 <span className="flex min-w-0 items-center gap-2 font-mono text-small">
-                  <Dot state={locked ? 'attention' : 'neutral'} />
+                  <StateDot state={locked ? 'attention' : 'neutral'} />
                   <span className={cn('truncate', locked ? 'text-warning-text' : 'text-muted')}>
                     {locked ? t('trash.uncommitted', { count: x.uncommitted }) : x.localCommits > 0 ? t('trash.localCommits', { count: x.localCommits }) : t(`purge.reason.${x.reason}`)}
                   </span>

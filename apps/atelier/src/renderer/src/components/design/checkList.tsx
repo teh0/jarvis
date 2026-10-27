@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { Check, X } from '@/components/design/icons'
+import { StateDot } from '@/components/ui/state-dot'
 
 /**
  * The one shape of a list of things to get done, in every tab of a ticket (Theo, 2026-10-26: « on ne voit pas vraiment
@@ -28,7 +29,7 @@ export function CheckBox({ state, size = 14, className }: { state: CheckState; s
       {state === 'done' && <Check style={{ width: size - 4, height: size - 4 }} />}
       {state === 'failed' && <X style={{ width: size - 4, height: size - 4 }} />}
       {state === 'blocked' && <span className="size-1.5 rounded-full bg-current" />}
-      {state === 'running' && <span className="size-1.5 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
+      {state === 'running' && <StateDot state="active" pulse />}
     </span>
   )
 }

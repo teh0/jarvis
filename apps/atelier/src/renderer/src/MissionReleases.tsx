@@ -8,6 +8,7 @@ import type { Ctx } from './MissionDashboard'
 import { PaneEmpty } from './MissionDashboard'
 import { proofTests } from './releaseProof'
 import { Check, ChevronRight, ExternalLink, X } from '@/components/design/icons'
+import { StateDot } from '@/components/ui/state-dot'
 
 /**
  * A mission's releases (Theo, 2026-10-27: the same two shipments told three times, raw proofs): one list, the newest
@@ -90,7 +91,7 @@ function StateMark({ state }: { state: ShipmentState }): React.JSX.Element {
   if (state === 'running') return <span aria-hidden className="block size-5 shrink-0 animate-spin rounded-full border-2 border-accent/25 border-t-accent motion-reduce:animate-none" />
   return (
     <span className="grid size-5 shrink-0 place-items-center">
-      <i aria-hidden className="block size-2 rounded-full" style={{ background: state === 'waiting_person' ? 'var(--warning)' : 'var(--border-active)' }} />
+      <StateDot state={state === 'waiting_person' ? 'attention' : 'neutral'} size="md" />
     </span>
   )
 }

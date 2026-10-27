@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cn } from 'cn'
 import { t } from '../../../../shared/i18n'
 import { ChevronDown, Plus } from '@/components/design/icons'
+import { StateDot } from '@/components/ui/state-dot'
 
 /**
  * The pieces of the shell's columns (GLOSSARY.md, « L'écran »), at Discord's proportions: a category — a word at 14 px in
@@ -146,7 +147,7 @@ export function SalonRow({
       ) : (
         <span className="min-w-0 flex-1 truncate">{name}</span>
       )}
-      {waiting > 0 ? <CountBadge n={waiting} /> : working ? <i aria-hidden className="size-2 shrink-0 rounded-full bg-accent" /> : null}
+      {waiting > 0 ? <CountBadge n={waiting} /> : working ? <StateDot state="active" size="md" /> : null}
     </button>
   )
 }

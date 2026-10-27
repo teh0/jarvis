@@ -13,6 +13,7 @@ import { Check, ChevronDown, ChevronUpIcon, Play } from '@/components/design/ico
 import { Button } from '@/components/ui/button'
 import { AuthorAvatar, authorColor, roleName, roleOf } from '@/components/conversation/members'
 import { CloseButton, PlainTabs, stepWord, ticketTone, ticketWord, TONE, TONE_TEXT } from './parts'
+import { StateDot } from '@/components/ui/state-dot'
 
 /** « il y a 2 j », « à l'instant »: a time in words, in Geist. */
 export function ago(date: string | number, now = Date.now()): string {
@@ -245,8 +246,7 @@ function RailMember({ run: r, ctx, now, selected, onOpen }: { run: RunRow; ctx: 
         <AuthorAvatar author={author} size={32} className={cn(!running && 'opacity-55')} />
         {running && (
           <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-3.5 place-items-center rounded-full bg-base-lower">
-            <i className="absolute size-2.5 animate-ping rounded-full bg-accent opacity-40 [animation-duration:2.4s] motion-reduce:hidden" />
-            <i className="relative size-2.5 rounded-full bg-accent" />
+            <StateDot state="active" size="lg" pulse="ping" />
           </span>
         )}
       </span>
@@ -318,7 +318,7 @@ function Member({ run: r, ctx, now, ticketId }: { run: RunRow; ctx: Ctx; now: nu
           {ticketId && <span className="shrink-0 font-mono text-small text-subtle">{ticketId}</span>}
         </span>
         <span className="flex min-w-0 items-center gap-1.5 text-small text-subtle">
-          {running && <i aria-hidden className="block size-1.5 shrink-0 animate-pulse rounded-full bg-accent motion-reduce:animate-none" />}
+          {running && <StateDot state="active" pulse />}
           <span className="min-w-0 truncate">{r.description}</span>
           <span aria-hidden>·</span>
           <span className={cn('shrink-0', r.outcome === 'failed' && 'text-danger-text')}>{runWord(r)}</span>

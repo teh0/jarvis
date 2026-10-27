@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
 import { PlainTabs } from '@/components/design/plainTabs'
 import { ChevronRight } from '@/components/design/icons'
-import { Dot } from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
 import { t } from '../../shared/i18n'
@@ -189,7 +189,7 @@ function TaskRow({
 function Writing(): React.JSX.Element {
   return (
     <p className="flex h-7 items-center gap-2 px-4 text-small text-subtle">
-      <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
+      <StateDot state="active" pulse />
       {t('planView.writing')}
     </p>
   )

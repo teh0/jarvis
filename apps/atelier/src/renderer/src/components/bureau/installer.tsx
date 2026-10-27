@@ -4,7 +4,7 @@ import { t } from '../../../../shared/i18n'
 import { Button } from '@/components/ui/button'
 import { Check, type LucideIcon } from '@/components/design/icons'
 import { CountCap } from './pane'
-import { Dot } from '../../ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 import { LOGO } from './window'
 
 /**
@@ -135,7 +135,7 @@ export function InstallerColumn({ steps }: { steps: InstallerStep[] }): React.JS
                 <CountCap count={k + 1} zero className={cn(s.look === 'current' ? 'text-default' : 'text-faint')} />
               )}
               <span className={cn('min-w-0 flex-1 truncate text-body', s.look === 'current' ? 'font-medium text-default' : s.look === 'done' ? 'text-muted' : 'text-faint')}>{s.name}</span>
-              {s.waiting && <Dot state="attention" />}
+              {s.waiting && <StateDot state="attention" />}
             </>
           )
           const row = 'flex h-9 w-full items-center gap-2.5 rounded-sm px-2.5 text-left'

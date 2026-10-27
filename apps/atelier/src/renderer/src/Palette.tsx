@@ -11,7 +11,7 @@ import { AppIcon, type AppIconId } from '@/components/bureau/appIcon'
 import { ProjectSquare } from '@/components/bureau/projectSquare'
 import { toastSkin } from '@/components/bureau/toast'
 import { useSkin } from '@/components/theme'
-import { Dot } from './ChatThread'
+import { StateDot } from '@/components/ui/state-dot'
 
 /**
  * The search, ⌘K (langage.md, « Raccourcis »; menu.tsx for the look): a 560 px panel, a 44 px search field at its head
@@ -96,7 +96,7 @@ export default function Palette({
               <CommandGroup heading={tr('bureau.gadget')}>
                 {missions.map((m) => (
                   <CommandItem key={m.id} value={`mission ${m.title} ${m.projectName}`} onSelect={run(() => desk?.openMission(m.project, m.session))}>
-                    <Dot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-[5px]" />
+                    <StateDot state={m.state === 'asks' ? 'attention' : m.state === 'working' || m.status === 'running' ? 'active' : 'neutral'} className="mx-[5px]" />
                     <span className="min-w-0 flex-1 truncate">{m.title || tr('bureau.discussion')}</span>
                     <Kind>{m.projectName}</Kind>
                   </CommandItem>

@@ -14,6 +14,7 @@ import { Panel, Tile, Title } from '@/components/shell/homeRecap'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, ChartBar, Chat, FolderOpen, GitBranch, GitPullRequest, Globe, LogoGithub, Rocket, Smartphone, Task, type LucideIcon } from '@/components/design/icons'
 import StackLogo from './StackLogo'
+import { StateDot, type DotState } from '@/components/ui/state-dot'
 
 const DAY = 86_400_000
 const DAY_LABEL = new Intl.DateTimeFormat('fr-FR', { weekday: 'short', day: 'numeric' })
@@ -102,7 +103,7 @@ export function ProjectOverview({
         <Panel title={t('overview.waiting')} count={waiting.length}>
           {waiting.map((w, k) => (
             <button key={k} type="button" onClick={() => onOpen(w.session)} className="group flex min-h-14 w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2 text-left transition-colors duration-120 hover:bg-hover">
-              <i aria-hidden className="mx-1.5 size-2.5 shrink-0 rounded-full bg-warning" />
+              <StateDot state="attention" size="lg" className="mx-1.5" />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-row font-medium text-default">{w.label}</span>
                 {w.detail && <span className="truncate text-small text-muted">{plainText(w.detail)}</span>}
@@ -334,12 +335,12 @@ function Fortnight({ project, overview, home, discussions }: { project: string; 
   )
 }
 
-const GROUP_STATE: Record<Group, { dot: string; ink: string; word: Parameters<typeof t>[0] }> = {
-  waiting: { dot: 'bg-warning', ink: 'font-medium text-warning-text', word: 'mission.state.waiting' },
-  working: { dot: 'animate-pulse bg-accent motion-reduce:animate-none', ink: 'text-accent-text', word: 'mission.state.running' },
-  discussion: { dot: 'bg-text-muted/50', ink: 'text-muted', word: 'mission.state.discussion' },
-  paused: { dot: 'bg-text-muted/30', ink: 'text-muted', word: 'mission.state.paused' },
-  done: { dot: 'bg-success', ink: 'text-muted', word: 'mission.state.done' },
+const GROUP_STATE: Record<Group, { dot: DotState; ink: string; word: Parameters<typeof t>[0] }> = {
+  waiting: { dot: 'attention', ink: 'font-medium text-warning-text', word: 'mission.state.waiting' },
+  working: { dot: 'active', ink: 'text-accent-text', word: 'mission.state.running' },
+  discussion: { dot: 'neutral', ink: 'text-muted', word: 'mission.state.discussion' },
+  paused: { dot: 'idle', ink: 'text-muted', word: 'mission.state.paused' },
+  done: { dot: 'success', ink: 'text-muted', word: 'mission.state.done' },
 }
 
 /** A mission that runs: its state's dot, its title, what it does now, its tickets, the word of its state. */
@@ -348,7 +349,7 @@ function MissionRow({ mission: m, projectName, onOpen }: { mission: Mission; pro
   const s = GROUP_STATE[group]
   return (
     <button type="button" onClick={onOpen} className="flex w-full min-w-0 items-center gap-3 rounded-control px-2.5 py-2.5 text-left transition-colors duration-120 hover:bg-hover">
-      <i aria-hidden className={cn('mx-1.5 size-2.5 shrink-0 self-start rounded-full mt-1.5', s.dot)} />
+      <StateDot state={s.dot} pulse={group === 'working'} size="lg" className="mx-1.5 mt-1.5 self-start" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="truncate text-row font-medium text-default">{m.title || t('mission.untitled')}</span>
         <span className="truncate text-small text-muted">{plainText(nowOf(m, group, projectName))}</span>
