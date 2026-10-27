@@ -196,6 +196,14 @@
   --shell-card-line-strong: oklch(0.44 0 0);
   --shell-card-meta: oklch(0.74 0 0);
   --shell-row-on: rgb(255 255 255 / 0.085);
+  /* Jarvis's mark as the app icon draws it (scripts/icon.py, components/design/jarvisMark.tsx): a near-black plate
+     lighter at its top, a faint cell texture, a thin light rim, five off-white squares with their glow. */
+  --jarvis-mark-top: rgb(30 30 32);
+  --jarvis-mark-bottom: rgb(8 8 9);
+  --jarvis-mark-cell: rgb(242 242 240);
+  --jarvis-mark-texture: rgb(255 255 255);
+  --jarvis-mark-rim: rgb(255 255 255 / 0.08);
+  --jarvis-mark-shadow: rgb(0 0 0 / 0.45);
 }
 
 /* `inline` est indispensable : il laisse les utilitaires pointer vers les
@@ -674,6 +682,14 @@
   .bureau-luit { color: var(--bureau-ink-muted); background: none; }
   .bureau-voix[data-live] rect { opacity: 0.9; }
 }
+
+/* Jarvis's mark at work (components/design/jarvisMark.tsx): its squares breathe in the glider's order, a square and
+   its glow brightening together, 2.4 s a cycle; still under reduced motion. */
+@keyframes jarvis-mark-square { 0%, 100% { opacity: 0.74; } 40% { opacity: 1; } }
+@keyframes jarvis-mark-glow { 0%, 100% { opacity: calc(var(--glow) * 0.6); } 40% { opacity: calc(var(--glow) * 2); } }
+.jarvis-mark[data-working] .jarvis-mark-square { animation: jarvis-mark-square 2.4s ease-in-out var(--d) infinite both; }
+.jarvis-mark[data-working] .jarvis-mark-glow { animation: jarvis-mark-glow 2.4s ease-in-out var(--d) infinite both; }
+@media (prefers-reduced-motion: reduce) { .jarvis-mark[data-working] :is(.jarvis-mark-square, .jarvis-mark-glow) { animation: none; } }
 
 /* The glider of « active » (components/design/state.tsx): four phases, one shown at a time, living on the spot. */
 @keyframes state-glider {
