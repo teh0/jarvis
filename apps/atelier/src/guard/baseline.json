@@ -92,14 +92,9 @@
     }
   },
   "frenchIdentifiers": {
-    "total": 266,
+    "total": 194,
     "files": {
       "apps/atelier/src/main/db.ts": 35,
-      "apps/atelier/src/main/pr.test.ts": 2,
-      "apps/atelier/src/main/projectIcon.test.ts": 1,
-      "apps/atelier/src/main/projects.test.ts": 2,
-      "apps/atelier/src/mcp/server-mission.test.ts": 3,
-      "apps/atelier/src/mcp/server.mjs": 2,
       "apps/atelier/src/renderer/src/chatExport.test.ts": 1,
       "apps/atelier/src/renderer/src/ChatThread.tsx": 9,
       "apps/atelier/src/renderer/src/components/bureau/aiGauge.tsx": 1,
@@ -128,10 +123,7 @@
       "apps/atelier/src/renderer/src/ProjectPage.tsx": 1,
       "apps/atelier/src/renderer/src/SetupWizard.tsx": 3,
       "apps/atelier/src/renderer/src/TaskbarPlayer.tsx": 2,
-      "apps/atelier/src/renderer/src/Trash.tsx": 1,
-      "scripts/atelier": 5,
-      "scripts/capture.mjs": 22,
-      "scripts/stub-questions": 35
+      "apps/atelier/src/renderer/src/Trash.tsx": 1
     }
   },
   "jsxTextOutsideT": {
@@ -145,20 +137,9 @@
     }
   },
   "frenchStrings": {
-    "total": 60,
+    "total": 1,
     "files": {
-      "apps/atelier/src/main/db.ts": 21,
-      "apps/atelier/src/main/draft.ts": 7,
-      "apps/atelier/src/main/figmaAccounts.ts": 8,
-      "apps/atelier/src/main/index.ts": 3,
-      "apps/atelier/src/main/jarvis.ts": 1,
-      "apps/atelier/src/main/keptAnswers.ts": 3,
-      "apps/atelier/src/main/trail.ts": 2,
-      "apps/atelier/src/main/update.ts": 1,
-      "apps/atelier/src/mcp/server.mjs": 8,
-      "apps/atelier/src/renderer/src/chatExport.ts": 1,
-      "apps/atelier/src/shared/setupPieces.ts": 4,
-      "scripts/capture.mjs": 1
+      "apps/atelier/src/renderer/src/chatExport.ts": 1
     }
   },
   "nonRoleColorVars": {
