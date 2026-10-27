@@ -61,3 +61,21 @@ export function Steps({ steps, className }: { steps: StepState[]; className?: st
     </span>
   )
 }
+
+const STROKE: Record<ProgressTone, string> = { default: 'stroke-text-muted', active: 'stroke-accent', attention: 'stroke-warning', success: 'stroke-success', danger: 'stroke-danger' }
+// The track takes the state's colour, faint, so the state reads even before the first share.
+const RING_TRACK: Record<ProgressTone, string> = { default: 'stroke-text-strong/15', active: 'stroke-accent/30', attention: 'stroke-warning/30', success: 'stroke-success/30', danger: 'stroke-danger/30' }
+
+/**
+ * Progress as a small ring, for a row's mark (a mission in the side column: its tickets shipped out of all): a faint
+ * track in its tone, the share drawn clockwise from the top over it; only the track while there is nothing to count.
+ */
+export function ProgressRing({ value, total, tone = 'default', size = 16, label, className }: { value: number; total: number; tone?: ProgressTone; size?: number; label?: string; className?: string }): React.JSX.Element {
+  const share = total > 0 ? Math.max(0, Math.min(1, value / total)) * 100 : 0
+  return (
+    <svg data-slot="progress-ring" width={size} height={size} viewBox="0 0 16 16" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} className={cn('shrink-0 -rotate-90', className)}>
+      <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" className={RING_TRACK[tone]} />
+      {share > 0 && <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" pathLength={100} strokeDasharray={`${share} 100`} className={cn('transition-[stroke-dasharray] duration-120', STROKE[tone])} />}
+    </svg>
+  )
+}

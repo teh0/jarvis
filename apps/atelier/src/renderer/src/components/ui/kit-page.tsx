@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { JarvisMark } from '@/components/ui/jarvis-mark'
 import { Kbd } from '@/components/ui/kbd'
 import { Count, Pill, type PillTone } from '@/components/ui/pill'
-import { Progress } from '@/components/ui/progress'
+import { Progress, ProgressRing } from '@/components/ui/progress'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Row } from '@/components/ui/row'
 import { SectionHeader } from '@/components/ui/section-header'
@@ -79,6 +79,7 @@ function Column({ theme }: { theme: (typeof THEMES)[number] }): React.JSX.Elemen
             <StateDot key={d} state={d} size="md" />
           ))}
           <Progress value={60} tone="active" className="flex-1" />
+          <ProgressRing value={3} total={5} tone="active" />
         </div>
         <div className="flex flex-col">
           <Row mark={<Grid />}>{t('kit.sample.row')}</Row>

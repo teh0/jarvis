@@ -6,7 +6,7 @@ import { StateDot } from './state-dot'
 import { Count, Pill } from './pill'
 import { JarvisMark } from './jarvis-mark'
 import { Avatar } from './avatar'
-import { Progress, Steps } from './progress'
+import { Progress, ProgressRing, Steps } from './progress'
 import { Button } from './button'
 import { Kbd, Shortcut } from './kbd'
 import { Pressable } from './pressable'
@@ -137,6 +137,24 @@ describe('Progress', () => {
     const { container } = render(<Progress parts={[{ value: 50, tone: 'success' }, { value: 0, tone: 'danger' }, { value: 25, tone: 'active' }]} />)
     expect([...container.querySelectorAll('i')].map((i) => i.style.width)).toEqual(['50%', '25%'])
     expect(nonRoles(container)).toEqual([])
+  })
+})
+
+describe('ProgressRing', () => {
+  it('draws its share of the ring in its tone, and says it', () => {
+    const { container, getByRole } = render(<ProgressRing value={1} total={5} tone="active" label="1/5" />)
+    const [track, fill] = [...container.querySelectorAll('circle')]
+    expect(track.getAttribute('class')).toContain('stroke-accent/30')
+    expect(fill.getAttribute('stroke-dasharray')).toBe('20 100')
+    expect(fill.getAttribute('class')).toContain('stroke-accent')
+    expect(getByRole('img').getAttribute('aria-label')).toBe('1/5')
+    expect(nonRoles(container)).toEqual([])
+  })
+
+  it('keeps only its track while there is nothing to count, and never goes past full', () => {
+    expect(render(<ProgressRing value={0} total={0} />).container.querySelectorAll('circle')).toHaveLength(1)
+    const full = render(<ProgressRing value={9} total={3} tone="success" />).container.querySelectorAll('circle')[1]
+    expect(full.getAttribute('stroke-dasharray')).toBe('100 100')
   })
 })
 
