@@ -22,7 +22,7 @@ const START = (PLATE - 14 * UNIT) / 2
  * rend beaucoup plus moderne »): the near-black plate lighter at its top, a faint texture of cells brighter at its
  * centre, a thin light rim, the J's five off-white squares each with its soft glow, a shadow under the plate. Crisp from
  * 20 to 64 px: the cells grow coarser as it shrinks and leave below 28 px, the glow and the rim keep a pixel at least.
- * `working`: its squares breathe in turn (index.css, still under reduced motion).
+ * `working`: its squares breathe in turn (jarvis-mark.css, still under reduced motion).
  */
 export function JarvisMark({ size = 40, working = false, className }: { size?: number; working?: boolean; className?: string }): React.JSX.Element {
   const id = `jm${useId().replace(/[^\w-]/g, '')}`

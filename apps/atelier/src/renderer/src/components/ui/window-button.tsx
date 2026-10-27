@@ -5,7 +5,7 @@ import './window-button.css'
 /**
  * One of a window's three controls: in the Jarvis skin a 32 px quiet button with a thin 14 px glyph (−, +, ×) in soft
  * ink, lighter under the pointer, the close one on a faint red fond under the pointer, paler on the window without the
- * focus (index.css, `.window-control`). Its meaning is in its label and tooltip too.
+ * focus (window-button.css, `.window-control`). Its meaning is in its label and tooltip too.
  */
 export function WindowButton({ role, label, className, ...props }: { role: 'close' | 'minimise' | 'maximise'; label: string } & Omit<React.ComponentProps<'button'>, 'role'>): React.JSX.Element {
   return (
