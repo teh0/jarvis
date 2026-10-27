@@ -207,7 +207,7 @@ export function TicketShelf({ mission: m, ctx, now, onOpen, selected = '' }: { m
   // Folded, the lanes in the order they ask something of you.
   const counts = (['waiting', 'running', 'upcoming', 'shipped'] as const).map((lane) => ({ lane, n: m.tickets.filter((x) => laneOf(x) === lane).length })).filter((c) => c.n > 0)
   return (
-    <section aria-label={t('missionSalon.board')} className="flex shrink-0 flex-col border-b border-shell-hairline">
+    <section aria-label={t('missionSalon.board')} className={cn('flex shrink-0 flex-col border-b border-shell-hairline', !folded && 'h-1/3 min-h-[200px]')}>
       <button type="button" onClick={() => fold(!folded)} aria-expanded={!folded} className="group flex h-10 shrink-0 items-center gap-2 px-4 text-left">
         <ChevronDown className={cn('size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-[var(--strong-foreground)]', folded && '-rotate-90')} />
         <span className="text-body font-medium text-[var(--strong-foreground)]">{t('missionSalon.tabs.tickets')}</span>
@@ -254,15 +254,15 @@ function LanePill({ lane, count }: { lane: (typeof LANES)[number]; count: number
 export function TicketLanes({ mission: m, ctx, now, onOpen, selected = '' }: { mission: MissionView; ctx: Ctx; now: number; onOpen: (id: string, tab?: PeekTab) => void; selected?: string }): React.JSX.Element {
   if (m.tickets.length === 0) return <p className="px-4 pb-3 text-body text-muted-foreground">{t('mission.noTickets')}</p>
   return (
-    <div className="grid auto-cols-[minmax(232px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
+    <div className="grid min-h-0 flex-1 auto-cols-[minmax(232px,1fr)] grid-flow-col gap-2 overflow-x-auto px-4 pb-4">
       {LANES.map((lane) => {
         const list = m.tickets.filter((x) => laneOf(x) === lane).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
         return (
-          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-[132px] min-w-0 flex-col gap-2 rounded-[10px] p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
+          <section key={lane} aria-label={t(`mission.home.group.${lane}`)} className="flex min-h-0 min-w-0 flex-col gap-2 rounded-[10px] p-2" style={{ background: `color-mix(in oklab, ${laneColor(lane)} 6%, transparent)`, ['--lane' as string]: laneColor(lane) }}>
             <h3 className="flex h-7 shrink-0 items-center px-1">
               <LanePill lane={lane} count={list.length} />
             </h3>
-            <div className="flex max-h-[220px] flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto [scrollbar-width:thin]">
               {list.map((x) => (
                 <TicketTile key={x.id} ticket={x} mission={m} ctx={ctx} now={now} selected={x.id === selected} onOpen={(tab) => onOpen(x.id, tab)} />
               ))}
