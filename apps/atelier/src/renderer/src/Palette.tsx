@@ -24,7 +24,7 @@ function Kind({ children }: { children: React.ReactNode }): React.JSX.Element {
   return <span className="ml-auto shrink-0 pl-4 text-small font-normal text-faint">{children}</span>
 }
 
-export default function Palette({
+export default function CommandPalette({
   open,
   onClose,
   onNewProject,

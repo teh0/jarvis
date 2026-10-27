@@ -17,7 +17,7 @@ import SecretRequests from './SecretRequests'
 import SettingsWindow, { openSettings } from './Settings'
 import { useUpdateState } from '@/components/settings/jarvis'
 import { newer } from '../../shared/update'
-import Palette from './Palette'
+import CommandPalette from './Palette'
 import { t } from '../../shared/i18n'
 
 /** « Plus tard » on the version balloon, remembered per project for the version it was said for. */
@@ -341,7 +341,7 @@ export default function App(): React.JSX.Element {
 
       <Toaster offset={{ bottom: 16, right: 16 }} />
 
-      <Palette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
+      <CommandPalette open={palette} onClose={() => setPalette(false)} onNewProject={newProject} projects={projects ?? []} />
     </div>
   )
 }

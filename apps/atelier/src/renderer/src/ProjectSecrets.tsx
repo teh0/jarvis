@@ -56,7 +56,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         <div className="flex flex-col">
           {own.length === 0 && <EmptyState inline>{t('projectSecrets.none')}</EmptyState>}
           {own.map((s) => (
-            <Row key={s.name} s={s} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
+            <SecretRow key={s.name} s={s} onRemove={() => void window.atelier.secrets.remove('project', project.path, s.name).then(read)} />
           ))}
         </div>
       </section>
@@ -73,7 +73,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
         <div className="flex flex-col">
           {studio.length === 0 && <EmptyState inline>{t('projectSecrets.noneStudio')}</EmptyState>}
           {studio.map((s) => (
-            <Row
+            <SecretRow
               key={s.name}
               s={s}
               linkable
@@ -128,7 +128,7 @@ export default function ProjectSecrets({ project }: { project: Project }): React
   )
 }
 
-function Row({
+function SecretRow({
   s,
   linkable,
   onLink,

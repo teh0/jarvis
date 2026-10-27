@@ -94,7 +94,7 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   }
   const rows = [...roles.entries()].sort((a, b) => b[1].tokens - a[1].tokens)
   const share = (n: number): string => `${Math.round((100 * n) / total)} %`
-  const Row = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
+  const UsageRow = ({ name, tokens, sub = false }: { name: string; tokens: number; sub?: boolean }): React.JSX.Element => (
     <div className={cn('flex items-center gap-3 px-4', sub ? 'h-6' : 'h-7')} title={`${name} · ${formatTokens(tokens)} · ${share(tokens)}`}>
       <span className={cn('w-[120px] shrink-0 truncate', sub ? 'pl-3 text-small text-muted' : 'text-body text-default')}>{name}</span>
       <span className={cn('min-w-0 flex-1 overflow-hidden rounded-xs bg-input', sub ? 'h-1' : 'h-1.5')} aria-hidden>
@@ -107,14 +107,14 @@ export function UsageBreakdown({ usage, main }: { usage: SessionUsage; main: num
   return (
     <div className="flex flex-col py-2 text-default">
       <SectionHeader className="px-4 pt-4 pb-1.5">{t('sessionUsage.breakdown')}</SectionHeader>
-      <Row name={t('sessionUsage.conversation')} tokens={main} />
+      <UsageRow name={t('sessionUsage.conversation')} tokens={main} />
       {rows.map(([role, r]) => (
         <div key={role} className="flex flex-col">
-          <Row name={role} tokens={r.tokens} />
+          <UsageRow name={role} tokens={r.tokens} />
           {[...r.agents]
             .sort((a, b) => b.tokens - a.tokens)
             .map((a, i) => (
-              <Row key={i} name={a.description || role} tokens={a.tokens} sub />
+              <UsageRow key={i} name={a.description || role} tokens={a.tokens} sub />
             ))}
         </div>
       ))}

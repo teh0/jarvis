@@ -27,7 +27,7 @@ let freshStarted = -1
  * A discussion or a mission, in its desktop window (langage.md, « Le bureau »): the discussion's session, its
  * conversation, and once it is a mission, the mission's explorer beside it. The window's title bar names it.
  */
-export default function Chat({
+export default function Conversation({
   projects,
   target,
   onSession,
