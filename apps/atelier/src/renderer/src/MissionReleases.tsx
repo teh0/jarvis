@@ -109,10 +109,10 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
         <section className="flex flex-col pb-2">
           <PaneTitle count={tickets.length}>{t('bureau.tab.tickets')}</PaneTitle>
           {tickets.map((x) => (
-            <div key={x.id} className="bureau-rang flex h-7 min-w-0 items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
+            <div key={x.id} className="mx-2 flex min-h-9 min-w-0 items-center gap-2 rounded-control px-2 text-small text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover">
               <button type="button" disabled={!open} onClick={open && (() => open(x.id))} className="flex min-w-0 items-center gap-2 text-left">
-                <span className="shrink-0">{x.label}</span>
-                <span className="min-w-0 truncate font-sans text-body text-[var(--reading-foreground)]">{x.title.trim() || t('tickets.untitled')}</span>
+                <span className="shrink-0 font-mono">{x.label}</span>
+                <span className="min-w-0 truncate text-row text-[var(--reading-foreground)]">{x.title.trim() || t('tickets.untitled')}</span>
               </button>
               <span className="flex-1" />
               <PrLinks prs={x.prs} openUrl={ctx.openInside} />
@@ -142,7 +142,7 @@ export function ReleaseList({ r, mission: m, ctx, ticket = null, asking = false 
             <Shipment key={x.id} s={x} stage={r.stages.find((y) => y.part === x.part && y.key === x.stage)} idOf={idOf} ctx={ctx} />
           ))}
           {shipments.length > 5 && (
-            <button type="button" onClick={() => setAll((a) => !a)} className="self-start px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+            <button type="button" onClick={() => setAll((a) => !a)} className="self-start px-4 py-1 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
               {all ? t('mission.releases.less') : t('mission.releases.all', { count: shipments.length })}
             </button>
           )}
@@ -183,18 +183,26 @@ const mostUrgent = (states: ReleaseCellState[]): ReleaseCellState => URGENCY.fin
 function StageRow({ stage: st, state: s, rollout, here, last, openUrl }: { stage: ReleaseStage; state: ReleaseCellState; rollout: number | null; here: { label: string; standing: boolean }[]; last: ShipmentWithTickets | undefined; openUrl: (url: string) => void }): React.JSX.Element {
   const { dot, word, hue } = stateOf(s)
   return (
-    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)]" title={last ? [last.ref, last.proof].filter(Boolean).join(' · ') : undefined}>
-      <Dot state={dot} className={cn(s === 'running' && 'animate-pulse motion-reduce:animate-none')} />
-      <span className={cn('shrink-0 font-sans text-body', s === 'todo' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--reading-foreground)]')}>{st.label}</span>
-      {st.gate !== 'auto' && <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
-      {st.irreversible === 1 && <span className="shrink-0 text-[var(--bureau-ink-faint)]">{t('mission.releases.irreversible')}</span>}
-      <span className={cn('shrink-0', hue)}>{rollout != null ? `${word} · ${rollout} %` : word}</span>
-      {here.map((h) => (
-        <span key={h.label} className={cn('shrink-0', h.standing ? 'text-[var(--strong-foreground)]' : 'text-[var(--bureau-ink-faint)]')}>
-          {h.label}
+    <div className="mx-2 flex min-w-0 items-start gap-3 rounded-control px-2 py-2 transition-colors duration-120 hover:bg-shell-hover" title={last ? [last.ref, last.proof].filter(Boolean).join(' · ') : undefined}>
+      <Dot state={dot} className={cn('mt-[7px]', s === 'running' && 'animate-pulse motion-reduce:animate-none')} />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className={cn('shrink-0 text-row font-medium', s === 'todo' ? 'text-[var(--shell-card-meta)]' : 'text-[var(--strong-foreground)]')}>{st.label}</span>
+          <span className={cn('shrink-0 text-small font-medium', hue)}>{rollout != null ? `${word} · ${rollout} %` : word}</span>
+          {st.gate !== 'auto' && <span className="shrink-0 text-small text-[var(--shell-card-meta)]">{t(`mission.releases.gate.${st.gate}` as Parameters<typeof t>[0])}</span>}
+          {st.irreversible === 1 && <span className="shrink-0 text-small text-[var(--shell-card-meta)]">{t('mission.releases.irreversible')}</span>}
         </span>
-      ))}
-      {last && <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-faint)]">{[time(last.updated_at), last.proof].filter(Boolean).join(' · ')}</span>}
+        {(here.length > 0 || last) && (
+          <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+            {here.map((h) => (
+              <span key={h.label} className={cn('shrink-0 font-mono', h.standing && 'text-[var(--reading-foreground)]')}>
+                {h.label}
+              </span>
+            ))}
+            {last && <span className="min-w-0 truncate">{[time(last.updated_at), last.proof].filter(Boolean).join(' · ')}</span>}
+          </span>
+        )}
+      </span>
       {/* What the release agent declared about it (the PR, the CI run, the deployment, the build…): one click away. */}
       {last && last.links.length > 0 && <Links links={last.links} openUrl={openUrl} />}
     </div>
@@ -229,7 +237,7 @@ function PrLinks({ prs, openUrl }: { prs: TicketPr[]; openUrl: (url: string) => 
 /** A quiet link in a row: mono grey, lit under the pointer; it opens in Jarvis's browser. */
 function LinkText({ label, title, onClick, className }: { label: string; title: string; onClick: () => void; className?: string }): React.JSX.Element {
   return (
-    <button type="button" title={title} onClick={onClick} className={cn('shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] underline-offset-2 transition-colors duration-120 hover:text-[var(--strong-foreground)] hover:underline', className)}>
+    <button type="button" title={title} onClick={onClick} className={cn('h-6 shrink-0 rounded-[6px] bg-shell-raised px-2 text-small font-medium text-[var(--reading-foreground)] transition-colors duration-120 hover:bg-[color-mix(in_oklab,var(--shell-raised),white_6%)] hover:text-[var(--strong-foreground)]', className)}>
       {label}
     </button>
   )
@@ -242,14 +250,14 @@ function LinkText({ label, title, onClick, className }: { label: string; title: 
 function Links({ links, openUrl }: { links: ShipmentLink[]; openUrl: (url: string) => void }): React.JSX.Element {
   const shown = links.length > 2 ? links.slice(0, 2) : links
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <span className="flex shrink-0 items-center gap-1.5">
       {shown.map((l, k) => (
         <LinkText key={`${k}:${l.url}`} label={l.label} title={l.url} onClick={() => openUrl(l.url)} />
       ))}
       {links.length > shown.length && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button type="button" title={t('mission.releases.allLinks')} className="shrink-0 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+            <button type="button" title={t('mission.releases.allLinks')} className="h-6 shrink-0 rounded-[6px] px-1.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:bg-shell-hover hover:text-[var(--strong-foreground)]">
               +{links.length - shown.length}
             </button>
           </DropdownMenuTrigger>
@@ -278,17 +286,24 @@ function time(iso: string): string {
 function Shipment({ s, stage, idOf, ctx }: { s: ShipmentWithTickets; stage: ReleaseStage | undefined; idOf: (id: string) => string; ctx: Ctx }): React.JSX.Element {
   const { dot, word, hue } = stateOf(s.state)
   return (
-    <div className="bureau-rang flex min-h-7 min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-4 py-1 font-mono text-small text-[var(--bureau-ink-muted)]">
-      <span className="w-[38px] shrink-0 text-[var(--bureau-ink-faint)] tabular-nums">{time(s.updated_at)}</span>
-      <Dot state={dot} />
-      <span className="shrink-0 font-sans text-body text-[var(--reading-foreground)]">
-        {s.part} › {stage?.label ?? s.stage}
-      </span>
-      <span className="shrink-0">{s.tickets.map(idOf).join(', ')}</span>
-      <span className={cn('shrink-0', hue)}>{s.rollout != null ? `${word} · ${s.rollout} %` : word}</span>
-      <span className="min-w-0 flex-1 truncate text-[var(--bureau-ink-faint)]">
-        {[s.ref, s.proof].filter(Boolean).join(' · ')}
-        {s.retries && ` · ${t('mission.releases.retry')}`}
+    <div className="mx-2 flex min-w-0 items-start gap-3 rounded-control px-2 py-2 transition-colors duration-120 hover:bg-shell-hover">
+      <Dot state={dot} className="mt-[7px]" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <span className="shrink-0 text-row font-medium text-[var(--strong-foreground)]">
+            {s.part} › {stage?.label ?? s.stage}
+          </span>
+          <span className={cn('shrink-0 text-small font-medium', hue)}>{s.rollout != null ? `${word} · ${s.rollout} %` : word}</span>
+          <span className="shrink-0 text-small text-[var(--shell-card-meta)]">{time(s.updated_at)}</span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 text-small text-[var(--shell-card-meta)]">
+          <span className="shrink-0 font-mono">{s.tickets.map(idOf).join(', ')}</span>
+          {s.ref && <span className="shrink-0 font-mono">· {s.ref}</span>}
+          <span className="min-w-0 truncate">
+            {s.proof && `· ${s.proof}`}
+            {s.retries && ` · ${t('mission.releases.retry')}`}
+          </span>
+        </span>
       </span>
       {s.links.length > 0 && <Links links={s.links} openUrl={ctx.openInside} />}
     </div>

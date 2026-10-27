@@ -3,7 +3,8 @@ import Markdown from 'react-markdown'
 import { codeComponents } from '@/components/design/code'
 import remarkGfm from 'remark-gfm'
 import { cn } from 'cn'
-import { Segments } from '@/components/design/settings'
+import { PlainTabs } from '@/components/design/plainTabs'
+import { ChevronRight } from '@/components/design/icons'
 import { Dot } from './ChatThread'
 import { CheckBox, CheckList, CheckRow } from '@/components/design/checkList'
 import { parsePlan, type PlanStep, type PlanTask, type PlanTaskState } from '../../shared/planTasks'
@@ -25,7 +26,7 @@ function Md({ text, className }: { text: string; className?: string }): React.JS
 /**
  * The Plan tab (langage.md, « Jarvis OS »): the tasks as a numbered plain list — the one at work in the strong ink,
  * a done one grey with a check glyph, the rest in the reading ink —, each opening on a click on what it shows, its
- * boxes ticking as the builder goes, and what only the builder needs. One mono line on top says where it stands;
+ * boxes ticking as the builder goes, and what only the builder needs. One grey line on top says where it stands;
  * « Texte » shows the plan as written. A plan without tasks (a verdict, missing information) stays a document.
  */
 export default function PlanView({
@@ -83,15 +84,15 @@ export default function PlanView({
 
   return (
     <div className="flex flex-col py-1">
-      <div className="flex h-8 shrink-0 items-center gap-3 px-4">
-        <span className="min-w-0 flex-1 truncate font-mono text-small text-[var(--bureau-ink-muted)]">
+      <div className="flex h-10 shrink-0 items-center gap-3 px-4">
+        <span className="min-w-0 flex-1 truncate text-small text-[var(--shell-card-meta)]">
           {done === plan.tasks.length ? t('planView.allDone', { count: plan.tasks.length }) : t('planView.progress', { done, total: plan.tasks.length })}
         </span>
-        <Segments
+        <PlainTabs
           label={t('planView.view')}
-          value={mode}
-          onChoose={setMode}
-          options={[
+          current={mode}
+          onPick={setMode}
+          tabs={[
             { id: 'tasks', name: t('planView.tasks') },
             { id: 'text', name: t('planView.asText') },
           ]}
@@ -118,8 +119,8 @@ export default function PlanView({
 
           {plan.brief && (
             <Collapsible open={briefOpen} onOpenChange={setBriefOpen} className="flex flex-col px-4 pt-2">
-              <CollapsibleTrigger className="flex h-7 items-center gap-2 self-start font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-                <span className="w-2 text-[var(--bureau-ink-faint)]" aria-hidden>{briefOpen ? '−' : '+'}</span>
+              <CollapsibleTrigger className="flex h-7 items-center gap-1.5 self-start text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+                <ChevronRight className={cn('size-3.5 transition-transform duration-120', briefOpen && 'rotate-90')} aria-hidden />
                 {t('planView.brief')}
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -165,8 +166,8 @@ function TaskRow({
       detail={
         <>
           {x.shows && <Md text={x.shows} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0" />}
-          {blocked && <p className="font-mono text-small text-[var(--bureau-ink-muted)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
-          {x.files && <p className="font-mono text-small text-[var(--bureau-ink-faint)]">{x.files.replace(/`/g, '')}</p>}
+          {blocked && <p className="text-small text-[var(--shell-card-meta)]">{t('planView.blockedBy', { tasks: x.blockedBy })}</p>}
+          {x.files && <p className="font-mono text-small text-[var(--shell-card-meta)]">{x.files.replace(/`/g, '')}</p>}
           {x.notes && <Md text={x.notes} className="plat text-body text-[var(--bureau-ink-muted)] [&_p]:my-0.5" />}
           {x.steps.length > 0 && (
             <ul className="flex flex-col gap-1.5">
@@ -187,7 +188,7 @@ function TaskRow({
 /** The plan's subagent is at work: the next part is on its way. */
 function Writing(): React.JSX.Element {
   return (
-    <p className="flex h-7 items-center gap-2 px-4 font-mono text-small text-[var(--bureau-ink-muted)]">
+    <p className="flex h-7 items-center gap-2 px-4 text-small text-[var(--shell-card-meta)]">
       <Dot state="active" className="animate-pulse motion-reduce:animate-none" />
       {t('planView.writing')}
     </p>
@@ -199,12 +200,12 @@ function Builder({ text }: { text: string }): React.JSX.Element {
   const [open, setOpen] = useState(false)
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <CollapsibleTrigger className="flex h-6 items-center gap-2 font-mono text-small text-[var(--bureau-ink-muted)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
-        <span className="w-2 text-[var(--bureau-ink-faint)]" aria-hidden>{open ? '−' : '+'}</span>
+      <CollapsibleTrigger className="flex h-6 items-center gap-1.5 text-small font-medium text-[var(--shell-card-meta)] transition-colors duration-120 hover:text-[var(--strong-foreground)]">
+        <ChevronRight className={cn('size-3.5 transition-transform duration-120', open && 'rotate-90')} aria-hidden />
         {t('planView.builder')}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <Md text={text} className="border-l border-[var(--bureau-filet)] pl-3 text-body text-[var(--bureau-ink-muted)] [&_pre]:my-1.5" />
+        <Md text={text} className="mt-1 rounded-control bg-shell-side px-3 py-2 text-body text-[var(--shell-card-meta)] [&_pre]:my-1.5" />
       </CollapsibleContent>
     </Collapsible>
   )

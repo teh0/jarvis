@@ -4,8 +4,8 @@ import { Check, X } from '@/components/design/icons'
 /**
  * The one shape of a list of things to get done, in every tab of a ticket (Theo, 2026-10-26: « on ne voit pas vraiment
  * de clarté dans la liste des éléments […] pas obligé d'utiliser l'icône de la grille verte 3 × 3, une case cochée
- * ferait l'affaire »): « Fini quand », the plan's tasks and their steps, the demo's scenarios. A square box at the
- * start, the words, one fact in mono at the right; a click opens what is under it.
+ * ferait l'affaire »): « Fini quand », the plan's tasks and their steps, the demo's scenarios. A rounded box at the
+ * start, the words, one fact in grey at the right; a click opens what is under it.
  */
 export type CheckState = 'todo' | 'done' | 'running' | 'failed' | 'blocked'
 
@@ -16,8 +16,8 @@ export function CheckBox({ state, size = 14, className }: { state: CheckState; s
       aria-hidden
       style={{ width: size, height: size }}
       className={cn(
-        'grid shrink-0 place-items-center rounded-xs border transition-colors duration-120',
-        state === 'todo' && 'border-[var(--bureau-ink-faint)]',
+        'grid shrink-0 place-items-center rounded-[5px] border transition-colors duration-120',
+        state === 'todo' && 'border-[var(--shell-card-line-strong)]',
         state === 'done' && 'border-[var(--state-success)] bg-[var(--state-success)] text-[var(--bureau-scene)]',
         state === 'failed' && 'border-[var(--state-danger)] bg-[var(--state-danger)] text-[var(--bureau-scene)]',
         state === 'blocked' && 'border-[var(--state-attention)] text-[var(--state-attention)]',
@@ -63,13 +63,13 @@ export function CheckRow({
     <>
       <CheckBox state={state} className="mt-[3px]" />
       <span className={cn('min-w-0 flex-1 text-reading', state === 'done' ? 'text-[var(--bureau-ink-muted)]' : state === 'running' ? 'font-medium text-[var(--strong-foreground)]' : 'text-[var(--reading-foreground)]')}>{children}</span>
-      {fact !== undefined && fact !== null && fact !== '' && <span className="shrink-0 pt-0.5 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{fact}</span>}
+      {fact !== undefined && fact !== null && fact !== '' && <span className="shrink-0 pt-0.5 text-small text-[var(--shell-card-meta)] tabular-nums">{fact}</span>}
     </>
   )
   return (
-    <li id={id} className={cn('flex flex-col', open && detail && 'bg-[var(--bureau-survol)]', className)}>
+    <li id={id} className={cn('flex flex-col rounded-control', open && detail && 'bg-shell-hover', className)}>
       {detail && onToggle ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="bureau-rang flex w-full min-w-0 items-start gap-3 px-3 py-2 text-left">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex w-full min-w-0 items-start gap-3 rounded-control px-3 py-2 text-left transition-colors duration-120 hover:bg-shell-hover">
           {words}
         </button>
       ) : (

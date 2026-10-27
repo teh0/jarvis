@@ -286,9 +286,9 @@ export function TicketDemo({ ticket: x, ctx, decision = true }: { ticket: Ticket
       {/* Read in the order of a test (Theo, 2026-10-24: « tu comprends ce qu'on doit faire ? »): one sentence on what
           to do, the steps the AI played, then the decision at the bottom, where a task ends. */}
       {state.played && (
-        <p className={cn('shrink-0 border-b px-4 py-2 text-body', waitingTest ? 'border-state-attention/50 bg-[var(--state-attention-bg)] text-[var(--strong-foreground)]' : 'border-[var(--bureau-filet)] text-[var(--reading-foreground)]')}>
+        <p className={cn('shrink-0 px-4 py-2 text-body', !decision ? 'text-[var(--shell-card-meta)]' : waitingTest ? 'border-b border-state-attention/50 bg-[var(--state-attention-bg)] text-[var(--strong-foreground)]' : 'border-b border-[var(--bureau-filet)] text-[var(--reading-foreground)]')}>
           {x.demo ? t('mission.action.played', { ok: x.demo.ok, total: x.demo.total }) : ''}
-          {waitingTest && ` ${t('mission.action.lead')}`}
+          {waitingTest && decision && ` ${t('mission.action.lead')}`}
         </p>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -492,10 +492,10 @@ function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: 
   const files = useLiveFiles(m.folder || cwd, events, m.session)
   if (files.length === 0) return <PaneEmpty text={t('mission.filesEmpty')} />
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto px-4 py-2">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-4 py-4">
       {files.map((x) => (
         <div key={x.path} className="anim-arrive flex min-w-0 flex-col">
-          <span className="font-mono text-caption text-[var(--bureau-ink-faint)] tabular-nums">
+          <span className="pb-1 text-small text-[var(--shell-card-meta)] tabular-nums">
             {x.at ? new Date(x.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : t('mission.filesBefore')}
             {' · '}
             {x.outside ? t('mission.filesElsewhere') : x.committed ? t('mission.filesCommitted') : t('mission.filesUncommitted')}
@@ -509,18 +509,18 @@ function LiveFiles({ mission: m, events, cwd }: { mission: MissionView; events: 
 
 /** A view with nothing yet: one grey line of what will come (langage.md, « Une liste vide »), never a paragraph. */
 export function PaneEmpty({ text }: { text: string }): React.JSX.Element {
-  return <p className="px-4 py-3 text-small text-[var(--bureau-ink-muted)]">{text}</p>
+  return <p className="px-4 py-4 text-body text-[var(--shell-card-meta)]">{text}</p>
 }
 
 /**
- * The title over a pane or a group of rows: the word at 500 in the strong ink — a title is never grey —, its count
- * in mono grey when there is one.
+ * The title over a group of rows, as Discord's categories (« EN LIGNE — 3 »): small capitals in the meta ink, its count
+ * after a dash; no band, no rule.
  */
 export function PaneTitle({ children, count, className }: { children: React.ReactNode; count?: number; className?: string }): React.JSX.Element {
   return (
-    <h3 className={cn('flex h-9 shrink-0 items-center gap-2 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 text-body font-semibold text-[var(--strong-foreground)]', className)}>
+    <h3 className={cn('flex shrink-0 items-center gap-1 px-4 pt-4 pb-1.5 text-caption font-semibold tracking-[0.02em] text-[var(--shell-card-meta)] uppercase', className)}>
       <span>{children}</span>
-      {count !== undefined && <CountCap count={count} zero />}
+      {count !== undefined && <span className="tabular-nums">— {count}</span>}
     </h3>
   )
 }
@@ -687,7 +687,7 @@ function TicketBody({ body, done }: { body: string; done: boolean }): React.JSX.
       <section key={x.title} className="flex flex-col gap-inline">
         <h2 className="flex items-baseline gap-2 text-body font-semibold text-[var(--strong-foreground)]">
           {x.title}
-          {items.length > 0 && <span className="font-mono text-caption font-normal text-[var(--bureau-ink-muted)] tabular-nums">{done ? items.length : 0}/{items.length}</span>}
+          {items.length > 0 && <span className="text-small font-normal text-[var(--shell-card-meta)] tabular-nums">{done ? items.length : 0}/{items.length}</span>}
         </h2>
         {items.length > 0 ? (
           <CheckList>
@@ -814,7 +814,7 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   const sorted = [...entries].sort((a, b) => b.at.localeCompare(a.at))
   // As on 2026-10-22: the brief under a mono grey label, then what came on the way under its own, after a rule.
   return (
-    <section className="flex flex-col gap-5 px-5 py-4">
+    <section className="flex flex-col gap-6 px-5 py-4">
       {m.brief?.trim() && (
         <div className="flex flex-col gap-2">
           <NoteLabel>{t('mission.brief')}</NoteLabel>
@@ -823,16 +823,18 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
       )}
       {sorted.length === 0 && !m.brief?.trim() && <PaneEmpty text={t('mission.nothing')} />}
       {sorted.length > 0 && (
-        <div className={cn('flex flex-col gap-3', m.brief?.trim() && 'border-t border-[var(--bureau-filet)] pt-4')}>
+        <div className="flex flex-col gap-3">
           <NoteLabel count={sorted.length}>{t('mission.history')}</NoteLabel>
-          <ol className="flex flex-col gap-3">
+          <ol className="flex flex-col gap-4">
             {sorted.map((e, i) => (
               <li key={`${e.kind}:${e.text}`} className="flex flex-col gap-0.5">
-                <span className="flex items-baseline gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
-                  {t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}
-                  {e.at && <time className="tabular-nums text-[var(--bureau-ink-faint)]" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
+                <span className="flex items-center gap-2 text-small text-[var(--shell-card-meta)]">
+                  <span className="inline-flex h-5 items-center rounded-full px-2 font-medium" style={{ background: `color-mix(in oklab, ${NOTE_TONE[e.kind] ?? 'var(--state-neutral)'} 16%, transparent)`, color: `color-mix(in oklab, ${NOTE_TONE[e.kind] ?? 'var(--state-neutral)'}, white 35%)` }}>
+                    {t(NOTE_LABEL[e.kind] ?? 'mission.noteLearned')}
+                  </span>
+                  {e.at && <time className="tabular-nums" title={new Date(e.at).toLocaleString('fr-FR')}>{noteDate(e.at)}</time>}
                 </span>
-                <span className="text-reading text-[var(--bureau-ink)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
+                <span className="text-reading text-[var(--reading-foreground)]">{i === 0 ? <Typed text={e.text} /> : <Inline text={e.text} />}</span>
               </li>
             ))}
           </ol>
@@ -842,15 +844,18 @@ export function NoteTimeline({ mission: m }: { mission: MissionView }): React.JS
   )
 }
 
-/** A label of the note, as on 2026-10-22: mono, grey, its count beside it. */
+/** A label of the note, as Discord's categories: small capitals in the meta ink, its count after a dash. */
 function NoteLabel({ children, count }: { children: React.ReactNode; count?: number }): React.JSX.Element {
   return (
-    <span className="flex items-baseline gap-2 font-mono text-small text-[var(--bureau-ink-muted)]">
+    <span className="flex items-baseline gap-1 text-caption font-semibold tracking-[0.02em] text-[var(--shell-card-meta)] uppercase">
       {children}
-      {count !== undefined && <span className="tabular-nums text-[var(--bureau-ink-faint)]">{count}</span>}
+      {count !== undefined && <span className="tabular-nums">— {count}</span>}
     </span>
   )
 }
+
+/** Each kind of line of the note in its tone: a decision in the accent, a lesson green, what waits amber. */
+const NOTE_TONE: Record<string, string> = { decision: 'var(--state-active)', learned: 'var(--state-success)', followup: 'var(--viz-7)', pending: 'var(--state-attention)' }
 
 /** « 16:20 » today, « hier 16:20 », else « 21 oct. 16:20 ». */
 function noteDate(iso: string): string {

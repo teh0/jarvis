@@ -193,7 +193,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                   <li key={x.id} className="mx-2 my-1 rounded-[var(--bureau-r-controle)] bg-[image:var(--bureau-liste-choisie)] px-3 py-3">
                     <button type="button" onClick={() => setOpened(false)} className="flex w-full items-start gap-3 text-left">
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="w-5 shrink-0 text-small text-[var(--shell-card-meta)] tabular-nums">{numberOf.get(x.id)}.</span>
                       <span className="min-w-0 flex-1 text-reading leading-snug font-medium text-[var(--strong-foreground)]">
                         <Inline text={x.title || g.label(x)} />
                       </span>
@@ -201,21 +201,21 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                     <div className="flex flex-col gap-3 pt-2.5 pl-[42px] text-body leading-[1.55]">
                       {x.title && !plain && (
                         <div className="flex flex-col gap-1">
-                          <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.toTest.do')}</span>
+                          <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.toTest.do')}</span>
                           <p className="text-[var(--reading-foreground)]">
                             <Inline text={g.label(x)} />
                           </p>
                         </div>
                       )}
                       <div className="flex flex-col gap-1">
-                        <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.toTest.see')}</span>
+                        <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.toTest.see')}</span>
                         <p className="text-[var(--reading-foreground)]">
                           <Inline text={x.expected} />
                         </p>
                       </div>
                       {x.note && (
                         <div className="flex flex-col gap-1">
-                          <span className="font-mono text-small text-[var(--bureau-ink-faint)]">{tr('demo.seen')}</span>
+                          <span className="text-small font-medium text-[var(--shell-card-meta)]">{tr('demo.seen')}</span>
                           <p className={cn('text-body leading-relaxed', x.status === 'failed' ? 'text-state-danger-text' : 'text-[var(--reading-foreground)]')}>{x.note}</p>
                         </div>
                       )}
@@ -237,7 +237,7 @@ export default function Demo({ ticket, plain = false }: DemoProps): React.JSX.El
                       className="bureau-rang flex w-full items-start gap-3 px-4 py-2 text-left"
                     >
                       <StepCell status={x.status} running={x.id === running} className="mt-[3px]" />
-                      <span className="w-5 shrink-0 pt-px font-mono text-small text-[var(--bureau-ink-faint)] tabular-nums">{numberOf.get(x.id)}.</span>
+                      <span className="w-5 shrink-0 pt-px text-small text-[var(--shell-card-meta)] tabular-nums">{numberOf.get(x.id)}.</span>
                       {/* Its name; a step written before names has its gesture, cut to two lines. */}
                       <span className={cn('min-w-0 flex-1 text-body leading-[1.5]', !x.title && 'line-clamp-2', x.status === 'ok' ? 'text-[var(--bureau-ink-muted)]' : 'text-[var(--reading-foreground)]')}>
                         <Inline text={x.title || g.label(x)} />
