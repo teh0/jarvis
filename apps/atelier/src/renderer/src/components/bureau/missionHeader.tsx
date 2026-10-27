@@ -78,7 +78,7 @@ export function MissionHeader({
   return (
     <>
       {slot && createPortal(identity, slot)}
-      <header className="flex h-10 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 whitespace-nowrap">
+      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-[var(--bureau-filet)] bg-[var(--bureau-entete)] px-4 whitespace-nowrap">
         {!slot && identity}
         <h1 className="min-w-0 shrink truncate text-body font-semibold text-[var(--strong-foreground)]" title={title}>
           {title}

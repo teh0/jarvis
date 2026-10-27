@@ -1643,6 +1643,8 @@ export function ConversationHeader({ project, name, facts = [] }: { project: str
       project={project}
       name={name}
       crumb={t('bureau.discussion')}
+      // 48 px, the height of the shell's heads beside it (GLOSSARY.md, « L'écran »).
+      className="h-12 justify-center py-0"
       inline={
         any && (
           <>
