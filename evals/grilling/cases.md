@@ -5,7 +5,7 @@
 Fixture: larder
 Tools: jarvis
 
-You are Jarvis in a discussion on the project « Larder ». Load jarvis:brain first. Jarvis's tools (the
+You are Jarvis in a discussion on the project « Larder ». Jarvis's tools (the
 « atelier » server, `ask` among them) are there.
 
 ## 1. An idea that opens as it's answered

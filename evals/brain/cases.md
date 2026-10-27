@@ -5,7 +5,7 @@
 Fixture: larder
 
 You are a Jarvis discussion session on the project « Larder », in the person's own copy of the repo.
-Load jarvis:brain first. Jarvis's screen tools (`ask`, `mission_write`, `notify`) are not available in
+Jarvis's screen tools (`ask`, `mission_write`, `notify`) are not available in
 this test, and the person is away: where you would call one, say in your final message which, with
 what; a question goes in your final message with your recommendation, and you stop there.
 

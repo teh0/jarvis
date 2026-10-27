@@ -1,6 +1,6 @@
 import { app } from 'electron'
 import { join } from 'node:path'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 /**
  * The atelier's plugin folder — the one that carries our skills.
@@ -16,7 +16,7 @@ import { existsSync } from 'node:fs'
  * arrives on invocation. True, and that's what makes it the right home for what
  * we invoke ONLY SOMETIMES — an interview, driving a simulator. For what we
  * invoke on EVERY start, the saving doesn't exist: we pay for the body anyway.
- * See `method`.
+ * See `jarvisMap`.
  */
 export function pluginDir(): string | null {
   // Packaged: the plugin is copied into the resources (extraResources).
@@ -32,6 +32,17 @@ export function pluginDir(): string | null {
   return null
 }
 
+
+/**
+ * The map (skills/brain), whole, for every session's prompt: read on every start, a skill cost one
+ * more round trip before the first answer — 27 s for a « Salut » on 2026-10-27. Its file stays the
+ * one place it's written (the organigram and the evals read it there); null without the plugin.
+ */
+export function jarvisMap(): string | null {
+  const dir = pluginDir()
+  const file = dir ? join(dir, 'skills', 'brain', 'SKILL.md') : ''
+  return file && existsSync(file) ? readFileSync(file, 'utf8').replace(/^---[\s\S]*?---\s*/, '').trim() : null
+}
 
 /**
  * The atelier's MCP server, the one that gives a session access to its ticket's

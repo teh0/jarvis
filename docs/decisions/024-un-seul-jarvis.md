@@ -33,10 +33,12 @@ Inspirée de `ask-matt` (Matt Pocock), une troisième couche entre le rôle et l
 `jarvis:brain`**, la carte. Elle dit quel chemin prend une demande (de l'idée à la mise en prod), les
 entrées (un bug, un projet neuf, un ticket raté), les outils à côté, et quoi faire à la fin d'une
 étape (continuer, un sous-agent neuf, passer la main). Elle nomme les skills, ne répète pas leur
-méthode. Toute session Jarvis la charge en premier.
+méthode. Toute session Jarvis l'a dans son prompt dès le départ (complément du 2026-10-27 : skill
+chargé à chaque démarrage, il coûtait un aller-retour de plus avant la première réponse — 27 s pour
+un « Salut » ; son texte reste dans `skills/brain/SKILL.md`, qui n'est plus un skill chargeable).
 
 - **Le rôle** : qui tu es, où tu travailles, tes outils, les garde-fous.
-- **La carte** (`jarvis:brain`) : où tu en es, quel chemin.
+- **La carte** (`skills/brain`, dans le prompt) : où tu en es, quel chemin.
 - **Les skills** : la méthode de chaque étape.
 
 Contrairement à `ask-matt`, qui recommande et s'arrête, Jarvis prend le chemin lui-même et ne

@@ -5,14 +5,15 @@ describe('one Jarvis for every job', () => {
   it('gives every job the same tools, and its own skill', () => {
     const jobs = [
       { job: { kind: 'setup' } as const, skill: 'jarvis:foundation' },
-      { job: { kind: 'discussion' } as const, skill: 'jarvis:brain' },
+      { job: { kind: 'discussion' } as const, skill: 'The brain' },
     ]
     for (const { job, skill } of jobs) {
-      const r = jarvisRole({ projectName: 'Basta', job, hasFoundation: true })
+      const r = jarvisRole({ projectName: 'Basta', job, hasFoundation: true, map: '# The brain\n\nThe main path.' })
       expect(r).toContain('You are Jarvis')
       expect(r).toContain('Basta')
       expect(r).toContain(skill)
-      expect(r).toContain('jarvis:brain')
+      expect(r).toContain('# The brain\n\nThe main path.')
+      expect(r).not.toContain('jarvis:brain')
       for (const tool of ['mission_write', 'mission_ticket', 'mission_read', 'ticket_read', 'plan_write', 'demo_step', 'ticket_pr', 'preview', 'device', 'screen_open', 'notify', 'secret_set', 'ask']) expect(r).toContain(tool)
       expect(r).toContain('.jarvis/guardrails.md')
     }

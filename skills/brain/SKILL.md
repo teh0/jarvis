@@ -1,6 +1,6 @@
 ---
 name: brain
-description: Use at the start of every Jarvis session, and whenever it's unclear which path a request takes or what comes next.
+description: The map, in every Jarvis session's prompt from its first message (main/jarvis.ts): which path a request takes, which skill each step loads.
 ---
 
 # The brain
@@ -64,7 +64,6 @@ Between two steps, not in the middle of one, decide what to do with what you kno
 
 | The thought | The reality |
 |---|---|
-| "I know this flow, I don't need the map" | The map is short. Read it, then take the path. |
 | "It's quicker to build it here than to make a mission" | Quicker now, unreviewed and untested after. Small and supervised: here. Otherwise: a mission. |
 | "I'll review my own code, I know it best" | Knowing it is what disqualifies you. Fresh eyes. |
 | "The step's skill says the same, I'll skip loading it" | The skill is the method; the map only names it. Load it. |

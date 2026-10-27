@@ -159,7 +159,7 @@ import { maskable } from '../shared/redact.js'
 import { makeScanner, transcriptsUnder } from './leaks.js'
 import { discussionTitle } from '../shared/discussionTitle.js'
 import { setStudioGuardrails } from '../shared/demo.js'
-import { pluginDir, mcpServerPath } from './plugin.js'
+import { pluginDir, mcpServerPath, jarvisMap } from './plugin.js'
 import { adoptLoginPath } from './shellPath.js'
 import * as update from './update.js'
 import * as accounts from './claudeAccounts.js'
@@ -682,7 +682,7 @@ app.whenReady().then(() => {
       cwd: d.cwd,
       session: d.session,
       resuming: d.resuming,
-      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation, language: setting('language', 'French') }), subProjectsRole(scopesOf(d.project)), reposRole(d.project, projectRepos(d.project)), figma.note]
+      role: [jarvisRole({ projectName: d.projectName, job: d.job, hasFoundation, language: setting('language', 'French'), map: jarvisMap() ?? undefined }), subProjectsRole(scopesOf(d.project)), reposRole(d.project, projectRepos(d.project)), figma.note]
         .filter(Boolean)
         .join('\n\n'),
       // The same rights for every job. AskUserQuestion: a hook diverts it to the screen.

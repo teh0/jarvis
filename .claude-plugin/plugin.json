@@ -14,7 +14,6 @@
     "workflow"
   ],
   "skills": [
-    "./skills/brain",
     "./skills/mission",
     "./skills/step",
     "./skills/plan",

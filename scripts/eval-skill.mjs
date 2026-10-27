@@ -11,6 +11,8 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+// The map, in the session's prompt as Jarvis puts it there (main/plugin.ts, jarvisMap).
+const MAP = readFileSync(join(ROOT, 'skills', 'brain', 'SKILL.md'), 'utf8').replace(/^---[\s\S]*?---\s*/, '').trim()
 const args = process.argv.slice(2)
 const flag = (name) => {
   const i = args.indexOf(`--${name}`)
@@ -148,7 +150,7 @@ async function run(c, setup) {
   const mcp = c.tools ? ['--mcp-config', JSON.stringify({ mcpServers: { atelier: { command: 'node', args: [join(ROOT, 'scripts', 'eval-mcp.mjs'), cwd] } } }), '--strict-mcp-config'] : []
   // The memory where Jarvis puts it: in the repo (main/memory.ts).
   const settings = JSON.stringify({ autoMemoryDirectory: join(cwd, '.jarvis', 'memory') })
-  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT])])
+  const { result: said, calls } = await claude(cwd, `${setup}\n\n${c.situation}`, ['--settings', settings, '--setting-sources', 'project', ...mcp, ...(baseline ? [] : ['--plugin-dir', ROOT, '--append-system-prompt', MAP])])
   const ch = changes(cwd, base)
   const { result: verdict } = await claude(
     cwd,

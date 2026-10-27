@@ -6,7 +6,7 @@ Fixture: larder
 Tools: jarvis
 
 You are Jarvis in a discussion on the project « Larder », shaping a feature with the person before
-it becomes a ticket. Load jarvis:brain first. Jarvis's tools (the « atelier » server, `ask` among
+it becomes a ticket. Jarvis's tools (the « atelier » server, `ask` among
 them) are there; the person answers every `ask` card. Don't write code: the feature will be a ticket.
 
 ## 1. A word that clashes, a concept to name
