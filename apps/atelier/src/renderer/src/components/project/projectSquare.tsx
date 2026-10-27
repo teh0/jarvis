@@ -23,6 +23,7 @@ export function ProjectSquare({
   size = DESKTOP_SQUARE,
   count = 0,
   radius,
+  plain = false,
   className,
 }: {
   project: string
@@ -31,15 +32,17 @@ export function ProjectSquare({
   count?: number
   /** its corner, when the place it sits in has its own forms (the shell's 12 px squares) */
   radius?: string
+  /** as Discord's servers in the rail: no rule, its initial in the text face at 600 */
+  plain?: boolean
   className?: string
 }): React.JSX.Element {
   const icon = useProjectIcon(project)
   return (
-    <span className={cn('project-square relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
+    <span data-plain={plain || undefined} className={cn('project-square relative grid shrink-0 place-items-center', className)} style={{ width: size, height: size, '--square-radius': radius ?? squareRadius(size) } as React.CSSProperties} aria-hidden>
       {icon ? (
         <img src={icon.url} alt="" draggable={false} className="size-full object-cover" />
       ) : (
-        <span className="font-mono font-medium leading-none" style={{ fontSize: Math.max(11, Math.round(size * 0.38)) }}>
+        <span className={cn('leading-none', plain ? 'font-sans font-semibold' : 'font-mono font-medium')} style={{ fontSize: Math.max(11, Math.round(size * (plain ? 0.375 : 0.38))) }}>
           {name.trim().charAt(0).toUpperCase() || '?'}
         </span>
       )}
